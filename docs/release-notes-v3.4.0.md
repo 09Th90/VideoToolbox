@@ -64,4 +64,11 @@
 - `check_schema_parity.py`：spec ↔ argparse ↔ calib_core ↔ MCP 三方一致。
 - `check_entry_isolation.py`：R1–R4 全部 PASS。
 
-构建与安装包验收结果见本文件末尾（构建完成后补记）。
+构建与安装包验收：
+
+- 主程序 onedir：589 个文件 / 0.34 GB，`视频工具箱.exe` 37,956,157 字节；`_selftest_exe_dll.py` PASS（MSVC 无冲突、onnxruntime 1.29.0 可加载），`av.libs` 五个 FFmpeg 运行库齐全。
+- 离线安装包：`视频工具箱_Setup_v3.4.0.exe` 1,573,391,317 字节（ISCC 编译 906s 成功），ASCII 副本 `VideoToolbox_Setup_v3.4.0.exe`。
+- 在线安装器：`视频工具箱_在线安装_v3.4.0.exe` 12,579,880 字节。
+- 在线更新资产（repo-latest）：`v3.4.0-app.zip` 282,997,757 字节 / 589 文件、`v3.4.0-code.zip` 3,706,514 / 365 文件、`v3.4.0-docs.zip` 29,178,043 / 137 文件、`v3.4.0-tools.zip` 66,200 / 4 文件；`manifest-3.4.0.json` 与 `index.json` 已更新（索引 10 个版本）。
+
+> 静默安装实测会执行 `taskkill` 结束正在运行的主程序；本次在运行中的工作机上跳过了整包安装，改为核对构建产物、DLL 依赖与描述文件版本信息。
