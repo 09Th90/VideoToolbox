@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """CLI 参数解析与子命令分发
 
 源：subtitle_calib_merged.py L13295-L13650 @ 97d7d463（2026-10-24 冻结快照）
@@ -142,6 +142,7 @@ def main_argv(argv=None):
     names = {"bi": "中英双语 (BILINGUAL_TERMS + CONTEXT_MAP + WORD_MAP)" + (
                  " + 3.8 完整片侧车 {} 条（整行覆盖）".format(len(bi_override) if bi_override else 0) if "wuwa38b" in rerun_active else
                  " + 3.8 Gigguk 全片侧车 {} 条（整行覆盖）".format(len(bi_override) if bi_override else 0) if "wuwa38g" in rerun_active else
+                 " + 3.8 Streamers 侧车 {} 条（整行覆盖）".format(len(bi_override) if bi_override else 0) if "wuwa38s" in rerun_active else
                  " + 3.8 侧车 {} 条".format(len(bi_override) if bi_override else 0) if ("wuwa38" in rerun_active or "wuwa38j" in rerun_active) else
                  " + 3.8 终章侧车 {} 条（保留 >>）".format(len(bi_override) if bi_override else 0) if "wuwa38h" in rerun_active else
                  " + 4.0 侧车 {} 条".format(len(bi_override) if bi_override else 0) if "wuwa40" in rerun_active else
@@ -155,6 +156,12 @@ def main_argv(argv=None):
              "wuwa-40pv": "鸣潮-4.0新地区PV (KO_TERMS + WW40PV_CONTEXT + 侧车 {} 条)".format(
                  len(bi_override) if bi_override else 0),
              "wuwa-40reveal": "鸣潮-4.0新联邦实机 (BILINGUAL_TERMS + CONTEXT_MAP + 侧车 {} 条)".format(
+                 len(bi_override) if bi_override else 0),
+             "wuwa-40anim": "鸣潮-4.0IGN实机reaction (BILINGUAL_TERMS + CONTEXT_MAP + 侧车 {} 条)".format(
+                 len(bi_override) if bi_override else 0),
+             "wuwa-40vs": "鸣潮-4.0对原神论战 (BILINGUAL_TERMS + CONTEXT_MAP + 侧车 {} 条)".format(
+                 len(bi_override) if bi_override else 0),
+             "wuwa-showcase": "鸣潮-全角色战斗演示 (BILINGUAL_TERMS ∪ WWSHOWCASE_TERMS + 侧车 {} 条)".format(
                  len(bi_override) if bi_override else 0),
              "wuwa-ja": "鸣潮-日语 (JA_TERMS + JA_CONTEXT)" + (
                  " + 4.0 先行映像侧车 {} 条（整行覆盖）".format(len(bi_override) if bi_override else 0)
@@ -194,6 +201,9 @@ def main_argv(argv=None):
              # 2026-11-21 新增：少前2二周年反应片。与 pgr-ja 同规：**不进 info 字典**（无内置片源）。
              "gfl2": "少女前线2：追放 (GFL2_TERMS + GFL2_CONTEXT)"}
     extra = (" + 英文行修正(--fix-en)" if fix_en else "")
+    if "endoechoes" in rerun_active:
+        names["endo-ko"] += " + 终末回响侧车 {} 条（整行覆盖）".format(
+            len(bi_override) if bi_override else 0)
     if "arcakamiya" in rerun_active:
         names["ak-arcaea"] += " + 阿米娅 Partner Play 侧车 {} 条".format(
             len(bi_override) if bi_override else 0)

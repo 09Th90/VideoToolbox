@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """_api.spec —— 11 命令参数的**唯一真源**（纯数据，2026-11-20 三层独立）。
 
 MCP inputSchema 从本模块生成；CLI argparse 是受 check_schema_parity.py
@@ -135,6 +135,9 @@ CALIBRATE_MODE_FLAGS = (
     _M("--wuwa40reveal", "wuwa-40reveal", one_click=True, info_const="WW40REVEAL_INFO",
        override_const="WW40REVEAL_OVERRIDES_SRC",
        source="calib_core/data/modes.py:_RERUN"),
+    _M("--wuwa40anim", "wuwa-40anim", one_click=True, info_const="WW40ANIM_INFO",
+       override_const="WW40ANIM_OVERRIDES_SRC",
+       source="calib_core/data/modes.py:_RERUN"),
     _M("--wuwasol", "bi", one_click=True, info_const="WUSOL_INFO",
        override_const="WUSOL_OVERRIDES_SRC", source="calib_core/data/modes.py:_RERUN"),
     _M("--wuwaall", "bi", one_click=True, info_const="WUWAALL_INFO",
@@ -197,7 +200,7 @@ COMMANDS = (
         source="features/transcribe/cli.py"),
     CommandSpec(
         name="translate",
-        help="翻译字幕（bing/google/deeplx 免认证端点）",
+        help="翻译字幕（bing/google/deeplx；DeepL 官方需 stdin 草稿密钥）",
         params=(
             _P("file", "file", "positional", "path", required=True,
                help="输入字幕（.srt/.ass/.vtt）",
@@ -206,16 +209,24 @@ COMMANDS = (
                help="目标语言（zh-Hans/简体中文/en…）",
                source="features/translate/cli.py:118"),
             _P("--engine", "engine", "option", "string", default="bing",
-               choices=("bing", "google", "deeplx", "微软翻译", "谷歌翻译", "DeepLx 翻译"),
+               choices=("bing", "google", "deeplx", "deepl",
+                        "微软翻译", "谷歌翻译", "DeepLx 翻译"),
                help="翻译服务（默认 bing）",
                source="features/translate/cli.py:119"),
             _P("--threads", "threads", "option", "integer", default=4,
                help="并发线程数（默认 4）", source="features/translate/cli.py:122"),
             _P("--batch", "batch", "option", "integer", default=20,
                help="每块 cue 数（默认 20）", source="features/translate/cli.py:123"),
+            _P("--deepl-pro", "deepl_pro", "option", "boolean", default=False,
+               action="store_true",
+               help="DeepL 官方使用 pro 端点（默认 free）",
+               source="features/translate/cli.py:124"),
+            _P("--deeplx-endpoint", "deeplx_endpoint", "option", "string", default="",
+               help="DeepLx 自定义端点（空=Python 默认；不静默改远程）",
+               source="features/translate/cli.py:125"),
             _P("--out", "out", "option", "path", default="",
                help="输出字幕或目录（默认 data\\agent_out\\<时间戳>\\<名>.zh.srt）",
-               source="features/translate/cli.py:124"),),
+               source="features/translate/cli.py:126"),),
         timeout="medium",
         source="features/translate/cli.py"),
     CommandSpec(

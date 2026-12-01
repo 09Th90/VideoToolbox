@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """对象级 mention 提取与序次配对（M3-1，对象级锚定框架基础）。
 
 用字符级 AC 自动机分别扫参考行（ENTITIES en/ja/ko + aliases）与中文行（合法形 ∪ 错形键），
@@ -23,7 +23,7 @@ from collections import defaultdict
 from .acindex import Automaton, replace_serial_ac
 from .replace import _ctx_replace
 from .data.entities import ENTITIES
-from .data.modes import _MODE_TERM_TABLE
+from .data.modes import _MODE_TERM_TABLE, WWSHOWCASE_TERMS
 from .data.bilingual import BILINGUAL_TERMS
 from . import state
 from .state import _EXCLUDE_COMPILED
@@ -75,9 +75,15 @@ def longest_bounded(auto, text):
 
 
 def mode_terms(mode):
-    tname = _MODE_TERM_TABLE.get(mode)
     # monolith 拍平后 TABLES 为顶层名（state 模块名不存在）；包模式走 state.TABLES。
     tables = globals()["TABLES"] if "TABLES" in globals() else state.TABLES
+    if mode == "wuwa-showcase":
+        # 2026-11-29：build_maps 的 zh_map 需同时含 bi 全量错形与本片增量错形
+        #   （engine 侧 _resolve_terms 同样走 __WWSHOWCASE_MERGE__，两处语义一致）。
+        merged = dict(tables["BILINGUAL_TERMS"])
+        merged.update(tables["WWSHOWCASE_TERMS"])
+        return merged
+    tname = _MODE_TERM_TABLE.get(mode)
     return dict(tables[tname]) if tname else dict(BILINGUAL_TERMS)
 
 

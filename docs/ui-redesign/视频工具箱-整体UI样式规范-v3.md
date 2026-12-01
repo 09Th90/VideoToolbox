@@ -1,4 +1,4 @@
-<!-- @version 3.3.1 -->
+<!-- @version 3.4.0 -->
 # 视频工具箱 · 整体 UI 样式规范（v3 后端对齐稿）
 
 - 适用版本：v3.3.1 · PySide6 + qfluentwidgets

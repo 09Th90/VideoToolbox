@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """云端后端：Qwen-Audio ASR（百炼原生协议）→ Edge 翻译 → 术语校准。
 
 端点契约（源：vt-web-server/itxw/backends/cloud.py，改用项目一设置）：

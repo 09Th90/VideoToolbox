@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """控制台输出：无 UI 冒烟/调试用。"""
 from __future__ import annotations
 

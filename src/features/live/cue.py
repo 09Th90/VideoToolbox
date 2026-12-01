@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """字幕条目模型与双语行解析（源：vt-web-server/itxw/cue.py）。
 
 本地 Index-Echo 的两行 ``--ask`` 输出不符合上游三行配方（引擎会打印

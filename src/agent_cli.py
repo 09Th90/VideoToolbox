@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """agent_cli —— 视频工具箱「第三方 Agent 接入」统一命令行入口（v1.0.0）。
 
 定位与边界
@@ -77,6 +77,7 @@ from features.translate.cli import cmd_translate
 from features.compose.cli import cmd_compose
 from features.split.cli import cmd_split
 from features.automation.cli import cmd_bili_submit
+from features._settings_cli import setup_settings
 
 # 兼容再导出：全仓无 Python 代码 import 本模块符号（只有 subprocess 路径引用），
 # 此面纯防御——外部脚本若按旧名取符号仍可用。
@@ -124,6 +125,39 @@ def build_parser() -> argparse.ArgumentParser:
     # 功能缺失/损坏时注册表已隔离，这里只装配可用功能的子命令。
     for _fid, cmd in _registry_fn().cli_commands():
         resolve(cmd.setup)(sub)
+
+    # settings 是跨功能服务（非 GUI 功能包）：不新增 FeatureSpec，避免 status
+    # 功能计数漂移；由统一入口显式注册（见 features/_settings_cli.py）。
+    setup_settings(sub)
+    # subtitle-service 同理：无 Qt 字幕服务，不新增 FeatureSpec。
+    from features._subtitle_cli import setup_subtitle_service
+    setup_subtitle_service(sub)
+    # media-service 同理：无 Qt 媒体服务（download/merge/split 五类操作），
+    # 不新增 FeatureSpec，避免 status 功能计数漂移。
+    from features._media_cli import setup_media_service
+    setup_media_service(sub)
+    # editor-service 同理：无 Qt 字幕编辑服务（Round7/I5 P1，
+    # editor.load/editor.save/editor.transform/editor.waveform 四类操作，
+    # 契约 contracts/editor-service.schema.json / ADR-0003），
+    # 不新增 FeatureSpec，避免 status 功能计数漂移。
+    from features._editor_cli import setup_editor_service
+    setup_editor_service(sub)
+    # library-service 同理：无 Qt 视频库服务（Round8 A-1，
+    # library.scan/library.thumbs 两类操作，契约
+    # contracts/library-service.schema.json / docs/round8/library-adr.md），
+    # 不新增 FeatureSpec，避免 status 功能计数漂移。
+    from features.library._library_cli import setup_library_service
+    setup_library_service(sub)
+    # pipeline-service 同理：无 Qt 流水线常驻 daemon（Round8 B-1，
+    # contracts/pipeline-service.schema.json / docs/round8/pipeline-adr.md），
+    # 不新增 FeatureSpec，避免 status 功能计数漂移。
+    from features._pipeline_cli import setup_pipeline_service
+    setup_pipeline_service(sub)
+    # live-service 同理：无 Qt 实时字幕常驻 daemon（Round9 C-1，
+    # contracts/live-service.schema.json / docs/round9/live-adr.md），
+    # 不新增 FeatureSpec，避免 status 功能计数漂移。
+    from features._live_cli import setup_live_service
+    setup_live_service(sub)
 
     # epilog 里的反斜杠路径保持原样
     for a in (p, *[a for a in sub.choices.values()]):

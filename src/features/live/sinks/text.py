@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """文本接力：原子写 sub_en.txt / sub_zh.txt。
 
 沿用 vt-web-server 的 drawtext(reload=1) 契约；按行的字符集决定写入哪个文件。

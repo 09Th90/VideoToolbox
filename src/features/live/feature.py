@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """实时字幕功能清单。
 
 并入自项目二（vt-web-server / ITX-Windows），只保留实时链路独有的数据面：

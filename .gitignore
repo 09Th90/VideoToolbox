@@ -1,4 +1,4 @@
-# @version 3.3.1
+# @version 3.4.0
 # 本地安全扫描产物（mimosa 插件）
 .mimosa/
 
@@ -279,3 +279,10 @@ docs/ui-redesign/preview-v3/
 docs/ui-redesign/screenshots-v3/
 docs/ui-redesign/*.png
 docs/ui-redesign/*.zip
+
+# ---- I7 实时字幕按需依赖（约 2.54GB；由 I9 live-deps.manifest.json 管，不入库）----
+/tools/live_engine/
+/tools/live_model/
+
+# ---- 服务 daemon 在 cwd 留下的崩溃标记（运行期产物，不入库）----
+/*_daemon.crash.json

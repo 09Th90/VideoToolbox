@@ -1,0 +1,276 @@
+@version 3.4.0
+==============================================================================
+视频工具箱 · 改造计划（逐页搬迁版）
+目标工程：D:\Agent Work\软件开发\视频工具箱-TypeScript
+现状基线：2026-11-27 13:32
+   Electron 33.4.11 / React 19.3.1 / Vite 7.3.8 / electron-vite 5.0 / TS 5.9.3
+   6 个页面已存在；字幕处理四分段为 Node 移植的真实功能；其余 4 页为 mock
+生成时间：2026-11-27    本版取代「S0–S6」版
+==============================================================================
+
+【0】策略变更（这一版的核心）
+
+  旧版：先契约 → 再服务化 → 再骨架 → 最后逐页重写。工期 6–7 个月，
+        前 1 个月看不到一个能用的页面。
+
+  本版：一个页面就是一个迭代。
+        每完成一页，就同时完成三件事：
+          ① 该页变成一块可整目录拔插的积木；
+          ② 该页的能力接到 Python 单源；
+          ③ 该页依赖的旧实现（Node 移植 / mock）当场退役。
+
+        解耦不是前置工程，而是每一页的交付物之一。
+        第 1 周结束时就有第一块积木，之后每周都有可用的增量。
+
+  不变的三条：
+        - Python 保留引擎与 CLI/API/MCP；TS 只做界面与桌面壳。
+        - Qt 版冻结，只作视觉与行为参考，不再改造。
+        - 术语库、校准规则、SRT 字节级不变式：Python 单源，TS 不留第二份。
+
+
+【1】现状盘点（已实测）
+
+  工程侧
+    入口        src/main/index.ts          窗口、生命周期、标题栏 IPC
+    通道        src/main/ipc.ts            12 个通道集中注册（13 KB）
+    服务        src/main/services/         config / ffmpeg / srt /
+                                           calib-data / calibrate / calib-ai /
+                                           translate / transcribe
+    预加载      src/preload/index.ts       12 个 invoke 方法 + 窗口控制
+    渲染        src/renderer/src/App.tsx   硬编码 6 个页面 import + NAV_TOP 数组
+    页面        Download 12.3 KB / Library 2.4 KB / Subtitle 2.2 KB + 四分段 /
+                Edit 19.4 KB / Pipeline 4.6 KB / Settings 25.9 KB
+
+  能力侧
+    真功能：字幕处理四分段（任务创建 / 转录 / 翻译 / 校准），Node 移植
+    术语库：src/main/data/calib-terms.json，2,174 条（v1.15.4 导出快照）
+    假功能：下载、视频库、字幕编辑、流水线全部走 mock.ts
+
+  三个缺口（正是逐页搬迁要补的）
+    1. 没有积木机制：页面写死在 App.tsx，通道写死在 ipc.ts
+    2. 没有 Python 接入：本地 faster-whisper 在 Node 侧直接抛错
+    3. 术语库是死快照：2,174 条 vs Python 侧 4,931 条 + 2.2 MB 学习库
+
+
+【2】每一页的固定流程（8 步，缺一步不算完成）
+
+  S1  行为盘点
+      读现有 React 页 + Python 对应功能，列出：交互、状态、数据、事件、
+      失败态。产出一页 A4 的「行为清单」，作为验收依据。
+
+  S2  能力定源
+      列出本页需要的服务（id.name），并标出 Node 侧要退役的同名实现。
+      规则：一页只允许一个真源；接 Python 的那天，Node 版进退役名单。
+
+  S3  服务化（Python 侧）
+      在 engine/services 注册；CLI 可单独复现；补 1 个单测；
+      记录输入/输出/错误码。没做到「CLI 能跑」就不算服务化。
+
+  S4  通道化
+      contracts/ipc 增量登记本页通道（名称/入参/返回/是否长任务）；
+      handler 按 feature 注册，不再往 ipc.ts 里堆；
+      preload 只暴露白名单方法。
+
+  S5  积木化
+      建 src/features/<id>/：
+        feature.json   清单（nav/order/icon/services/settings）
+        page.tsx       页面出口，只依赖 props.api / props.config / props.events
+        api.ts         本页 IPC 封装（唯一出口）
+        components/    本页私有组件
+        README.md      这块积木干什么、依赖谁
+      App.tsx 改为 glob 发现，不再手写 import。
+
+  S6  对齐
+      与 Python 版（v3.3.2）对照：视觉、交互、文案、失败提示。
+      至少 3 张截图基线（默认窗 / 最小窗 / 空状态）。
+
+  S7  拔掉测试 + 门禁
+      mv src/features/<id> .off → 应用启动正常、导航少一项、其余页可用；
+      门禁全绿（见 §6）。
+
+  S8  退役
+      删除 Node 侧同名实现；删除 mock 数据；旧页从 App.tsx 移除；
+      Qt 版对应页置灰（只读参考，不再维护）。
+
+
+【3】搬迁顺序（按风险与依赖，不按导航顺序）
+
+  迭代  页面 / 动作                         现有资产              工期
+  ------------------------------------------------------------------------
+  I0    积木骨架 + 第一块积木（library）       LibraryPage 2.4 KB    1 周
+        改 App.tsx：6 个 import → glob
+        改 ipc.ts：集中注册 → 按 feature 注册
+        建 contracts/feature.schema.json v1
+        交付：src/features/library/
+
+  I1    设置页积木化                           SettingsPage 25.9 KB  1 周
+        schema 聚合替代手写；先迁 AI / ASR / 目录三组
+        交付：src/features/settings/
+
+  I2    首页 + status + info                  Python 已有轻能力     1.5 周
+        新页：工作台（任务列表/状态/最近文件）
+        交付：src/features/home/、status/、info/
+
+  I3    字幕四分段接真（关键战役）             四分段 + Node 三件套   3 周
+        校准 / 翻译 / 转录改调 Python
+        术语库改读 Python（4,931 条 + 学习库），删除 calib-terms.json
+        退役：calibrate.ts / translate.ts / transcribe.ts /
+              calib-data.ts / calib-ai.ts
+        交付：src/features/subtitle/
+
+  I4    下载页接真 + 拆三块                     DownloadPage 12.3 KB  2.5 周
+        download / merge / split 各自成积木（下载页只保留编排与状态）
+        退役：mock.ts 中的下载与合并数据
+
+  I5    字幕编辑页接真（最大风险）              EditPage 19.4 KB      3 周
+        先做 1 天 mpv 绑定 spike，再动页面
+        交付：src/features/editor/（时间轴 + 播放器 + 导出）
+
+  I6    流水线接真                              PipelinePage 4.6 KB   1.5 周
+        编排器调 Python 服务；不直接碰下游实现
+
+  I7    实时字幕 + 悬浮窗（新页）               Python live.service    2 周
+        overlay BrowserWindow：透明/置顶/穿透/滚轮字号
+        交付：src/features/live/
+
+  I8    自动化投稿 + AI 托管（新页）            automation / harness   2.5 周
+        投稿是真实副作用功能，先做 dry-run 与截图回归
+        交付：src/features/automation/、harness/
+
+  I9    打包与双轨                              electron-builder      3 周
+        NSIS、在线安装包、增量更新、--legacy 回滚
+  ------------------------------------------------------------------------
+  合计                                                              21 周
+  加 10% 缓冲                                                        23 周 ≈ 5 个月
+  业余口径（每周 14 h）                                              9–12 个月
+
+
+【4】每页的依赖与退役清单（执行时照这张表核）
+
+  页面        需要的 Python 服务                    Node 侧退役
+  ------------------------------------------------------------------------
+  library     library.scan / library.thumbs          mock 库数据
+  settings    config.get/set / asr.probe / ai.test   config.ts（保留落盘）
+  home        status.report / task.list              —
+  status      status.report                          —
+  info        info.probe                             —
+  subtitle    transcribe.run / translate.run /
+              calib.run / calib.modes                calibrate.ts / translate.ts /
+                                                     transcribe.ts / calib-data.ts /
+                                                     calib-ai.ts + calib-terms.json
+  download    download.start/cancel/list /
+              probe.info                            mock 下载数据
+  merge       merge.pair                             —
+  split       split.run                              —
+  editor      editor.load/save + player.host          mock 时间轴
+  pipeline    pipeline.start（内部调其他服务）         mock 步骤数据
+  live        live.start/stop                        —
+  automation  automation.submit（dry-run 优先）        —
+  harness     harness.deploy                         —
+
+
+【5】积木的完成定义（DoD，每页都要过）
+
+  [ ] feature.json 通过 schema 校验
+  [ ] page.tsx ≤ 600 行；超出必须拆 components
+  [ ] 只依赖 props.api / props.config / props.events 三个口子
+  [ ] api.ts 是唯一 IPC 出口；页面不出现 ipcRenderer 字符串
+  [ ] 无兄弟页面 import（R1 绿）
+  [ ] 无 fs / child_process / net（R2 绿）
+  [ ] 长任务有进度、取消、失败态三件套
+  [ ] 3 张截图基线 + 1 条拔掉测试通过
+  [ ] 该页对应的 Node 旧实现已删除（或在退役清单里登记日期）
+
+
+【6】门禁（每页迁完必须全绿，CI 执行）
+
+  TS 侧
+    R1  src/renderer/src/features/X/** 禁 import 兄弟 features/Y
+    R2  src/renderer/** 禁 fs / child_process / net / electron
+    R3  页面禁裸 ipcRenderer；只准 props.api
+    R4  feature.json 必须存在且通过 schema
+    R5  contracts/generated/** 只能由 schema 生成（校验哈希）
+    R6  单页行数 > 600 报警
+
+  Python 侧
+    P1  entry 层禁 import engine 实现，只准 services
+    P2  engine 禁 import entry 层
+    P3  禁新增第二份术语库 / 第二份校准时序
+    P4  服务必须能被 CLI 单独复现
+    P5  删能力必须同时删服务声明，status 显示为 degraded
+
+  单源检查（防漂移）
+    Q1  src/main/data/calib-terms.json 删除后，校准仍能跑通
+    Q2  同一 SRT 经 TS 页与 Python CLI 校准，输出逐字节一致
+    Q3  TS 侧不得出现 ASR 推理代码（只能调服务）
+
+
+【7】里程碑
+
+  M0  I0 完成        第 1 周    第一块积木 + 骨架；App.tsx 不再手写页面
+  M1  I1–I2 完成     第 4 周    设置/首页/状态可用
+  M2  I3 完成        第 7 周    字幕四分段接 Python，术语库单源
+  M3  I4–I5 完成     第 12 周   下载、编辑可用（播放器验证通过）
+  M4  I6–I8 完成     第 18 周   流水线/实时字幕/自动化/托管齐
+  M5  I9 完成        第 21 周   可安装、可增量更新、可回滚
+
+
+【8】风险与应对
+
+  K1 术语库漂移（最高）
+     触发：TS 侧还在读 calib-terms.json
+     应对：I3 当天删文件 + Q1 门禁；校准只准调 Python
+
+  K2 校准结果不一致
+     触发：同一 SRT 两边输出不同
+     应对：I3 第一步先做 20 个样本的逐字节等价测试，再改页面
+
+  K3 播放器
+     触发：mkv/HEVC 打不开、seek 不准
+     应对：I5 前先花 1 天做 mpv --wid 绑定 spike；不行就代理转码兜底
+
+  K4 视觉落后
+     触发：现有 React 页是 v1.15.4 样式，Python 版已 v3 重设计
+     应对：按 docs/ui-redesign 的 tokens 重建，不照抄旧 CSS；
+            每页 S6 对齐时一次性做完
+
+  K5 页面又长成巨石
+     触发：单页 > 600 行
+     应对：DoD 硬卡；超了拆 components/api，不允许例外
+
+  K6 双运行时启动慢
+     触发：冷启动 > 5 s
+     应对：sidecar 懒启动（首屏后拉起）；页面 React.lazy 按需加载
+
+  K7 打包体积
+     触发：安装包 > 2 GB 或在线安装首屏过慢
+     应对：tools 按需下载；Electron 与 engine 分包
+
+  K8 迭代被某页拖死
+     触发：某页超过预估 1.5 倍
+     应对：该页降级为「只读 + 跳转提示」，先保证其余页推进
+
+
+【9】不做清单
+
+  × 全量重写引擎为 TS（ASR / 声纹 / 校准算法）
+  × 继续维护 Node 版校准与术语库
+  × 改造 Qt 页面（冻结，只作参考）
+  × 先做完全部契约再动页面
+  × 一次性切换（必须逐页灰度）
+  × Electron 大版本升级（33 → 44 留到 I9 之后单独做）
+
+
+【10】第一天（4 小时内可完成）
+
+  1. git tag baseline-ts-1.15.4
+  2. 写 contracts/feature.schema.json v1（id/title/nav/order/icon/services/settings）
+  3. 改 App.tsx：6 个 import → import.meta.glob；NAV_TOP 从 feature.json 读
+  4. 改 ipc.ts：抽出 registerFeatureIpc(id, handlers)，现有 12 通道先挂到
+     legacy 分组，不阻塞
+  5. 建 src/features/library/（feature.json + page.tsx + api.ts），
+     把 LibraryPage 2.4 KB 原样搬进去，先不接真
+  6. 跑一次 dev：导航应从 6 项变成 6 项（library 由积木提供，其余 5 页仍走旧表）
+  7. 提交：第一块积木可拔插（mv 目录 → 导航少一项）
+
+==============================================================================

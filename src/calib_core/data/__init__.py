@@ -1,3 +1,3 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """校准知识数据表（字面量，供 AST/kb_admin 将来适配）。"""

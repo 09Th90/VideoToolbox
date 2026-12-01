@@ -1,5 +1,5 @@
 @echo off
-rem @version 3.3.1
+rem @version 3.4.0
 rem Video Toolbox launcher.
 rem
 rem Default: pythonw.exe + start -> the console closes immediately and the

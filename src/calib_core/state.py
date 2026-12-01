@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """术语表注册表、实体投影与上下文缓存
 
 源：subtitle_calib_merged.py L2198-L10667 @ 97d7d463（2026-10-24 冻结快照）
@@ -34,7 +34,7 @@ from .data.ssv import SSV_CONTEXT, SSV_TERMS
 from .data.tga import TGA_CONTEXT, TGA_TERMS
 from .data.wwm import WWM_CONTEXT, WWM_TERMS
 from .data.gfl2 import GFL2_CONTEXT, GFL2_TERMS
-from .data.modes import _MODE_CTX_TABLE, _MODE_TERM_TABLE, MODE_REGISTRY
+from .data.modes import _MODE_CTX_TABLE, _MODE_TERM_TABLE, MODE_REGISTRY, WWSHOWCASE_TERMS
 
 
 # 扁平术语表注册表：顺序沿用原文件定义顺序，供 terms-check / kb-sync 扫描。
@@ -78,6 +78,8 @@ TABLES = {
     "GFL2_TERMS": GFL2_TERMS,
     # 2026-11-03 新增：明日方舟日语原声片源表（engine 的 --akja 用 AK_TERMS ∪ 本表）
     "AK_JA_TERMS": AK_JA_TERMS,
+    # 2026-11-29 新增：鸣潮全角色战斗演示片增量错形表（engine 用 BILINGUAL_TERMS ∪ 本表）
+    "WWSHOWCASE_TERMS": WWSHOWCASE_TERMS,
 }
 
 # 上下文表注册表：包含未接入 _MODE_CTX_TABLE 的 REACT/HSR/KO_ASR 三张。

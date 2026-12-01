@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """后端路由与降级状态机：CLOUD → LOCAL → PROBING → CLOUD。
 
 设计要点（源：vt-web-server/itxw/state.py，补两处合并期修复）：
@@ -36,7 +36,9 @@ class BackendRouter:
         self.probe_interval = float(s.get("probe_interval_s", 30))
         self.recover_success = max(1, int(s.get("recover_success", 2)))
         self.no_probe_status = {int(x) for x in s.get("no_probe_status", [401, 403])}
-        prefer_cloud = bool(cloud and cloud.configured)
+        mode = str(cfg.get("backend", "mode", "local") or "local").strip().lower()
+        self._mode = mode if mode in ("local", "cloud") else "local"
+        prefer_cloud = bool(self._mode == "cloud" and cloud and cloud.configured)
         self._state = CLOUD if prefer_cloud else LOCAL
         self._no_probe = not prefer_cloud
         self._fail_streak = 0
@@ -65,14 +67,33 @@ class BackendRouter:
             self._local_since = time.time()
         self._log("transition", new, f"{old}->{new} {reason}")
 
+    def set_mode(self, mode: str) -> None:
+        """切换本地优先 / 云端增强；云端未配置时保持 LOCAL，不假回探。"""
+        mode = str(mode or "").strip().lower()
+        if mode not in ("local", "cloud"):
+            raise ValueError("backend.mode 只能是 local 或 cloud")
+        with self._lock:
+            self._mode = mode
+            self._fail_streak = 0
+            self._success_streak = 0
+            self._last_probe = 0.0
+            if mode == "cloud" and self.cloud and self.cloud.configured:
+                self._no_probe = False
+                self._transition(CLOUD, "backend.mode=cloud")
+            else:
+                self._no_probe = True
+                self._transition(LOCAL, "backend.mode=%s" % mode)
+
     # ------------------------------------------------------------------ routing
     def produce(self, seg: Segment) -> list[Cue]:
         with self._lock:
             if self.cfg.cred_revision != self._cred_rev:
                 self._cred_rev = self.cfg.cred_revision
-                if self.cloud and self.cloud.configured:
+                if self._mode == "cloud" and self.cloud and self.cloud.configured:
                     self._no_probe = False
                     self._last_probe = 0.0
+                    if self._state == LOCAL:
+                        self._transition(CLOUD, "credentials_updated")
                     self._log("credentials_updated", self._state)
             use_cloud = self._state in (CLOUD, PROBING)
             if seg.interim and not use_cloud:
@@ -122,7 +143,8 @@ class BackendRouter:
     def _local_path(self, seg: Segment) -> list[Cue]:
         now = time.time()
         with self._lock:
-            probe = (self.cloud is not None and self.cloud.configured
+            probe = (self._mode == "cloud" and self.cloud is not None
+                     and self.cloud.configured
                      and not self._no_probe
                      and now - self._local_since >= self.local_min_hold
                      and now - self._last_probe >= self.probe_interval)
@@ -145,6 +167,7 @@ class BackendRouter:
     def stats(self) -> dict:
         with self._lock:
             return {"state": self._state,
+                    "mode": self._mode,
                     "prefer_cloud": self._state in (CLOUD, PROBING),
                     "no_probe": self._no_probe,
                     "fail_streak": self._fail_streak,

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """术语校准适配层：直连项目一 ``calib_core`` 真源。
 
 旧项目二动态 import ``subtitle_calib_merged.py`` 生成物，2026-11-22 子键化

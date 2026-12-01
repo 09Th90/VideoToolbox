@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """仓库密钥扫描器（2026-10-22 安全整改）。
 
 背景：2026-10-15 提交 ``8f82721`` 把设置页快照里的两把有效 API Key 带进了
@@ -57,6 +57,10 @@ ALLOWLIST = (
     # 本文档与审计报告里的脱敏示例（含省略号，正则本就不匹配，列此防放宽规则后误报）。
     "sk-sp-H.DP…-blE",
     "sk-iZXQF3y…fHSO",
+    # tests/test_settings_service.py:45-46 —— 设置服务契约测试的哨兵常量，
+    # 用于断言「密钥不回显/不落盘」，恒为 sk-selftest- 前缀的假值。
+    "sk-selftest-SECRET-aaa-123456",
+    "sk-selftest-SECRET-bbb-654321",
 )
 
 #: 扫描器自身含规则字面量，跳过以免自我误报。

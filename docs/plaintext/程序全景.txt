@@ -1,0 +1,406 @@
+@version 3.4.0
+==============================================================================
+视频工具箱 · 程序全景（纯文本）
+生成时间：2026-11-27 13:14:00    源码版本：3.3.2    根目录：D:\Agent Work\软件开发\视频工具箱
+==============================================================================
+
+【一】规模
+  源码文件（src）：334 个（不含 __pycache__）
+  代码行数（src，含空行）：136438 行
+  另有根目录 subtitle_calib_merged.py（生成物，22431 行，由 src/calib_core 合并而来）
+
+【二】分层（v3.0.0 起）
+
+  入口层 L2   src/agent_cli.py  api_worker.py  mcp_server.py  video_toolbox_qt.py
+              └ 只做：参数适配 / 调用服务 / 封装信封；禁 import 功能实现
+  API 层 L1   src/features/_api/  （spec.py 13 命令 + commands/*.py）
+              └ CLI 与 MCP 共用；禁 import CLI/MCP、禁 Qt
+  功能层 L1.5 src/features/<id>/  （feature.py 清单 + backend + page.py + cli.py）
+              └ 注册表发现、惰性加载、错误隔离；功能间禁直接 import
+  引擎层 L0   src/calib_core/  calib_entity/  core/  video_toolbox.py
+              └ 纯逻辑，禁 import 入口层
+  壳与控件   src/vt_app/（窗口壳/导航/调度）  vt_fluent/（自研 Fluent 控件库）
+              vt_engine/  vt_engine_ui/（引擎 UI 与线程）
+
+【三】四类入口的现状
+  CLI   agent_cli.py → features/_cli.py → 各 feature/cli.py（13 子命令）→ _api.dispatch
+  API   api_worker.py（stdin JSON → 信封文件）→ _api.dispatch
+  MCP   mcp_server.py（stdio 常驻）→ features/mcp/server.py → _api.dispatch
+  UI    video_toolbox_qt.py → vt_app.main_window（registry 的 GuiSpec 排序挂载）
+
+【四】功能清单（features/，共 19 个）
+  目录             标题         行数       后端
+  ----------------------------------------------------------------------
+  status         环境自检       44       -
+  info           媒体元信息      40       -
+  download       视频下载       2520     core.download.job
+  library        视频库        1011     features.library.media_registry
+  merge          音视频合并      705      core.download.media
+  live           实时字幕       3421     features.live.service
+  transcribe     语音转录       2023     features.transcribe.engine_asr
+  workbench      字幕工作台      939      vt_engine_ui
+  subtitle_edit  字幕编辑       5228     subtitle_editor_core
+  translate      字幕翻译       486      features.translate.engine_translate
+  calibrate      字幕校准       10920    calib_core
+  pipeline       流水线        2689     features.pipeline.pipeline
+  compose        字幕合成       568      features.compose.subtitle_compose_core
+  voiceprint     声纹识别       7280     features.voiceprint.speaker_voiceprint
+  harness        AI 托管      1800     features.harness.harness_bridge
+  split          视频切片       974      features.split.video_split
+  publish        发布素材       453      features.publish.publish_material
+  automation     自动化投稿      3893     features.automation.bili_auto_submit
+  mcp            MCP 服务     335      -
+
+【五】文件索引（路径 | 行数 | 版本 | 首行说明）
+  --------------------------------------------------------------------------
+  src/_selftest_local_asr.py                                        727  3.3.1   本地 ASR 全链自检（可复跑；正向 + **负向**验证）。
+  src/_selftest_second_voiceprint.py                                838  3.3.1   第二音色影子链路自检（WP2，离线：零真实模型、零网络、零 ffmpeg）。
+  src/_selftest_speaker_voiceprint.py                              2033  3.3.1   主播声纹链路自检（离线，不联网、不依赖 ffmpeg）。
+  src/_selftest_voiceprint_decision.py                              885  3.3.1   声纹决策 Schema v2 自检（WP3 part 2，离线：mock client 零网络、零模型、零 ffmpeg）。
+  src/agent_cli.py                                                  184  3.3.1   agent_cli —— 视频工具箱「第三方 Agent 接入」统一命令行入口（v1.0.0）。
+  src/api_worker.py                                                  60  3.3.1   api_worker —— API 层进程入口（L1，2026-11-20 三层独立改造）。
+  src/calib_core/__init__.py                                        302  3.3.1   calib_core 校准引擎包：对外保持与原单文件一致的符号面。
+  src/calib_core/__main__.py                                          8  3.3.1   python -m calib_core 入口。
+  src/calib_core/_doc.py                                            565  3.3.2   无参运行时打印的用法文档（源文件模块 docstring 快照）。
+  src/calib_core/acindex.py                                         216  3.3.1   对象索引原语（M2 执行层对象化基础，自包含于 calib_core / monolith）。
+  src/calib_core/asr.py                                             124  3.3.1   英文 ASR 断词容错与参考行规整
+  src/calib_core/cli.py                                             397  3.3.2   CLI 参数解析与子命令分发
+  src/calib_core/data/__init__.py                                     3  3.3.1   校准知识数据表（字面量，供 AST/kb_admin 将来适配）。
+  src/calib_core/data/arcak.py                                      158  3.3.1   Arcaea × 明日方舟 联动直播片源术语/语境表（--arcak，2026-11-18 新增）
+  src/calib_core/data/ark.py                                       1658  3.3.2   术语/实体数据表
+  src/calib_core/data/bilingual.py                                 4568  3.3.2   术语/实体数据表
+  src/calib_core/data/endfield.py                                  2144  3.3.2   术语/实体数据表
+  src/calib_core/data/entities.py                                   771  3.3.1   术语/实体数据表
+  src/calib_core/data/entities_base.py                               46  3.3.1   术语/实体数据表
+  src/calib_core/data/entities_part1.py                            2073  3.3.1   术语/实体数据表
+  src/calib_core/data/entities_part2.py                            3154  3.3.1   术语/实体数据表
+  src/calib_core/data/gfl2.py                                        86  3.3.1   《少女前线2：追放》（Girls' Frontline 2: Exilium）片源术语/语境表（--mode gfl2，2026-11-21 新增）
+  src/calib_core/data/ja.py                                        1015  3.3.1   术语/实体数据表
+  src/calib_core/data/ko.py                                        2945  3.3.1   术语/实体数据表
+  src/calib_core/data/limbus.py                                      77  3.3.1   边狱巴士（Limbus Company）片源术语/语境表（--limbus，2026-10-26 新增）
+  src/calib_core/data/misc.py                                       891  3.3.1   术语/实体数据表
+  src/calib_core/data/modes.py                                      832  3.3.2   术语/实体数据表
+  src/calib_core/data/music.py                                      323  3.3.1   术语/实体数据表
+  src/calib_core/data/pbz.py                                        200  3.3.1   影之刃零（Phantom Blade Zero）片源术语/语境表（--pbz，2026-10-30 新增）
+  src/calib_core/data/ssv.py                                        123  3.3.1   星之救援者（Star Savior）评测片源术语/语境表（--ssv，2026-11-15 新增）
+  src/calib_core/data/tga.py                                        306  3.3.1   TGA 2026 游戏大奖直播术语/语境表（--tga26，2026-11-18 新增）
+  src/calib_core/data/wwm.py                                        111  3.3.1   《燕云十六声》（Where Winds Meet）片源术语/语境表（--mode wwm，2026-11-21 新增）
+  src/calib_core/engine.py                                          751  3.3.1   校准主引擎 process()
+  src/calib_core/format.py                                          459  3.3.1   行宽、重排、口播风格与 cue 稳定化
+  src/calib_core/inspect.py                                         646  3.3.1   结构体检、比较、漏译、扫描与 subfix
+  src/calib_core/kb.py                                              825  3.3.1   对象级知识库 audit/export/lookup/lint
+  src/calib_core/learn.py                                           628  3.3.1   学习库与 learn/learned-*
+  src/calib_core/mention.py                                         426  3.3.1   对象级 mention 提取与序次配对（M3-1，对象级锚定框架基础）。
+  src/calib_core/modes.py                                            67  3.3.1   片源模式探测
+  src/calib_core/replace.py                                         109  3.3.1   术语替换与上下文替换原语
+  src/calib_core/srt.py                                             400  3.3.1   SRT 解析、抽段、切分、配对与合并
+  src/calib_core/state.py                                           335  3.3.1   术语表注册表、实体投影与上下文缓存
+  src/calib_core/sync.py                                           1039  3.3.1   增量同步通道
+  src/calib_core/text.py                                            179  3.3.1   文本解码与语言/行类型判定
+  src/calib_entity/__init__.py                                       20  3.3.1   对象级校准 —— 并行开发包（P0 身份治理 + P1 对象索引）。
+  src/calib_entity/_selftest.py                                     389  3.3.1   并行包自检（正向 + 负向）。
+  src/calib_entity/cli.py                                           565  3.3.1   对象级校准并行包 —— 命令行入口。
+  src/calib_entity/index.py                                         250  3.3.1   对象索引层：按模式构建 Aho-Corasick 自动机。
+  src/calib_entity/lint.py                                          234  3.3.1   对象级体检（P0）。
+  src/calib_entity/opt/__init__.py                                   12  3.3.1   优化补丁集（并行，零侵入）。
+  src/calib_entity/opt/adopt.py                                     162  3.3.1   采纳报告：把 ``.calib.md`` 第四节的「官方中文核对」变成可执行补丁。
+  src/calib_entity/opt/candidates.py                                378  3.3.1   未登录对象候选闭环（M3-6）：``candidates`` 子命令实现。
+  src/calib_entity/opt/kb_inject.py                                 119  3.3.1   知识注入安全化：外文官方名不该当「错形」。
+  src/calib_entity/opt/kb_scope.py                                  203  3.3.1   作品维度隔离：防止 A 作品的专名被注入 B 作品的片源。
+  src/calib_entity/opt/source_guard.py                              161  3.3.1   片源识别：标题 / 文件名 / 台词三通道，替代「只靠片内特征词」。
+  src/calib_entity/shadow.py                                        232  3.3.1   影子双跑：证明「索引预筛无损」，并量化「单遍 vs 串行」的语义分叉。
+  src/calib_entity/spec.py                                          472  3.3.1   对象规格层：把扁平表 + ENTITIES 折叠成唯一的 ``EntitySpec`` 集合。
+  src/calib_entity/wiki/__init__.py                                   6  3.3.1   Wiki 补全：四个游戏 wiki 的角色名单 -> 对象库作品归属。
+  src/calib_entity/wiki/client.py                                   123  3.3.1   MediaWiki API 客户端（极简，只用标准库）。
+  src/calib_entity/wiki/fetch.py                                    219  3.3.1   抓取四个 wiki 的角色名单，并回填对象库缺失的作品归属。
+  src/calib_entity/wiki/sources.py                                   82  3.3.1   四站配置 + 标题规范化。
+  src/core/__init__.py                                               19  3.3.1   视频工具箱 · 核心域包（v2.3.1 拆分工程）。
+  src/core/asr/__init__.py                                           40  3.3.1   转录域（core/asr）：ASR 全协议适配 + vc 引擎转录补丁。
+  src/core/asr/engine_config.py                                     221  3.3.1   引擎「转录配置」注入（自有 ASR 服务 / 本地模型 → 引擎 settings.json）（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/core/asr/enum_compat.py                                        55  3.3.1   ASR 配置字段的「枚举 / 字符串」双兼容取值层。
+  src/core/asr/mode_switch.py                                       155  3.3.1   ASR 模式切换（本地 / 云端）：写配置 → 注入引擎 → 体检真实生效。
+  src/core/asr/patches.py                                           628  3.3.1   vc ASR 补丁（协议注入 / 分块几何 / 非中英占比守卫）（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/core/asr/protocol.py                                         2761  3.3.1   ASR 服务模式全协议适配（协议推断/守卫 + 各服务商 submit + 词级聚合）（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/core/asr/runtime_patches.py                                   478  3.3.1   vc 引擎运行期补丁（lazy-cache 宿主缓存接驳 / settings 预备 / 运行时强制 / 历史数据迁移与残留检测）（v2.3.1 拆分工程 · 自 video_..
+  src/core/asr/separation_backend.py                                794  3.3.1   声源分离后端（MossFormer2 盲分离 + CAM++ 声纹选轨 + Demucs 歌声辅线）。
+  src/core/asr/ui_patch.py                                          590  3.3.1   转录 UI 补丁（下拉拆「本地/云端」+ 独立转录完成回填「字幕翻译」）（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/core/asr/voiceprint.py                                        390  3.3.1   转录体验补丁（黑窗抑制）+ 主播声纹筛选（转录完成后处理）（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/core/calibrate/__init__.py                                     20  3.3.1   校准域（core/calibrate）：AI 校准入口 + 多用户同步（GitHub/本地镜像/声纹）。
+  src/core/calibrate/ai.py                                          330  3.3.1   AI 校准入口（calib_ai_chat / calib_web_proxy / calib_ai_run）+ 同步开关。
+  src/core/calibrate/sync.py                                        869  3.3.1   校准知识/声纹模板多用户同步（GitHub 整文件通道 + 本地增量镜像）。
+  src/core/download/__init__.py                                      37  3.3.1   下载域（core/download）：yt-dlp 全链（8 阶段可中止）/ NPE fallback /
+  src/core/download/cookies.py                                      755  3.3.1   YouTube cookie 通道（游客 cookie / 浏览器直读 / CDP 导出，反风控）（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/core/download/deps.py                                         370  3.3.1   下载依赖引导（yt-dlp / ffmpeg / deno / libmpv，首次运行自动落 tools\）。
+  src/core/download/job.py                                          845  3.3.1   统一下载编排（core/download 内部模块）。
+  src/core/download/media.py                                        546  3.3.1   媒体扫描 / 智能配对 / 音画合并（mp4+m4a/weba+srt/ass → 成品）（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/core/download/npe.py                                           90  3.3.1   NPE 第二解析引擎（NewPipe Extractor，yt-dlp 失败兜底）（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/core/download/scheduler.py                                    366  3.3.1   下载队列状态机（core/download 内部模块，纯标准库、无 Qt）。
+  src/core/download/segment.py                                      695  3.3.1   Range segmented / resumable / checksum downloader (internal core/download module).
+  src/core/download/subtitles.py                                    130  3.3.1   字幕拉取/补拉/归一化（core/download 内部模块）。
+  src/core/download/urls.py                                         179  3.3.1   链接识别与提取（.url/txt/分享文案 → URL；yt-dlp 字幕语言参数）（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/core/download/util.py                                         259  3.3.1   下载域通用小函数（格式化/命名/产物文件 write_info_txt/封面）（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/core/download/ytdlp_util.py                                   665  3.3.1   yt-dlp 参数与信息探测（画质/字幕/格式）、下载模式判定、输出模板（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/core/pipeline/__init__.py                                      17  3.3.1   流水线域（core/pipeline）：CLI 编排入口 + 下载字幕滚动重叠整理。
+  src/core/pipeline/main.py                                          50  3.3.1   CLI 模式主入口（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/core/pipeline/srt_rolling.py                                  161  3.3.1   下载字幕「滚动式重叠」整理（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/core/shared/__init__.py                                        61  3.3.1   共享底座域（core/shared）：被多域共用的基础设施。
+  src/core/shared/ai.py                                             346  3.3.1   全局 AI / LLM 配置与通道（tools/ai_client.py 加载器 + 配置读写/测试）（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬..
+  src/core/shared/config.py                                         131  3.3.1   设置持久化（config.json：数据根内，只读时回退程序目录）（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/core/shared/decision.py                                       104  3.3.1   System One / Jev 客户端加载缝（实现位于 tools/decision_client.py）。
+  src/core/shared/env.py                                            280  3.3.1   程序运行时环境总准备（数据目录迁移 / 引擎重定向 / 全链补丁挂载）（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/core/shared/log.py                                            113  3.3.1   日志卫生（轮转/去重/级别标记/自检隔离）（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/core/shared/paths.py                                          249  3.3.1   路径与数据根（运行期产物一律落数据根，不回写系统盘）（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/core/shared/proc.py                                            97  3.3.1   子进程工具与中止原语（窗口隐藏 / 进程树杀灭 / 可取消睡眠）（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/core/shared/proxy.py                                         1831  3.3.1   内置代理（mihomo/ClashMeta）：引导 / 选节点 / 代理参数 / 节点锁定（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/core/shared/runtime.py                                        261  3.3.1   内置运行时与字幕引擎（videocaptioner）环境探测/资源接驳（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/core/shared/textio.py                                         102  3.3.1   统一文本编解码（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/core/shared/uibrand.py                                         98  3.3.1   引擎 UI 品牌补丁（用户可见文案中性化 / 水印与捐助入口隐藏）（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/core/shared/vcsettings.py                                     169  3.3.1   字幕引擎 settings.json 读写 + 全局 LLM 注入（OpenAI 兼容槽）（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/core/translate/__init__.py                                     22  3.3.1   翻译域（core/translate）：翻译请求路由补丁。
+  src/core/translate/gtx_batch.py                                   414  3.3.1   谷歌 ``dict-chrome-ex`` 端点的批量请求层（引擎线 / 自研线共用）。
+  src/core/translate/route_patch.py                                 752  3.3.1   翻译请求路由补丁（v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入）。
+  src/engine_asr_data.py                                            949  3.3.1   ASR 字幕数据模型（自研，替代 videocaptioner.core.asr.asr_data）。
+  src/engine_cache.py                                               378  3.3.1   引擎磁盘缓存（自研，替代 videocaptioner.core.utils.cache）。
+  src/engine_entities.py                                            270  3.3.1   引擎实体定义（自研，替代 videocaptioner.core.entities）。
+  src/engine_paths.py                                               277  3.3.1   引擎路径契约（自研，替代 videocaptioner.config 的路径部分）。
+  src/engine_task_factory.py                                        449  3.3.1   自研任务工厂（P2 尾部 · 档 B：接管 ``videocaptioner.ui.task_factory``）。
+  src/features/__init__.py                                           27  3.3.1   features —— 功能层：每个功能一个独立包，清单注册、惰性加载、错误隔离。
+  src/features/_api/__init__.py                                      57  3.3.1   features._api —— 命令级 API 层（L1 共享接缝，2026-11-20 三层独立改造）。
+  src/features/_api/commands/__init__.py                              6  3.3.1   _api.commands —— 11 命令的业务编排（从 features/<id>/cli.py 机械搬迁）。
+  src/features/_api/commands/audit.py                                51  3.3.1   audit 命令编排（透传 calib_core audit 子命令，行为不变）。
+  src/features/_api/commands/bili_submit.py                          52  3.3.1   bili-submit 命令编排（原 features/automation/cli.py argv 映射，行为不变）。
+  src/features/_api/commands/calibrate.py                           136  3.3.1   calibrate 命令编排（原 features/calibrate/cli.py 透传核心，行为不变）。
+  src/features/_api/commands/compose.py                              73  3.3.1   compose 命令编排（原 features/compose/cli.py cmd_compose，行为不变）。
+  src/features/_api/commands/download.py                            133  3.3.1   download 命令编排（原 features/download/cli.py job/legacy 双路径，行为不变）。
+  src/features/_api/commands/info.py                                105  3.3.1   info 命令编排（原 features/info/cli.py cmd_info + 三辅助，行为不变）。
+  src/features/_api/commands/publish.py                              29  3.3.1   publish 命令编排：从字幕生成发布素材（时间轴/tag/标题）。
+  src/features/_api/commands/split.py                                70  3.3.1   split 命令编排（原 features/split/cli.py cmd_split，行为不变）。
+  src/features/_api/commands/stabilize.py                            14  3.3.1   stabilize 命令编排（透传 calib_core stabilize 子命令，行为不变）。
+  src/features/_api/commands/status.py                               81  3.3.1   status 命令编排（原 features/status/cli.py cmd_status，行为不变）。
+  src/features/_api/commands/trace.py                                47  3.3.1   trace 命令编排：开发版校准观测事件只读查询。
+  src/features/_api/commands/transcribe.py                          112  3.3.1   transcribe 命令编排（原 features/transcribe/cli.py cmd_transcribe，行为不变）。
+  src/features/_api/commands/translate.py                           113  3.3.1   translate 命令编排（原 features/translate/cli.py cmd_translate，行为不变）。
+  src/features/_api/errors.py                                        12  3.3.1   _api.errors —— 命令信封构造（与 CLI _emit/_fail 的 dict 形态同源）。
+  src/features/_api/runtime.py                                       77  3.3.1   _api.runtime —— API 层运行时纯工具（L1 共享接缝，2026-11-20 三层独立）。
+  src/features/_api/spec.py                                         435  3.3.1   _api.spec —— 11 命令参数的**唯一真源**（纯数据，2026-11-20 三层独立）。
+  src/features/_cli.py                                              144  3.3.1   CLI 共享基础设施 —— 数据根 / JSON 信封 / 引擎惰性加载（纯标准库）。
+  src/features/_media.py                                             34  3.3.1   跨功能共享的媒体类型常量（纯标准库，2026-11-15 功能解耦阶段③）。
+  src/features/_registry.py                                         269  3.3.1   功能注册表 —— 视频工具箱插件化核心（纯标准库，禁 Qt / 禁第三方）。
+  src/features/_template/cli.py                                      17  3.3.1   CLI 子命令模板。模块级只许标准库 + features._cli；后端在 handler 内惰性 import。
+  src/features/_template/feature.py                                  25  3.3.1   功能清单模板。复制后：id 改成与目录名一致，按需填 cli/gui/services。
+  src/features/_template/page.py                                     18  3.3.1   GUI 页模板。本模块只由 gui.builder 惰性构造（CLI 路径永不 import）。
+  src/features/automation/__init__.py                                 3  3.3.1   automation 功能：B 站自动投稿 / 视觉自动化（后端 bili_auto_submit / auto_vision_core）。
+  src/features/automation/auto_vision_core.py                      1208  3.3.1   视觉自动化引擎 —— 参考 MAA（MaaAssistantArknights）的四段设计
+  src/features/automation/auto_vision_page.py                       772  3.3.2   「自动化」页 —— B 站自动投稿（v1.17.x 起精简为投稿专用）
+  src/features/automation/bili_auto_submit.py                      1145  3.3.1   B 站投稿 · 后台通用自动化（UIA 定位 + PostMessage 输入 + 系统文件对话框）。
+  src/features/automation/bili_upload.py                            699  3.3.1   B 站自动投稿 —— 用内置 MAA 视觉引擎驱动（不碰目标进程内存、不注入脚本）。
+  src/features/automation/cli.py                                     45  3.3.1   bili-submit 子命令参数壳（L2 CLI）。编排在 features/_api/commands/bili_submit.py。
+  src/features/automation/feature.py                                 21  3.3.1   automation 功能清单。GUI 侧 auto_vision_page 已在外部模块（阶段③注册挂载）。
+  src/features/calibrate/__init__.py                                  3  3.3.1   calibrate 功能：术语校准 / cue 稳定化 / 漏校三扫（后端 calib_core，纯标准库）。
+  src/features/calibrate/calib_ai_agent.py                         4515  3.3.1   AI 校准 Agent —— Agent 级字幕术语校准（v1.11.0；v1.16.0 并发与提示词优化）。
+  src/features/calibrate/calib_decision.py                          400  3.3.1   AI 校准采纳项的 Jev 结构化影子复核（不生成或改写字幕文本）。
+  src/features/calibrate/calib_evidence.py                          141  3.3.1   校准改动的最小实体证据包。
+  src/features/calibrate/calib_media_agent.py                       323  3.3.1   校准 Agent 的音画证据工具（2026-10-12 新增）。
+  src/features/calibrate/calib_mention_decision.py                  591  3.3.1   L3 对象级 mention 的 Jev 结构化影子审核（shadow-only，不产生任何硬裁决）。
+  src/features/calibrate/calib_merge_core.py                        685  3.3.1   校准知识条目级合并核心（纯函数，零副作用）。
+  src/features/calibrate/calib_stabilize.py                        1226  3.3.1   SRT cue 级稳定化库（stabilize 子命令的实现，2026-10-12 新增）。
+  src/features/calibrate/calib_triage_decision.py                   596  3.3.1   L2 生成式校准前的 Jev 结构化分诊（pre_calibration_triage，shadow-only）。
+  src/features/calibrate/calib_web_agent.py                        1220  3.3.1   校准 Agent 的联网查证工具（2026-09-20 新增；2026-11-18 重构 v2）。
+  src/features/calibrate/cli.py                                     129  3.3.1   calibrate / stabilize / audit 子命令参数壳（L2 CLI，透传段）。
+  src/features/calibrate/feature.py                                  37  3.3.1   calibrate 功能清单。三个透传子命令（calibrate/stabilize/audit）同属本功能。
+  src/features/calibrate/page.py                                    714  3.3.1   字幕校准页（2026-11-15 功能解耦阶段③：从 video_toolbox_qt.py 拆出，逐字同源）。
+  src/features/calibrate/telemetry.py                               340  3.3.1   开发版校准观测总线（只读遥测，JSONL 事件文件）。
+  src/features/compose/__init__.py                                    7  3.3.1   compose 功能：字幕合成（软封装/硬烧录/带音轨合并）。
+  src/features/compose/cli.py                                        25  3.3.1   compose 子命令参数壳（L2 CLI）。编排在 features/_api/commands/compose.py。
+  src/features/compose/feature.py                                    21  3.3.1   compose 功能清单。CLI soft 模式走 subtitle_compose_core（不再拖 Qt）。
+  src/features/compose/subtitle_compose.py                          418  3.3.1   字幕编辑页的「内嵌字幕」：把当前字幕挂成视频的一条独立轨道，不重新编码。
+  src/features/compose/subtitle_compose_core.py                      97  3.3.1   字幕合成纯函数核心（无 Qt、无本项目依赖，可独立单测）。
+  src/features/download/__init__.py                                   3  3.3.1   download 功能：yt-dlp 视频下载（后端 core/download，原地不动）。
+  src/features/download/cli.py                                       26  3.3.1   download 子命令参数壳（L2 CLI）。job/legacy 双路径编排在 features/_api/commands/download.py。
+  src/features/download/feature.py                                   26  3.3.1   download 功能清单。后端 core.download.job（v2.3.1 已拆好的域包）。
+  src/features/download/npe_backend.py                              612  3.3.1   NewPipe Extractor 后端 —— 视频工具箱的 YouTube 第二解析引擎。
+  src/features/download/page.py                                    1853  3.3.2   视频下载页（2026-11-15 功能解耦阶段③：从 video_toolbox_qt.py 拆出，逐字同源）。
+  src/features/harness/__init__.py                                    3  3.3.1   harness 功能：AI 托管（DeepSeek harness 适配层；harness/ 只读第三方部署）。
+  src/features/harness/feature.py                                    20  3.3.1   harness 功能清单。GUI harness_page 已在外部模块；harness 本体未部署时页面显示引导卡。
+  src/features/harness/harness_bridge.py                           1379  3.3.1   deepseek-harness 适配层——工具箱**单向适配** harness 的唯一入口。
+  src/features/harness/harness_page.py                              398  3.3.2   「AI 托管」页 —— 首页任务框输入**纯文本**时的落点（harness 接入的界面壳）。
+  src/features/info/__init__.py                                       3  3.3.1   info 功能：媒体 / 字幕元信息（CLI-only）。
+  src/features/info/cli.py                                           19  3.3.1   info 子命令参数壳（L2 CLI）。业务编排在 features/_api/commands/info.py。
+  src/features/info/feature.py                                       18  3.3.1   info 功能清单。ffprobe 探媒体；字幕摘要复用 ASRData（服务表声明）。
+  src/features/library/__init__.py                                    3  3.3.1   library 功能：视频库（媒体注册/目录监视；后端 media_registry）。
+  src/features/library/feature.py                                    17  3.3.1   library 功能清单。GUI「视频库」页；扫盘惰性（用户首次打开才执行）。
+  src/features/library/media_registry.py                            610  3.3.1   目录感知层（引擎侧，v1.14.0 新增）：监视下载目录，维护文件索引，变更即发信号。
+  src/features/library/page.py                                      381  3.3.2   视频库页（2026-11-15 功能解耦阶段③：从 video_toolbox_qt.py 拆出，逐字同源）。
+  src/features/live/__init__.py                                       3  3.3.1   实时字幕功能包：系统内录/麦克风 → ASR → 翻译/校准 → 悬浮层 + SRT。
+  src/features/live/audio.py                                        190  3.3.1   PCM 归一、数字增益与能量 VAD 分段（源：vt-web-server/itxw/audio.py）。
+  src/features/live/backends/__init__.py                             17  3.3.1   字幕后端：本地 Index-Echo 一体式、云端 Qwen-Audio ASR + Edge 翻译。
+  src/features/live/backends/base.py                                 47  3.3.1   后端契约：一段 PCM 进，一组 Cue 出。
+  src/features/live/backends/cloud.py                               217  3.3.1   云端后端：Qwen-Audio ASR（百炼原生协议）→ Edge 翻译 → 术语校准。
+  src/features/live/backends/local.py                                56  3.3.1   本地 Index-Echo 后端：一次 HTTP 转录同时得到原文与译文。
+  src/features/live/bus.py                                          101  3.3.1   有界语音段队列：满时丢最旧、超时丢弃，固定单 worker 消费。
+  src/features/live/calib_adapter.py                                159  3.3.1   术语校准适配层：直连项目一 ``calib_core`` 真源。
+  src/features/live/config.py                                       382  3.3.1   实时字幕配置：``data/live_config.json`` + 项目一全局 AI/ASR 只读配置。
+  src/features/live/crispasr.py                                     195  3.3.1   crispasr.exe 本地引擎生命周期与 OpenAI 兼容转录接口。
+  src/features/live/cue.py                                          129  3.3.1   字幕条目模型与双语行解析（源：vt-web-server/itxw/cue.py）。
+  src/features/live/edge.py                                         111  3.3.1   Edge 翻译：POST JSON 数组，无需令牌，直连可用，批量 1:1 保序。
+  src/features/live/feature.py                                       35  3.3.1   实时字幕功能清单。
+  src/features/live/overlay.py                                      223  3.3.1   Qt 悬浮字幕层：置顶、透明、无边框、可拖动、滚轮字号、点击穿透。
+  src/features/live/page.py                                         417  3.3.2   实时字幕控制页：音源/设备、开始停止、状态、字幕流、日志、悬浮层开关。
+  src/features/live/router.py                                       160  3.3.1   后端路由与降级状态机：CLOUD → LOCAL → PROBING → CLOUD。
+  src/features/live/service.py                                      399  3.3.1   编排层：采集 → VAD → 有界队列 → 并发 worker → 路由 → 广播 + SRT。
+  src/features/live/sinks/__init__.py                                28  3.3.1   输出广播工厂：控制台 / JSONL / 文本接力 / SRT。
+  src/features/live/sinks/base.py                                    57  3.3.1   输出广播契约：每个 Sink 接收终版 Cue，自己决定如何落盘/上屏。
+  src/features/live/sinks/console.py                                 28  3.3.1   控制台输出：无 UI 冒烟/调试用。
+  src/features/live/sinks/jsonl.py                                   56  3.3.1   JSONL 输出：每行一条终版 Cue，便于事后回放/统计。
+  src/features/live/sinks/srt.py                                    105  3.3.1   SRT 同步输出：边播边写，停止后即为可用的 .srt 文件。
+  src/features/live/sinks/text.py                                    56  3.3.1   文本接力：原子写 sub_en.txt / sub_zh.txt。
+  src/features/live/sources/__init__.py                              32  3.3.1   音频源工厂：loopback（系统内录）/ mic（麦克风）/ wav（离线回归）。
+  src/features/live/sources/base.py                                  22  3.3.1   音源契约：逐帧产出 16 kHz / 单声道 / s16le PCM。
+  src/features/live/sources/soundcard_source.py                     123  3.3.1   Windows 实时采集音源：系统内录（WASAPI loopback）与麦克风。
+  src/features/live/sources/wav.py                                   73  3.3.1   WAV 文件音源：离线回归与无声卡环境的验证入口。
+  src/features/mcp/__init__.py                                        8  3.3.1   mcp 功能包：对外 MCP Server（stdio），与 CLI 并列的一等入口。
+  src/features/mcp/feature.py                                        24  3.3.1   mcp 功能清单（纯清单，模块级禁 SDK/Qt——status 探针只查 find_spec）。
+  src/features/mcp/runner.py                                         54  3.3.1   runner —— MCP 执行通道：子进程 api_worker（stdout 隔离，崩溃/取消在子进程内）。
+  src/features/mcp/server.py                                        103  3.3.1   server —— MCP Server 装配（SDK 惰性 import；仅 mcp_server 启动路径导入本模块）。
+  src/features/mcp/tool_specs.py                                    146  3.3.1   tool_specs —— 从 features._api.spec（参数唯一真源）生成 MCP 工具定义。
+  src/features/merge/__init__.py                                      3  3.3.1   merge 功能：音视频合并（后端 core/download/media.merge_pair；GUI MergePage）。
+  src/features/merge/feature.py                                      15  3.3.1   merge 功能清单。无独立 CLI 子命令；GUI 为「视频处理」容器页的子板块。
+  src/features/merge/page.py                                        687  3.3.1   音画合并页（2026-11-15 功能解耦阶段③：从 video_toolbox_qt.py 拆出，逐字同源）。
+  src/features/pipeline/__init__.py                                   3  3.3.1   pipeline 功能：目录感知一条龙流水线（下载→合并→转录→翻译→校准→打包）。
+  src/features/pipeline/feature.py                                   17  3.3.1   pipeline 功能清单。STAGES 声明表自带 optional 降级位，缺功能时阶段自动跳过。
+  src/features/pipeline/page.py                                     428  3.3.2   流水线页（2026-11-15 功能解耦阶段③：从 video_toolbox_qt.py 拆出，逐字同源）。
+  src/features/pipeline/pipeline.py                                2241  3.3.1   视频全流程流水线（引擎侧，v1.14.0 新增）：事件驱动的阶段状态机。
+  src/features/publish/__init__.py                                    3  3.3.1   publish 功能包：发布素材生成（时间轴/tag/标题）。
+  src/features/publish/cli.py                                        25  3.3.1   publish 子命令参数壳（L2 CLI）。编排在 features/_api/commands/publish.py。
+  src/features/publish/feature.py                                    22  3.3.1   publish 功能清单：发布素材生成（10 段时间轴 + 10 tag + 中文标题）。
+  src/features/publish/page.py                                       82  3.3.2   发布素材页：选字幕 + 游戏名/主播名 → 生成 10 段时间轴/10 tag/标题。
+  src/features/publish/publish_material.py                          321  3.3.1   发布素材生成（2026-11-25）：从字幕产出 B 站投稿素材。
+  src/features/split/__init__.py                                      3  3.3.1   split 功能：视频切片（后端 video_split，纯标准库+ffmpeg，GUI/CLI 同源）。
+  src/features/split/cli.py                                          30  3.3.1   split 子命令参数壳（L2 CLI）。编排在 features/_api/commands/split.py。
+  src/features/split/feature.py                                      24  3.3.1   split 功能清单。video_split 是解耦样板：纯标准库、不 import Qt。
+  src/features/split/page.py                                        350  3.3.1   视频切片页（2026-11-15 功能解耦阶段③：从 video_toolbox_qt.py 拆出，逐字同源）。
+  src/features/split/video_split.py                                 567  3.3.1   视频切片核心（V2.10.0 新增）：按「时间点」或「时长」把一个视频拆成多段。
+  src/features/status/__init__.py                                     3  3.3.1   status 功能：环境 / AI 配置 / 功能可用性自检（CLI-only）。
+  src/features/status/cli.py                                         23  3.3.1   status 子命令参数壳（L2 CLI）。业务编排在 features/_api/commands/status.py。
+  src/features/status/feature.py                                     18  3.3.1   status 功能清单。后端=引擎门面级自检，无独立后端模块。
+  src/features/subtitle_edit/__init__.py                              3  3.3.1   subtitle_edit 功能：字幕编辑器（后端 subtitle_editor_core / subtitle_editor / mpv 预览）。
+  src/features/subtitle_edit/feature.py                              18  3.3.1   subtitle_edit 功能清单。GUI「字幕编辑」页；内嵌字幕对话框 ComposeDialog 属本功能。
+  src/features/subtitle_edit/page.py                               1982  3.3.2   字幕编辑页（2026-11-15 功能解耦阶段③：从 video_toolbox_qt.py 拆出，逐字同源）。
+  src/features/subtitle_edit/subtitle_editor.py                    1669  3.3.1   字幕编辑页（打轴）的界面控件：波形时间轴 + 字幕表模型。
+  src/features/subtitle_edit/subtitle_editor_media.py               578  3.3.1   字幕编辑页的媒体后端：libmpv 播放器封装 + ffmpeg 波形峰值提取。
+  src/features/subtitle_edit/subtitle_overlay.py                    978  3.3.1   视频画面上的**字幕层**：可点选、可拖动、可就地改字。
+  src/features/transcribe/__init__.py                                 3  3.3.1   transcribe 功能：ASR 转录出 SRT（后端 engine_asr / engine_task_factory）。
+  src/features/transcribe/asr_local_paths.py                        312  3.3.1   本地 faster-whisper 模型目录解析（纯计算、零第三方依赖）。
+  src/features/transcribe/cli.py                                     21  3.3.1   transcribe 子命令参数壳（L2 CLI）。编排在 features/_api/commands/transcribe.py。
+  src/features/transcribe/engine_asr.py                             814  3.3.1   ASR 链路（自研，替代 videocaptioner.core.asr 的转写执行部分）。
+  src/features/transcribe/engine_asr_http.py                        177  3.3.1   OpenAI 兼容 ASR 的 HTTP 传输层（自研）。
+  src/features/transcribe/engine_asr_local.py                       674  3.3.1   本地 ASR（内置 faster-whisper 直连，替代外部 CLI 版）。
+  src/features/transcribe/feature.py                                 22  3.3.1   transcribe 功能清单。GUI 侧由 workbench（字幕工作台）承载。
+  src/features/translate/__init__.py                                  3  3.3.1   translate 功能：字幕翻译（后端 engine_translate，免认证端点）。
+  src/features/translate/cli.py                                      27  3.3.1   translate 子命令参数壳（L2 CLI）。编排在 features/_api/commands/translate.py。
+  src/features/translate/engine_translate.py                        438  3.3.1   字幕机翻（自研，替代 videocaptioner.core.translate.* 翻译器实现）。
+  src/features/translate/feature.py                                  18  3.3.1   translate 功能清单。GUI 侧由 workbench（字幕工作台）承载。
+  src/features/voiceprint/__init__.py                                 3  3.3.1   voiceprint 功能：声纹识别/说话人分离（后端 speaker_voiceprint / voiceprint_sync）。
+  src/features/voiceprint/feature.py                                 14  3.3.1   voiceprint 功能清单。GUI speaker_voiceprint_page 已在外部模块（阶段③注册挂载）。
+  src/features/voiceprint/score_calibration.py                      379  3.3.1   第二音色影子分数的校准纯函数库（WP2，G0 阶段：只建档，不参与判定）。
+  src/features/voiceprint/second_voiceprint.py                      745  3.3.1   第二音色影子链路（WP2）：第二路声纹编码器 + 影子打分 + 缓存 + 校准建档。
+  src/features/voiceprint/speaker_voiceprint.py                    3347  3.3.1   主播声纹：本地声纹录入 + 字幕筛选（无 Qt，可脱离界面单测）。
+  src/features/voiceprint/speaker_voiceprint_page.py                570  3.3.1   主播声纹 · 界面组件（v1.18.0）
+  src/features/voiceprint/voiceprint_decision.py                    702  3.3.1   声纹存疑 cue 的 Jev 结构化路由（Schema v2 三态：shadow / assist / auto）。
+  src/features/voiceprint/voiceprint_sync.py                       1211  3.3.1   主播声纹模板的多用户同步（**独立通道**，与字幕校准知识同步互不干涉）。
+  src/features/voiceprint/vp_decision_schema.py                     309  3.3.1   声纹筛选结构化决策 Schema v2（业务层，WP3 part 2）。
+  src/features/workbench/__init__.py                                  3  3.3.1   workbench 功能：字幕工作台（转录→翻译→合成一体 UI；vt_engine_ui / videocaptioner 双轨）。
+  src/features/workbench/feature.py                                  20  3.3.1   workbench 功能清单。GUI「字幕处理」页；依赖 transcribe/translate 服务。
+  src/features/workbench/page.py                                    916  3.3.2   字幕工作台页（2026-11-15 功能解耦阶段③：从 video_toolbox_qt.py 拆出，逐字同源）。
+  src/mcp_server.py                                                  42  3.3.1   mcp_server —— 视频工具箱 MCP stdio 入口壳（L2，与 CLI 入口同级）。
+  src/qt_compat.py                                                  131  3.3.1   Qt / qfluentwidgets 运行期兼容补丁。
+  src/subtitle_editor_core.py                                       895  3.3.1   字幕编辑页的纯逻辑层：SRT 读写、时间换算、编辑操作、撤销栈。
+  src/ui_theme.py                                                  1788  3.3.1   界面美化：主题感知的全局视觉体系 + 每个导航板块自定义背景图。
+  src/video_toolbox.py                                              225  3.3.1   视频工具箱 v1.12.0（单文件整合版）
+  src/video_toolbox_qt.py                                           667  3.3.2   视频工具箱 GUI v1.11.0 —— Fluent 矢量界面
+  src/vt_app/__init__.py                                             14  3.3.1   vt_app —— GUI 壳基础设施（2026-11-15 功能解耦阶段②，从 video_toolbox_qt.py 下沉）。
+  src/vt_app/boot.py                                                292  3.3.1   启动诊断 / 崩溃守卫 / 启动期设施（原 video_toolbox_qt.py 同名代码，逐字下沉）。
+  src/vt_app/bus.py                                                  58  3.3.1   跨线程业务消息总线（2026-11-15 功能解耦阶段②新增）。
+  src/vt_app/engine_ui.py                                           235  3.3.1   引擎 UI 决策与后台预热（原 video_toolbox_qt.py 同名代码，逐字下沉）。
+  src/vt_app/hang_watchdog.py                                        49  3.3.1   主线程挂起看门狗（2026-11-20 卡死排查优化）。
+  src/vt_app/home_page.py                                           402  3.3.2   首页（2026-11-15 功能解耦阶段③：从 video_toolbox_qt.py 拆出，逐字同源）。
+  src/vt_app/lazy_shell.py                                          149  3.3.1   惰性页外壳（原 video_toolbox_qt.py 同名代码，逐字下沉）。
+  src/vt_app/main_window.py                                        1590  3.3.2   主窗口（2026-11-15 功能解耦阶段③：从 video_toolbox_qt.py 拆出，逐字同源）。
+  src/vt_app/scheduler.py                                           190  3.3.1   首帧后后台任务调度器（原 video_toolbox_qt.py 同名代码，逐字下沉）。
+  src/vt_app/settings_page.py                                      3413  3.3.1   全局设置页（2026-11-15 功能解耦阶段③：从 video_toolbox_qt.py 拆出，逐字同源）。
+  src/vt_app/shell.py                                               127  3.3.2   v3 壳层辅助条：内容区顶栏与底部状态栏。
+  src/vt_app/widgets.py                                             567  3.3.2   通用控件基建（原 video_toolbox_qt.py 同名代码，逐字下沉）。
+  src/vt_app/win_resize.py                                          160  3.3.1   无边框窗口边缘拖拽热区（原 video_toolbox_qt.py 同名代码，逐字下沉）。
+  src/vt_engine/__init__.py                                         128  3.3.1   vt_engine —— 完整运行引擎（并行开发线，替代 videocaptioner 内嵌引擎）。
+  src/vt_engine/__main__.py                                         113  3.3.1   vt_engine CLI（无头冒烟与单链路执行）。
+  src/vt_engine/_bootstrap.py                                        26  3.3.1   vt_engine 导入引导：把程序 src 目录放上 ``sys.path``。
+  src/vt_engine/asr_core.py                                          52  3.3.1   ASR 执行链收口（复用自研接缝模块 ``engine_asr``）。
+  src/vt_engine/asr_data.py                                          63  3.3.1   ASR 数据模型收口（复用自研接缝模块 ``engine_asr_data``）。
+  src/vt_engine/asr_http.py                                          18  3.3.1   ASR HTTP 传输层收口（复用自研接缝模块 ``engine_asr_http``）。
+  src/vt_engine/asr_local.py                                         18  3.3.1   本地 faster-whisper 收口（复用自研接缝模块 ``engine_asr_local``）。
+  src/vt_engine/cache.py                                             40  3.3.1   磁盘缓存收口（复用自研接缝模块 ``engine_cache``）。
+  src/vt_engine/config.py                                           386  3.3.1   设置层（自研，替代 videocaptioner.ui.common.config 的 qconfig 单例）。
+  src/vt_engine/config_items.py                                     210  3.3.1   设置项机制（自研，替代 qfluentwidgets 的 ConfigItem/ConfigSerializer/Validator）。
+  src/vt_engine/constants.py                                         45  3.3.1   运行期常量（自研，替代 videocaptioner.core.constant 的可观察取值）。
+  src/vt_engine/entities.py                                         479  3.3.1   引擎实体与任务数据类（自研，替代 videocaptioner.core.entities 的公开面）。
+  src/vt_engine/llm_client.py                                       378  3.3.1   LLM 客户端（自研，替代 videocaptioner.core.llm.client 的公开面）。
+  src/vt_engine/llm_context.py                                       75  3.3.1   任务上下文（自研，替代 videocaptioner.core.llm.context 的公开面）。
+  src/vt_engine/llm_translator.py                                   256  3.3.1   LLM 字幕翻译器（自研，替代 videocaptioner.core.translate.llm_translator）。
+  src/vt_engine/log.py                                               93  3.3.1   日志器（自研，替代 videocaptioner.core.utils.logger.setup_logger）。
+  src/vt_engine/media.py                                            315  3.3.1   音视频工具（自研，替代 videocaptioner.core.utils.video_utils 的公开面）。
+  src/vt_engine/paths.py                                             69  3.3.1   路径契约收口（复用自研接缝模块 ``engine_paths``）。
+  src/vt_engine/pipeline.py                                         307  3.3.1   端到端编排（自研，替代引擎 TranscriptThread / SubtitleThread 的执行体）。
+  src/vt_engine/style_manager.py                                    372  3.3.1   字幕样式管理（自研，替代 videocaptioner.core.subtitle.style_manager）。
+  src/vt_engine/subtitle_llm.py                                     233  3.3.1   字幕 LLM 后处理（自研，替代引擎的 SubtitleOptimizer / SubtitleSplitter）。
+  src/vt_engine/tasks.py                                            403  3.3.1   任务工厂（自研，替代 videocaptioner.ui.task_factory.TaskFactory）。
+  src/vt_engine/threads/__init__.py                                  36  3.3.1   Qt 线程层（自研，替代 videocaptioner.ui.thread.* 五个线程）。
+  src/vt_engine/threads/subtitle_thread.py                          153  3.3.1   字幕线程（自研，替代 videocaptioner.ui.thread.subtitle_thread 的两个线程）。
+  src/vt_engine/threads/transcript_thread.py                         35  3.3.1   转录线程（自研，替代 videocaptioner.ui.thread.transcript_thread）。
+  src/vt_engine/threads/video_download_thread.py                    129  3.3.1   视频下载线程（自研最小实现，替代 videocaptioner.ui.thread.video_download_thread）。
+  src/vt_engine/threads/video_info_thread.py                         60  3.3.1   视频信息线程（自研，替代 videocaptioner.ui.thread.video_info_thread）。
+  src/vt_engine/translate_base.py                                   323  3.3.1   翻译编排（自研，替代 videocaptioner.core.translate.base.BaseTranslator）。
+  src/vt_engine/translate_factory.py                                192  3.3.1   翻译工厂与机翻回落（自研，替代引擎 subtitle_thread 的两个模块级函数）。
+  src/vt_engine/translate_types.py                                   66  3.3.1   翻译类型定义（自研，替代 videocaptioner.core.translate.types 的公开面）。
+  src/vt_engine/translators.py                                       36  3.3.1   机翻翻译器收口（复用自研接缝模块 ``engine_translate``）。
+  src/vt_engine_ui/__init__.py                                       96  3.3.1   自研字幕引擎工作台 UI 视觉层（P3 / 档 C）。
+  src/vt_engine_ui/_seams.py                                        314  3.3.1   自研字幕工作台 UI 的**后端接缝层**（single adapter）。
+  src/vt_engine_ui/_signals.py                                       57  3.3.1   自研信号总线（UI 层内部广播）。
+  src/vt_engine_ui/components.py                                    187  3.3.1   自研 UI 组件（设置卡片 / 转录设置卡与弹窗）。
+  src/vt_engine_ui/home_interface.py                                192  3.3.1   自研工作台首页（分段控件 + 堆叠页组合）。
+  src/vt_engine_ui/my_video_widget.py                                33  3.3.1   视频预览弹窗（可选能力，惰性代理到引擎实现）。
+  src/vt_engine_ui/setting_interface.py                             609  3.3.1   自研「设置」页（对齐引擎 SettingInterface 的原始结构）。
+  src/vt_engine_ui/subtitle_interface.py                            876  3.3.1   自研「字幕翻译」页（含 ``SubtitleTableModel`` / ``PromptDialog``）。
+  src/vt_engine_ui/subtitle_setting_dialog.py                        82  3.3.1   自研「字幕设置」弹窗 + 数值输入设置卡（对齐引擎同名组件）。
+  src/vt_engine_ui/task_creation_interface.py                       555  3.3.1   自研「任务创建」页。
+  src/vt_engine_ui/transcription_interface.py                      1094  3.3.1   自研「语音转录」页（含 ``VideoInfoCard``）。
+  src/vt_engine_ui/video_synthesis_interface.py                      35  3.3.1   「字幕视频合成」页的**占位实现**。
+  src/vt_fluent/__init__.py                                         163  3.3.1   vt_fluent——自研 Fluent 风格 QSS 主题库（替代 qfluentwidgets 的迁移目标）。
+  src/vt_fluent/_anim.py                                            624  3.3.2   vt_fluent 动画辅助（自研，替代 qfluentwidgets.common.animation + smooth_scroll）。
+  src/vt_fluent/_buttons.py                                         799  3.3.1   vt_fluent 按钮族（自研，替代 qfluentwidgets.components.widgets.button）。
+  src/vt_fluent/_display.py                                        1163  3.3.2   vt_fluent 展示族（自研，替代 qfluentwidgets 展示类控件）。
+  src/vt_fluent/_feedback.py                                        893  3.3.1   vt_fluent 反馈族（自研，替代 qfluentwidgets 的 info_bar / dialog_box）。
+  src/vt_fluent/_icon.py                                            309  3.3.1   vt_fluent 图标引擎（自研，替代 qfluentwidgets.common.icon 的 SVG 图标体系）。
+  src/vt_fluent/_icons_data.py                                      279  3.3.1   vt_fluent 图标数据（自动生成区，勿手改）。
+  src/vt_fluent/_inputs.py                                         1736  3.3.2   vt_fluent 输入族（自研，替代 qfluentwidgets 输入类控件）。
+  src/vt_fluent/_menu.py                                           1223  3.3.1   vt_fluent 菜单族（自研，替代 qfluentwidgets.components.widgets.menu/command_bar）。
+  src/vt_fluent/_setting.py                                         904  3.3.1   vt_fluent 设置卡族（自研，替代 qfluentwidgets 的 settings 包）。
+  src/vt_fluent/_theme.py                                          1311  3.3.2   vt_fluent 主题引擎（自研，替代 qfluentwidgets.common.config / style_sheet / font）。
+  src/vt_fluent/_window.py                                         1311  3.3.1   vt_fluent 窗口与导航（自研，替代 qfluentwidgets.window + navigation）。
+  src/vt_update_check.py                                            842  3.3.2   视频工具箱 · 主程序侧「检查更新」与自更新（v2.0.0 起）。
+  subtitle_calib_merged.py                                        22431  3.3.2   
+
+【六】已知结构债（详见对话审计）
+  1 分层倒挂：vt_engine 4 条模块级 import features；core 28 条；calib_core 1 条
+  2 功能互引：6 处（subtitle_edit→compose、pipeline→library/publish/translate、publish→split）
+  3 页面→壳：10 个 page.py import vt_app（widgets 7 个）
+  4 跨页直取：5 处（视频库读视频处理输入框、合并拿视频处理 stack 等）
+  5 设置页：settings_page.py 3106 行手写；settings.json 被 20 个文件直读
+  6 入口错位：_api / mcp / _cli 物理在 features/ 内
+
+【七】分卷说明
+  源码-01-引擎与核心.txt  112 个文件 58900 行
+  源码-02-功能模块.txt  148 个文件 47466 行
+  源码-03-界面与入口.txt  74 个文件 30072 行
+  源码-04-校准单文件生成物.txt  1 个文件 22431 行
+
+==============================================================================

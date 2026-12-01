@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """共享底座域（core/shared）：被多域共用的基础设施。
 
 子模块与职责：

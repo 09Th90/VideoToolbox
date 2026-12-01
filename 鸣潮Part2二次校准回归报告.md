@@ -1,4 +1,4 @@
-<!-- @version 3.3.1 -->
+<!-- @version 3.4.0 -->
 # 鸣潮 Reaction Part 2 字幕二次校准 · 回归报告
 
 - 片源：`Wuthering Waves - First Time Reacting to ALL Resonator & Combat Showcases! Part 2`

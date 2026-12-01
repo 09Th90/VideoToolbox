@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """开发版校准观测总线（只读遥测，JSONL 事件文件）。
 
 第三方 AgentWork 经 ``logs/trace/<session>/`` 下的 JSONL 事件文件 + 统一 CLI

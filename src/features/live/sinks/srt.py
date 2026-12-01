@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """SRT 同步输出：边播边写，停止后即为可用的 .srt 文件。
 
 设计

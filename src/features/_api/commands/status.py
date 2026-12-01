@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """status 命令编排（原 features/status/cli.py cmd_status，行为不变）。"""
 from __future__ import annotations
 
@@ -64,18 +64,51 @@ def run(params: dict, log) -> dict:
             result["ok"] = False
 
     # 功能可用性总览（注册表探针：find_spec 级、零副作用；只增字段）
+    # feature_probe 只描述探针口径，不改变 19 个功能的计数，也不代表端到端验收。
     try:
         from features import registry  # noqa: PLC0415
         reg = registry()
         feats = []
+        methods = {"find_spec": 0, "manifest": 0, "check": 0, "unavailable": 0}
         for st in reg.statuses():
+            spec = getattr(st, "spec", None)
             if st.state == "ok":
                 ok, detail = reg.probe(st.id)
+                if spec is not None and getattr(spec, "check", ""):
+                    methods["check"] += 1
+                elif spec is not None and getattr(spec, "backend", ""):
+                    methods["find_spec"] += 1
+                else:
+                    methods["manifest"] += 1
             else:
                 ok, detail = False, st.reason
+                methods["unavailable"] += 1
             feats.append({"id": st.id, "title": st.title,
                           "available": bool(ok), "detail": detail})
         result["features"] = feats
+        result["feature_probe"] = {
+            "method": "find_spec",
+            "scope": "module_presence",
+            "end_to_end": False,
+            "count": len(feats),
+            "available": sum(1 for f in feats if f["available"]),
+            "methods": methods,
+            "note": ("available=true 仅表示后端模块可定位（默认 find_spec；"
+                     "status/info 为清单级功能；mcp 为轻量 SDK 探针），"
+                     "不代表功能已端到端运行或验收。"),
+        }
     except Exception as e:  # noqa: BLE001
-        result["features"] = {"error": str(e)[:120]}
+        reason = str(e)[:120]
+        result["features"] = {"error": reason}
+        result["feature_probe"] = {
+            "method": "find_spec",
+            "scope": "module_presence",
+            "end_to_end": False,
+            "count": 0,
+            "available": 0,
+            "methods": {"find_spec": 0, "manifest": 0,
+                        "check": 0, "unavailable": 0},
+            "note": "功能清单发现失败；available 不可作为功能状态。",
+            "error": reason,
+        }
     return result

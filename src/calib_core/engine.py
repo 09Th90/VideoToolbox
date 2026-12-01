@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """校准主引擎 process()
 
 源：subtitle_calib_merged.py L11610-L11977 @ 97d7d463（2026-10-24 冻结快照）
@@ -26,7 +26,7 @@ from .data.tga import TGA_TERMS
 from .data.wwm import WWM_TERMS
 from .data.gfl2 import GFL2_TERMS
 from .learn import _learned_terms_for_mode
-from .data.modes import MODE_REGISTRY, normalize_mode
+from .data.modes import MODE_REGISTRY, WWSHOWCASE_TERMS, normalize_mode
 from .modes import DETECT_MIN_HITS, detect_mode_score, endfield_auto_markers
 from .replace import _compile_map, _ctx_replace, _replace_report
 from .acindex import ModeIndex, replace_serial_ac
@@ -70,6 +70,10 @@ def _load_override_tsv(path):
             continue
         txt = ln[m.end():].lstrip("\t \u3000\u3000").strip()
         if txt:
+            # 2026-11-29：侧车值支持字面 "\n" 转义（纯英文补译块需把原首行并进覆盖值，
+            #   如 "啊。啊。\nA." 写入后展开为「中文行 + 保留的原英文行」，实现补译不增行）。
+            #   中文终稿不含反斜杠转义；旧侧车（ww38tell_great_story 等）未注册，不受影响。
+            txt = txt.replace("\\n", "\n")
             over[m.group(1)] = txt
     if declared is not None and over:
         parsed = _sidecar_signature(over)
@@ -148,6 +152,12 @@ def _resolve_terms(mode):
         # 合并成一张表后由 _compile_map 键长降序单遍扫描兜住（同名键以 AK_JA_TERMS 为准）。
         merged = dict(AK_TERMS)
         merged.update(AK_JA_TERMS)
+        return merged
+    if tname == "__WWSHOWCASE_MERGE__":
+        # 2026-11-29 鸣潮全角色战斗演示片：bi 全量专名表 + 本片增量错形表（同名键同值，
+        #   增量表只含本片专用错形，绝不并入 BILINGUAL_TERMS 影响其它片源）。
+        merged = dict(BILINGUAL_TERMS)
+        merged.update(WWSHOWCASE_TERMS)
         return merged
     if tname == "__EMPTY__":
         return {}

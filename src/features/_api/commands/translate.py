@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """translate 命令编排（原 features/translate/cli.py cmd_translate，行为不变）。"""
 from __future__ import annotations
 
@@ -21,29 +21,42 @@ def run(params: dict, log) -> dict:
     from features.translate.engine_translate import make_translator  # noqa: PLC0415
     src = os.path.abspath(params.get("file", ""))
     if not os.path.isfile(src):
-        return fail("文件不存在：%s" % src)
+        return fail("文件不存在：%s" % src, code="not-found")
     try:
         data = ASRData.from_subtitle_file(src)
     except Exception as e:  # noqa: BLE001
-        return fail("字幕解析失败：%s" % e)
+        return fail("字幕解析失败：%s" % e, code="parse-error")
     segs = list(getattr(data, "segments", []) or [])
     if not segs:
-        return fail("字幕没有任何 cue")
+        return fail("字幕没有任何 cue", code="parse-error")
 
     target = _lang_label(params.get("to", "zh-Hans"))
     if target is None:
-        return fail("无法识别的目标语言：%r" % params.get("to"))
-    engine_name = params.get("engine", "bing")
+        return fail("无法识别的目标语言：%r" % params.get("to"),
+                    code="invalid-request")
+    raw_engine = str(params.get("engine", "bing") or "bing").strip()
+    engine_name = {"微软翻译": "bing", "谷歌翻译": "google",
+                   "DeepLx 翻译": "deeplx", "DeepL 翻译": "deepl",
+                   "DeepL": "deepl"}.get(raw_engine, raw_engine.lower())
+    if engine_name == "deepl" and not str(params.get("api_key") or ""):
+        return fail("DeepL 缺少草稿密钥（只允许经 stdin 的 secret.deeplKey）",
+                    code="secret-missing")
     threads = int(params.get("threads", 4))
     batch = int(params.get("batch", 20))
     try:
-        translator = make_translator(engine_name, thread_num=threads,
-                                     batch_num=batch, target_language=target)
+        translator = make_translator(
+            engine_name, thread_num=threads, batch_num=batch,
+            target_language=target,
+            endpoint=params.get("deeplx_endpoint") or None,
+            api_key=params.get("api_key") or None,
+            deepl_pro=bool(params.get("deepl_pro", False)))
     except KeyError as e:
-        return fail(str(e))
-    ok, why = translator.probe()
-    if not ok:
-        return fail("翻译端点不可用（%s）：%s" % (engine_name, why))
+        return fail(str(e), code="engine-unavailable")
+    if params.get("probe", True):
+        ok, why = translator.probe()
+        if not ok:
+            return fail("翻译端点不可用（%s）：%s" % (engine_name, why),
+                        code="engine-error")
 
     out_dir = os.path.abspath(params["out"]) if params.get("out") else _agent_out_dir()
     out_path = out_dir if out_dir.lower().endswith((".srt", ".ass", ".txt")) else \
@@ -70,20 +83,40 @@ def run(params: dict, log) -> dict:
             except Exception:  # noqa: BLE001
                 failed += 1
             log("[%d/%d] 块完成" % (i, len(chunks)))
+    segments = []
     n_bad = 0
-    for seg, item in zip(segs, items):
+    for i, (seg, item) in enumerate(zip(segs, items), 1):
         zh = (item.translated_text or "").strip()
-        if not zh or zh == "ERROR":
-            n_bad += 1
-            continue                      # 失败条目不写译文（保留纯原文）
-        seg.translated_text = zh
-    data.save(out_path)
+        translated = None
+        if zh and zh != "ERROR":
+            seg.translated_text = zh
+            translated = zh
+        else:
+            n_bad += 1                     # 失败条目不写译文（保留纯原文）
+            # 源文件若已是双语，旧译文不能被当作本轮结果回落进产物。
+            try:
+                seg.translated_text = ""
+            except Exception:  # noqa: BLE001
+                pass
+        segments.append({
+            "no": i,
+            "startMs": int(getattr(seg, "start_time", 0) or 0),
+            "endMs": int(getattr(seg, "end_time", 0) or 0),
+            "source": seg.text or "",
+            "translated": translated,
+        })
+    try:
+        data.save(out_path)
+    except Exception as e:  # noqa: BLE001
+        return fail("字幕写出失败：%s" % e, code="engine-error")
     return {"ok": n_bad == 0, "source": src,
             "output": out_path, "target": target,
             "engine": engine_name,
             "n_cues": len(segs),
             "n_failed_chunks": failed,
-            "n_failed_lines": n_bad}
+            "n_failed_lines": n_bad,
+            "total": len(segs), "errors": n_bad, "failedChunks": failed,
+            "segments": segments}
 
 
 def _lang_label(v: str):

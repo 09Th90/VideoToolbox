@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """校准知识/声纹模板多用户同步（GitHub 整文件通道 + 本地增量镜像）。
 
 v2.3.1 拆分工程 · 自 video_toolbox.py 原样搬入。
@@ -52,7 +52,16 @@ from core.shared.textio import read_text_any
 SYNC_LOG = os.path.join(LOGS_DIR, "calib_sync.log")
 #: 用户侧同步脚本与更新库路径（打包后随包分发在程序根目录）
 CALIB_SCRIPT = os.path.join(APP_DIR, "subtitle_calib_merged.py")
-CALIB_KB_PATH = os.path.join(APP_DIR, "subtitle_learned_kb.json")
+# 学习库是用户运行期数据，随数据根走（VT_DATA_ROOT > 指针 > APP_DIR），
+# 不再钉死程序根：临时数据根/测试场景不得回写程序根的真实库。
+CALIB_KB_PATH = os.path.join(DATA_ROOT, "subtitle_learned_kb.json")
+
+
+def _kb_sync_blocked():
+    """只读/同步禁用门禁：与 calib_core 侧 _kb_write_blocked 同口径。"""
+    return bool(os.environ.get("VT_KB_READONLY")
+                or os.environ.get("VT_NO_CALIB_SYNC")
+                or os.environ.get("VT_NO_SYNC"))
 #: 更新库根目录（管理员维护、可指向网络盘）与本机同步状态目录
 SYNC_REMOTE_DIR = os.path.join(DATA_DIR, "calib_sync_remote")
 SYNC_LOCAL_DIR = os.path.join(DATA_DIR, "calib_sync")
@@ -347,7 +356,14 @@ def _pull_and_merge(token, rel_path, base_path, cfg):
     三方输入与上次成功同步完全一致时整轮跳过（含 AST parse），消除「无人提交
     却每次启动全量解析 2MB 脚本」的持 GIL 开销。远端 sha 缺失时不跳过（保守）。"""
     is_script = (rel_path == cfg["files"][0])
-    local_path = os.path.join(APP_DIR, rel_path)
+    if is_script:
+        local_path = os.path.join(APP_DIR, rel_path)
+    else:
+        local_path = os.path.join(DATA_ROOT, rel_path)
+    if not is_script and _kb_sync_blocked():
+        _sync_log(f"拉取[{rel_path}]跳过回写：只读/同步门禁生效"
+                  "（VT_KB_READONLY/VT_NO_CALIB_SYNC/VT_NO_SYNC）")
+        return False
     local_text = _read_sync_text(local_path)
     base_text = _read_sync_text(base_path)
     ok, remote_text, remote_sha = _gh_fetch_file(token, rel_path, cfg)

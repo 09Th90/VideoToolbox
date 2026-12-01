@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """对象级知识库 audit/export/lookup/lint
 
 源：subtitle_calib_merged.py L10668-L11184 @ 97d7d463（2026-10-24 冻结快照）
@@ -186,6 +186,10 @@ _AUDIT_LATIN_OK = re.compile(
     r"Ardia|Aedia|Preminix|Premik|Reconventor|Escalan|Rosotis|Rozotis|Celer|"
     r"Ryden|Sed|Oka|Hoy|Waring|Lland|Calcul|Yosta|Catcher|Aba|CVT|HSI|ZC|GI|"
     r"WW|GFL|OJK|ZMA|NFL|GA|TCG|IP|RPG|API|meta|based|ED|war|Roy|"
+    # 2026-11-28《Hans Zimmer and Arknights: Endfield... What?!》：官方标注「音乐制作：
+    #   Bleeding Fingers」（Zimmer 联合创办，官方不译，保留英文）；GOAT 是网络缩写，
+    #   正文下一行自带「史上最伟大」释义。三者均属合法保留，不按未译残留报警。
+    r"Bleeding|Fingers|GOAT|"
     # 2026-11-02《명조》Day 2「띵킹 2」韩语直播片（5773 cue）：已裁决「查无官方中文 ⇒ 保留
     #   原语言」的选手/队伍/栏目/品牌 ID，逐条出处见 _calib_mingchao_day2/gloss.md §3、§3b。
     #   只收本片实测高频且人工确认过的；低频孤例继续报警，交由后续片源再判，避免把白名单

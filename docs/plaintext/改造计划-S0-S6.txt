@@ -1,0 +1,274 @@
+@version 3.4.0
+==============================================================================
+视频工具箱 · 改造计划（TypeScript 主体）
+基线：v3.3.2    目标：Electron 44 + React 18 + Vite 6 + TS 6 + Python sidecar
+生成时间：2026-11-27
+==============================================================================
+
+【0】四条前置决策（先拍板，再动工）
+
+  D1  分工：TS 负责人机界面与桌面壳；Python 保留引擎 + CLI/API/MCP。
+      不把所有入口搬去 Node —— CLI 命令契约绑在
+      `tools\python\python.exe src\agent_cli.py`，改一次要动所有技能卡与文档。
+
+  D2  Qt 版冻结。不再改造 vt_app / vt_fluent / page.py。
+      它们只作视觉与交互参考；所有页面在 React 重写。
+
+  D3  契约单一真源。contracts/feature.schema.json 是唯一清单定义，
+      Python 的 services 表与 TS 的类型都从它生成，禁手写第二份。
+
+  D4  引擎不 TS 化。calib_core / core / ASR / 声纹原样保留，
+      只改接线（去掉 28 条反向 import，统一到 services 表）。
+
+
+【1】阶段总表
+
+  阶段  名称                  工期(全职)   关键产物
+  ------------------------------------------------------------------------
+  S0    契约与门禁             3–4 天      contracts/ + 12 条门禁
+  S1    Python 服务化          1–2 周      engine/server.py + services/
+  S2    Electron 骨架          2–3 周      electron/ + src/app + 空壳页
+  S3    页面重建（10 页）       3–4 个月    src/features/<id>/
+  S4    三个硬点               3–4 周      播放器 / 悬浮层 / 字幕编辑器
+  S5    打包与更新             3–4 周      NSIS + 增量清单
+  S6    双轨回归与切换         2–3 周      灰度发布
+  ------------------------------------------------------------------------
+  合计                         6–7 个月
+  业余口径（每天 2–3 小时）     10–14 个月
+
+  依赖：S0 → (S1 与 S2 可并行) → S3 → S4 → S5 → S6
+
+
+【2】S0 契约与门禁（3–4 天）
+
+  目标：把"什么是一块积木""入口能调什么"写成机器可校验的文件。
+
+  任务
+    [ ] 定义 feature.schema.json：id/title/nav/services/requires/settings/ui
+    [ ] 定义 ipc.schema.json：通道名、入参、返回、是否长任务
+    [ ] 定义 settings.schema.json：key/type/default/options/apply
+    [ ] 用 json-schema-to-typescript 生成 contracts/generated/*.d.ts
+    [ ] 写 12 条门禁（Python 8 条 + TS 4 条），现状先跑一遍出红灯清单
+    [ ] 门禁挂到 package.json 的 lint 与 CI
+
+  产物
+    contracts/feature.schema.json
+    contracts/ipc.schema.json
+    contracts/settings.schema.json
+    contracts/generated/feature.d.ts
+    scripts/gate/check_layers.py     （Python 侧，AST）
+    scripts/gate/check-layers.ts     （TS 侧，import 分析）
+
+  验收
+    1. npx tsc --noEmit 通过
+    2. python scripts/gate/check_layers.py 输出红灯清单（预期：
+       倒挂 33、功能互引 6、页面→壳 15、跨页直取 5）
+    3. 红灯数写进 docs/plaintext/门禁基线.txt，后续只许降
+
+  失败信号
+    门禁规则写成"能跑就行"，没有明确的白名单 —— 这样会在 S3 反复误报。
+
+
+【3】S1 Python 服务化（1–2 周）
+
+  目标：让 engine 变成"可被任何入口调用、不反向依赖任何入口"的服务集合。
+
+  任务
+    [ ] 搬 calib_core / calib_entity / core / video_toolbox.py 进 engine/
+    [ ] paths.py 改为 VT_APP_DIR 显式注入（脱离"文件深度四级"硬契约）
+    [ ] 建 engine/services/：id.name → callable，覆盖 13 个命令所需能力
+    [ ] 建 engine/server.py：常驻 stdio JSON-RPC（request/response/event 三类帧）
+    [ ] 去掉 28 条 core→features 反向 import，改 services 调用
+    [ ] 去掉 4 条 vt_engine 模块级 import features，改惰性解析
+    [ ] 去掉 6 处功能互引（subtitle_edit→compose、pipeline→library/publish/translate、
+        publish→split）
+    [ ] entry-py/ 搬 cli / api / mcp 三入口，13 命令改走 services
+
+  产物
+    engine/server.py、engine/services/、entry-py/{cli,api,mcp}/
+
+  验收
+    1. python entry-py/cli/main.py status --json 正常
+    2. api_worker 信封与现状逐字段一致（对 3 个命令做快照比对）
+    3. MCP 工具列表与现状一致
+    4. 删掉某个 engine 能力 → 对应命令返回不可用，其余命令正常
+    5. 门禁：倒挂 0、功能互引 0
+
+  失败信号
+    services 表变成"换个名字的函数转发"，参数还是散落 —— 说明没抽象到能力层。
+
+
+【4】S2 Electron 骨架（2–3 周）
+
+  目标：能起窗口、能调 Python、能出事件，但页面还是空壳。
+
+  任务
+    [ ] 初始化工程：package.json / vite.config.ts / tsconfig / electron-builder.yml
+    [ ] electron/main.ts：单实例、协议注册、CSP、外链拦截
+    [ ] main-window：无边框、Mica、1180×729、最大化事件
+    [ ] engine/sidecar.ts：spawn → 握手 → 探活（30s）→ 崩溃重启（最多 3 次）→ 退出清理
+    [ ] engine/client.ts：JSON-RPC over stdio，超时/重试/并发队列
+    [ ] ipc/register.ts：按 ipc.schema.json 注册，zod 校验入参
+    [ ] ipc/events.ts：进度/日志流 → webContents.send，带背压（每 120ms 合批）
+    [ ] src/app：路由 + 导航（Vite glob）+ 主题 + 事件桥
+    [ ] 三个只读页：home / settings / info —— 走真实 IPC
+    [ ] 一键 dev：npm run dev（Vite HMR + Electron 热重启）
+
+  产物
+    可运行的 Electron 空壳（3 页真数据 + 7 页占位）
+
+  验收
+    1. 冷启动 ≤ 3s 到首页可交互（Python sidecar 异步起）
+    2. kill Python 进程 → 自动重启，页面提示"引擎重连中"，不崩
+    3. 连续 100 次 IPC 调用无内存增长（>50 MB 视为泄漏）
+    4. DevTools 里 window 上没有 Node API（contextIsolation 生效）
+
+  失败信号
+    主进程直接 readFile/writeFile 干活 —— 违反 R10，S3 会全线返工。
+
+
+【5】S3 页面重建（3–4 个月）
+
+  目标：10 个功能页从 Qt 迁到 React，按积木形态落地。
+
+  顺序（按耦合度，不按导航顺序）
+    第 1 批（只读，2 周）      library / info / status / home 完善
+    第 2 批（任务型，4 周）    download / split / merge / compose / translate
+    第 3 批（长流程，4 周）    pipeline / automation / harness
+    第 4 批（重交互，6 周）    subtitle（字幕处理）/ editor（字幕编辑）
+    第 5 批（全局，2 周）      settings（schema 聚合，替代 3,106 行手写）
+
+  每个积木的完成定义（DoD）
+    [ ] feature.json 通过 schema 校验
+    [ ] page.tsx 只依赖 api/config/events 三个口子
+    [ ] 无兄弟页面 import（R12 绿）
+    [ ] 无直接 fs/child_process（R11 绿）
+    [ ] 长任务有取消、有进度、有失败态
+    [ ] 至少 3 条 Playwright 截图基线
+    [ ] 拔掉该目录，应用仍能启动，其余页正常
+
+  验收
+    10 个目录逐一 mv 到 .off，每次启动都通过；恢复后功能完整。
+
+  失败信号
+    某个 page.tsx 超过 800 行 —— 说明业务又长回页面里了，拆 components/api。
+
+
+【6】S4 三个硬点（3–4 周）
+
+  H1 播放器（2 周，风险最高）
+     方案：Electron BrowserWindow 取 HWND → mpv --wid 绑定 → React 覆盖层留空区
+     备选：ffmpeg 生成低码率代理 + HTML5 video（格式支持差，仅兜底）
+     验收：mkv/HEVC/ASS 字幕轨可播；seek 精度 ≤ 1 帧；拖动时间轴不花屏
+
+  H2 实时字幕悬浮层（1 周）
+     overlay-window：transparent + alwaysOnTop + setIgnoreMouseEvents(forward)
+     滚轮调字号、拖动、点击穿透；文本走 IPC 事件流
+     验收：连续 2 小时不漂移、不抢焦点、字号记忆
+
+  H3 字幕编辑器（1–2 周）
+     虚拟化时间轴（Canvas 或 virtua）+ 拖拽吸附 + 撤销栈
+     验收：2000 cue 下拖拽 60fps；导出 SRT 与 Python 结果字节级一致
+
+
+【7】S5 打包与更新（3–4 周）
+
+  任务
+    [ ] electron-builder：NSIS，perMachine=false，不弹 UAC
+    [ ] 双包：在线安装包（~15 MB 引导）+ 离线包
+    [ ] Python 运行时与 tools 随包（7.0 GB，分卷或按需下载）
+    [ ] 增量更新：沿用现有 manifest 格式，文件级 diff + 原子落地
+    [ ] 签名说明（无证书时的 SmartScreen 提示文案）
+    [ ] 安装目录结构：app/（Electron）、engine/、tools/、data/
+
+  验收
+    1. 干净虚拟机安装 → 启动 → 跑通一条校准
+    2. 旧版 → 新版增量更新 ≤ 80 MB
+    3. 更新中断电/断网 → 回滚到旧版可用
+
+  失败信号
+    把 7 GB tools 全塞进安装包主流程 —— 在线安装体验会崩。
+
+
+【8】S6 双轨与切换（2–3 周）
+
+  任务
+    [ ] Electron 版 beta 通道，Qt 版继续维护到功能对齐
+    [ ] 同一 data 根并行运行，验证 settings/知识库不冲突
+    [ ] 灰度：先只读页给外部用户，再任务页，最后编辑页
+    [ ] 回滚开关：启动参数 --legacy 直接起 Qt 版
+    [ ] 收集崩溃日志与 IPC 错误码，按周修
+
+  验收
+    连续 2 周无 P0；关键路径（下载→转录→翻译→校准→合成）全绿。
+
+
+【9】里程碑与节奏
+
+  M0  S0 完成          第 1 周      契约冻结，红灯基线入库
+  M1  S1+S2 完成       第 5 周      能起窗口、能调引擎、3 页真数据
+  M2  S3 第 2 批完成   第 10 周     任务型页面可用
+  M3  S3 完成          第 18 周     10 页全绿
+  M4  S4 完成          第 22 周     三个硬点达标
+  M5  S5 完成          第 26 周     可安装、可更新
+  M6  S6 完成          第 29 周     灰度切换
+
+  单人每周节奏（业余）
+    工作日 2 晚 × 2h + 周末 2 × 5h ≈ 14 h/周
+    按 6–7 个月全职折算 → 10–14 个月
+
+
+【10】风险登记册
+
+  R-01 播放器格式支持不足
+       触发：mkv/HEVC 打不开或花屏
+       应对：优先 mpv --wid；代理转码只做兜底；提前在 S2 就做 1 天验证
+
+  R-02 增量更新重建失败
+       触发：更新后 tools 缺文件、校验不过
+       应对：S5 第一周先做"只更新 app/ 不动 tools"的最小闭环
+
+  R-03 双运行时内存/启动
+       触发：冷启动 > 6s、常驻 > 600 MB
+       应对：sidecar 懒启动（首屏后再拉起）、模型按需加载、页面级懒挂载
+
+  R-04 术语库漂移
+       触发：TS 侧出现第二份术语数据
+       应对：D4 写死；只允许 Python 计算，TS 只显示
+
+  R-05 paths.py 搬迁指错
+       触发：找不到 tools/data
+       应对：S1 第一步就改 VT_APP_DIR 注入，并加启动自检打印三个根路径
+
+  R-06 门禁形同虚设
+       触发：红灯被 allowlist 吞掉
+       应对：allowlist 必须写理由与到期日；每周复核
+
+  R-07 页面又长成巨石
+       触发：单页 > 800 行
+       应对：DoD 硬卡；CI 统计行数并报警
+
+  R-08 工期被低估
+       触发：S3 超 6 周未完成第 2 批
+       应对：砍页面范围（先保 6 个核心页），或延长到 8 个月
+
+
+【11】不做清单
+
+  × 引擎 TS 化（calib_core / ASR / 声纹）
+  × Qt 页面改造（vt_app / vt_fluent / page.py）
+  × JS 版术语库（2,174 条快照）继续维护
+  × 纯 Web 播放器替代 mpv
+  × 把 CLI/API/MCP 搬到 Node
+  × 一次性全量切换（必须灰度）
+
+
+【12】第一天要做的 5 件事
+
+  1. 备份：git tag v3.3.2-baseline
+  2. 写 contracts/feature.schema.json 第一版（先覆盖 3 个字段：id/nav/services）
+  3. 跑现状红灯：python scripts/gate/check_layers.py > docs/plaintext/门禁基线.txt
+  4. 在 视频工具箱-TypeScript 里清空旧 JS 壳到 legacy-ui/，建 package.json 骨架
+  5. 拉通最小闭环：Electron 起窗 → IPC → sidecar → 调一次 status
+
+==============================================================================

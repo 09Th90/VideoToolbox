@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """输出广播工厂：控制台 / JSONL / 文本接力 / SRT。"""
 from .base import Broadcast, Sink
 from .console import ConsoleSink

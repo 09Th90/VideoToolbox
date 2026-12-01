@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """
 newpipe-cli 构建脚本（零构建工具依赖，只用 JDK 自带的 javac / jar）。
 

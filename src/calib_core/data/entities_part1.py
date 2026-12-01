@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """术语/实体数据表
 
 源：subtitle_calib_merged.py L7369-L8839 @ 97d7d463（2026-10-24 冻结快照）
@@ -1440,9 +1440,11 @@ ENTITIES_PART1 = [
     Entity("月见夜", modes=("bi",), en="Midnight", category="角色/明日方舟",
            ctx=((r"(?-i:(?<!of )\bMidnight\b(?!\s+to\b)(?!\s+(?:podcast|snack|stroke|mass|hour|show|movie|train|shift)\b))", "午夜"),),
            note="3★ 近卫。'午夜'是正常中文词，只走 ctx。2026-11-13 鸣潮莉莉 3.8 反应片判例：主播口语 'midnight to you know reflect' / 'stroke of midnight' 是普通午夜，前置 (?<!of ) 加 (?!\\s+to\\b) 排除；二校再加 (?-i) 与 podcast/snack/stroke 等负例，小写 midnight 一律不命中。"),
-    Entity("梓兰", modes=("bi",), en="Orchid", category="角色/明日方舟",
+    Entity("梓兰", modes=("bi", "ak"), en="Orchid", category="角色/明日方舟",
            ctx=((r"\bOrchid\b", "兰花"), (r"\bOrchid\b", "兰华")),
-           note="3★ 术师。'兰花'是正常中文词（orchid 花名），只走 ctx。"),
+           note="3★ 术师。'兰花'是正常中文词（orchid 花名），只走 ctx。"
+                "2026-11-28 怪物猎人二期「泡影苍霆」：联动 6★「焰狐龙梓兰」同英文代号 Orchid，"
+                "--ak 片源口语简称梓兰，故扩 ak 模式（只补 ctx，不加裸变体）。"),
     Entity("送葬人", modes=("bi",), en="Executor", category="角色/明日方舟",
            ctx=((r"\bExecutor\b", "遗嘱执行人"),),
            note="6★ 狙击。谷翻按字面译成'遗嘱执行人'，走 ctx。"),
@@ -2069,5 +2071,37 @@ ENTITIES_PART1 = [
            ctx=((r"\bspatial\b", "特殊UI"),),
            note="游戏 UI 四分类之一：存在于游戏世界空间但角色不感知（本片杂兵头顶血条例）；"
                 "本片英文行 'special UI' 系 spatial UI 误听（large-v3 音证）。"),
+    # === 2026-11-28 明日方舟×怪物猎人二期「泡影苍霆」TD-EX-1~8 二校沉淀（--ak） ===
+    #   片源：Violet Mizutsune, Kirin R Yato & The Monster Hunter Gang｜TD-EX-1~8（489 cue，英声+谷翻）
+    #   官方依据：ak.hypergryph.com/news/0701（泡影苍霆/焰狐龙梓兰/雷狼龙S空爆/罗德岛隐秘队）；
+    #   PRTS 泡影苍霆·猎人笔记（反壳龟/影丝蛛/翔虫技/御龙/御龙进度/御轮）。
+    #   原则：角色专名走 Entity；乌龟/弹射器/阶段/舞台/车道/街区等普通词仍只在 AK_CONTEXT 锚定。
+    Entity("空爆", modes=("ak",), en="Catapult", category="角色/明日方舟",
+           variants=("Catapult",),
+           ctx=((r"\bcatapult\b", "弹射器"), (r"\bcatapult\b", "投石车"),
+                (r"\bcatapult\b", "弹射")),
+           note="5★ 近卫·佣兵，二期联动「雷狼龙S空爆」。Catapult 英文专名可裸变体；"
+                "弹射器/投石车是普通词，只在参考行 catapult 佐证时改。"),
+    Entity("泡普卡", modes=("ak",), en="Popukar", category="角色/明日方舟",
+           variants=("Popukar", "Papuka", "Popa"),
+           ctx=((r"\b(?:Popukar|Papuka|Popa)\b", "帕普卡"),
+                (r"\b(?:Popukar|Papuka|Popa)\b", "波帕"),
+                (r"\bPopukar\b", "帕卡"),
+                (r"\bPaka\b", "帕卡")),
+           note="3★ 近卫。ASR 变体 Papuka/Popa；谷翻音译「帕普卡/波帕」只在参考行佐证时归一。"),
+    Entity("夜刀", modes=("ak",), en="Yato", category="角色/明日方舟",
+           variants=("Yato",),
+           ctx=((r"\bYato\b", "雅托"), (r"\bKyato\b", "京东"), (r"\bYatu\b", "雅图")),
+           note="6★ 特种。二期复刻「麒麟R夜刀」；ASR 常写 Kyato/Yatu。"
+                "「京东」是普通公司名，只在参考行 Kyato 佐证时改。"),
+    Entity("麒麟R夜刀", modes=("ak",), en="Kirin R Yato", category="角色/明日方舟",
+           variants=("Kirinato",),
+           ctx=((r"\bKirinato\b", "桐入"), (r"\bKirinato\b", "麒麟纳托")),
+           note="6★ 特种异格。2026-06 复刻公告官方名「麒麟R夜刀」（2023 旧公告作麒麟X夜刀，"
+                "本片统一取 R）；Kirinato 为 ASR 连读形，谷翻「桐入」。"),
+    Entity("凛冬", modes=("ak",), en="Zima", category="角色/明日方舟",
+           variants=("Zema",),
+           note="ASR 把 Zima 写成 Zema；本片 #462 'Zema alter event'=「凛冬异格」活动，"
+                "裸变体 Zema 只此一义（非普通词）。"),
 ]
 

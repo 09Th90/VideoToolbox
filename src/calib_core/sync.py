@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """增量同步通道
 
 源：subtitle_calib_merged.py L13651-L14529 @ 97d7d463（2026-10-24 冻结快照）
@@ -134,15 +134,65 @@ def _sync_env_mode():
 
 
 
+def _kb_data_root():
+    """数据根解析（与 features._subtitle_service._learned_kb 同口径）。
+
+    VT_DATA_ROOT > data_dir.txt 指针 > 程序根。calib_core 不依赖
+    core.shared.paths（冻结独立层），这里按 __file__ 上溯三级取程序根。
+    """
+    root = (os.environ.get("VT_DATA_ROOT") or "").strip().strip('"')
+    if root:
+        return os.path.abspath(root)
+    base = os.path.dirname(os.path.dirname(
+        os.path.dirname(os.path.abspath(__file__))))
+    pointer = os.path.join(base, "data_dir.txt")
+    try:
+        if os.path.isfile(pointer):
+            with open(pointer, encoding="utf-8-sig") as f:
+                value = f.read().strip().strip('"')
+            if value:
+                return os.path.abspath(
+                    value if os.path.isabs(value) else os.path.join(base, value))
+    except OSError:
+        pass
+    return base
+
+
+def _learned_kb_path():
+    """学习库写入路径：显式 VT_SYNC_KB 覆盖 > 数据根/文件名 > 程序根默认。
+
+    修复前这里是 ``VT_SYNC_KB or 相对文件名``（跟随进程 cwd），测试以程序根
+    为 cwd 且只设 VT_DATA_ROOT 时，同步回写会落到程序根的真实学习库。
+    """
+    explicit = (os.environ.get("VT_SYNC_KB") or "").strip()
+    if explicit:
+        return explicit
+    name = os.path.basename(LEARNED_KB_DEFAULT) or "subtitle_learned_kb.json"
+    return os.path.join(_kb_data_root(), name)
+
+
+def _kb_write_blocked():
+    """同步侧学习库写入是否被只读/禁用门禁拦截。
+
+    VT_KB_READONLY：显式只读（测试/守护进程场景）；
+    VT_NO_CALIB_SYNC / VT_NO_SYNC：同步关闭时不得由同步通道回写学习库。
+    本地显式 learn/reject 走 learn.py 直存，不经此门禁，生产行为不变。
+    """
+    return bool(os.environ.get("VT_KB_READONLY")
+                or os.environ.get("VT_NO_CALIB_SYNC")
+                or os.environ.get("VT_NO_SYNC"))
+
+
 def _sync_enabled():
-    if os.environ.get("VT_NO_SYNC"):
+    if os.environ.get("VT_NO_SYNC") or os.environ.get("VT_NO_CALIB_SYNC"):
         return False
     return _sync_env_mode() != "legacy"
 
 
 
 def _sync_local_dir():
-    return os.environ.get("VT_SYNC_DIR") or os.path.join("data", "calib_sync")
+    return (os.environ.get("VT_SYNC_DIR")
+            or os.path.join(_kb_data_root(), "data", "calib_sync"))
 
 
 
@@ -211,7 +261,7 @@ def _sync_root(cfg=None):
     cfg = cfg if cfg is not None else _sync_cfg()
     root = _sync_remote_dir() or cfg.get("sync_root") or ""
     if not root:
-        root = os.path.join("data", "calib_sync_remote")
+        root = os.path.join(_kb_data_root(), "data", "calib_sync_remote")
     return root
 
 
@@ -744,7 +794,11 @@ def _sync_apply_learned_batch(pending):
     """
     if not pending:
         return 0
-    kb_path = (os.environ.get("VT_SYNC_KB") or "").strip() or LEARNED_KB_DEFAULT
+    if _kb_write_blocked():
+        _sync_log("学习库写入跳过：同步/只读门禁生效"
+                  "（VT_KB_READONLY/VT_NO_CALIB_SYNC/VT_NO_SYNC）")
+        return 0
+    kb_path = _learned_kb_path()
     kb = _load_learned_kb(kb_path)
     import datetime as _dt
     today = _dt.date.today().isoformat()

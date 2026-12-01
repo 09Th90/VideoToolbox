@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """publish 命令编排：从字幕生成发布素材（时间轴/tag/标题）。
 
 与 GUI 发布素材页共用 features/publish/publish_material.py（L0 纯标准库）。

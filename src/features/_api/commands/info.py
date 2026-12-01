@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """info 命令编排（原 features/info/cli.py cmd_info + 三辅助，行为不变）。"""
 from __future__ import annotations
 
@@ -79,6 +79,16 @@ def _info_av(path, kind):
     }
 
 
+def _fmt_ms(ms):
+    """毫秒 → HH:MM:SS.mmm（字幕 time_span 展示用）。"""
+    try:
+        ms = int(ms)
+    except (TypeError, ValueError):
+        return str(ms)
+    return "%02d:%02d:%06.3f" % (ms // 3600000, ms // 60000 % 60,
+                                 (ms % 60000) / 1000)
+
+
 def _info_subtitle(path, ext):
     from engine_asr_data import ASRData  # noqa: PLC0415 —— 惰性
     try:
@@ -86,13 +96,15 @@ def _info_subtitle(path, ext):
     except Exception as e:  # noqa: BLE001
         return fail("字幕解析失败：%s" % e)
     segs = list(getattr(data, "segments", []) or [])
+    starts = [s for s in (getattr(seg, "start_time", None) for seg in segs)
+              if isinstance(s, (int, float))]
+    ends = [e for e in (getattr(seg, "end_time", None) for seg in segs)
+            if isinstance(e, (int, float))]
     span = ""
-    if segs:
-        first = getattr(segs[0], "start_time", None)
-        last = getattr(segs[-1], "end_time", None)
-        fmt = lambda ms: "%02d:%02d:%06.3f" % (ms // 3600000, ms // 60000 % 60, (ms % 60000) / 1000) \
-            if isinstance(ms, int) else str(ms)
-        span = "%s → %s" % (fmt(first), fmt(last))
+    duration_sec = None
+    if starts and ends:
+        span = "%s → %s" % (_fmt_ms(min(starts)), _fmt_ms(max(ends)))
+        duration_sec = round(max(ends) / 1000.0, 3)
     return {
         "ok": True,
         "file": path,
@@ -100,6 +112,7 @@ def _info_subtitle(path, ext):
         "format": ext,
         "n_cues": len(segs),
         "time_span": span,
+        "duration_sec": duration_sec,
         "n_translated": sum(1 for s in segs
                             if (getattr(s, "translated_text", "") or "").strip()),
     }

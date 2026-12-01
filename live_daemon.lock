@@ -1,0 +1,7 @@
+{
+  "pid": 44732,
+  "startedAt": "2026-12-01T12:31:43+08:00",
+  "protocol": "1.0.0",
+  "script": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_live_daemon.py",
+  "exe": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\python\\python.exe"
+}

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """编排层：采集 → VAD → 有界队列 → 并发 worker → 路由 → 广播 + SRT。
 
 线程模型（源：vt-web-server/itxw/app.py，UI 从 tkinter 改为 Qt 的队列轮询）：
@@ -21,9 +21,12 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+from core.download.deps import live_deps_status
+
 from .audio import Segment, VAD
 from .backends import build_backends
 from .backends.local import LocalBackend
+from .backends.local_faster_whisper import FasterWhisperBackend
 from .bus import BoundedBus
 from .calib_adapter import Calibrator
 from .config import LiveConfig
@@ -84,7 +87,9 @@ class LiveService:
             mode=self.cfg.get("calib", "mode", "bi"),
             enabled=bool(self.cfg.get("calib", "enabled", True)),
             extra_terms=self.cfg.get("calib", "extra_terms", {}))
-        self.local = LazyLocal(self.engine, self.cfg)
+        self.local = (LazyLocal(self.engine, self.cfg)
+                      if self.engine.configured
+                      else FasterWhisperBackend(self.cfg))
         _, self.cloud = build_backends(self.cfg, engine=None,
                                        calibrator=self.calibrator)
         if self.cloud is not None:
@@ -124,6 +129,27 @@ class LiveService:
     @property
     def is_running(self) -> bool:
         return self._running and not self._stopping.is_set()
+
+    def reload_local(self) -> str:
+        """补装完成后重建本地后端（服务停止时调用）。
+
+        返回新后端名；Index-Echo 已就绪则 ``local-index-echo``，否则仍由
+        faster-whisper 兜底 ``local-faster-whisper``。路由持有同一个 local 引用，
+        下一段即生效，无需重启 daemon。
+        """
+        old_engine = self.engine
+        engine = Engine(self.cfg)
+        local = (LazyLocal(engine, self.cfg)
+                 if engine.configured
+                 else FasterWhisperBackend(self.cfg))
+        self.engine = engine
+        self.local = local
+        self.router.local = local
+        try:
+            old_engine.stop()
+        except Exception:  # noqa: BLE001
+            pass
+        return getattr(local, "name", "unknown")
 
     def start(self, source_kind: str | None = None, device: str | None = None) -> None:
         if self.is_running:
@@ -208,8 +234,10 @@ class LiveService:
     def stop(self, drain: bool = False) -> None:
         """停止采集与 worker。
 
-        ``drain=True`` 用于音源自然结束（WAV 回归）：先把已在队列的语音段
-        交给云端/本地处理完，再关；普通「停止」按钮仍走立即取消，保证手感。
+        ``drain=True`` 用于音源自然结束（WAV 回归）：先等队列排空，再让线程池
+        把手上的段处理完；**不能在 shutdown 前置 stopping**，否则刚提交的
+        worker 会在入口直接跳过，WAV 回归偶发 0 字幕。普通「停止」按钮仍走
+        立即取消，保证手感。
         """
         if not self._running and not self.source:
             return
@@ -218,20 +246,33 @@ class LiveService:
             while (self.bus.pending and not self._stopping.is_set()
                    and time.time() < deadline):
                 time.sleep(0.1)
-        self._stopping.set()
-        if self.source:
-            try:
-                self.source.stop()
-            except Exception:  # noqa: BLE001
-                pass
-        self.bus.set_stopping()
-        if self._pool is not None:
-            try:
-                self._pool.shutdown(wait=bool(drain),
-                                    cancel_futures=not bool(drain))
-            except Exception:  # noqa: BLE001
-                pass
-            self._pool = None
+            if self.source:
+                try:
+                    self.source.stop()
+                except Exception:  # noqa: BLE001
+                    pass
+            self.bus.set_stopping()
+            if self._pool is not None:
+                try:
+                    self._pool.shutdown(wait=True, cancel_futures=False)
+                except Exception:  # noqa: BLE001
+                    pass
+                self._pool = None
+            self._stopping.set()
+        else:
+            self._stopping.set()
+            if self.source:
+                try:
+                    self.source.stop()
+                except Exception:  # noqa: BLE001
+                    pass
+            self.bus.set_stopping()
+            if self._pool is not None:
+                try:
+                    self._pool.shutdown(wait=False, cancel_futures=True)
+                except Exception:  # noqa: BLE001
+                    pass
+                self._pool = None
         for t in list(self._threads):
             if t is threading.current_thread():
                 continue
@@ -362,12 +403,17 @@ class LiveService:
                 if f in a:
                     try:
                         setattr(self.vad, f, type(getattr(self.vad, f))(a[f]))
-                    except (TypeError, ValueError):
+                    except (TypeError, ValueError, AttributeError):
+                        # C-1 最小补丁：VAD 运行期属性名（min_rms）与配置键
+                        # （vad_min_rms）不一致时跳过该字段，不让热更新整帧崩；
+                        # 配置层仍已落 applied，对 Qt 页行为无影响。
                         pass
         if "calib.mode" in applied:
             self.calibrator.set_mode(applied["calib.mode"])
         if "calib.enabled" in applied:
             self.calibrator.enabled = bool(applied["calib.enabled"])
+        if "backend.mode" in applied:
+            self.router.set_mode(str(applied["backend.mode"]))
         if any(k.startswith("source.") for k in applied) and self.is_running:
             self.switch_source(
                 self.cfg.get("source", "type", "loopback"),
@@ -381,6 +427,10 @@ class LiveService:
             if getattr(sink, "name", "") == "srt":
                 return str(getattr(sink, "path", ""))
         return ""
+
+    def deps_status(self) -> dict:
+        """首跑补装状态：soundcard / 本地 ASR / 云端增强（只读，不触发下载）。"""
+        return live_deps_status(cloud_configured=self.cfg.asr_configured())
 
     def stats(self) -> dict:
         return {"running": self.is_running,

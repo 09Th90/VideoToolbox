@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """PCM 归一、数字增益与能量 VAD 分段（源：vt-web-server/itxw/audio.py）。
 
 约定输入：16 kHz / 单声道 / 16-bit little-endian，帧长 100 ms（3200 字节）。

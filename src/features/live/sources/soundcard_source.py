@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """Windows 实时采集音源：系统内录（WASAPI loopback）与麦克风。
 
 依赖 soundcard + numpy。**惰性导入**：没装依赖时功能页仍能打开，

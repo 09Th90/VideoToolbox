@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """术语/实体数据表
 
 源：subtitle_calib_merged.py L493-L2378 @ 97d7d463（2026-10-24 冻结快照）
@@ -18,6 +18,10 @@ import unicodedata
 # =============================================================
 
 # 1.1 专名/译名统一（错误形式 -> 正确形式，出现即改，无条件）
+# --- 2026-11-28 《Cartethyia - The Character That Changed Wuthering Waves Forever》二次校准 ---
+#   官方中文依据：鸣潮官网 2.4/3.7 角色页与游戏内文本；只改文字，时间轴零改动。
+#   本片主要错形：卡迪西娅→卡提希娅、波段→回音频段、Tyuki→Hiyuki（绯雪）、
+#   unison team→同奏队、Tune Strain→集谐（Tune Break 才是谐度破坏）。
 BILINGUAL_TERMS = {
     # 角色 / 专名（无条件，出现即改）
     # 2026-11-01《How Did You Join Arknights or Endfield?》：ASR 把 "AK, Endfield" 连读成
@@ -1196,7 +1200,23 @@ BILINGUAL_TERMS = {
     "Aleph One": "阿列夫一",                              # wuwa:86
     "Remnant Energy": "残响能量",                         # wuwa:87
     "Stattrace": "深塔",                                  # wuwa:102
-    "Whimpering Wastes": "海墟",                          # wuwa:103
+    "Whimpering Wastes": "冥歌海墟",                      # wuwa:103（原表「海墟」不完整）
+    # --- 2026-11-28 Cartethyia 二校：官中机制/地名补表 ---
+    "Aero Erosion": "风蚀效应",
+    "Spectro-Frazzle": "光噪效应",
+    "Spectro Frazzle": "光噪效应",
+    "Tune Break": "谐度破坏",                              # 与旧键 Tune Rupture 同义
+    "Tune Strain": "集谐",
+    "Sentinel Resonator": "岁主共鸣者",
+    "Blessed Maiden": "圣女",
+    "Tower of Spire": "逆境深塔",
+    "Wavebands": "回音频段",
+    "Waveband": "回音频段",
+    "Afterglow Coral": "余波珊瑚",
+    # 本片谷歌翻译中文错形（无条件）
+    "卡迪西娅": "卡提希娅", "卡达西亚": "卡提希娅",
+    "卡达西娅": "卡提希娅", "卡迪希娅": "卡提希娅",
+    "卡提西娅": "卡提希娅",
     "Simulated Universe": "模拟域",                       # wuwa:104
     # 地名
     "Black Shore": "黑海岸",                              # wuwa:70
@@ -1513,6 +1533,8 @@ BILINGUAL_TERMS = {
     "Old Federation": "旧联邦", "old Federation": "旧联邦",
     "旧新联邦": "旧联邦",   # 裸键「联邦→新联邦」叠字兜底（正常已由 Federation 负向后顾拦住）
     "New Fed": "新联邦", "new fed": "新联邦",
+    # 2026-11-28 4.0 IGN 实机 reaction：ASR "New Fans" 被谷翻成「新粉丝」；
+    #   归位规则走 CONTEXT_MAP 长键锚定（skip/lineup/character），裸键会误伤普通「新粉丝」。
     "unison team": "同奏队", "Unison Team": "同奏队",
     "Jim Rainor": "吉姆·雷诺", "Jim Raynor": "吉姆·雷诺",
     "福尔特": "共鸣回路",
@@ -1608,6 +1630,12 @@ _XQ_RX = r"\bSchwanqing\b|\bSchwan\s*Ching\b|\bSwan\s*Ching\b|\bSchwan\s*ching\b
 
 CONTEXT_MAP = [
     # (英文正则, 仅当英文行匹配时才把中文里的某错误形式替换为正确形式)
+    # --- 2026-11-28 Genshin vs Wuwa 论战片二校：notoriety / ASR drawing 语义纠偏 ---
+    # 「名声」可褒可贬，notoriety 必为贬义（本片 #35 讲米哈游靠竞争才成长）；只挂英文锚、禁裸键。
+    (r"\bnotoriety\b", "名声", "恶名"),
+    # 英语 ASR 把 growing 听成 drawing（#38 "didn't really do much drawing"），原译「作为」偏离；
+    # 锁定整句锚（下句 grew 构成对照），避免误伤正常的「画画」义。
+    (r"\bdidn't really do much drawing\b", "没有太多作为", "没有太多成长"),
     # --- 2026-11-11 鸣潮 3.8 莉莉 PV《忘记恐惧》reaction 二校：Dr. Lily 官方中配=莉莉医生 ---
     # 谷翻把 Dr. Lily 译「莉莉博士」，官方中配 PV（B 站 BV1VmW46bEfC p1，large-v3 中文 ASR）实为「莉莉医生」；
     # 「莉莉博士」含 canonical「莉莉」，不能走 Entity ctx（会归到莉莉），故用 CONTEXT_MAP 指定正确形。
@@ -1658,6 +1686,13 @@ CONTEXT_MAP = [
     (r"\bgot?cha\b|\bgacha\b", "抓包", "抽卡"),
     # coffee addict 被谷翻成「复制者」；只在英文行命中时纠正。
     (r"\bcoffee addict\b", "复制者", "咖啡成瘾者"),
+    # --- 2026-11-28 Cartethyia 二校：本片谷翻中文错形（英文参考行锚定）---
+    (r"\bunison\s+teams?\b", "统一团队", "同奏队"),
+    (r"\bunison\s+teams?\b", "集谐队", "同奏队"),
+    (r"\b(?:toon|Tune)\s+Strain\b", "香椿应变", "集谐"),
+    (r"\b(?:toon|Tune)\s+Strain\b", "谐度应变", "集谐"),
+    (r"\b(?:toon|Tune)\s+Strain\b", "谐度破坏", "集谐"),
+    (r"\bTyuki\b|\bHiyuki\b", "秋琪", "绯雪"),
     # 专名常见音译错形（英文行锚定，避免裸键误伤）。
     (r"\bLumi\b", "卢米", "露米"),
     (r"\bElucia\b", "埃露西娅", "埃露西亚"),
@@ -1813,6 +1848,9 @@ CONTEXT_MAP = [
     (r"\balt\b|\balult\b|\balted\b|\balsated\b", "替代品", "变身形态"),
     (r"\balt\b|\balult\b|\balted\b|\balsated\b", "替代形态", "变身形态"),
     (r"\balsated\b", "阿尔萨德", "变身"),
+    # 2026-11-28 二校回灌：Her alt 被谷翻成「她的一切」；只锚英文 alt，避免误伤
+    #   "everything about her"（4.0 IGN 实机 reaction #100 实证）。
+    (r"\b[Hh]er\s+alt\b", "她的一切", "她的变身"),
     (r"\bpower creep\b", "力量蔓延", "强度膨胀"),   # power creep 抽卡游戏术语 强度膨胀
     (r"\bpower creep\b", "权力蠕变", "强度膨胀"),
     (r"\bpower creep\b", "动画力量", "动画强度膨胀"),
@@ -2372,8 +2410,11 @@ CONTEXT_MAP = [
     (r"\bSheena?\b|\bShina\b", "志奈", "心"),
     (r"\b(?:introductory|intro)\s+skills?\b", "入门技能", "变奏技能"),   # Introductory skill 官中=变奏技能（延奏=Outro，勿混）
     (r"\bsub-?genres?\b|\bsubstats?\b", "子流派", "副属性"),             # subgenres=ASR 形，官中=副属性（"副词条"为玩家语）
-    (r"\bwave\s?(?:band|bands|plate|plates)\b", "波形板", "结晶波片"),   # wave plates 官中=结晶波片
-    (r"\bwave\s?(?:band|bands|plate|plates)\b", "波带", "结晶波片"),
+    (r"\bwave\s?(?:band|bands)\b", "波形板", "回音频段"),   # wavebands 官中=回音频段（3.7 同奏系统）
+    (r"\bwave\s?(?:band|bands)\b", "波带", "回音频段"),
+    (r"\bwave\s?(?:band|bands)\b", "波段", "回音频段"),
+    (r"\bwave\s?(?:plate|plates)\b", "波形板", "结晶波片"),  # wave plates 官中=结晶波片
+    (r"\bwave\s?(?:plate|plates)\b", "波带", "结晶波片"),
     (r"\btowers?\s+of\s+(?:trials?|discord)\b", "试炼之塔", "逆境深塔"),  # Tower of Trials 官中=逆境深塔
     (r"\btowers?\s+of\s+(?:trials?|discord)\b", "混乱之塔", "逆境深塔"),  # #327 同玩法的 ASR 异形
     (r"\bblooming\s+jade\s*hav?or?\b", "盛开的翡翠港", "玉阙玄华"),       # 心的专武（机翻把 Harbor 拆成"港"）
@@ -2590,6 +2631,9 @@ CONTEXT_MAP = [
     (r"(?<!Old\s)\bFederation\b(?!.*\b(?:Federated|Confederated)\s+Cities?\b)(?!.*\bmany\s+other\b)", "联邦", "新联邦"),
     (r"\bFederation\b", "新的新联邦", "新联邦"),   # #355 原文「新的联邦」被通用规则叠成「新的新联邦」
     (r"\bNew\s*$", "New", "新联邦"),
+    # 2026-11-28 4.0 IGN 实机 reaction：#178 ASR "New Fans" 被谷翻成「新粉丝」，
+    #   锚 skip/lineup/character 语境；普通「新粉丝」不误伤。
+    (r"\bNew\s+Fans\b(?=[^.]*\b(?:skip|lineup|character)\b)", "新粉丝", "新联邦"),
     # 2026-11-15 3.8 二校：「sort of this academy」/「that tragic academy」是主播与歌手
     #   聊音乐学院的泛称，非星炬学院（本片 #2059/#2195）；因 right 含 wrong（星炬学院⊃学院），
     #   EXCLUDE 的 replace 回滚会被叠字保护挡掉，故在正向锚上加定长负向后顾。
@@ -3475,6 +3519,11 @@ CONTEXT_MAP = [
     ("\\b(?:Lucielle|Luciel|Lucille|Lucella)\\b", "卢西奥", "露希尔"),
     ("\\bLucio\\b(?=[^.]*\\bdrip\\b)", "卢西奥", "露希尔"),
     ("\\bLucio\\b(?=[^.]*\\badorable\\b)", "卢西奥", "露希尔"),
+    # 2026-11-28 4.0 IGN 实机 reaction 回灌：Lucio/Lucia 均为 Lucielle 的 ASR；
+    #   只锚 combat/skip/looks 语境，避免误伤其他作品的 Lucio（守望先锋）等。
+    ("\\bLucio\\b(?=[^.]*\\b(?:combat|skip)\\b)", "卢西奥", "露希尔"),
+    ("\\bLucia\\b(?=[^.]*\\b(?:also|looks|cool)\\b)", "露西亚", "露希尔"),
+    ("\\bLucia\\b(?=[^.]*\\b(?:also|looks|cool)\\b)", "卢西亚", "露希尔"),
     ("\\bperfume\\s+girl\\b", "香水女孩", "调香师女孩"),
     ("\\b2D\\s+art\\b", "2D艺术", "2D立绘"),
     ("\\bforce\\s+of\\s+(?:the\\s+)?water\\b", "原力", "水流的力量"),
@@ -3572,10 +3621,12 @@ CONTEXT_MAP = [
     (r"\bwe\s+still\s+have\s+this\s+mech\s+here\b", "这台机甲", "这台隧铠"),
     # --- 2026-11-24 鸣潮 4.0《They REVEALED New Federation Gameplay For Wuthering Waves!》二校回灌 ---
     #   PV 标题 ASR "in the arms of the wing/wind" → 官方《在普罗米厄的怀抱下》。
-    (r"\bin\s+the\s+arms\s+of\s+the\s+(?:wing|wind)\b", "在翼的怀抱中", "在普罗米厄的怀抱下"),
-    (r"\bin\s+the\s+arms\s+of\s+the\s+(?:wing|wind)\b", "在风的怀抱中", "在普罗米厄的怀抱下"),
-    #   dragon=露希尔搭档小沧龙；只锚英文参考行，防「一条龙服务」等正常语义。
-    (r"\bdragons?\b", "龙", "小沧龙"),
+    #   2026-11-28 收窄：本片同形句是露希尔大招台词「In the arms of the wind, resonance
+    #   liberation」，必须保留「在风的怀抱中」；负向排除同句含 resonance/liberation 的台词。
+    (r"\bin\s+the\s+arms\s+of\s+the\s+(?:wing|wind)\b(?![^.]*\b(?:resonance|liberation)\b)", "在翼的怀抱中", "在普罗米厄的怀抱下"),
+    (r"\bin\s+the\s+arms\s+of\s+the\s+(?:wing|wind)\b(?![^.]*\b(?:resonance|liberation)\b)", "在风的怀抱中", "在普罗米厄的怀抱下"),
+    #   dragon=露希尔搭档小沧龙；2026-11-28 收窄：裸 dragon 在 reaction 口语里多指泛称「龙」，
+    #   全量替换会产出「小沧龙娘」等怪形；只保留 Grauroth 专名（见 1562-1564 / 4354）。
     #   Liberation 单独出现=共鸣解放；_ctx_replace 保护既有「共鸣解放」不叠字。
     (r"\bLiberation\b", "解放", "共鸣解放"),
     # --- 2026-11-24 《How NOT to Respond to Criticism as a Content Creator》二校回灌 ---
@@ -3618,6 +3669,29 @@ CONTEXT_MAP = [
     (r"\bChaos\s+Zero\s+Nightmare\b", "混沌零梦魇", "《卡厄思梦境》"),
     (r"\bChaos\s+Zero\s+Nightmare\b", "混沌零噩梦", "《卡厄思梦境》"),
     (r"\bChaos\s+Zero\s+Nightmare\b", "混沌零Nightmare", "《卡厄思梦境》"),
+    # --- 2026-11-26 鸣潮 3.8「予以明日的花束」Streamers Reaction 英中片二校沉淀 ---
+    # 依据库街区该幕剧情全文（wiki.kurobbs.com/mc/item/1568615037664010240）。
+    # 英文 ASR 专名/误听形只在对应英文参考行出现时才改中文，避免污染其他片源。
+    # 已在既有表中的不重复：Mr. Grimm/Cassandra/Siggy/Abby/Federated Cities/Resonator Forces。
+    (r"\bHerman\b", "赫尔曼", "赫利曼"),
+    (r"\b(?:Meta|Meto)\b", "梅托", "梅塔"),
+    (r"\bBlin\b", "布林", "卜灵"),
+    (r"\bFederica\s+girl\b", "费德丽卡", "联邦人"),
+    (r"\bFederica\s+girl\b", "费德里卡", "联邦人"),
+    (r"\bMadam\s+Servant\b", "仆人夫人", "乘务员哥哥"),
+    (r"\bMadam\s+Servant\b", "女仆夫人", "乘务员哥哥"),
+    (r"\bMiss\s+Dora\b", "多拉小姐", "这扇门"),
+    (r"\bDay\s+728\b", "第728天", "第727天"),
+    (r"\bMay\s+your\s+soul\s+wander\s+no\s+more\b", "愿你的灵魂不再游荡", "愿您的灵魂不再迷惘"),
+    (r"\bMay\s+your\s+soul\s+wander\s+no\s+more\b", "愿你的灵魂不再徘徊", "愿您的灵魂不再迷惘"),
+    (r"\bMay\s+your\s+soul\s+wander\s+no\s+more\b", "愿您的灵魂不再迷茫", "愿您的灵魂不再迷惘"),
+    (r"\bRun,\s+Lily\.?\s+Run\s+to\s+your\s+own\s+tomorrow\b", "跑向属于你的明天", "去跑向属于你的明天"),
+    (r"\ba\s+dream\s+that\s+I\s+woke\s+up\s+from\b", "一场醒来的梦", "我编织的一场梦"),
+    (r"\ba\s+dream\s+that\s+I\s+woke\s+up\s+from\b", "我醒来的梦", "我编织的一场梦"),
+    (r"\bwrote\s+for\s+my\s+girlfriend\b", "女朋友", "友人"),
+    (r"\bwrote\s+for\s+my\s+girlfriend\b", "女友", "友人"),
+    (r"\ba\s+handful\s+of\s+unfortunate\s+people\b", "少数不幸的人", "少数卑劣者"),
+    (r"\ba\s+handful\s+of\s+unfortunate\s+people\b", "一小撮不幸的人", "少数卑劣者"),
 ]
 
 
@@ -4157,8 +4231,10 @@ WUWA_MISSING_CHECK = [
      "Introductory/Intro skill 官中=变奏技能（延奏技能=Outro，2026-11-06 官方核实纠偏）"),
     (r"\bsub-?genres?\b", ("副属性",),
      "声骸 subgenre 官中=副属性（『副词条』为玩家语；微软翻译直译『子流派』）"),
-    (r"\bwave\s?(?:band|bands|plate|plates)\b", ("结晶波片",),
-     "wave band(s)/plate(s) 官中=结晶波片（Echo 强化材料）"),
+    (r"\bwave\s?(?:band|bands)\b", ("回音频段",),
+     "waveband(s) 官中=回音频段（3.7 同奏系统）"),
+    (r"\bwave\s?(?:plate|plates)\b", ("结晶波片",),
+     "wave plate(s) 官中=结晶波片（Echo 强化材料）"),
     (r"\bTowers?\s+of\s+(?:Trials?|Discord)\b", ("逆境深塔",),
      "Tower of Trials 官中=逆境深塔（官网逐字；Tower of Discord 为同玩法 ASR 异形）"),
     (r"\bBlooming\s+Jade\s*Hav(?:en|or)\b", ("玉阙玄华",),
@@ -4395,6 +4471,35 @@ WUWA_MISSING_CHECK = [
      "3.8 休闲活动「第二索拉：未名之梦」官中=第二索拉；直译「索拉里斯再临」是漏校（本片 #154）"),
     (r"(?-i:\bRyuk(?:u|usensei|ou|ahr|har|ugu|uh|yu|or)\b)", ("Ryuku",),
      "创作者名 Ryuku，无官方中文，全文沿用拉丁；谷翻拆成龙老师/龙久/琉球等中文形时即为漏校"),
+    # --- 2026-11-26 鸣潮 3.8「予以明日的花束」Streamers Reaction 英中片二校体检 ---
+    (r"\bRover\b", ("漂泊者",), "Rover 官中=漂泊者"),
+    (r"\bResonator\s+Forces?\b", ("共鸣者军队",), "Resonator Forces 官中=共鸣者军队"),
+    (r"\b(?:Federated|Confederated)\s+Cities?\b", ("联邦城",), "Federated Cities 官中=联邦城"),
+    (r"\b(?:Somnoire|Somnium)\b", ("心之集域",), "Somnoire 官中=心之集域"),
+    (r"\bMr\.?\s+Grimm\b", ("格姆先生",), "Mr. Grimm 官中=格姆先生"),
+    (r"\bCassandra\b", ("卡瓦莎",), "Cassandra 官中=卡瓦莎"),
+    (r"\bHerman\b", ("赫利曼",), "Herman 官中=赫利曼"),
+    (r"(?:\bZZZ\b|\bZenless\b).*\b(?:Meta|Meto)\b|\b(?:Meta|Meto)\b.*(?:\bZZZ\b|\bZenless\b)", ("梅塔",),
+     "Meta 官中=梅塔（仅绝区零语境；裸 meta 是普通词，勿全局误报）"),
+    (r"\bBlin\b", ("卜灵",), "Blin 官中=卜灵"),
+    (r"\bSiggy\b", ("西格莉卡",), "Siggy 官中=西格莉卡"),
+    (r"\bDay\s+728\b", ("第727天",), "官方日记=第727天（英文字幕 ASR 作 Day 728）"),
+    (r"\bMiss\s+Dora\b", ("这扇门",), "Miss Dora 为 ASR 误听，官中=这扇门"),
+    (r"\bMadam\s+Servant\b", ("乘务员哥哥",), "Madam Servant 为 ASR 误听，官中=乘务员哥哥"),
+    (r"\bFederica\s+girl\b", ("联邦人",), "Federica girl 为 ASR 误听，官中=联邦人"),
+    # --- 2026-11-28 Cartethyia 二校：官中名词体检（只报不改）---
+    (r"\bCartethyia\b", ("卡提希娅",), "Cartethyia 官中=卡提希娅"),
+    (r"\bFleurdelys\b", ("芙露德莉斯",), "Fleurdelys 官中=芙露德莉斯"),
+    (r"\bBlessed\s+Maiden\b", ("圣女",), "Blessed Maiden 官中=圣女"),
+    (r"\bSentinel\s+Resonator\b", ("岁主共鸣者",), "Sentinel Resonator 官中=岁主共鸣者"),
+    (r"\bAero\s+Erosion\b", ("风蚀效应",), "Aero Erosion 官中=风蚀效应"),
+    (r"\bSpectro(?:\s*-\s*|\s+)?Frazzle\b", ("光噪效应",), "Spectro-Frazzle 官中=光噪效应"),
+    (r"\bWhimpering\s+Wastes\b", ("冥歌海墟",), "Whimpering Wastes 官中=冥歌海墟"),
+    (r"\bTower\s+of\s+Spire\b", ("逆境深塔",), "Tower of Spire 官中=逆境深塔"),
+    (r"\bAfterglow\s+Coral\b", ("余波珊瑚",), "Afterglow Coral 官中=余波珊瑚"),
+    (r"\bWavebands?\b", ("回音频段",), "Wavebands 官中=回音频段"),
+    (r"\bTune\s+Break\b", ("谐度破坏",), "Tune Break 官中=谐度破坏"),
+    (r"\bTune\s+Strain\b", ("集谐",), "Tune Strain 官中=集谐（不是谐度破坏）"),
 ]
 
 
@@ -4404,7 +4509,8 @@ WORD_MAP = {
     "暴跌": "下落攻击",    # plunging attack（游戏招式）
     # --- 2026-09-04 THIS_IS_CRAZY_Hsin 二次校准沉淀（特定错词短语，出现即改）---
     "allult 线": "变身台词", "allult": "变身",   # alult=alt 变身（长词优先）
-    "她的一切": "她的变身",                       # Her alt（非"一切"）
+    # 2026-11-28 删除裸键「她的一切→她的变身」：会误伤正常句 "everything about her"；
+    #   Her alt 的归位改由 CONTEXT_MAP 锚定英文参考行（见下方 alt 规则）。
     "老板地图": "Boss地图",                       # boss map（非"老板"）
     "归于毁灭": "归于废墟",                       # return to ruin（ruin=废墟）
     # --- 2026-09-08 NO ONE CAN CONTROL THEMSELVES! 校准新增（出现即改的固定错形）---

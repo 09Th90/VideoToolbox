@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """术语/实体数据表
 
 源：subtitle_calib_merged.py L6542-L7171 @ 97d7d463（2026-10-24 冻结快照）
@@ -474,6 +474,15 @@ EN_LINE_TERM_FIXES = {
     "Fleet snowfluff": "Fleet Snowfluff",
     "ID colors": "Aemeath colors", "little ID": "little Aemeath",
     "Renoians": "Lament",
+    # --- 2026-11-28 Cartethyia 二校：英文参考行 ASR/机翻错形 ---
+    "Kardathia": "Cartethyia", "Cardithea": "Cartethyia",
+    "Verlova": "Phrolova", "Galbraitha": "Galbrena",
+    "Qingqiu": "Qingxiao", "Tyuki": "Hiyuki",
+    "Mongzul": "Mengzhou", "Rinnecita": "Rinascita",
+    "Septimons": "Septimont",
+    "toon break": "Tune Break", "toon strain": "Tune Strain",
+    "Dare Rover": "Aero Rover", "Arrow Rover": "Aero Rover",
+    "arrow attacker": "Aero attacker", "mana attribute": "mono-attribute",
     # 游戏术语
     "sauna disc": "sono disc",
     "symphidi": "symphony", "symphodi": "symphony", "symphi": "symphony",

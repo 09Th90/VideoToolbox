@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """calibrate 命令编排（原 features/calibrate/cli.py 透传核心，行为不变）。
 
 优先同进程直连 calib_core.cli.main_argv；VT_CALIB_SUBPROCESS=1 或导入失败
@@ -77,13 +77,26 @@ def passthrough_run(sub: str | None, input_list: list, extra: list, log) -> dict
             "exit_code": proc.returncode}
 
 
+def _has_rerun_flag(extra: list) -> bool:
+    """extra 中是否含一键重跑旗标（--wuwa40anim / --wuwa40reveal …）。
+
+    calib_core.cli 对这类旗标自带内置片源装配（_RERUN 表的 info.src/dst），
+    空 input 是合法调用形态；导入失败时按无旗标处理，保持旧报错。
+    """
+    try:
+        from calib_core.data.modes import _RERUN  # noqa: PLC0415
+    except ImportError:
+        return False
+    return any(a.startswith("--") and a[2:] in _RERUN for a in extra)
+
+
 def run(params: dict, log) -> dict:
     """术语/规则校准：input + 其余旗标原样透传（参数表与 calib_core 完全同源）。"""
     input_list = params.get("input") or []
-    if not input_list:
+    extra = params.get("extra") or []
+    if not input_list and not _has_rerun_flag(extra):
         return fail("缺少输入字幕（用法：calibrate <input.srt> [--out F] "
                     "[--report F] [--mode <子键>|--ak|--endo|…]）")
-    extra = params.get("extra") or []
     # 开发版观测（2026-11-24）：机械校准会话包裹；未启用时 no-op，信封不变。
     from features.calibrate import telemetry as _tel  # noqa: PLC0415
     _mode_hint = None
@@ -91,7 +104,7 @@ def run(params: dict, log) -> dict:
     for _a in _it:
         if _a == "--mode":
             _mode_hint = next(_it, None)
-    _tel.start_session("calibrate", input=input_list[0], extra=extra,
+    _tel.start_session("calibrate", input=input_list[0] if input_list else "", extra=extra,
                        mode=_mode_hint,
                        transport="subprocess"
                        if os.environ.get("VT_CALIB_SUBPROCESS") == "1"
@@ -130,7 +143,11 @@ def _enrich(extra: list, payload: dict) -> None:
     if report and os.path.isfile(report):
         try:
             with open(report, encoding="utf-8") as f:
-                n = len(f.read().splitlines())
-            payload["changes"] = max(0, n - 1)      # 除表头
+                # 报告为「注释/空行/表头/分隔线 + 数据行」，只数数据行；
+                # 旧实现 len-1 在 0 改动时把表头块算成 3，信封虚报。
+                rows = [ln for ln in f.read().splitlines()
+                        if ln.strip() and not ln.startswith("#")
+                        and not ln.startswith("---") and not ln.startswith("序号")]
+            payload["changes"] = len(rows)
         except OSError:
             pass

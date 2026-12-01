@@ -1,4 +1,4 @@
-# @version 3.3.1
+# @version 3.4.0
 """字幕机翻（自研，替代 videocaptioner.core.translate.* 翻译器实现）。
 
 P1 接缝之一：把第三方引擎的三个免费翻译器（微软 / 谷歌 / DeepLx）的公开
@@ -60,6 +60,7 @@ __all__ = [
     "BingTranslator",
     "GoogleTranslator",
     "DeepLxTranslator",
+    "DeepLTranslator",
     "TRANSLATOR_PROBES",
     "probe_translator",
     "make_translator",
@@ -113,11 +114,19 @@ class BaseSubtitleTranslator:
     timeout = 20
 
     def __init__(self, thread_num=1, batch_num=1, target_language=None,
-                 update_callback=None):
+                 update_callback=None, endpoint=None, api_key=None,
+                 deepl_pro=False):
         self.thread_num = int(thread_num or 1)
         self.batch_num = int(batch_num or 1)
         self.target_language = target_language
         self.update_callback = update_callback
+        #: 服务层（subtitle-service）一次性传入的草稿密钥，只留内存；
+        #: 不写日志、不进 argv/env、不落配置文件。
+        self._api_key = str(api_key or "")
+        self.deepl_pro = bool(deepl_pro)
+        #: 自定义端点只由支持它的子类（DeepLx）消费；其余实现忽略，避免
+        #: 误把 Bing/Google 静默改到别的远程地址。
+        self._custom_endpoint = str(endpoint or "")
         self.session = self._make_session()
         self.headers = dict(self._default_headers())
 
@@ -354,6 +363,19 @@ class DeepLxTranslator(BaseSubtitleTranslator):
         "Russian": "RU",
     }
 
+    def __init__(self, thread_num=1, batch_num=1, target_language=None,
+                 update_callback=None, endpoint=None, api_key=None,
+                 deepl_pro=False):
+        # 自定义 endpoint 必须**显式**传入；不传时保持类默认远程端点。
+        # 旧 TS 默认 http://127.0.0.1:1188，服务/CLI 传进来即按原样使用，
+        # 绝不静默改回 api.deeplx.org。
+        if endpoint:
+            self.endpoint = str(endpoint)
+        super().__init__(thread_num=thread_num, batch_num=batch_num,
+                         target_language=target_language,
+                         update_callback=update_callback, endpoint=None,
+                         api_key=api_key, deepl_pro=deepl_pro)
+
     @staticmethod
     def _default_headers():
         return {
@@ -394,23 +416,126 @@ TRANSLATOR_PROBES = {
     "DeepLx 翻译": DeepLxTranslator,
 }
 
+
+class DeepLTranslator(BaseSubtitleTranslator):
+    """DeepL 官方 API（``/v2/translate``，表单 ``auth_key`` + 多个 ``text``）。
+
+    与 TS 旧实现同协议：``deeplPro=false`` → api-free.deepl.com，
+    ``true`` → api.deepl.com。密钥只由调用方在内存里传入（subtitle-service
+    从 stdin 读到的 ``secret.deeplKey``），绝不进 argv/env/日志/响应。
+
+    ``requests`` 用 ``data=[("text", …), …]`` 发送重复键，避免 json 体；
+    响应 ``translations[].text`` 与请求 1:1 保序。
+    """
+
+    FREE_ENDPOINT = "https://api-free.deepl.com/v2/translate"
+    PRO_ENDPOINT = "https://api.deepl.com/v2/translate"
+    direct_ok = True
+    timeout = 30
+
+    #: DeepL 的 target_lang 是**大写**协议码；中文简繁分开。
+    lang_map = {
+        "简体中文": "ZH-HANS", "繁体中文": "ZH-HANT", "英语": "EN",
+        "日本語": "JA", "韩语": "KO", "粤语": "ZH-HANS", "法语": "FR",
+        "德语": "DE", "西班牙语": "ES", "俄语": "RU",
+        "葡萄牙语": "PT", "土耳其语": "TR",
+        "Chinese": "ZH-HANS", "English": "EN", "Japanese": "JA",
+        "Korean": "KO", "French": "FR", "German": "DE", "Spanish": "ES",
+        "Russian": "RU",
+    }
+
+    def __init__(self, thread_num=1, batch_num=1, target_language=None,
+                 update_callback=None, api_key=None, deepl_pro=False,
+                 endpoint=None):
+        self._deepl_key = str(api_key or "")
+        self.deepl_pro = bool(deepl_pro)
+        self.endpoint = (str(endpoint) if endpoint else
+                         (self.PRO_ENDPOINT if self.deepl_pro
+                          else self.FREE_ENDPOINT))
+        super().__init__(thread_num=thread_num, batch_num=batch_num,
+                         target_language=target_language,
+                         update_callback=update_callback, endpoint=None,
+                         api_key=self._deepl_key, deepl_pro=self.deepl_pro)
+
+    @staticmethod
+    def _default_headers():
+        return {
+            "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                           "AppleWebKit/537.36 (KHTML, like Gecko) "
+                           "Chrome/131.0.0.0 Safari/537.36"),
+            "Accept": "application/json",
+        }
+
+    def _request(self, texts):
+        """POST 表单；返回译文列表（长度与 texts 一致才合法）。"""
+        if not self._deepl_key:
+            raise RuntimeError("未提供 DeepL 密钥")
+        data = [("auth_key", self._deepl_key),
+                ("target_lang", self._target_lang_code())]
+        data.extend(("text", t) for t in texts)
+        r = self.session.post(self.endpoint, data=data, headers=self.headers,
+                              timeout=self.timeout)
+        if r.status_code != 200:
+            # 不回显响应体/请求体：DeepL 错误体可能带 auth_key 片段。
+            raise RuntimeError("DeepL HTTP %d（检查 Key 或套餐档位）"
+                               % r.status_code)
+        payload = r.json()
+        out = payload.get("translations") if isinstance(payload, dict) else None
+        if not isinstance(out, list) or len(out) != len(texts):
+            raise RuntimeError("DeepL 响应格式不符")
+        return [item.get("text") if isinstance(item, dict) else None
+                for item in out]
+
+    def _translate_chunk(self, chunk):
+        texts = _chunk_texts(chunk)
+        if not texts:
+            return chunk
+        try:
+            out = self._request(texts)
+        except Exception:  # noqa: BLE001
+            return _mark_error(chunk, "DeepL 请求失败")
+        for data, translated in zip(chunk, out):
+            data.translated_text = translated if isinstance(translated, str) \
+                else ERROR_MARK
+        return chunk
+
+    def probe(self, sample="ok"):
+        if not self._deepl_key:
+            return False, "未提供 DeepL 密钥"
+        try:
+            got = self._request([sample])
+        except Exception as e:  # noqa: BLE001
+            detail = str(e)[:120]
+            if self._deepl_key and self._deepl_key in detail:
+                detail = "请求失败（详情已省略）"
+            return False, "%s: %s" % (type(e).__name__, detail)
+        return (True, "HTTP 200") if got and got[0] else \
+            (False, "响应无有效译文")
+
+
 _BY_CODE = {
     "bing": BingTranslator,
     "google": GoogleTranslator,
     "deeplx": DeepLxTranslator,
+    "deepl": DeepLTranslator,
 }
 
 
 def make_translator(kind, thread_num=1, batch_num=1, target_language=None,
-                    update_callback=None):
-    """按服务标签或简码构造翻译器。未知标签抛 ``KeyError``。"""
+                    update_callback=None, endpoint=None, api_key=None,
+                    deepl_pro=False):
+    """按服务标签或简码构造翻译器。未知标签抛 ``KeyError``。
+
+    ``endpoint`` 只对 DeepLx 生效；``api_key`` 只对 DeepL 官方生效。
+    """
     cls = TRANSLATOR_PROBES.get(kind) or _BY_CODE.get(str(kind).lower())
     if cls is None:
         raise KeyError("未知翻译服务: %r（可用: %s）"
                        % (kind, ", ".join(sorted(TRANSLATOR_PROBES))))
     return cls(thread_num=thread_num, batch_num=batch_num,
                target_language=target_language,
-               update_callback=update_callback)
+               update_callback=update_callback, endpoint=endpoint,
+               api_key=api_key, deepl_pro=deepl_pro)
 
 
 def probe_translator(kind, target_language=None):

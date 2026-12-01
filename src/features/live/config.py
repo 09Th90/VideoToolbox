@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """实时字幕配置：``data/live_config.json`` + 项目一全局 AI/ASR 只读配置。
 
 设计约束
@@ -64,7 +64,8 @@ DEFAULTS: dict = {
         "realtime": True,
         "loop": False,
     },
-    "backend": {"cloud_workers": 3, "local_workers": 1},
+    "backend": {"mode": "local", "cloud_workers": 3, "local_workers": 1,
+                "local_model": "large-v3", "local_model_dir": ""},
     "asr": {
         "protocol": "dashscope_native",
         "native_path": "/api/v1/services/aigc/multimodal-generation/generation",
@@ -153,6 +154,7 @@ HOT_KEYS: dict[str, type] = {
     "source.wav": str,
     "source.realtime": bool,
     "source.loop": bool,
+    "backend.mode": str,
     "backend.cloud_workers": int,
     "sinks.console": bool,
     "sinks.text_files": bool,
@@ -363,6 +365,12 @@ class LiveConfig:
                 except (TypeError, ValueError):
                     rejected.append(dotted)
                     continue
+                if dotted == "backend.mode":
+                    mode = str(value).strip().lower()
+                    if mode not in ("local", "cloud"):
+                        rejected.append(dotted)
+                        continue
+                    value = mode
                 self._data.setdefault(section, {})[key] = value
                 applied[dotted] = value
         if applied:

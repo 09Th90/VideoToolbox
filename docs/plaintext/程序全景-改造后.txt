@@ -1,0 +1,292 @@
+@version 3.4.0
+==============================================================================
+视频工具箱 · 程序全景（改造后 · TypeScript 主体）
+基线：v3.3.2（334 文件 / 136,438 行，含空行）
+目标：Electron 44 + React 18 + Vite 6 + TypeScript 6 + Node 24
+     Python 3.12 作为引擎 sidecar 与自动化入口
+生成时间：2026-11-27    替代原「改造后」版本
+==============================================================================
+
+【零】架构判定（先定边界）
+
+  主体栈    TypeScript 家族
+            Node 24.9+ / Electron 44 / React 18.3 / Vite 6.4 / TS 6.0
+            electron-builder 26.17 / electron-updater 6.8 / zod
+
+  引擎栈    Python 3.12（保留，不做 TS 化）
+            calib_core 27,868 行 + calib_entity 3,086 行 + core 15,475 行
+            faster-whisper / onnxruntime / soundcard / pywin32 / playwright
+
+  Python 只做两件事：
+    1. 算法：校准、翻译、ASR、声纹、合成、下载编排
+    2. 自动化入口：CLI / API / MCP（AI 托管与技能卡的命令契约绑在这里）
+
+  TS 只做两件事：
+    1. 人机界面：10 个功能页、设置页、悬浮字幕层
+    2. 桌面壳：窗口、IPC、sidecar 管理、更新、打包
+
+  两边不互相 import，只通过「服务表 + 事件」通信。
+
+  不再做的事：
+    - Qt 页面不迁移、不改造（vt_app 6,271 行、vt_fluent 8,293 行只作参考）
+    - 术语库不再导出第二份（JS 侧那份 2,174 条快照直接废弃）
+    - SRT 字节级不变式不动，原样留在 Python
+
+
+【一】技术栈清单
+
+  运行时      Node 24.9+（Electron 内置 Node 可作主进程，sidecar 用独立）
+  语言        TypeScript 6.0（strict）
+  桌面        Electron 44.7
+  渲染        React 18.3 + react-dom
+  构建        Vite 6.4 + @vitejs/plugin-react
+  打包        electron-builder 26.17（NSIS，perMachine=false）
+  更新        electron-updater 6.8 + 自研 manifest diff（沿用现有清单格式）
+  校验        zod（IPC 入参与 feature.json 运行时校验）
+  测试        vitest（契约/工具函数）+ Playwright（窗口截图回归）
+  样式        CSS 变量 tokens + 组件库（替代 vt_fluent，不再自研控件）
+  图标        内联 SVG（替代 vt_fluent/_icons_data.py 222 KB 数据表）
+
+  版本依据：仓库内 harness/apps/desktop 与 apps/web 的实测组合，可直接照抄配置。
+
+
+【二】目标目录树
+
+视频工具箱/
+├── package.json                  TS 工程根
+│                                 scripts: dev / build / package / test / lint
+├── vite.config.ts                renderer 构建（多入口：主窗 + 悬浮字幕窗）
+├── tsconfig.json                 渲染层
+├── tsconfig.node.json            主进程
+├── electron-builder.yml          打包配置
+├──
+├── contracts/                    两端共用的唯一真源
+│   ├── feature.schema.json       积木清单 schema
+│   ├── ipc.schema.json           IPC 通道定义（名称/入参/返回）
+│   ├── settings.schema.json      设置项 schema
+│   └── generated/                由 schema 生成，禁手改
+│       ├── feature.d.ts
+│       ├── ipc.d.ts
+│       └── settings.d.ts
+│
+├── electron/                     主进程（Node + TS）
+│   ├── main.ts                   生命周期、单实例、深链、协议注册
+│   ├── window/
+│   │   ├── main-window.ts        无边框、Mica、尺寸、最大化事件
+│   │   ├── overlay-window.ts     实时字幕悬浮层：透明/置顶/鼠标穿透/滚轮字号
+│   │   └── player-host.ts        mpv 原生子窗口宿主（--wid 绑定 HWND）
+│   ├── ipc/
+│   │   ├── register.ts           按 contracts/ipc.schema.json 注册通道
+│   │   ├── handlers/
+│   │   │   ├── task.ts           长任务：启动/取消/查询
+│   │   │   ├── config.ts         设置读写
+│   │   │   ├── dialog.ts         文件选择/保存
+│   │   │   └── feature.ts        服务调用（统一入口）
+│   │   └── events.ts             进度/日志流 → webContents.send
+│   ├── engine/
+│   │   ├── sidecar.ts            Python 进程：启动/探活/崩溃重启/退出清理
+│   │   ├── client.ts             JSON-RPC over stdio（常驻）
+│   │   └── protocol.ts           请求/响应/事件类型
+│   ├── updater.ts                electron-updater + 文件级增量
+│   ├── store.ts                  设置读写（settings.json 字段与现状一致）
+│   └── security.ts               CSP、权限白名单、外链拦截、导航拦截
+│
+├── src/                          React 渲染层
+│   ├── main.tsx
+│   ├── app/
+│   │   ├── router.tsx            按 feature.json 生成导航与路由
+│   │   ├── nav.ts                导航项排序/图标
+│   │   ├── theme.ts              深浅色 + tokens
+│   │   └── events.ts             window.api 事件桥 → React 状态
+│   ├── ui/                       设计系统（全新，替代 vt_fluent）
+│   │   ├── tokens.css
+│   │   ├── components/           卡片/列表/对话框/Toast/表格/滚动区
+│   │   └── icons/
+│   ├── features/                 ★ 积木区：每个功能页一个目录
+│   │   ├── download/
+│   │   │   ├── feature.json      清单：nav/order/icon/services/settings
+│   │   │   ├── page.tsx          页面出口
+│   │   │   ├── components/
+│   │   │   ├── api.ts            本页用到的 IPC 封装
+│   │   │   └── README.md
+│   │   ├── library/  live/  subtitle/  editor/
+│   │   ├── pipeline/  automation/  harness/  settings/
+│   │   └── _template/            复制即用
+│   ├── shared/                   hooks、格式化、类型
+│   └── assets/
+│
+├── engine/                       Python 引擎（原样搬迁，改接线）
+│   ├── calib/                    ← src/calib_core
+│   ├── calib_entity/             ← src/calib_entity
+│   ├── core/                     ← src/core
+│   ├── facade.py                 ← src/video_toolbox.py
+│   ├── server.py                 ★ 新增：常驻 JSON-RPC 服务（stdio）
+│   └── services/                 ★ 新增：服务注册表（id.name → callable）
+│
+├── entry-py/                     Python 三类自动化入口（保留）
+│   ├── cli/                      ← agent_cli.py + features/_cli.py
+│   ├── api/                      ← features/_api + api_worker.py
+│   └── mcp/                      ← features/mcp + mcp_server.py
+│
+├── tools/                        运行时（7.0 GB / 31,072 文件，原样）
+├── data/
+│   ├── videocaptioner/settings.json     全局配置（字段不变）
+│   ├── features/<id>/                   每个功能私有数据
+│   ├── calib_sidecars/                  校准侧车（引擎侧，保持）
+│   └── calib_sync*/                     同步链路（保持）
+└── docs/
+
+
+【三】依赖规则（12 条门禁）
+
+  Python 侧（沿用现状 8 条）
+  R1  entry-py/cli/**   禁 import entry-py/mcp/**
+  R2  entry-py/mcp/**   禁 import entry-py/cli/**
+  R3  entry-py/api/**   禁 import 其余入口，禁 Qt
+  R4  entry-py/**       禁 import engine 具体实现，只准 services 表
+  R5  engine/calib|core 禁 import entry-py/** 与 features 页面
+  R6  engine/**         禁 import PySide6 / vt_fluent
+  R7  features 积木的 Python 后端（若有）禁 import 兄弟积木
+  R8  engine 禁跨层反向依赖 TS 侧
+
+  TS 侧（新增 4 条）
+  R9  src/**（渲染层）  禁 import electron/**、禁 require('fs'/'child_process')
+  R10 electron/**       禁 import src/**（主进程不碰渲染实现）
+  R11 页面禁直接发请求，一切副作用走 window.api → IPC → services
+  R12 页面禁 import 兄弟页面；共享只走 src/ui 与 src/shared
+
+  全局
+  G1  contracts/generated/** 只能由 schema 生成，CI 校验哈希
+  G2  feature.json 必须通过 feature.schema.json 校验（构建期）
+
+
+【四】一块积木的标准形态
+
+  src/features/calibrate/feature.json
+
+  {
+    "id": "calibrate",
+    "title": "字幕校准",
+    "nav":   { "label": "字幕处理", "icon": "calib", "order": 30, "position": "top" },
+    "services": { "run": "calib.run", "modes": "calib.modes" },
+    "requires": { "features": [], "external": ["ffmpeg"] },
+    "settings": [
+      { "key": "calib.mode", "label": "校准模式", "type": "enum",
+        "options": ["auto","endo-bi","wuwa-ja"], "default": "auto", "apply": "hot" }
+    ],
+    "ui": { "entry": "./page.tsx", "lazy": true }
+  }
+
+  src/features/calibrate/page.tsx
+
+    export default function Page(props: PageProps) { … }
+    // PageProps = { api: RendererApi; config; events }
+
+  自动发现（src/app/router.tsx）：
+
+    const modules = import.meta.glob('../features/*/page.tsx')
+    const manifests = import.meta.glob('../features/*/feature.json', { eager: true })
+
+  要点：
+  1. 一个目录 = 一份清单 + 一个页面出口 + 自己的组件与 IPC 封装。
+  2. 目录搬进 → 导航、路由、IPC 服务自动出现；搬出 → 四端同时消失。
+  3. 页面拿到的只有 api/config/events 三个口子，没有全局对象、没有兄弟页。
+  4. 后端能力不在积木里，在 engine/；积木只是"壳 + 交互"。
+
+
+【五】四端装配
+
+  TS 侧（人用）
+    导航   src/app/nav.ts      读 feature.json 的 nav
+    路由   src/app/router.tsx  Vite glob 动态注册
+    IPC    electron/ipc/register.ts  按 ipc.schema.json 注册
+    悬浮层 electron/window/overlay-window.ts  独立 Vite 入口
+
+  Python 侧（AI / 自动化用）
+    CLI    entry-py/cli      13 子命令，契约不变
+    API    entry-py/api      dispatch + 信封，契约不变
+    MCP    entry-py/mcp      stdio 常驻，工具面不变
+
+  两端共用同一份 feature.json 的 id 与 services 名称：
+    TS 调用   window.api.feature.call("calibrate", "run", params)
+    主进程    sidecar.request({ method: "feature.call", ... })
+    Python    services["calibrate.run"](**params)
+
+  服务缺失 → 返回 { ok:false, code:"FEATURE_UNAVAILABLE" }，页面按钮置灰，
+  其余页面不受影响。
+
+
+【六】设置页：聚合视图，不是全局持有者
+
+  现状：SettingsPage(app) 3,106 行手写六组卡片；settings.json 被 20 个文件直读。
+
+  目标：
+    contracts/settings.schema.json   字段定义（key/type/default/options/apply）
+    每个积木在 feature.json 里声明自己的 settings 片段
+    electron/store.ts 启动时聚合 → 校验 → 落盘 → 广播 config:changed
+    src/features/settings/page.tsx 只做三件事：
+      1. 渲染聚合后的分组
+      2. 改动 → window.api.config.set(key, value)
+      3. 订阅 config:changed 刷新状态
+
+  验收：新增一个带 settings 的积木，settings 页一行不改。
+
+  注：settings.json 的字段名与现状保持一致，避免 20 个读取点同时改。
+
+
+【七】现状 → 目标 迁移映射
+
+  旧                                    新                                    动作
+  ---------------------------------------------------------------------------------
+  src/agent_cli.py                     entry-py/cli/main.py                  搬 + 瘦身
+  src/features/_cli.py                 entry-py/cli/envelope.py              搬 + 改名
+  src/features/_api/**                 entry-py/api/**                       搬
+  src/api_worker.py                    entry-py/api/worker.py                搬
+  src/features/mcp/**                  entry-py/mcp/**                       搬（不再算功能）
+  src/mcp_server.py                    entry-py/mcp/main.py                  搬
+  src/calib_core/**                    engine/calib/**                       搬（内容不动）
+  src/calib_entity/**                  engine/calib_entity/**                搬（内容不动）
+  src/core/**                          engine/core/**                        搬 + 修 28 条反向 import
+  src/video_toolbox.py                 engine/facade.py                      搬 + 改名
+  （新增）                              engine/server.py                      常驻 JSON-RPC
+  （新增）                              engine/services/                      服务注册表
+  src/features/<id>/*.py（后端）        按域并入 engine/ 或保留为 services    重排
+  src/features/<id>/page.py            **不迁移**                              React 重写
+  src/features/<id>/cli.py             **删除**，并入 entry-py/cli 动态装配    —
+  src/vt_app/**                        **不迁移**                              electron/ 重建
+  src/vt_fluent/**                     **不迁移**                              src/ui/ 重建
+  src/vt_engine_ui/**                  **不迁移**                              由 React 页替代
+  src/ui_theme.py                      **不迁移**                              tokens.css 替代
+  src/features/_registry.py            contracts + src/app/router.tsx 消费     拆成两端各一份实现
+
+  不动：
+  tools/（7.0 GB）、data/videocaptioner/settings.json 字段、subtitle_learned_kb.json
+  与同步链路、SRT 字节级不变式、安装器/更新清单格式。
+
+
+【八】改造后的能力
+
+  1. 积木搬进搬出：导航/路由/IPC/服务四端同步出现或消失。
+  2. 新增功能零登记：复制 _template，改 feature.json，页面自动出现。
+  3. 新增设置项零改码：只写 settings 片段。
+  4. 入口可整体替换：删 entry-py/cli 不影响 GUI；删 electron 只影响人机界面。
+  5. 引擎单源：Python 一份，TS 不再维护第二份术语库。
+  6. 双轨灰度：Electron 版按页切换，Qt 版冻结只作对照。
+
+  刻意保留的限制：
+  - ASR / 声纹 / 校准不 TS 化。
+  - SRT 字节级不变式不抽象。
+  - 播放器不做纯 Web 方案，保留 mpv 原生子窗口。
+
+
+【九】红线
+
+  1. paths.py 的 APP_DIR 靠"文件深度四级"反推，搬进 engine/ 后深度变了，
+     必须先加 VT_APP_DIR 显式注入，否则 tools/data 全指错。
+  2. tools/ 与 data/ 不做物理复制：开发期 junction，打包前实体化。
+  3. settings.json 被 20 个文件直读，改 schema 前先出读写清单。
+  4. 知识库单文件无锁，不要新增并发写入口。
+  5. 契约（contracts/）必须由 schema 生成，禁手改；CI 校验哈希。
+  6. 门禁必须进 CI，否则三个月后又会退回"绑死"。
+
+==============================================================================

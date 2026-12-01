@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 3.3.1
+# @version 3.4.0
 """术语/实体数据表
 
 源：subtitle_calib_merged.py L2797-L7340 @ 97d7d463（2026-10-24 冻结快照）
@@ -48,6 +48,16 @@ ENDO_INFO = {
     "dst": r"g:\SOLO工作\videoplayback(3)_已校准.srt",
 }
 
+# 2026-11-29 《2027 终末回响-镌宇留声》先导预告韩语反应片（239 cue）
+# 用法：python subtitle_calib_merged.py --endoechoes
+#   版式 first_zh（中上韩下），规则层 ENDFIELD_KO_TERMS + ENDFIELD_KO_CONTEXT，
+#   侧车 239 条人工终稿命中即整行覆盖（不叠加术语表）。
+ENDFIELD_ECHOES_INFO = {
+    "src": r"D:\原片\[엔드필드] 음악회 티저 떴다!「2027 종말의 메아리 우주에 새긴 소리」감상\【字幕】[엔드필드] 음악회 티저 떴다!「2027 종말의 메아리 우주에 새긴 소리」감상.ko-微软翻译.srt",
+    "dst": r"D:\原片\[엔드필드] 음악회 티저 떴다!「2027 종말의 메아리 우주에 새긴 소리」감상\【字幕】[엔드필드] 음악회 티저 떴다!「2027 종말의 메아리 우주에 새긴 소리」감상.ko-微软翻译_精校_v2.srt",
+}
+ENDFIELD_ECHOES_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\endfield_echoes_ko_zh.tsv"
+
 
 # 3.2 战双帕弥什（PGR）音乐会片源 —— 侧车整行覆盖模式
 # 用法：python subtitle_calib_merged.py --pgr （不带文件）一键重跑；
@@ -91,6 +101,19 @@ WW38LILY_KO_INFO = {
     "dst": r"D:\原片\[2026.11.20] 역대급 또대급 고점 명조 3.8 4장 5막 릴리 스토리 + 가챠\[2026.11.20] 역대급 또대급 고점 ｜ 명조 3.8 4장 5막 릴리 스토리 + 가챠.ko-orig.zh.calibrated.srt",
 }
 WW38LILY_KO_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww38lily_ko_zh.tsv"
+
+# 2026-11-26 鸣潮 3.8 第四章第五幕「予以明日的花束」Streamers Reaction 英中双语片（628 cue）
+# 用法：python subtitle_calib_merged.py --wuwa38s
+#   与 --wuwa38 同构（bi 规则 + 逐 cue 侧车整行覆盖）；侧车收全片 628 条人工终稿。
+#   二校口径（库街区该幕剧情全文）：Rover=漂泊者、Resonator Forces=共鸣者军队、
+#     Federated Cities=联邦城、Somnoire/Somnium=心之集域、Mr. Grimm=格姆先生、
+#     Cassandra=卡瓦莎、Herman=赫利曼、Meta/Meto=梅塔、Blin=卜灵、Siggy=西格莉卡、
+#     Miss Dora=这扇门、Madam Servant=乘务员哥哥、Federica girl=联邦人、Day 728=第727天。
+WW38S_INFO = {
+    "src": r"D:\原片\Streamers Reaction To The Lily Arc\【字幕】Streamers Reaction To The Lily Arc.en-谷歌翻译.srt",
+    "dst": r"D:\原片\Streamers Reaction To The Lily Arc\【字幕】Streamers Reaction To The Lily Arc.zh-CN校准_v2.srt",
+}
+WW38S_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww38s_streamers_lily_arc_bi_override.tsv"
 
 # 2026-11-19 鸣潮 3.8「literally broke me」Reaction 完整片（7045 cue）二次校准
 # 用法：python subtitle_calib_merged.py --wuwa38b
@@ -193,6 +216,33 @@ WW40REVEAL_INFO = {
 }
 WW40REVEAL_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww40reveal_newfed_bi_override.tsv"
 
+# 2026-11-28 鸣潮 4.0「永明的烬焰」IGN 实机 英文 reaction 片（262 cue）二次校准 + 逐 cue 侧车整行覆盖
+#   用法：python subtitle_calib_merged.py --wuwa40anim
+#   片源为英语 ASR + 谷歌翻译双语（中文在上/英文参考行在下），UTF-8 无 BOM、CRLF。
+#   与 --wuwa40reveal 同构（bi 规则 + 262 条侧车整行覆盖，命中即不叠加术语表）。
+#   二校净改 3 条（#73 Liberation→共鸣解放、#143 Underwater mode→深海模式、#170 Luke Herson→陆·赫斯）。
+#   官方依据：4.0 年度篇章「永明的烬焰」、新联邦、安娜/露希尔、音感仪（Rectifier）、
+#     深海模式、共鸣解放、陆·赫斯（Luke Herson）。
+WW40ANIM_INFO = {
+    "src": r"D:\原片\INSANE ANIMATIONS ! !!!!! 4.0 Gameplay Reveal REACTION Wuthering Waves\【字幕】INSANE ANIMATIONS？!？!!!!! 4.0 Gameplay Reveal REACTION ｜ Wuthering Waves.en-谷歌翻译.srt",
+    "dst": r"D:\原片\INSANE ANIMATIONS ! !!!!! 4.0 Gameplay Reveal REACTION Wuthering Waves\【字幕】INSANE ANIMATIONS？!？!!!!! 4.0 Gameplay Reveal REACTION ｜ Wuthering Waves.en-谷歌翻译_人工校准_v2.srt",
+}
+WW40ANIM_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww40anim_insane_bi_override.tsv"
+
+# 2026-11-28 《Genshin Vs Wuwa OFFICIALLY Dies…》抽卡论战片（339 cue）二校 + 逐 cue 侧车整行覆盖
+#   用法：python subtitle_calib_merged.py --wuwa40vs
+#   片源为英语 ASR + 谷歌翻译双语（中文在上/英文参考行在下），UTF-8 无 BOM、CRLF、末尾单 CRLF。
+#   与 --wuwa40reveal/--wuwa40anim 同构（bi 规则 + 339 条侧车整行覆盖，命中即不叠加术语表）。
+#   二校净改 4 条：#35 名声→恶名（notoriety）、#38 作为→成长（ASR drawing=growing）、
+#     #63 去冗余「又」、#303 补「会」；其余 335 条复核维持一轮终稿。
+#   官方依据：原神/鸣潮/白银之城（Silver Palace，乐元素）/新联邦/拉海洛/黎那汐塔/
+#     库洛游戏/米哈游；4.0 机甲官方名「隧铠」，片中作者以 “a Gundam” 作喻，译文保留「高达式机甲」。
+WW40VS_INFO = {
+    "src": r"D:\原片\Genshin Vs Wuwa OFFICIALLY Dies With The New Fed And A New Era OF Gacha Discours\【字幕】Genshin Vs Wuwa OFFICIALLY Dies With The New Fed And A New Era OF Gacha Discourse BEGINS.en-谷歌翻译.srt",
+    "dst": r"D:\原片\Genshin Vs Wuwa OFFICIALLY Dies With The New Fed And A New Era OF Gacha Discours\【字幕】Genshin Vs Wuwa OFFICIALLY Dies With The New Fed And A New Era OF Gacha Discourse BEGINS.en-谷歌翻译-校准-v2.srt",
+}
+WW40VS_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww40vs_genshin_vs_wuwa_bi_override.tsv"
+
 # 3.8 鸣潮「第二索拉：未名之梦」Reaction 片 —— 双语逐 cue 侧车整行覆盖
 # 用法：python subtitle_calib_merged.py --wuwasol
 #   二校 1407 cue；侧车为六段人工复核合并后的终稿，供一键重跑与后续增量校准时对位。
@@ -225,6 +275,38 @@ WUWAALL_INFO = {
     "dst": r"D:\原片\Star Rail Player REACTS To ALL Wuthering Waves Cinematic Shorts\【字幕】Star Rail Player REACTS To ALL Wuthering Waves Cinematic Shorts-谷歌翻译_calibrated_v2.srt",
 }
 WUWAALL_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\wuwaall_all_shorts_bi_override.tsv"
+
+# 2026-11-29 鸣潮《Wuwa Newbie REACTS to ALL Combat Showcases》全角色战斗演示 reaction
+#   （1259 cue，英语 ASR + 微软翻译双语，中文在上/英文参考行在下，CRLF 无 BOM）
+#   一校：逐句重译 1155 条 + 28 条纯英文块补译（原块只有 "A."/"." 两行，补一行中文、
+#     原两行英文保留）；二校：逐句复核净改 16 条（#2/#193/#306-307/#403/#447/#502/
+#     #511/#728/#733/#1024/#1131-1132/#1187-1188/#1190）。
+#   官方依据：mc.kurogames.com 3.2/3.5/3.6/3.7 版本说明与共鸣者战斗演示页；
+#     3.6「景燃」(Jingran)、3.5「穗穗」(Suisui，秧秧之姐)、3.6「清宵」(Qingxiao)、
+#     3.8「仇远」(Chiyun)、3.7「锁暝」(Suoming)、4.x「爱弥斯」(Aemeath，机兵/隧者兵装)、
+#     「陆·赫斯」(Luuk Herssen，官方战斗演示台词「由我主刀，您的葬礼」)。
+#   术语层：BILINGUAL_TERMS ∪ WWSHOWCASE_TERMS（只登记本片新增错形，投影视图同源）；
+#     语境层沿用 CONTEXT_MAP（Camellia→椿 / Denia→达妮娅 / Aalto→秋水 等）。
+#   侧车 1259 条全覆盖（28 条含字面 \n，整行覆盖时展开为多行），命中即终稿、不叠加术语表。
+#   用法：python subtitle_calib_merged.py --wuwa-showcase
+WWSHOWCASE_INFO = {
+    "src": r"D:\原片\Wuwa Newbie REACTS to ALL Combat Showcases\【字幕】Wuwa Newbie REACTS to ALL Combat Showcases.en-微软翻译.srt",
+    "dst": r"D:\原片\Wuwa Newbie REACTS to ALL Combat Showcases\【字幕】Wuwa Newbie REACTS to ALL Combat Showcases.zh-人工精校版.srt",
+}
+WWSHOWCASE_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\wuwa_showcase_bi_override.tsv"
+
+# 本片专用增量术语（只在新模式生效，禁混入全局 BILINGUAL_TERMS 以免跨片误伤）。
+#   键均为具体专名/音译错形，不含通用词；与 BILINGUAL_TERMS 同名键同值（景然→景燃）。
+WWSHOWCASE_TERMS = {
+    "景然": "景燃",      # 官方 3.6 五星「景燃」(Jingran)；一校人工误写 2 处，二校订正
+    "奇云": "仇远",      # 官方 3.8 五星「仇远」(Chiyun)；原机翻音译
+    "青雀": "清宵",      # 官方 3.6 五星「清宵」(Qingxiao)；ASR Qing Que 误听
+    "苏晓雨": "穗穗",    # 官方 3.5 五星「穗穗」(Suisui)；ASR Su Xiao Yu 误听
+    "奇西亚": "千咲",    # 官方 2.8「千咲」(Chisa)；ASR Chisiya 变体
+    "金仕": "今汐",      # 官方「今汐」(Jinhsi)；原机翻 Jinshi 音译
+    "晋士": "今汐",
+    "金瑶": "今州",      # 官方地名「今州」(Jinzhou)；ASR Jin Yao
+}
 
 
 
@@ -411,7 +493,11 @@ MODE_REGISTRY = {
     "endo-ko": {"terms": "ENDFIELD_KO_TERMS", "ctx": "ENDFIELD_KO_CONTEXT",
                 "project_terms": "ENDFIELD_KO_TERMS", "project_ctx": "ENDFIELD_KO_CONTEXT",
                 "name": "终末地-韩语", "parent": "endo",
-                "layout": "first_zh", "layers": ("term", "ctx"),
+                # 2026-11-29：补 override:bi 侧车槽 + override_nocjk——终末回响先导
+                #   预告片用 239 条人工终稿整行覆盖；#84 原行是纯拉丁残片 Ttudi
+                #   （识别不出中文行），需该图层才允许按侧车改成「迪士尼。」。
+                #   无侧车传入时 bi_override=None，历史行为零变化。
+                "layout": "first_zh", "layers": ("term", "ctx", "override:bi", "override_nocjk"),
                 "markers": (), "sidecar": None},
     # 2026-11-01 最终幻想14（FFXIV）英语原声+谷翻 reaction
     "ff14": {"terms": "FF14_TERMS", "ctx": "FF14_CONTEXT",
@@ -569,6 +655,33 @@ MODE_REGISTRY = {
                       "layers": ("term", "ctx", "exclude", "word_map",
                                  "override:bi", "override_nocjk"),
                       "markers": (), "sidecar": WW40REVEAL_OVERRIDES_SRC},
+    # 2026-11-28 鸣潮 4.0 IGN 实机 英文 reaction 片（262 cue）
+    #   与 bi 同表同版式；侧车 262 条全覆盖，对齐后零漂移
+    "wuwa-40anim": {"terms": "BILINGUAL_TERMS", "ctx": "CONTEXT_MAP",
+                    "project_terms": "BILINGUAL_TERMS", "project_ctx": "CONTEXT_MAP",
+                    "name": "鸣潮-4.0IGN实机reaction", "parent": "wuwa",
+                    "layout": "bilingual",
+                    "layers": ("term", "ctx", "exclude", "word_map",
+                               "override:bi", "override_nocjk"),
+                    "markers": (), "sidecar": WW40ANIM_OVERRIDES_SRC},
+    # 2026-11-28 《Genshin Vs Wuwa》抽卡论战片（339 cue）
+    #   与 bi 同表同版式；侧车 339 条全覆盖，对齐后零漂移
+    "wuwa-40vs": {"terms": "BILINGUAL_TERMS", "ctx": "CONTEXT_MAP",
+                  "project_terms": "BILINGUAL_TERMS", "project_ctx": "CONTEXT_MAP",
+                  "name": "鸣潮-4.0对原神论战", "parent": "wuwa",
+                  "layout": "bilingual",
+                  "layers": ("term", "ctx", "exclude", "word_map",
+                             "override:bi", "override_nocjk"),
+                  "markers": (), "sidecar": WW40VS_OVERRIDES_SRC},
+    # 2026-11-29 鸣潮全角色战斗演示 reaction（1259 cue）：bi 同版式 + 增量术语表 + 1259 条侧车
+    #   一校人工重写 1155 条、补译 28 条；二校逐句复核净改 16 条。侧车命中即终稿，零漂移。
+    "wuwa-showcase": {"terms": "__WWSHOWCASE_MERGE__", "ctx": "CONTEXT_MAP",
+                      "project_terms": "WWSHOWCASE_TERMS", "project_ctx": "CONTEXT_MAP",
+                      "name": "鸣潮-全角色战斗演示", "parent": "wuwa",
+                      "layout": "bilingual",
+                      "layers": ("term", "ctx", "exclude", "word_map",
+                                 "override:bi", "override_nocjk"),
+                      "markers": (), "sidecar": WWSHOWCASE_OVERRIDES_SRC},
     # 2026-11-21 燕云十六声（Where Winds Meet）滹沱实机片
     "wwm": {"terms": "WWM_TERMS", "ctx": "WWM_CONTEXT",
             "project_terms": "WWM_TERMS", "project_ctx": "WWM_CONTEXT",
@@ -603,6 +716,7 @@ _NO_SIMPLE_FLAG = {"bi", "fix-en", "wwm",
                    "ak-ja", "ak-ko", "ak-arcaea",
                    "endo-bi", "endo-ko", "endo-ja",
                    "wuwa-ja", "wuwa-ko", "wuwa-40ko", "wuwa-40ign", "wuwa-40pv", "wuwa-40reveal",
+                   "wuwa-40anim", "wuwa-40vs", "wuwa-showcase",
                    "pgr-en", "pgr-ja"}
 _MODE_FLAGS = {"--" + m: m for m in MODE_REGISTRY if m not in _NO_SIMPLE_FLAG}
 
@@ -646,6 +760,8 @@ _MODE_ALIASES = {
     "akko": "ak-ko", "pgren": "pgr-en", "pgrja": "pgr-ja",
     "wuwa40ko": "wuwa-40ko", "wuwa40ign": "wuwa-40ign", "wuwa40pv": "wuwa-40pv",
     "wuwa40reveal": "wuwa-40reveal",
+    "wuwa40anim": "wuwa-40anim",
+    "wuwa40vs": "wuwa-40vs",
 }
 
 
@@ -671,6 +787,7 @@ _RERUN = {
     "wuwa38": {"mode": "bi", "info": WW38_INFO, "overrides": WW38_OVERRIDES_SRC},
     "wuwa38h": {"mode": "bi", "info": WW38H_INFO, "overrides": WW38H_OVERRIDES_SRC, "preserve": True},
     "wuwa38lilyko": {"mode": "wuwa-ko", "info": WW38LILY_KO_INFO, "overrides": WW38LILY_KO_OVERRIDES_SRC, "ko": True},
+    "wuwa38s": {"mode": "bi", "info": WW38S_INFO, "overrides": WW38S_OVERRIDES_SRC},
     "wuwa38b": {"mode": "bi", "info": WW38B_INFO, "overrides": WW38B_OVERRIDES_SRC},
     "wuwa38j": {"mode": "bi", "info": WW38_J_INFO, "overrides": WW38_J_OVERRIDES_SRC},
     "wuwa38g": {"mode": "bi", "info": WW38G_INFO, "overrides": WW38G_OVERRIDES_SRC},
@@ -679,10 +796,16 @@ _RERUN = {
     "wuwa40ign": {"mode": "wuwa-40ign", "info": WW40IGN_INFO, "overrides": WW40IGN_OVERRIDES_SRC, "ko": True},
     "wuwa40pv": {"mode": "wuwa-40pv", "info": WW40PV_INFO, "overrides": WW40PV_OVERRIDES_SRC, "ko": True},
     "wuwa40reveal": {"mode": "wuwa-40reveal", "info": WW40REVEAL_INFO, "overrides": WW40REVEAL_OVERRIDES_SRC},
+    "wuwa40anim": {"mode": "wuwa-40anim", "info": WW40ANIM_INFO, "overrides": WW40ANIM_OVERRIDES_SRC},
+    "wuwa40vs": {"mode": "wuwa-40vs", "info": WW40VS_INFO, "overrides": WW40VS_OVERRIDES_SRC},
     "wuwa40ja": {"mode": "wuwa-ja", "info": WW40JA_INFO, "overrides": WW40JA_OVERRIDES_SRC},
     "wuwasol": {"mode": "bi", "info": WUSOL_INFO, "overrides": WUSOL_OVERRIDES_SRC},
     "wuwaall": {"mode": "bi", "info": WUWAALL_INFO, "overrides": WUWAALL_OVERRIDES_SRC, "zh_first": True},
+    # 2026-11-29 鸣潮全角色战斗演示 reaction（1259 cue，一校重写 + 二校 16 处修正）
+    "wuwa-showcase": {"mode": "wuwa-showcase", "info": WWSHOWCASE_INFO, "overrides": WWSHOWCASE_OVERRIDES_SRC},
     "arcakamiya": {"mode": "ak-arcaea", "info": ARCAK_AMIYA_INFO, "overrides": ARCAK_AMIYA_OVERRIDES_SRC},
+    # 2026-11-29 终末回响-镌宇留声先导预告韩语反应片：endo-ko 规则层 + 239 条终稿侧车
+    "endoechoes": {"mode": "endo-ko", "info": ENDFIELD_ECHOES_INFO, "overrides": ENDFIELD_ECHOES_OVERRIDES_SRC},
 }
 
 # 模式 -> 无条件变体表 / 条件变体表（实体注册时的投影目标）
@@ -692,6 +815,9 @@ _MODE_TERM_TABLE = {
     "bi": "BILINGUAL_TERMS", "wuwa-ja": "JA_TERMS", "endo-ja": "JA_ENDFIELD_TERMS",
     "wuwa-ko": "KO_TERMS", "wuwa-40ko": "KO_TERMS", "wuwa-40ign": "KO_TERMS", "wuwa-40pv": "KO_TERMS", "wwoc": "WWOC_TERMS", "endo": "ENDFIELD_TERMS",
     "wuwa-40reveal": "BILINGUAL_TERMS",
+    "wuwa-40anim": "BILINGUAL_TERMS",
+    "wuwa-40vs": "BILINGUAL_TERMS",
+    "wuwa-showcase": "WWSHOWCASE_TERMS",
     "ak": "AK_TERMS", "ak-ko": "AK_KO_TERMS", "zho": "ZH_ONLY_TERMS",
     "pgr-en": "PGR_EN_TERMS", "react": "REACT_TERMS",
     "endo-bi": "ENDFIELD_BI_TERMS", "endo-ko": "ENDFIELD_KO_TERMS",
@@ -713,6 +839,9 @@ _MODE_TERM_TABLE = {
 _MODE_CTX_TABLE = {
     "bi": "CONTEXT_MAP", "wuwa-ja": "JA_CONTEXT", "endo-ja": "JA_ENDFIELD_CONTEXT",
     "wuwa-40reveal": "CONTEXT_MAP",
+    "wuwa-40anim": "CONTEXT_MAP",
+    "wuwa-40vs": "CONTEXT_MAP",
+    "wuwa-showcase": "CONTEXT_MAP",
     "ak-ko": "AK_KO_CONTEXT", "wuwa-ko": "KO_CONTEXT", "wuwa-40ko": "WW40KO_CONTEXT", "wuwa-40ign": "WW40IGN_CONTEXT", "wuwa-40pv": "WW40PV_CONTEXT", "ak": "AK_CONTEXT",
     "endo-ko": "ENDFIELD_KO_CONTEXT", "pkm": "POKEMON_CONTEXT",
     "wwoc": "WWOC_CONTEXT",
@@ -736,6 +865,9 @@ _MODE_NAMES = {
     "bi": "中英双语", "wuwa-ja": "鸣潮-日语", "endo-ja": "终末地-日语",
     "wuwa-ko": "鸣潮-韩语", "wuwa-40ko": "鸣潮-4.0韩语", "wuwa-40ign": "鸣潮-4.0IGN", "wuwa-40pv": "鸣潮-4.0新地区PV", "wwoc": "综合手游OST", "endo": "终末地",
     "wuwa-40reveal": "鸣潮-4.0新联邦实机",
+    "wuwa-40anim": "鸣潮-4.0IGN实机reaction",
+    "wuwa-40vs": "鸣潮-4.0对原神论战",
+    "wuwa-showcase": "鸣潮-全角色战斗演示",
     "ak": "明日方舟", "ak-ko": "明日方舟-韩语", "zho": "中文行专属",
     "pgr-en": "战双-英文", "react": "音乐点评", "endo-bi": "终末地-双语", "fix-en": "英文参考行修正",
     "endo-ko": "终末地-韩语", "pkm": "宝可梦城镇主题",
