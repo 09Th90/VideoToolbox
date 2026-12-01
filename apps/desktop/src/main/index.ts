@@ -17,8 +17,10 @@ import type {
   PipelineStateEvent
 } from '../shared/types'
 import { registerIpc } from './ipc'
+import { configureAgentHost, stopAgentHost } from './agent'
 import { runCalibSettingsMigration } from './services/calib-migration'
 import { configurePythonRuntimeFromApp } from './services/python-runtime'
+import { verifyCalibRuntime } from './services/calib-runtime'
 import { configurePlayerDaemon, getPlayerDaemon, terminatePlayerDaemon } from './services/player-daemon'
 import {
   configurePipelineDaemon,
@@ -265,6 +267,17 @@ function ensureLiveOverlay() {
 }
 
 app.whenReady().then(() => {
+  const runtimeCheck = verifyCalibRuntime({
+    isPackaged: app.isPackaged,
+    appPath: app.getAppPath(),
+    resourcesPath: process.resourcesPath,
+    cwd: process.cwd()
+  })
+  if (!runtimeCheck.ok) {
+    console.error('[calib-runtime] 完整性校验失败，拒绝启动：', runtimeCheck.errors.join('；'))
+    app.quit()
+    return
+  }
   // 优先读 VT_PYTHON_ROOT；未设置时按应用同级 / 打包资源里的 Python 工程自动发现。
   // 找不到就保持未配置，设置页会如实显示 python-not-configured，不退回 mock。
   configurePythonRuntimeFromApp(app.getAppPath())
@@ -285,6 +298,7 @@ app.whenReady().then(() => {
   })
   Menu.setApplicationMenu(null)
   registerIpc()
+  configureAgentHost()
   createWindow()
   // 流水线 daemon：首屏后懒启动（start 幂等；启动失败降级为 failed，不阻塞窗口）。
   ensurePipelineDaemon().start()
@@ -306,7 +320,8 @@ app.on('window-all-closed', () => {
       terminatePlayerDaemon('应用退出'),
       terminatePipelineDaemon('应用退出'),
       terminateLiveDaemon('应用退出'),
-      Promise.resolve().then(() => terminateLiveOverlay())
+      Promise.resolve().then(() => terminateLiveOverlay()),
+      stopAgentHost()
     ]).finally(() => app.quit())
   }
 })

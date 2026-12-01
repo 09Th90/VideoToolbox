@@ -1,0 +1,52 @@
+{
+  "gate": "G7",
+  "generatedAt": "2026-12-01T02:59:59.870Z",
+  "node": "v24.22.3",
+  "package": "@vt/eval/security/perf",
+  "suites": [
+    {
+      "script": "eval:calib",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 15279,
+      "tail": "\n> video-toolbox@1.15.4 eval:calib\n> node --import tsx tools/eval/cli.ts\n\neval sources=15 cues=1010 accepted=34 rejected=32\nsecond run accepted=0 rejected=0\nab {\"generatedAt\":\"2026-12-01T02:59:30.517Z\",\"provider\":\"mock\",\"note\":\"无真实 LLM key；A/B 仅比较确定性 mock 提示策略，不用于质量结论。\",\"sources\":3,\"variants\":[{\"id\":\"A-accept-reject\",\"accepted\":10,\"rejected\":9},{\"id\":\"B-marker\",\"accepted\":19,\"rejected\":0}]}"
+    },
+    {
+      "script": "test:eval",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 6118,
+      "tail": "\n> video-toolbox@1.15.4 test:eval\n> node --import tsx --test tools/eval/eval.test.ts\n\n✔ P7 评测 harness：首轮有采纳/拒绝，次轮返修指标归零，输出 hash 可复现 (2557.2176ms)\n✔ P7 规则候选只进入人工审核队列，不自动生效 (937.7727ms)\n✔ P7 A/B mock：两套策略可比较，明确标记无真实 LLM (1728.2467ms)\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 5440.8957"
+    },
+    {
+      "script": "test:security",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 1611,
+      "tail": "\n> video-toolbox@1.15.4 test:security\n> node --import tsx --test tools/security/security.test.ts\n\n✔ 安全：SSRF 拦截本机/内网/非 HTTP，路径写入不得越界 (367.5789ms)\n✔ 安全：畸形入参返回错误而不是崩溃，源文件不存在不泄漏内容 (376.8051ms)\n✔ 安全：子进程不经过 shell，仓库源码无硬编码密钥 (2.7663ms)\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 922.8774"
+    },
+    {
+      "script": "test:perf",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 1445,
+      "tail": "\n> video-toolbox@1.15.4 test:perf\n> node --import tsx --test tools/perf/perf.test.ts\n\n[perf] cues=1000 chunks=25 elapsed=550ms peakRss=62.6MB events=213\n✔ 性能：1000 cue 全链路 < 30s，进程 RSS 峰值 < 500MB (558.4626ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 763.0331"
+    },
+    {
+      "script": "test:calib",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 19201,
+      "tail": "✔ 旧模式映射 ko → wuwa-ko：服务产物 == 直接引擎产物 (1208.6974ms)\n✔ 旧模式映射 ak → ak：服务产物 == 直接引擎产物 (1185.9665ms)\n✔ 旧模式映射 akko → ak-ko：服务产物 == 直接引擎产物 (1129.2701ms)\n✔ 旧模式映射 zho → zho：服务产物 == 直接引擎产物 (1182.6795ms)\n✔ 旧模式映射 pgren → pgr-en：服务产物 == 直接引擎产物 (1171.7027ms)\n✔ 旧模式映射 pgr → pgr：服务产物 == 直接引擎产物 (1181.7863ms)\n✔ 旧模式映射 wwoc → wwoc：服务产物 == 直接引擎产物 (1162.5978ms)\n✔ 旧模式映射 react → react：服务产物 == 直接引擎产物 (1234.9533ms)\n✔ 旧模式映射 zel → zel：服务产物 == 直接引擎产物 (1167.1534ms)\n✔ 新增路径不得回落到旧 TS processBuffer（静态断言） (0.773ms)\nℹ tests 17\nℹ suites 0\nℹ pass 17\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 18508.0112"
+    },
+    {
+      "script": "golden:check",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 715,
+      "tail": "\n> video-toolbox@1.15.4 golden:check\n> node tools/baseline/golden-manifest.mjs --check\n\n=== GOLDEN MANIFEST OK === 15 个样本，缺失模式：无"
+    }
+  ],
+  "passed": 6,
+  "failed": 0
+}

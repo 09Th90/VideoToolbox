@@ -1,0 +1,887 @@
+1
+00:00:35,600 --> 00:00:37,360
+Ladies and gentlemen.
+女士们，先生们。
+
+2
+00:00:37,360 --> 00:00:42,160
+Recently in Arknights CN, we 
+最近在《明日方舟》CN中，我们
+got a rather unusual situation.
+遇到了一个相当特殊的情况。
+
+3
+00:00:42,160 --> 00:00:47,120
+We got a back to back 6 star primal 
+我们连续拿到了一台六星Primal
+guard, clementia and Talulah.
+守卫、克莱门蒂娅和塔卢拉。
+
+4
+00:00:47,120 --> 00:00:51,040
+So naturally, a question pops up, who is better.
+所以自然会有人问，谁更好？
+
+5
+00:00:51,040 --> 00:00:55,200
+Well, let's compare their abilities first.
+那我们先比较一下他们的能力。
+
+6
+00:00:55,200 --> 00:01:01,360
+Although both are primal guard, Clementia and 
+虽然两人都是原始守卫，但克莱门蒂亚和
+Big T deal different kinds of elemental injury.
+大T处理不同类型的元素伤害。
+
+7
+00:01:01,360 --> 00:01:05,680
+Clementia deals corrosion, 
+克莱门蒂亚负责腐蚀，
+while Talulah deal burn damage.
+而塔卢拉则造成烧伤伤害。
+
+8
+00:01:05,680 --> 00:01:09,120
+Corrosion will deal 5000 element damage on burst,
+腐蚀在爆发时会造成5000元素伤害，
+
+9
+00:01:09,120 --> 00:01:12,560
+which is the lowest when compared 
+这是比较中最低的
+with other element injury.
+伴随着其他元素的伤害。
+
+10
+00:01:12,560 --> 00:01:18,480
+It will also reduce the target defense 
+这也会降低目标防御
+by 120, which is a very small amount.
+减少了120，但这个数字非常小。
+
+11
+00:01:18,480 --> 00:01:23,600
+But the defense reduction is 
+但防御力的减少是
+permanent, and it stacks without limit.
+永久，而且可以无限叠加。
+
+12
+00:01:23,600 --> 00:01:28,240
+Meanwhile, burn will deal 7000 
+与此同时，燃烧技能会造成7000点伤害
+elemental damage on burst.
+爆发时的元素伤害。
+
+13
+00:01:28,240 --> 00:01:31,280
+And reduce the enemy resistance by 20.
+并且将敌人的抵抗降低20点。
+
+14
+00:01:31,280 --> 00:01:35,840
+This burn burst effect is arguably 
+这种燃烧爆发效应可以说是
+more powerful, but unlike corrosion,
+更强大，但不同于腐蚀，
+
+15
+00:01:35,840 --> 00:01:38,400
+the resistance reduction is only temporary,
+电阻的降低只是暂时的，
+
+16
+00:01:38,400 --> 00:01:43,760
+and your operators have a relatively small 
+而且你的操作员相对较小
+window to make the most use out of it.
+充分利用这段时间。
+
+17
+00:01:45,120 --> 00:01:50,400
+Moving on, while Primal Guard deal element 
+继续说，原始守卫在发牌元素
+injury, they are not considered an enabler,
+他们不被视为助长者，
+
+18
+00:01:50,400 --> 00:01:55,760
+because their element injury 
+因为他们的元素受伤
+is often based on damage dealt.
+通常基于造成的伤害。
+
+19
+00:01:55,760 --> 00:01:59,840
+Which can be hindered by either 
+这可能被以下两种方式所阻碍
+enemy defense, or resistance.
+敌方防御，或抵抗。
+
+20
+00:01:59,840 --> 00:02:04,320
+So either you buff the hell out of them, 
+所以要么你把它们彻底加强，
+or partner them with the actual enabler.
+或者与实际的助长者合作。
+
+21
+00:02:04,320 --> 00:02:09,200
+And the latter is often more efficient, and 
+后者通常更高效，
+pretty much what the game wants you to do.
+基本上就是游戏想让你做的。
+
+22
+00:02:09,200 --> 00:02:12,480
+So how many enablers does corrosion and burn have?
+那么腐蚀和烧伤有多少助长因素？
+
+23
+00:02:12,480 --> 00:02:15,040
+Except Mumu with her new Delta module,
+除了穆姆，带着她的新三角洲模块，
+
+24
+00:02:15,040 --> 00:02:19,840
+everybody else who can deal 
+所有能应付的人
+corrosion is considered the enabler.
+腐蚀被认为是促成因素。
+
+25
+00:02:19,840 --> 00:02:23,840
+Meanwhile, there are a lot more 
+与此同时，还有更多
+people who can inflict burn.
+能造成灼伤的人。
+
+26
+00:02:23,840 --> 00:02:29,200
+But only two are considered the enablers, 
+但只有两人被认为是推动者，
+and one of them is a limited unit.
+其中一个是有限单位。
+
+27
+00:02:29,200 --> 00:02:33,360
+In terms of accessibility, 
+就可及性而言，
+corrosion no doubt wins here.
+腐蚀无疑占了上风。
+
+28
+00:02:33,360 --> 00:02:38,880
+Not a single one of them is limited, 
+没有一个是被限制的，
+and Botani is an event reward unit.
+牡丹是活动奖励单位。
+
+29
+00:02:38,880 --> 00:02:43,840
+Alright let's focus back on Clementia 
+好了，我们回到克莱门蒂亚身上
+and talulah, let's see their talents.
+还有，塔卢拉，让我们看看他们的才华。
+
+30
+00:02:43,840 --> 00:02:48,240
+Hydro mommy talent 1 gives her a 
+水母天赋1给她一个
+chance to deal critical damage.
+有几率造成暴击伤害。
+
+31
+00:02:48,240 --> 00:02:53,040
+And this chance is increased if the target's 
+如果目标是
+defense is lower than its initial value.
+防御值低于初始值。
+
+32
+00:02:53,040 --> 00:02:58,160
+So it works well with corrosion, 
+所以它对腐蚀效果很好，
+but ultimately it's still RNG.
+但归根结底，这还是随机数。
+
+33
+00:02:58,160 --> 00:03:02,160
+Meanwhile, her talent 2 
+与此同时，她的天赋2
+increases her tanking capability.
+提升她的坦克能力。
+
+34
+00:03:02,160 --> 00:03:06,160
+By getting a 30% reduction to 
+通过获得30%的折扣
+all physical and arts damage,
+所有身体和艺术损伤，
+
+35
+00:03:06,160 --> 00:03:08,720
+coming from enemies right in front of her.
+这些声音来自她面前的敌人。
+
+36
+00:03:08,720 --> 00:03:14,320
+And this will be increased 
+而且这个比例还会增加
+against sea monster enemies.
+对付海怪敌人。
+
+37
+00:03:14,320 --> 00:03:15,920
+As for Talulah.
+至于塔卢拉。
+
+38
+00:03:15,920 --> 00:03:21,040
+Her talent 1 will make her forever deal 
+她的天赋1会让她永远被交易
+arts damage, which works well with burn.
+术技伤害，和烧伤配合得很好。
+
+39
+00:03:21,040 --> 00:03:26,400
+And some percentage of the arts damage 
+还有部分艺术伤害
+coming from her, will turn into burn damage.
+来自她的攻击会变成烧伤伤害。
+
+40
+00:03:26,400 --> 00:03:32,080
+She also gets arts and element damage 
+她还能获得术技和元素伤害
+buff, the longer she doesn't attack.
+她越久不攻击，增益越强。
+
+41
+00:03:32,080 --> 00:03:37,040
+And for talent 2, it will add a burning 
+天赋2则会增加燃烧属性
+tile to enemies who trigger burn burst,
+格子对触发燃烧爆发的敌人，
+
+42
+00:03:37,040 --> 00:03:39,280
+that will deal arts DOT.
+那会处理艺术交通部。
+
+43
+00:03:39,280 --> 00:03:41,520
+And this can be triggered anywhere on the map,
+而且这个过程可以在地图上的任何地方触发，
+
+44
+00:03:41,520 --> 00:03:46,000
+and by any burn damage dealer.
+还有任何烧伤输出。
+
+45
+00:03:46,000 --> 00:03:47,920
+Both got good talent.
+两人都有不错的天赋。
+
+46
+00:03:47,920 --> 00:03:52,480
+Although Clementia's talent is mostly 
+虽然克莱门蒂亚的才华大多是
+focusing on enhancing her own performance,
+专注于提升自身表现，
+
+47
+00:03:52,480 --> 00:03:55,200
+like making her a tankier lane holder.
+比如让她成为一个更坦的线路持有者。
+
+48
+00:03:56,080 --> 00:04:00,800
+While Talulah talent tries more to 
+而塔卢拉的才华则更努力地
+enhance her elemental injury capability.
+增强她的元素伤害能力。
+
+49
+00:04:00,800 --> 00:04:05,680
+And unlike Clementia, she will always 
+而且和克莱门蒂亚不同，她永远都会
+deal element injury thanks to talent 1,
+多亏了天赋1，我会获得元素伤害，
+
+50
+00:04:05,680 --> 00:04:10,160
+which is a huge plus for a unit that 
+这对一个单位来说是巨大的优势
+is supposed to deal element injury.
+应该是造成元素伤害的。
+
+51
+00:04:10,160 --> 00:04:15,120
+Not to mention other burn 
+更别提其他烧伤了
+operators also benefit from her.
+运营商们也从她中受益。
+
+52
+00:04:15,120 --> 00:04:17,760
+By the way, because of her talent 2,
+顺便说一句，因为她的天赋2，
+
+53
+00:04:17,760 --> 00:04:22,720
+Clementia should've been the 
+克莱门蒂娅本该是
+better option for lane holding.
+在守线方面是更好的选择。
+
+54
+00:04:27,280 --> 00:04:32,880
+But Talulah is arguably the better option 
+但塔卢拉可以说是更好的选择
+for lane holding, solo lane, and bait unit,
+对于车道守住、单人车道和诱饵单位，
+
+55
+00:04:32,880 --> 00:04:39,680
+if you use her skill 2, which we will talk soon.
+如果你用她的技能2，我们稍后会谈到。
+
+56
+00:04:39,680 --> 00:04:41,840
+Okay let's talk skills.
+好，我们来谈谈技能。
+
+57
+00:04:41,840 --> 00:04:44,720
+Clementia’s skill 1 will deal critical damage,
+克莱门蒂亚的技能1会造成暴击伤害，
+
+58
+00:04:44,720 --> 00:04:52,160
+and some corrosion based on damage dealt.
+以及根据造成的伤害产生的腐蚀。
+
+59
+00:04:52,160 --> 00:04:54,960
+Talulah is a bit similar, but better.
+《塔卢拉》有点类似，但更好。
+
+60
+00:04:54,960 --> 00:04:57,120
+Her damage multiplier is way bigger,
+她的伤害倍增器远高于此，
+
+61
+00:04:57,120 --> 00:05:00,800
+and the critical damage attacks 
+以及致命伤害攻击
+all enemies around the target.
+目标周围所有敌人。
+
+62
+00:05:00,800 --> 00:05:03,360
+And this even comes with a fear effect.
+而且这还会带来恐惧效果。
+
+63
+00:05:03,360 --> 00:05:07,360
+Normally it is an unreliable source 
+通常它是一个不可靠的信息来源
+of fear, but with the right buff,
+恐惧，但配合得当的增益，
+
+64
+00:05:07,360 --> 00:05:10,880
+it has the potential to be broken.
+它有被打破的潜力。
+
+65
+00:05:10,880 --> 00:05:14,800
+So yes, Talulah's skill 1 does 
+所以，是的，塔露拉的技能1确实有
+a lot more than Clementia which  
+比克莱门蒂亚多得多，克莱门蒂亚
+
+66
+00:05:14,800 --> 00:05:17,120
+is straight up just a filler skill.
+这完全是个填充技能。
+
+67
+00:05:17,120 --> 00:05:21,040
+But it is advised you always focus 
+但建议你始终专注于
+on their other skills instead.
+而是在其他技能上。
+
+68
+00:05:27,760 --> 00:05:29,680
+As for their skill 2.
+至于他们的技能 2。
+
+69
+00:05:29,680 --> 00:05:34,640
+Clementia will unleash a banishment pod 
+克莱门蒂娅将释放一个驱逐舱
+that will push away multiple enemies.
+这样可以把多个敌人推开。
+
+70
+00:05:34,640 --> 00:05:37,360
+And the way this thing 
+而且这东西的方式
+pushes the enemies is unique,
+推敌是独一无二的，
+
+71
+00:05:37,360 --> 00:05:46,880
+because it will push any kind of enemies, as 
+因为它会推开任何类型的敌人，比如
+long as the cumulative weight doesn't exceed 8.
+只要累计重量不超过8。
+
+72
+00:05:46,880 --> 00:05:51,600
+Which is crazy, because it means 
+这很疯狂，因为它意味着
+she can push away a lot of bosses.
+她能推开很多老板。
+
+73
+00:05:51,600 --> 00:05:56,400
+Not only that, she also gets a 
+不仅如此，她还得到了
+bunch of buff, like range extension,
+很多增益，比如射程延长，
+
+74
+00:05:56,400 --> 00:05:58,640
+attack and attack speed bonus.
+攻击力和攻击速度加成。
+
+75
+00:05:58,640 --> 00:06:02,560
+And will create a maelstrom that 
+并将引发一场风暴
+will hit and slow all enemies inside,
+将击中并减缓所有敌人，
+
+76
+00:06:02,560 --> 00:06:08,000
+including flying enemies.
+包括飞行敌人。
+
+77
+00:06:08,000 --> 00:06:11,920
+This maelstrom also inflicts 
+这场旋风还带来了
+corrosion damage per second.
+每秒腐蚀损伤。
+
+78
+00:06:11,920 --> 00:06:14,560
+And interestingly, it is a flat amount,  
+有趣的是，这个金额是固定的，
+
+79
+00:06:14,560 --> 00:06:18,560
+so it won't be affected by enemy 
+所以不会被敌人影响
+defense like her other skills.
+防御和其他技能一样。
+
+80
+00:06:18,560 --> 00:06:23,200
+Turning her into a pseudo corrosion enabler.
+把她变成了伪腐蚀的助长者。
+
+81
+00:06:23,200 --> 00:06:28,240
+The push from the banishment pod can also 
+驱逐舱的推力也会
+be used to stop enemy special attacks.
+用来阻止敌方特殊攻击。
+
+82
+00:06:28,240 --> 00:06:40,240
+Overall a top tier skill, with 
+总体来说，这是顶级技能，且
+a unique and useful push ability
+一个独特且实用的推力技能
+
+83
+00:06:40,240 --> 00:06:41,120
+As for Big T.
+至于大T。
+
+84
+00:06:41,120 --> 00:06:46,800
+Her skill 2 allows her to hold 5 charges, 
+她的技能2允许她携带5次充能，
+and will only be active once she gets hit.
+只有被击中后才会激活。
+
+85
+00:06:46,800 --> 00:06:51,440
+After she gets hit, she will instantly 
+她被击中后，会立刻
+strike the attacker and all enemies nearby,
+打击攻击者及附近所有敌人，
+
+86
+00:06:51,440 --> 00:06:54,720
+flying enemies included.
+包括飞行敌人。
+
+87
+00:06:54,720 --> 00:06:59,600
+She will also get a massive 90% 
+她还会拿到高达90%的成绩
+sanctuary, attack multiple enemies,
+避难所，攻击多名敌人，
+
+88
+00:06:59,600 --> 00:07:02,000
+and gain attack and defense buff.
+并获得攻击和防御增益。
+
+89
+00:07:02,000 --> 00:07:06,080
+This effect can stack, but have 
+这个效果可以叠加，但
+a relatively short duration.
+持续时间相对较短。
+
+90
+00:07:06,080 --> 00:07:10,960
+But the sp cost is also cheap, so it is spamable.
+但SP消耗也很低，所以可以频繁使用。
+
+91
+00:07:10,960 --> 00:07:14,160
+A top tier solo lane holding and bait skill.
+顶级的单人持线和诱饵技能。
+
+92
+00:07:14,160 --> 00:07:17,360
+It's a shame it didn't come 
+真遗憾没到那天
+with aggro increase though.
+不过是因为仇恨增加。
+
+93
+00:07:17,360 --> 00:07:20,720
+Which might be for the better, 
+这或许是件好事，
+because the way it activated,
+因为它的启动方式，
+
+94
+00:07:20,720 --> 00:07:28,000
+means the skill charge can be 
+意味着技能冲动可以为
+wasted on unimportant targets.
+浪费在无关紧要的目标上。
+
+95
+00:07:28,000 --> 00:07:31,120
+It's hard to say who got the better skill 2.
+很难说谁拿了更好的技能2。
+
+96
+00:07:31,120 --> 00:07:33,760
+Because both serve different purposes.
+因为两者有不同的目的。
+
+97
+00:07:33,760 --> 00:07:38,800
+Both have big damage potential, but Talulah 
+两者都有很高的伤害潜力，但塔卢拉
+is tailored more towards self sufficiency,
+更偏向自给自足，
+
+98
+00:07:38,800 --> 00:07:40,560
+and becoming a bait.
+变成诱饵。
+
+99
+00:07:40,560 --> 00:07:45,200
+While Clementia is focused on crowd 
+而克莱门蒂亚则专注于人群
+control and flat corrosion damage.
+控制和平稳腐蚀损害。
+
+100
+00:07:45,200 --> 00:07:50,720
+I suppose for a long time player, Clementia 
+我想对于一个老玩家来说，克莱门蒂娅
+skill 2 will be much more appreciated,
+技能2会被更重视，
+
+101
+00:07:50,720 --> 00:07:53,280
+since it has a unique push mechanic.
+因为它有独特的推力机制。
+
+102
+00:07:53,280 --> 00:07:58,640
+Whereas Talulah skill 2, while it is 
+而塔卢拉技能2，虽然是
+strong, it is arguably replaceable.
+它强大，可以说是可以被替代的。
+
+103
+00:07:58,640 --> 00:08:01,520
+And for new players or those with low resources,
+对于新玩家或资源有限的玩家，
+
+104
+00:08:01,520 --> 00:08:06,800
+the fact they have this strong skill at 
+他们拥有如此强大的技能，
+elite 2, makes them a great unit for you.
+精英2，让他们成为你的绝佳单位。
+
+105
+00:08:06,800 --> 00:08:11,360
+Especially for playing IS mode.
+尤其是玩IS模式时。
+
+106
+00:08:11,360 --> 00:08:14,480
+Finally, let's talk about their skill 3.
+最后，让我们谈谈他们的技能3。
+
+107
+00:08:14,480 --> 00:08:17,840
+Clementia will get a bunch 
+克莱门蒂亚会有很多
+of buff, and 10 ammunition,
+弹药10发，
+
+108
+00:08:17,840 --> 00:08:21,680
+that will only be used when an 
+仅在
+enemy trigger corrosion burst.
+敌人触发腐蚀爆裂。
+
+109
+00:08:21,680 --> 00:08:24,560
+Where she will nuke that enemy and anyone nearby,
+她将核弹轰炸敌人和附近的任何人，
+
+110
+00:08:24,560 --> 00:08:28,000
+with 3 devastating physical and elemental damage.
+拥有3点毁灭性的物理和元素伤害。
+
+111
+00:08:28,000 --> 00:08:30,560
+Enough to make a big dent on bosses.
+足以对Boss造成巨大伤害。
+
+112
+00:08:30,560 --> 00:08:35,280
+Usually this skill normal attacks can 
+通常这个技能通常会被普通攻击
+also 1 or 2 shot normal and some elites,
+还有1到2发普通弹和一些精英，
+
+113
+00:08:35,280 --> 00:08:38,000
+before they trigger the corrosion burst.
+在它们触发腐蚀爆裂之前。
+
+114
+00:08:38,000 --> 00:08:43,520
+So she typically won't waste 
+所以她通常不会浪费
+the ammo on weak enemies.
+弹药对付弱小敌人。
+
+115
+00:08:43,520 --> 00:08:48,560
+As for Talulah, whose skill 3 has become 
+至于塔卢拉，她的技能3变成了
+quite the hot topic in the community.
+这是社区里相当热门的话题。
+
+116
+00:08:48,560 --> 00:08:51,760
+She will cover the entire 
+她会覆盖整个过程
+map with fireballs barrage.
+地图上有火球弹幕。
+
+117
+00:08:51,760 --> 00:08:55,760
+Where normal and elite enemies 
+普通和精英敌人
+will almost certainly be defeated.
+几乎肯定会被击败。
+
+118
+00:08:55,760 --> 00:09:01,520
+However, most of the damage from this skill came 
+然而，这项技能造成的大部分伤害都来自于此
+from the elemental damage during burn burst.
+来自燃烧爆发时的元素伤害。
+
+119
+00:09:01,520 --> 00:09:04,560
+It's difficult for her to inflict 
+她很难施加
+a burn burst on her own against  
+一股灼烧感在她身上爆发
+
+120
+00:09:04,560 --> 00:09:09,120
+bosses that typically have high 
+通常有高属性的Boss
+resistance, and damage reduction.
+抗性和减伤。
+
+121
+00:09:09,120 --> 00:09:12,720
+So that's where the burn enabler 
+这就是燃烧的助长器
+like Yu will come in handy.
+好像余会派上用场。
+
+122
+00:09:12,720 --> 00:09:16,560
+Well, that's pretty much the 
+嗯，基本上就是这样
+same problem with Clementia.
+克莱门蒂亚也有同样的问题。
+
+123
+00:09:16,560 --> 00:09:22,480
+Hydro mommy is also struggling to inflict 
+水妈妈也在努力施加
+corrosion burst on high defense bosses.
+高防御Boss会爆发腐蚀。
+
+124
+00:09:22,480 --> 00:09:32,480
+But the difference here, Clementia can immediately 
+但不同的是，克莱门蒂亚立刻就能
+nuke the enemy upon triggering corrosion burst.
+触发腐蚀爆发时对敌人进行核爆。
+
+125
+00:09:32,480 --> 00:09:36,800
+While Talulah usually cannot make the 
+虽然塔卢拉通常无法出席
+most out of the burn burst on bosses,
+大多数人在燃烧中爆发攻击Boss，
+
+126
+00:09:36,800 --> 00:09:40,640
+because her fireballs moved rather slowly.
+因为她的火球移动得相当缓慢。
+
+127
+00:09:46,720 --> 00:09:49,760
+However, she still deals pretty great damage,
+不过，她依然能造成相当不错的伤害，
+
+128
+00:09:49,760 --> 00:09:54,160
+so with a bit of patience and stalling, 
+所以只要有点耐心和拖延，
+Big T will defeat them eventually.
+大T最终会打败他们。
+
+129
+00:09:54,160 --> 00:10:02,560
+And don't forget she literally 
+别忘了她真的
+wipes everything else in the map
+清除地图上的其他所有东西
+
+130
+00:10:02,560 --> 00:10:07,760
+So ladies and gentlemen, that is 
+女士们先生们，就是这样
+Clementia and Talulah, what do you think?
+克莱门蒂娅和塔卢拉，你们怎么看？
+
+131
+00:10:07,760 --> 00:10:12,480
+In my opinion, for general purpose, 
+在我看来，就一般而言，
+and for new and casual players,
+对于新手和休闲玩家，
+
+132
+00:10:12,480 --> 00:10:15,520
+Talulah is almost always the better option.
+塔卢拉几乎总是更好的选择。
+
+133
+00:10:15,520 --> 00:10:20,640
+With her skill 3 she can trivialize 
+凭借她的技能3，她可以轻松轻松对付
+almost all story and IS mode stages.
+几乎所有故事和IS模式关卡。
+
+134
+00:10:20,640 --> 00:10:24,880
+Her skill 2 is also a strong lane 
+她的技能2也是一条强力的对线
+holding skill if you ever need one.
+如果需要，可以选择持技能。
+
+135
+00:10:24,880 --> 00:10:30,800
+Not to mention she is also the better option to 
+更不用说她也是更好的选择
+fight flying enemies, with her skill 2 and 3.
+用技能2和3对抗飞行敌人。
+
+136
+00:10:30,800 --> 00:10:33,440
+On the other hand, long time players with plenty  
+另一方面，老玩家则有充足的资源
+
+137
+00:10:33,440 --> 00:10:37,200
+of operators will definitely 
+操作员们肯定会
+appreciate Clementia more.
+更欣赏克莱门蒂娅。
+
+138
+00:10:37,200 --> 00:10:41,760
+Talulah is strong, but what she 
+塔卢拉很强壮，但她......
+provides is quite replaceable.
+提供的是相当可替代的。
+
+139
+00:10:41,760 --> 00:10:46,960
+For people like that, someone with a unique 
+对于这样的人来说，拥有独特的
+ability like this water Changli skill 2
+像这样的水属性长离技能2
+
+140
+00:10:46,960 --> 00:10:50,960
+is definitely worth more.
+绝对值得更多。
+
+141
+00:10:50,960 --> 00:10:52,480
+That should be all
+应该就这些了
+
+142
+00:10:52,480 --> 00:11:05,840
+Adios
+再见

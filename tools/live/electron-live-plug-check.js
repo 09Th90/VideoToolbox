@@ -25,7 +25,7 @@ const { spawnSync } = require('node:child_process')
 const { app, BrowserWindow } = require('electron')
 
 const ROOT = path.resolve(process.env.LIVE_ROOT || path.join(__dirname, '..', '..'))
-const OUT_MAIN = path.join(ROOT, 'out', 'main', 'index.js')
+const OUT_MAIN = path.join(ROOT, 'apps', 'desktop', 'out', 'main', 'index.js')
 const FEATURES_DIR = path.join(ROOT, 'apps', 'desktop', 'src', 'renderer', 'src', 'features')
 const FEATURE_ID = 'live'
 

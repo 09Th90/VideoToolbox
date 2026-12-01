@@ -20,7 +20,7 @@ const path = require('node:path')
 
 const PLUG_ROOT = path.resolve(process.env.PLUG_ROOT || path.join(__dirname, '..', '..'))
 const EXPECT_SETTINGS = process.env.PLUG_EXPECT_SETTINGS === '1'
-const OUT_MAIN = path.join(PLUG_ROOT, 'out', 'main', 'index.js')
+const OUT_MAIN = path.join(PLUG_ROOT, 'apps', 'desktop', 'out', 'main', 'index.js')
 const TEMP_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-settings-plug-check-'))
 const TEMP_USER_DATA = path.join(TEMP_ROOT, 'userData')
 const TEMP_PYTHON = path.join(TEMP_ROOT, 'python')

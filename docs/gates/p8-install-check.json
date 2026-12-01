@@ -1,0 +1,74 @@
+{
+  "generatedAt": "2026-12-01T02:57:21.518Z",
+  "installDir": "D:\\VT-Clean",
+  "pythonVersion": "Python 3.12.10",
+  "checks": [
+    {
+      "name": "安装目录存在",
+      "ok": true,
+      "detail": "D:\\VT-Clean"
+    },
+    {
+      "name": "主程序存在",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "卸载程序存在",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "安装回执存在",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Python MCP Server 存在",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Python embeddable 存在",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "引擎快照存在",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "运行时清单存在",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "清单哈希 agent-host/agent-host.cjs",
+      "ok": true,
+      "detail": "c39d2b688771ae10690513195040324f519bb9f5b6ffd764d64a1cf662aec541"
+    },
+    {
+      "name": "清单哈希 python/calib_mcp_server.py",
+      "ok": true,
+      "detail": "b5b0832deb021f43fa285f620a7bb936ca731b5445d76ffcdc6b08a2b31c343d"
+    },
+    {
+      "name": "清单哈希 python-runtime/python.exe",
+      "ok": true,
+      "detail": "4d6f5f81a4bca11191c4c7c6b43632694d0a4ce74e068619d8fdc161d469859a"
+    },
+    {
+      "name": "清单哈希 python-engine/SNAPSHOT.json",
+      "ok": true,
+      "detail": "886bd9c5b72090efc121dc3d8bcdac3d8e4860897f32f30ebb586687cb227bb4"
+    },
+    {
+      "name": "随包 Python 可执行（PATH 无 Node/Python）",
+      "ok": true,
+      "detail": "Python 3.12.10"
+    }
+  ],
+  "errors": [],
+  "ok": true
+}

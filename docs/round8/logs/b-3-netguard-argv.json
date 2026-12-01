@@ -1,11 +1,11 @@
 {
-  "injectedAt": "2026-12-01T01:11:49.252Z",
+  "injectedAt": "2026-12-01T03:02:43.372Z",
   "sitecustomize": {
     "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-netguard\\sitecustomize.py",
     "sha256": "2C62E4668836B2BCCC7DB3C0B1DE08954CD7CB0DAB4D353FF39AB9CD1157A179",
     "size": "2299",
     "lines": 68,
-    "chainShim": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-harness-data-6BayGu\\py-shim\\sitecustomize.py",
+    "chainShim": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-harness-data-TWCIVs\\py-shim\\sitecustomize.py",
     "chainShimExists": true
   },
   "attemptsLog": {
@@ -20,11 +20,11 @@
       "argv": [
         "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_pipeline_daemon.py",
         "--data-root",
-        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-1a-sw4A52",
+        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-1a-sou8qU",
         "--fake-stages"
       ],
-      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-1a-sw4A52",
-      "recordedAt": "2026-12-01T01:11:13.080Z"
+      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-1a-sou8qU",
+      "recordedAt": "2026-12-01T03:02:13.295Z"
     },
     {
       "label": "B-3-1B 夹具全链",
@@ -32,11 +32,11 @@
       "argv": [
         "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_pipeline_daemon.py",
         "--data-root",
-        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-1b-0QHZC9",
+        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-1b-JlwnqR",
         "--fake-stages"
       ],
-      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-1b-0QHZC9",
-      "recordedAt": "2026-12-01T01:11:16.586Z"
+      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-1b-JlwnqR",
+      "recordedAt": "2026-12-01T03:02:16.418Z"
     },
     {
       "label": "B-3-2 retry",
@@ -44,11 +44,11 @@
       "argv": [
         "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_pipeline_daemon.py",
         "--data-root",
-        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-2-Dw4mYf",
+        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-2-3cCPcB",
         "--fake-stages"
       ],
-      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-2-Dw4mYf",
-      "recordedAt": "2026-12-01T01:11:19.925Z"
+      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-2-3cCPcB",
+      "recordedAt": "2026-12-01T03:02:19.078Z"
     },
     {
       "label": "B-3-3 clear",
@@ -56,11 +56,11 @@
       "argv": [
         "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_pipeline_daemon.py",
         "--data-root",
-        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-3-hn0UdD",
+        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-3-dCJsBU",
         "--fake-stages"
       ],
-      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-3-hn0UdD",
-      "recordedAt": "2026-12-01T01:11:22.888Z"
+      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-3-dCJsBU",
+      "recordedAt": "2026-12-01T03:02:21.732Z"
     },
     {
       "label": "B-3-4 落盘",
@@ -68,11 +68,11 @@
       "argv": [
         "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_pipeline_daemon.py",
         "--data-root",
-        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-4-ktvLs1",
+        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-4-axY0qY",
         "--fake-stages"
       ],
-      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-4-ktvLs1",
-      "recordedAt": "2026-12-01T01:11:26.124Z"
+      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-4-axY0qY",
+      "recordedAt": "2026-12-01T03:02:24.668Z"
     },
     {
       "label": "B-3-5 重启幂等",
@@ -80,11 +80,11 @@
       "argv": [
         "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_pipeline_daemon.py",
         "--data-root",
-        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-5-Binv4E",
+        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-5-EHqeuY",
         "--fake-stages"
       ],
-      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-5-Binv4E",
-      "recordedAt": "2026-12-01T01:11:29.070Z"
+      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-5-EHqeuY",
+      "recordedAt": "2026-12-01T03:02:27.321Z"
     },
     {
       "label": "B-3-6 首实例",
@@ -92,11 +92,11 @@
       "argv": [
         "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_pipeline_daemon.py",
         "--data-root",
-        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-6-mjbmjf",
+        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-6-CyKP2A",
         "--fake-stages"
       ],
-      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-6-mjbmjf",
-      "recordedAt": "2026-12-01T01:11:31.955Z"
+      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-6-CyKP2A",
+      "recordedAt": "2026-12-01T03:02:29.899Z"
     },
     {
       "label": "B-3-6 第二实例(supervisor)",
@@ -104,11 +104,11 @@
       "argv": [
         "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_pipeline_daemon.py",
         "--data-root",
-        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-6-mjbmjf",
+        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-6-CyKP2A",
         "--fake-stages"
       ],
-      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-6-mjbmjf",
-      "recordedAt": "2026-12-01T01:11:32.974Z"
+      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-6-CyKP2A",
+      "recordedAt": "2026-12-01T03:02:30.597Z"
     },
     {
       "label": "B-3-6 第二实例(裸进程)",
@@ -116,11 +116,11 @@
       "argv": [
         "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_pipeline_daemon.py",
         "--data-root",
-        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-6-mjbmjf",
+        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-6-CyKP2A",
         "--fake-stages"
       ],
-      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-6-mjbmjf",
-      "recordedAt": "2026-12-01T01:11:34.052Z"
+      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-6-CyKP2A",
+      "recordedAt": "2026-12-01T03:02:31.330Z"
     },
     {
       "label": "B-3-7 quit 收口",
@@ -128,11 +128,11 @@
       "argv": [
         "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_pipeline_daemon.py",
         "--data-root",
-        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-7-K6Y9eP",
+        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-7-r5sILr",
         "--fake-stages"
       ],
-      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-7-K6Y9eP",
-      "recordedAt": "2026-12-01T01:11:39.568Z"
+      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-7-r5sILr",
+      "recordedAt": "2026-12-01T03:02:36.408Z"
     },
     {
       "label": "B-3-7 裸 daemon",
@@ -140,11 +140,11 @@
       "argv": [
         "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_pipeline_daemon.py",
         "--data-root",
-        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-7raw-qzOWk6",
+        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-7raw-MNU60o",
         "--fake-stages"
       ],
-      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-7raw-qzOWk6",
-      "recordedAt": "2026-12-01T01:11:42.547Z"
+      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-e2e-7raw-MNU60o",
+      "recordedAt": "2026-12-01T03:02:39.049Z"
     }
   ],
   "allDataRootsUnderTemp": true,

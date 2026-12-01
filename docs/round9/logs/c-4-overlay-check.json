@@ -1,10 +1,10 @@
 {
   "tag": "c-4-overlay-check",
-  "startedAt": "2026-12-01T01:15:44.961Z",
+  "startedAt": "2026-12-01T01:53:45.266Z",
   "phase": "phase1",
   "env": {
-    "sharedRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-ov-shared-jHFgEF",
-    "stateFile": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-ov-shared-jHFgEF\\live_overlay.json",
+    "sharedRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-ov-shared-9Oua3E",
+    "stateFile": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-ov-shared-9Oua3E\\live_overlay.json",
     "holdMs": 60000,
     "electron": "45.5.0",
     "chrome": "156.0.8078.109",
@@ -104,21 +104,21 @@
     "bundle-main-present": {
       "status": "pass",
       "detail": {
-        "path": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\out\\main\\index.js"
+        "path": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\apps\\desktop\\out\\main\\index.js"
       }
     },
     "overlay-window-created": {
       "status": "pass",
       "detail": {
-        "url": "file:///D:/Agent%20Work/%E8%BD%AF%E4%BB%B6%E5%BC%80%E5%8F%91/%E8%A7%86%E9%A2%91%E5%B7%A5%E5%85%B7%E7%AE%B1-TypeScript/out/renderer/overlay.html"
+        "url": "file:///D:/Agent%20Work/%E8%BD%AF%E4%BB%B6%E5%BC%80%E5%8F%91/%E8%A7%86%E9%A2%91%E5%B7%A5%E5%85%B7%E7%AE%B1-TypeScript/apps/desktop/out/renderer/overlay.html"
       }
     },
     "transparent-alpha-sample": {
       "status": "pass",
       "detail": {
         "size": {
-          "width": 2560,
-          "height": 262
+          "width": 3072,
+          "height": 198
         },
         "corners": {
           "tl": 0,
@@ -158,10 +158,10 @@
         "fontMain": 32,
         "fontSub": 25,
         "bounds": {
-          "x": 160,
-          "y": 829,
-          "w": 1280,
-          "h": 131
+          "x": -2304,
+          "y": 1269,
+          "w": 2048,
+          "h": 132
         }
       }
     },
@@ -507,9 +507,9 @@
           "fontMain": 72,
           "fontSub": 65,
           "bounds": {
-            "x": 160,
-            "y": 829,
-            "w": 1280,
+            "x": -2304,
+            "y": 1269,
+            "w": 2048,
             "h": 293
           }
         }
@@ -524,9 +524,9 @@
           "fontMain": 14,
           "fontSub": 12,
           "bounds": {
-            "x": 160,
-            "y": 829,
-            "w": 1280,
+            "x": -2304,
+            "y": 1269,
+            "w": 2048,
             "h": 79
           }
         }
@@ -536,22 +536,22 @@
       "status": "pass",
       "detail": {
         "bounds": {
-          "x": 160,
-          "y": 881,
-          "width": 1280,
-          "height": 79
+          "x": -2304,
+          "y": 1321,
+          "width": 2048,
+          "height": 80
         },
         "workArea": {
-          "x": 0,
+          "x": -2560,
           "y": 0,
-          "width": 1600,
-          "height": 1000
+          "width": 2560,
+          "height": 1440
         },
         "expected": {
-          "x": 160,
-          "y": 881,
-          "w": 1280,
-          "h": 79
+          "x": -2304,
+          "y": 1320,
+          "w": 2048,
+          "h": 80
         }
       }
     },
@@ -564,8 +564,8 @@
           "bounds": {
             "x": 120,
             "y": 90,
-            "w": 1280,
-            "h": 106
+            "w": 1536,
+            "h": 80
           }
         },
         "restartFont": 26,
@@ -585,13 +585,13 @@
         "first": {
           "x": 120,
           "y": 90,
-          "width": 1280,
+          "width": 2048,
           "height": 106
         },
         "last": {
           "x": 120,
           "y": 90,
-          "width": 1280,
+          "width": 2048,
           "height": 106
         }
       }
@@ -608,8 +608,8 @@
         "actual": {
           "x": 120,
           "y": 90,
-          "w": 1280,
-          "h": 106
+          "w": 1536,
+          "h": 80
         }
       }
     },
@@ -619,8 +619,8 @@
         "actual": {
           "x": 120,
           "y": 90,
-          "width": 1280,
-          "height": 106
+          "width": 1536,
+          "height": 80
         }
       }
     },
@@ -628,7 +628,7 @@
       "status": "pass",
       "detail": {
         "residual": {
-          "electron": 6,
+          "electron": 7,
           "python": 0,
           "pythonw": 0,
           "ffmpeg": 0,
@@ -640,23 +640,23 @@
   },
   "observations": [
     {
-      "at": "2026-12-01T01:15:46.725Z",
+      "at": "2026-12-01T01:53:46.959Z",
       "message": "置顶回读异常",
       "error": "TypeError: overlayWin.getAlwaysOnTopLevel is not a function"
     },
     {
-      "at": "2026-12-01T01:16:58.923Z",
+      "at": "2026-12-01T01:54:58.980Z",
       "message": "phase2 exit",
       "status": 0,
-      "stdout": "ass] restart-bounds-restored-state {\"expected\":{\"x\":120,\"y\":90,\"w\":1280,\"h\":106},\"actual\":{\"x\":120,\"y\":90,\"w\":1280,\"h\":106}}\n[2026-12-01T01:16:58.107Z] [pass] restart-bounds-applied-window {\"expected\":{\"x\":120,\"y\":90,\"w\":1280,\"h\":106},\"actual\":{\"x\":120,\"y\":90,\"width\":1280,\"height\":106}}\n\n=== OVERLAY CHECK PASS ===\n{\n  \"checks\": 3,\n  \"pass\": 3,\n  \"fail\": 0,\n  \"skipped\": 0\n}\n[流水线] daemon 已终止（应用退出）。\n",
-      "stderr": "o create cache\r\n[48640:1201/091656.880:ERROR:gpu\\ipc\\host\\gpu_disk_cache.cc:737] Gpu Cache Creation failed: -2\r\n[48640:1201/091657.164:ERROR:net\\disk_cache\\cache_util_win.cc:25] Unable to move the cache: 拒绝访问。 (0x5)\r\n[48640:1201/091657.164:ERROR:net\\disk_cache\\disk_cache.cc:293] Unable to create cache\r\n[48640:1201/091657.164:ERROR:gpu\\ipc\\host\\gpu_disk_cache.cc:737] Gpu Cache Creation failed: -2\r\n"
+      "stdout": "] [pass] restart-bounds-restored-state {\"expected\":{\"x\":120,\"y\":90,\"w\":1536,\"h\":80},\"actual\":{\"x\":120,\"y\":90,\"w\":1536,\"h\":80}}\n[2026-12-01T01:54:58.074Z] [pass] restart-bounds-applied-window {\"expected\":{\"x\":120,\"y\":90,\"w\":1536,\"h\":80},\"actual\":{\"x\":120,\"y\":90,\"width\":1536,\"height\":80}}\n\n=== OVERLAY CHECK PASS ===\n{\n  \"checks\": 3,\n  \"pass\": 3,\n  \"fail\": 0,\n  \"skipped\": 0\n}\n[流水线] daemon 已终止（应用退出）。\n",
+      "stderr": "actNamedPipe: 有更多数据可用。 (0xEA)\n[agent-host] [vt-agent-host] started pid=51212 node=24.22.3 transport=parent-port\n[64824:1201/095457.150:ERROR:net\\disk_cache\\cache_util_win.cc:25] Unable to move the cache: 拒绝访问。 (0x5)\r\n[64824:1201/095457.150:ERROR:net\\disk_cache\\disk_cache.cc:293] Unable to create cache\r\n[64824:1201/095457.150:ERROR:gpu\\ipc\\host\\gpu_disk_cache.cc:737] Gpu Cache Creation failed: -2\r\n"
     }
   ],
   "evidence": {
     "alphaSample": {
       "size": {
-        "width": 2560,
-        "height": 262
+        "width": 3072,
+        "height": 198
       },
       "corners": {
         "tl": 0,
@@ -972,13 +972,13 @@
       "first": {
         "x": 120,
         "y": 90,
-        "width": 1280,
+        "width": 2048,
         "height": 106
       },
       "last": {
         "x": 120,
         "y": 90,
-        "width": 1280,
+        "width": 2048,
         "height": 106
       }
     },
@@ -996,27 +996,27 @@
           "bounds": {
             "x": 120,
             "y": 90,
-            "w": 1280,
-            "h": 106
+            "w": 1536,
+            "h": 80
           }
         },
         "windowBounds": {
           "x": 120,
           "y": 90,
-          "width": 1280,
-          "height": 106
+          "width": 1536,
+          "height": 80
         }
       }
     },
     "residual": {
-      "electron": 6,
+      "electron": 7,
       "python": 0,
       "pythonw": 0,
       "ffmpeg": 0,
       "mpv": 0
     }
   },
-  "finishedAt": "2026-12-01T01:16:59.944Z",
+  "finishedAt": "2026-12-01T01:54:59.662Z",
   "problems": [],
   "summary": {
     "checks": 34,

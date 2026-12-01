@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../../../contracts/feature.schema.json",
+  "id": "cockpit",
+  "title": "校准驾驶舱",
+  "version": "0.1.0",
+  "description": "VT-CalibAgent Cockpit：阶段、块、diff、拒绝原因与工具时间线；一键取消/恢复。",
+  "nav": {
+    "show": true,
+    "section": "top",
+    "label": "驾驶舱"
+  },
+  "order": 50,
+  "icon": "code",
+  "services": [
+    {
+      "id": "calib.agent",
+      "optional": true,
+      "purpose": "校准作业 start/cancel/resume/status；页面经 preload window.vt.calibAgent 调用"
+    }
+  ],
+  "settings": [],
+  "ui": {
+    "entry": "./page.tsx",
+    "minWidth": 1080,
+    "description": "Cockpit：阶段时间线、块进度、diff、拒绝原因、工具事件。"
+  }
+}

@@ -2,10 +2,10 @@
  * home 导航契约测试（静态，不构建、不启动 Electron）。
  *
  * 断言：
- * 1. 注册表正常态 = 8 个导航项：首页(5) / 视频处理(10) / 视频库(20) /
+ * 1. 注册表正常态 = 9 个导航项：首页(5) / 视频处理(10) / 视频库(20) /
  *    字幕处理(30) / 字幕编辑(40) / 流水线(45, top) / 实时字幕(47, top) / 设置(60, bottom)；
  * 2. 旧兼容页（legacy）已全部退役：legacy 登记数 = 0，legacy-pages.tsx 不存在；
- * 3. 移出 home 后 = 7 个导航项，且首页消失、默认页回落到「视频处理」；
+ * 3. 移出 home 后 = 8 个导航项，且首页消失、默认页回落到「视频处理」；
  * 4. home 的 feature.json 声明 status.get / info.probe / dialog.pickMedia 三个服务，
  *    且 home/api.ts 的 HOME_SERVICE_ROUTES 与清单一一对应；
  * 5. 快捷入口只消费 shell.listPages() / shell.navigate()，不在代码里硬编码兄弟页面 id
@@ -120,10 +120,10 @@ function defaultPageOf(defs: PageDef[]): string {
   return visible[0]?.id ?? ''
 }
 
-test('正常导航 = 8 项，顺序与分区固定', () => {
+test('正常导航 = 9 项，顺序与分区固定', () => {
   const defs = mergedDefs()
   const visible = sortedVisible(defs)
-  assert.equal(visible.length, 8, 'home 在位时应为 8 个导航项')
+  assert.equal(visible.length, 9, 'home 在位时应为 9 个导航项')
   assert.deepEqual(
     visible.map((definition) => [definition.id, definition.label, definition.section]),
     [
@@ -134,10 +134,11 @@ test('正常导航 = 8 项，顺序与分区固定', () => {
       ['edit', '字幕编辑', 'top'],
       ['pipeline', '流水线', 'top'],
       ['live', '实时字幕', 'top'],
+      ['cockpit', '驾驶舱', 'top'],
       ['settings', '设置', 'bottom']
     ]
   )
-  assert.equal(new Set(visible.map((definition) => definition.label)).size, 8, '导航标题不得重复')
+  assert.equal(new Set(visible.map((definition) => definition.label)).size, 9, '导航标题不得重复')
   assert.equal(defaultPageOf(defs), 'home', 'home.default=true 应成为默认页')
 })
 
@@ -148,10 +149,10 @@ test('旧兼容页已全部退役：legacy 登记 0 项，legacy-pages.tsx 不�
   assert.equal(defs.every((definition) => definition.source === 'feature'), true, '注册页面必须全部来自积木')
 })
 
-test('移出 home 后 = 7 项，首页消失且默认页回落到视频处理', () => {
+test('移出 home 后 = 8 项，首页消失且默认页回落到视频处理', () => {
   const defs = mergedDefs('home')
   const visible = sortedVisible(defs)
-  assert.equal(visible.length, 7, '移出 home 后应回到 7 个导航项')
+  assert.equal(visible.length, 8, '移出 home 后应回到 8 个导航项')
   assert.equal(visible.some((definition) => definition.id === 'home'), false, '首页导航必须消失')
   assert.equal(visible.some((definition) => definition.label === '首页'), false, '首页标题必须消失')
   assert.equal(defaultPageOf(defs), 'download', '默认页应回落到「视频处理」')
@@ -160,7 +161,7 @@ test('移出 home 后 = 7 项，首页消失且默认页回落到视频处理', 
   // 其余 7 页仍在，不能被 home 拔插带走。
   assert.deepEqual(
     visible.map((definition) => definition.id),
-    ['download', 'library', 'subtitle', 'edit', 'pipeline', 'live', 'settings']
+    ['download', 'library', 'subtitle', 'edit', 'pipeline', 'live', 'cockpit', 'settings']
   )
 })
 

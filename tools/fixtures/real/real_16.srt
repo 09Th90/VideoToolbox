@@ -1,0 +1,817 @@
+1
+00:00:03,440 --> 00:00:05,120
+Ladies and gentlemen.
+女士们，先生们。
+
+2
+00:00:05,120 --> 00:00:09,280
+So after 7 years, Talulah 
+所以七年后，塔卢拉
+has finally become playable.
+终于变得可玩了。
+
+3
+00:00:09,280 --> 00:00:11,680
+And the hype is really through the roof,
+而且炒作真的非常热烈，
+
+4
+00:00:11,680 --> 00:00:16,800
+Arknights even manages to be in the top 3 
+《明日方舟》甚至能进入前三名
+hot list of various storefronts in China.
+中国各大门店热门名单。
+
+5
+00:00:16,800 --> 00:00:19,760
+Sadly it's only CN server for now.
+可惜目前只有中国服务器。
+
+6
+00:00:19,760 --> 00:00:23,840
+Global dwellers like us will 
+像我们这样的全球居民会
+have to wait until April.
+得等到四月。
+
+7
+00:00:23,840 --> 00:00:28,160
+Anyway, in this video I'm going 
+总之，在这个视频里我要去
+to show you what she can do.
+向你展示她的能力。
+
+8
+00:00:28,160 --> 00:00:34,880
+So you can better choose 
+这样你才能更好地选择
+whether to get her or not.
+不管是不是要抓她。
+
+9
+00:00:34,880 --> 00:00:39,200
+Okay, Big T is our second 6 star 
+好，大T是我们的第二个六星
+primal guard after Clementia,
+克莱门蒂娅之后的原始守卫，
+
+10
+00:00:39,200 --> 00:00:42,400
+who was literally released in the previous patch.
+而他实际上是在上一个补丁中被释放的。
+
+11
+00:00:42,400 --> 00:00:46,560
+So believe me, they are being 
+所以相信我，他们确实是
+compared hard right now.
+现在比较得很惨。
+
+12
+00:00:47,680 --> 00:00:53,200
+Anyway, This is a guard class that has 
+总之，这是一个守卫职业，拥有
+two block counts, having about 1k attack,
+两个方块计数，攻击力约10000人，
+
+13
+00:00:53,200 --> 00:00:56,080
+and can deal elemental injury and damage.
+并且能造成元素伤害和伤害。
+
+14
+00:00:56,080 --> 00:01:02,880
+And while Hydro mommy is focused on corrosion 
+而水电妈妈专注于腐蚀
+injury, Pyro mommy is focused on Burn.
+受伤，火焰妈妈专注于燃烧。
+
+15
+00:01:02,880 --> 00:01:07,760
+However, much like Clementia, Talulah 
+然而，和克莱门蒂娅一样，塔卢拉
+is not considered an element enabler,
+不被视为元素使节，
+
+16
+00:01:07,760 --> 00:01:11,200
+because her elemental injury 
+因为她的元素伤害
+is based on arts damage dealt,
+基于技法造成的伤害，
+
+17
+00:01:11,200 --> 00:01:16,000
+which can be hindered by high resistance enemies.
+但高抗性敌人会阻碍。
+
+18
+00:01:16,000 --> 00:01:20,640
+If you're facing one such foe, 
+如果你面对的是这样的敌人，
+she's going to fall off quite hard.
+她会摔得很厉害。
+
+19
+00:01:20,640 --> 00:01:25,360
+And you need to either buff the hell out of 
+你要么要彻底加强
+her, or partner her with the actual enabler.
+她，或者和真正的帮凶搭档。
+
+20
+00:01:25,360 --> 00:01:28,880
+In her case, it's either bobbing or you.
+对她来说，要么是“bobbing”，要么是你。
+
+21
+00:01:28,880 --> 00:01:33,120
+You know, burn damage seriously 
+你知道的，烧伤伤害真的很严重
+needs a better ranged enabler.
+需要一个更好的远程辅助器。
+
+22
+00:01:33,120 --> 00:01:37,040
+I hope Reed's second alter will be just like that.
+我希望Reed的第二个分身也会像那样。
+
+23
+00:01:37,040 --> 00:01:39,680
+Moving on, let's see her talent.
+继续，让我们看看她的才华。
+
+24
+00:01:39,680 --> 00:01:42,560
+Talent 1 will forever make her deal arts damage,
+天赋1永远让她造成艺术伤害，
+
+25
+00:01:42,560 --> 00:01:47,360
+which works in tandem with burn burst, 
+与燃烧爆发协同工作，
+that will reduce enemy resistance.
+这样可以减少敌人的抵抗。
+
+26
+00:01:47,360 --> 00:01:51,600
+It will also make her deal burn 
+这也会让她的交易烧掉
+damage based on the arts damage dealt.
+伤害基于艺术技能造成的伤害。
+
+27
+00:01:51,600 --> 00:01:57,440
+But again, this will be sucks 
+但这依然会很糟糕
+against high res targets.
+对抗高分辨率目标。
+
+28
+00:01:57,440 --> 00:02:01,600
+Big T will also get increased damage 
+大T也会获得更高的伤害
+to her arts and element damage,
+她的术技和元素伤害，
+
+29
+00:02:01,600 --> 00:02:04,640
+if she's not attacking for 3 seconds.
+如果她3秒内不攻击。
+
+30
+00:02:04,640 --> 00:02:08,240
+It stacks, but it will decay on each attack
+它会叠加，但每次攻击都会衰减
+
+31
+00:02:10,320 --> 00:02:12,320
+Then her second talent.
+然后是她的第二个天赋。
+
+32
+00:02:12,320 --> 00:02:16,080
+When enemy triggers burn burst, 
+当敌方触发燃烧爆发时，
+no matter where or by who,
+无论在哪里，谁做的，
+
+33
+00:02:16,080 --> 00:02:27,040
+they will leave a burning tile 
+他们会留下燃烧的瓷砖
+lasting for a few seconds.
+持续几秒钟。
+
+34
+00:02:27,040 --> 00:02:30,960
+And the burning tile will spread 
+燃烧的瓦片会蔓延开来
+to another tile if the enemy moves.
+如果敌人移动，就跳到另一个格子。
+
+35
+00:02:30,960 --> 00:02:37,360
+These will deal arts damage, based on some 
+这些会造成术技伤害，基于某些情况
+percentage of Talulah's attack every 0.3 seconds.
+每0.3秒对塔露拉攻击的百分比。
+
+36
+00:02:38,240 --> 00:02:41,200
+It's a rather shallow second talent in my opinion,
+我觉得这是一个相当浅薄的第二天赋，
+
+37
+00:02:41,200 --> 00:02:44,720
+The burning tile duration is also way too short,  
+烧瓦片持续时间也太短了，
+
+38
+00:02:44,720 --> 00:02:49,200
+but it can deal quite a big total 
+但总额可以相当大
+damage against low res targets.
+对低抗复目标造成伤害。
+
+39
+00:02:49,200 --> 00:02:59,520
+And conveniently, enemies with burn burst 
+而且很方便的是，带有燃烧的敌人会爆发
+will have their resistance reduced by 20.
+他们的抵抗力将减少20。
+
+40
+00:02:59,520 --> 00:03:05,120
+Additionally, it is also awesome 
+此外，它也非常棒
+against hit count check targets.
+对抗命中计数的目标。
+
+41
+00:03:12,640 --> 00:03:15,600
+Next, let's talk about her skills.
+接下来，我们来谈谈她的技能。
+
+42
+00:03:15,600 --> 00:03:19,440
+Talulah skill 1 will give her damage 
+塔卢拉技能1会给她输出伤害
+multiplier on the next attack,
+下一次攻击的倍数，
+
+43
+00:03:19,440 --> 00:03:23,120
+and hit all ground enemies 
+并击中所有地面敌人
+inside the main target tile.
+在主目标格子内。
+
+44
+00:03:23,120 --> 00:03:27,920
+Moreover, it will inflict 3 second fear.
+此外，它会造成3秒的恐惧。
+
+45
+00:03:27,920 --> 00:03:32,720
+I must say this is borderline filler 
+我得说，这几乎是填充剧情
+skill, if not for the fear effect.
+技巧，如果不是因为恐惧效果。
+
+46
+00:03:32,720 --> 00:03:35,440
+The damage is lower than her other skills.
+伤害比她的其他技能低。
+
+47
+00:03:35,440 --> 00:03:38,960
+and while there is fear 
+当恐惧存在时
+effect, it is quite unreliable,
+效果，相当不可靠，
+
+48
+00:03:38,960 --> 00:03:43,520
+because this skill is automatically 
+因为这个技能是自动获得的
+active, and cannot hold charges.
+激活状态，不能持有充电。
+
+49
+00:03:43,520 --> 00:03:48,080
+Although it has the potential to be 
+虽然它有潜力成为
+broken if you got her a strong SP buff.
+如果你给她加了强力的单人技能增益，那就很强。
+
+50
+00:03:48,080 --> 00:03:51,600
+But overall I suggest you 
+但总体来说，我建议你
+use her other skills instead.
+改用她的其他技能。
+
+51
+00:03:51,600 --> 00:03:58,720
+And if you want to inflict fear, 
+如果你想让人害怕，
+Nymph is still the best choice.
+Nymph依然是最好的选择。
+
+52
+00:03:58,720 --> 00:04:01,440
+Next, let's see her skill 2.
+接下来，让我们看看她的技能2。
+
+53
+00:04:01,440 --> 00:04:05,920
+A pretty unique skill, where she 
+这是一项相当独特的技能，她
+can get up to 5 skill charges,
+最多可获得5次技能充能，
+
+54
+00:04:05,920 --> 00:04:09,360
+and this skill will only be 
+而这项技能只会是
+active when she gets attacked.
+当她被攻击时会被激活。
+
+55
+00:04:09,360 --> 00:04:12,880
+And when she does get hit, 
+当她真的被击中时，
+she will use 1 skill charge,
+她会使用1点技能充能，
+
+56
+00:04:12,880 --> 00:04:18,960
+and obtain a massive 90% sanctuary 
+并获得一个庞大的90%庇护区
+buff, that will sadly decay.
+Buff，那会遗憾地衰败。
+
+57
+00:04:18,960 --> 00:04:23,600
+She also instantly deals big AOE 
+她还能立刻造成大范围伤害
+arts damage to the attacker location,
+攻击者部位的艺术伤害，
+
+58
+00:04:23,600 --> 00:04:25,440
+flying enemies included.
+包括飞行敌人。
+
+59
+00:04:25,440 --> 00:04:29,040
+And gain some healing based on the damage dealt.
+并且根据造成的伤害获得一些治疗。
+
+60
+00:04:30,160 --> 00:04:34,400
+Then for the next 5 seconds, she 
+接下来的5秒里，她
+gets attack and defense buff,
+获得攻击和防御增益，
+
+61
+00:04:34,400 --> 00:04:37,840
+and attacks multiple enemies equal to block count.
+并且攻击等于格挡数的多个敌人。
+
+62
+00:04:37,840 --> 00:04:54,240
+And this can stack up to 5.
+而且这可以叠加到5个。
+
+63
+00:05:08,880 --> 00:05:12,160
+This skill is likely where 
+这项技能很可能就是
+she got her survival tag.
+她拿到了生存标签。
+
+64
+00:05:12,160 --> 00:05:17,680
+An awesome survival and damage skill, that 
+一个很棒的生存和伤害技能，那
+can turn her into a reliable solo lane holder, 
+能让她成为可靠的单人线路持有者，
+
+65
+00:05:17,680 --> 00:05:21,760
+either against swarms or bosses.
+无论是对抗虫群还是Boss。
+
+66
+00:05:36,320 --> 00:05:39,760
+Combined with the instant counter 
+结合即时计数器
+attack to anyone who hit her,
+攻击任何击中她的人，
+
+67
+00:05:39,760 --> 00:05:48,160
+you can turn Big T into an ultimate bait unit, 
+你可以把大T变成终极诱饵单位，
+when a troublesome ranged enemy is present.
+当有麻烦的远程敌人出现时。
+
+68
+00:05:52,800 --> 00:05:56,640
+But of course, this skill 
+但当然，这项技能
+also has some glaring issues.
+还有一些明显的问题。
+
+69
+00:05:56,640 --> 00:06:00,000
+Like how it needs her to be 
+就像它需要她那样
+attacked first to be active.
+先攻击后才会激活。
+
+70
+00:06:00,000 --> 00:06:03,120
+Forbidding you from taking the initial strike.
+禁止你先发制人。
+
+71
+00:06:03,120 --> 00:06:07,680
+There are also times where you want to save 
+有时你也想存钱
+the skill charges for a specific enemy,
+技能冲锋针对特定敌人，
+
+72
+00:06:07,680 --> 00:06:12,960
+but she got hit by a trash 
+但她被垃圾砸到了
+mob and wasted this skill.
+Mob浪费了这个技能。
+
+73
+00:06:15,280 --> 00:06:17,920
+Well, overall those issues are manageable,
+总体来说，这些问题是可以控制的，
+
+74
+00:06:17,920 --> 00:06:27,680
+and the positives from this 
+以及由此产生的正值
+skill outshines the drawbacks.
+技巧胜过缺点。
+
+75
+00:06:27,680 --> 00:06:30,560
+Last but not least, her skill 3.
+最后但同样重要的是，她的技能3。
+
+76
+00:06:30,560 --> 00:06:33,200
+It's the fireball barrage from her boss' version,
+这是她老板版本中的火球弹幕，
+
+77
+00:06:33,200 --> 00:06:36,800
+and absolutely something that 
+而且绝对是某种东西
+Ho'olheyak will be jealous of.
+霍奥尔赫亚克会嫉妒的。
+
+78
+00:06:36,800 --> 00:06:38,640
+She will stop her normal attacks,  
+她会停止普通攻击，
+
+79
+00:06:38,640 --> 00:06:42,400
+but will spawn fireballs emerging 
+但会生成火球出现
+from the direction she's facing.
+从她面对的方向看。
+
+80
+00:06:46,880 --> 00:06:48,960
+It will first cover 5 rows,
+它首先会覆盖5行，
+
+81
+00:06:48,960 --> 00:06:53,280
+and will deal AOE arts damage to 
+并且会对 造成范围艺术伤害
+the main target and nearby enemies.
+主要目标和附近的敌人。
+
+82
+00:06:53,280 --> 00:06:58,880
+If the enemy is under burn burst, the damage 
+如果敌人处于燃烧状态，伤害会爆发
+will turn into elemental damage instead.
+会转化为元素伤害。
+
+83
+00:06:58,880 --> 00:07:07,440
+Which can bypass almost all kinds 
+这几乎可以绕过所有类型的问题
+of enemy defense mechanisms.
+敌人防御机制。
+
+84
+00:07:12,400 --> 00:07:14,880
+This skill can also be overloaded.
+这个技能也可以被超载。
+
+85
+00:07:14,880 --> 00:07:19,840
+Now the barrage covers 13 rows, 
+现在，炮火已覆盖13排，
+which usually means the entire map,
+这通常意味着整个地图，
+
+86
+00:07:19,840 --> 00:07:22,480
+except something like reclamation algorithm.
+除了像回收算法这样的东西。
+
+87
+00:07:22,480 --> 00:07:25,680
+And the fireballs interval is quicker.
+而且火球的间隔更快。
+
+88
+00:07:25,680 --> 00:07:29,120
+There's no negative stuff that 
+没有负面的事情
+will happen to Talulah herself,
+这也将发生在塔卢拉身上，
+
+89
+00:07:29,120 --> 00:07:34,640
+but now subsequent fireball 
+但现在是随之而来的火球
+hits will deal less damage.
+命中会造成更少的伤害。
+
+90
+00:07:42,560 --> 00:07:47,280
+It’s a skill that can wipe the entire map 
+这是一个能横扫整张地图的技能
+clean from enemies with a single button.
+只需一个按钮就能清除敌人。
+
+91
+00:07:47,280 --> 00:07:51,280
+Normal and elites will absolutely 
+普通和精英绝对会
+turn into ashes in a few hits.
+几下就化为灰烬。
+
+92
+00:07:51,280 --> 00:07:55,680
+But this skill is surprisingly 
+但这项技能令人惊讶
+mid against most modern bosses.
+对大多数现代Boss来说中路。
+
+93
+00:07:55,680 --> 00:08:00,480
+Well, Bosses nowadays have high 
+现在的老板们都喝高了
+resistance, and damage reduction.
+抗性和减伤。
+
+94
+00:08:00,480 --> 00:08:07,120
+So she will have a very hard time damaging, 
+所以她很难伤害到人，
+and triggering a burn burst on her own.
+并自行触发了一次燃烧爆发。
+
+95
+00:08:07,120 --> 00:08:10,720
+But even with help from someone 
+但即使有人帮忙
+like You to trigger the burn burst.
+希望你能触发燃烧爆发。
+
+96
+00:08:10,720 --> 00:08:13,760
+Oftentimes she still struggles to defeat the boss,
+她经常在击败Boss时感到挣扎，
+
+97
+00:08:13,760 --> 00:08:16,320
+because the fireballs interval is too slow to make  
+因为火球的间隔太慢，无法完成
+
+98
+00:08:16,320 --> 00:08:21,040
+full use out of the element 
+充分发挥元素
+damage from the burn burst.
+烧伤造成的损伤破裂。
+
+99
+00:08:23,040 --> 00:08:38,800
+I mean just look at the difference 
+我是说，看看差别
+of Blaze alter and Big T.
+Blaze alter和Big T的成员。
+
+100
+00:08:38,800 --> 00:08:42,000
+Blaze S3 can hit the enemy extremely fast,
+烈焰S3能极快地攻击敌人，
+
+101
+00:08:42,000 --> 00:08:48,080
+so she can deal a lot of elemental 
+所以她能处理很多元素属性
+damage, before the burn burst runs out.
+在燃烧爆发结束前造成伤害。
+
+102
+00:08:49,760 --> 00:08:54,160
+Your best bet to maximize damage 
+最大化伤害的最佳选择
+is to make the AOE damage overlap.
+就是让范围伤害重叠。
+
+103
+00:08:54,160 --> 00:08:57,040
+Which may or may not be an easy thing to do.
+这可能很容易，也可能不容易。
+
+104
+00:08:57,040 --> 00:09:04,480
+Well, you can always bring a Stainless S3 
+嗯，你总可以带一台不锈钢S3
+turret if you think it's worth the hassle.
+如果你觉得值得，可以考虑炮塔。
+
+105
+00:09:04,480 --> 00:09:12,720
+Well, evidently, it's not really a boss 
+显然，这并不是真正的老板
+killer skill, or at least without some help.
+绝杀的技巧，或者至少没有一些帮助。
+
+106
+00:09:12,720 --> 00:09:15,760
+I see a good number of 
+我看到不少
+people who seem disappointed,
+那些似乎失望的人，
+
+107
+00:09:15,760 --> 00:09:19,680
+with the fact that she cannot 
+她无法做到
+1 shot patriot with this skill.
+用这个技能一枪秒杀爱国者。
+
+108
+00:09:19,680 --> 00:09:23,840
+But they forgot that she literally 
+但他们忘了她真的是
+1 shot anything else on the map.
+地图上其他敌人一击秒杀。
+
+109
+00:09:23,840 --> 00:09:29,280
+Which can be very useful in a stage with 
+这在某个阶段非常有用
+endless elite units like IS 5 ending 2.
+无尽的精英单位，比如《S 5》的终结2。
+
+110
+00:09:29,280 --> 00:09:34,640
+It is also giving valuable time 
+这也带来了宝贵的时间
+and space for your other operators.
+还有给其他操作员留出空间。
+
+111
+00:09:34,640 --> 00:09:38,560
+The fireballs also won't stop 
+火球也停不下来
+coming if she gets CC effects,
+如果她有控制效果，我会来，
+
+112
+00:09:38,560 --> 00:09:40,480
+like frozen and stun.
+比如冰冻和昏迷。
+
+113
+00:09:40,480 --> 00:09:41,840
+So it's another plus.
+这也是个优点。
+
+114
+00:09:48,160 --> 00:09:52,560
+So ladies and gentlemen, that 
+所以女士们先生们，那
+is talulah, what do you think?
+塔卢拉，你怎么看？
+
+115
+00:09:52,560 --> 00:09:54,880
+Overall she's a really good operator,
+总体来说，她是个非常出色的操作者，
+
+116
+00:09:54,880 --> 00:09:59,440
+especially for people who are just 
+尤其是对于那些只是
+starting or lacking in what she provides.
+她提供的开始或缺乏。
+
+117
+00:09:59,440 --> 00:10:04,720
+Her skill 2 is a great solo lane holding 
+她的技能2是个很棒的单线控球
+skill, and can be used as a bait.
+技巧，可以作为诱饵使用。
+
+118
+00:10:04,720 --> 00:10:10,560
+While skill 3 is a cheat button, that can wipe 
+技能3是作弊键，但可以全灭
+the entire map clean from almost all enemies.
+几乎全场敌人都清空了。
+
+119
+00:10:10,560 --> 00:10:12,800
+And this is her without a module.
+这是她没有模块的照片。
+
+120
+00:10:12,800 --> 00:10:17,840
+God knows what kind of broken 
+天知道是什么样的破碎
+module Devs are cooking right now.
+模块开发者现在正在酝酿。
+
+121
+00:10:17,840 --> 00:10:21,040
+However, in the eyes of a long time players.
+然而，在老玩家眼中，
+
+122
+00:10:21,040 --> 00:10:24,560
+I can say Talulah is sadly kinda replaceable.
+我可以说，塔卢拉有点可替代。
+
+123
+00:10:24,560 --> 00:10:29,120
+Compared to some previous limited, or 
+与之前的一些限量车型相比，或者
+even standard units like Clementia,
+即使是像克莱门蒂亚这样的标准单位，
+
+124
+00:10:29,120 --> 00:10:34,240
+Tragodia and even Fyodor, I feel like 
+我觉得Tragodia，甚至费奥多尔
+she lacks a unique utility or niche.
+她缺乏独特的功能或定位。
+
+125
+00:10:34,240 --> 00:10:37,920
+But overall Talulah is an 
+但总体来说，塔卢拉是
+operator worth considering to get,
+值得考虑的操作员，
+
+126
+00:10:37,920 --> 00:10:43,920
+especially because the standard 6 star beside her 
+尤其是因为她旁边的标准六星
+is also a top tier supporter to have in the team.
+也是球队中顶级的支持者。
+
+127
+00:10:43,920 --> 00:10:46,720
+Not to mention this is Big T we're talking about,
+更别说我们说的是大T，
+
+128
+00:10:46,720 --> 00:10:52,240
+we don't wait for 7 years 
+我们不会等七年
+just to skip her aren't we.
+我们就是为了跳过她，不是吗？
+
+129
+00:10:52,240 --> 00:10:53,680
+That should be all
+应该就这些了
+
+130
+00:10:53,680 --> 00:11:00,400
+Adios
+再见

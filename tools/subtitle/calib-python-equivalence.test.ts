@@ -3,7 +3,8 @@
  *
  * 左路：IPC 适配器 calibrateSubtitle（真实 Python subtitle-service）。
  * 右路：直接调用 Python 引擎 CLI（agent_cli.py calibrate）。
- * 覆盖：4 个既有格式夹具 + 10 个旧模式键（ja/jpe/ko/ak/akko/zho/pgren/wwoc/react/zel）。
+ * 覆盖：4 个既有格式夹具 + 11 个旧模式键（ja/jpe/ko/ak/akko/zho/pgren/pgr/wwoc/react/zel）。
+ * pgr 为“空表 + 侧车覆盖”模式：真实译稿在侧车规则下产生 2 处改动，仍按双路等价断言。
  * 旧 TS processBuffer 测试与引擎已随 I3 退役删除，不再保留 legacy 脚本。
  */
 import assert from 'node:assert/strict'
@@ -61,6 +62,7 @@ const MODE_CASES: Array<{ input: string; key: string }> = [
   { input: 'akko', key: 'ak-ko' },
   { input: 'zho', key: 'zho' },
   { input: 'pgren', key: 'pgr-en' },
+  { input: 'pgr', key: 'pgr' },
   { input: 'wwoc', key: 'wwoc' },
   { input: 'react', key: 'react' },
   { input: 'zel', key: 'zel' }

@@ -12,7 +12,7 @@
 | --- | --- |
 | 桌面容器 | Electron 45.5（无边框窗口、自定义标题栏、contextIsolation + sandbox） |
 | 主进程 | Node.js 24.22.3（Electron 内置）+ TypeScript 5.9，业务全部拆成类型化 service |
-| Agent Host | `apps/agent-host`：utilityProcess / stdio 双传输，RPC 协议见 `@vt/shared`（P1 接入 Main） |
+| Agent Host | `apps/agent-host`：utilityProcess / stdio 双传输，RPC 协议见 `@vt/shared`（已由 Main 的 `AgentHostSupervisor` 托管） |
 | 渲染层 | React 19（函数组件 + Hooks，无额外状态库） |
 | 构建 | Vite 8 + electron-vite 6，主进程 / preload / renderer 三端独立打包；npm workspaces |
 | 编码 | `iconv-lite`（UTF-8/UTF-16/GB18030/Big5/Shift-JIS 字幕解码） |
@@ -91,8 +91,8 @@ node node_modules/electron/install.js
 ### 1. 进程与包边界
 
 - **主进程**只做 Node 能做的事：文件对话框、配置落盘、ffmpeg、HTTP 请求、字幕读写。代码在 `apps/desktop/src/main`。
-- **Agent Host**（`apps/agent-host`）作为独立包，已具备 utilityProcess / stdio 双传输与 `host.ping/capabilities/shutdown`；P1 接入 Main 的 `AgentHostSupervisor` 后承担 Agent 编排。
-- **preload** 用 `contextBridge` 暴露 7 个冻结对象（`api` / `winControls` / `playerControls` / `pipelineControls` / `liveControls` / `livePlane` / `filePath`），`api` 覆盖 35 个业务 invoke；渲染层拿不到 `ipcRenderer`、`fs` 或 `child_process`。
+- **Agent Host**（`apps/agent-host`）作为独立 utilityProcess 运行，具备 stdio 传输与 `host.ping/capabilities/status/shutdown`；Main 的 `AgentHostSupervisor` 负责 SHA256 校验、退避重启与 RPC。
+- **preload** 用 `contextBridge` 暴露 9 个冻结对象（`api` / `winControls` / `playerControls` / `pipelineControls` / `liveControls` / `livePlane` / `agentHost` / `filePath` / `vt`），业务 invoke 共 38 个（含 `calibAgent:command`）；渲染层拿不到 `ipcRenderer`、`fs` 或 `child_process`。
 - **渲染层**不直接发 IPC 字符串：所有通道参数/返回值在 `apps/desktop/src/shared/types.ts` 有类型，`ipcMain.handle` 与 `ipcRenderer.invoke` 两侧共用同一套 DTO。
 - 两个窗口（主窗口 / Live 悬浮窗）均保持 `contextIsolation: true`、`nodeIntegration: false`、`sandbox: true`；外部新窗口一律 deny，`http(s)` 交系统浏览器。
 

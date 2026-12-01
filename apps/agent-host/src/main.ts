@@ -80,6 +80,15 @@ async function main(): Promise<void> {
   transport.onClose(() => void shutdown(0))
   await transport.start()
   log(`started pid=${process.pid} node=${process.versions.node} transport=${useStdio ? 'stdio' : 'parent-port'}`)
+
+  // 诊断/混沌测试钩子：仅在显式开启诊断时允许定时崩溃，用于验证 Supervisor 重启。
+  const crashMs = Number(process.env.VT_HOST_TEST_CRASH_MS || 0)
+  if (crashMs > 0 && process.env.VT_HOST_DIAGNOSTICS === '1') {
+    setTimeout(() => {
+      log(`diagnostic crash after ${crashMs}ms`)
+      process.exit(1)
+    }, crashMs)
+  }
 }
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

@@ -75,14 +75,14 @@ test('TS 适配器常量与 schema 对齐：32 MiB / 五类操作超时 / respon
   assert.ok(SUBTITLE_OP_TIMEOUT_MS.calibrate > 0, 'calibrate 必须有硬超时')
 })
 
-test('IPC 契约：35 个业务通道，每个通道恰好归属一个功能', () => {
+test('IPC 契约：38 个业务通道，每个通道恰好归属一个功能', () => {
   const channels = Object.values(IPC_CHANNELS)
-  assert.equal(channels.length, 35)
-  assert.equal(new Set(channels).size, 35)
+  assert.equal(channels.length, 38)
+  assert.equal(new Set(channels).size, 38)
   const owned = Object.values(FEATURE_IPC_CHANNELS).flat()
-  assert.equal(owned.length, 35)
+  assert.equal(owned.length, 38)
   assert.deepEqual([...owned].sort(), [...channels].sort())
-  assert.equal(new Set(owned).size, 35)
+  assert.equal(new Set(owned).size, 38)
 })
 
 test('设置基线：4 组 / 21 字段 / 10 卡（静态清单）', () => {

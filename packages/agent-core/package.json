@@ -1,0 +1,22 @@
+{
+  "name": "@vt/agent-core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VT Agent Core：无 Electron 依赖的 Agent 运行时 / 事件 / 工具 / LLM / MCP",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}

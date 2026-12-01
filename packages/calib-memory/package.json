@@ -1,0 +1,21 @@
+{
+  "name": "@vt/calib-memory",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VT 校准记忆：身份键、L0–L4 分层、prev_changes 与 run_digest",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "gate": "G4",
+  "generatedAt": "2026-12-01T02:06:56.342Z",
+  "node": "v24.22.3",
+  "package": "@vt/calib-workflow",
+  "sources": [
+    "fixture_bi.srt",
+    "mode_pgr.srt",
+    "mode_zho.srt"
+  ],
+  "suites": [
+    {
+      "script": "typecheck:calib-workflow",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 1304,
+      "tail": "\n> @vt/calib-workflow@0.1.0 typecheck\n> tsc -p tsconfig.json --noEmit"
+    },
+    {
+      "script": "test:calib:workflow",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 5447,
+      "tail": "> node --import tsx --test tools/calib-workflow/workflow.test.ts\n\n✔ 状态机：合法链路通过，非法迁移拒绝 (0.8483ms)\n✔ 端到端 3 个黄金片源：状态完整、不变量 100%、输出 hash 可复核 (1328.9759ms)\n✔ 硬杀后恢复：从最后 commit 检查点续跑，输出 hash 与不中断一致 (1408.0835ms)\n✔ 串行/并发结果一致：每个 run 独立 MCP 进程、输出 hash 相同 (1757.2852ms)\nℹ tests 4\nℹ suites 0\nℹ pass 4\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 4693.612"
+    }
+  ],
+  "passed": 2,
+  "failed": 0
+}

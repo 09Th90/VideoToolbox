@@ -1,0 +1,212 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { createInterface } from 'node:readline'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+
+const ROOT = path.resolve(import.meta.dirname, '..', '..')
+const SERVER = path.join(ROOT, 'python', 'calib_mcp_server.py')
+const FIXTURE = path.join(ROOT, 'tools', 'fixtures', 'fixture_bi.srt')
+const PYTHON = process.env.VT_PYTHON_EXE || 'py'
+const PYTHON_ARGS = process.env.VT_PYTHON_EXE ? [SERVER] : ['-3.12', SERVER]
+
+class McpProcess {
+  child: ChildProcessWithoutNullStreams
+  private nextId = 1
+  private pending = new Map<number, { resolve: (value: any) => void; reject: (error: Error) => void; timer: NodeJS.Timeout }>()
+  stderr = ''
+
+  constructor() {
+    this.child = spawn(PYTHON, PYTHON_ARGS, { cwd: ROOT, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
+    createInterface({ input: this.child.stdout, crlfDelay: Infinity }).on('line', (line) => this.onLine(line))
+    this.child.stderr.on('data', (chunk: Buffer) => {
+      this.stderr = (this.stderr + chunk.toString('utf8')).slice(-4000)
+    })
+  }
+
+  private onLine(line: string): void {
+    const text = line.trim()
+    if (!text) return
+    const message = JSON.parse(text) as { id?: number; result?: unknown; error?: { message?: string } }
+    if (typeof message.id !== 'number') return
+    const pending = this.pending.get(message.id)
+    if (!pending) return
+    this.pending.delete(message.id)
+    clearTimeout(pending.timer)
+    if (message.error) pending.reject(new Error(message.error.message || 'MCP error'))
+    else pending.resolve(message.result)
+  }
+
+  request(method: string, params: unknown): Promise<any> {
+    const id = this.nextId++
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id)
+        reject(new Error(`MCP 超时：${method} stderr=${this.stderr}`))
+      }, 20000)
+      this.pending.set(id, { resolve, reject, timer })
+      this.child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`)
+    })
+  }
+
+  async call(name: string, args: Record<string, unknown>): Promise<any> {
+    const response = await this.request('tools/call', { name, arguments: args })
+    if (response.isError) throw new Error(response.structuredContent?.data?.error || response.content?.[0]?.text)
+    return response.structuredContent.data
+  }
+
+  async close(): Promise<void> {
+    this.child.stdin.end()
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(() => {
+        this.child.kill()
+        resolve()
+      }, 1500)
+      this.child.once('exit', () => {
+        clearTimeout(timer)
+        resolve()
+      })
+    })
+  }
+}
+
+test('MCP：初始化、工具清单 15 个、ping', async () => {
+  const server = new McpProcess()
+  try {
+    const init = await server.request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '0' } })
+    assert.equal(init.serverInfo.name, 'vt-calib-mcp')
+    const tools = await server.request('tools/list', {})
+    const names = tools.tools.map((tool: { name: string }) => tool.name)
+    assert.deepEqual(names, [
+      'calib_ping',
+      'calib_session_open',
+      'calib_session_close',
+      'calib_plan',
+      'calib_chunk_context',
+      'calib_validate_change',
+      'calib_validate_rewrite',
+      'calib_commit_chunk',
+      'calib_finalize',
+      'calib_verify',
+      'kb_lookup',
+      'web_search',
+      'web_fetch',
+      'media_audio_evidence',
+      'media_frame_evidence'
+    ])
+    const ping = await server.call('calib_ping', {})
+    assert.equal(ping.pong, true)
+  } finally {
+    await server.close()
+  }
+})
+
+test('MCP 校准工作流：plan → context → validate → commit → finalize → verify', async () => {
+  const server = new McpProcess()
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-mcp-flow-'))
+  try {
+    const session = await server.call('calib_session_open', { sourcePath: FIXTURE, mode: 'ak', workDir: temp, chunkSize: 2 })
+    assert.equal(session.cueCount, 142)
+    const plan = await server.call('calib_plan', { sessionId: session.sessionId, maxCues: 2, maxChars: 6000 })
+    assert.equal(plan.count, 71)
+    const first = plan.chunks[0]
+    const context = await server.call('calib_chunk_context', { sessionId: session.sessionId, chunkId: first.chunkId })
+    assert.equal(context.cues.length, 2)
+    assert.match(context.validationToken, /^[a-f0-9]{32}$/)
+
+    const sourceCue = context.cues[0]
+    const changedText = `${sourceCue.lines[0]}（修订）\n${sourceCue.lines[1]}`
+    const validation = await server.call('calib_validate_change', {
+      sessionId: session.sessionId,
+      chunkId: first.chunkId,
+      validationToken: context.validationToken,
+      changes: [{ cueIndex: sourceCue.cueIndex, text: changedText }]
+    })
+    assert.equal(validation.ok, true)
+
+    const commit = await server.call('calib_commit_chunk', {
+      sessionId: session.sessionId,
+      chunkId: first.chunkId,
+      validationToken: context.validationToken,
+      changes: [{ cueIndex: sourceCue.cueIndex, text: changedText }],
+      idempotencyKey: 'idem-1'
+    })
+    assert.equal(commit.committed, 1)
+    const again = await server.call('calib_commit_chunk', {
+      sessionId: session.sessionId,
+      chunkId: first.chunkId,
+      validationToken: context.validationToken,
+      changes: [{ cueIndex: sourceCue.cueIndex, text: changedText }],
+      idempotencyKey: 'idem-1'
+    })
+    assert.equal(again.idempotent, true)
+
+    const final = await server.call('calib_finalize', { sessionId: session.sessionId, outPath: path.join(temp, 'out.srt') })
+    assert.equal(final.cueCount, 142)
+    const verify = await server.call('calib_verify', { sessionId: session.sessionId, outputPath: final.outputPath })
+    assert.equal(verify.ok, true, JSON.stringify(verify.errors))
+    const output = fs.readFileSync(final.outputPath, 'utf8')
+    assert.match(output, /（修订）/)
+  } finally {
+    await server.close()
+    fs.rmSync(temp, { recursive: true, force: true })
+  }
+})
+
+test('MCP：过期 token、英文行改动、越界 cue 均被拒绝', async () => {
+  const server = new McpProcess()
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-mcp-reject-'))
+  try {
+    const session = await server.call('calib_session_open', { sourcePath: FIXTURE, mode: 'ak', workDir: temp })
+    const plan = await server.call('calib_plan', { sessionId: session.sessionId, maxCues: 2 })
+    const context = await server.call('calib_chunk_context', { sessionId: session.sessionId, chunkId: plan.chunks[0].chunkId })
+    const cue = context.cues[0]
+
+    const stale = await server.call('calib_validate_change', {
+      sessionId: session.sessionId,
+      chunkId: plan.chunks[0].chunkId,
+      validationToken: 'deadbeef',
+      changes: [{ cueIndex: cue.cueIndex, text: cue.lines.join('\n') }]
+    })
+    assert.equal(stale.ok, false)
+    assert.deepEqual(stale.errors, ['STALE_CONTEXT'])
+
+    const english = await server.call('calib_validate_change', {
+      sessionId: session.sessionId,
+      chunkId: plan.chunks[0].chunkId,
+      validationToken: context.validationToken,
+      changes: [{ cueIndex: cue.cueIndex, text: `${cue.lines[0]}\nchanged english line` }]
+    })
+    assert.equal(english.ok, false)
+    assert.match(english.errors.join(';'), /英文参考行/)
+
+    const outside = await server.call('calib_validate_change', {
+      sessionId: session.sessionId,
+      chunkId: plan.chunks[0].chunkId,
+      validationToken: context.validationToken,
+      changes: [{ cueIndex: 99, text: 'x' }]
+    })
+    assert.equal(outside.ok, false)
+    assert.match(outside.errors.join(';'), /不属于/)
+
+    const rewrite = await server.call('calib_validate_rewrite', { original: cue.lines.join('\n'), rewritten: `${cue.lines[0]}\nBAD` })
+    assert.equal(rewrite.ok, false)
+  } finally {
+    await server.close()
+    fs.rmSync(temp, { recursive: true, force: true })
+  }
+})
+
+test('MCP：web_fetch 拒绝本机/内网地址；kb_lookup 无库时不伪造', async () => {
+  const server = new McpProcess()
+  try {
+    await assert.rejects(() => server.call('web_fetch', { url: 'http://127.0.0.1:9/x' }), /本机|内网|禁止/)
+    await assert.rejects(() => server.call('web_fetch', { url: 'file:///etc/passwd' }), /http/)
+    const kb = await server.call('kb_lookup', { query: 'PGR', mode: 'pgr' })
+    assert.ok(Array.isArray(kb.matches))
+  } finally {
+    await server.close()
+  }
+})

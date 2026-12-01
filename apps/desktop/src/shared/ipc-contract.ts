@@ -9,21 +9,28 @@
  * - 参数列表（args tuple）与返回值必须与迁移前逐个对齐；
  * - 事件通道（`IpcEventContract`）只增不改。
  *
- * 当前共 35 个通道 = 旧 12 个 + 设置服务 4 个（settings:get / patch / test / pickDirectory）
+ * 当前共 37 个通道 = 旧 12 个 + 设置服务 4 个（settings:get / patch / test / pickDirectory）
  * + 跨功能服务 3 个（status:get / info:probe / dialog:pickMedia）+ 内嵌字幕 1 个（compose:run）
  * + 媒体服务 5 个（download:probe / download:start / download:cancel / merge:run / split:run）
  * + 编辑服务 4 个（edit:load / edit:save / edit:transform / edit:waveform，Round7）
  * + 播放器命令 1 个（player:command，Round7 Phase 3，归 edit 功能持有）
  * + 视频库 2 个（library:scan / library:thumbs，Round8 A-2）+ shell 1 个（shell:open，Round8 A-2）
  * + 流水线命令 1 个（pipeline:command，Round8 B-2，归 pipeline 功能持有）
- * + 实时字幕命令 1 个（live:command，Round9 I7，归 live 功能持有）。
+ * + 实时字幕命令 1 个（live:command，Round9 I7，归 live 功能持有）
+ * + Agent Host 2 个（agentHost:ping / status，P1，归 agentHost 功能持有）。
  *
  * player:rect（send）/ player:state（event）与 pipeline:state / pipeline:log 是独立平面
  *（同 win: 口径），分别定义在 player-contract.ts / pipeline-contract.ts，
  * 不进入本契约与 IpcEventContract，不计业务通道。
  */
 import type {
+  AgentHostApi,
+  AgentHostPingResult,
+  AgentHostStatus,
   AppConfig,
+  CalibAgentCommand,
+  CalibAgentCommandResult,
+  CalibAgentEvent,
   CalibModeInfo,
   CalibRunOptions,
   CalibRunResult,
@@ -104,6 +111,7 @@ export interface IpcContract {
   }
   'subtitle:writeSrt': { args: [options: WriteSrtOptions]; result: WriteSrtResult }
   'calib:run': { args: [options: CalibRunOptions]; result: CalibRunResult }
+  'calibAgent:command': { args: [command: CalibAgentCommand]; result: CalibAgentCommandResult }
   'translate:run': { args: [options: TranslateRunOptions]; result: TranslateRunResult }
   'transcribe:run': { args: [options: TranscribeRunOptions]; result: TranscribeRunResult }
   'compose:run': { args: [options: ComposeRunOptions]; result: ComposeRunResult }
@@ -137,6 +145,9 @@ export interface IpcContract {
   'pipeline:command': { args: [action: PipelineCommandAction]; result: PipelineCommandResult }
 
   'live:command': { args: [action: LiveCommandAction]; result: LiveCommandResult }
+
+  'agentHost:ping': { args: []; result: AgentHostPingResult }
+  'agentHost:status': { args: []; result: AgentHostStatus }
 }
 
 export type IpcChannel = keyof IpcContract
@@ -147,6 +158,8 @@ export type IpcResult<C extends IpcChannel> = IpcContract[C]['result']
 export interface IpcEventContract {
   'subtitle:log': LogPayload
   'subtitle:progress': ProgressPayload
+  'agentHost:status': AgentHostStatus
+  'calibAgent:event': CalibAgentEvent
 }
 
 export type IpcEventChannel = keyof IpcEventContract
@@ -163,6 +176,7 @@ export const IPC_CHANNELS = {
   saveSrt: 'subtitle:saveSrt',
   writeSrt: 'subtitle:writeSrt',
   calibRun: 'calib:run',
+  calibAgentCommand: 'calibAgent:command',
   translateRun: 'translate:run',
   transcribeRun: 'transcribe:run',
   composeRun: 'compose:run',
@@ -187,13 +201,17 @@ export const IPC_CHANNELS = {
   libraryThumbs: 'library:thumbs',
   shellOpen: 'shell:open',
   pipelineCommand: 'pipeline:command',
-  liveCommand: 'live:command'
+  liveCommand: 'live:command',
+  agentHostPing: 'agentHost:ping',
+  agentHostStatus: 'agentHost:status'
 } as const satisfies Record<string, IpcChannel>
 
 /** 事件名常量。 */
 export const IPC_EVENTS = {
   log: 'subtitle:log',
-  progress: 'subtitle:progress'
+  progress: 'subtitle:progress',
+  agentHostStatus: 'agentHost:status',
+  calibAgentEvent: 'calibAgent:event'
 } as const satisfies Record<string, IpcEventChannel>
 
 /**
@@ -210,6 +228,7 @@ export const FEATURE_IPC_CHANNELS = {
   ffmpeg: ['ffmpeg:check'],
   subtitle: ['subtitle:pickVideos', 'subtitle:probe', 'subtitle:pickSrt', 'subtitle:saveSrt', 'subtitle:writeSrt'],
   calib: ['calib:modes', 'calib:run'],
+  calibAgent: ['calibAgent:command'],
   translate: ['translate:run'],
   transcribe: ['transcribe:run'],
   compose: ['compose:run'],
@@ -224,21 +243,29 @@ export const FEATURE_IPC_CHANNELS = {
   library: ['library:scan', 'library:thumbs'],
   shell: ['shell:open'],
   pipeline: ['pipeline:command'],
-  live: ['live:command']
+  live: ['live:command'],
+  agentHost: ['agentHost:ping', 'agentHost:status']
 } as const satisfies Record<string, readonly IpcChannel[]>
 
 export type FeatureId = keyof typeof FEATURE_IPC_CHANNELS
 
-/** 渲染层白名单方法（不含事件订阅）：SubtitleApi / MediaApi / EditorApi / PlayerApi / LibraryApi / PipelineApi / LiveApi 的全部 invoke 方法。 */
+/** 渲染层白名单方法（不含事件订阅）：SubtitleApi / MediaApi / EditorApi / PlayerApi / LibraryApi / PipelineApi / LiveApi / AgentHostApi 的全部 invoke 方法。 */
 export type SubtitleInvokeMethod = Exclude<
-  keyof (SubtitleApi & MediaApi & EditorApi & PlayerApi & LibraryApi & PipelineApi & LiveApi),
-  'onLog' | 'onProgress'
+  keyof (SubtitleApi &
+    MediaApi &
+    EditorApi &
+    PlayerApi &
+    LibraryApi &
+    PipelineApi &
+    LiveApi &
+    AgentHostApi),
+  'onLog' | 'onProgress' | 'onStatus'
 >
 
 /**
  * preload 白名单：方法名 → 通道名。
  * 这里的键必须与 `SubtitleApi & MediaApi & EditorApi & PlayerApi & LibraryApi & PipelineApi & LiveApi` 的 invoke 方法完全一致（编译期约束），
- * 渲染层因此只可能触达契约里声明的 35 个通道。
+ * 渲染层因此只可能触达契约里声明的 37 个通道。
  */
 export const PRELOAD_INVOKE_CHANNELS = {
   configGet: IPC_CHANNELS.configGet,
@@ -275,14 +302,22 @@ export const PRELOAD_INVOKE_CHANNELS = {
   libraryThumbs: IPC_CHANNELS.libraryThumbs,
   shellOpen: IPC_CHANNELS.shellOpen,
   pipelineCommand: IPC_CHANNELS.pipelineCommand,
-  liveCommand: IPC_CHANNELS.liveCommand
-} as const satisfies Record<SubtitleInvokeMethod, IpcChannel>
+  liveCommand: IPC_CHANNELS.liveCommand,
+  ping: IPC_CHANNELS.agentHostPing,
+  status: IPC_CHANNELS.agentHostStatus,
+  calibAgentCommand: IPC_CHANNELS.calibAgentCommand
+} as const satisfies Record<SubtitleInvokeMethod, IpcChannel> & { calibAgentCommand: IpcChannel }
 
 /** preload 可订阅的事件方法 → 事件通道。 */
 export const PRELOAD_EVENT_CHANNELS = {
   onLog: IPC_EVENTS.log,
-  onProgress: IPC_EVENTS.progress
-} as const satisfies Record<'onLog' | 'onProgress', IpcEventChannel>
+  onProgress: IPC_EVENTS.progress,
+  onAgentHostStatus: IPC_EVENTS.agentHostStatus,
+  onCalibAgentEvent: IPC_EVENTS.calibAgentEvent
+} as const satisfies Record<
+  'onLog' | 'onProgress' | 'onAgentHostStatus' | 'onCalibAgentEvent',
+  IpcEventChannel
+>
 
 const INVOKE_WHITELIST: ReadonlySet<string> = new Set(Object.values(PRELOAD_INVOKE_CHANNELS))
 const EVENT_WHITELIST: ReadonlySet<string> = new Set(Object.values(PRELOAD_EVENT_CHANNELS))

@@ -1,0 +1,13 @@
+{
+  "generatedAt": "2026-12-01T02:59:28.201Z",
+  "candidates": [
+    {
+      "id": "candidate-english-line-locked",
+      "reason": "ENGLISH_LINE_LOCKED",
+      "observed": 32,
+      "status": "pending-human-review",
+      "action": "人工审核后加入 KB 规则；不得自动生效",
+      "evidence": "cue 2 第 2 行为英文参考行，禁止改动"
+    }
+  ]
+}

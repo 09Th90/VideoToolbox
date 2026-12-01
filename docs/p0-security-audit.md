@@ -2,7 +2,8 @@
 
 - 日期：2026-12-01
 - 范围：`apps/desktop/src/{main,preload,renderer}`、两个 renderer 入口 HTML、窗口创建参数
-- 结论：**未发现可直接提权的缺陷**；5 项通过，3 项残留风险已登记并给出 P1 处置。
+- 结论：**未发现可直接提权的缺陷**；12 项通过，1 项残留风险（preload 暴露面）已登记并给出 P2 处置。
+- S0 收口：生产 CSP 已收紧（`script-src 'self'`、`connect-src 'self'`），构建产物由 `npm run test:csp` 强制校验；blocks 路径错不再静默 0 违规。
 
 ## 1. 检查结果
 
@@ -14,26 +15,21 @@
 | 4 | Live 悬浮窗同样隔离 + 沙箱 | 通过（P0 新增 sandbox） | `main/services/live-overlay.ts` 第 175–181 行 |
 | 5 | Renderer 不直接依赖 Electron / Node | 通过 | 135 个 renderer 源文件中 `from 'electron'` / `require('electron')` / `require('fs')` 命中 0 |
 | 6 | 不向页面暴露 `ipcRenderer` | 通过 | preload 仅 7 个 `exposeInMainWorld`：`winControls / playerControls / pipelineControls / liveControls / livePlane / api / filePath` |
-| 7 | IPC 通道白名单 | 通过 | `test:ipc` 12/12：35 个 invoke 全部走契约常量，preload 不手写通道字符串 |
+| 7 | IPC 通道白名单 | 通过 | `test:ipc` 12/12：37 个 invoke 全部走契约常量，preload 不手写通道字符串 |
 | 8 | 两个入口都有 CSP | 通过 | `renderer/index.html`、`renderer/overlay.html` |
-| 9 | 新窗口 / 外部导航收敛 | 通过（P0 收紧） | `setWindowOpenHandler` 一律 `deny`，http(s) 交系统浏览器；新增 `will-navigate` 仅放行 dev server 与 `file://` |
-| 10 | 无 `<webview>` / 未关闭 `webSecurity` | 通过 | 全仓 grep 命中 0 |
-| 11 | Host 诊断能力默认关闭 | 通过 | `VT_HOST_DIAGNOSTICS=1` 才开放 `host.sqliteProbe` / `host.mcpProbe` |
+| 9 | 生产 CSP 严格化 | 通过（S0 新增） | 构建期插件把 `script-src` 收为 `'self'`、`connect-src` 收为 `'self'`；`test:csp` 校验两份产物 |
+| 10 | 新窗口 / 外部导航收敛 | 通过（P0 收紧） | `setWindowOpenHandler` 一律 `deny`，http(s) 交系统浏览器；新增 `will-navigate` 仅放行 dev server 与 `file://` |
+| 11 | 无 `<webview>` / 未关闭 `webSecurity` | 通过 | 全仓 grep 命中 0 |
+| 12 | Host 诊断能力默认关闭 | 通过 | `VT_HOST_DIAGNOSTICS=1` 才开放 `host.sqliteProbe` / `host.mcpProbe` |
 
 ## 2. 残留风险
 
-1. **CSP 含 `script-src 'unsafe-inline'`**（两个入口）。
-   - 影响：若页面出现 HTML 注入，内联脚本可执行。
-   - 现状：当前无用户可控 HTML 注入点；Vite dev 与部分内联启动脚本依赖该指令。
-   - 处置（P1）：构建期注入生产 CSP，去掉 `unsafe-inline`，dev 单独放行；加一条 CSP 快照测试。
-2. **`connect-src` 放行 localhost http/ws**（两个入口）。
-   - 影响：渲染层可访问本机任意 HTTP/WS 服务。
-   - 现状：仅用于开发服务器 HMR；生产渲染层不直接发网络请求（媒体/字幕都走主进程）。
-   - 处置（P1）：生产 CSP 收紧到 `'self'`，dev 用环境变量注入白名单。
-3. **preload 暴露面较宽**（7 个全局对象、35 个 invoke）。
+1. **preload 暴露面较宽**（8 个全局对象、37 个 invoke）。
    - 影响：任一渲染层 XSS 可调用全部业务通道（仍受主进程参数校验约束）。
    - 现状：通道均有个体契约与参数校验；`api` 对象按功能分组。
    - 处置（P2）：按页面拆分 preload 能力（capability-based），非当前页面不注入对应 API。
+
+已关闭：CSP `script-src 'unsafe-inline'`（构建期替换为 `script-src 'self'`，dev 单独保留宽松策略）；`connect-src` localhost（生产收为 `'self'`，媒体/字幕全走主进程）。
 
 ## 3. 已确认的非问题
 
@@ -48,6 +44,7 @@ cd "D:\Agent Work\软件开发\视频工具箱-TypeScript"
 $env:PATH = "$PWD\.tools\node-v24.22.3-win-x64;$env:PATH"
 npm run test:ipc
 npm run test:smoke
+npm run test:csp
 npm run test:ui
 ```
 

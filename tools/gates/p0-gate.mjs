@@ -35,8 +35,10 @@ const SUITES = [
   'test:status-info',
   'test:blocks:self',
   'test:blocks:scan',
+  'test:blocks:positive',
+  'test:csp:self',
   'test:syntax',
-  ...(skipElectron ? [] : ['test:smoke', 'test:ui'])
+  ...(skipElectron ? [] : ['test:smoke', 'test:csp', 'test:ui'])
 ]
 
 function tail(text, lines = 12) {

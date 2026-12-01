@@ -4,7 +4,7 @@ const { app, BrowserWindow } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
 
-require('../out/main/index.js')
+require('../apps/desktop/out/main/index.js')
 
 const ROOT = path.join(__dirname, '..')
 const SHOT = path.join(ROOT, 'tools', 'shots')

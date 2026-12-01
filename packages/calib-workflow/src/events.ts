@@ -1,0 +1,70 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import type { WorkflowState } from './state-machine'
+
+export type WorkflowEventType =
+  | 'run.started'
+  | 'run.resumed'
+  | 'state.entered'
+  | 'step.finished'
+  | 'resume.replay'
+  | 'run.finished'
+
+export interface WorkflowEvent {
+  type: WorkflowEventType
+  at: string
+  runId: string
+  state?: WorkflowState
+  chunkId?: string
+  data?: Record<string, unknown>
+}
+
+/**
+ * 追加式检查点日志：一行一个 JSON，崩溃只可能损坏最后一行。
+ * 读取时跳过损坏行，恢复点始终落在最后一个完整 `step.finished`。
+ */
+export class WorkflowEventLog {
+  constructor(readonly filePath: string) {
+    fs.mkdirSync(path.dirname(filePath), { recursive: true })
+  }
+
+  append(event: WorkflowEvent): void {
+    fs.appendFileSync(this.filePath, `${JSON.stringify(event)}\n`, 'utf8')
+  }
+
+  read(): WorkflowEvent[] {
+    if (!fs.existsSync(this.filePath)) return []
+    const events: WorkflowEvent[] = []
+    for (const line of fs.readFileSync(this.filePath, 'utf8').split(/\r?\n/)) {
+      if (!line.trim()) continue
+      try {
+        events.push(JSON.parse(line) as WorkflowEvent)
+      } catch {
+        // 进程被强杀时最后一行可能只写了一半；丢弃该行并从上一检查点恢复。
+      }
+    }
+    return events
+  }
+
+  lastFinished(state: WorkflowState): WorkflowEvent | undefined {
+    const events = this.read()
+    for (let index = events.length - 1; index >= 0; index -= 1) {
+      const event = events[index]
+      if (event.type === 'step.finished' && event.state === state) return event
+    }
+    return undefined
+  }
+
+  finishedCommits(): WorkflowEvent[] {
+    return this.read().filter((event) => event.type === 'step.finished' && event.state === 'COMMIT')
+  }
+
+  finalReport(): Record<string, unknown> | undefined {
+    const events = this.read()
+    for (let index = events.length - 1; index >= 0; index -= 1) {
+      const event = events[index]
+      if (event.type === 'run.finished') return event.data
+    }
+    return undefined
+  }
+}

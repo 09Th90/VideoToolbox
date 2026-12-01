@@ -1,7 +1,7 @@
 /**
  * IPC 契约测试：旧 12 个业务通道 + settings 4 个通道 + 跨功能服务 3 个通道
  * + compose 1 个通道 + 媒体服务 5 个通道 + 编辑服务 4 个通道 + 播放器命令 1 个通道
- * + 视频库 2 个通道 + shell 1 个通道 + 流水线 1 个通道 + 实时字幕 1 个通道（共 35）。
+ * + 视频库 2 个通道 + shell 1 个通道 + 流水线 1 个通道 + 实时字幕 1 个通道（共 38）。
  *
  * 各套断言互不替代：
  * - 旧 12 通道逐字固化，归属仍落在旧 6 个功能；
@@ -110,7 +110,7 @@ const PIPELINE_CHANNELS = ['pipeline:command'] as const
 /** Round9 I7 实时字幕 1 个通道（常驻 Python daemon 门面；state / cues / log 独立平面不计入）。 */
 const LIVE_CHANNELS = ['live:command'] as const
 
-/** 当前全部业务通道（35）。 */
+/** 当前全部业务通道（38）。 */
 const ALL_CHANNELS = [
   ...LEGACY_CHANNELS,
   ...SETTINGS_CHANNELS,
@@ -122,7 +122,8 @@ const ALL_CHANNELS = [
   ...LIBRARY_CHANNELS,
   ...SHELL_CHANNELS,
   ...PIPELINE_CHANNELS,
-  ...LIVE_CHANNELS
+  ...LIVE_CHANNELS,
+  'calibAgent:command'
 ] as const
 
 /** 契约之外的窗口控制平面（保留附加覆盖，不替代 settings 4）。 */
@@ -216,7 +217,7 @@ test('旧 12 通道：契约常量、归属表、preload 白名单仍逐项一�
     const method = Object.entries(PRELOAD_INVOKE_CHANNELS).find(([, value]) => value === channel)?.[0]
     assert.ok(method, `preload 缺少旧通道 ${channel} 的 invoke 方法`)
   }
-  assert.deepEqual(Object.values(PRELOAD_EVENT_CHANNELS), ['subtitle:log', 'subtitle:progress'])
+  assert.deepEqual(Object.values(PRELOAD_EVENT_CHANNELS), ['subtitle:log', 'subtitle:progress', 'agentHost:status', 'calibAgent:event'])
 })
 
 test('旧 12 通道：旧 6 功能挂载后恰好注册 12 个，签名不被 settings 改写', () => {
@@ -262,7 +263,7 @@ test('新增 settings 4 通道：契约、常量、归属表、preload 方法四
     pickDirectory: PRELOAD_INVOKE_CHANNELS.pickDirectory
   }
   assert.deepEqual(sorted(Object.values(preloadSettings)), sorted(SETTINGS_CHANNELS))
-  assert.equal(Object.keys(PRELOAD_INVOKE_CHANNELS).length, 35, 'preload 白名单应为 35 个 invoke 方法')
+  assert.equal(Object.keys(PRELOAD_INVOKE_CHANNELS).length, 38, 'preload 白名单应为 38 个 invoke 方法')
 })
 
 test('新增 settings 4 通道：settings 功能挂载后注册 4 个，旧 12 不被覆盖', () => {
@@ -321,7 +322,7 @@ test('12 / settings 4 / compose 1 / 服务 3 / 媒体 5 / 编辑 4 / 视频库 2
 
   for (const channel of SETTINGS_CHANNELS) {
     assert.equal(oldOwned.has(channel), false, `${channel} 不得归属旧功能`)
-    assert.equal(all.has(channel), true, 'settings 通道必须在 35 通道契约中')
+    assert.equal(all.has(channel), true, 'settings 通道必须在 38 通道契约中')
     assert.equal((LEGACY_CHANNELS as readonly string[]).includes(channel), false, `${channel} 不是旧 12 通道`)
     assert.equal(serviceOwned.has(channel), false, `${channel} 不得混入服务通道`)
     assert.equal(mediaOwned.has(channel), false, `${channel} 不得混入媒体通道`)
@@ -332,7 +333,7 @@ test('12 / settings 4 / compose 1 / 服务 3 / 媒体 5 / 编辑 4 / 视频库 2
     assert.equal(serviceOwned.has(channel), false, `${channel} 不得混入服务通道`)
     assert.equal(mediaOwned.has(channel), false, `${channel} 不得混入媒体通道`)
     assert.equal(composeOwned.has(channel), true, `${channel} 应归属 compose`)
-    assert.equal(all.has(channel), true, `${channel} 必须在 35 通道契约中`)
+    assert.equal(all.has(channel), true, `${channel} 必须在 38 通道契约中`)
   }
   for (const channel of LEGACY_CHANNELS) {
     assert.equal(settingsOwned.has(channel), false, `${channel} 不得归属 settings`)
@@ -347,7 +348,7 @@ test('12 / settings 4 / compose 1 / 服务 3 / 媒体 5 / 编辑 4 / 视频库 2
     assert.equal(composeOwned.has(channel), false, `${channel} 不得归属 compose`)
     assert.equal(mediaOwned.has(channel), false, `${channel} 不得混入媒体通道`)
     assert.equal(editOwned.has(channel), false, `${channel} 不得混入编辑通道`)
-    assert.equal(all.has(channel), true, `${channel} 必须在 35 通道契约中`)
+    assert.equal(all.has(channel), true, `${channel} 必须在 38 通道契约中`)
   }
   for (const channel of MEDIA_CHANNELS) {
     assert.equal(oldOwned.has(channel), false, `${channel} 不得归属旧功能`)
@@ -356,7 +357,7 @@ test('12 / settings 4 / compose 1 / 服务 3 / 媒体 5 / 编辑 4 / 视频库 2
     assert.equal(serviceOwned.has(channel), false, `${channel} 不得混入服务通道`)
     assert.equal(mediaOwned.has(channel), true, `${channel} 应归属 download / merge / split`)
     assert.equal(editOwned.has(channel), false, `${channel} 不得混入编辑通道`)
-    assert.equal(all.has(channel), true, `${channel} 必须在 35 通道契约中`)
+    assert.equal(all.has(channel), true, `${channel} 必须在 38 通道契约中`)
   }
   for (const channel of EDIT_CHANNELS) {
     assert.equal(oldOwned.has(channel), false, `${channel} 不得归属旧功能`)
@@ -365,7 +366,7 @@ test('12 / settings 4 / compose 1 / 服务 3 / 媒体 5 / 编辑 4 / 视频库 2
     assert.equal(serviceOwned.has(channel), false, `${channel} 不得混入服务通道`)
     assert.equal(mediaOwned.has(channel), false, `${channel} 不得混入媒体通道`)
     assert.equal(editOwned.has(channel), true, `${channel} 应归属 edit`)
-    assert.equal(all.has(channel), true, `${channel} 必须在 35 通道契约中`)
+    assert.equal(all.has(channel), true, `${channel} 必须在 38 通道契约中`)
   }
   for (const channel of LIBRARY_CHANNELS) {
     assert.equal(oldOwned.has(channel), false, `${channel} 不得归属旧功能`)
@@ -375,7 +376,7 @@ test('12 / settings 4 / compose 1 / 服务 3 / 媒体 5 / 编辑 4 / 视频库 2
     assert.equal(mediaOwned.has(channel), false, `${channel} 不得混入媒体通道`)
     assert.equal(editOwned.has(channel), false, `${channel} 不得混入编辑通道`)
     assert.equal(libraryOwned.has(channel), true, `${channel} 应归属 library`)
-    assert.equal(all.has(channel), true, `${channel} 必须在 35 通道契约中`)
+    assert.equal(all.has(channel), true, `${channel} 必须在 38 通道契约中`)
   }
   for (const channel of SHELL_CHANNELS) {
     assert.equal(oldOwned.has(channel), false, `${channel} 不得归属旧功能`)
@@ -385,7 +386,7 @@ test('12 / settings 4 / compose 1 / 服务 3 / 媒体 5 / 编辑 4 / 视频库 2
     assert.equal(mediaOwned.has(channel), false, `${channel} 不得混入媒体通道`)
     assert.equal(editOwned.has(channel), false, `${channel} 不得混入编辑通道`)
     assert.equal(shellOwned.has(channel), true, `${channel} 应归属 shell`)
-    assert.equal(all.has(channel), true, `${channel} 必须在 35 通道契约中`)
+    assert.equal(all.has(channel), true, `${channel} 必须在 38 通道契约中`)
   }
   for (const channel of PIPELINE_CHANNELS) {
     assert.equal(oldOwned.has(channel), false, `${channel} 不得归属旧功能`)
@@ -397,7 +398,7 @@ test('12 / settings 4 / compose 1 / 服务 3 / 媒体 5 / 编辑 4 / 视频库 2
     assert.equal(libraryOwned.has(channel), false, `${channel} 不得混入视频库通道`)
     assert.equal(shellOwned.has(channel), false, `${channel} 不得混入 shell 通道`)
     assert.equal(pipelineOwned.has(channel), true, `${channel} 应归属 pipeline`)
-    assert.equal(all.has(channel), true, `${channel} 必须在 35 通道契约中`)
+    assert.equal(all.has(channel), true, `${channel} 必须在 38 通道契约中`)
   }
   for (const channel of LIVE_CHANNELS) {
     assert.equal(oldOwned.has(channel), false, `${channel} 不得归属旧功能`)
@@ -410,9 +411,9 @@ test('12 / settings 4 / compose 1 / 服务 3 / 媒体 5 / 编辑 4 / 视频库 2
     assert.equal(shellOwned.has(channel), false, `${channel} 不得混入 shell 通道`)
     assert.equal(pipelineOwned.has(channel), false, `${channel} 不得混入流水线通道`)
     assert.equal(liveOwned.has(channel), true, `${channel} 应归属 live`)
-    assert.equal(all.has(channel), true, `${channel} 必须在 35 通道契约中`)
+    assert.equal(all.has(channel), true, `${channel} 必须在 38 通道契约中`)
   }
-  assert.equal(all.size, 35, '当前契约应为 35 通道')
+  assert.equal(all.size, 38, '当前契约应为 38 通道')
 
   const settingsMethods = ['settingsGet', 'settingsPatch', 'settingsTest', 'pickDirectory']
   const serviceMethods = ['statusGet', 'infoProbe', 'pickMedia']
@@ -423,6 +424,8 @@ test('12 / settings 4 / compose 1 / 服务 3 / 媒体 5 / 编辑 4 / 视频库 2
   const shellMethods = ['shellOpen']
   const pipelineMethods = ['pipelineCommand']
   const liveMethods = ['liveCommand']
+  const agentHostMethods = ['ping', 'status']
+  const calibAgentMethods = ['calibAgentCommand']
   const oldMethods = Object.keys(PRELOAD_INVOKE_CHANNELS).filter(
     (method) =>
       !settingsMethods.includes(method) &&
@@ -433,7 +436,9 @@ test('12 / settings 4 / compose 1 / 服务 3 / 媒体 5 / 编辑 4 / 视频库 2
       !libraryMethods.includes(method) &&
       !shellMethods.includes(method) &&
       !pipelineMethods.includes(method) &&
-      !liveMethods.includes(method)
+      !liveMethods.includes(method) &&
+      !agentHostMethods.includes(method) &&
+      !calibAgentMethods.includes(method)
   )
   assert.equal(oldMethods.length, 12, 'preload 旧 invoke 方法应保持 12 个')
   for (const method of [
@@ -445,19 +450,21 @@ test('12 / settings 4 / compose 1 / 服务 3 / 媒体 5 / 编辑 4 / 视频库 2
     ...libraryMethods,
     ...shellMethods,
     ...pipelineMethods,
-    ...liveMethods
+    ...liveMethods,
+    ...agentHostMethods,
+    ...calibAgentMethods
   ]) {
     assert.equal(oldMethods.includes(method), false, `${method} 不得混入旧方法断言`)
   }
 })
 
-test('窗口 4 通道仍是契约外平面：不混入 35 通道、不归属任何功能', () => {
+test('窗口 4 通道仍是契约外平面：不混入 38 通道、不归属任何功能', () => {
   const business = new Set<string>(IPC_CHANNEL_LIST)
   const invoke = new Set<string>(Object.values(PRELOAD_INVOKE_CHANNELS))
   const owned = new Set<string>(Object.values(FEATURE_IPC_CHANNELS).flat() as string[])
 
   for (const channel of WINDOW_CHANNELS) {
-    assert.equal(business.has(channel), false, `${channel} 不得混入 35 通道契约`)
+    assert.equal(business.has(channel), false, `${channel} 不得混入 38 通道契约`)
     assert.equal(invoke.has(channel), false, `${channel} 不得混入 preload invoke 白名单`)
     assert.equal(owned.has(channel), false, `${channel} 不得归属任何功能`)
   }
@@ -478,15 +485,15 @@ test('窗口 4 通道仍是契约外平面：不混入 35 通道、不归属任�
   assert.equal(countMatches(winBlock, /subscribeRaw<boolean>\(\s*WINDOW_EVENT_CHANNELS\.maximized/g), 1)
 })
 
-test('preload 35 个 invoke 全部走白名单常量，不手写 settings / 服务 / 媒体 / 编辑 / 视频库 / shell / 流水线 / 实时字幕 / 旧业务通道字符串', () => {
+test('preload 38 个 invoke 全部走白名单常量，不手写 settings / 服务 / 媒体 / 编辑 / 视频库 / shell / 流水线 / 实时字幕 / 旧业务通道字符串', () => {
   const preload = source('src/preload/index.ts')
   assert.equal(
     /invoke\(\s*['"](?:config|ffmpeg|subtitle|calib|translate|transcribe|compose|settings|status|info|dialog|download|merge|split|edit|library|shell):/.test(preload),
     false,
     'preload 不得手写任何业务通道字符串'
   )
-  assert.equal(countMatches(preload, /invoke\(PRELOAD_INVOKE_CHANNELS\./g), 35, '35 个 invoke 应全部走白名单常量')
-  assert.equal(countMatches(preload, /subscribe\(PRELOAD_EVENT_CHANNELS\./g), 2, '2 个事件订阅应全部走白名单常量')
+  assert.equal(countMatches(preload, /invoke\(PRELOAD_INVOKE_CHANNELS\./g), 38, '38 个 invoke 应全部走白名单常量')
+  assert.equal(countMatches(preload, /subscribe\(PRELOAD_EVENT_CHANNELS\./g), 4, '4 个事件订阅应全部走白名单常量')
 
   for (const method of [
     'settingsGet',
@@ -525,13 +532,13 @@ test('preload 35 个 invoke 全部走白名单常量，不手写 settings / 服�
   }
 })
 
-test('主进程 ipc.ts 以 19 个功能注册，旧 7 项顺序不变、compose 紧随 transcribe、服务 / 媒体 / 编辑 / 视频库 / shell / pipeline / live 排在末尾', () => {
+test('主进程 ipc.ts 以 21 个功能注册，旧 7 项顺序不变、compose 紧随 transcribe、服务 / 媒体 / 编辑 / 视频库 / shell / pipeline / live / calibAgent 排在末尾', () => {
   const text = source('src/main/ipc.ts')
-  const mounts = [...text.matchAll(/id:\s*'([a-z]+)'/g)].map((match) => match[1])
+  const mounts = [...text.matchAll(/id:\s*'([a-zA-Z]+)'/g)].map((match) => match[1])
   assert.deepEqual(
     mounts,
-    ['config', 'ffmpeg', 'subtitle', 'calib', 'translate', 'transcribe', 'compose', 'settings', 'status', 'info', 'dialog', 'download', 'merge', 'split', 'edit', 'library', 'shell', 'pipeline', 'live'],
-    '功能装配顺序应为旧 6 项 + compose + settings + status / info / dialog + download / merge / split + edit + library + shell + pipeline + live'
+    ['config', 'ffmpeg', 'subtitle', 'calib', 'calibAgent', 'translate', 'transcribe', 'compose', 'settings', 'status', 'info', 'dialog', 'download', 'merge', 'split', 'edit', 'library', 'shell', 'pipeline', 'live', 'agentHost'],
+    '功能装配顺序应为旧 6 项 + calibAgent + compose + settings + status / info / dialog + download / merge / split + edit + library + shell + pipeline + live'
   )
   assert.equal(mounts.filter((id) => id === 'settings').length, 1, 'settings 功能只应注册一次')
   assert.equal(mounts.filter((id) => id === 'download').length, 1, 'download 功能只应注册一次')
@@ -541,7 +548,7 @@ test('主进程 ipc.ts 以 19 个功能注册，旧 7 项顺序不变、compose 
   for (const feature of ['config', 'ffmpeg', 'subtitle', 'calib', 'translate', 'transcribe', 'compose']) {
     assert.equal(countMatches(text, new RegExp(`id:\\s*'${feature}'`, 'g')), 1, `${feature} 注册次数应为 1`)
   }
-  for (const feature of ['status', 'info', 'dialog', 'download', 'merge', 'split', 'edit', 'library', 'shell', 'pipeline', 'live']) {
+  for (const feature of ['status', 'info', 'dialog', 'download', 'merge', 'split', 'edit', 'library', 'shell', 'pipeline', 'live', 'agentHost', 'calibAgent']) {
     assert.equal(countMatches(text, new RegExp(`id:\\s*'${feature}'`, 'g')), 1, `${feature} 注册次数应为 1`)
   }
   assert.equal(countMatches(text, /registerFeatureIpc\(mount\.id, mount\.handlers\)/g), 1)
@@ -561,8 +568,8 @@ test('新增 status / info / dialog 3 通道：契约、归属、preload 独立�
   assert.equal(PRELOAD_INVOKE_CHANNELS.pickMedia, 'dialog:pickMedia')
 
   const owned = new Set<string>(Object.values(FEATURE_IPC_CHANNELS).flat() as string[])
-  assert.equal(owned.size, 35, '归属表应覆盖 35 通道')
-  assert.equal(IPC_CHANNEL_LIST.length, 35, '契约应为 35 通道')
+  assert.equal(owned.size, 38, '归属表应覆盖 38 通道')
+  assert.equal(IPC_CHANNEL_LIST.length, 38, '契约应为 38 通道')
 
   // Round8 A-2：视频库 2 + shell 1 常量 / 归属 / preload 独立对齐。
   assert.deepEqual([...FEATURE_IPC_CHANNELS.library], ['library:scan', 'library:thumbs'])

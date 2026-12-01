@@ -18,7 +18,7 @@ const path = require('node:path')
 
 const ROOT = path.join(__dirname, '..')
 const PYTHON_ROOT = path.resolve(ROOT, '..', '视频工具箱')
-const OUT_MAIN = path.join(ROOT, 'out', 'main', 'index.js')
+const OUT_MAIN = path.join(ROOT, 'apps', 'desktop', 'out', 'main', 'index.js')
 const TEMP_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-settings-real-smoke-'))
 const TEMP_USER_DATA = path.join(TEMP_ROOT, 'userData')
 const TEMP_DATA_ROOT = path.join(TEMP_ROOT, 'data-root')

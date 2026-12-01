@@ -1,15 +1,15 @@
 {
   "tag": "library-smoke",
-  "startedAt": "2026-12-01T01:17:43.053Z",
+  "startedAt": "2026-12-01T01:55:39.111Z",
   "paths": {
     "PYTHON_ROOT": "D:\\Agent Work\\软件开发\\视频工具箱",
     "PYTHON_EXE": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\python\\python.exe",
     "FFMPEG": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\ffmpeg.exe"
   },
   "fixtures": {
-    "videos": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-skkz5Q\\videos",
-    "empty": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-skkz5Q\\empty",
-    "missing": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-skkz5Q\\does-not-exist-1796087862863"
+    "videos": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-wnYdoP\\videos",
+    "empty": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-wnYdoP\\empty",
+    "missing": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-wnYdoP\\does-not-exist-1796090138857"
   },
   "checks": {
     "page-mounted": {
@@ -112,5 +112,5 @@
     "pythonLikeProcs": []
   },
   "problems": [],
-  "finishedAt": "2026-12-01T01:17:57.803Z"
+  "finishedAt": "2026-12-01T01:55:51.329Z"
 }

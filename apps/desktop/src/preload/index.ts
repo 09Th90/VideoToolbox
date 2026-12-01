@@ -4,8 +4,7 @@
  * 安全边界：
  * - 不向渲染层暴露 ipcRenderer、fs、child_process 或任何原始 Electron 模块；
  * - 每个方法只能调用白名单表里登记的那一个通道（运行期还会再校验一次）；
- * - 只新增 statusGet / infoProbe / pickMedia、媒体服务 5 个与编辑 / 播放器命令等类型化方法，不暴露原始 ipcRenderer；
- * - 设置通道只传补丁 / 测试目标，密钥由主进程写进 Python stdin，preload 不额外落盘；
+ * - 只新增 statusGet / infoProbe / pickMedia、媒体服务 5 个与编辑 / 播放器命令等类型化方法，不暴露原始 ipcRenderer； * - 设置通道只传补丁 / 测试目标，密钥由主进程写进 Python stdin，preload 不额外落盘；
  * - 事件订阅接受白名单内的 subtitle:log / subtitle:progress；
  * - playerControls（rect send / state 订阅）、pipelineControls（state / log 订阅）与 winControls
  *   同为独立平面，不进业务白名单。
@@ -36,6 +35,11 @@ import {
 } from '../shared/live-contract'
 import { WINDOW_EVENT_CHANNELS, WINDOW_SEND_CHANNELS } from '../shared/window-contract'
 import type {
+  AgentHostApi,
+  AgentHostStatus,
+  CalibAgentApi,
+  CalibAgentCommand,
+  CalibAgentEvent,
   EditorApi,
   LibraryApi,
   LiveApi,
@@ -232,8 +236,31 @@ const liveApi: LiveApi = {
   liveCommand: (action: LiveCommandAction) => invoke(PRELOAD_INVOKE_CHANNELS.liveCommand, action)
 }
 
+const agentHost: AgentHostApi = {
+  ping: () => invoke(PRELOAD_INVOKE_CHANNELS.ping),
+  status: () => invoke(PRELOAD_INVOKE_CHANNELS.status),
+  onStatus: (callback) =>
+    subscribe(PRELOAD_EVENT_CHANNELS.onAgentHostStatus, (status: AgentHostStatus) => callback(status))
+}
+
 /** 冻结后暴露，渲染层无法在运行时替换或往 API 上挂新方法。 */
 const api = Object.freeze({ ...apiImpl, live: Object.freeze(liveApi) })
+
+const calibAgent: CalibAgentApi = {
+  start: (options) => invokeCalibAgent({ action: 'start', ...options }),
+  cancel: (jobId) => invokeCalibAgent({ action: 'cancel', jobId }),
+  resume: (jobId) => invokeCalibAgent({ action: 'resume', jobId }),
+  status: (jobId) => invokeCalibAgent({ action: 'status', jobId }),
+  onEvent: (callback) =>
+    subscribe(PRELOAD_EVENT_CHANNELS.onCalibAgentEvent, (event: CalibAgentEvent) => callback(event))
+}
+
+function invokeCalibAgent(command: CalibAgentCommand) {
+  return invoke(PRELOAD_INVOKE_CHANNELS.calibAgentCommand, command)
+}
+
+contextBridge.exposeInMainWorld('agentHost', Object.freeze(agentHost))
+contextBridge.exposeInMainWorld('vt', Object.freeze({ calibAgent: Object.freeze(calibAgent) }))
 
 contextBridge.exposeInMainWorld('winControls', Object.freeze(winControls))
 contextBridge.exposeInMainWorld('playerControls', Object.freeze(playerControls))

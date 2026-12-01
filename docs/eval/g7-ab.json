@@ -1,0 +1,18 @@
+{
+  "generatedAt": "2026-12-01T02:59:30.517Z",
+  "provider": "mock",
+  "note": "无真实 LLM key；A/B 仅比较确定性 mock 提示策略，不用于质量结论。",
+  "sources": 3,
+  "variants": [
+    {
+      "id": "A-accept-reject",
+      "accepted": 10,
+      "rejected": 9
+    },
+    {
+      "id": "B-marker",
+      "accepted": 19,
+      "rejected": 0
+    }
+  ]
+}

@@ -1,0 +1,240 @@
+{
+  "generatedAt": "2026-12-01T02:59:28.200Z",
+  "provider": "mock",
+  "mode": "eval-p7",
+  "sources": 15,
+  "totalCues": 1010,
+  "accepted": 34,
+  "rejected": 32,
+  "acceptedSecond": 0,
+  "rejectedSecond": 0,
+  "samples": [
+    {
+      "file": "tools/fixtures/fixture_bi.srt",
+      "cues": 142,
+      "chunks": 4,
+      "accepted": 4,
+      "rejected": 4,
+      "rejectedSecond": 0,
+      "acceptedSecond": 0,
+      "outputHash": "2676748eae6f02ea9e7396668cc6d13d8dce1793c39074c1965f1fcbe07bc54b",
+      "durationMs": 898,
+      "errors": [
+        "cue 2 第 2 行为英文参考行，禁止改动",
+        "cue 42 第 2 行为英文参考行，禁止改动",
+        "cue 82 第 2 行为英文参考行，禁止改动",
+        "cue 122 第 2 行为英文参考行，禁止改动"
+      ]
+    },
+    {
+      "file": "tools/fixtures/fixture_bi_crlf.srt",
+      "cues": 142,
+      "chunks": 4,
+      "accepted": 4,
+      "rejected": 4,
+      "rejectedSecond": 0,
+      "acceptedSecond": 0,
+      "outputHash": "2676748eae6f02ea9e7396668cc6d13d8dce1793c39074c1965f1fcbe07bc54b",
+      "durationMs": 856,
+      "errors": [
+        "cue 2 第 2 行为英文参考行，禁止改动",
+        "cue 42 第 2 行为英文参考行，禁止改动",
+        "cue 82 第 2 行为英文参考行，禁止改动",
+        "cue 122 第 2 行为英文参考行，禁止改动"
+      ]
+    },
+    {
+      "file": "tools/fixtures/fixture_endo.srt",
+      "cues": 41,
+      "chunks": 2,
+      "accepted": 2,
+      "rejected": 1,
+      "rejectedSecond": 0,
+      "acceptedSecond": 0,
+      "outputHash": "8a4f265a59f19d90f0e011ab1877b578f120b6b301e158e0b5916b1904104f57",
+      "durationMs": 851,
+      "errors": [
+        "cue 2 第 2 行为英文参考行，禁止改动"
+      ]
+    },
+    {
+      "file": "tools/fixtures/fixture_fixen.srt",
+      "cues": 30,
+      "chunks": 1,
+      "accepted": 1,
+      "rejected": 1,
+      "rejectedSecond": 0,
+      "acceptedSecond": 0,
+      "outputHash": "44e797f03f591875ee51e0dcd13870727c9c4e90c656a76f501641ef9287f1cf",
+      "durationMs": 861,
+      "errors": [
+        "cue 2 第 2 行为英文参考行，禁止改动"
+      ]
+    },
+    {
+      "file": "tools/fixtures/mode_ak.srt",
+      "cues": 52,
+      "chunks": 2,
+      "accepted": 2,
+      "rejected": 2,
+      "rejectedSecond": 0,
+      "acceptedSecond": 0,
+      "outputHash": "83ff3a888a813f6e01b154c1cd8531d95bf204eb81518939bd5b5dbed8238cd4",
+      "durationMs": 810,
+      "errors": [
+        "cue 2 第 2 行为英文参考行，禁止改动",
+        "cue 42 第 2 行为英文参考行，禁止改动"
+      ]
+    },
+    {
+      "file": "tools/fixtures/mode_akko.srt",
+      "cues": 41,
+      "chunks": 2,
+      "accepted": 2,
+      "rejected": 1,
+      "rejectedSecond": 0,
+      "acceptedSecond": 0,
+      "outputHash": "91c20295bcf71c5431786453c6ea95fcc56252d0e841b76a1d28688b851ea2c4",
+      "durationMs": 808,
+      "errors": [
+        "cue 2 第 2 行为英文参考行，禁止改动"
+      ]
+    },
+    {
+      "file": "tools/fixtures/mode_ja.srt",
+      "cues": 70,
+      "chunks": 2,
+      "accepted": 2,
+      "rejected": 2,
+      "rejectedSecond": 0,
+      "acceptedSecond": 0,
+      "outputHash": "6330029c642230cb0813797d2c3c8b1c692b1b6e7a4516d7338d7f01e37b3ea5",
+      "durationMs": 713,
+      "errors": [
+        "cue 2 第 2 行为英文参考行，禁止改动",
+        "cue 42 第 2 行为英文参考行，禁止改动"
+      ]
+    },
+    {
+      "file": "tools/fixtures/mode_jpe.srt",
+      "cues": 63,
+      "chunks": 2,
+      "accepted": 2,
+      "rejected": 2,
+      "rejectedSecond": 0,
+      "acceptedSecond": 0,
+      "outputHash": "55cd7a03e2cba038f55fbe95d88535ba2a578d7bbb497c50a44b983f2031ce73",
+      "durationMs": 702,
+      "errors": [
+        "cue 2 第 2 行为英文参考行，禁止改动",
+        "cue 42 第 2 行为英文参考行，禁止改动"
+      ]
+    },
+    {
+      "file": "tools/fixtures/mode_ko.srt",
+      "cues": 52,
+      "chunks": 2,
+      "accepted": 2,
+      "rejected": 2,
+      "rejectedSecond": 0,
+      "acceptedSecond": 0,
+      "outputHash": "812df2f208a1e1409b9f524f13fb9ce2d17f8b635296dcb56adc99970ff1dcee",
+      "durationMs": 713,
+      "errors": [
+        "cue 2 第 2 行为英文参考行，禁止改动",
+        "cue 42 第 2 行为英文参考行，禁止改动"
+      ]
+    },
+    {
+      "file": "tools/fixtures/mode_pgr.srt",
+      "cues": 251,
+      "chunks": 7,
+      "accepted": 7,
+      "rejected": 7,
+      "rejectedSecond": 0,
+      "acceptedSecond": 0,
+      "outputHash": "291d0dc4d45828f566d63923cd973b60ee6e9e8f33ff3a0fda9bac7d4072d9b9",
+      "durationMs": 846,
+      "errors": [
+        "cue 2 第 1 行为英文参考行，禁止改动",
+        "cue 42 第 1 行为英文参考行，禁止改动",
+        "cue 83 第 1 行为英文参考行，禁止改动",
+        "cue 122 第 1 行为英文参考行，禁止改动",
+        "cue 162 第 1 行为英文参考行，禁止改动",
+        "cue 202 第 1 行为英文参考行，禁止改动",
+        "cue 242 第 1 行为英文参考行，禁止改动"
+      ]
+    },
+    {
+      "file": "tools/fixtures/mode_pgren.srt",
+      "cues": 47,
+      "chunks": 2,
+      "accepted": 2,
+      "rejected": 2,
+      "rejectedSecond": 0,
+      "acceptedSecond": 0,
+      "outputHash": "9d6edfd8c8adc52b880150822a413c1e8c52db9f96a0b2737cd23a9c98964733",
+      "durationMs": 722,
+      "errors": [
+        "cue 2 第 2 行为英文参考行，禁止改动",
+        "cue 42 第 2 行为英文参考行，禁止改动"
+      ]
+    },
+    {
+      "file": "tools/fixtures/mode_react.srt",
+      "cues": 40,
+      "chunks": 1,
+      "accepted": 1,
+      "rejected": 1,
+      "rejectedSecond": 0,
+      "acceptedSecond": 0,
+      "outputHash": "157e60c9aaf03522b06417c73ae22107001d971a529a5612faafd1343bf38926",
+      "durationMs": 757,
+      "errors": [
+        "cue 2 第 2 行为英文参考行，禁止改动"
+      ]
+    },
+    {
+      "file": "tools/fixtures/mode_wwoc.srt",
+      "cues": 11,
+      "chunks": 1,
+      "accepted": 1,
+      "rejected": 1,
+      "rejectedSecond": 0,
+      "acceptedSecond": 0,
+      "outputHash": "78cdf76fc81ebe7a3532a8d3ae31bd69c9407c3ecd604572b7b71c7278098e6f",
+      "durationMs": 781,
+      "errors": [
+        "cue 2 第 2 行为英文参考行，禁止改动"
+      ]
+    },
+    {
+      "file": "tools/fixtures/mode_zel.srt",
+      "cues": 25,
+      "chunks": 1,
+      "accepted": 1,
+      "rejected": 1,
+      "rejectedSecond": 0,
+      "acceptedSecond": 0,
+      "outputHash": "8f1c53d3c56cc0c6e371e645d72f2556d8bbec0f1c64a890f88f08f9c2771a55",
+      "durationMs": 815,
+      "errors": [
+        "cue 2 第 2 行为英文参考行，禁止改动"
+      ]
+    },
+    {
+      "file": "tools/fixtures/mode_zho.srt",
+      "cues": 3,
+      "chunks": 1,
+      "accepted": 1,
+      "rejected": 1,
+      "rejectedSecond": 0,
+      "acceptedSecond": 0,
+      "outputHash": "eb85df7a237d32740523291e9a1c1c220275df180cf42467281801850f4730e6",
+      "durationMs": 753,
+      "errors": [
+        "cue 2 第 1 行为英文参考行，禁止改动"
+      ]
+    }
+  ]
+}

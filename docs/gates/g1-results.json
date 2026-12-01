@@ -1,0 +1,38 @@
+{
+  "gate": "G1",
+  "generatedAt": "2026-12-01T01:56:21.264Z",
+  "node": "v24.22.3",
+  "electron": "45.5.0",
+  "suites": [
+    {
+      "script": "test:host:paths",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 1055,
+      "tail": "✔ 哈希校验：匹配通过，篡改/缺文件失败 (9.1493ms)\n✔ 真实构建产物：agent-host.sha256 与 bundle 匹配 (1.4153ms)\nℹ tests 5\nℹ suites 0\nℹ pass 5\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 304.7097"
+    },
+    {
+      "script": "test:ipc",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 1020,
+      "tail": "✔ 新增 status / info / dialog 3 通道：契约、归属、preload 独立且不挤占旧 16 (0.1484ms)\n✔ 新增 3 服务功能可独立挂载：先注册服务 3 个通道，settings 再挂载不受影响 (0.1524ms)\nℹ tests 12\nℹ suites 0\nℹ pass 12\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 277.6662"
+    },
+    {
+      "script": "test:host:stdio",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 1326,
+      "tail": "✔ headless stdio：host.ping → capabilities → shutdown，退出码 0 (286.4517ms)\n✔ headless stdio：未知方法与非法帧不压垮 Host (150.5926ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 615.5746"
+    },
+    {
+      "script": "test:host:electron",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 10795,
+      "tail": "[agent-host] [1201/095619.817:ERROR:third_party\\crashpad\\crashpad\\util\\win\\registration_protocol_win.cc:136] TransactNamedPipe: 有更多数据可用。 (0xEA)\n[agent-host] [vt-agent-host] started pid=2916 node=24.22.3 transport=parent-port\n[agent-host] [1201/095620.556:ERROR:third_party\\crashpad\\crashpad\\util\\win\\registration_protocol_win.cc:136] TransactNamedPipe: 有更多数据可用。 (0xEA)\n[agent-host] [vt-agent-host] started pid=42780 node=24.22.3 transport=parent-port\n[host-e2e] firstPid=2916 secondPid=42780 restarts=1\n[host-e2e] states=restarting → starting → ready\n[host-e2e] 关闭窗口，交给 window-all-closed 回收 Host\n[流水线] daemon 已终止（应用退出）。\n\n=== HOST E2E WRAPPER PASS === exit=0 pid=42780"
+    }
+  ],
+  "passed": 4,
+  "failed": 0
+}

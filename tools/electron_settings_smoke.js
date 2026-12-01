@@ -14,7 +14,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 
-const OUT_MAIN = path.join(__dirname, '..', 'out', 'main', 'index.js')
+const OUT_MAIN = path.join(__dirname, '..', 'apps', 'desktop', 'out', 'main', 'index.js')
 const APP_DATA = path.join(app.getPath('appData'), '视频工具箱')
 const TEMP_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-settings-smoke-'))
 const TEMP_USER_DATA = path.join(TEMP_ROOT, 'userData')

@@ -1,0 +1,16 @@
+{
+  "gate": "G2",
+  "generatedAt": "2026-12-01T01:59:15.541Z",
+  "node": "v24.22.3",
+  "suites": [
+    {
+      "script": "test:agent-core",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 1374,
+      "tail": "✔ McpHub：命名空间工具、调用、断线快照 (0.4198ms)\n✔ AgentRuntime：web_search → 结构化结果，事件与 tool 消息完整 (0.9394ms)\n✔ AgentRuntime：外部取消 → cancelled 且不发下一 turn (0.2765ms)\n✔ AgentRuntime：超过最大轮次返回 max-turns (0.3237ms)\nℹ tests 10\nℹ suites 0\nℹ pass 10\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 613.0676"
+    }
+  ],
+  "passed": 1,
+  "failed": 0
+}

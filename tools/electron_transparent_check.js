@@ -49,7 +49,7 @@ process.env.PYTHONIOENCODING = 'utf-8'
 // 文件选择桩：打开视频返回本地夹具；不弹真实原生对话框。
 dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [MEDIA] })
 
-require(path.join(ROOT, 'out', 'main', 'index.js'))
+require(path.join(ROOT, 'apps', 'desktop', 'out', 'main', 'index.js'))
 
 const consoleErrors = []
 let finished = false

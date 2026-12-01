@@ -246,7 +246,7 @@ if (USE_STUB) {
   delete process.env.VT_LIVE_STUB_MODE
 }
 
-require(path.join(ROOT, 'out', 'main', 'index.js'))
+require(path.join(ROOT, 'apps', 'desktop', 'out', 'main', 'index.js'))
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const report = {

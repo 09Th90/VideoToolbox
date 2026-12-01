@@ -1,0 +1,37 @@
+{
+  "generatedAt": "2026-12-01T02:56:57.927Z",
+  "appUrl": "file:///D:/VT-Clean/resources/app/out/renderer/index.html",
+  "jobId": "job-1796093816264-1",
+  "state": "done",
+  "stage": "DONE",
+  "chunks": 7,
+  "commits": 7,
+  "report": {
+    "runId": "job-1796093816264-1",
+    "subtitleId": "c47f54dcee37fb2e",
+    "runDigest": "73e7171376ec50c9bb236d38ca315bc043ad620e16789ecdd07b96758306f4ef",
+    "sourcePath": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\tools\\fixtures\\mode_pgr.srt",
+    "mode": "pgr",
+    "sourceSha256": "1c296da6ce6df74b71fc08b2ca0d8fb07b8120283a1f439844a05d82d08b27c9",
+    "outputPath": "C:\\Users\\LENOVO\\AppData\\Roaming\\视频工具箱\\calib-jobs\\job-1796093816264-1\\mode_pgr.calib.srt",
+    "outputSha256": "5fb566ad5a3328cc527ab662d836cb7b5440a6f345a79b99907935440b8580f0",
+    "cueCount": 251,
+    "chunkCount": 7,
+    "committedChunks": 7,
+    "changedCues": 0,
+    "verify": {
+      "ok": true,
+      "errors": []
+    },
+    "invariants": {
+      "cueCountPreserved": true,
+      "timelinePreserved": true,
+      "englishLinesUnchanged": true
+    },
+    "reviews": [],
+    "resumed": false,
+    "replayedCommits": 0,
+    "durationMs": 380
+  },
+  "screenshot": "cockpit-installed.png"
+}

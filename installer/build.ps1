@@ -13,7 +13,8 @@
 #>
 param(
     [switch]$SkipAppBuild,
-    [string]$OutputDir = ""
+    [string]$OutputDir = "",
+    [string]$EngineRoot = "D:\Agent Work\软件开发\视频工具箱"
 )
 
 $ErrorActionPreference = "Stop"
@@ -241,6 +242,40 @@ $agentHostDist = Join-Path $root "apps\agent-host\dist"
 if (-not (Test-Path (Join-Path $agentHostDist "agent-host.cjs"))) { throw "缺少 Agent Host 产物：apps\agent-host\dist\agent-host.cjs" }
 Invoke-Robocopy $agentHostDist (Join-Path $appTarget "agent-host")
 
+# Python MCP：embeddable 3.12 + 独立 server + 引擎核心快照，干净机无需系统 Python。
+$pythonServer = Join-Path $root "python\calib_mcp_server.py"
+if (-not (Test-Path $pythonServer)) { throw "缺少 Python MCP Server：$pythonServer" }
+New-Item -ItemType Directory -Force -Path (Join-Path $appTarget "python") | Out-Null
+Copy-Item $pythonServer (Join-Path $appTarget "python\calib_mcp_server.py") -Force
+
+$pythonRuntime = Join-Path $root ".tools\python-3.12.10-embed-amd64"
+if (-not (Test-Path (Join-Path $pythonRuntime "python.exe"))) { throw "缺少 Python embeddable：$pythonRuntime" }
+Invoke-Robocopy $pythonRuntime (Join-Path $appTarget "python-runtime")
+
+$engineCore = Join-Path $EngineRoot "src\calib_core"
+$engineTarget = Join-Path $appTarget "python-engine\calib_core"
+if (-not (Test-Path $engineCore)) { throw "缺少 Python 引擎快照：$engineCore" }
+Invoke-Robocopy $engineCore $engineTarget /XD "__pycache__"
+$snapshot = [ordered]@{
+    version = $version
+    generatedAt = (Get-Date -Format "yyyy-MM-ddTHH:mm:sszzz")
+    source = $engineCore
+    python = (& (Join-Path $pythonRuntime "python.exe") --version)
+}
+$snapshot | ConvertTo-Json -Depth 4 | Set-Content -Path (Join-Path $appTarget "python-engine\SNAPSHOT.json") -Encoding UTF8
+
+$runtimeManifest = [ordered]@{
+    version = $version
+    generatedAt = (Get-Date -Format "yyyy-MM-ddTHH:mm:sszzz")
+    files = [ordered]@{
+        "agent-host/agent-host.cjs" = (Get-FileHash (Join-Path $appTarget "agent-host\agent-host.cjs") -Algorithm SHA256).Hash.ToLowerInvariant()
+        "python/calib_mcp_server.py" = (Get-FileHash (Join-Path $appTarget "python\calib_mcp_server.py") -Algorithm SHA256).Hash.ToLowerInvariant()
+        "python-runtime/python.exe" = (Get-FileHash (Join-Path $appTarget "python-runtime\python.exe") -Algorithm SHA256).Hash.ToLowerInvariant()
+        "python-engine/SNAPSHOT.json" = (Get-FileHash (Join-Path $appTarget "python-engine\SNAPSHOT.json") -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+}
+$runtimeManifest | ConvertTo-Json -Depth 5 | Set-Content -Path (Join-Path $appTarget "runtime-manifest.json") -Encoding UTF8
+
 # 应用运行期只依赖 iconv-lite（electron-vite externalizeDepsPlugin）
 foreach ($dep in @("iconv-lite", "safer-buffer")) {
     $source = Join-Path $root "node_modules\$dep"
@@ -302,6 +337,9 @@ $report = [ordered]@{
     installerBytes = (Get-Item $outputExe).Length
     payloadBytes = (Get-Item $payloadZip).Length
     runtimeFiles = (Get-ChildItem $runtimeDir -Recurse -File | Measure-Object).Count
+    pythonRuntime = "Python 3.12.10 embeddable (win-x64)"
+    engineSnapshot = (Join-Path $appTarget "python-engine\calib_core")
+    runtimeManifest = (Join-Path $appTarget "runtime-manifest.json")
     sha256 = $hash
     toolchain = "Windows .NET Framework csc 14.8 + 自研 PayloadBuilder / ResourcePatcher / IconBuilder"
 }

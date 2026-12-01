@@ -45,7 +45,7 @@ process.env.VT_SYNC_DIR = path.join(TEMP_ROOT, 'data', 'calib_sync')
 process.env.VT_SYNC_ROOT = path.join(TEMP_ROOT, 'data', 'calib_sync_remote')
 process.env.VT_SYNC_KB = path.join(TEMP_ROOT, 'subtitle_learned_kb.json')
 
-require(path.join(ROOT, 'out', 'main', 'index.js'))
+require(path.join(ROOT, 'apps', 'desktop', 'out', 'main', 'index.js'))
 
 const consoleErrors = []
 let finished = false

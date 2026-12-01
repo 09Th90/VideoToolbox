@@ -11,6 +11,35 @@ import { resolve } from 'node:path'
  */
 const rendererRoot = resolve(__dirname, 'src/renderer')
 
+/**
+ * 生产 CSP：脚本只允许同源文件，禁止内联脚本与 localhost 连接。
+ * 开发态保留 index.html 里较宽的 CSP（React Refresh 需要内联 preamble 与 Vite HMR WebSocket），
+ * 构建时由本插件替换为严格策略；`tools/gates/check-csp.mjs` 对产物做门禁。
+ */
+const PROD_CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "media-src 'self' blob:",
+  "connect-src 'self'",
+  "font-src 'self' data:",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'"
+].join('; ')
+
+const productionCspPlugin = {
+  name: 'vt-production-csp',
+  apply: 'build' as const,
+  transformIndexHtml(html: string) {
+    return html.replace(
+      /<meta\s+http-equiv="Content-Security-Policy"[\s\S]*?\/>/,
+      `<meta http-equiv="Content-Security-Policy" content="${PROD_CSP}" />`
+    )
+  }
+}
+
 export default defineConfig({
   main: {
     plugins: [externalizeDepsPlugin()]
@@ -20,7 +49,7 @@ export default defineConfig({
   },
   renderer: {
     root: rendererRoot,
-    plugins: [react()],
+    plugins: [react(), productionCspPlugin],
     server: {
       // Vite 默认 host=localhost，Windows 下 Node 会解析到 ::1 并只监听 IPv6，
       // 而 Electron 侧按 127.0.0.1 连接会 ERR_CONNECTION_REFUSED（窗口白屏）。

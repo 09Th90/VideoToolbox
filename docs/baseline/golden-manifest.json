@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-01T00:58:30.794Z",
+  "generatedAt": "2026-12-01T01:33:31.355Z",
   "fixturesDir": "tools/fixtures",
   "modes": [
     "bi",
@@ -26,13 +26,12 @@
       "akko",
       "endo",
       "zho",
+      "pgr",
       "pgren",
       "wwoc",
       "react"
     ],
-    "missing": [
-      "pgr"
-    ]
+    "missing": []
   },
   "variants": {
     "fixation": true,
@@ -129,6 +128,16 @@
       "bom": false,
       "eol": "lf",
       "cueCount": 52
+    },
+    {
+      "file": "tools/fixtures/mode_pgr.srt",
+      "mode": "pgr",
+      "variant": "baseline",
+      "bytes": 26730,
+      "sha256": "sha256:1c296da6ce6df74b71fc08b2ca0d8fb07b8120283a1f439844a05d82d08b27c9",
+      "bom": false,
+      "eol": "crlf",
+      "cueCount": 251
     },
     {
       "file": "tools/fixtures/mode_pgren.srt",

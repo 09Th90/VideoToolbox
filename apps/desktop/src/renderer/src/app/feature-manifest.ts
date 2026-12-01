@@ -19,7 +19,7 @@ const ENTRY_PATTERN = /^\.\/(?:[A-Za-z0-9_-]+\/)*page\.tsx$/
 /** 服务 id：点分形式，能力段允许 camelCase（如 dialog.pickMedia）。 */
 const SERVICE_PATTERN = /^[a-z][a-z0-9-]*(\.[A-Za-z][A-Za-z0-9-]*)+$/
 /** 声明用通道名：域:能力（如 status:get）。 */
-const CHANNEL_PATTERN = /^[a-z][a-z0-9-]*:[a-z][A-Za-z0-9-]*$/
+const CHANNEL_PATTERN = /^[a-z][A-Za-z0-9-]*:[a-z][A-Za-z0-9-]*$/
 const SETTING_PATTERN = /^[A-Za-z][A-Za-z0-9]*(\.[A-Za-z0-9_-]+)+$/
 const NAV_SECTIONS: NavSection[] = ['top', 'bottom']
 

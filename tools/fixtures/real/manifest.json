@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-01T02:22:16.368Z",
+  "engineRoot": "D:\\Agent Work\\软件开发\\视频工具箱",
+  "count": 20,
+  "files": [
+    {
+      "file": "tools/fixtures/real/real_01.srt",
+      "source": "data/pipeline_work/꼭보세요 그냥 '미쳤습니다'_꼭보세요 그냥 '미쳤습니다'/꼭보세요 그냥 '미쳤습니다'.zh.srt",
+      "bytes": 2215,
+      "cueCount": 26,
+      "sha256": "sha256:e3d3cdb2e9cac9e5537f6b562f84664cbbb3a12984e4c6e32da761ed981716c6"
+    },
+    {
+      "file": "tools/fixtures/real/real_02.srt",
+      "source": "data/pipeline_work/Arknights Endfield 1.6 OST - Si Boss Theme On Drums!_Arknights： Endfield 1.6 OST/Arknights： Endfield 1.6 OST - Si Boss Theme On Drums!.zh.srt",
+      "bytes": 4055,
+      "cueCount": 52,
+      "sha256": "sha256:cb3b75af70fef7eb1dbf1a8e234fd809c45e040d783c6f0a6b966e4871b88f30"
+    },
+    {
+      "file": "tools/fixtures/real/real_03.srt",
+      "source": "data/pipeline_work/Contingency Contract Indigo OST - CC#β2 Arknights Endfield 1.6 OST Reaction_Cont/Contingency Contract： Indigo OST - CC#β2 ｜ Arknights： Endfield 1.6 OST Reaction.zh.srt",
+      "bytes": 6740,
+      "cueCount": 78,
+      "sha256": "sha256:46d74a4ca42deb0000d6ea601e64c87215324271dd9d9747544237dcaede2d5c"
+    },
+    {
+      "file": "tools/fixtures/real/real_04.srt",
+      "source": "data/pipeline_work/Lily's Beginning is Tragic Wuthering Waves Showcase - FORGET FEAR Reaction_Lily'/Lily's Beginning is Tragic ｜ Wuthering Waves Showcase - FORGET FEAR Reaction.zh.srt",
+      "bytes": 7429,
+      "cueCount": 81,
+      "sha256": "sha256:b229ebcbc141c360f2e6d8d71989b63f5f1e570d3096ef9268e99c5c4ecb50c6"
+    },
+    {
+      "file": "tools/fixtures/real/real_05.srt",
+      "source": "data/pipeline_work/Arknights Endfield 1.4 - Alleikhreos Boss Theme On Drums!_Arknights： Endfield 1/Arknights： Endfield 1.4 - Alleikhreos Boss Theme On Drums!.zh.srt",
+      "bytes": 9512,
+      "cueCount": 127,
+      "sha256": "sha256:a7dab98b02fd3d2a73248c54cc7642a14adafafaa5d45b8abdb39707a7b3cdbd"
+    },
+    {
+      "file": "tools/fixtures/real/real_06.srt",
+      "source": "data/pipeline_work/Music Composer Reacts - Canto X Boss 3 Battle Theme (Limbus Company)_Music Compo/Music Composer Reacts - Canto X Boss 3 Battle Theme (Limbus Company).zh.srt",
+      "bytes": 12832,
+      "cueCount": 133,
+      "sha256": "sha256:777e2a8d4381dc470b52a98bf5e08f9d73e434b1ca5d6696ec8e6fc0395df8a1"
+    },
+    {
+      "file": "tools/fixtures/real/real_07.srt",
+      "source": "data/pipeline_work/VTubers can't wait to meet Lily!!! Wuthering Waves 3.8 Special Broadcast_VTubers/VTubers can't wait to meet Lily!!! ｜ Wuthering Waves 3.8 Special Broadcast.zh.srt",
+      "bytes": 13139,
+      "cueCount": 111,
+      "sha256": "sha256:16310d7d2c4d6ad5e5003dc5936b301c5ad9f215c18a53e4cee2986e41826bed"
+    },
+    {
+      "file": "tools/fixtures/real/real_08.srt",
+      "source": "data/pipeline_work/[명조] 선약 방송국 EP3.8——릴리 「Lily Grace」- 절대 PV 이후에 보지마_[명조] 선약 방송국 EP3.8——릴리 「Lily Gr/[명조] 선약 방송국 EP3.8——릴리 「Lily Grace」- 절대 PV 이후에 보지마.zh.srt",
+      "bytes": 14210,
+      "cueCount": 176,
+      "sha256": "sha256:283b17ad2e7a8e8d4748bf3da79b084ef0515d00df7d1fdc1205a4eae3a16cdc"
+    },
+    {
+      "file": "tools/fixtures/real/real_09.srt",
+      "source": "data/pipeline_work/명조 초대박 공식 유출 떴다 ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ_명조 초대박 공식 유출 떴다 ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ/명조 초대박 공식 유출 떴다 ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ.zh.srt",
+      "bytes": 15431,
+      "cueCount": 162,
+      "sha256": "sha256:9ac801ab75c11908bc9b852a20e2e47a9241f82c2e3df68b245d4704488135fd"
+    },
+    {
+      "file": "tools/fixtures/real/real_10.srt",
+      "source": "data/pipeline_work/HOW DOES KURO KEEP DOING THIS ! Wuthering Waves Version 4.0 Gameplay Showcase Re/HOW DOES KURO KEEP DOING THIS？!？ ⧸⧸ Wuthering Waves Version 4.0 Gameplay Showcas.zh.srt",
+      "bytes": 15972,
+      "cueCount": 148,
+      "sha256": "sha256:71ae9b563c2281e94257e16e6a1e9d9f1a5ea019fb60fb4b63c412183a917e4f"
+    },
+    {
+      "file": "tools/fixtures/real/real_11.srt",
+      "source": "data/pipeline_work/ABRAXAS ! Wuthering Waves Lore Trailer REACTION TRANSCENDO_ABRAXAS？! ｜ Wuthering/ABRAXAS？! ｜ Wuthering Waves Lore Trailer REACTION ｜ TRANSCENDO.zh.srt",
+      "bytes": 16607,
+      "cueCount": 173,
+      "sha256": "sha256:c45e526c6db80af98c090d478dd6dfe6c93be751cc07ca75e1ff3220825ee96c"
+    },
+    {
+      "file": "tools/fixtures/real/real_12.srt",
+      "source": "data/pipeline_work/PV에서부터 이정도의 짠함을_PV에서부터 이정도의 짠함을...？/PV에서부터 이정도의 짠함을...？.zh.srt",
+      "bytes": 16775,
+      "cueCount": 146,
+      "sha256": "sha256:859354d301daf8bd862b91989a885b1a05aa21b760573deaf4c8f9244af1d79f"
+    },
+    {
+      "file": "tools/fixtures/real/real_13.srt",
+      "source": "data/pipeline_work/[명조] 하.. 안 그래도 퍼니싱X명조 연관성 영상 제작중이었는데 미친.. 『명조 워더링 웨이브』 세계관 PV TRANSCENDO 같이보기_[명/[명조] 하.. 안 그래도 퍼니싱X명조 연관성 영상 제작중이었는데 미친.. ｜『명조：워더링 웨이브』 세계관 PV ｜ TRANSCENDO 같이보기.zh.srt",
+      "bytes": 17935,
+      "cueCount": 161,
+      "sha256": "sha256:b28384389f1514fa14232b2279e20a00ed16636d1298ef3f161f135d16735d6f"
+    },
+    {
+      "file": "tools/fixtures/real/real_14.srt",
+      "source": "data/pipeline_work/Jadealy Reacts to A Comet’s Afterglow Trailers Punishing Gray Raven_Jadealy Reac/Jadealy Reacts to A Comet’s Afterglow Trailers ｜ Punishing： Gray Raven.zh.srt",
+      "bytes": 18356,
+      "cueCount": 216,
+      "sha256": "sha256:3cb62866872d6fd7f5877d9b8da596ca9a8cbedbd016de9871ceefbc1f6f5ff4"
+    },
+    {
+      "file": "tools/fixtures/real/real_15.srt",
+      "source": "data/pipeline_work/【鳴潮】Ver4.0の先行映像がやばすぎる！！！【Wuthering Waves】_【鳴潮】Ver4.0の先行映像がやばすぎる！！！【Wuthering Wav/【鳴潮】Ver4.0の先行映像がやばすぎる！！！【Wuthering Waves】.zh.srt",
+      "bytes": 18738,
+      "cueCount": 120,
+      "sha256": "sha256:4404e5ed244c04ccba043323e9f0363e86c29782cb44a06c9d164a3e6c8501ea"
+    },
+    {
+      "file": "tools/fixtures/real/real_16.srt",
+      "source": "data/pipeline_work/Should You Save for Talulah Arknights_Should You Save for Talulah？ ｜ Arknights/Should You Save for Talulah？ ｜ Arknights.zh.srt",
+      "bytes": 20236,
+      "cueCount": 130,
+      "sha256": "sha256:9a1cebcc686abf9259d4a15fcde5cf1a0ae7f1f1bf5ff1121d58451acc81e35b"
+    },
+    {
+      "file": "tools/fixtures/real/real_17.srt",
+      "source": "data/pipeline_work/This Is EXACTLY What We've Been Waiting For! Wuthering waves Lore Trailer Reacti/This Is EXACTLY What We've Been Waiting For! ｜ Wuthering waves Lore Trailer Reac.zh.srt",
+      "bytes": 21213,
+      "cueCount": 224,
+      "sha256": "sha256:b3ce3f9a047d19a4ba626517686f68299eae72f21c2a4caa781dd2d4f4c0ea97"
+    },
+    {
+      "file": "tools/fixtures/real/real_18.srt",
+      "source": "data/pipeline_work/ARKNIGHTS X ARCAEA SONG LIST REACTION_ARKNIGHTS X ARCAEA SONG LIST REACTION/ARKNIGHTS X ARCAEA SONG LIST REACTION.zh.srt",
+      "bytes": 21440,
+      "cueCount": 204,
+      "sha256": "sha256:a605b31ec38acc90301b4307d0e2554dfc26b3ea7fb895cc990b4d34d9d6bf09"
+    },
+    {
+      "file": "tools/fixtures/real/real_19.srt",
+      "source": "data/pipeline_work/Clementia VS Potential Woman Who is Better_Clementia VS Potential Woman ｜ Who is/Clementia VS Potential Woman ｜ Who is Better？.zh.srt",
+      "bytes": 22192,
+      "cueCount": 142,
+      "sha256": "sha256:df825bf44d0a49d9d99a1ab3a54d71a43e628e05bd239dcba57e4ea694105afe"
+    },
+    {
+      "file": "tools/fixtures/real/real_20.srt",
+      "source": "data/pipeline_work/JP VTubers LOCKED IN As Endfield Shows PEAK!!! Arknights Endfield Dev Log 2.0_JP/JP VTubers LOCKED IN As Endfield Shows PEAK!!! ｜ Arknights： Endfield Dev Log 2.0.zh.srt",
+      "bytes": 23129,
+      "cueCount": 272,
+      "sha256": "sha256:aaa6f9c4b18cd06097ce39f7f9bb0ab9520f5c6fbe3d44e1831b5997ea663c06"
+    }
+  ]
+}

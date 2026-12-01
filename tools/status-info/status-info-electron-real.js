@@ -33,7 +33,7 @@ app.setPath('userData', path.join(TEMP_ROOT, 'userData'))
 process.env.VT_PYTHON_ROOT = PYTHON_ROOT
 process.env.VT_PYTHON_TIMEOUT_MS = '30000'
 
-require(path.join(ROOT, 'out', 'main', 'index.js'))
+require(path.join(ROOT, 'apps', 'desktop', 'out', 'main', 'index.js'))
 
 const consoleErrors = []
 let finished = false

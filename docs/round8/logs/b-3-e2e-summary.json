@@ -1,46 +1,46 @@
 {
-  "runAt": "2026-12-01T01:11:49.253Z",
+  "runAt": "2026-12-01T03:02:43.373Z",
   "cases": [
     {
       "name": "B-3-1 入队→推进",
       "ok": true,
-      "ms": 6843,
+      "ms": 5781,
       "assertions": 24
     },
     {
       "name": "B-3-2 失败→重试",
       "ok": true,
-      "ms": 2965,
+      "ms": 2655,
       "assertions": 9
     },
     {
       "name": "B-3-3 清空",
       "ok": true,
-      "ms": 3234,
+      "ms": 2936,
       "assertions": 9
     },
     {
       "name": "B-3-4 落盘",
       "ok": true,
-      "ms": 2946,
+      "ms": 2652,
       "assertions": 17
     },
     {
       "name": "B-3-5 重启幂等",
       "ok": true,
-      "ms": 2884,
+      "ms": 2578,
       "assertions": 3
     },
     {
       "name": "B-3-6 单实例拒绝",
       "ok": true,
-      "ms": 7612,
+      "ms": 6509,
       "assertions": 9
     },
     {
       "name": "B-3-7 quit 收口",
       "ok": true,
-      "ms": 7471,
+      "ms": 5430,
       "assertions": 10
     }
   ],
@@ -52,15 +52,15 @@
     "unchanged": true,
     "a": {
       "path": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\pipeline_state.json",
-      "sha256": "F45ADC83245E9DF2428379DDFFB5162CE68AC91486FA14A5BCD6E6301B6F2D25",
-      "size": "66824",
-      "mtimeNs": "1796051415297512800"
+      "sha256": "34B2B5F6A019D459469F1A6EAE7FB1AF3C331EDCB4AA21D684D94CDF214FED9E",
+      "size": "66825",
+      "mtimeNs": "1796089870226262400"
     },
     "b": {
       "path": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\pipeline_state.json",
-      "sha256": "F45ADC83245E9DF2428379DDFFB5162CE68AC91486FA14A5BCD6E6301B6F2D25",
-      "size": "66824",
-      "mtimeNs": "1796051415297512800"
+      "sha256": "34B2B5F6A019D459469F1A6EAE7FB1AF3C331EDCB4AA21D684D94CDF214FED9E",
+      "size": "66825",
+      "mtimeNs": "1796089870226262400"
     }
   },
   "residualPython": [],

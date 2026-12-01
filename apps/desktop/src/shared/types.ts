@@ -1799,3 +1799,110 @@ export interface OverlayApi {
   /** 订阅状态变化；返回取消函数。 */
   onState(cb: (state: OverlayState) => void): () => void
 }
+
+/** Agent Host 生命周期状态（主进程 Supervisor 维护，渲染层只读）。 */
+export type AgentHostState = 'stopped' | 'starting' | 'ready' | 'restarting' | 'failed'
+
+export interface AgentHostStatus {
+  state: AgentHostState
+  /** utilityProcess 的 OS 进程号；未启动为 null。 */
+  pid: number | null
+  /** 已发生的非预期重启次数（上限 3）。 */
+  restarts: number
+  /** 最近一次 ping 往返毫秒；未 ping 过为 null。 */
+  lastPingMs: number | null
+  /** 首次 ready 的时间戳（ms）；未 ready 为 null。 */
+  readyAt: number | null
+  /** 最近一次错误（已脱敏，最长 500 字符）；无错误为 null。 */
+  lastError: string | null
+  /** Host 入口路径（诊断用，不含用户数据）。 */
+  entry: string | null
+  /** 传输方式：Electron 内固定 utility-process。 */
+  transport: 'utility-process'
+}
+
+export interface AgentHostPingResult {
+  pong: true
+  ts: number
+  uptimeMs: number
+  pid: number | null
+}
+
+/** window.agentHost：宿主健康检查与状态订阅；业务 RPC 在 P6 起由 CalibrationJobService 收口。 */
+export interface AgentHostApi {
+  ping(): Promise<AgentHostPingResult>
+  status(): Promise<AgentHostStatus>
+  onStatus(cb: (status: AgentHostStatus) => void): () => void
+}
+
+export type CalibJobState = 'queued' | 'running' | 'cancelling' | 'cancelled' | 'done' | 'failed'
+
+export interface CalibAgentStartOptions {
+  sourcePath: string
+  mode: string
+  workDir?: string
+  maxCues?: number
+  maxChars?: number
+  parentRunId?: string
+  runId?: string
+}
+
+export type CalibAgentCommand =
+  | ({ action: 'start' } & CalibAgentStartOptions)
+  | { action: 'cancel'; jobId: string }
+  | { action: 'resume'; jobId: string }
+  | { action: 'status'; jobId?: string }
+
+export interface CalibJobStatus {
+  jobId: string
+  state: CalibJobState
+  stage: string
+  sourcePath: string
+  mode: string
+  runId: string
+  parentRunId?: string
+  workDir: string
+  startedAt: number
+  updatedAt: number
+  chunks: number
+  commits: number
+  error?: string
+  report?: unknown
+}
+
+export interface CalibAgentCommandResult {
+  ok: boolean
+  job?: CalibJobStatus
+  jobs?: CalibJobStatus[]
+  error?: string
+}
+
+export type CalibAgentEventType =
+  | 'job.started'
+  | 'stage'
+  | 'step'
+  | 'commit'
+  | 'validation'
+  | 'resumed'
+  | 'job.done'
+  | 'job.failed'
+  | 'job.cancelled'
+
+export interface CalibAgentEvent {
+  jobId: string
+  seq: number
+  type: CalibAgentEventType
+  at: string
+  state?: string
+  chunkId?: string
+  data?: Record<string, unknown>
+}
+
+/** window.vt.calibAgent：Cockpit 作业 API；只暴露白名单命令与事件订阅。 */
+export interface CalibAgentApi {
+  start(options: CalibAgentStartOptions): Promise<CalibAgentCommandResult>
+  cancel(jobId: string): Promise<CalibAgentCommandResult>
+  resume(jobId: string): Promise<CalibAgentCommandResult>
+  status(jobId?: string): Promise<CalibAgentCommandResult>
+  onEvent(cb: (event: CalibAgentEvent) => void): () => void
+}

@@ -1,0 +1,38 @@
+{
+  "gate": "G5",
+  "generatedAt": "2026-12-01T02:11:37.638Z",
+  "node": "v24.22.3",
+  "package": "@vt/calib-memory",
+  "suites": [
+    {
+      "script": "typecheck:calib-memory",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 1247,
+      "tail": "\n> @vt/calib-memory@0.1.0 typecheck\n> tsc -p tsconfig.json --noEmit"
+    },
+    {
+      "script": "test:calib:memory",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 949,
+      "tail": "\n✔ 身份键：subtitle_id/cue_key/text_hash 稳定且文本变化即失效 (0.6553ms)\n✔ L0–L4 读写：ContextPackage 可重建，落盘后 digest 不变 (11.9424ms)\n✔ prev_changes：第二轮不得回退已采纳文本 (0.3704ms)\n✔ 隔离：交错 A/B 零串扰，跨 run/旧 text_hash/旧 chunk_id 全部拒绝 (0.5788ms)\n✔ reviewer/arbiter：异常降级不阻断，分歧才启用 arbiter (0.271ms)\nℹ tests 5\nℹ suites 0\nℹ pass 5\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 216.6568"
+    },
+    {
+      "script": "test:calib:workflow:memory",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 1908,
+      "tail": "\n> video-toolbox@1.15.4 test:calib:workflow:memory\n> node --import tsx --test tools/calib-workflow/workflow-memory.test.ts\n\n✔ 工作流接入记忆：身份键全链路一致、reviewer 异常降级、parent_run 续接 (1014.2906ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 1224.8293"
+    },
+    {
+      "script": "test:calib:workflow",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 5647,
+      "tail": "> node --import tsx --test tools/calib-workflow/workflow.test.ts\n\n✔ 状态机：合法链路通过，非法迁移拒绝 (0.6843ms)\n✔ 端到端 3 个黄金片源：状态完整、不变量 100%、输出 hash 可复核 (1248.4534ms)\n✔ 硬杀后恢复：从最后 commit 检查点续跑，输出 hash 与不中断一致 (1513.2139ms)\n✔ 串行/并发结果一致：每个 run 独立 MCP 进程、输出 hash 相同 (1950.038ms)\nℹ tests 4\nℹ suites 0\nℹ pass 4\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 4913.3539"
+    }
+  ],
+  "passed": 4,
+  "failed": 0
+}

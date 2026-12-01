@@ -1,0 +1,24 @@
+{
+  "name": "@vt/calib-workflow",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VT 校准工作流：状态机、检查点、MCP 工具循环与可恢复执行",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "dependencies": {
+    "@vt/calib-memory": "0.1.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}

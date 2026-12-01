@@ -3,9 +3,9 @@
  * 运行：npx tsx src/main/ipc/ipc-registry.test.ts
  *
  * 覆盖验收点：
- * A. 契约 35 通道 = 旧 12 逐字保留 + 设置 4 + 跨功能服务 3 + compose 1 + 媒体服务 5 + 编辑服务 4 + 播放器命令 1 + 视频库 2 + shell 1 + 流水线 1 + 实时字幕 1；归属唯一；
- * B. preload 35 个 invoke 方法，旧 12 方法名与通道映射不变；
- * C. 19 个功能挂载后恰好 35 通道；settings / status / info / dialog 均可独立注销；
+ * A. 契约 37 通道 = 旧 12 逐字保留 + 设置 4 + 跨功能服务 3 + compose 1 + 媒体服务 5 + 编辑服务 4 + 播放器命令 1 + 视频库 2 + shell 1 + 流水线 1 + 实时字幕 1；归属唯一；
+ * B. preload 37 个 invoke 方法，旧 12 方法名与通道映射不变；
+ * C. 20 个功能挂载后恰好 37 通道；settings / status / info / dialog 均可独立注销；
  * D. 设置服务：fake runner 验证 stdin 补丁、secret 不入 argv / 不回传、非零退出码、超时；
  * E. settings:pickDirectory 取消与选中都不写配置（目录选择只回传路径）；
  * F. status 服务：fake runner 覆盖超时 / 非零退出 / 坏 JSON，DTO 明确 probe=find_spec；
@@ -53,6 +53,7 @@ import { libraryHandlers } from './features/library'
 import { pipelineHandlers } from './features/pipeline'
 import { liveHandlers } from './features/live'
 import { shellHandlers } from './features/shell'
+import { agentHostHandlers } from './features/agent-host'
 import { SECRET_MASK, getSettings, patchSettings, testSettings } from '../services/settings'
 import { composeSubtitles } from '../services/subtitle-python'
 import { STATUS_PROBE, getStatus } from '../services/status'
@@ -193,7 +194,8 @@ const REAL_FEATURES: ReadonlyArray<readonly [FeatureId, FeatureIpcHandlers]> = [
   ['library', libraryHandlers],
   ['shell', shellHandlers],
   ['pipeline', pipelineHandlers],
-  ['live', liveHandlers]
+  ['live', liveHandlers],
+  ['agentHost', agentHostHandlers]
 ]
 
 /** 假 ipcMain：记录通道 → 监听器，可模拟挂载失败。 */
@@ -239,9 +241,9 @@ function stubs(featureId: FeatureId): FeatureIpcHandlers {
 // A. 契约与归属
 // ============================================================
 
-test('契约：35 通道 = 旧 12 逐字保留 + 设置 4 + compose 1 + 跨功能服务 3 + 媒体服务 5 + 编辑服务 4 + 播放器命令 1 + 视频库 2 + shell 1 + 流水线 1 + 实时字幕 1，归属唯一', () => {
+test('契约：37 通道 = 旧 12 逐字保留 + 设置 4 + compose 1 + 跨功能服务 3 + 媒体服务 5 + 编辑服务 4 + 播放器命令 1 + 视频库 2 + shell 1 + 流水线 1 + 实时字幕 1，归属唯一', () => {
   assert.deepEqual(sorted(IPC_CHANNEL_LIST), sorted(ALL_CHANNELS))
-  assert.equal(IPC_CHANNEL_LIST.length, 35)
+  assert.equal(IPC_CHANNEL_LIST.length, 37)
 
   for (const channel of LEGACY_CHANNELS) {
     assert.ok(
@@ -275,8 +277,8 @@ test('契约：35 通道 = 旧 12 逐字保留 + 设置 4 + compose 1 + 跨功�
   }
 
   const owned = Object.values(FEATURE_IPC_CHANNELS).flat() as readonly string[]
-  assert.equal(owned.length, 35, '归属表通道总数应为 35')
-  assert.equal(new Set(owned).size, 35, '同一通道不得归属两个功能')
+  assert.equal(owned.length, 37, '归属表通道总数应为 37')
+  assert.equal(new Set(owned).size, 37, '同一通道不得归属两个功能')
   assert.deepEqual(sorted(owned), sorted(ALL_CHANNELS), '归属表必须覆盖全部契约通道')
 })
 
@@ -325,9 +327,9 @@ test('旧 12 通道逐项兼容：功能归属与声明顺序均未变', () => {
   }
 })
 
-test('preload 白名单：35 个 invoke 方法；旧 12 方法名与映射逐项不变', () => {
+test('preload 白名单：37 个 invoke 方法；旧 12 方法名与映射逐项不变', () => {
   assert.deepEqual(sorted(Object.values(PRELOAD_INVOKE_CHANNELS)), sorted(ALL_CHANNELS))
-  assert.equal(Object.keys(PRELOAD_INVOKE_CHANNELS).length, 35)
+  assert.equal(Object.keys(PRELOAD_INVOKE_CHANNELS).length, 37)
 
   for (const method of LEGACY_PRELOAD_METHODS) {
     assert.ok(method in PRELOAD_INVOKE_CHANNELS, `旧 preload 方法「${method}」不得删除或改名`)
@@ -572,7 +574,7 @@ test('compose：超时信封只回 ok=false，不把半成品当成功', async (
 // B. 注册器行为
 // ============================================================
 
-test('19 个功能挂载后恰好注册 35 个通道', () => {
+test('20 个功能挂载后恰好注册 37 个通道', () => {
   const bus = new FakeIpcMain()
   const registry = new IpcFeatureRegistry(bus)
 
@@ -580,7 +582,7 @@ test('19 个功能挂载后恰好注册 35 个通道', () => {
     registry.registerFeatureIpc(featureId, handlers)
   }
 
-  assert.equal(bus.handlers.size, 35)
+  assert.equal(bus.handlers.size, 37)
   assert.deepEqual(sorted(registry.registeredChannels()), sorted(ALL_CHANNELS))
   for (const [featureId] of REAL_FEATURES) {
     assert.equal(registry.hasFeature(featureId), true, `功能「${featureId}」应处于挂载状态`)

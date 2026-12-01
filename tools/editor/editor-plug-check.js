@@ -32,7 +32,7 @@ const {
 } = require('./lib/electron-harness.js')
 
 const EDIT_ROOT = path.resolve(process.env.EDIT_ROOT || path.join(__dirname, '..', '..'))
-const OUT_MAIN = path.join(EDIT_ROOT, 'out', 'main', 'index.js')
+const OUT_MAIN = path.join(EDIT_ROOT, 'apps', 'desktop', 'out', 'main', 'index.js')
 const EXPECT_EDIT = process.env.EDIT_EXPECT_EDIT === '1'
 const EXPECT_NAV = process.env.EDIT_EXPECT_NAV ? Number(process.env.EDIT_EXPECT_NAV) : null
 const PHASE = process.env.EDIT_PHASE || 'plug'

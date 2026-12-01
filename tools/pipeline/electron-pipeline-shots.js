@@ -165,7 +165,7 @@ function writeSuccessFixture() {
 
 if (MODE === 'success') writeSuccessFixture()
 
-require(path.join(ROOT, 'out', 'main', 'index.js'))
+require(path.join(ROOT, 'apps', 'desktop', 'out', 'main', 'index.js'))
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const report = {

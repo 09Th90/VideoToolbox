@@ -1,0 +1,47 @@
+{
+  "gate": "G8",
+  "generatedAt": "2026-12-01T02:57:27.958Z",
+  "node": "v24.22.3",
+  "package": "@vt/desktop/release",
+  "installer": "dist/installer/视频工具箱TS_Setup_v1.15.4.exe",
+  "installDir": "D:\\VT-Clean",
+  "suites": [
+    {
+      "script": "verify:install",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 775,
+      "tail": "\n> video-toolbox@1.15.4 verify:install\n> node tools/p8/verify-install.mjs\n\n[p8] install=D:\\VT-Clean checks=13 pass=13 errors=0"
+    },
+    {
+      "script": "test:runtime",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 969,
+      "tail": "\n> video-toolbox@1.15.4 test:runtime\n> node --import tsx --test tools/runtime/runtime.test.ts\n\n✔ 运行时解析：开发用 py -3.12，打包用随包 python 且不带 -3.12 (9.1811ms)\n✔ 运行时完整性：清单缺失/文件缺失/哈希不符都拒绝，完整清单放行 (12.6258ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 220.6829"
+    },
+    {
+      "script": "test:settings",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 1299,
+      "tail": "✔ calib 生产入口只读原始 config：没有 calib 段时不得用 DEFAULT_CONFIG 覆盖 Python 默认 (8.9959ms)\n✔ 密钥 argv + stdin：patch 时 argv 无明文，密钥按 Python 契约进入 secret (2.5378ms)\n✔ 密钥 stdout / 返回值：Python 回传明文时，get 与 patch 只回掩码 (0.6784ms)\n✔ 密钥 stderr：非零退出码的 stderr 明文必须脱敏 (0.6071ms)\n✔ 密钥异常：真实子进程异常路径的 stderr 也必须脱敏 (129.6512ms)\n✔ 密钥日志：服务调用期间 console 输出不含明文 (0.4345ms)\n✔ 密钥检测器：任一通道构造泄漏都会抛出（负向对照） (2.5483ms)\n✔ 短密钥 1–5 字符：异常信封 / stderr / 返回值都不回显 (0.5649ms)\nℹ tests 47\nℹ suites 0\nℹ pass 47\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 587.5337"
+    },
+    {
+      "script": "test:cockpit",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 2654,
+      "tail": "> video-toolbox@1.15.4 test:cockpit\n> node --import tsx --test tools/cockpit/cockpit.test.ts\n\n✔ AgentEventBridge：seq 连续、重复事件被丢弃、批量冲刷保序 (1.4264ms)\n✔ CalibJobService：真实片源 start→done，状态/阶段/报告可查询 (638.1828ms)\n✔ CalibJobService：取消后无残留，resume 从检查点继续并完成 (1060.8617ms)\n✔ Cockpit UI 与作业服务不携带密钥，关闭 flag 时旧入口仍在 (1.9407ms)\n✔ AgentRpcClient：只暴露窄 RPC，ping 校验 pong (0.206ms)\nℹ tests 5\nℹ suites 0\nℹ pass 5\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 1927.1843"
+    },
+    {
+      "script": "test:real",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 1487,
+      "tail": "\n> video-toolbox@1.15.4 test:real\n> node --import tsx --test tools/real/real.test.ts\n\n[real] sources=20 cues=2882\n✔ 20 个真实片源：manifest 完整、无改动 finalize 结构等价、时间轴零漂移 (621.9947ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 798.4214"
+    }
+  ],
+  "passed": 5,
+  "failed": 0
+}

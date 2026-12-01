@@ -12,6 +12,7 @@
 | [ADR-106](./ADR-106-one-python-mcp-per-run.md) | 一个校准 run 一个 Python MCP 进程 | Accepted，P0 已用骨架验证 |
 | [ADR-107](./ADR-107-persistent-workflow-engine.md) | 自研持久化 WorkflowEngine，不直接用 dsh workflow | Accepted，P2 实现 |
 | [ADR-108](./ADR-108-calib-preset-no-write.md) | 校准 preset 无 shell/文件写工具；commit 不对模型暴露 | Accepted，P1/P2 落地 |
+| [ADR-109](./ADR-109-typescript-7-preview.md) | TypeScript 7 仅作前瞻预检，暂不切默认 | Accepted，P0 已验证 4/4 |
 
 ## 写法约定
 

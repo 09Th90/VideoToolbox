@@ -1012,8 +1012,16 @@ function collectSettingsSecretLeakViolations(root) {
   return violations
 }
 
-export function runGate(root = DEFAULT_ROOT) {
+function runGate(root = DEFAULT_ROOT) {
   root = sourceRootOf(path.resolve(root))
+  const sourceRoot = path.join(root, 'src')
+  if (!fs.existsSync(sourceRoot) || !fs.statSync(sourceRoot).isDirectory()) {
+    throw new Error(`扫描根无效：${sourceRoot} 不存在（检查 --root 或 apps/desktop/src 布局）`)
+  }
+  const scannable = walk(sourceRoot)
+  if (scannable.length === 0) {
+    throw new Error(`扫描根无源文件：${sourceRoot}（路径错会导致 0 违规假绿，已拒绝）`)
+  }
   const collectors = {
     'sibling-page-import': collectPageEntries,
     'renderer-node-electron': collectRendererNodeViolations,
@@ -1036,7 +1044,7 @@ export function runGate(root = DEFAULT_ROOT) {
   })
   const total = rules.reduce((sum, rule) => sum + rule.count, 0)
   const files = new Set(rules.flatMap((rule) => rule.violations.map((v) => v.file)))
-  return { root, rules, totals: { violations: total, files: files.size } }
+  return { root, rules, totals: { violations: total, files: files.size, scanned: scannable.length } }
 }
 
 function printText(result) {
@@ -1048,7 +1056,7 @@ function printText(result) {
     }
     if (rule.count === 0) console.log(`  ${rule.hint}`)
   }
-  console.log(`TOTAL: ${result.totals.violations} violations in ${result.totals.files} files`)
+  console.log(`TOTAL: ${result.totals.violations} violations in ${result.totals.files} files (scanned ${result.totals.scanned})`)
 }
 
 const CASES = [
@@ -1092,6 +1100,14 @@ function runSelfTest() {
       }
     }
   }
+  let guardPass = false
+  try {
+    runGate(path.join(HERE, 'fixtures', '__missing-root__'))
+  } catch {
+    guardPass = true
+  }
+  console.log(`[${guardPass ? 'PASS' : 'FAIL'}] guard invalid-root: 路径错误必须抛错，不能静默 0 违规`)
+  if (!guardPass) failed = true
   console.log(failed ? 'SELF-TEST FAILED' : 'SELF-TEST PASSED')
   process.exitCode = failed ? 1 : 0
 }
@@ -1119,7 +1135,14 @@ function main() {
     runSelfTest()
     return
   }
-  const result = runGate(root)
+  let result
+  try {
+    result = runGate(root)
+  } catch (error) {
+    console.error(`[FAIL] ${error instanceof Error ? error.message : String(error)}`)
+    process.exitCode = 2
+    return
+  }
   if (json) console.log(JSON.stringify(result, null, 2))
   else printText(result)
   process.exitCode = result.totals.violations > 0 ? 1 : 0

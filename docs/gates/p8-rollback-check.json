@@ -1,0 +1,45 @@
+{
+  "generatedAt": "2026-12-01T10:57:02+08:00",
+  "drill": "v2(final) -> v1 -> v2(final)",
+  "installDir": "D:\\VT-Clean",
+  "v2Installer": {
+    "path": "dist/installer/视频工具箱TS_Setup_v1.15.4.exe",
+    "sha256": "a5f0f553494e1a9b55ef1959bcf0076c4af4592fc5e900c6af3a63ebf15304fd",
+    "bytes": 161216545
+  },
+  "v1Installer": {
+    "path": "dist/rollback/视频工具箱TS_Setup_v1.15.4_v1.exe",
+    "sha256": "e22609ae2c0e3bb2001ef5c8799a110cac036730d6c09d36ee26784c0bc55e3e",
+    "bytes": 105657990,
+    "baseline": "31d771a chore(v1): Electron 33 基线快照（P0 迁移前）"
+  },
+  "steps": [
+    "v2 静默安装到 D:\\VT-Clean（/S /DIR=... /NOPYTHON），退出码 0；剥离 PATH 中的 Node/Python 启动，CDP 页面存活，calibAgent start→done 7/7",
+    "静默卸载 v2，installDir 移除，用户数据目录保留（362 文件）",
+    "v1 安装包静默安装到同一目录，退出码 0；剥离 PATH 启动，CDP 页面 title=视频工具箱 v1.15.4",
+    "静默卸载 v1，重装最终 v2（/NOPYTHON），退出码 0；剥离 PATH 启动，verify-install 13/13，CDP 作业 job-1796093816264-1 done 7/7"
+  ],
+  "userData": {
+    "path": "C:\\Users\\LENOVO\\AppData\\Roaming\\视频工具箱",
+    "filesBefore": 362,
+    "filesAfterV1": 362,
+    "filesAfterV2": 365,
+    "note": "目录始终存在；文件数差异来自新增的 calib-jobs 作业产物与 Electron 缓存刷新，安装器未主动删除设置/会话。"
+  },
+  "finalSmoke": {
+    "jobId": "job-1796093816264-1",
+    "state": "done",
+    "chunks": 7,
+    "commits": 7,
+    "verifyOk": true,
+    "runDigest": "见 docs/gates/p8-evidence/packaged-smoke.json"
+  },
+  "result": {
+    "v2Uninstall": true,
+    "v1Install": true,
+    "v1Launch": true,
+    "v2Reinstall": true,
+    "finalSmoke": true,
+    "oldPythonLinkAbsent": true
+  }
+}

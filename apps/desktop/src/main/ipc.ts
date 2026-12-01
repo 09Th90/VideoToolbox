@@ -26,7 +26,9 @@
  * unregisterFeatureIpc(featureId) 可只卸下该功能的通道。
  */
 import { FEATURE_IPC_CHANNELS, IPC_CHANNEL_LIST, type FeatureId } from '../shared/ipc-contract'
+import { agentHostHandlers } from './ipc/features/agent-host'
 import { calibHandlers } from './ipc/features/calib'
+import { calibAgentHandlers } from './ipc/features/calib-agent'
 import { composeHandlers } from './ipc/features/compose'
 import { configHandlers } from './ipc/features/config'
 import { dialogHandlers } from './ipc/features/dialog'
@@ -64,6 +66,7 @@ const FEATURE_MOUNTS: readonly FeatureMount[] = [
   { id: 'ffmpeg', handlers: ffmpegHandlers },
   { id: 'subtitle', handlers: subtitleHandlers },
   { id: 'calib', handlers: calibHandlers },
+  { id: 'calibAgent', handlers: calibAgentHandlers },
   { id: 'translate', handlers: translateHandlers },
   { id: 'transcribe', handlers: transcribeHandlers },
   { id: 'compose', handlers: composeHandlers },
@@ -78,7 +81,8 @@ const FEATURE_MOUNTS: readonly FeatureMount[] = [
   { id: 'library', handlers: libraryHandlers },
   { id: 'shell', handlers: shellHandlers },
   { id: 'pipeline', handlers: pipelineHandlers },
-  { id: 'live', handlers: liveHandlers }
+  { id: 'live', handlers: liveHandlers },
+  { id: 'agentHost', handlers: agentHostHandlers }
 ]
 
 /** 注册全部 IPC。须在 app ready 前调用。 */
@@ -92,7 +96,7 @@ export function registerIpc(): void {
 }
 
 /**
- * 启动自检口径 = 契约里的**全部通道**（当前 35 个）：
+ * 启动自检口径 = 契约里的**全部通道**（当前 37 个）：
  * 1. 每个契约通道必须且只能归属一个功能；
  * 2. 每个契约通道必须真的挂到 ipcMain，且不得出现契约外的多余通道。
  * 旧 12 / 设置 4 / 服务 3 / compose 1 / 媒体 5 / 编辑 4 + 播放器 1 + 视频库 2 + shell 1 + 流水线 1 + 实时字幕 1 的逐项兼容断言分别在

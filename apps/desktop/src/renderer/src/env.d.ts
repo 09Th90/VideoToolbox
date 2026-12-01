@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
 import type {
+  AgentHostApi,
+  CalibAgentApi,
   LiveApi,
   LivePlaneControlsApi,
   OverlayApi,
@@ -37,6 +39,10 @@ declare global {
      * `contextBridge.exposeInMainWorld('livePlane', ...)` 注入；口径同 pipelineControls。
      */
     livePlane: LivePlaneControlsApi
+    /** Agent Host 健康检查（ping / status / onStatus）；P1 只读，不承载业务 RPC。 */
+    agentHost: AgentHostApi
+    /** P6 Cockpit 作业 API（window.vt.calibAgent）。 */
+    vt: { calibAgent: CalibAgentApi }
     filePath?: { forFile(file: File): string }
     /** P6-4 读取的关闭旁路标记：closeWindowNow() 置位后，beforeunload 确认逻辑放行关闭。 */
     __playerCloseBypass?: boolean
