@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../../../contracts/feature.schema.json",
+  "id": "svcgood",
+  "title": "服务声明合规",
+  "version": "0.1.0",
+  "description": "门禁合规夹具：使用 info.probe 宿主服务，并在 feature.json 声明 id + channel。",
+  "nav": false,
+  "order": 810,
+  "icon": "code",
+  "services": [
+    {
+      "id": "info.probe",
+      "channel": "info:probe",
+      "optional": true,
+      "purpose": "媒体元信息探测"
+    }
+  ],
+  "settings": [],
+  "ui": { "entry": "./page.tsx" }
+}

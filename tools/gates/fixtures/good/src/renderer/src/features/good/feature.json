@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../../../contracts/feature.schema.json",
+  "id": "good",
+  "title": "合规积木",
+  "version": "0.1.0",
+  "description": "门禁合规夹具：清单字段齐全，页面不碰 Node/Electron、不裸 IPC、不跨页 import。",
+  "nav": { "show": true, "section": "top", "label": "合规积木" },
+  "order": 800,
+  "icon": "code",
+  "services": [],
+  "settings": [],
+  "ui": { "entry": "./page.tsx", "minWidth": 720 }
+}

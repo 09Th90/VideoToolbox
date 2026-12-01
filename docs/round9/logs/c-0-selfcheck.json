@@ -1,0 +1,309 @@
+{
+  "checks": [
+    {
+      "name": "schema-json-parse",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "schema-defs-count-nonzero",
+      "ok": true,
+      "detail": "54 $defs"
+    },
+    {
+      "name": "schema-op-count-7",
+      "ok": true,
+      "detail": "live.start,live.stop,live.status,live.config.get,live.config.set,live.switchSource,live.quit"
+    },
+    {
+      "name": "schema-event-kinds-7",
+      "ok": true,
+      "detail": "started,cues,error,drop,config,source_switched,stopped"
+    },
+    {
+      "name": "schema-config-sections-12",
+      "ok": true,
+      "detail": "engine,audio,queue,source,backend,asr,translate,calib,state,sinks,srt,ui"
+    },
+    {
+      "name": "examples-nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "example-request-live.start",
+      "ok": true,
+      "detail": "live.start,live.stop,live.status,live.config.get,live.config.set,live.switchSource,live.quit"
+    },
+    {
+      "name": "example-request-live.stop",
+      "ok": true,
+      "detail": "live.start,live.stop,live.status,live.config.get,live.config.set,live.switchSource,live.quit"
+    },
+    {
+      "name": "example-request-live.status",
+      "ok": true,
+      "detail": "live.start,live.stop,live.status,live.config.get,live.config.set,live.switchSource,live.quit"
+    },
+    {
+      "name": "example-request-live.config.get",
+      "ok": true,
+      "detail": "live.start,live.stop,live.status,live.config.get,live.config.set,live.switchSource,live.quit"
+    },
+    {
+      "name": "example-request-live.config.set",
+      "ok": true,
+      "detail": "live.start,live.stop,live.status,live.config.get,live.config.set,live.switchSource,live.quit"
+    },
+    {
+      "name": "example-request-live.switchSource",
+      "ok": true,
+      "detail": "live.start,live.stop,live.status,live.config.get,live.config.set,live.switchSource,live.quit"
+    },
+    {
+      "name": "example-request-live.quit",
+      "ok": true,
+      "detail": "live.start,live.stop,live.status,live.config.get,live.config.set,live.switchSource,live.quit"
+    },
+    {
+      "name": "example-success-response-per-op",
+      "ok": true,
+      "detail": "ok=7"
+    },
+    {
+      "name": "example-error-response-present",
+      "ok": true,
+      "detail": "err=1"
+    },
+    {
+      "name": "example-event-started",
+      "ok": true,
+      "detail": "started,cues,error,drop,config,source_switched,stopped"
+    },
+    {
+      "name": "example-event-cues",
+      "ok": true,
+      "detail": "started,cues,error,drop,config,source_switched,stopped"
+    },
+    {
+      "name": "example-event-error",
+      "ok": true,
+      "detail": "started,cues,error,drop,config,source_switched,stopped"
+    },
+    {
+      "name": "example-event-drop",
+      "ok": true,
+      "detail": "started,cues,error,drop,config,source_switched,stopped"
+    },
+    {
+      "name": "example-event-config",
+      "ok": true,
+      "detail": "started,cues,error,drop,config,source_switched,stopped"
+    },
+    {
+      "name": "example-event-source_switched",
+      "ok": true,
+      "detail": "started,cues,error,drop,config,source_switched,stopped"
+    },
+    {
+      "name": "example-event-stopped",
+      "ok": true,
+      "detail": "started,cues,error,drop,config,source_switched,stopped"
+    },
+    {
+      "name": "inventory-rows-77",
+      "ok": true,
+      "detail": "L34 O20 S16 E7"
+    },
+    {
+      "name": "inventory-ids-unique",
+      "ok": true,
+      "detail": "77 ids / 77 unique"
+    },
+    {
+      "name": "inventory-no-other-row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "inventory-verifiability-covers-all",
+      "ok": true,
+      "detail": "55+15+7 vs 77"
+    },
+    {
+      "name": "adr-decisions-7",
+      "ok": true,
+      "detail": "D-1,D-2,D-3,D-4,D-5,D-6,D-7"
+    },
+    {
+      "name": "adr-section-裁决>=7",
+      "ok": true,
+      "detail": "7 occurrences"
+    },
+    {
+      "name": "adr-section-理由>=7",
+      "ok": true,
+      "detail": "7 occurrences"
+    },
+    {
+      "name": "adr-section-与 Qt 的偏差>=7",
+      "ok": true,
+      "detail": "7 occurrences"
+    },
+    {
+      "name": "adr-section-验收点>=7",
+      "ok": true,
+      "detail": "7 occurrences"
+    },
+    {
+      "name": "adr-corrections-present",
+      "ok": true,
+      "detail": "5 rows"
+    },
+    {
+      "name": "appendix-type-LiveApi",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "appendix-type-LiveCue",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "appendix-type-LiveStatus",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "appendix-type-LiveStats",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "appendix-type-LiveSourceKind",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "appendix-type-LiveLogEntry",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "appendix-type-OverlayApi",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "appendix-type-OverlayState",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "appendix-type-LiveCommandAction",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "appendix-type-LiveCommandResult",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "appendix-symbol-live:state",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "appendix-symbol-live:cues",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "appendix-symbol-live:log",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "appendix-symbol-overlay:show",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "appendix-symbol-overlay:state",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "appendix-symbol-window.api.live",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "appendix-symbol-window.liveControls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "d1-enforcement-ipc-contract.ts",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "d1-enforcement-ipc-contract.test.ts",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "d1-enforcement-contract.test.ts",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "d1-enforcement-types.ts",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "d1-enforcement-preload/index.ts",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "d1-enforcement-env.d.ts",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "files": {
+    "defsCount": 54,
+    "errorCodeCount": 10,
+    "examplesCount": 22,
+    "successResponses": 7,
+    "errorResponses": 1,
+    "inventoryRows": 77,
+    "groups": {
+      "L": 34,
+      "O": 20,
+      "S": 16,
+      "E": 7
+    },
+    "verifiability": {
+      "verifiable": 55,
+      "real": 15,
+      "impossible": 7
+    },
+    "adrDecisions": [
+      "D-1",
+      "D-2",
+      "D-3",
+      "D-4",
+      "D-5",
+      "D-6",
+      "D-7"
+    ],
+    "corrections": 5
+  },
+  "pass": true
+}

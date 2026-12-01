@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../../../../../../contracts/feature.schema.json",
+  "id": "a",
+  "title": "积木甲",
+  "version": "0.1.0",
+  "description": "门禁违规夹具：components/x.ts 相对 import 另一积木 b 的源码，应命中 cross-feature-import。",
+  "nav": { "show": true, "section": "top", "label": "积木甲" },
+  "order": 830,
+  "icon": "code",
+  "services": [],
+  "settings": [],
+  "ui": { "entry": "./page.tsx" }
+}

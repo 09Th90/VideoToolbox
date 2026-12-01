@@ -1,0 +1,817 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-11-30T15:51:29+08:00",
+  "incident": "production subtitle_learned_kb.json rewritten by ungated sync replay",
+  "paths": {
+    "python_root": "D:\\Agent Work\\软件开发\\视频工具箱",
+    "ts_root": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript",
+    "real_kb": "D:\\Agent Work\\软件开发\\视频工具箱\\subtitle_learned_kb.json",
+    "interpreter": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\python\\python.exe",
+    "shadow_copies": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-kb-shadows",
+    "lab_post_fix": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-kb-lab",
+    "lab_pre_fix": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-kb-lab-prefix"
+  },
+  "real_kb_fingerprints": {
+    "baseline_2026-11-29_11:56:28": {
+      "sha256": "a432369449d4957f454dd381d71adafee376f756a2e067a071162e06fe7ad6b7",
+      "size": 2224530,
+      "mtime_ticks": 639315213880634099,
+      "recorded_in": [
+        "logs/baseline-before.json (10:45:07)",
+        "logs/c-4-fingerprint-delta.json (14:07:58, changed=false)"
+      ],
+      "recoverable": false,
+      "note": "git 对象/存活 .bak/tmp/history/回收站/卷影副本均未找到 2224530B 副本"
+    },
+    "rotated_fd2b57e1": {
+      "sha256": "fd2b57e1b17a679b14747af1b4036e53449d66fe94f30b95c1dff222a3c215cf",
+      "size": 2224530,
+      "mtime_ticks": null,
+      "recorded_in": [
+        "14:49:31 / 14:50:07 / 14:52:55 三个已被轮换删除的 .bak（仅存哈希与尺寸记录）"
+      ],
+      "recoverable": false,
+      "note": "已被 keep=5 轮换删除；非基线，仍在 14:36:41 首写之后"
+    },
+    "current_2026-11-30_15:05:31": {
+      "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+      "size": 2224536,
+      "mtime_ticks": 639316191318463728
+    },
+    "surviving_baks": [
+      {
+        "name": "subtitle_learned_kb.json.bak_20261130_150331",
+        "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+        "size": 2224536
+      },
+      {
+        "name": "subtitle_learned_kb.json.bak_20261130_150332",
+        "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+        "size": 2224536
+      },
+      {
+        "name": "subtitle_learned_kb.json.bak_20261130_150419",
+        "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+        "size": 2224536
+      },
+      {
+        "name": "subtitle_learned_kb.json.bak_20261130_150420",
+        "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+        "size": 2224536
+      },
+      {
+        "name": "subtitle_learned_kb.json.bak_20261130_150531",
+        "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+        "size": 2224536
+      }
+    ],
+    "historical_copies": [
+      {
+        "path": "data\\calib_sync_kb_base.json",
+        "sha256": "62e09f92e90b29786bebfab8bd79b78c134da017ee3fd4db5c0930382eeec5c9",
+        "size": 2114317,
+        "mtime": "2026-11-27 21:55:52",
+        "note": "W3 三方合并基线快照，非本地运行库"
+      },
+      {
+        "path": "data\\tmp\\remote_ee31\\subtitle_learned_kb.json",
+        "sha256": "47bc682f6df72081d8f071ee9c30efdfefff41e391a96c48fde73a51948be8aa",
+        "size": 2016431,
+        "mtime": "2026-11-27 07:55:34"
+      }
+    ]
+  },
+  "damage_vs_base_snapshot": {
+    "base": "data/calib_sync_kb_base.json (11/27 21:55:52)",
+    "candidates_count": {
+      "current": 2244,
+      "base": 2244,
+      "added": 0,
+      "removed": 0
+    },
+    "status_counts": {
+      "current": {
+        "rejected": 36,
+        "candidate": 1712,
+        "confirmed": 496
+      },
+      "base": {
+        "rejected": 36,
+        "candidate": 1712,
+        "confirmed": 496
+      }
+    },
+    "today_dated_entries": {
+      "last": "2026-11-30",
+      "count": 67,
+      "all_present_in_base": 67,
+      "status": "candidate"
+    },
+    "changed_entries_vs_base": 264,
+    "field_drift_vs_base": {
+      "last": 67,
+      "ref_tokens": 196,
+      "unc_ref_tokens": 81,
+      "conflict_reason": 1
+    },
+    "today67_field_drift_vs_base": {
+      "last": 67,
+      "ref_tokens": 5,
+      "unc_ref_tokens": 2,
+      "conflict_reason": 1
+    },
+    "semantic_change": "67 条既有 candidate 的 last 被刷成 2026-11-30；无新增/删除条目，无 right/count/status/first 改动；ref_tokens 等 11/28-11/29 正常使用累积，无法与今日事故完全分离",
+    "example": {
+      "key": "bi|银杏",
+      "right": "今州",
+      "status": "candidate",
+      "base_last": "2026-11-27",
+      "current_last": "2026-11-30",
+      "count": 2,
+      "first": "2026-10-02"
+    }
+  },
+  "pre_fix_lab_evidence": {
+    "setup": "HEAD 版 calib_core/sync.py 复制到 %TEMP% 影子工程；VT_DATA_ROOT 指向空临时根；不设 VT_SYNC_KB/门禁；cwd=影子工程根",
+    "modes": {
+      "accident": {
+        "mode": "accident",
+        "env": {
+          "VT_DATA_ROOT": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-kb-lab-prefix\\data-root",
+          "VT_SYNC_KB": null,
+          "VT_NO_SYNC": null,
+          "VT_NO_CALIB_SYNC": null,
+          "VT_KB_READONLY": null
+        },
+        "resolved_kb_path_old_rule": "subtitle_learned_kb.json",
+        "resolved_kb_path_new_rule": null,
+        "changed": 1,
+        "error": null,
+        "before": {
+          "cwd_kb": {
+            "exists": true,
+            "size": 2224536,
+            "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+            "mtime_ticks": 639316191318463728
+          },
+          "data_root_kb": {
+            "exists": false,
+            "size": null,
+            "sha256": null,
+            "mtime_ticks": null
+          }
+        },
+        "after": {
+          "cwd_kb": {
+            "exists": true,
+            "size": 2225061,
+            "sha256": "025f6cd9b2a5b5fba60db6efdcc379e4618ad79b8cc2a9569477d10bc0a39e03",
+            "mtime_ticks": 639316215255577031
+          },
+          "data_root_kb": {
+            "exists": false,
+            "size": null,
+            "sha256": null,
+            "mtime_ticks": null
+          }
+        },
+        "baks_before": [],
+        "baks_after": [
+          "subtitle_learned_kb.json.bak_20261130_154525"
+        ],
+        "wrote_cwd_kb": true,
+        "wrote_data_root_kb": false
+      },
+      "gate": {
+        "mode": "gate",
+        "env": {
+          "VT_DATA_ROOT": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-kb-lab-prefix\\data-root",
+          "VT_SYNC_KB": null,
+          "VT_NO_SYNC": "1",
+          "VT_NO_CALIB_SYNC": null,
+          "VT_KB_READONLY": null
+        },
+        "resolved_kb_path_old_rule": "subtitle_learned_kb.json",
+        "resolved_kb_path_new_rule": null,
+        "changed": 1,
+        "error": null,
+        "before": {
+          "cwd_kb": {
+            "exists": true,
+            "size": 2224536,
+            "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+            "mtime_ticks": 639316191318463728
+          },
+          "data_root_kb": {
+            "exists": false,
+            "size": null,
+            "sha256": null,
+            "mtime_ticks": null
+          }
+        },
+        "after": {
+          "cwd_kb": {
+            "exists": true,
+            "size": 2225061,
+            "sha256": "025f6cd9b2a5b5fba60db6efdcc379e4618ad79b8cc2a9569477d10bc0a39e03",
+            "mtime_ticks": 639316215266707007
+          },
+          "data_root_kb": {
+            "exists": false,
+            "size": null,
+            "sha256": null,
+            "mtime_ticks": null
+          }
+        },
+        "baks_before": [],
+        "baks_after": [
+          "subtitle_learned_kb.json.bak_20261130_154526"
+        ],
+        "wrote_cwd_kb": true,
+        "wrote_data_root_kb": false
+      },
+      "caliboff": {
+        "mode": "caliboff",
+        "env": {
+          "VT_DATA_ROOT": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-kb-lab-prefix\\data-root",
+          "VT_SYNC_KB": null,
+          "VT_NO_SYNC": null,
+          "VT_NO_CALIB_SYNC": "1",
+          "VT_KB_READONLY": null
+        },
+        "resolved_kb_path_old_rule": "subtitle_learned_kb.json",
+        "resolved_kb_path_new_rule": null,
+        "changed": 1,
+        "error": null,
+        "before": {
+          "cwd_kb": {
+            "exists": true,
+            "size": 2224536,
+            "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+            "mtime_ticks": 639316191318463728
+          },
+          "data_root_kb": {
+            "exists": false,
+            "size": null,
+            "sha256": null,
+            "mtime_ticks": null
+          }
+        },
+        "after": {
+          "cwd_kb": {
+            "exists": true,
+            "size": 2225061,
+            "sha256": "025f6cd9b2a5b5fba60db6efdcc379e4618ad79b8cc2a9569477d10bc0a39e03",
+            "mtime_ticks": 639316215278947948
+          },
+          "data_root_kb": {
+            "exists": false,
+            "size": null,
+            "sha256": null,
+            "mtime_ticks": null
+          }
+        },
+        "baks_before": [],
+        "baks_after": [
+          "subtitle_learned_kb.json.bak_20261130_154527"
+        ],
+        "wrote_cwd_kb": true,
+        "wrote_data_root_kb": false
+      }
+    }
+  },
+  "post_fix_lab_evidence": {
+    "setup": "修复后源码复制到 %TEMP% 影子工程；VT_DATA_ROOT 指向空临时根；cwd=影子工程根",
+    "modes": {
+      "probe": {
+        "mode": "probe",
+        "env": {
+          "VT_DATA_ROOT": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-kb-lab\\data-root",
+          "VT_SYNC_KB": null,
+          "VT_NO_SYNC": null,
+          "VT_NO_CALIB_SYNC": null,
+          "VT_KB_READONLY": null
+        },
+        "resolved_kb_path_old_rule": "subtitle_learned_kb.json",
+        "resolved_kb_path_new_rule": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-kb-lab\\data-root\\subtitle_learned_kb.json",
+        "changed": null,
+        "error": null,
+        "before": {
+          "cwd_kb": {
+            "exists": true,
+            "size": 2224536,
+            "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+            "mtime_ticks": 639316191318463728
+          },
+          "data_root_kb": {
+            "exists": false,
+            "size": null,
+            "sha256": null,
+            "mtime_ticks": null
+          }
+        },
+        "after": {
+          "cwd_kb": {
+            "exists": true,
+            "size": 2224536,
+            "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+            "mtime_ticks": 639316191318463728
+          },
+          "data_root_kb": {
+            "exists": false,
+            "size": null,
+            "sha256": null,
+            "mtime_ticks": null
+          }
+        },
+        "baks_before": [],
+        "baks_after": [],
+        "wrote_cwd_kb": false,
+        "wrote_data_root_kb": false
+      },
+      "accident": {
+        "mode": "accident",
+        "env": {
+          "VT_DATA_ROOT": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-kb-lab\\data-root",
+          "VT_SYNC_KB": null,
+          "VT_NO_SYNC": null,
+          "VT_NO_CALIB_SYNC": null,
+          "VT_KB_READONLY": null
+        },
+        "resolved_kb_path_old_rule": "subtitle_learned_kb.json",
+        "resolved_kb_path_new_rule": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-kb-lab\\data-root\\subtitle_learned_kb.json",
+        "changed": 1,
+        "error": null,
+        "before": {
+          "cwd_kb": {
+            "exists": true,
+            "size": 2224536,
+            "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+            "mtime_ticks": 639316191318463728
+          },
+          "data_root_kb": {
+            "exists": false,
+            "size": null,
+            "sha256": null,
+            "mtime_ticks": null
+          }
+        },
+        "after": {
+          "cwd_kb": {
+            "exists": true,
+            "size": 2224536,
+            "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+            "mtime_ticks": 639316191318463728
+          },
+          "data_root_kb": {
+            "exists": true,
+            "size": 566,
+            "sha256": "36b4dffff8f3175ff6740187758a33b2f09889e25f404106a8c1412f772e2e54",
+            "mtime_ticks": 639316208911844111
+          }
+        },
+        "baks_before": [],
+        "baks_after": [],
+        "wrote_cwd_kb": false,
+        "wrote_data_root_kb": true
+      },
+      "gate": {
+        "mode": "gate",
+        "env": {
+          "VT_DATA_ROOT": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-kb-lab\\data-root",
+          "VT_SYNC_KB": null,
+          "VT_NO_SYNC": "1",
+          "VT_NO_CALIB_SYNC": null,
+          "VT_KB_READONLY": null
+        },
+        "resolved_kb_path_old_rule": "subtitle_learned_kb.json",
+        "resolved_kb_path_new_rule": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-kb-lab\\data-root\\subtitle_learned_kb.json",
+        "changed": 0,
+        "error": null,
+        "before": {
+          "cwd_kb": {
+            "exists": true,
+            "size": 2224536,
+            "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+            "mtime_ticks": 639316191318463728
+          },
+          "data_root_kb": {
+            "exists": false,
+            "size": null,
+            "sha256": null,
+            "mtime_ticks": null
+          }
+        },
+        "after": {
+          "cwd_kb": {
+            "exists": true,
+            "size": 2224536,
+            "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+            "mtime_ticks": 639316191318463728
+          },
+          "data_root_kb": {
+            "exists": false,
+            "size": null,
+            "sha256": null,
+            "mtime_ticks": null
+          }
+        },
+        "baks_before": [],
+        "baks_after": [],
+        "wrote_cwd_kb": false,
+        "wrote_data_root_kb": false
+      },
+      "caliboff": {
+        "mode": "caliboff",
+        "env": {
+          "VT_DATA_ROOT": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-kb-lab\\data-root",
+          "VT_SYNC_KB": null,
+          "VT_NO_SYNC": null,
+          "VT_NO_CALIB_SYNC": "1",
+          "VT_KB_READONLY": null
+        },
+        "resolved_kb_path_old_rule": "subtitle_learned_kb.json",
+        "resolved_kb_path_new_rule": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-kb-lab\\data-root\\subtitle_learned_kb.json",
+        "changed": 0,
+        "error": null,
+        "before": {
+          "cwd_kb": {
+            "exists": true,
+            "size": 2224536,
+            "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+            "mtime_ticks": 639316191318463728
+          },
+          "data_root_kb": {
+            "exists": false,
+            "size": null,
+            "sha256": null,
+            "mtime_ticks": null
+          }
+        },
+        "after": {
+          "cwd_kb": {
+            "exists": true,
+            "size": 2224536,
+            "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+            "mtime_ticks": 639316191318463728
+          },
+          "data_root_kb": {
+            "exists": false,
+            "size": null,
+            "sha256": null,
+            "mtime_ticks": null
+          }
+        },
+        "baks_before": [],
+        "baks_after": [],
+        "wrote_cwd_kb": false,
+        "wrote_data_root_kb": false
+      },
+      "readonly": {
+        "mode": "readonly",
+        "env": {
+          "VT_DATA_ROOT": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-kb-lab\\data-root",
+          "VT_SYNC_KB": null,
+          "VT_NO_SYNC": null,
+          "VT_NO_CALIB_SYNC": null,
+          "VT_KB_READONLY": "1"
+        },
+        "resolved_kb_path_old_rule": "subtitle_learned_kb.json",
+        "resolved_kb_path_new_rule": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-kb-lab\\data-root\\subtitle_learned_kb.json",
+        "changed": 0,
+        "error": null,
+        "before": {
+          "cwd_kb": {
+            "exists": true,
+            "size": 2224536,
+            "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+            "mtime_ticks": 639316191318463728
+          },
+          "data_root_kb": {
+            "exists": false,
+            "size": null,
+            "sha256": null,
+            "mtime_ticks": null
+          }
+        },
+        "after": {
+          "cwd_kb": {
+            "exists": true,
+            "size": 2224536,
+            "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+            "mtime_ticks": 639316191318463728
+          },
+          "data_root_kb": {
+            "exists": false,
+            "size": null,
+            "sha256": null,
+            "mtime_ticks": null
+          }
+        },
+        "baks_before": [],
+        "baks_after": [],
+        "wrote_cwd_kb": false,
+        "wrote_data_root_kb": false
+      }
+    },
+    "read_only_probe": {
+      "mode": "read-only-probe",
+      "read_calls": [
+        "_load_learned_kb",
+        "_learned_terms_for_mode(bi)",
+        "_learned_terms_for_mode(ja)"
+      ],
+      "observed": {
+        "candidates": 2244,
+        "terms_bi": 396,
+        "terms_ja": 0
+      },
+      "before": {
+        "cwd_kb": {
+          "exists": true,
+          "size": 2224536,
+          "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+          "mtime_ticks": 639316191318463728
+        },
+        "data_root_kb": {
+          "exists": false,
+          "size": null,
+          "sha256": null,
+          "mtime_ticks": null
+        }
+      },
+      "after": {
+        "cwd_kb": {
+          "exists": true,
+          "size": 2224536,
+          "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+          "mtime_ticks": 639316191318463728
+        },
+        "data_root_kb": {
+          "exists": false,
+          "size": null,
+          "sha256": null,
+          "mtime_ticks": null
+        }
+      },
+      "baks_before": [],
+      "baks_after": [],
+      "wrote_cwd_kb": false,
+      "wrote_data_root_kb": false,
+      "wrote_any_bak": false
+    },
+    "acceptance": "纯读路径（_load_learned_kb / _learned_terms_for_mode）前后 sha256/size/mtime/.bak 全部不变；gate/caliboff/readonly 三模式 0 写入"
+  },
+  "write_points": [
+    {
+      "id": "W1",
+      "file": "src/calib_core/learn.py",
+      "line": 495,
+      "function": "_cmd_learn",
+      "trigger": "本地显式 learn（用户校正/学习动作）",
+      "backup": "无 .bak",
+      "gate": "不经同步门禁，生产行为保留，本次未改"
+    },
+    {
+      "id": "W2",
+      "file": "src/calib_core/learn.py",
+      "line": 629,
+      "function": "_cmd_learned_reject",
+      "trigger": "本地显式 reject（人工裁定拒绝）",
+      "backup": "无 .bak",
+      "gate": "同上，本次未改"
+    },
+    {
+      "id": "W3",
+      "file": "src/calib_core/sync.py",
+      "line": "859-860",
+      "function": "_sync_apply_learned_batch",
+      "trigger": "同步通道重放 applied.json（_sync_apply ← _sync_inject_all / _cmd_kb_sync ← _sync_maybe_auto，校准 CLI 入口 cli.py:132-133 自动触发）",
+      "backup": "_learned_kb_backup：<kb>.bak_YYYYMMDD_HHMMSS，轮换 keep=_LEARNED_KB_KEEP=5",
+      "gate_pre_fix": "无只读门禁；路径=VT_SYNC_KB 或 cwd 相对文件名；本地目录=VT_SYNC_DIR 或 cwd 相对 data/calib_sync；_sync_enabled 只查 VT_NO_SYNC"
+    },
+    {
+      "id": "W4",
+      "file": "src/core/calibrate/sync.py",
+      "line": "381/389/403-404",
+      "function": "_pull_and_merge",
+      "trigger": "GitHub 整文件三方合并回写（启动/退出同步）",
+      "backup": "无 .bak；_atomic_write 直写，绕过 calib_core save 包装与 sitecustomize shim",
+      "gate_pre_fix": "KB 路径钉死 APP_DIR；仅 GUI 层启动/退出入口查 VT_NO_CALIB_SYNC + config 开关，合并回写本身无门禁"
+    }
+  ],
+  "timeline_today": {
+    "first_write": "2026-11-30 14:36:41",
+    "last_write": "2026-11-30 15:05:31",
+    "sync_sessions": 17,
+    "write_instants": [
+      "14:36:41",
+      "14:37:11",
+      "14:38:01",
+      "14:45:46",
+      "14:46:50",
+      "14:46:51",
+      "14:48:00",
+      "14:48:40",
+      "14:49:30",
+      "14:49:31",
+      "14:50:07",
+      "14:50:08",
+      "14:52:55",
+      "14:57:16",
+      "14:57:45",
+      "15:00:30",
+      "15:01:51",
+      "15:01:52",
+      "15:03:32",
+      "15:04:19",
+      "15:04:20",
+      "15:05:31"
+    ],
+    "each_session": "重放 applied.json 733 条（LEARNED_CANDIDATE 382 / CONTEXT_MAP 285 / EXCLUDE_CONTEXT 66）；学习库写入 67 条 candidate，跳过 1 条本地已裁决/目标冲突",
+    "notable": [
+      "10:45:07 基线采集 a4323694；13:44:46-14:07:35 c-4 全量通过，14:07:58 delta 指纹仍 a4323694",
+      "14:34:18-14:34:31 live-shots 手动跑；脚本 14:33:32 被改，live harness 12:27 被改",
+      "14:36:41 首写（早于 c-5 起跑 14:40:29）",
+      "14:40:29 c-5 gate 回归起跑；14:49:09 media:python RED(297s)；14:51:22 transparent 结束",
+      "14:52:55 回归停止后仍写入；14:57:16-15:05:31 持续；15:05:31 后再无写入（15:13-15:14 观察 75s mtime 不变）",
+      "首个触发父进程未捕获：短命子进程，两次进程快照间消失"
+    ]
+  },
+  "hypothesis_check": {
+    "load_writes_kb": {
+      "supported": false,
+      "evidence": [
+        "learn.py:57 _load_learned_kb 仅 open+json.loads，无 save 调用",
+        "learn.py:527 _learned_terms_for_mode 只 load + 派生注入表，无 save",
+        "read-only-probe：load + 双模式注入解析前后 sha/size/mtime/.bak 全不变（2244 candidates, bi 396 terms）"
+      ],
+      "actual_write_channel": "同步重放通道 W3/W4，不是载入路径"
+    }
+  },
+  "verification": {
+    "read_once_zero_writes": {
+      "lab_post_fix": "results.json read-only-probe / gate / caliboff / readonly 四模式 wrote_*=false",
+      "command_windows_pwsh": [
+        "$lab=$env:TEMP+'\\vt-kb-lab'; $py='D:\\Agent Work\\软件开发\\视频工具箱\\tools\\python\\python.exe'",
+        "Push-Location $lab; & $py -I readprobe.py; Pop-Location",
+        "# 断言输出 wrote_cwd_kb=false / wrote_data_root_kb=false / wrote_any_bak=false"
+      ]
+    }
+  },
+  "tools_isolation_verification": {
+    "scope": "产品代码已按 git blob 回退至冻结口径；本轮仅 tools 侧 env 隔离 + runner 指纹守卫。在真工程实跑两项 harness 测试，验证隔离生效、生产 KB 0 变化。",
+    "product_state": {
+      "calib_core_sync_py_blob": "b1714258e16691672a81d3338e953cf7e7e9d3e801ca419d7f01a9941dd3ba71",
+      "calib_core_sync_py_size": 44583,
+      "core_calibrate_sync_py_blob": "f1c56bf99955f9a17cd2fba340f2f2d9b886905524d8714a4cac0fa7a49e4112",
+      "core_calibrate_sync_py_size": 38733,
+      "pending_patch": "docs/round9/patches/kb-sync-isolation.patch"
+    },
+    "isolation_env": {
+      "VT_DATA_ROOT": "%TEMP%/vt-reg-iso-<rand>",
+      "VT_NO_SYNC": "1",
+      "VT_NO_CALIB_SYNC": "1",
+      "VT_SYNC_DIR": "<iso>/data/calib_sync",
+      "VT_SYNC_ROOT": "<iso>/data/calib_sync_remote",
+      "VT_SYNC_KB": "<iso>/subtitle_learned_kb.json",
+      "VT_TEST_KB_PATH": "<iso>/subtitle_learned_kb.json",
+      "VT_TEST_DATA_ROOT": "<iso>",
+      "note": "harness 子进程 env 由各 lib/harness.mjs 再次覆盖为自有临时目录；runner env 仅作兜底。"
+    },
+    "fingerprint_method": "只读文件 SHA256 + size + mtime_ticks(EPOCH 621355968000000000 + round(mtimeMs*10000))；全程未 json.load 真 KB。",
+    "real_kb_before_all": {
+      "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+      "size": 2224536,
+      "mtime": "2026-11-30T07:05:31.846Z",
+      "mtime_ticks": 639316191318463700
+    },
+    "runs": [
+      {
+        "script": "test:calib",
+        "command": "npm run test:calib",
+        "log": "docs/round9/logs/c-6-verify-calib.log",
+        "result": "pass",
+        "tests": { "total": 16, "pass": 16, "fail": 0 },
+        "duration_ms": 41212,
+        "kb_before": {
+          "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+          "size": 2224536,
+          "mtime_ticks": 639316191318463700
+        },
+        "kb_after": {
+          "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+          "size": 2224536,
+          "mtime_ticks": 639316191318463700
+        },
+        "kb_changed": false,
+        "baks_created": 0
+      },
+      {
+        "script": "test:subtitle:python",
+        "command": "npm run test:subtitle:python",
+        "log": "docs/round9/logs/c-6-verify-subtitle-python.log",
+        "result": "pass",
+        "tests": { "total": 8, "pass": 8, "fail": 0 },
+        "duration_ms": 73542,
+        "kb_before": {
+          "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+          "size": 2224536,
+          "mtime_ticks": 639316191318463700
+        },
+        "kb_after": {
+          "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+          "size": 2224536,
+          "mtime_ticks": 639316191318463700
+        },
+        "kb_changed": false,
+        "baks_created": 0
+      }
+    ],
+    "real_kb_after_all": {
+      "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+      "size": 2224536,
+      "mtime": "2026-11-30T07:05:31.846Z",
+      "mtime_ticks": 639316191318463700
+    },
+    "residual_processes": "无 electron/python/pythonw/ffmpeg/mpv 残留",
+    "acceptance": "两项测试前后真 KB sha256/size/mtime_ticks 全部一致，0 写入，0 新增 .bak"
+  },
+  "safe_snapshot": {
+    "path": "docs/round9/kb-snapshots/subtitle_learned_kb.090459b0.json",
+    "sha256": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3",
+    "size": 2224536,
+    "byte_identical_to_real_kb": true,
+    "note": "事故后现状字节快照；.bak 未复制、未改动。后续若真 KB 再被写，可从本快照回退现状（不含 11-29 基线 a4323694）。"
+  },
+  "external_concurrent_writer_2026-11-30T1722": {
+    "verdict": "Round10 runner 红灯（kbGuard.changed=true、media:python hookFailed、live:python 基线比对红）不是本回归测试写入；真凶是同一共享工作树上另一个并发会话做 Brax 校准。隔离 env 与测试链路均已被反证为非病原。",
+    "current_kb": {
+      "sha256": "fd2b57e1b17a679b14747af1b4036e53449d66fe94f30b95c1dff222a3c215cf",
+      "size": 2224530,
+      "mtime": "2026-11-30T17:22:38+08:00"
+    },
+    "kb_diff_vs_090459b0": {
+      "before": "090459b0938faf5cdabd95ca8c89a12c13b252af3cfdbf4ef365e449b4a354a3 / 2224536",
+      "keys_total": 2244,
+      "keys_added": 0,
+      "keys_removed": 0,
+      "changed_entry": "bi|Carta",
+      "note": "2244 键 0 增 0 删，唯一变化为 bi|Carta 一条；其余字段无 right/status/count 改动记录。"
+    },
+    "timeline_local_utc8": [
+      { "time": "16:53:23", "artifact": "data/tmp/brax_seg.wav", "size": 704078, "event": "外部会话切分 Brax 音频" },
+      { "time": "16:54:13", "artifact": "data/tmp/brax_seg.srt", "size": 739, "event": "分段字幕" },
+      { "time": "16:59:48", "artifact": "data/tmp/brax_full_ref.srt", "size": 14148, "event": "参考字幕" },
+      { "time": "17:11:42", "artifact": "data/tmp/apply_calib_brax.py", "size": 10953, "event": "该会话自写的校准落库脚本" },
+      { "time": "17:17:20", "artifact": "data/tmp/brax_pass2_script.srt", "size": 25460, "event": "二轮校准稿" },
+      { "time": "17:17:20", "artifact": "data/tmp/brax_pass2_report.md", "size": 114, "event": "二轮报告" },
+      { "time": "17:19:29", "artifact": "data/tmp/brax_pass2_fix.tsv", "size": 414, "event": "二轮修正侧车" },
+      { "time": "17:21:24", "artifact": "src/calib_core/data/endfield.py", "size_delta": "+3652", "event": "外部会话重写静态数据表（人工词条）" },
+      { "time": "17:22:23", "artifact": "data/tmp/brax_v2_regress.srt", "size": 25484, "event": "回归稿" },
+      { "time": "17:22:23", "artifact": "data/tmp/brax_v2_regress.md", "size": 114, "event": "回归报告" },
+      { "time": "17:22:37", "artifact": "data/calib_sync/applied.json", "size": 285080, "event": "同步应用状态落盘" },
+      { "time": "17:22:37", "artifact": "data/calib_sync/config.json", "size": 178, "event": "同步配置落盘" },
+      { "time": "17:22:38", "artifact": "subtitle_learned_kb.json", "size": 2224530, "event": "学习库回写（bi|Carta）" },
+      { "time": "17:22:38", "artifact": "data/calib_sync/calib_sync.log", "size": 30388952, "event": "同步日志追加" },
+      { "time": "17:22:38", "artifact": "data/tmp/brax_raw_newrules.srt / .md", "size": "25208 / 3102", "event": "新规则稿" }
+    ],
+    "evidence_files": [
+      "data/tmp/brax_seg.wav", "data/tmp/brax_seg.srt", "data/tmp/brax_full_ref.srt",
+      "data/tmp/apply_calib_brax.py", "data/tmp/brax_pass2_script.srt", "data/tmp/brax_pass2_report.md",
+      "data/tmp/brax_pass2_fix.tsv", "data/tmp/brax_v2_regress.srt", "data/tmp/brax_v2_regress.md",
+      "data/tmp/brax_raw_newrules.srt", "data/tmp/brax_raw_newrules.md",
+      "data/calib_sync/applied.json", "data/calib_sync/config.json", "data/calib_sync/calib_sync.log",
+      "src/calib_core/data/endfield.py"
+    ],
+    "counter_evidence_tests": [
+      { "run": "单跑 test:subtitle:python", "result": "23 pass / 0 fail", "kb": "fd2b57e1…/2224530 全程不变", "baks": "数量不变" },
+      { "run": "单跑 test:media:python", "result": "23 pass / 0 fail（89140ms）", "kb": "fd2b57e1…/2224530 全程不变", "baks": "数量不变" },
+      { "run": "shell 内用 runner 完全相同 isoEnv（VT_DATA_ROOT/VT_SYNC_DIR/VT_SYNC_ROOT/VT_SYNC_KB/VT_TEST_* + CI=1）复跑 calib(16/16) → subtitle:python(8/8)", "result": "全程 KB 不变、.bak 不变", "conclusion": "隔离与 env 均非病原" }
+    ],
+    "drift_classification": {
+      "a_class": {
+        "label": "早期事故会话写入（14:36–15:05）",
+        "evidence": "67 条既有 candidate 的 last 被刷成 2026-11-30；0 键增删、无 right/status 改动；基线 a4323694 不可恢复。",
+        "status": "已在事故报告 §2/§3 对账"
+      },
+      "b_class": {
+        "label": "17:21–17:22 外部并发 Brax 校准会话写入",
+        "kb_change": "仅 bi|Carta 一条；090459b0/2224536 → fd2b57e1/2224530",
+        "source_tree_change": "endfield.py +3652B（17:21:24），人工策划词条，非测试运行时产物",
+        "note": "b 类漂移与 a 类在文档中分开记账，不并入事故损伤对账"
+      }
+    },
+    "red_item_explanations": {
+      "test:media:python": "after-hook 自身的 KB-SHA 断言撞上外部写入窗口：hookFailed 报 090459B0→FD2B57E1；非该测试引入写入。",
+      "test:live:python": "第 4 项基线逐位比对命中 endfield.py 前置漂移（17:21:24 外部会话重写）；守卫正常工作，断言不放宽。"
+    },
+    "shared_worktree_guard_limitation": "共享工作树下，全局 before/after 指纹守卫只能证明『本次运行窗口内真实库被改写』，无法把写入归因到具体测试项；需逐项跑前/跑后指纹（record.kbItem + summary kbWriteWindows[]）才能钉死窗口。全局守卫仍会把并发会话写入误判为整轮 RED，属固有局限，不能靠放宽断言消除。",
+    "disposition": {
+      "do_not_restore_kb": "不把 KB 回退到 090459b0；当前 fd2b57e1 是外部会话的有效产物。",
+      "do_not_touch_baks": "不删不改任何 .bak。",
+      "do_not_touch_endfield": "endfield.py 属他人正在进行的工作，不回退、不改写。",
+      "patch_stance": "docs/round9/patches/kb-sync-isolation.patch 仍值得落地：W4 绕隔离是真实缺口；但它不是本轮红灯的成因。"
+    }
+  }
+}

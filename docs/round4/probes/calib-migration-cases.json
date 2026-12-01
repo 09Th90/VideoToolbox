@@ -1,0 +1,424 @@
+{
+  "cases": [
+    {
+      "name": "missing-all-writes-six",
+      "source": {
+        "blockSize": 400,
+        "blockChars": 60000,
+        "style": "term",
+        "thinking": true,
+        "webEnabled": true,
+        "effort": "极高"
+      },
+      "target": {},
+      "expect": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {
+          "calib_chunk_cues": 400,
+          "calib_max_chars": 60000,
+          "calib_style": "term-locked",
+          "calib_thinking": true,
+          "calib_web_enabled": true,
+          "calib_reasoning_effort": "xhigh"
+        },
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      }
+    },
+    {
+      "name": "python-configured-all-not-overwritten",
+      "source": {
+        "blockSize": 400,
+        "blockChars": 60000,
+        "style": "term",
+        "thinking": true,
+        "webEnabled": true,
+        "effort": "极高"
+      },
+      "target": {
+        "calib_chunk_cues": 777,
+        "calib_max_chars": 123456,
+        "calib_style": "rewrite",
+        "calib_thinking": false,
+        "calib_web_enabled": false,
+        "calib_reasoning_effort": "low"
+      },
+      "expect": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {},
+        "skippedExisting": [
+          "calib_chunk_cues",
+          "calib_max_chars",
+          "calib_style",
+          "calib_thinking",
+          "calib_web_enabled",
+          "calib_reasoning_effort"
+        ],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      }
+    },
+    {
+      "name": "python-empty-style-is-configured",
+      "source": {
+        "blockSize": 400,
+        "blockChars": 60000,
+        "style": "term",
+        "thinking": true,
+        "webEnabled": true,
+        "effort": "高"
+      },
+      "target": {"calib_style": ""},
+      "expect": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {
+          "calib_chunk_cues": 400,
+          "calib_max_chars": 60000,
+          "calib_thinking": true,
+          "calib_web_enabled": true,
+          "calib_reasoning_effort": "high"
+        },
+        "skippedExisting": ["calib_style"],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      }
+    },
+    {
+      "name": "python-configured-one-other-missing",
+      "source": {
+        "blockSize": 400,
+        "blockChars": 60000,
+        "style": "term",
+        "thinking": true,
+        "webEnabled": true,
+        "effort": "high"
+      },
+      "target": {"calib_chunk_cues": 777},
+      "expect": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {
+          "calib_max_chars": 60000,
+          "calib_style": "term-locked",
+          "calib_thinking": true,
+          "calib_web_enabled": true,
+          "calib_reasoning_effort": "high"
+        },
+        "skippedExisting": ["calib_chunk_cues"],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      }
+    },
+    {
+      "name": "missing-source-does-not-inject-defaults",
+      "source": {"blockSize": 400},
+      "target": {},
+      "expect": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {"calib_chunk_cues": 400},
+        "skippedExisting": [],
+        "skippedMissingSource": ["blockChars", "style", "thinking", "webEnabled", "effort"],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      }
+    },
+    {
+      "name": "invalid-effort-no-write",
+      "source": {
+        "blockSize": 400,
+        "blockChars": 60000,
+        "style": "term",
+        "thinking": true,
+        "webEnabled": true,
+        "effort": "超强"
+      },
+      "target": {},
+      "expect": {
+        "ok": false,
+        "error": "invalid-source",
+        "field": "effort",
+        "retryable": true,
+        "writes": {},
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": false,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      }
+    },
+    {
+      "name": "secret-source-rejected",
+      "source": {
+        "blockSize": 400,
+        "blockChars": 60000,
+        "style": "term",
+        "thinking": true,
+        "webEnabled": true,
+        "effort": "high",
+        "deeplKey": "draft-not-a-real-key"
+      },
+      "target": {},
+      "expect": {
+        "ok": false,
+        "error": "invalid-source",
+        "field": "deeplKey",
+        "retryable": true,
+        "writes": {},
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": false,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      }
+    },
+    {
+      "name": "target-secret-ignored",
+      "source": {
+        "blockSize": 400,
+        "blockChars": 60000,
+        "style": "term",
+        "thinking": true,
+        "webEnabled": true,
+        "effort": "high"
+      },
+      "target": {"deeplKey": "legacy-not-a-real-key"},
+      "expect": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {
+          "calib_chunk_cues": 400,
+          "calib_max_chars": 60000,
+          "calib_style": "term-locked",
+          "calib_thinking": true,
+          "calib_web_enabled": true,
+          "calib_reasoning_effort": "high"
+        },
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      }
+    },
+    {
+      "name": "target-write-failure-no-marker",
+      "source": {
+        "blockSize": 400,
+        "blockChars": 60000,
+        "style": "term",
+        "thinking": true,
+        "webEnabled": true,
+        "effort": "high"
+      },
+      "target": {},
+      "writeOk": false,
+      "expect": {
+        "ok": false,
+        "error": "target-write-failed",
+        "retryable": true,
+        "writes": {},
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": false,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      }
+    },
+    {
+      "name": "target-write-retry-success",
+      "source": {
+        "blockSize": 400,
+        "blockChars": 60000,
+        "style": "term",
+        "thinking": true,
+        "webEnabled": true,
+        "effort": "high"
+      },
+      "target": {},
+      "expect": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {
+          "calib_chunk_cues": 400,
+          "calib_max_chars": 60000,
+          "calib_style": "term-locked",
+          "calib_thinking": true,
+          "calib_web_enabled": true,
+          "calib_reasoning_effort": "high"
+        },
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      }
+    },
+    {
+      "name": "marker-write-failure-no-marker",
+      "source": {
+        "blockSize": 400,
+        "blockChars": 60000,
+        "style": "term",
+        "thinking": true,
+        "webEnabled": true,
+        "effort": "high"
+      },
+      "target": {},
+      "markerOk": false,
+      "expect": {
+        "ok": false,
+        "error": "marker-write-failed",
+        "retryable": true,
+        "writes": {
+          "calib_chunk_cues": 400,
+          "calib_max_chars": 60000,
+          "calib_style": "term-locked",
+          "calib_thinking": true,
+          "calib_web_enabled": true,
+          "calib_reasoning_effort": "high"
+        },
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": false,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      }
+    },
+    {
+      "name": "marker-write-retry-idempotent",
+      "source": {
+        "blockSize": 400,
+        "blockChars": 60000,
+        "style": "term",
+        "thinking": true,
+        "webEnabled": true,
+        "effort": "high"
+      },
+      "target": {
+        "calib_chunk_cues": 400,
+        "calib_max_chars": 60000,
+        "calib_style": "term-locked",
+        "calib_thinking": true,
+        "calib_web_enabled": true,
+        "calib_reasoning_effort": "high"
+      },
+      "expect": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {},
+        "skippedExisting": [
+          "calib_chunk_cues",
+          "calib_max_chars",
+          "calib_style",
+          "calib_thinking",
+          "calib_web_enabled",
+          "calib_reasoning_effort"
+        ],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      }
+    },
+    {
+      "name": "invalid-block-size-no-write",
+      "source": {
+        "blockSize": 19,
+        "blockChars": 60000,
+        "style": "term",
+        "thinking": true,
+        "webEnabled": true,
+        "effort": "high"
+      },
+      "target": {},
+      "expect": {
+        "ok": false,
+        "error": "invalid-source",
+        "field": "blockSize",
+        "retryable": true,
+        "writes": {},
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": false,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      }
+    },
+    {
+      "name": "invalid-max-chars-no-write",
+      "source": {
+        "blockSize": 400,
+        "blockChars": 200001,
+        "style": "term",
+        "thinking": true,
+        "webEnabled": true,
+        "effort": "high"
+      },
+      "target": {},
+      "expect": {
+        "ok": false,
+        "error": "invalid-source",
+        "field": "blockChars",
+        "retryable": true,
+        "writes": {},
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": false,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      }
+    },
+    {
+      "name": "old-config-retained-not-cleared",
+      "source": {
+        "blockSize": 400,
+        "blockChars": 60000,
+        "style": "term",
+        "thinking": true,
+        "webEnabled": true,
+        "effort": "high"
+      },
+      "target": {},
+      "expect": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {
+          "calib_chunk_cues": 400,
+          "calib_max_chars": 60000,
+          "calib_style": "term-locked",
+          "calib_thinking": true,
+          "calib_web_enabled": true,
+          "calib_reasoning_effort": "high"
+        },
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      }
+    }
+  ]
+}

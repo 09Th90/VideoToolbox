@@ -1,0 +1,13 @@
+1
+00:00:01,000 --> 00:00:03,500
+台词包含恩菲尔德这样的内容
+reference line content
+
+2
+00:00:02,000 --> 00:00:04,500
+standalone reference line only
+
+3
+00:00:03,000 --> 00:00:05,500
+完全普通的一句话没有任何术语
+nothing to match here

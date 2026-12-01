@@ -1,0 +1,33 @@
+{
+  "$schema": "../../../../../contracts/feature.schema.json",
+  "id": "merge",
+  "title": "音画合并",
+  "version": "1.0.0",
+  "description": "音画合并板块：自动配对（服务内部扫描 smart_pair）与手动双轨合成；作为 panel 装配在 download 宿主页，自身不进导航。",
+  "nav": {
+    "show": false
+  },
+  "order": 400,
+  "icon": "merge",
+  "panel": {
+    "host": "download",
+    "slot": "merge",
+    "order": 10,
+    "label": "音画合并",
+    "description": "自动配对批量合成 / 手动选择视频 + 音频（+ 可选字幕）合成"
+  },
+  "services": [
+    {
+      "id": "merge.run",
+      "channel": "merge:run",
+      "optional": false,
+      "purpose": "音画合成（引擎 merge_pair；全失败 failed、部分成功 partial）"
+    }
+  ],
+  "settings": [],
+  "ui": {
+    "entry": "./page.tsx",
+    "minWidth": 1080,
+    "description": "无扫描配对预览 op：自动模式直接开始合成，结果 items 表展示每对产物；selection 恒空（perfect/duration，force 才含 name_only）。"
+  }
+}

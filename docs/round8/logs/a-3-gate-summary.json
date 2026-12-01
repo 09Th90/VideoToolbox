@@ -1,0 +1,77 @@
+[
+  {
+    "name": "syntax",
+    "script": "test:syntax",
+    "exit": 0
+  },
+  {
+    "name": "typecheck",
+    "script": "typecheck",
+    "exit": 0
+  },
+  {
+    "name": "build",
+    "script": "build",
+    "exit": 0
+  },
+  {
+    "name": "home",
+    "script": "test:home",
+    "exit": 0
+  },
+  {
+    "name": "blocks",
+    "script": "test:blocks:scan",
+    "exit": 0
+  },
+  {
+    "name": "ipc",
+    "script": "test:ipc",
+    "exit": 0
+  },
+  {
+    "name": "subtitle-contract",
+    "script": "test:subtitle:contract",
+    "exit": 0
+  },
+  {
+    "name": "library-python",
+    "script": "test:library:python",
+    "exit": 0
+  },
+  {
+    "name": "library-contract",
+    "script": "test:library:contract",
+    "exit": 0
+  },
+  {
+    "name": "library-smoke",
+    "script": "test:library:smoke",
+    "exit": 0
+  },
+  {
+    "name": "library-plug",
+    "script": "test:library:plug",
+    "exit": 0
+  },
+  {
+    "name": "editor-unit",
+    "script": "test:editor:unit",
+    "exit": 0
+  },
+  {
+    "name": "editor-python",
+    "script": "test:editor:python",
+    "exit": 0
+  },
+  {
+    "name": "editor-electron",
+    "script": "test:editor:electron",
+    "exit": 0
+  },
+  {
+    "name": "transparent",
+    "script": "test:transparent",
+    "exit": 0
+  }
+]

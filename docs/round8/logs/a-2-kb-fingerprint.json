@@ -1,0 +1,19 @@
+{
+  "round": "A-2",
+  "note": "学习库零写入：本包门禁与冒烟全部走隔离临时数据根（VT_DATA_ROOT / VT_SYNC_KB 指向 %TEMP%），真实 KB 仅记录跑前/跑后指纹。复跑 10 项门禁 + 语法门禁 + registry 后再次复核，指纹仍逐位一致。",
+  "before": {
+    "file": "D:\\Agent Work\\软件开发\\视频工具箱\\subtitle_learned_kb.json",
+    "sha256": "A432369449D4957F454DD381D71ADAFEE376F756A2E067A071162E06FE7AD6B7",
+    "size": 2224530,
+    "mtime_ns": 1795924588063409900,
+    "source": "A-1 基线 a-1-report.md §6 / a-1-fingerprint-after.json"
+  },
+  "after": {
+    "file": "D:\\Agent Work\\软件开发\\视频工具箱\\subtitle_learned_kb.json",
+    "sha256": "A432369449D4957F454DD381D71ADAFEE376F756A2E067A071162E06FE7AD6B7",
+    "size": 2224530,
+    "mtime_ns": 1795924588063409900,
+    "checkedAfter": "2026-11-29 门禁复跑 + 语法门禁 + registry 回归之后"
+  },
+  "result": "identical"
+}

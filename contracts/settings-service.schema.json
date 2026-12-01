@@ -1,0 +1,371 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://video-toolbox.local/contracts/settings-service.schema.json",
+  "title": "视频工具箱设置服务契约 v1",
+  "description": "Python 侧无 Qt 设置服务（src/agent_cli.py settings …）的 JSON 契约。三个动作：get 读取配置与能力状态；patch 从 stdin 读取补丁并落盘；test 从 stdin 读取显式草稿并测试（不落盘）。设置分区为 ai/asr/dirs/calib（dataRoot 为独立顶层）；calib 六字段是 U-07 迁移后的唯一真源。真实密钥永不出现在任何响应里，只返回 secretConfigured 等布尔/枚举。stdin 请求定义见 $defs.PatchRequest / $defs.TestRequest；本 schema 顶层 oneOf 校验三种成功响应与统一错误信封。",
+  "oneOf": [
+    { "$ref": "#/$defs/GetResponse" },
+    { "$ref": "#/$defs/PatchResponse" },
+    { "$ref": "#/$defs/TestResponse" },
+    { "$ref": "#/$defs/ErrorResponse" }
+  ],
+  "$defs": {
+    "Service": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "python"],
+      "properties": {
+        "name": { "const": "settings" },
+        "version": { "const": "1.0.0" },
+        "python": { "type": "string", "minLength": 1, "description": "实际运行的 Python 解释器路径。" }
+      }
+    },
+    "AiSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "baseUrl", "textModel", "visionModel", "secretConfigured", "configured"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "baseUrl": { "type": "string" },
+        "textModel": { "type": "string" },
+        "visionModel": { "type": "string" },
+        "secretConfigured": { "type": "boolean", "description": "只表示密钥是否已配置，绝不返回明文。" },
+        "configured": { "type": "boolean", "description": "enabled + baseUrl + textModel + 密钥齐备。" }
+      }
+    },
+    "AsrSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "baseUrl", "model", "prompt", "protocol", "language", "diarize", "separate", "localModel", "localModelDir", "secretConfigured", "ready", "configured"],
+      "properties": {
+        "mode": { "enum": ["service", "local"] },
+        "baseUrl": { "type": "string" },
+        "model": { "type": "string" },
+        "prompt": { "type": "string" },
+        "protocol": {
+          "enum": ["auto", "openai", "azure", "chat_audio", "dashscope", "deepgram", "elevenlabs", "gemini", "volcengine", "assemblyai", "dashscope_realtime", "dashscope_native", "dashscope_filetrans"],
+          "description": "与 tools/ai_client.py 的 ASR_PROTOCOLS 同源；界面不得写中文标签。"
+        },
+        "language": { "type": "string", "description": "引擎识别语言标签，如「自动检测」「日本語」；空串表示未设置。" },
+        "diarize": { "type": "boolean" },
+        "separate": { "type": "boolean" },
+        "localModel": { "type": "string" },
+        "localModelDir": { "type": "string" },
+        "secretConfigured": { "type": "boolean" },
+        "ready": { "type": "boolean", "description": "local=模型名或目录存在；service=接口地址与密钥存在。" },
+        "configured": { "type": "boolean", "description": "ready 且 service 模式模型名存在。" }
+      }
+    },
+    "DirsSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["download", "downloadConfigured", "downloadDefault", "downloadExists", "downloadWritable"],
+      "properties": {
+        "download": { "type": "string", "description": "生效中的下载目录（未配置时为默认目录）。" },
+        "downloadConfigured": { "type": "boolean", "description": "用户是否在 config.json 里显式配置过 download_dir。" },
+        "downloadDefault": { "type": "string" },
+        "downloadExists": { "type": "boolean" },
+        "downloadWritable": { "type": "boolean" }
+      }
+    },
+    "DataRoot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["current", "pending", "isDefault", "source", "apply", "restartRequired", "writable"],
+      "properties": {
+        "current": { "type": "string", "description": "当前进程实际使用的数据根（路径常量已固化）。" },
+        "pending": { "type": "string", "description": "data_dir.txt 指针指向且与 current 不同的待生效目录；空串表示无待生效切换。" },
+        "isDefault": { "type": "boolean" },
+        "source": { "type": "string" },
+        "apply": { "const": "restart", "description": "数据根改动一律标记为需重启。" },
+        "restartRequired": { "type": "boolean", "description": "true 表示 pending 非空，必须重启程序才完全生效。" },
+        "writable": { "type": "boolean" }
+      }
+    },
+    "CalibStyle": {
+      "type": "string",
+      "enum": ["", "auto", "term", "term-locked", "rewrite"],
+      "description": "canonical 写入值为 \"\"（自动，推荐）、term-locked（锁定术语级）、rewrite（整句重写）；auto / term 是旧值别名，Python 读到时按自动处理，迁移会归一。"
+    },
+    "CalibEffort": {
+      "type": "string",
+      "enum": ["low", "medium", "high", "xhigh", "max"],
+      "description": "Python 引擎 reasoning_effort 键值；旧 TS 中文「低/中/高/极高/极致」只允许在迁移源出现，写入目标必须归一为这些键。"
+    },
+    "CalibSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chunkCues", "maxChars", "style", "thinking", "webEnabled", "reasoningEffort"],
+      "properties": {
+        "chunkCues": { "type": "integer", "minimum": 20, "maximum": 1000, "default": 400, "description": "calib_chunk_cues；每块最多 cue 条数。Python UI 步长 10。" },
+        "maxChars": { "type": "integer", "minimum": 1000, "maximum": 200000, "default": 60000, "description": "calib_max_chars；每块字符预算。Python UI 步长 500。" },
+        "style": { "$ref": "#/$defs/CalibStyle", "default": "" },
+        "thinking": { "type": "boolean", "default": true, "description": "calib_thinking；关闭时请求体 thinking.type=disabled。" },
+        "webEnabled": { "type": "boolean", "default": true, "description": "calib_web_enabled；AI 校准 Agent 联网查证。" },
+        "reasoningEffort": { "$ref": "#/$defs/CalibEffort", "default": "high", "description": "calib_reasoning_effort；仅在 thinking=true 时随请求体下发。" }
+      }
+    },
+    "Settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ai", "asr", "dirs", "calib", "dataRoot"],
+      "properties": {
+        "ai": { "$ref": "#/$defs/AiSettings" },
+        "asr": { "$ref": "#/$defs/AsrSettings" },
+        "dirs": { "$ref": "#/$defs/DirsSettings" },
+        "calib": { "$ref": "#/$defs/CalibSettings" },
+        "dataRoot": { "$ref": "#/$defs/DataRoot" }
+      }
+    },
+    "Capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ai", "asr", "downloadDir", "dataRoot"],
+      "properties": {
+        "ai": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["configured", "enabled"],
+          "properties": {
+            "configured": { "type": "boolean" },
+            "enabled": { "type": "boolean" }
+          }
+        },
+        "asr": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["configured", "ready"],
+          "properties": {
+            "configured": { "type": "boolean" },
+            "ready": { "type": "boolean" }
+          }
+        },
+        "downloadDir": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["exists", "writable"],
+          "properties": {
+            "exists": { "type": "boolean" },
+            "writable": { "type": "boolean" }
+          }
+        },
+        "dataRoot": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["writable"],
+          "properties": {
+            "writable": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "SecretAction": {
+      "enum": ["kept", "updated", "cleared"],
+      "description": "kept=空 secret 保留原密钥；updated=写入新密钥；cleared=clearSecret 显式清除。"
+    },
+    "GetResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok", "command", "service", "settings", "capabilities"],
+      "properties": {
+        "ok": { "const": true },
+        "command": { "const": "get" },
+        "service": { "$ref": "#/$defs/Service" },
+        "settings": { "$ref": "#/$defs/Settings" },
+        "capabilities": { "$ref": "#/$defs/Capabilities" }
+      }
+    },
+    "PatchResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok", "command", "changed", "restartRequired", "settings", "capabilities"],
+      "properties": {
+        "ok": { "const": true },
+        "command": { "const": "patch" },
+        "changed": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^(ai|asr|dirs|calib|dataRoot)\\." },
+          "description": "本次请求实际写入的字段路径；密钥不在此列表，见 secretActions。"
+        },
+        "restartRequired": { "type": "boolean" },
+        "settings": { "$ref": "#/$defs/Settings" },
+        "capabilities": { "$ref": "#/$defs/Capabilities" },
+        "secretActions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "ai": { "$ref": "#/$defs/SecretAction" },
+            "asr": { "$ref": "#/$defs/SecretAction" }
+          }
+        },
+        "dataRootOperation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "reset", "migrate", "detail"],
+          "properties": {
+            "path": { "type": "string", "minLength": 1 },
+            "reset": { "type": "boolean" },
+            "migrate": { "type": "boolean" },
+            "detail": { "type": "string" }
+          }
+        }
+      }
+    },
+    "TestResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok", "command", "target", "passed", "detail", "secret", "fields", "restartRequired"],
+      "properties": {
+        "ok": { "const": true, "description": "命令本身执行成功；测试结论看 passed。" },
+        "command": { "const": "test" },
+        "target": { "enum": ["ai", "asr"] },
+        "passed": { "type": "boolean" },
+        "detail": { "type": "string", "description": "已脱敏的测试说明。" },
+        "secret": { "enum": ["provided", "cleared", "kept", "none"] },
+        "fields": { "type": "array", "items": { "type": "string" } },
+        "restartRequired": { "const": false }
+      }
+    },
+    "ErrorResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok", "command", "error"],
+      "properties": {
+        "ok": { "const": false },
+        "command": { "enum": ["get", "patch", "test"] },
+        "error": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "message"],
+          "properties": {
+            "code": { "enum": ["invalid_request", "invalid_value", "unknown_field", "secret_conflict", "io_error", "unavailable", "internal_error"] },
+            "message": { "type": "string", "description": "已脱敏；不得包含任何密钥明文。" },
+            "field": { "type": "string" }
+          }
+        }
+      }
+    },
+    "AiPatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "AI 补丁。secret 空串=保留原密钥；clearSecret=true 才清除；两者不可同时给出非空 secret。",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "baseUrl": { "type": "string", "minLength": 1 },
+        "textModel": { "type": "string", "minLength": 1 },
+        "visionModel": { "type": "string", "minLength": 1 },
+        "secret": { "type": "string" },
+        "clearSecret": { "type": "boolean" }
+      },
+      "allOf": [
+        {
+          "not": {
+            "required": ["secret", "clearSecret"],
+            "properties": { "secret": { "minLength": 1 }, "clearSecret": { "const": true } }
+          }
+        }
+      ]
+    },
+    "AsrPatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "ASR 补丁。字段沿用 Python 配置的规范值；protocol 不得写界面中文标签。",
+      "properties": {
+        "mode": { "enum": ["service", "local"] },
+        "baseUrl": { "type": "string" },
+        "model": { "type": "string" },
+        "prompt": { "type": "string" },
+        "protocol": {
+          "enum": ["auto", "openai", "azure", "chat_audio", "dashscope", "deepgram", "elevenlabs", "gemini", "volcengine", "assemblyai", "dashscope_realtime", "dashscope_native", "dashscope_filetrans"]
+        },
+        "language": { "type": "string" },
+        "diarize": { "type": "boolean" },
+        "separate": { "type": "boolean" },
+        "localModel": { "type": "string" },
+        "localModelDir": { "type": "string" },
+        "secret": { "type": "string" },
+        "clearSecret": { "type": "boolean" }
+      },
+      "allOf": [
+        {
+          "not": {
+            "required": ["secret", "clearSecret"],
+            "properties": { "secret": { "minLength": 1 }, "clearSecret": { "const": true } }
+          }
+        }
+      ]
+    },
+    "CalibPatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "AI 校准补丁。六个字段全部走 Python 设置服务；不接受密钥、不接受旧 config.calib 的其他键。",
+      "properties": {
+        "chunkCues": { "type": "integer", "minimum": 20, "maximum": 1000 },
+        "maxChars": { "type": "integer", "minimum": 1000, "maximum": 200000 },
+        "style": { "$ref": "#/$defs/CalibStyle" },
+        "thinking": { "type": "boolean" },
+        "webEnabled": { "type": "boolean" },
+        "reasoningEffort": { "$ref": "#/$defs/CalibEffort" }
+      }
+    },
+    "DirsPatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "download": { "type": "string", "minLength": 1, "description": "必须是绝对路径；不自动创建目录。" }
+      }
+    },
+    "DataRootPatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "数据根补丁：path 与 reset=true 互斥。path 用于切到指定绝对路径；reset=true 用于切回程序目录默认数据根。",
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "description": "绝对路径；与 reset=true 互斥。" },
+        "migrate": { "type": "boolean", "default": false, "description": "默认 false：只写指针，不搬 data/logs。" },
+        "reset": { "type": "boolean", "default": false, "description": "true=切回程序目录默认数据根，不能用 path；单独出现时只能为 true。" }
+      },
+      "oneOf": [
+        {
+          "description": "路径模式：必须给 path；reset 可以不写，写了只能为 false。",
+          "required": ["path"],
+          "properties": { "reset": { "const": false } }
+        },
+        {
+          "description": "重置模式：必须 reset=true，且不得同时给 path。",
+          "required": ["reset"],
+          "properties": { "reset": { "const": true } },
+          "not": { "required": ["path"] }
+        }
+      ]
+    },
+    "PatchRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "settings patch 的 stdin 载荷（UTF-8 JSON）。只处理出现的段；未出现=不修改。",
+      "properties": {
+        "ai": { "$ref": "#/$defs/AiPatch" },
+        "asr": { "$ref": "#/$defs/AsrPatch" },
+        "dirs": { "$ref": "#/$defs/DirsPatch" },
+        "calib": { "$ref": "#/$defs/CalibPatch" },
+        "dataRoot": { "$ref": "#/$defs/DataRootPatch" }
+      }
+    },
+    "TestRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "maxProperties": 1,
+      "description": "settings test 的 stdin 载荷：只允许与 --target 同名的一个草稿段。",
+      "properties": {
+        "ai": { "$ref": "#/$defs/AiPatch" },
+        "asr": { "$ref": "#/$defs/AsrPatch" }
+      },
+      "oneOf": [
+        { "required": ["ai"] },
+        { "required": ["asr"] }
+      ]
+    }
+  }
+}

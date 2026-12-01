@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../../../../../../contracts/feature.schema.json",
+  "id": "b",
+  "title": "积木乙",
+  "version": "0.1.0",
+  "description": "门禁违规夹具的被动积木：自身不违规，被积木甲跨目录相对 import。",
+  "nav": false,
+  "order": 831,
+  "icon": "code",
+  "services": [],
+  "settings": [],
+  "ui": { "entry": "./page.tsx" }
+}

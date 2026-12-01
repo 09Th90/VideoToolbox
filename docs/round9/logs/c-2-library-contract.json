@@ -1,0 +1,10 @@
+{
+  "tag": "c-2-library-contract",
+  "exit": 0,
+  "passGate": true,
+  "ranAt": "2026-11-30T04:08:49.405Z",
+  "tests": 9,
+  "pass": 9,
+  "fail": 0,
+  "output": "> video-toolbox@1.15.4 test:library:contract\r\n> node --import tsx --test tools/library/contract.test.ts\r\n\r\nTAP version 13\r\n# Subtest: 1. IPC_CHANNELS：三常量映射到显式通道名字面量\r\nok 1 - 1. IPC_CHANNELS：三常量映射到显式通道名字面量\r\n  ---\r\n  duration_ms: 1.0614\r\n  type: 'test'\r\n  ...\r\n# Subtest: 2. IpcContract 签名表：三通道键与参数/结果类型齐全（源码静态核对）\r\nok 2 - 2. IpcContract 签名表：三通道键与参数/结果类型齐全（源码静态核对）\r\n  ---\r\n  duration_ms: 1.1764\r\n  type: 'test'\r\n  ...\r\n# Subtest: 3. 归属表：library 2 通道、shell 1 通道，无交叉、无重复归属\r\nok 3 - 3. 归属表：library 2 通道、shell 1 通道，无交叉、无重复归属\r\n  ---\r\n  duration_ms: 1.0322\r\n  type: 'test'\r\n  ...\r\n# Subtest: 4. preload 白名单：三方法映射到 IPC_CHANNELS 常量\r\nok 4 - 4. preload 白名单：三方法映射到 IPC_CHANNELS 常量\r\n  ---\r\n  duration_ms: 0.1558\r\n  type: 'test'\r\n  ...\r\n# Subtest: 5. IPC_CHANNEL_LIST：含三通道，业务通道总数 35\r\nok 5 - 5. IPC_CHANNEL_LIST：含三通道，业务通道总数 35\r\n  ---\r\n  duration_ms: 0.2423\r\n  type: 'test'\r\n  ...\r\n# Subtest: 6. schema 可解析：op consts 与 ErrorEnvelope op enum 同集合\r\nok 6 - 6. schema 可解析：op consts 与 ErrorEnvelope op enum 同集合\r\n  ---\r\n  duration_ms: 2.7569\r\n  type: 'test'\r\n  ...\r\n# Subtest: 7. schema 错误码枚举 ↔ types.ts LibraryErrorCode 联合逐项一致（不多不少）\r\nok 7 - 7. schema 错误码枚举 ↔ types.ts LibraryErrorCode 联合逐项一致（不多不少）\r\n  ---\r\n  duration_ms: 2.8807\r\n  type: 'test'\r\n  ...\r\n# Subtest: 8. schema 点分式 op ↔ IPC 冒号式通道一一对应\r\nok 8 - 8. schema 点分式 op ↔ IPC 冒号式通道一一对应\r\n  ---\r\n  duration_ms: 0.9804\r\n  type: 'test'\r\n  ...\r\n# Subtest: 9. schema VideoItem / ThumbItem 必需字段 ↔ TS 接口字段对齐\r\nok 9 - 9. schema VideoItem / ThumbItem 必需字段 ↔ TS 接口字段对齐\r\n  ---\r\n  duration_ms: 2.4746\r\n  type: 'test'\r\n  ...\r\n1..9\r\n# tests 9\r\n# suites 0\r\n# pass 9\r\n# fail 0\r\n# cancelled 0\r\n# skipped 0\r\n# todo 0\r\n# duration_ms 480.5092"
+}

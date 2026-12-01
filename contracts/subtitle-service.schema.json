@@ -1,0 +1,665 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://video-toolbox.local/contracts/subtitle-service.schema.json",
+  "title": "视频工具箱字幕服务契约 v1",
+  "description": "I3 字幕服务化内部契约（Python 无 Qt 服务）。五类操作：calibrate（机械校准）、calibrate-ai（AI 复校）、translate（翻译）、transcribe（ASR 转录）、compose（字幕合成）。请求语义为“调用方把 UTF-8 JSON 经 stdin 交给服务进程”，成功/失败信封、日志事件、进度事件与超时语义见 $defs。单条响应 JSON 独立上限 32 MiB（不含 stderr 日志）；超限返回 response-too-large。旧 12 IPC 通道不在本 schema 内，由 docs/round4/legacy-dto-mapping.md 映射。",
+  "oneOf": [
+    { "$ref": "#/$defs/Request" },
+    { "$ref": "#/$defs/CalibrateSuccess" },
+    { "$ref": "#/$defs/CalibrateAiSuccess" },
+    { "$ref": "#/$defs/TranslateSuccess" },
+    { "$ref": "#/$defs/TranslatePartial" },
+    { "$ref": "#/$defs/TranscribeSuccess" },
+    { "$ref": "#/$defs/TranscribePartial" },
+    { "$ref": "#/$defs/ComposeSuccess" },
+    { "$ref": "#/$defs/ErrorEnvelope" },
+    { "$ref": "#/$defs/LogEvent" },
+    { "$ref": "#/$defs/ProgressEvent" }
+  ],
+  "$defs": {
+    "Request": {
+      "oneOf": [
+        { "$ref": "#/$defs/CalibrateRequest" },
+        { "$ref": "#/$defs/CalibrateAiRequest" },
+        { "$ref": "#/$defs/TranslateRequest" },
+        { "$ref": "#/$defs/TranscribeRequest" },
+        { "$ref": "#/$defs/ComposeRequest" }
+      ]
+    },
+    "CalibrateRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "calibrate" },
+        "params": { "$ref": "#/$defs/CalibrateParams" }
+      }
+    },
+    "CalibrateAiRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "calibrate-ai" },
+        "params": { "$ref": "#/$defs/CalibrateAiParams" }
+      }
+    },
+    "TranslateRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "translate" },
+        "params": { "$ref": "#/$defs/TranslateParams" }
+      }
+    },
+    "TranscribeRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "transcribe" },
+        "params": { "$ref": "#/$defs/TranscribeParams" }
+      }
+    },
+    "ComposeRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "compose" },
+        "params": { "$ref": "#/$defs/ComposeParams" }
+      }
+    },
+    "CalibrateParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["src", "mode"],
+      "description": "机械术语校准。mode 同时接受旧键（bi/ja/jpe/ko/ak/akko/endo/zho/pgr/pgren/wwoc/react/zel）与 Python 新子键；服务必须调用 normalize_mode 并把 modeInput/modeKey 同时回传。",
+      "properties": {
+        "src": { "$ref": "#/$defs/Path" },
+        "mode": { "type": "string", "minLength": 1, "description": "旧键或新子键；归一规则见 docs/round4/legacy-dto-mapping.md。" },
+        "fixEn": { "type": "boolean", "default": false },
+        "statsOnly": { "type": "boolean", "default": false, "description": "true=只统计 rows/hits，不写 out/report；此时 out 与 report 必须为 null（或省略）。" },
+        "out": { "$ref": "#/$defs/NullablePath" },
+        "outputPolicy": { "$ref": "#/$defs/OutputPolicy" },
+        "report": { "$ref": "#/$defs/NullablePath", "description": "null=不生成报告；省略=自动 <out stem>.md；statsOnly=true 时必须为 null。" },
+        "timeoutMs": { "$ref": "#/$defs/TimeoutMs" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "statsOnly": { "const": true } }, "required": ["statsOnly"] },
+          "then": {
+            "properties": {
+              "out": { "type": "null" },
+              "report": { "type": "null" }
+            }
+          }
+        }
+      ]
+    },
+    "CalibrateAiParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["src", "mode", "round"],
+      "description": "AI 复校。U-07=A 已冻结：blockSize/blockChars/thinking/webEnabled/effort 等 AI 校准旋钮只从 Python 设置读取，本请求不新增这些字段；旧 calib:run 默认不传 style，统一由 Python 设置读取。Python 的 resume_from 是第二轮唯一正确起点：旧 calib:run 的 round>1 必须把 resumeFrom 指向上一轮产物（通常就是 src），不得从原始源重跑机械基线。",
+      "properties": {
+        "src": { "$ref": "#/$defs/Path" },
+        "mode": { "type": "string", "minLength": 1 },
+        "out": { "$ref": "#/$defs/NullablePath" },
+        "outputPolicy": { "$ref": "#/$defs/OutputPolicy" },
+        "report": { "$ref": "#/$defs/NullablePath", "description": "null=不生成（服务用临时 sink 抑制 Python 默认 .ai.md）；省略=自动 <out stem>.md（旧路径兼容；Python 原生默认 .ai.md 不采用）。" },
+        "fixEn": { "type": "boolean", "default": false },
+        "round": { "type": "integer", "minimum": 1, "default": 1 },
+        "resumeFrom": { "$ref": "#/$defs/NullablePath", "description": "上一轮产物绝对路径。round>1 必须给出；round=1 必须为 null/省略。resumeFrom==out 时服务必须用临时副本读取后再写 out，禁止原地截断。" },
+        "style": {
+          "oneOf": [
+            { "type": "null" },
+            { "enum": ["auto", "term", "rewrite", "term-locked"] }
+          ],
+          "default": null,
+          "description": "null=读 Python 设置 calib_style；旧 calib:run 默认不传，由 Python 设置读取。显式值仅给内部调用方/诊断重放使用，优先于设置。"
+        },
+        "prevChanges": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ChangeTuple" },
+          "default": [],
+          "description": "旧 IPC 没有该字段；适配层无法取得上一轮采纳明细时只能传空数组，并在报告中标注该项为未决差异。"
+        },
+        "title": { "type": ["string", "null"], "default": null },
+        "mediaPath": { "$ref": "#/$defs/NullablePath" },
+        "taskInstruction": { "type": ["string", "null"], "default": null },
+        "timeoutMs": { "$ref": "#/$defs/TimeoutMs" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "round": { "minimum": 2 } }, "required": ["round"] },
+          "then": {
+            "required": ["resumeFrom", "out", "outputPolicy"],
+            "properties": {
+              "resumeFrom": { "$ref": "#/$defs/Path" },
+              "out": { "$ref": "#/$defs/NonEmptyPath" },
+              "outputPolicy": { "const": "overwrite" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "round": { "const": 1 } }, "required": ["round"] },
+          "then": {
+            "required": ["outputPolicy"],
+            "properties": {
+              "resumeFrom": { "type": "null" },
+              "outputPolicy": { "const": "unique" }
+            }
+          }
+        }
+      ]
+    },
+    "TranslateParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["src", "engine"],
+      "description": "翻译。ASR/AI 密钥不在此 schema；DeepL 官方草稿密钥只允许放在 secret.deeplKey（writeOnly，随请求从 stdin 单向进入），禁止 argv/env/配置文件/日志/响应。engine=deepl 在 Python 注册表没有适配时返回 engine-unavailable，绝不回退 TS 引擎。",
+      "properties": {
+        "src": { "$ref": "#/$defs/Path" },
+        "out": { "$ref": "#/$defs/NullablePath", "description": "省略=旧 TS 默认 <src dir>/<stem>.<targetSuffix>.srt（unique）；Python 原生默认是 agent_out/<stem>.zh.srt，旧通道必须覆盖。" },
+        "outputPolicy": { "$ref": "#/$defs/OutputPolicy" },
+        "target": { "type": "string", "minLength": 1, "default": "简体中文", "description": "简体中文/繁体中文/英语/日语/韩语或 ISO 码；由 Python _lang_label 归一。" },
+        "engine": { "enum": ["bing", "google", "deeplx", "deepl"] },
+        "threads": { "type": "integer", "minimum": 1, "maximum": 16, "default": 4 },
+        "batch": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 },
+        "deeplPro": { "type": "boolean", "default": false, "description": "仅 engine=deepl 有意义；false=api-free.deepl.com，true=api.deepl.com。" },
+        "deeplxEndpoint": {
+          "type": ["string", "null"],
+          "default": null,
+          "description": "仅 engine=deeplx；null=Python 内置默认。R4-01 前非默认自定义端点没有 Python 支持，服务必须返回 unsupported-override，不得静默改用默认端点。"
+        },
+        "secret": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/TranslateSecret" }
+          ],
+          "default": null
+        },
+        "timeoutMs": { "$ref": "#/$defs/TimeoutMs" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "engine": { "const": "deepl" } }, "required": ["engine"] },
+          "then": {
+            "required": ["secret"],
+            "properties": {
+              "secret": {
+                "type": "object",
+                "required": ["deeplKey"]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "TranslateSecret": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deeplKey"],
+      "description": "只允许经 stdin 进入的写-only 草稿密钥。服务不得回显、落盘、写日志、写错误 detail、放入 argv/env。",
+      "properties": {
+        "deeplKey": { "type": "string", "minLength": 1, "writeOnly": true }
+      }
+    },
+    "TranscribeParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["files"],
+      "description": "ASR 转录。ASR 的 mode/model/baseUrl/key 一律读 Python 设置；请求只允许 language 这一项非敏感覆盖。旧 IPC 传来的 mode/model/smartSplit/wordTimestamps 必须忽略并记录 override-ignored。",
+      "properties": {
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/TranscribeFile" }
+        },
+        "language": { "type": ["string", "null"], "default": null, "description": "ISO 码或引擎标签；null/空=自动检测。" },
+        "outputPolicy": { "$ref": "#/$defs/OutputPolicy" },
+        "timeoutMs": { "$ref": "#/$defs/TimeoutMs" }
+      }
+    },
+    "TranscribeFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["src"],
+      "properties": {
+        "src": { "$ref": "#/$defs/Path" },
+        "out": { "$ref": "#/$defs/NullablePath", "description": "省略=旧 TS 默认 <src dir>/<stem>.srt（unique）；Python 原生默认是 agent_out，旧通道必须覆盖。" }
+      }
+    },
+    "ComposeParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["video", "sub", "mode"],
+      "description": "字幕合成。audio 非空时走 merge_pair；此时返回 mode=merge。mode=mkv 且 out 非空时扩展名必须是 .mkv，否则必须报 invalid-output，禁止按 soft 静默输出 mp4。",
+      "properties": {
+        "video": { "$ref": "#/$defs/Path" },
+        "sub": { "$ref": "#/$defs/Path", "description": "字幕文件；soft/burn 的 ffmpeg 输入，扩展名 .srt/.ass 等由 ffmpeg 识别。" },
+        "audio": { "$ref": "#/$defs/NullablePath", "description": "独立音轨（.m4a/.weba）；非空时进入 merge 分支。" },
+        "mode": { "enum": ["soft", "burn", "mkv"] },
+        "out": { "$ref": "#/$defs/NullablePath", "description": "省略=agent_out/<timestamp>/<video stem>.composed.mp4（mode=mkv 时 .mkv）。" },
+        "outputPolicy": { "$ref": "#/$defs/OutputPolicy" },
+        "timeoutMs": { "$ref": "#/$defs/TimeoutMs" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "mode": { "const": "mkv" } }, "required": ["mode"] },
+          "then": {
+            "properties": {
+              "out": {
+                "oneOf": [
+                  { "type": "null" },
+                  { "type": "string", "pattern": "\\.([mM][kK][vV])$" }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "CalibrateSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "calibrate" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": { "$ref": "#/$defs/CalibrateResult" }
+      }
+    },
+    "CalibrateResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["modeInput", "modeKey", "statsOnly", "output", "report", "changes", "hits", "rows", "seconds"],
+      "properties": {
+        "modeInput": { "type": "string", "minLength": 1 },
+        "modeKey": { "type": "string", "minLength": 1, "description": "Python normalize_mode 后的新子键。" },
+        "statsOnly": { "type": "boolean" },
+        "output": { "$ref": "#/$defs/NullablePath" },
+        "report": { "$ref": "#/$defs/NullablePath" },
+        "changes": { "type": "integer", "minimum": 0, "description": "必须等于 rows.length；不得使用 Python CLI 信封的 changes（当前 CLI 按报告总行数-1 计算，会多 3 行表头）。" },
+        "hits": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+        "rows": { "type": "array", "items": { "$ref": "#/$defs/CalibRow" } },
+        "seconds": { "type": "number", "minimum": 0 }
+      }
+    },
+    "CalibRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["no", "old", "new", "ref"],
+      "properties": {
+        "no": { "type": "integer", "minimum": 1 },
+        "old": { "type": "string" },
+        "new": { "type": "string" },
+        "ref": { "type": "string" }
+      }
+    },
+    "ChangeTuple": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["no", "old", "new"],
+      "properties": {
+        "no": { "type": "integer", "minimum": 1 },
+        "old": { "type": "string" },
+        "new": { "type": "string" }
+      }
+    },
+    "CalibrateAiSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "calibrate-ai" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": { "$ref": "#/$defs/CalibrateAiResult" }
+      }
+    },
+    "CalibrateAiResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["modeInput", "modeKey", "output", "report", "round", "scriptChanges", "aiChanges", "rejected", "accepted", "rejectedItems", "seconds", "resumedFrom"],
+      "properties": {
+        "modeInput": { "type": "string", "minLength": 1 },
+        "modeKey": { "type": "string", "minLength": 1 },
+        "output": { "$ref": "#/$defs/NonEmptyPath" },
+        "report": { "$ref": "#/$defs/NullablePath" },
+        "round": { "type": "integer", "minimum": 1 },
+        "scriptChanges": { "type": "integer", "minimum": 0 },
+        "aiChanges": { "type": "integer", "minimum": 0 },
+        "rejected": { "type": "integer", "minimum": 0 },
+        "accepted": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["no", "old", "new", "why", "soft"],
+            "properties": {
+              "no": { "type": "integer", "minimum": 1 },
+              "old": { "type": "string" },
+              "new": { "type": "string" },
+              "why": { "type": "string" },
+              "soft": { "type": "boolean" }
+            }
+          }
+        },
+        "rejectedItems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["no", "new", "reason"],
+            "properties": {
+              "no": { "type": "integer", "minimum": 1 },
+              "new": { "type": "string" },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "seconds": { "type": "number", "minimum": 0 },
+        "resumedFrom": { "$ref": "#/$defs/NullablePath" },
+        "suggestRewrite": { "type": "boolean", "default": false },
+        "style": { "type": ["string", "null"], "default": null },
+        "widthOver": { "type": "integer", "minimum": 0, "default": 0 }
+      }
+    },
+    "TranslateSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "translate" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": { "$ref": "#/$defs/TranslateResult" }
+      }
+    },
+    "TranslatePartial": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "translate" },
+        "ok": { "const": false },
+        "status": { "const": "partial" },
+        "error": { "$ref": "#/$defs/PartialWarning" },
+        "result": { "$ref": "#/$defs/TranslateResult" }
+      }
+    },
+    "TranslateResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["output", "target", "engine", "total", "errors", "failedChunks", "segments"],
+      "properties": {
+        "output": { "$ref": "#/$defs/NonEmptyPath", "description": "Python 权威产物：ORIGINAL_ON_TOP 双语 SRT；未译出的 cue 只保留原文。" },
+        "target": { "type": "string", "minLength": 1 },
+        "engine": { "enum": ["bing", "google", "deeplx", "deepl"] },
+        "total": { "type": "integer", "minimum": 1 },
+        "errors": { "type": "integer", "minimum": 0, "description": "未译出/失败 cue 数；等于 segments 中 translated=null 的数量。" },
+        "failedChunks": { "type": "integer", "minimum": 0 },
+        "segments": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/TranslatedSegment" },
+          "description": "服务必须从 Python ASRData.segments 生成，不能让旧适配层拆双语 SRT 文本；旧 cues 由此映射。"
+        }
+      }
+    },
+    "TranslatedSegment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["no", "startMs", "endMs", "source", "translated"],
+      "properties": {
+        "no": { "type": "integer", "minimum": 1 },
+        "startMs": { "type": "integer", "minimum": 0 },
+        "endMs": { "type": "integer", "minimum": 0 },
+        "source": { "type": "string" },
+        "translated": { "type": ["string", "null"], "description": "null=该 cue 未译出；旧 cues.translated 映射为 undefined。" }
+      }
+    },
+    "TranscribeSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "transcribe" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": { "$ref": "#/$defs/TranscribeResult" }
+      }
+    },
+    "TranscribePartial": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "transcribe" },
+        "ok": { "const": false },
+        "status": { "const": "partial" },
+        "error": { "$ref": "#/$defs/PartialWarning" },
+        "result": { "$ref": "#/$defs/TranscribeResult" }
+      }
+    },
+    "TranscribeResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "failed", "jobs", "active"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 1 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "jobs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/TranscribeJob" }
+        },
+        "active": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/TranscribeActive" }
+          ],
+          "description": "旧 TS 的行为：active 取最后一个成功 job（不是第一个）。"
+        }
+      }
+    },
+    "TranscribeJob": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "source", "output", "count", "language", "durationSec", "error"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "source": { "$ref": "#/$defs/Path" },
+        "output": { "$ref": "#/$defs/NullablePath" },
+        "count": { "type": ["integer", "null"], "minimum": 0 },
+        "language": { "type": ["string", "null"] },
+        "durationSec": { "type": ["number", "null"], "minimum": 0 },
+        "error": { "type": ["string", "null"] }
+      }
+    },
+    "TranscribeActive": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "source", "output"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "source": { "$ref": "#/$defs/Path" },
+        "output": { "$ref": "#/$defs/NonEmptyPath" }
+      }
+    },
+    "ComposeSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "compose" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": { "$ref": "#/$defs/ComposeResult" }
+      }
+    },
+    "ComposeResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["output", "video", "subtitle", "audio", "mode", "container"],
+      "properties": {
+        "output": { "$ref": "#/$defs/NonEmptyPath" },
+        "video": { "$ref": "#/$defs/Path" },
+        "subtitle": { "$ref": "#/$defs/Path" },
+        "audio": { "$ref": "#/$defs/NullablePath" },
+        "mode": { "enum": ["soft", "burn", "mkv", "merge"], "description": "audio 非空时固定 merge；否则回显请求 mode。" },
+        "container": { "enum": ["mp4", "mkv"] }
+      }
+    },
+    "ErrorEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "enum": ["calibrate", "calibrate-ai", "translate", "transcribe", "compose"] },
+        "ok": { "const": false },
+        "status": { "enum": ["failed", "timeout", "canceled"] },
+        "error": { "$ref": "#/$defs/ServiceError" },
+        "result": { "type": "null" }
+      }
+    },
+    "PartialWarning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "detail", "retryable"],
+      "properties": {
+        "code": { "const": "partial" },
+        "message": { "type": "string", "minLength": 1 },
+        "detail": { "type": ["string", "null"] },
+        "retryable": { "const": false }
+      }
+    },
+    "ServiceError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "detail", "retryable"],
+      "properties": {
+        "code": {
+          "enum": [
+            "invalid-request",
+            "not-found",
+            "unreadable",
+            "parse-error",
+            "settings-not-ready",
+            "ai-not-configured",
+            "engine-unavailable",
+            "secret-missing",
+            "unsupported-override",
+            "output-exists",
+            "output-conflict",
+            "invalid-output",
+            "response-too-large",
+            "engine-error",
+            "timeout",
+            "canceled",
+            "internal"
+          ]
+        },
+        "message": { "type": "string", "minLength": 1, "description": "面向用户的中文摘要；必须已脱敏。" },
+        "detail": { "type": ["string", "null"], "description": "可选诊断尾部；必须已脱敏，不得含密钥。" },
+        "retryable": { "type": "boolean" },
+        "partialOutput": { "type": "boolean", "default": false, "description": "失败时输出文件可能存在（compose/transcribe/translate 的部分产物）；适配层必须先删除/标记，不能当作成功。" }
+      }
+    },
+    "LogEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "requestId", "seq", "ts", "level", "message"],
+      "description": "stderr NDJSON 一行一个事件；stdout 只允许最终响应 JSON。message 必须经过脱敏，不得出现 DeepL 草稿密钥。",
+      "properties": {
+        "type": { "const": "log" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "seq": { "type": "integer", "minimum": 1 },
+        "ts": { "type": "string", "format": "date-time" },
+        "level": { "enum": ["dim", "info", "ok", "warn", "err", "think"] },
+        "scope": { "enum": ["calibrate", "calibrate-ai", "translate", "transcribe", "compose"] },
+        "message": { "type": "string", "minLength": 1 }
+      }
+    },
+    "ProgressEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "requestId", "seq", "ts", "scope", "label", "current", "total", "pct"],
+      "properties": {
+        "type": { "const": "progress" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "seq": { "type": "integer", "minimum": 1 },
+        "ts": { "type": "string", "format": "date-time" },
+        "scope": { "enum": ["calibrate", "calibrate-ai", "translate", "transcribe", "compose"] },
+        "label": { "type": "string", "minLength": 1 },
+        "current": { "type": "integer", "minimum": 0 },
+        "total": { "type": "integer", "minimum": 1 },
+        "pct": { "type": "integer", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "Version": { "const": "1.0.0" },
+    "RequestId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "Path": {
+      "type": "string",
+      "minLength": 1,
+      "description": "绝对路径（Windows C:\\\\… 或 POSIX /…）；禁止相对路径。"
+    },
+    "NonEmptyPath": {
+      "type": "string",
+      "minLength": 1
+    },
+    "NullablePath": {
+      "type": ["string", "null"],
+      "description": "null=未给出/不生成；字符串必须是绝对路径。"
+    },
+    "OutputPolicy": {
+      "enum": ["unique", "overwrite", "fail-if-exists"],
+      "default": "unique",
+      "description": "unique=目标存在时依次尝试 stem(2).ext、stem(3).ext…；overwrite=直接覆盖；fail-if-exists=报 output-exists。AI round>1 的旧行为固定为 overwrite。"
+    },
+    "TimeoutMs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 86400000,
+      "description": "0=不设自动超时（仅长任务允许；靠心跳/进程存活判断）；>0=硬截止。默认值见 ADR 超时表。超时由调用方杀进程并合成 status=timeout 的 ErrorEnvelope；若输出文件已存在，error.partialOutput=true。"
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "../../../../../contracts/feature.schema.json",
+  "id": "home",
+  "title": "首页",
+  "version": "1.0.0",
+  "description": "页面注册表驱动的入口页：模块注册探针、快捷入口与媒体信息；服务缺失只降级本页，不影响其他导航。",
+  "nav": {
+    "show": true,
+    "section": "top",
+    "label": "首页"
+  },
+  "default": true,
+  "order": 5,
+  "icon": "logo",
+  "services": [
+    {
+      "id": "status.get",
+      "channel": "status:get",
+      "optional": true,
+      "purpose": "模块注册与运行状态"
+    },
+    {
+      "id": "info.probe",
+      "channel": "info:probe",
+      "optional": true,
+      "purpose": "媒体元信息探测"
+    },
+    {
+      "id": "dialog.pickMedia",
+      "channel": "dialog:pickMedia",
+      "optional": true,
+      "purpose": "媒体文件选择对话框"
+    }
+  ],
+  "settings": [],
+  "ui": {
+    "entry": "./page.tsx",
+    "minWidth": 960,
+    "description": "首页：注册表探针 + 动态快捷入口 + 媒体信息。"
+  }
+}

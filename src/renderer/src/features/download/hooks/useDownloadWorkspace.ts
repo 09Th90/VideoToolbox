@@ -1,0 +1,519 @@
+/**
+ * 下载工作区状态机（视频处理宿主页）。
+ *
+ * 纪律：
+ *   - 不出现 window.* / Node / Electron；所有宿主调用经 ../api；
+ *   - 任务状态机只有 排队中 / 下载中 / 取消中 / 已取消 / 完成 / 失败
+ *     （契约裁剪：冻结 op 集没有暂停 / 继续）；
+ *   - 事件按 ProgressPayload.label 的「[jobId] 」前缀归属任务行
+ *     （P2 队列约定：ProgressPayload 无独立 jobId 字段）；
+ *   - download:start 的 Promise 只在终态收口，duplicate-queue 时移除刚加的行。
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type {
+  DownloadFormatOption,
+  DownloadProbeResult,
+  DownloadRunResult,
+  LogLevel,
+  SubtitleApi
+} from '../../../../../shared/types'
+import type { FeatureEventsApi } from '../../../app/feature-types'
+import type { LogEntry } from '../../../ui/primitives'
+import { fmtBytes, nowClock } from '../../../lib/format'
+import { useToast } from '../../../ui/primitives'
+import {
+  cancelDownload,
+  probeQualities,
+  readClipboardText,
+  readDownloadDir,
+  saveDownloadDir,
+  startDownload,
+  writeClipboardText
+} from '../api'
+
+/** D5 冻结默认并发；通道无队列配置 op，UI 只读展示（契约裁剪 4）。 */
+export const DOWNLOAD_MAX_CONCURRENT = 2
+
+/** 日志分桶上限（scope=download 单桶，含队列与 merge/split 面板日志）。 */
+export const DOWNLOAD_LOG_LIMIT = 1500
+
+/** R5 冻结任务状态（无暂停/继续）。 */
+export type DownloadTaskState =
+  | 'queued'
+  | 'downloading'
+  | 'cancelling'
+  | 'canceled'
+  | 'completed'
+  | 'failed'
+
+export const DOWNLOAD_STATE_TEXT: Record<DownloadTaskState, string> = {
+  queued: '排队中',
+  downloading: '下载中',
+  cancelling: '取消中',
+  canceled: '已取消',
+  completed: '完成',
+  failed: '失败'
+}
+
+const TERMINAL_STATES: ReadonlySet<DownloadTaskState> = new Set(['canceled', 'completed', 'failed'])
+
+export interface DownloadTaskRow {
+  jobId: string
+  url: string
+  /** 选择档位的 formatId（服务侧查重键之一）。 */
+  formatId: string
+  quality: string
+  state: DownloadTaskState
+  pct: number
+  /** 最近一条进度明细（如「[1/3] 提取视频信息 …」）。 */
+  detail: string
+  /** 终态后的任务文件夹（result.dir；完成前为空）。 */
+  dir: string
+  /** error.partialOutput：任务目录存在残留。 */
+  partial: boolean
+  error: string | null
+}
+
+export interface QualityOption {
+  format: DownloadFormatOption
+  label: string
+  recommended: boolean
+}
+
+/** Qt 同款画质行文案：`1080p 60fps   ~152.1 MB   （最高，推荐）`。 */
+export function formatQualityLabel(format: DownloadFormatOption, recommended: boolean): string {
+  const size = format.filesize ?? format.filesizeApprox ?? 0
+  const fps = Math.round(format.fps ?? 0)
+  return `${format.height}p ${fps}fps   ~${fmtBytes(size || undefined)}${recommended ? '   （最高，推荐）' : ''}`
+}
+
+const QUALITY_PLACEHOLDER = '粘贴链接并点「检测画质」，这里会列出可用格式'
+
+/** 队列状态进度标签 → 行状态（「[jobId] 排队中 / 下载中」）。 */
+const QUEUE_STATE_LABELS: Record<string, DownloadTaskState> = {
+  排队中: 'queued',
+  下载中: 'downloading'
+}
+
+/** `[jobId] 其余文本`（R5 集成约定，见 download-queue.ts adapterDepsFor）。 */
+const JOB_LABEL_RE = /^\[([^\]]+)\]\s*(.*)$/
+
+const ACTIVE_STATES: ReadonlySet<DownloadTaskState> = new Set(['queued', 'downloading', 'cancelling'])
+
+export interface DownloadWorkspace {
+  url: string
+  setUrl: (value: string) => void
+  pasteUrl: () => Promise<void>
+  probing: boolean
+  probe: DownloadProbeResult | null
+  detectedUrl: string
+  qualities: QualityOption[]
+  qualityPlaceholder: string
+  selectedQuality: number
+  selectQuality: (index: number) => void
+  withSubs: boolean
+  setWithSubs: (value: boolean) => void
+  saveDir: string
+  setSaveDirDraft: (value: string) => void
+  commitSaveDir: (value?: string) => Promise<void>
+  /** 检测当前链接的可用画质（进行中禁用按钮）。 */
+  detect: () => Promise<void>
+  tasks: DownloadTaskRow[]
+  selectedJobId: string | null
+  selectTask: (jobId: string) => void
+  selectedProgress: { pct: number; label: string }
+  canStart: boolean
+  addDownload: () => Promise<void>
+  cancelSelected: () => Promise<void>
+  logs: LogEntry[]
+  pushLog: (text: string, level?: LogLevel) => void
+  copyPath: (text: string) => Promise<void>
+  /** 最近一次探测到的标题（画质卡片副标题用；未探测为空）。 */
+  probeTitle: string
+}
+
+export function useDownloadWorkspace({
+  api,
+  events
+}: {
+  api: SubtitleApi
+  events: FeatureEventsApi
+}): DownloadWorkspace {
+  const toast = useToast()
+
+  const [url, setUrl] = useState('')
+  const [probing, setProbing] = useState(false)
+  const [probe, setProbe] = useState<DownloadProbeResult | null>(null)
+  /** 本次画质检测结果对应的请求 URL（校验链用它比对，Qt detected_url 同语义）。 */
+  const [detectedUrl, setDetectedUrl] = useState('')
+  const [selectedQuality, setSelectedQuality] = useState(-1)
+  const [withSubs, setWithSubs] = useState(true)
+  const [saveDir, setSaveDir] = useState('')
+  const [tasks, setTasks] = useState<DownloadTaskRow[]>([])
+  const [selectedJobId, setSelectedJobId] = useState<string | null>(null)
+  const [logs, setLogs] = useState<LogEntry[]>([])
+
+  const seqRef = useRef(0)
+  const tasksRef = useRef<DownloadTaskRow[]>([])
+  tasksRef.current = tasks
+
+  const pushLog = useCallback((text: string, level: LogLevel = 'dim') => {
+    setLogs((previous) => {
+      const next = [...previous, { time: nowClock(), text, tone: level }]
+      return next.length > DOWNLOAD_LOG_LIMIT ? next.slice(next.length - DOWNLOAD_LOG_LIMIT) : next
+    })
+  }, [])
+
+  /* ---------------- 事件：日志分桶 + 进度归属任务行 ---------------- */
+  useEffect(() => {
+    const offLog = events.onLog((payload) => {
+      if (payload.scope !== 'download') return
+      pushLog(payload.text, payload.level)
+    })
+    const offProgress = events.onProgress((payload) => {
+      if (payload.scope !== 'download') return
+      const match = JOB_LABEL_RE.exec(payload.label)
+      if (!match) return // merge/split 面板的进度没有 jobId 前缀，不归属任务行
+      const jobId = match[1]
+      const rest = match[2].trim()
+      const stateLabel = QUEUE_STATE_LABELS[rest]
+      setTasks((previous) =>
+        previous.map((task) => {
+          if (task.jobId !== jobId) return task
+          if (TERMINAL_STATES.has(task.state)) return task
+          if (stateLabel) {
+            // 取消中不被进度标签拽回下载中（Qt 同语义：取消后进度只刷数值）。
+            const state = task.state === 'cancelling' ? task.state : stateLabel
+            return { ...task, state, pct: stateLabel === 'queued' ? 0 : task.pct, detail: rest }
+          }
+          return {
+            ...task,
+            state: task.state === 'cancelling' ? task.state : 'downloading',
+            pct: payload.pct,
+            detail: rest || task.detail
+          }
+        })
+      )
+    })
+    return () => {
+      offLog()
+      offProgress()
+    }
+  }, [events, pushLog])
+
+  /* ---------------- 保存位置（Python 设置唯一真源） ---------------- */
+  useEffect(() => {
+    let alive = true
+    void readDownloadDir(api).then((dir) => {
+      if (!alive) return
+      if (dir) setSaveDir(dir)
+      else pushLog('[设置] 未能读取保存位置快照；留空时由服务端按 Python 设置决定目录。', 'warn')
+    })
+    return () => {
+      alive = false
+    }
+  }, [api, pushLog])
+
+  const commitSaveDir = async (value?: string): Promise<void> => {
+    const target = (value ?? saveDir).trim()
+    if (!target) {
+      toast('保存位置', '请先填写或选择目录', 'warning')
+      return
+    }
+    setSaveDir(target)
+    const result = await saveDownloadDir(api, target)
+    if (result.ok) {
+      pushLog(`[设置] 保存位置已改为：${target}（已记住）`, 'ok')
+      toast('保存位置已保存', target, 'success')
+    } else {
+      pushLog('[设置] ' + (result.error || '保存失败'), 'err')
+      toast('保存位置', result.error || '保存失败', 'error')
+    }
+  }
+
+  /* ---------------- 画质探测 ---------------- */
+  const qualities = useMemo<QualityOption[]>(() => {
+    if (!probe || !probe.ok) return []
+    return probe.formats.map((format, index) => ({
+      format,
+      label: formatQualityLabel(format, index === 0),
+      recommended: index === 0
+    }))
+  }, [probe])
+
+  const pasteUrl = async (): Promise<void> => {
+    const text = await readClipboardText()
+    if (!text) {
+      toast('粘贴', '剪贴板为空或不可读取', 'warning')
+      return
+    }
+    setUrl(text)
+  }
+
+  const detect = async (): Promise<void> => {
+    const target = url.trim()
+    if (!target.toLowerCase().startsWith('http')) {
+      toast('提示', '请先填入有效的 http 链接', 'warning')
+      pushLog('[提示] 请先填入有效的 http 链接', 'err')
+      return
+    }
+    if (probing) return
+    setProbing(true)
+    pushLog('[信息] 正在检测可用画质 ...', 'dim')
+    const result = await probeQualities(api, target)
+    setProbing(false)
+    if (!result.ok) {
+      setProbe(null)
+      setDetectedUrl('')
+      setSelectedQuality(-1)
+      const message = result.error?.message || '未找到 ≥720p 格式'
+      pushLog(`[错误] 画质检测失败：${message}`, 'err')
+      toast('画质检测失败', message, 'error')
+      return
+    }
+    setProbe(result)
+    setDetectedUrl(target)
+    setSelectedQuality(result.formats.length > 0 ? 0 : -1)
+    pushLog(`[OK] 检测到 ${result.formats.length} 档画质；点击「加入并行下载」后可继续添加新链接`, 'ok')
+  }
+
+  const probeTitle = probe && probe.ok ? probe.title : ''
+
+  /* ---------------- 加入并行下载 ---------------- */
+  const nextJobId = (): string => {
+    seqRef.current += 1
+    return `dl-${nowClock().replace(/:/g, '')}-${seqRef.current}`
+  }
+
+  const finalizeTask = useCallback(
+    (jobId: string, result: DownloadRunResult): void => {
+      setTasks((previous) => {
+        const index = previous.findIndex((task) => task.jobId === jobId)
+        if (index < 0) return previous
+        const next = previous.slice()
+        if (result.ok) {
+          next[index] = {
+            ...next[index],
+            state: 'completed',
+            pct: 100,
+            detail: '',
+            dir: result.dir,
+            error: null
+          }
+        } else {
+          const partial = result.error?.partialOutput === true
+          next[index] = {
+            ...next[index],
+            state: result.status === 'canceled' ? 'canceled' : 'failed',
+            pct: 0,
+            detail: '',
+            partial,
+            error: result.error?.message || '未知错误'
+          }
+        }
+        return next
+      })
+
+      if (result.ok) {
+        pushLog(`[任务 ${jobId}] [完成] 已打包到独立文件夹: ${result.dir}`, 'ok')
+        toast('下载完成', `${result.title || jobId} → ${result.dir}`, 'success')
+        return
+      }
+      if (result.status === 'canceled') {
+        pushLog(`[任务 ${jobId}] [已取消] 未完成的部分已清理`, 'err')
+        if (result.error?.partialOutput) {
+          pushLog(`[任务 ${jobId}] 任务目录存在残留文件。`, 'warn')
+        }
+        toast('下载已取消', result.error?.message || jobId, 'info')
+        return
+      }
+      // failed / timeout（duplicate-queue 在 addDownload 里单独兜底）
+      pushLog(`[任务 ${jobId}] [错误] 下载失败：${result.error?.message || '未知错误'}`, 'err')
+      if (result.error?.partialOutput) {
+        pushLog(`[任务 ${jobId}] 任务目录存在残留文件，未当作完成。`, 'warn')
+      }
+      toast('下载失败', result.error?.message || '未知错误', 'error')
+    },
+    [pushLog, toast]
+  )
+
+  const addDownload = async (): Promise<void> => {
+    const target = url.trim()
+    // 校验链照 Qt：http → 已检测且 URL 一致 → 已选档 → 本地查重。
+    if (!target.toLowerCase().startsWith('http')) {
+      toast('提示', '请先填入有效的 http 链接', 'warning')
+      pushLog('[提示] 请先填入有效的 http 链接', 'err')
+      return
+    }
+    if (!probe || !probe.ok || qualities.length === 0 || target !== detectedUrl) {
+      toast('提示', '当前链接尚未检测画质，请先点击「检测画质」', 'warning')
+      pushLog('[提示] 当前链接尚未检测画质，请先点击「检测画质」', 'err')
+      return
+    }
+    if (selectedQuality < 0 || selectedQuality >= qualities.length) {
+      toast('提示', '请选择一档画质', 'warning')
+      pushLog('[提示] 请选择一档画质', 'err')
+      return
+    }
+    const chosen = qualities[selectedQuality]
+    const duplicate = tasksRef.current.find(
+      (task) =>
+        task.url === target &&
+        task.formatId === chosen.format.formatId &&
+        ACTIVE_STATES.has(task.state)
+    )
+    if (duplicate) {
+      setSelectedJobId(duplicate.jobId)
+      toast('提示', '这个视频已在队列中，无需重复添加', 'info')
+      return
+    }
+
+    const jobId = nextJobId()
+    const row: DownloadTaskRow = {
+      jobId,
+      url: target,
+      formatId: chosen.format.formatId,
+      quality: `${chosen.format.height}p`,
+      state: 'queued',
+      pct: 0,
+      detail: '排队中',
+      dir: '',
+      partial: false,
+      error: null
+    }
+    setTasks((previous) => [...previous, row])
+    setSelectedJobId(jobId)
+    const subNote = withSubs ? '（含字幕）' : ''
+    pushLog(
+      `[任务 ${jobId}] ${chosen.format.height}p 已加入队列${subNote}${saveDir ? ` → ${saveDir}` : ''}`,
+      'dim'
+    )
+    pushLog('[提示] 达到并发上限后会等待槽位；可继续检测并添加下一个视频', 'dim')
+
+    const result = await startDownload(api, {
+      jobId,
+      url: target,
+      formatId: chosen.format.formatId,
+      height: chosen.format.height,
+      dir: null, // ADR §7.2：TS 不传默认值；保存位置已写回 Python dirs.download
+      withSubs,
+      timeoutMs: 0
+    })
+
+    if (!result.ok && result.error?.code === 'duplicate-queue') {
+      // 服务侧查重兜底：移除刚加的行，选中已存在的同任务（Qt 同语义）。
+      const existing = tasksRef.current.find(
+        (task) =>
+          task.jobId !== jobId &&
+          task.url === target &&
+          task.formatId === chosen.format.formatId &&
+          ACTIVE_STATES.has(task.state)
+      )
+      setTasks((previous) => previous.filter((task) => task.jobId !== jobId))
+      if (existing) setSelectedJobId(existing.jobId)
+      toast('提示', '这个视频已在队列中，无需重复添加', 'info')
+      return
+    }
+    finalizeTask(jobId, result)
+  }
+
+  /* ---------------- 取消选中 ---------------- */
+  const cancelSelected = async (): Promise<void> => {
+    const task = tasks.find((item) => item.jobId === selectedJobId)
+    if (!task) {
+      toast('提示', '请先在任务列表中选中要取消的任务', 'warning')
+      return
+    }
+    if (TERMINAL_STATES.has(task.state)) {
+      toast('提示', `任务 ${task.jobId} 已结束（${DOWNLOAD_STATE_TEXT[task.state]}），无需取消`, 'info')
+      return
+    }
+    if (task.state === 'cancelling') return
+    const previousState = task.state
+    setTasks((list) =>
+      list.map((item) =>
+        item.jobId === task.jobId ? { ...item, state: 'cancelling', detail: '取消中' } : item
+      )
+    )
+    pushLog(`[任务 ${task.jobId}] 已请求取消，正在停止下载并清理临时文件 ...`, 'err')
+    const result = await cancelDownload(api, { jobId: task.jobId, waitMs: 5000 })
+    if (result.ok) {
+      if (result.state === 'cancelling') {
+        pushLog(`[任务 ${task.jobId}] 取消请求已受理；终态由下载任务收口。`, 'dim')
+      } else if (result.state === 'not-running') {
+        pushLog(`[任务 ${task.jobId}] 任务不在运行（${result.state}）。`, 'dim')
+      }
+      // cancelled / completed / failed 的终态由 download:start 的 Promise 收口。
+      return
+    }
+    // 取消请求本身失败：回滚状态，任务继续按原状态运行。
+    setTasks((list) =>
+      list.map((item) =>
+        item.jobId === task.jobId && item.state === 'cancelling'
+          ? { ...item, state: previousState, detail: '' }
+          : item
+      )
+    )
+    pushLog(`[任务 ${task.jobId}] 取消失败：${result.error?.message || '未知错误'}`, 'err')
+    toast('取消失败', result.error?.message || '未知错误', 'error')
+  }
+
+  const selectTask = (jobId: string): void => setSelectedJobId(jobId)
+
+  const selectedTask = tasks.find((task) => task.jobId === selectedJobId) || null
+  const selectedProgress = useMemo(() => {
+    if (!selectedTask) return { pct: 0, label: '等待检测' }
+    if (selectedTask.state === 'downloading') {
+      return { pct: selectedTask.pct, label: `${selectedTask.pct.toFixed(1)}%` }
+    }
+    return { pct: selectedTask.state === 'queued' ? 0 : selectedTask.pct, label: DOWNLOAD_STATE_TEXT[selectedTask.state] }
+  }, [selectedTask])
+
+  const copyPath = async (text: string): Promise<void> => {
+    try {
+      await writeClipboardText(text)
+      toast('已复制', text, 'success')
+    } catch (error) {
+      toast('复制失败', error instanceof Error ? error.message : String(error), 'error')
+    }
+  }
+
+  return {
+    url,
+    setUrl,
+    pasteUrl,
+    probing,
+    probe,
+    detectedUrl,
+    qualities,
+    qualityPlaceholder: QUALITY_PLACEHOLDER,
+    selectedQuality,
+    selectQuality: setSelectedQuality,
+    withSubs,
+    setWithSubs,
+    saveDir,
+    setSaveDirDraft: setSaveDir,
+    commitSaveDir,
+    detect,
+    tasks,
+    selectedJobId,
+    selectTask,
+    selectedProgress,
+    canStart: qualities.length > 0 && selectedQuality >= 0,
+    addDownload,
+    cancelSelected,
+    logs,
+    pushLog,
+    copyPath,
+    probeTitle
+  }
+}
+
+/** 显示用链接截断（Qt `_display_url` 同款：过长省中段）。 */
+export function displayUrl(url: string, limit = 44): string {
+  const value = url.trim()
+  if (value.length <= limit) return value
+  const head = value.slice(0, Math.ceil((limit - 1) / 2))
+  const tail = value.slice(-Math.floor((limit - 1) / 2))
+  return `${head}…${tail}`
+}

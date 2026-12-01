@@ -1,0 +1,220 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { spawn } from 'node:child_process'
+import * as electron from 'electron'
+
+const EXE = process.platform === 'win32' ? '.exe' : ''
+
+interface AppLike {
+  getAppPath(): string
+}
+
+function electronApp(): AppLike | null {
+  try {
+    const app = electron.app as unknown as AppLike | undefined
+    return app && typeof app.getAppPath === 'function' ? app : null
+  } catch {
+    return null
+  }
+}
+
+function exists(target: string): boolean {
+  try {
+    return Boolean(target) && fs.existsSync(target)
+  } catch {
+    return false
+  }
+}
+
+/** 随包 / 参考工程 / 资源目录的候选位置。 */
+function roots(): string[] {
+  const list: string[] = []
+  const app = electronApp()
+  if (app) list.push(app.getAppPath())
+  const cwd = process.cwd()
+  if (!list.includes(cwd)) list.push(cwd)
+  try {
+    if (process.resourcesPath) list.push(process.resourcesPath)
+  } catch {
+    /* 非 Electron 环境没有 resourcesPath */
+  }
+  return list
+}
+
+function bundledCandidates(name: 'ffmpeg' | 'ffprobe'): string[] {
+  const out: string[] = []
+  for (const root of roots()) {
+    out.push(path.join(root, 'tools', name + EXE))
+    out.push(path.join(root, 'tools', 'ffmpeg', name + EXE))
+    out.push(path.join(root, 'tools', 'ffmpeg', 'bin', name + EXE))
+    out.push(path.join(root, 'resources', name + EXE))
+    // 同目录的参考 Python 工程（本机部署时常见）
+    out.push(path.join(root, '..', '视频工具箱', 'tools', name + EXE))
+    out.push(path.join(root, '..', '视频工具箱', 'tools', 'ffmpeg', name + EXE))
+    out.push(path.join(root, '..', '视频工具箱', 'tools', 'ffmpeg', 'bin', name + EXE))
+  }
+  return out
+}
+
+let cachedFfmpeg: string | undefined
+let cachedFfprobe: string | undefined
+
+export function resolveFfmpeg(): string {
+  if (cachedFfmpeg) return cachedFfmpeg
+  const envPath = process.env.FFMPEG_PATH
+  if (envPath && exists(envPath)) {
+    cachedFfmpeg = envPath
+    return cachedFfmpeg
+  }
+  cachedFfmpeg = bundledCandidates('ffmpeg').find(exists) || 'ffmpeg'
+  return cachedFfmpeg
+}
+
+export function resolveFfprobe(): string {
+  if (cachedFfprobe) return cachedFfprobe
+  const envPath = process.env.FFPROBE_PATH
+  if (envPath && exists(envPath)) {
+    cachedFfprobe = envPath
+    return cachedFfprobe
+  }
+  const bundled = bundledCandidates('ffprobe').find(exists)
+  if (bundled) {
+    cachedFfprobe = bundled
+    return cachedFfprobe
+  }
+  const ffmpeg = resolveFfmpeg()
+  if (ffmpeg && ffmpeg !== 'ffmpeg') {
+    const sibling = path.join(path.dirname(ffmpeg), 'ffprobe' + EXE)
+    if (exists(sibling)) {
+      cachedFfprobe = sibling
+      return cachedFfprobe
+    }
+  }
+  cachedFfprobe = 'ffprobe'
+  return cachedFfprobe
+}
+
+export interface RunResult {
+  code: number | null
+  stdout: string
+  stderr: string
+}
+
+export function run(
+  cmd: string,
+  args: string[],
+  opts: { cwd?: string; timeout?: number } = {}
+): Promise<RunResult> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(cmd, args, { windowsHide: true, cwd: opts.cwd })
+    let stdout = ''
+    let stderr = ''
+    let timer: NodeJS.Timeout | undefined
+    if (opts.timeout) {
+      timer = setTimeout(() => {
+        child.kill()
+        reject(new Error(`命令超时（${opts.timeout} ms）：${cmd}`))
+      }, opts.timeout)
+    }
+    child.stdout.on('data', (chunk: Buffer) => {
+      stdout += chunk.toString('utf8')
+    })
+    child.stderr.on('data', (chunk: Buffer) => {
+      stderr += chunk.toString('utf8')
+    })
+    child.on('error', (error) => {
+      if (timer) clearTimeout(timer)
+      reject(error)
+    })
+    child.on('close', (code) => {
+      if (timer) clearTimeout(timer)
+      resolve({ code, stdout, stderr })
+    })
+  })
+}
+
+/** 用 ffprobe 读时长（秒）；失败返回 0。 */
+export async function probeDuration(file: string): Promise<number> {
+  try {
+    const result = await run(resolveFfprobe(), [
+      '-v',
+      'error',
+      '-show_entries',
+      'format=duration',
+      '-of',
+      'default=noprint_wrappers=1:nokey=1',
+      file
+    ])
+    const value = parseFloat((result.stdout || '').trim())
+    return Number.isNaN(value) ? 0 : value
+  } catch {
+    return 0
+  }
+}
+
+/**
+ * 抽取音频为单声道 16k 采样 mp3（ASR 兼容性最好、体积小），输出到临时文件。
+ */
+export async function extractAudio(
+  videoFile: string,
+  onProgress?: (seconds: number, totalSeconds: number) => void
+): Promise<{ file: string; duration: number }> {
+  const target = path.join(
+    os.tmpdir(),
+    `vt_asr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.mp3`
+  )
+  let total = await probeDuration(videoFile)
+
+  return new Promise((resolve, reject) => {
+    const child = spawn(
+      resolveFfmpeg(),
+      ['-y', '-i', videoFile, '-vn', '-ac', '1', '-ar', '16000', '-b:a', '64k', target],
+      { windowsHide: true }
+    )
+    let stderr = ''
+    child.stderr.on('data', (chunk: Buffer) => {
+      const text = chunk.toString('utf8')
+      stderr += text
+      if (onProgress) {
+        const match = /time=(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(text)
+        if (match) {
+          const seconds = Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3])
+          if (!total) total = seconds
+          onProgress(seconds, total)
+        }
+      }
+    })
+    child.on('error', reject)
+    child.on('close', (code) => {
+      if (code === 0 && exists(target)) {
+        resolve({ file: target, duration: total })
+      } else {
+        reject(new Error(`ffmpeg 抽音频失败（退出码 ${code}）：${stderr.slice(-600)}`))
+      }
+    })
+  })
+}
+
+export async function selfCheck(): Promise<{
+  ffmpeg: { cmd: string; ok: boolean; version: string }
+  ffprobe: { cmd: string; ok: boolean }
+}> {
+  const ffmpeg = resolveFfmpeg()
+  const ffprobe = resolveFfprobe()
+  const result = await run(ffmpeg, ['-version']).catch((error: Error) => ({
+    code: 1,
+    stdout: '',
+    stderr: error.message
+  }))
+  const probe = await run(ffprobe, ['-version']).catch((error: Error) => ({
+    code: 1,
+    stdout: '',
+    stderr: error.message
+  }))
+  const match = /ffmpeg version ([^\s]+)/.exec(result.stdout || '')
+  return {
+    ffmpeg: { cmd: ffmpeg, ok: result.code === 0, version: match ? match[1] : '' },
+    ffprobe: { cmd: ffprobe, ok: probe.code === 0 }
+  }
+}

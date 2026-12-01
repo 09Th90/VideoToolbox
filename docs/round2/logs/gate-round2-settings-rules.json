@@ -1,0 +1,185 @@
+{
+  "root": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript",
+  "rules": [
+    {
+      "id": "sibling-page-import",
+      "title": "兄弟页面 import",
+      "hint": "页面入口只允许依赖 ui / lib / 本积木内部文件；跨页面编排放 app/legacy-pages.tsx 或注册表。",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "id": "renderer-node-electron",
+      "title": "渲染层 Node / Electron 依赖",
+      "hint": "渲染层只能使用 DOM 与 preload 白名单；文件、进程、网络一律回主进程。",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "id": "bare-ipc",
+      "title": "裸 IPC",
+      "hint": "通道名必须来自 src/shared/ipc-contract.ts；禁止在调用点手写字符串。",
+      "count": 8,
+      "violations": [
+        {
+          "file": "src/main/index.ts",
+          "line": 57,
+          "message": "裸 IPC 通道 \"win:minimize\" 未在 src/shared/ipc-contract.ts 声明"
+        },
+        {
+          "file": "src/main/index.ts",
+          "line": 58,
+          "message": "裸 IPC 通道 \"win:toggle-maximize\" 未在 src/shared/ipc-contract.ts 声明"
+        },
+        {
+          "file": "src/main/index.ts",
+          "line": 63,
+          "message": "裸 IPC 通道 \"win:close\" 未在 src/shared/ipc-contract.ts 声明"
+        },
+        {
+          "file": "src/main/index.ts",
+          "line": 37,
+          "message": "裸 IPC 通道 \"win:maximized\" 未在 src/shared/ipc-contract.ts 声明"
+        },
+        {
+          "file": "src/preload/index.ts",
+          "line": 55,
+          "message": "裸 IPC 通道 \"win:minimize\" 未在 src/shared/ipc-contract.ts 声明"
+        },
+        {
+          "file": "src/preload/index.ts",
+          "line": 56,
+          "message": "裸 IPC 通道 \"win:toggle-maximize\" 未在 src/shared/ipc-contract.ts 声明"
+        },
+        {
+          "file": "src/preload/index.ts",
+          "line": 57,
+          "message": "裸 IPC 通道 \"win:close\" 未在 src/shared/ipc-contract.ts 声明"
+        },
+        {
+          "file": "src/preload/index.ts",
+          "line": 58,
+          "message": "裸 IPC 通道 \"win:maximized\" 未在 src/shared/ipc-contract.ts 声明"
+        }
+      ]
+    },
+    {
+      "id": "missing-feature-json",
+      "title": "缺失 feature.json",
+      "hint": "features/<id>/ 必须有 feature.json，否则该积木无法被注册表发现。",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "id": "invalid-feature-json",
+      "title": "feature.json 无效",
+      "hint": "按 contracts/feature.schema.json 的必填字段校验；旧版清单字段不算有效积木。",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "id": "page-too-large",
+      "title": "单页超 600 行",
+      "hint": "页面入口超过 600 行时拆到 components/，页面只保留装配与布局。",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "id": "page-bridge-bypass",
+      "title": "页面直连 preload bridge",
+      "hint": "页面层不得直接读 window.api / window.filePath；统一经 features/<id>/api.ts。",
+      "count": 13,
+      "violations": [
+        {
+          "file": "src/renderer/src/pages/subtitle/TaskPane.tsx",
+          "line": 19,
+          "message": "页面层直接访问 window.filePath；应经 features/<id>/api.ts"
+        },
+        {
+          "file": "src/renderer/src/pages/subtitle/TaskPane.tsx",
+          "line": 25,
+          "message": "页面层直接访问 window.api；应经 features/<id>/api.ts"
+        },
+        {
+          "file": "src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts",
+          "line": 167,
+          "message": "页面层直接访问 window.api；应经 features/<id>/api.ts"
+        },
+        {
+          "file": "src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts",
+          "line": 210,
+          "message": "页面层直接访问 window.api；应经 features/<id>/api.ts"
+        },
+        {
+          "file": "src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts",
+          "line": 243,
+          "message": "页面层直接访问 window.api；应经 features/<id>/api.ts"
+        },
+        {
+          "file": "src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts",
+          "line": 256,
+          "message": "页面层直接访问 window.api；应经 features/<id>/api.ts"
+        },
+        {
+          "file": "src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts",
+          "line": 268,
+          "message": "页面层直接访问 window.api；应经 features/<id>/api.ts"
+        },
+        {
+          "file": "src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts",
+          "line": 317,
+          "message": "页面层直接访问 window.api；应经 features/<id>/api.ts"
+        },
+        {
+          "file": "src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts",
+          "line": 329,
+          "message": "页面层直接访问 window.api；应经 features/<id>/api.ts"
+        },
+        {
+          "file": "src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts",
+          "line": 348,
+          "message": "页面层直接访问 window.api；应经 features/<id>/api.ts"
+        },
+        {
+          "file": "src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts",
+          "line": 383,
+          "message": "页面层直接访问 window.api；应经 features/<id>/api.ts"
+        },
+        {
+          "file": "src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts",
+          "line": 390,
+          "message": "页面层直接访问 window.api；应经 features/<id>/api.ts"
+        },
+        {
+          "file": "src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts",
+          "line": 399,
+          "message": "页面层直接访问 window.api；应经 features/<id>/api.ts"
+        }
+      ]
+    },
+    {
+      "id": "settings-dual-write",
+      "title": "设置双写",
+      "hint": "设置只允许 ConfigPatch → config:set → services/config.ts 单一路由；禁止 ai_config.json 第二源，禁止设置积木直接写文件或直连 config:set。",
+      "count": 1,
+      "violations": [
+        {
+          "file": "src/main/ipc/ipc-registry.test.ts",
+          "line": 471,
+          "message": "出现 Python ai_config.json 第二配置源；TS 侧只允许 config.json / config.local.json 单一路由"
+        }
+      ]
+    },
+    {
+      "id": "settings-secret-leak",
+      "title": "密钥泄漏",
+      "hint": "密钥不得进入 argv / stdin / stdout / stderr / 异常消息 / 日志；需要输出时先过 redactSettings。",
+      "count": 0,
+      "violations": []
+    }
+  ],
+  "totals": {
+    "violations": 22,
+    "files": 5
+  }
+}

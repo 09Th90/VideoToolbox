@@ -1,0 +1,1217 @@
+/**
+ * Python subtitle-service 主进程适配层（旧 calib / translate / transcribe 通道 + 新 compose）。
+ *
+ * 分工：
+ * - `python-cli.ts` 负责进程、stdin/stdout、stderr 流、超时与进程树终止；
+ * - 本文件负责请求信封、NDJSON 日志/进度、响应校验、旧 DTO 还原与错误码映射；
+ * - IPC handler 只做参数传递与 runtime 事件转发，不再 import 任何 TS 引擎。
+ *
+ * 关键约束：
+ * 1. 所有路径都必须是绝对路径；`out` 一律解析完成后才发请求；
+ * 2. 翻译文件不做双语拆分：旧 CueDto 只能由 `segments` 生成；
+ * 3. `timeout` / `canceled` 永远映射为 ok=false，partialOutput 只影响提示与字段，不改 ok；
+ * 4. 字幕服务独立 32 MiB stdout 上限，超过上限绝不解析截断 JSON；
+ * 5. DeepL 草稿只放进请求信封的 `secret`，随 stdin 进入 Python，不写 config、不进 argv/env。
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import { randomUUID } from 'node:crypto'
+
+import type {
+  AppConfig,
+  CalibRunOptions,
+  CalibRunResult,
+  CalibRow,
+  ComposeRunOptions,
+  ComposeRunResult,
+  CueDto,
+  LogLevel,
+  LogScope,
+  TranscribeJob,
+  TranscribeRunOptions,
+  TranscribeRunResult,
+  TranslateConfig,
+  TranslateRunOptions,
+  TranslateRunResult
+} from '../../shared/types'
+import { getConfig } from './config'
+import { msToTimecode, parseCues } from './srt'
+import { siblingOutput, uniquePath } from './file-paths'
+import {
+  PYTHON_ROOT_ENV,
+  PythonCliError,
+  createPythonCliRunner,
+  defaultPythonExecutable,
+  getPythonCliOverrides,
+  type PythonCliOutcome
+} from './python-cli'
+
+/** 字幕服务入口（默认 <Python root>/src/features/_subtitle_cli.py）。 */
+export const SUBTITLE_SERVICE_ENTRY_ENV = 'VT_SUBTITLE_SERVICE_ENTRY'
+const SUBTITLE_CLI_ENTRY_REL = ['src', 'features', '_subtitle_cli.py'] as const
+
+/** 独立 32 MiB stdout 上限（旧服务仍用 python-cli 的 128 KiB 默认）。 */
+export const SUBTITLE_MAX_STDOUT_BYTES = 32 * 1024 * 1024
+
+/** ADR 冻结的 180s 无输出判定。 */
+export const SUBTITLE_IDLE_TIMEOUT_MS = 180_000
+
+/** 各 op 的硬超时（0 = 不设自动截止，靠心跳/进程存活判断）。 */
+export const SUBTITLE_OP_TIMEOUT_MS = {
+  calibrate: 300_000,
+  'calibrate-ai': 0,
+  translate: 1_800_000,
+  transcribe: 0,
+  compose: 0
+} as const satisfies Record<SubtitleOp, number>
+
+export type SubtitleOp = 'calibrate' | 'calibrate-ai' | 'translate' | 'transcribe' | 'compose'
+
+export type SubtitleErrorCode =
+  | 'invalid-request'
+  | 'not-found'
+  | 'unreadable'
+  | 'parse-error'
+  | 'settings-not-ready'
+  | 'ai-not-configured'
+  | 'engine-unavailable'
+  | 'secret-missing'
+  | 'unsupported-override'
+  | 'output-exists'
+  | 'output-conflict'
+  | 'invalid-output'
+  | 'response-too-large'
+  | 'engine-error'
+  | 'timeout'
+  | 'canceled'
+  | 'internal'
+
+export interface SubtitleServiceErrorPayload {
+  code: SubtitleErrorCode
+  message: string
+  detail?: string | null
+  retryable: boolean
+  partialOutput?: boolean
+}
+
+export interface SubtitleEnvelope {
+  version: '1.0.0'
+  requestId: string
+  op: SubtitleOp
+  ok: boolean
+  status: 'ok' | 'partial' | 'failed' | 'timeout' | 'canceled'
+  error: SubtitleServiceErrorPayload | null
+  result: Record<string, unknown> | null
+}
+
+export interface SubtitleServiceRequest {
+  version: '1.0.0'
+  requestId: string
+  op: SubtitleOp
+  params: Record<string, unknown>
+}
+
+/** 执行器入参：所有敏感串只在本层用于脱敏，不进入 argv/env。 */
+export interface SubtitleServiceCall {
+  request: SubtitleServiceRequest
+  timeoutMs: number
+  idleTimeoutMs: number
+  maxStdoutBytes: number
+  secrets: readonly string[]
+  onStderrLine?: (line: string) => void
+  signal?: AbortSignal
+}
+
+export type SubtitleServiceRunner = (call: SubtitleServiceCall) => Promise<PythonCliOutcome>
+
+/** 解析后的字幕服务定位信息。 */
+export interface SubtitleServiceConfig {
+  root: string
+  executable: string
+  entry: string
+  env?: NodeJS.ProcessEnv
+}
+
+function firstNonEmpty(values: Array<string | undefined>): string {
+  for (const value of values) {
+    const trimmed = (value || '').trim()
+    if (trimmed) return trimmed
+  }
+  return ''
+}
+
+interface SubtitleEntryCandidate {
+  label: string
+  path: string
+}
+
+/**
+ * 字幕服务入口候选（按优先级）：
+ * 1. `configurePythonCli({ entry })` 的显式字幕入口（仅接受字幕服务文件名，避免误用 agent_cli）；
+ * 2. `VT_SUBTITLE_SERVICE_ENTRY`；
+ * 3. Python 工程自带的 `src/features/_subtitle_cli.py`（真实可直接执行的 CLP 壳）。
+ *
+ * `_subtitle_service.py` 是协议实现，不是带 `__main__` 的启动入口；默认必须走
+ * `_subtitle_cli.py`，否则会回到不存在的 `<root>/src/subtitle_service.py` 死路径。
+ */
+function subtitleEntryCandidates(
+  root: string,
+  env: NodeJS.ProcessEnv,
+  overrides: { entry?: string }
+): SubtitleEntryCandidate[] {
+  const candidates: SubtitleEntryCandidate[] = []
+  const override = (overrides.entry || '').trim()
+  if (override && /(?:^|[\\/])(?:_subtitle_cli|_subtitle_service)\.py$/.test(override)) {
+    candidates.push({ label: 'configurePythonCli.entry', path: path.resolve(override) })
+  }
+
+  const envEntry = (env[SUBTITLE_SERVICE_ENTRY_ENV] || '').trim()
+  if (envEntry) {
+    candidates.push({ label: SUBTITLE_SERVICE_ENTRY_ENV, path: path.resolve(envEntry) })
+  }
+
+  candidates.push({
+    label: '默认入口',
+    path: path.join(root, ...SUBTITLE_CLI_ENTRY_REL)
+  })
+
+  const seen = new Set<string>()
+  return candidates.filter((candidate) => {
+    const key = path.resolve(candidate.path)
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
+/**
+ * 解析字幕服务入口。
+ * root / executable 与 python-cli 共用同一套显式配置与环境变量，默认入口固定在
+ * Python 工程实际存在的 `src/features/_subtitle_cli.py`。
+ */
+export function resolveSubtitleServiceConfig(
+  env: NodeJS.ProcessEnv = process.env
+): SubtitleServiceConfig {
+  const overrides = getPythonCliOverrides()
+  const rawRoot = firstNonEmpty([overrides.root, env[PYTHON_ROOT_ENV]])
+  if (!rawRoot) {
+    throw new PythonCliError(
+      'not-configured',
+      `未配置 Python 根目录：请设置 ${PYTHON_ROOT_ENV}，或在启动时调用 configurePythonCli({ root })。`
+    )
+  }
+
+  const root = path.resolve(rawRoot)
+  if (!fs.existsSync(root)) {
+    throw new PythonCliError('missing-root', `Python 根目录不存在：${root}。`)
+  }
+
+  const executable = firstNonEmpty([
+    overrides.executable,
+    env['VT_PYTHON_EXE'],
+    defaultPythonExecutable(root)
+  ])
+  const candidates = subtitleEntryCandidates(root, env, overrides)
+  const entry = candidates.find((candidate) => fs.existsSync(candidate.path))?.path
+  if (!entry) {
+    const checked = candidates
+      .map((candidate) => `- ${candidate.label}: ${candidate.path}`)
+      .join('\n')
+    throw new PythonCliError(
+      'missing-entry',
+      `字幕服务入口不存在。已检查以下候选：\n${checked}\n请检查 ${PYTHON_ROOT_ENV} 或 ${SUBTITLE_SERVICE_ENTRY_ENV}。`
+    )
+  }
+
+  return { root, executable, entry, env: overrides.env }
+}
+
+/** 生产执行器：请求 JSON 一律走 stdin，stderr 只按行回调。 */
+export function createSubtitleServiceRunner(
+  config: SubtitleServiceConfig
+): SubtitleServiceRunner {
+  const cli = createPythonCliRunner({
+    root: config.root,
+    executable: config.executable,
+    entry: config.entry,
+    timeoutMs: 0,
+    env: config.env
+  })
+
+  return (call) =>
+    cli({
+      args: [],
+      stdin: JSON.stringify(call.request),
+      timeoutMs: call.timeoutMs,
+      idleTimeoutMs: call.idleTimeoutMs,
+      maxStdoutBytes: call.maxStdoutBytes,
+      redact: (text) => redactSecrets(text, call.secrets),
+      onStderrLine: call.onStderrLine,
+      signal: call.signal
+    })
+}
+
+/** 日志/进度回调：handler 转成 runtime 事件，测试直接收集。 */
+export interface SubtitleAdapterDeps {
+  runner?: SubtitleServiceRunner
+  config?: SubtitleServiceConfig
+  getConfig?: () => AppConfig
+  onLog?: (scope: LogScope, text: string, level: LogLevel) => void
+  onProgress?: (scope: LogScope, label: string, pct: number) => void
+  now?: () => Date
+  requestId?: () => string
+}
+
+/** 密钥脱敏：最长优先替换，避免短串先替换破坏长串匹配。 */
+export function redactSecrets(text: string, secrets: readonly string[]): string {
+  let result = text
+  const unique = Array.from(new Set(secrets.filter((secret) => typeof secret === 'string' && secret.length > 0)))
+    .sort((a, b) => b.length - a.length)
+  for (const secret of unique) result = result.split(secret).join('***')
+  return result
+}
+
+function scopeForOp(op: SubtitleOp): LogScope {
+  return op === 'calibrate' || op === 'calibrate-ai' ? 'calib' : op
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null
+}
+
+function asString(value: unknown): string {
+  return typeof value === 'string' ? value : ''
+}
+
+function asNullableString(value: unknown): string | null {
+  return typeof value === 'string' ? value : null
+}
+
+function asNumber(value: unknown): number {
+  const num = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(num) ? num : 0
+}
+
+function asInteger(value: unknown): number {
+  return Math.max(0, Math.round(asNumber(value)))
+}
+
+function asBoolean(value: unknown): boolean {
+  return value === true
+}
+
+function asArray(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : []
+}
+
+/** 把 CueDto 只从 segments 生成（禁止拆双语 SRT 文本）。 */
+function cuesFromSegments(value: unknown): CueDto[] {
+  const cues: CueDto[] = []
+  for (const item of asArray(value)) {
+    const segment = asRecord(item)
+    if (!segment) continue
+    const startMs = asInteger(segment.startMs)
+    const endMs = Math.max(startMs, asInteger(segment.endMs))
+    cues.push({
+      no: asInteger(segment.no) || cues.length + 1,
+      start: msToTimecode(startMs),
+      end: msToTimecode(endMs),
+      text: asString(segment.source),
+      ...(typeof segment.translated === 'string' && segment.translated.length > 0
+        ? { translated: segment.translated }
+        : {})
+    })
+  }
+  return cues
+}
+
+/** 响应信封的本地校验：requestId / version / op / ok 与 status / error / result 一致性。 */
+function parseEnvelope(
+  stdout: string,
+  requestId: string,
+  op: SubtitleOp
+): SubtitleEnvelope | null {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(stdout.replace(/^\uFEFF/, '').trim())
+  } catch {
+    return null
+  }
+  const record = asRecord(parsed)
+  if (!record) return null
+
+  if (record.version !== '1.0.0' || record.requestId !== requestId || record.op !== op) return null
+  if (typeof record.ok !== 'boolean') return null
+  const status = asString(record.status) as SubtitleEnvelope['status']
+  if (!['ok', 'partial', 'failed', 'timeout', 'canceled'].includes(status)) return null
+
+  const result = record.result === null ? null : asRecord(record.result)
+  let error: SubtitleServiceErrorPayload | null = null
+  if (record.error !== null && record.error !== undefined) {
+    const errorRecord = asRecord(record.error)
+    if (!errorRecord || typeof errorRecord.code !== 'string' || typeof errorRecord.message !== 'string') {
+      return null
+    }
+    error = {
+      code: errorRecord.code as SubtitleErrorCode,
+      message: errorRecord.message,
+      detail: typeof errorRecord.detail === 'string' ? errorRecord.detail : null,
+      retryable: errorRecord.retryable === true,
+      ...(errorRecord.partialOutput === true ? { partialOutput: true } : {})
+    }
+  }
+
+  if (record.ok) {
+    if (status !== 'ok' || error !== null || result === null) return null
+  } else {
+    if (status === 'ok' || error === null) return null
+  }
+
+  return {
+    version: '1.0.0',
+    requestId,
+    op,
+    ok: record.ok,
+    status,
+    error,
+    result
+  }
+}
+
+interface StderrState {
+  requestId: string
+  op: SubtitleOp
+  lastSeq: number
+  secrets: readonly string[]
+  onLog?: SubtitleAdapterDeps['onLog']
+  onProgress?: SubtitleAdapterDeps['onProgress']
+}
+
+const LOG_LEVELS = new Set(['dim', 'info', 'ok', 'warn', 'err', 'think'])
+
+/**
+ * stderr NDJSON 单行处理。
+ * 只有 `requestId` 匹配且 `seq` 严格递增的事件才会进入日志/进度；
+ * 非 JSON 行或协议不合法的事件只作为脱敏后的诊断日志，绝不影响最终响应解析。
+ */
+function handleStderrLine(line: string, state: StderrState): void {
+  const raw = line.trimEnd()
+  if (!raw.trim()) return
+
+  const scope = scopeForOp(state.op)
+  let event: Record<string, unknown> | null = null
+  try {
+    event = asRecord(JSON.parse(raw))
+  } catch {
+    event = null
+  }
+
+  if (event) {
+    const seq = typeof event.seq === 'number' && Number.isInteger(event.seq) ? event.seq : -1
+    const type = asString(event.type)
+    const validProtocol =
+      event.requestId === state.requestId &&
+      seq > state.lastSeq &&
+      seq >= 1 &&
+      (type === 'log' || type === 'progress')
+
+    if (validProtocol && type === 'log') {
+      const message = asString(event.message)
+      const level = asString(event.level)
+      if (message && LOG_LEVELS.has(level)) {
+        state.lastSeq = seq
+        state.onLog?.(scope, redactSecrets(message, state.secrets), level as LogLevel)
+        return
+      }
+    }
+
+    if (validProtocol && type === 'progress') {
+      const label = asString(event.label)
+      const pct = Math.max(0, Math.min(100, Math.round(asNumber(event.pct))))
+      if (label) {
+        state.lastSeq = seq
+        state.onProgress?.(scope, redactSecrets(label, state.secrets), pct)
+        return
+      }
+    }
+  }
+
+  // 非 JSON / 协议不符：只能作为日志，且先脱敏；不会污染响应。
+  state.onLog?.(scope, redactSecrets(raw, state.secrets), 'dim')
+}
+
+interface InvokeOutcome {
+  envelope: SubtitleEnvelope
+  outcome: PythonCliOutcome | null
+  expectedOutput: string | null
+}
+
+/** 统一调用：合成超时 / 取消 / 超限 / 解析失败的错误信封。 */
+async function invokeSubtitleService(
+  op: SubtitleOp,
+  params: Record<string, unknown>,
+  deps: SubtitleAdapterDeps,
+  options: {
+    secrets?: readonly string[]
+    timeoutMs?: number
+    expectedOutput?: string | null
+  } = {}
+): Promise<InvokeOutcome> {
+  const requestId = deps.requestId?.() || randomUUID()
+  const secrets = options.secrets ?? []
+  const expectedOutput = options.expectedOutput ?? null
+  const timeoutMs = options.timeoutMs ?? SUBTITLE_OP_TIMEOUT_MS[op]
+  const request: SubtitleServiceRequest = { version: '1.0.0', requestId, op, params }
+
+  const state: StderrState = {
+    requestId,
+    op,
+    lastSeq: 0,
+    secrets,
+    onLog: deps.onLog,
+    onProgress: deps.onProgress
+  }
+
+  let runner: SubtitleServiceRunner
+  try {
+    runner =
+      deps.runner ??
+      createSubtitleServiceRunner(deps.config ?? resolveSubtitleServiceConfig())
+  } catch (error) {
+    return {
+      envelope: failureEnvelope(op, requestId, 'internal', errorMessage(error)),
+      outcome: null,
+      expectedOutput
+    }
+  }
+
+  let outcome: PythonCliOutcome
+  try {
+    outcome = await runner({
+      request,
+      timeoutMs,
+      idleTimeoutMs: SUBTITLE_IDLE_TIMEOUT_MS,
+      maxStdoutBytes: SUBTITLE_MAX_STDOUT_BYTES,
+      secrets,
+      onStderrLine: (line) => handleStderrLine(line, state)
+    })
+  } catch (error) {
+    return {
+      envelope: failureEnvelope(op, requestId, 'internal', errorMessage(error)),
+      outcome: null,
+      expectedOutput
+    }
+  }
+
+  if (outcome.canceled) {
+    return {
+      envelope: failureEnvelope(op, requestId, 'canceled', '调用已取消。', partialOutput(expectedOutput)),
+      outcome,
+      expectedOutput
+    }
+  }
+
+  if (outcome.timedOut) {
+    const idle = outcome.timeoutKind === 'idle'
+    const message = idle
+      ? `字幕服务超过 ${Math.round(SUBTITLE_IDLE_TIMEOUT_MS / 1000)}s 无任何输出，已终止进程树。`
+      : '字幕服务超时，已终止进程树。'
+    return {
+      envelope: failureEnvelope(op, requestId, 'timeout', message, partialOutput(expectedOutput)),
+      outcome,
+      expectedOutput
+    }
+  }
+
+  // 超限：绝不解析截断 JSON（哪怕截断文本看起来像合法信封）。
+  if (outcome.stdoutLimitHit) {
+    return {
+      envelope: failureEnvelope(
+        op,
+        requestId,
+        'response-too-large',
+        '字幕服务响应超过 32 MiB，已按契约拒绝解析截断内容。',
+        partialOutput(expectedOutput)
+      ),
+      outcome,
+      expectedOutput
+    }
+  }
+
+  const stdout = outcome.stdout.replace(/^\uFEFF/, '').trim()
+  if (!stdout) {
+    return {
+      envelope: failureEnvelope(
+        op,
+        requestId,
+        'internal',
+        `字幕服务未返回响应（退出码 ${outcome.code ?? 'null'}）。`
+      ),
+      outcome,
+      expectedOutput
+    }
+  }
+
+  const envelope = parseEnvelope(stdout, requestId, op)
+  if (!envelope) {
+    return {
+      envelope: failureEnvelope(
+        op,
+        requestId,
+        'internal',
+        '字幕服务返回的响应不符合 1.0.0 契约（JSON / requestId / status 校验失败）。'
+      ),
+      outcome,
+      expectedOutput
+    }
+  }
+
+  // 服务声明的 partialOutput 优先；否则本层探测预期输出是否存在。
+  if (!envelope.ok && envelope.error && !envelope.error.partialOutput) {
+    envelope.error.partialOutput = partialOutput(expectedOutput)
+  }
+
+  return { envelope, outcome, expectedOutput }
+}
+
+function errorMessage(error: unknown): string {
+  if (error instanceof PythonCliError) return error.message
+  if (error instanceof Error) return error.message
+  return '字幕服务调用失败。'
+}
+
+function partialOutput(expectedOutput: string | null): boolean {
+  if (!expectedOutput) return false
+  try {
+    return fs.existsSync(expectedOutput)
+  } catch {
+    return false
+  }
+}
+
+function failureEnvelope(
+  op: SubtitleOp,
+  requestId: string,
+  code: SubtitleErrorCode,
+  message: string,
+  partial = false
+): SubtitleEnvelope {
+  return {
+    version: '1.0.0',
+    requestId,
+    op,
+    ok: false,
+    status: code === 'timeout' ? 'timeout' : code === 'canceled' ? 'canceled' : 'failed',
+    error: { code, message, detail: null, retryable: false, ...(partial ? { partialOutput: true } : {}) },
+    result: null
+  }
+}
+
+/** 服务失败时统一转旧 DTO 的 error 文本，并把半成品情况写进日志。 */
+function reportFailure(
+  result: { ok: boolean; error?: string },
+  envelope: SubtitleEnvelope,
+  scope: LogScope,
+  deps: SubtitleAdapterDeps,
+  secrets: readonly string[] = []
+): void {
+  const message = envelope.error?.message || '字幕服务返回失败。'
+  result.error = message
+  if (envelope.error?.detail) {
+    deps.onLog?.(scope, redactSecrets(envelope.error.detail, secrets), 'dim')
+  }
+  if (envelope.error?.partialOutput) {
+    deps.onLog?.(
+      scope,
+      `[半成品] 失败时可能已留下输出文件（${envelope.error.code}）；不会视为成功，请检查后重试。`,
+      'warn'
+    )
+  }
+  deps.onLog?.(scope, `[失败] ${message}`, 'err')
+}
+
+/* ------------------------------------------------------------------ *
+ * calib（机械校准）
+ * ------------------------------------------------------------------ */
+
+export async function calibrateSubtitle(
+  options: CalibRunOptions,
+  deps: SubtitleAdapterDeps = {}
+): Promise<CalibRunResult> {
+  const src = (options.src || '').trim()
+  const mode = options.mode || 'bi'
+  const statsOnly = Boolean(options.statsOnly)
+  const scope: LogScope = 'calib'
+
+  if (!src) {
+    return { ok: false, userError: true, error: '请先选择一个 .srt 字幕文件' }
+  }
+  if (!fs.existsSync(src)) {
+    return { ok: false, userError: true, error: `字幕文件不存在：${src}` }
+  }
+
+  let out: string | null = null
+  let report: string | null = null
+  if (!statsOnly) {
+    const base = options.out || siblingOutput(src, '.calib')
+    out = uniquePath(base)
+    if (options.report !== false) {
+      report = out.slice(0, out.length - path.extname(out).length) + '.md'
+    }
+  }
+
+  const params: Record<string, unknown> = {
+    src,
+    mode,
+    fixEn: Boolean(options.fixEn),
+    statsOnly,
+    out,
+    outputPolicy: 'unique',
+    report,
+    timeoutMs: SUBTITLE_OP_TIMEOUT_MS.calibrate
+  }
+
+  deps.onLog?.(scope, `[校准] 模式: ${mode}${options.fixEn ? ' + 英文行修正(--fix-en)' : ''}`, 'dim')
+  deps.onLog?.(scope, `[校准] 输入: ${path.basename(src)}`, 'dim')
+  if (out) deps.onLog?.(scope, `[校准] 输出: ${out}`, 'dim')
+
+  const { envelope } = await invokeSubtitleService('calibrate', params, deps, {
+    expectedOutput: out
+  })
+
+  if (!envelope.ok || !envelope.result) {
+    const result: CalibRunResult = { ok: false, userError: envelope.error?.code === 'not-found' }
+    reportFailure(result, envelope, scope, deps)
+    if (envelope.error?.partialOutput && out) result.out = out
+    return result
+  }
+
+  const data = envelope.result
+  const rows: CalibRow[] = []
+  for (const item of asArray(data.rows)) {
+    const row = asRecord(item)
+    if (!row) continue
+    rows.push({
+      no: asInteger(row.no),
+      old: asString(row.old),
+      new: asString(row.new),
+      ref: asString(row.ref)
+    })
+  }
+  const hits: Record<string, number> = {}
+  const hitsRecord = asRecord(data.hits)
+  if (hitsRecord) {
+    for (const [key, value] of Object.entries(hitsRecord)) hits[key] = asInteger(value)
+  }
+
+  const finalOut = asNullableString(data.output) || out || ''
+  const finalReport = asNullableString(data.report) || report || ''
+  const seconds = asNumber(data.seconds).toFixed(2)
+
+  const result: CalibRunResult = {
+    ok: true,
+    mode: asString(data.modeInput) || mode,
+    statsOnly,
+    out: finalOut,
+    report: finalReport,
+    changes: asInteger(data.changes),
+    hits,
+    rows,
+    seconds
+  }
+
+  deps.onLog?.(scope, `[校准] 存在术语表错误形式的块: ${formatHits(hits)}`, 'dim')
+  if (finalOut) {
+    deps.onLog?.(
+      scope,
+      `已写入：${finalOut}（${result.changes} 处文本改动，序号/时间轴/空行/换行/BOM 保持原样）`,
+      'ok'
+    )
+  }
+  if (finalReport) deps.onLog?.(scope, `报告：${finalReport}（${result.changes} 处文本改动）`, 'dim')
+  return result
+}
+
+/** AI 多轮复校：第 1 轮可指定新 out；第 >1 轮沿用上一轮产物并覆盖。 */
+export async function calibrateAiSubtitle(
+  options: CalibRunOptions,
+  deps: SubtitleAdapterDeps = {}
+): Promise<CalibRunResult> {
+  const src = (options.src || '').trim()
+  const mode = options.mode || 'bi'
+  const round = Math.max(1, Math.floor(options.round || 1))
+  const scope: LogScope = 'calib'
+
+  if (!src) {
+    return { ok: false, userError: true, error: '请先选择一个 .srt 字幕文件' }
+  }
+  if (!fs.existsSync(src)) {
+    return { ok: false, userError: true, error: `字幕文件不存在：${src}` }
+  }
+
+  const resumeFrom = round > 1 ? src : null
+  const defaultOut = round > 1 ? src : siblingOutput(src, '.ai')
+  const out = round > 1 ? defaultOut : uniquePath(options.out || defaultOut)
+  const report =
+    options.report === false
+      ? null
+      : out.slice(0, out.length - path.extname(out).length) + '.md'
+
+  const params: Record<string, unknown> = {
+    src,
+    mode,
+    out,
+    outputPolicy: round > 1 ? 'overwrite' : 'unique',
+    report,
+    fixEn: Boolean(options.fixEn),
+    round,
+    resumeFrom,
+    style: null,
+    prevChanges: [],
+    title: null,
+    mediaPath: null,
+    taskInstruction: null,
+    timeoutMs: SUBTITLE_OP_TIMEOUT_MS['calibrate-ai']
+  }
+
+  deps.onLog?.(scope, `[AI 校准] 第 ${round} 轮，输入: ${path.basename(src)}`, 'dim')
+  deps.onLog?.(scope, `[AI 校准] 输出: ${out}`, 'dim')
+
+  const { envelope } = await invokeSubtitleService('calibrate-ai', params, deps, {
+    expectedOutput: out
+  })
+
+  if (!envelope.ok || !envelope.result) {
+    const result: CalibRunResult = { ok: false, userError: envelope.error?.code === 'not-found' }
+    reportFailure(result, envelope, scope, deps)
+    if (envelope.error?.partialOutput && out) result.out = out
+    return result
+  }
+
+  const data = envelope.result
+  const finalOut = asNullableString(data.output) || out
+  const finalReport = asNullableString(data.report) || report || ''
+  const result: CalibRunResult = {
+    ok: true,
+    mode: asString(data.modeInput) || mode,
+    out: finalOut,
+    report: finalReport,
+    round: asInteger(data.round) || round,
+    scriptChanges: asInteger(data.scriptChanges),
+    aiChanges: asInteger(data.aiChanges),
+    rejected: asInteger(data.rejected),
+    seconds: asNumber(data.seconds).toFixed(2)
+  }
+
+  deps.onLog?.(
+    scope,
+    `[AI 校准] 完成：脚本 ${result.scriptChanges} 处 / AI ${result.aiChanges} 处 / 拒绝 ${result.rejected} 条`,
+    'ok'
+  )
+  if (finalReport) deps.onLog?.(scope, `[AI 校准] 报告：${finalReport}`, 'dim')
+  return result
+}
+
+function formatHits(hits: Record<string, number>): string {
+  const keys = Object.keys(hits)
+  if (!keys.length) return '无（已统一）'
+  return '{' + keys.map((key) => JSON.stringify(key) + ': ' + hits[key]).join(', ') + '}'
+}
+
+/* ------------------------------------------------------------------ *
+ * translate
+ * ------------------------------------------------------------------ */
+
+const TRANSLATE_ENGINES = new Set(['bing', 'google', 'deeplx', 'deepl'])
+
+/** Python 内置 DeepLx 端点；自定义端点 R4-01 前返回 unsupported-override。 */
+const PYTHON_DEEPLX_DEFAULT = 'https://api.deeplx.org/translate'
+
+const SUFFIX: Record<string, string> = {
+  简体中文: '.zh',
+  繁体中文: '.zh-tw',
+  英语: '.en',
+  日语: '.ja',
+  韩语: '.ko'
+}
+
+function clampInt(value: unknown, min: number, max: number, fallback: number): number {
+  const num = Math.floor(Number(value))
+  if (!Number.isFinite(num)) return fallback
+  return Math.max(min, Math.min(max, num))
+}
+
+function targetSuffix(target: string): string {
+  const trimmed = target.trim()
+  if (SUFFIX[trimmed]) return SUFFIX[trimmed]
+  if (/^[a-zA-Z]{2,8}(-[a-zA-Z]{2,8})?$/.test(trimmed)) return '.' + trimmed.toLowerCase()
+  return '.zh'
+}
+
+export async function translateSubtitle(
+  options: TranslateRunOptions,
+  deps: SubtitleAdapterDeps = {}
+): Promise<TranslateRunResult> {
+  const src = (options.src || '').trim()
+  const scope: LogScope = 'translate'
+  if (!src) return { ok: false, error: '请先选择一个 .srt 字幕文件' }
+  if (!fs.existsSync(src)) return { ok: false, error: `字幕文件不存在：${src}` }
+
+  const appConfig = deps.getConfig ? deps.getConfig() : getConfig()
+  const merged: TranslateConfig = { ...appConfig.translate, ...(options.options || {}) }
+  const engine = (merged.service || '').trim() || 'bing'
+  if (!TRANSLATE_ENGINES.has(engine)) {
+    return { ok: false, error: `不支持的翻译引擎：${engine}` }
+  }
+
+  const target = (merged.target || '').trim() || '简体中文'
+  const threads = clampInt(merged.threads, 1, 16, 4)
+  const deeplxEndpoint = (merged.deeplxEndpoint || '').trim()
+  if (engine === 'deeplx' && deeplxEndpoint && deeplxEndpoint !== PYTHON_DEEPLX_DEFAULT) {
+    return {
+      ok: false,
+      error: `DeepLx 自定义端点暂不支持（Python 服务只接受内置 ${PYTHON_DEEPLX_DEFAULT}）：${deeplxEndpoint}`
+    }
+  }
+
+  const secret = engine === 'deepl'
+    ? { deeplKey: (merged.deeplKey || '').trim() }
+    : null
+  if (secret && !secret.deeplKey) {
+    return { ok: false, error: 'DeepL 已启用但未配置密钥：请先在设置页填写 DeepL Key。' }
+  }
+
+  let out: string
+  let outputPolicy: 'unique' | 'overwrite'
+  if (options.out && options.out.trim()) {
+    out = options.out.trim()
+    outputPolicy = 'overwrite'
+  } else {
+    out = uniquePath(siblingOutput(src, targetSuffix(target)))
+    outputPolicy = 'unique'
+  }
+
+  const params: Record<string, unknown> = {
+    src,
+    out,
+    outputPolicy,
+    target,
+    engine,
+    threads,
+    batch: 20,
+    deeplPro: Boolean(merged.deeplPro),
+    deeplxEndpoint: engine === 'deeplx' ? null : null,
+    secret,
+    timeoutMs: SUBTITLE_OP_TIMEOUT_MS.translate
+  }
+
+  deps.onLog?.(scope, `[翻译] 引擎: ${engine} / 目标: ${target} / 线程: ${threads}`, 'dim')
+  deps.onLog?.(scope, `[翻译] 输出: ${out}`, 'dim')
+
+  const { envelope } = await invokeSubtitleService('translate', params, deps, {
+    secrets: secret ? [secret.deeplKey] : [],
+    expectedOutput: out
+  })
+
+  if (!envelope.result) {
+    const result: TranslateRunResult = { ok: false }
+    reportFailure(result, envelope, scope, deps, secret ? [secret.deeplKey] : [])
+    if (envelope.error?.partialOutput) result.out = out
+    return result
+  }
+
+  const data = envelope.result
+  const cues = cuesFromSegments(data.segments)
+  const errors = asInteger(data.errors)
+  const total = asInteger(data.total)
+  const result: TranslateRunResult = {
+    ok: true,
+    out: asNullableString(data.output) || out,
+    errors,
+    total,
+    cues
+  }
+
+  const failedChunks = asInteger(data.failedChunks)
+  const status = envelope.status
+  if (status === 'partial' || failedChunks > 0 || errors > 0) {
+    deps.onLog?.(
+      scope,
+      `[完成·部分] 已译 ${Math.max(0, total - errors)}/${total} 条；` +
+        `失败 ${errors} 条 / ${failedChunks} 块，输出为部分结果：${result.out}`,
+      'warn'
+    )
+  } else {
+    deps.onLog?.(scope, `[完成] 已译 ${total} 条 → ${result.out}`, 'ok')
+  }
+  return result
+}
+
+/* ------------------------------------------------------------------ *
+ * transcribe
+ * ------------------------------------------------------------------ */
+
+/** 与旧 TS 一致的界面语言标签 → ISO 码。 */
+const LANG_CODE: Record<string, string> = {
+  自动检测: '', 自动: '', auto: '',
+  英语: 'en', '英语（English）': 'en', en: 'en',
+  日语: 'ja', 日本語: 'ja', ja: 'ja',
+  韩语: 'ko', ko: 'ko',
+  中文: 'zh', 简体中文: 'zh', zh: 'zh'
+}
+
+/** 旧 ASR 非 language 覆盖键：只记录 override-ignored，不透传给 Python。 */
+const IGNORED_ASR_OVERRIDES = [
+  'mode',
+  'baseUrl',
+  'key',
+  'model',
+  'prompt',
+  'protocol',
+  'smartSplit',
+  'wordTimestamps',
+  'localModel',
+  'localModelDir'
+] as const
+
+export async function transcribeSubtitles(
+  options: TranscribeRunOptions,
+  deps: SubtitleAdapterDeps = {}
+): Promise<TranscribeRunResult> {
+  const scope: LogScope = 'transcribe'
+  const files = Array.from(new Set((options.files || []).map((file) => (file || '').trim()).filter(Boolean)))
+
+  const ignored = IGNORED_ASR_OVERRIDES.filter((key) => {
+    const value = options.options?.[key as keyof typeof options.options]
+    return value !== undefined && value !== null && value !== ''
+  })
+  if (ignored.length) {
+    deps.onLog?.(
+      scope,
+      `[override-ignored] 旧 ASR 只允许 language 覆盖；忽略：${ignored.join(', ')}`,
+      'warn'
+    )
+  }
+
+  if (!files.length) {
+    return { ok: true, jobs: [], activeCues: null, activeName: '', failed: 0, total: 0 }
+  }
+
+  const missing = files.find((file) => !fs.existsSync(file))
+  if (missing) {
+    return {
+      ok: false,
+      jobs: files.map((file) => ({ name: path.basename(file), error: '文件不存在' })),
+      activeCues: null,
+      activeName: '',
+      failed: files.length,
+      total: files.length
+    }
+  }
+
+  const languageLabel = (options.options?.language || '').trim()
+  const language = LANG_CODE[languageLabel] ?? (languageLabel || null)
+
+  const params: Record<string, unknown> = {
+    files: files.map((file) => ({ src: file, out: null })),
+    language: language || null,
+    outputPolicy: 'unique',
+    timeoutMs: SUBTITLE_OP_TIMEOUT_MS.transcribe
+  }
+
+  deps.onLog?.(scope, `[转写] ${files.length} 个文件 / 语言: ${language || '自动检测'}`, 'dim')
+
+  const expectedOutput =
+    files.length === 1
+      ? uniquePath(
+          path.join(
+            path.dirname(files[0]),
+            path.basename(files[0], path.extname(files[0]) || '') + '.srt'
+          )
+        )
+      : null
+  const { envelope } = await invokeSubtitleService('transcribe', params, deps, {
+    expectedOutput
+  })
+
+  if (!envelope.result) {
+    const result: TranscribeRunResult = {
+      ok: false,
+      jobs: files.map((file) => ({ name: path.basename(file), error: '转写失败' })),
+      activeCues: null,
+      activeName: '',
+      failed: files.length,
+      total: files.length
+    }
+    reportFailure(result, envelope, scope, deps)
+    return result
+  }
+
+  const data = envelope.result
+  const jobs: TranscribeJob[] = []
+  for (const item of asArray(data.jobs)) {
+    const job = asRecord(item)
+    if (!job) continue
+    jobs.push({
+      name: asString(job.name),
+      out: asNullableString(job.output) || undefined,
+      count: job.count === null || job.count === undefined ? undefined : asInteger(job.count),
+      language: asNullableString(job.language) || undefined,
+      duration: job.durationSec === null || job.durationSec === undefined
+        ? undefined
+        : Math.round(asNumber(job.durationSec)),
+      error: asNullableString(job.error) || undefined
+    })
+  }
+
+  const active = asRecord(data.active)
+  const activeName = active ? asString(active.name) : ''
+  let activeCues: CueDto[] | null = null
+  if (active) {
+    const output = asNullableString(active.output) || ''
+    if (output) {
+      try {
+        activeCues = parseCues(fs.readFileSync(output)).map((cue) => ({
+          no: cue.no,
+          start: cue.start,
+          end: cue.end,
+          text: cue.text.trim()
+        }))
+      } catch {
+        deps.onLog?.(scope, `[转写] 无法读取活动字幕：${output}`, 'warn')
+      }
+    }
+  }
+
+  const result: TranscribeRunResult = {
+    ok: envelope.status === 'ok' && asInteger(data.failed) === 0,
+    jobs,
+    activeCues,
+    activeName,
+    failed: asInteger(data.failed),
+    total: asInteger(data.total) || files.length
+  }
+
+  if (result.ok) {
+    deps.onLog?.(scope, `[完成] 成功 ${result.total - result.failed}/${result.total} 个文件`, 'ok')
+  } else {
+    deps.onLog?.(
+      scope,
+      `[完成·部分] 成功 ${Math.max(0, result.total - result.failed)}/${result.total} 个文件；失败 ${result.failed} 个`,
+      'warn'
+    )
+  }
+  return result
+}
+
+/* ------------------------------------------------------------------ *
+ * compose（新增）
+ * ------------------------------------------------------------------ */
+
+const COMPOSE_CONTAINERS = new Set(['mp4', 'mkv'])
+
+export async function composeSubtitles(
+  options: ComposeRunOptions,
+  deps: SubtitleAdapterDeps = {}
+): Promise<ComposeRunResult> {
+  const scope: LogScope = 'compose'
+  const video = (options.video || '').trim()
+  const sub = (options.sub || '').trim()
+  if (!video || !sub) return { ok: false, error: '请选择视频与字幕文件。' }
+  if (!path.isAbsolute(video) || !path.isAbsolute(sub)) {
+    return { ok: false, error: '视频与字幕必须使用绝对路径。' }
+  }
+  if (!fs.existsSync(video)) return { ok: false, error: `视频不存在：${video}` }
+  if (!fs.existsSync(sub)) return { ok: false, error: `字幕不存在：${sub}` }
+
+  const audio = (options.audio || '').trim()
+  if (audio) {
+    if (!path.isAbsolute(audio)) return { ok: false, error: '音轨必须使用绝对路径。' }
+    if (!fs.existsSync(audio)) return { ok: false, error: `音轨不存在：${audio}` }
+  }
+
+  const container = options.container || 'mp4'
+  if (!COMPOSE_CONTAINERS.has(container)) {
+    return { ok: false, error: `不支持的容器：${container}` }
+  }
+
+  // 契约里没有独立的容器 / 编码字段：mkv 走服务既有的 mode=mkv（软字幕 mux 到 MKV），
+  // 其余编码覆盖只能记录 override-ignored，不许静默假装生效。
+  const requestedMode = options.mode || 'soft'
+  if (requestedMode !== 'soft' && requestedMode !== 'burn' && requestedMode !== 'mkv') {
+    return { ok: false, error: `不支持的内嵌模式：${requestedMode}` }
+  }
+  const mode =
+    requestedMode === 'mkv' || (container === 'mkv' && requestedMode === 'soft')
+      ? 'mkv'
+      : requestedMode
+  const targetContainer = mode === 'mkv' ? 'mkv' : container
+
+  const ignored: string[] = []
+  if (options.videoCodec && options.videoCodec !== 'copy') ignored.push(`videoCodec=${options.videoCodec}`)
+  if (options.audioCodec && options.audioCodec !== 'aac') ignored.push(`audioCodec=${options.audioCodec}`)
+  if (ignored.length) {
+    deps.onLog?.(
+      scope,
+      `[override-ignored] 字幕服务契约未包含编码覆盖；忽略：${ignored.join(', ')}`,
+      'warn'
+    )
+  }
+
+  let out: string | null = null
+  if (options.out && options.out.trim()) {
+    out = options.out.trim()
+    if (!path.isAbsolute(out)) return { ok: false, error: '输出路径必须是绝对路径。' }
+    const ext = path.extname(out).toLowerCase()
+    if (ext !== '.mp4' && ext !== '.mkv') {
+      return { ok: false, error: '输出扩展名必须是 .mp4 或 .mkv。' }
+    }
+    if ((ext === '.mkv') !== (targetContainer === 'mkv')) {
+      return { ok: false, error: `输出扩展名与容器不一致：${targetContainer} / ${out}` }
+    }
+  }
+
+  const params: Record<string, unknown> = {
+    video,
+    sub,
+    audio: audio || null,
+    mode,
+    out,
+    outputPolicy: 'unique',
+    timeoutMs: SUBTITLE_OP_TIMEOUT_MS.compose
+  }
+
+  deps.onLog?.(scope, `[内嵌] ${mode} / ${targetContainer} / 视频: ${path.basename(video)}`, 'dim')
+  if (out) deps.onLog?.(scope, `[内嵌] 输出: ${out}`, 'dim')
+
+  const { envelope } = await invokeSubtitleService('compose', params, deps, {
+    expectedOutput: out
+  })
+
+  if (!envelope.ok || !envelope.result) {
+    const result: ComposeRunResult = { ok: false, code: envelope.error?.code }
+    reportFailure(result, envelope, scope, deps)
+    if (envelope.error?.partialOutput) {
+      result.partialOutput = true
+      if (out) result.out = out
+    }
+    return result
+  }
+
+  const data = envelope.result
+  const finalOut = asNullableString(data.output) || out || undefined
+  const finalContainer: 'mp4' | 'mkv' =
+    data.container === 'mkv' || (typeof finalOut === 'string' && /\.mkv$/i.test(finalOut))
+      ? 'mkv'
+      : 'mp4'
+  const result: ComposeRunResult = {
+    ok: true,
+    out: finalOut,
+    mode: asString(data.mode) || (audio ? 'merge' : mode),
+    container: finalContainer
+  }
+  deps.onLog?.(scope, `[完成] 已生成：${result.out}`, 'ok')
+  return result
+}

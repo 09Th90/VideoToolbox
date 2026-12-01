@@ -1,0 +1,81 @@
+/**
+ * 编辑积木的本地视图类型。
+ *
+ * 编辑域 DTO / 服务契约（EditorCue / AssStyle / EditorApi / 四通道结果等）
+ * 由 shared/types.ts 唯一持有（P2 已落库，逐字对齐 editor-service.schema.json）；
+ * 本文件只 re-export 供积木内部引用，另放编辑页运行态视图类型。
+ * 与字幕积木 CueDto（timecode 字符串）不混用：编辑域 cue 是 int 毫秒。
+ */
+import type { ComposeRunResult, EditorCue, EditorTransformAction } from '../../../../shared/types'
+
+export type {
+  AssStyle,
+  EditorApi,
+  EditorCue,
+  EditorLoadPayload,
+  EditorLoadResult,
+  EditorMeta,
+  EditorSaveFileEntry,
+  EditorSaveMeta,
+  EditorSaveOptions,
+  EditorSaveResult,
+  EditorServiceError,
+  EditorStats,
+  EditorTransformAction,
+  EditorTransformExtra,
+  EditorTransformOptions,
+  EditorTransformResult,
+  EditorWaveformOptions,
+  EditorWaveformResult
+} from '../../../../shared/types'
+
+/** 本积木动作别名（12 action 判别联合，shared 冻结）。 */
+export type EditorAction = EditorTransformAction
+
+/** 本积木的日志分桶（scope=edit 为主桶；compose 复用共享通道）。 */
+export type EditLogScope = 'edit' | 'compose'
+
+export interface WaveformState {
+  peaks: number[]
+  durationSec: number
+  hasAudio: boolean
+  sampleCount: number
+}
+
+/** 拖拽手势的权威提交单（Timeline 松手时交给工作区）。 */
+export interface DragCommit {
+  /** 拖动模式：move=整条平移；start/end=批量改起点/终点。 */
+  kind: 'move' | 'start' | 'end'
+  indices: number[]
+  deltaMs: number
+}
+
+export interface EditorUndoEntry {
+  label: string
+  cues: EditorCue[]
+}
+
+export interface ComposeInputs {
+  video: string
+  sub: string
+  audio: string
+  mode: 'soft' | 'burn' | 'mkv'
+  out: string
+}
+
+export type ComposePhase =
+  | 'idle'
+  | 'waiting-host'
+  | 'ready'
+  | 'running'
+  | 'success'
+  | 'partial'
+  | 'failed'
+
+export interface ComposeStatus {
+  phase: ComposePhase
+  pct: number
+  label: string
+  message?: string
+  result?: ComposeRunResult
+}

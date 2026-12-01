@@ -1,0 +1,449 @@
+{
+  "probe": {
+    "round": "round9",
+    "capturedAt": "2026-11-30T10:54:08+08:00",
+    "host": "Windows 10/11 (win32 x64), PowerShell 7.6.4 (pwsh), Bash 不可用",
+    "tsRoot": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript",
+    "pythonRoot": "D:\\Agent Work\\软件开发\\视频工具箱",
+    "readOnlyContract": "只读产品代码；仅 docs/round9/ 两份产物与 %TEMP% 内合成夹具/脚本被写入；未改 package.json、未装依赖、未联网；生产 data/ 未写入"
+  },
+  "toolchain": {
+    "node": {
+      "version": "v22.23.2",
+      "executable": "C:\\Users\\LENOVO\\AppData\\Local\\Doubao\\User Data\\sandbox_runtime\\bases\\fa694f517e5995233c80a9a8db5212c2\\node\\node.exe",
+      "note": "Get-Command node 可见；与 npm 同目录"
+    },
+    "npm": {
+      "version": "10.9.8",
+      "script": "C:\\Users\\LENOVO\\AppData\\Local\\Doubao\\User Data\\sandbox_runtime\\bases\\fa694f517e5995233c80a9a8db5212c2\\node\\npm.ps1"
+    },
+    "electron": {
+      "packageVersion": "33.4.11",
+      "packageRange": "^33.3.1",
+      "executable": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\node_modules\\electron\\dist\\electron.exe",
+      "executableBytes": 188784128,
+      "chrome": "130.0.6723.191",
+      "bundledNode": "20.18.3",
+      "platform": "win32",
+      "arch": "x64",
+      "headlessNoSandboxProbe": {
+        "probeScript": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-electron-probe.js",
+        "command": "& '<electron.exe>' --no-sandbox '<probe.js>'",
+        "exitCode": 0,
+        "elapsedMs": 944,
+        "result": "app.whenReady 正常 resolve，未创建 BrowserWindow 即 app.exit(0)；--no-sandbox 经 argv 透传",
+        "displayScaleFactor": 2,
+        "workArea": { "width": 1600, "height": 1000 }
+      }
+    },
+    "pythonSystem": {
+      "version": "3.13.18",
+      "executable": "C:\\Users\\LENOVO\\AppData\\Local\\Doubao\\User Data\\sandbox_runtime\\bases\\fa694f517e5995233c80a9a8db5212c2\\python\\python.exe",
+      "pythonw": "C:\\Users\\LENOVO\\AppData\\Local\\Doubao\\User Data\\sandbox_runtime\\bases\\fa694f517e5995233c80a9a8db5212c2\\python\\pythonw.exe",
+      "numpy": "2.5.5",
+      "soundcard": false
+    },
+    "pythonBundled": {
+      "version": "3.12.10",
+      "executable": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\python\\python.exe",
+      "pythonw": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\python\\pythonw.exe",
+      "pythonwBytes": 104304,
+      "numpy": "2.5.2",
+      "soundcard": true,
+      "soundcardImport": "import soundcard 成功（无 __version__ 属性）",
+      "note": "测试 harness 的 PYTHON_EXE 默认指向本解释器（tools/subtitle/lib/harness.mjs:17），不是 PATH 上的 3.13.18"
+    },
+    "ffmpeg": {
+      "onPath": {
+        "executable": "D:\\ffmpeg\\bin\\ffmpeg.exe",
+        "version": "2026-08-06-git-95c43d7df7-full_build-www.gyan.dev"
+      },
+      "harnessBundled": {
+        "ffmpeg": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\ffmpeg.exe",
+        "ffprobe": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\ffprobe.exe",
+        "ffprobeVersion": "N-126342-gf88b741dbf-20260831",
+        "ffmpegBytes": 145852928,
+        "ffprobeBytes": 145640448
+      }
+    },
+    "mpv": {
+      "onPath": false,
+      "commandCli": "不存在（Get-Command mpv 为空）",
+      "embedding": {
+        "dir": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\mpv",
+        "lib": "libmpv-2.dll",
+        "libBytes": 101188608,
+        "binding": "mpv.py（ctypes 绑定，92910 B）"
+      }
+    }
+  },
+  "baselines": {
+    "note": "本机 2026-11-30 真跑；原始日志在 docs/round9/logs/ 下；时间戳为本地 +08:00",
+    "typecheck": {
+      "command": "npm run typecheck",
+      "log": "docs/round9/logs/base-typecheck.log",
+      "timestamp": "2026-11-30T10:50:34+08:00",
+      "exitCode": 0,
+      "elapsedMs": 14660,
+      "errorTsCount": 0,
+      "outputTail": "> video-toolbox@1.15.4 typecheck:web / > tsc --noEmit -p tsconfig.web.json"
+    },
+    "build": {
+      "command": "npm run build",
+      "log": "docs/round9/logs/base-build.log",
+      "timestamp": "2026-11-30T10:51:41+08:00",
+      "exitCode": 0,
+      "elapsedMs": 22664,
+      "modules": { "main": 47, "preload": 5, "renderer": 164 },
+      "outputs": {
+        "main": "out/main/index.js  271.48 kB",
+        "preload": "out/preload/index.js  8.10 kB",
+        "rendererAssets": { "total": 24, "js": 14, "css": 10, "html": "out/renderer/index.html" }
+      }
+    },
+    "testIpc": {
+      "command": "npm run test:ipc",
+      "log": "docs/round9/logs/base-ipc.log",
+      "timestamp": "2026-11-30T10:51:08+08:00",
+      "exitCode": 0,
+      "elapsedMs": 2946,
+      "nodeTest": { "tests": 12, "pass": 12, "fail": 0, "durationMs": 581.4671 },
+      "contractChannels": {
+        "invoke": 34,
+        "event": 2,
+        "windowPlane": 4,
+        "source": "src/shared/ipc-contract.ts（唯一事实来源；src/main 下无 ipc-registry.ts）",
+        "invokeBreakdown": "旧12 + settings4 + status/info/dialog 3 + compose1 + 媒体5(download3/merge1/split1) + edit4 + player1 + library2 + shell1 + pipeline1"
+      }
+    },
+    "testSyntax": {
+      "command": "npm run test:syntax",
+      "log": "docs/round9/logs/base-syntax.log",
+      "timestamp": "2026-11-30T10:50:56+08:00",
+      "exitCode": 0,
+      "elapsedMs": 12950,
+      "scriptsChecked": 45,
+      "failures": 0,
+      "output": "[check-syntax] 检查 45 个脚本（.js / .mjs），失败 0 个 / [check-syntax] 全部脚本语法解析通过"
+    },
+    "blocksScan": {
+      "command": "node tools/gates/check-blocks.mjs --root . --json",
+      "log": "docs/round9/logs/base-blocks.json",
+      "timestamp": "2026-11-30T10:54:08+08:00",
+      "exitCode": 0,
+      "elapsedMs": 2235,
+      "violations": 0,
+      "violationFiles": 0
+    }
+  },
+  "harness": {
+    "regression": {
+      "script": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\tools\\pipeline\\run-b3-regression.mjs",
+      "howItemsDeclared": "脚本顶部局部常量 SCRIPTS 数组（非 package.json script），每项 { script: '<npm 脚本名>', suffix: '<日志后缀>', optional?: true }",
+      "addItem28": [
+        "1. 在 SCRIPTS 数组追加 { script: 'test:live:xxx', suffix: 'live-xxx' }",
+        "2. 必须在 package.json scripts 注册同名 npm 脚本；未注册时该项记 MISSING（note=package.json 未注册该脚本）",
+        "3. 可选项加 optional: true；package.json 缺脚本时记 pending 而非 red",
+        "4. 复跑前把脚本内 LOG_DIR（当前硬编码 docs/round8/logs）改到目标轮次目录"
+      ],
+      "summaryJson": "docs/round8/logs/b-3-regression-summary.json",
+      "perItemLog": "docs/round8/logs/b-3-regression-<suffix>.log",
+      "redPendingSemantics": "record.pass = (exitCode === 0)；red = !pass && !pending；pending = optional 且 package.json 无该脚本；单项失败不中断后续；red>0 时进程退出码 1",
+      "lastRun": {
+        "startedAt": "2026-11-30T02:02:55.640Z",
+        "finishedAt": "2026-11-30T02:16:03.164Z",
+        "wallSeconds": 787.5,
+        "sumDurationMs": 787466,
+        "total": 27,
+        "pass": 27,
+        "red": 0,
+        "pending": 0,
+        "residualProcessesAfter": { "electron": 0, "python": 0, "pythonw": 0, "ffmpeg": 0, "mpv": 0 }
+      },
+      "runCommand": "node tools/pipeline/run-b3-regression.mjs",
+      "env": "spawnSync('npm', ['run', script], { cwd: ROOT, shell: true, env: { ...process.env, CI: '1' }, maxBuffer: 256MB })"
+    },
+    "gates": {
+      "checkSyntax": {
+        "script": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\tools\\gates\\check-syntax.mjs",
+        "scan": "递归 walk tools/ 全部 .js/.mjs，跳过 node_modules；逐文件 spawnSync(process.execPath, ['--check', file])",
+        "exclusions": [ "node_modules" ],
+        "subsetRun": "无 --file/--rule 参数；单文件手动：node --check tools/<path>/<file>.mjs",
+        "json": "不支持 --json；结果只打 stdout",
+        "failureFormat": "每行 `FAIL <相对 tools/ 的路径>` 后跟 node --check 的 stderr；收尾 `[check-syntax] 语法门禁未通过：N 个文件存在 SyntaxError`，退出码 1",
+        "exitCode": "0 全过；1 存在语法错误",
+        "baseline": "45 脚本，0 失败"
+      },
+      "checkBlocks": {
+        "script": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\tools\\gates\\check-blocks.mjs",
+        "rules": [
+          "sibling-page-import",
+          "renderer-node-electron",
+          "bare-ipc",
+          "window-contract",
+          "missing-feature-json",
+          "invalid-feature-json",
+          "manifest-service-undeclared",
+          "page-too-large",
+          "page-bridge-bypass",
+          "settings-dual-write",
+          "calib-dual-write",
+          "subtitle-engine-bypass",
+          "settings-secret-leak",
+          "cross-feature-import"
+        ],
+        "pageLineLimit": { "maxPageLines": 600, "configurable": false, "note": "常量 MAX_PAGE_LINES=600（第 34 行），无 CLI/环境变量覆盖；改阈值必须改源码常量" },
+        "scanRoots": [ "src/main", "src/preload", "src/renderer" ],
+        "ignoredDirs": [ "node_modules", "out", "build", "dist", "harness", ".git", ".idea", ".vscode" ],
+        "sourceExts": [ ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs" ],
+        "cli": {
+          "scan": "node tools/gates/check-blocks.mjs --root <工程根> [--json]",
+          "selfTest": "node tools/gates/check-blocks.mjs --self-test",
+          "unknownArgExit": 2
+        },
+        "jsonFields": {
+          "root": "string",
+          "rules": [ { "id": "string", "title": "string", "hint": "string", "count": "number", "violations": [ { "file": "string", "line": "number", "message": "string" } ] } ],
+          "totals": { "violations": "number", "files": "number" }
+        },
+        "exitCode": "0 violations=0；1 violations>0",
+        "baseline": "14 规则全部 0，TOTAL 0 violations in 0 files"
+      },
+      "liveFeatureConclusion": {
+        "checkSyntax": "不需要改 check-syntax.mjs：它只扫 tools/ 下 .js/.mjs 且无白名单；新增 tools/live/*.mjs/.js 自动纳入。渲染层 page.tsx 不在此脚本扫描面内。",
+        "checkBlocks": "不需要改 check-blocks.mjs 的规则表/白名单：features/<id> 由 listFeatureDirs 自动发现。但 features/live 落地时必须自行满足：① feature.json 通过 invalid-feature-json 校验；② 新 IPC 通道必须先进 src/shared/ipc-contract.ts（IpcContract + IPC_CHANNELS + FEATURE_IPC_CHANNELS + PRELOAD_INVOKE_CHANNELS），否则 bare-ipc 红灯；③ 用到的宿主服务在 services 声明；④ page.tsx ≤600 行；⑤ 不得相对 import 其他 features/*；⑥ 页面层不得直连 window.api/window.filePath。",
+        "noWhitelistToEdit": true
+      }
+    },
+    "netguard": {
+      "sourceOfTruth": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\tools\\pipeline\\e2e.test.ts（NETGUARD_SOURCE 第 96-163 行；ensureNetguard 第 165-170 行；isolatedEnv 第 172-188 行；after 证据落盘第 844-926 行）",
+      "artifactEvidence": [
+        "docs/round8/logs/b-3-netguard-sitecustomize.py",
+        "docs/round8/logs/b-3-netguard-attempts.log",
+        "docs/round8/logs/b-3-netguard-argv.json"
+      ],
+      "injectDir": "%TEMP%\\vt-pipe-netguard",
+      "files": { "sitecustomize": "<injectDir>\\sitecustomize.py", "attemptsLog": "<injectDir>\\attempts.log" },
+      "mechanism": "Python 启动自动 import PYTHONPATH 上的 sitecustomize.py；包装 4 个 socket 出口，每次尝试先追加一行日志再抛 OSError，子进程无法真正外联",
+      "blockedSockets": [
+        "socket.socket.connect",
+        "socket.create_connection",
+        "socket.getaddrinfo",
+        "socket.gethostbyname"
+      ],
+      "envVars": {
+        "PYTHONPATH": "[NG_DIR, HARNESS_PYTHONPATH] 拼接（NG_DIR 必须在最前，sitecustomize 优先被加载）",
+        "VT_NETGUARD_LOG": "attempts.log 绝对路径；每次跑前删除旧日志，证据只反映本次运行",
+        "VT_NETGUARD_CHAIN_SHIM": "可选；既有测试 shim 路径，sitecustomize 末尾 exec 链加载（学习库/calib 路径重定向）"
+      },
+      "recordLineFormat": "YYYY-MM-DD HH:MM:SS\\t<kind>\\t<repr(target)>",
+      "zeroSocketProof": [
+        "1. 跑前 ensureNetguard 删除 attempts.log",
+        "2. 子进程 env 带 PYTHONPATH=NG_DIR 前缀 + VT_NETGUARD_LOG + VT_NETGUARD_CHAIN_SHIM",
+        "3. 跑完读取日志：exists=false 或 lines=0 即 0 socket 尝试",
+        "4. 硬断言 attemptsLines === 0（e2e.test.ts:924）；同时断言所有 argv --data-root 均在 os.tmpdir() 下"
+      ],
+      "evidenceJsonFields": {
+        "injectedAt": "ISO 时间串",
+        "sitecustomize": { "path": "string", "sha256": "大写 hex", "size": "字符串字节数", "lines": "number", "chainShim": "string", "chainShimExists": "boolean" },
+        "attemptsLog": { "path": "string", "exists": "boolean", "lines": "number" },
+        "argv": [ { "label": "string", "executable": "string", "argv": "string[]", "dataRoot": "string", "recordedAt": "ISO" } ],
+        "allDataRootsUnderTemp": "boolean",
+        "blockedSockets": "string[]"
+      },
+      "lastRun": { "argvCount": 11, "cases": 7, "attemptsLines": 0, "attemptsExists": false, "allDataRootsUnderTemp": true }
+    },
+    "shots": {
+      "scripts": {
+        "generic": "tools/electron_shot.js（输出 tools/shots/*.png，13 张既有截图）",
+        "library": "tools/library/electron-library-shots.js",
+        "pipeline": "tools/pipeline/electron-pipeline-shots.js（父/子双角色，PIPELINE_SHOT_MODE 区分）",
+        "editorHarness": "tools/editor/lib/electron-harness.js（shoot() 第 352-361 行；editor 目录无独立 *-shots.js）"
+      },
+      "windowGeometry": {
+        "createdIn": "src/main/index.ts:36-54（frame:false, transparent:true, show:false, 初始 1180x729）",
+        "harnessResize": "win.setSize(1360, 900)（library/pipeline shots 第 149/266 行）",
+        "zoomFactor": "未调用 setZoomFactor",
+        "deviceScaleFactor": "脚本未显式设置；物理像素 = CSS 像素 × 屏幕 scaleFactor",
+        "observed": "本机 scaleFactor=2 → 1360x900 CSS 截出 2720x1800 PNG；既有 13 张 tools/shots 与 round8 spike-shots 均为 2720x1800（pane-* 为 2694x1678 裁切图）"
+      },
+      "captureCall": [
+        "await sleep(500)",
+        "const image = await win.webContents.capturePage()",
+        "const png = image.toPNG()",
+        "const size = image.getSize()  // { width, height } 物理像素",
+        "fs.writeFileSync(file, png)"
+      ],
+      "outputDirs": {
+        "generic": "tools/shots/",
+        "round8Shots": "docs/round8/spike-shots/",
+        "sidecar": "docs/round8/logs/*-sidecar.json"
+      },
+      "sidecarFields": {
+        "library": "shots: [{ state, file, width, height, bytes }], fixtures, consoleErrors, problems, startedAt, finishedAt",
+        "pipeline": "shots: [{ mode, fixture:{tempRoot,dataRoot,pythonRoot}, file, width, height, bytes, consoleErrors, observed, problems, startedAt, finishedAt }], problems, finishedAt"
+      },
+      "consoleErrorCollection": "win.webContents.on('console-message', (_e, level, message) => { if (level >= 3) consoleErrors.push(message) })；另挂 preload-error 与 render-process-gone",
+      "gotchaDpr": "截图分辨率跟随系统显示缩放；100% 缩放上同一脚本会出 1360x900。要跨机器钉死 2x，需在 BrowserWindow options 传 deviceScaleFactor: 2（现有 harness 均未传）。"
+    },
+    "plugTest": {
+      "scripts": [
+        "tools/library/library-plug-test.mjs",
+        "tools/pipeline/pipeline-plug-test.mjs",
+        "tools/home/home-plug-test.mjs",
+        "tools/editor/editor-plug-test.mjs",
+        "tools/settings/settings-plug-test.mjs",
+        "tools/media/media-plug-test.mjs",
+        "tools/subtitle/subtitle-plug-test.mjs"
+      ],
+      "copyMechanism": [
+        "fs.mkdtempSync(%TEMP%/vt-<feat>-plug-)；COPY=<WORK>/app",
+        "手工递归拷贝工程（绕开 Node v22.23.2 上 fs.cpSync 递归 0xC0000005 问题），排除 node_modules/out/dist/.git/docs/data/logs 与 config.local.json",
+        "node_modules 用 fs.symlinkSync(..., 'junction') 指回真实工程"
+      ],
+      "removeMechanism": "改名移动，不是删除：fs.renameSync(FEATURE_DIR, HOLD_DIR)；恢复 fs.renameSync(HOLD_DIR, FEATURE_DIR)；finally 兜底恢复 + 重建正常版本",
+      "tempHoldDir": "<WORK>/<feature>-hold（副本外、临时目录内）",
+      "phases": [
+        "baseline：在位 → 副本内 npm run build + Electron 巡检",
+        "without-<feat>：移出 → build + 巡检（导航 -1、页面节点消失）",
+        "restored：移回 → build + 巡检（导航复原）"
+      ],
+      "metrics": {
+        "navCount": "巡检脚本 stdout `SUMMARY_JSON <json>` 行解析 summary.navCount",
+        "buildModules": "正则 /(\\d+)\\s+modules?\\s+transformed/gi 汇总各段模块数",
+        "manifest": "hashDir 逐文件 {rel, size, sha256(大写)}；前后清单 diff：missing-after-restore / size 变化 / sha256 changed / added-after-restore，mismatch 必须 0",
+        "consoleErrors": "每相位巡检返回 summary.consoleErrors 数组，非空即红"
+      },
+      "evidence": "docs/round8/logs/<...>-plug-evidence.json（home 旧版落 docs/round3/logs/）+ 时间戳 .log",
+      "checkScriptEnv": "library/pipeline 巡检脚本经 env 传入 <FEATURE>_ROOT / <FEATURE>_EXPECT=1|0 / <FEATURE>_EXPECT_NAV",
+      "minimalLiveAdaptation": [
+        "复制 pipeline-plug-test.mjs → tools/live/live-plug-test.mjs",
+        "改 WORK 前缀 vt-live-plug-、CHECK=tools/live/electron-live-pages.js、LOG_DIR/LOG_FILE/EVIDENCE_FILE 命名",
+        "改 LIVE_REL=src/renderer/src/features/live、LIVE_DIR、HOLD_DIR",
+        "巡检脚本仿 electron-library-pages.js：env LIVE_ROOT/LIVE_EXPECT/LIVE_EXPECT_NAV，输出 SUMMARY_JSON（navCount/livePresent/pages/consoleErrors）",
+        "package.json 注册 test:live:plug；回归器 SCRIPTS 追加一项"
+      ]
+    },
+    "windowCheck": {
+      "script": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\tools\\electron_transparent_check.js",
+      "packageScript": "test:transparent（npm run build && electron tools/electron_transparent_check.js）",
+      "electronVersion": "33.4.11",
+      "apiMatrix": [
+        {
+          "api": "transparent",
+          "kind": "BrowserWindow option",
+          "assertableIn33": "选项级；main/index.ts:45 transparent:true",
+          "note": "Electron 无 win.isTransparent() 取值器；透明性由渲染层计算背景 alpha 九点采样 + 双位置 BitBlt 差分（editor/transparent_diff.py）间接证明"
+        },
+        {
+          "api": "setAlwaysOnTop(flag, level?)",
+          "kind": "method",
+          "assertableIn33": true,
+          "getter": "isAlwaysOnTop(): boolean（d.ts 存在）",
+          "event": "always-on-top-changed(isAlwaysOnTop: boolean)",
+          "usedInCheck": "raiseWindow(): win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); win.show(); win.focus()"
+        },
+        {
+          "api": "focus() / isFocused()",
+          "kind": "method",
+          "assertableIn33": true,
+          "note": "isFocused(): boolean 标注 @platform darwin,win32；另有 isFocusable()；本检查调 focus() 但未对 isFocused() 做硬断言，overlay 验收可直接补 win.isFocused()"
+        },
+        {
+          "api": "setIgnoreMouseEvents(ignore, options?)",
+          "kind": "method",
+          "assertableIn33": true,
+          "getter": "不存在：Electron 33 d.ts 内 isIgnoreMouseEvents 0 命中；鼠标穿透状态需调用方自行记录",
+          "options": "IgnoreMouseEventsOptions { forward?: boolean }"
+        },
+        {
+          "api": "几何/原生句柄",
+          "methods": [ "setBounds(bounds)", "getBounds()", "maximize()", "restore()", "unmaximize()", "isMaximized()", "moveTop()", "show()", "getNativeWindowHandle()", "webContents.capturePage()", "screen.getPrimaryDisplay().scaleFactor" ],
+          "assertableIn33": true
+        }
+      ],
+      "existingAssertions": [
+        "winControls 四方法存在（minimize/toggleMaximize/close/onMaximizedChange）",
+        "playerControls.playerRect / onPlayerState 存在；api.playerCommand 存在且非法 action 本地拒绝 invalid-request",
+        "audit.pageCount >= 7；非 edit 页 body/host alpha=0、活动页 alpha=1、九点采样全覆盖",
+        "setBounds 1080x720 后尺寸一致；maximize 后 isMaximized()=true；restore 后 isMaximized()=false",
+        "onMaximizedChange 先后收到 true/false；consoleErrors=0；watchdog 120s 超时退出码 5"
+      ]
+    }
+  },
+  "fixtures": {
+    "existingWav": {
+      "tsToolsFixtures": "不存在 .wav；tools/fixtures 下仅 14 个 .srt",
+      "pythonRootRecursive": "递归 *.wav 搜索为空",
+      "existingSrtCount": 14
+    },
+    "generatedWav": {
+      "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-fixture\\live-fixture-16k-mono-s16le.wav",
+      "generator": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-fixture\\make_wav_fixture.py",
+      "runCommand": "& 'D:\\Agent Work\\软件开发\\视频工具箱\\tools\\python\\python.exe' 'C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-fixture\\make_wav_fixture.py'",
+      "header": {
+        "framerate": 16000,
+        "nchannels": 1,
+        "sampwidth": 2,
+        "nframes": 160000,
+        "durationS": 10.0,
+        "comptype": "NONE (PCM s16le)",
+        "sizeBytes": 320044
+      },
+      "content": "440Hz 低幅正弦主体 + 1.0s/5.5s 两处 0.2s 880Hz 脉冲；仅用标准库 wave/math/struct/os，无 numpy",
+      "negativeFixture": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-fixture\\bad-44k-stereo.wav（44100Hz/2ch/16bit，用于验证拒绝路径）"
+    },
+    "wavSourceContract": {
+      "source": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\live\\sources\\wav.py",
+      "factory": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\live\\sources\\__init__.py（build_source）",
+      "requiredFormat": "16000 Hz / 1 声道 / sampwidth=2（s16le）；不符直接 ValueError，不静默重采样",
+      "constructor": "WavSource(path, realtime: bool = True, loop: bool = False, frame_size: int = 3200)",
+      "realtime": "true 时每帧 sleep(frame_size/32000.0) 模拟采集速度；false 全速吐帧",
+      "loop": "false 播完后补 7 帧静音闭合 VAD 静音收尾再退出；true 重新打开文件循环",
+      "frameSizeFactory": "build_source: frame_size = int(sample_rate * frame_ms / 1000) * 2；默认 sample_rate=16000, frame_ms=100 → 3200 字节/帧（1600 样本）",
+      "configKeys": "config section [source]: type(loopback|mic|wav) / wav / realtime(默认 True) / loop(默认 False) / device",
+      "acceptanceRun": {
+        "interpreter": "bundled python 3.12.10",
+        "realtime": false,
+        "loop": false,
+        "frameSize": 3200,
+        "firstChunkBytes": 3200,
+        "chunks": 107,
+        "bytesEmitted": 342400,
+        "stats": { "name": "wav", "frames_emitted": 107, "realtime": false, "loop": false, "error": "" },
+        "negativeReject": "ValueError: WAV must be 16kHz/mono/s16le, got 44100Hz/2ch/16bit"
+      }
+    },
+    "liveTreeNote": "Python 根 src/features/live/ 已存在（audio/bus/config/crispasr/cue/edge/feature/overlay/page/router/service + backends/sinks/sources）；TS 渲染层 src/renderer/src/features/live/ 尚不存在；Python 根 tools/live_engine 不存在"
+  },
+  "gotchas": [
+    {
+      "id": "dual-python",
+      "text": "机器上有两套 Python：PATH 沙箱 3.13.18（numpy 2.5.5，无 soundcard）与捆绑 D:\\Agent Work\\软件开发\\视频工具箱\\tools\\python\\python.exe 3.12.10（numpy 2.5.2，soundcard 可导入）。harness 的 PYTHON_EXE 默认捆绑解释器；写脚本/探针时不要假设 `python` 就是捆绑版。"
+    },
+    {
+      "id": "dpr-not-pinned",
+      "text": "截图 2720x1800 是 1360x900 CSS × 系统 scaleFactor 2 的结果，harness 未显式 deviceScaleFactor；换缩放级别/机器分辨率会变。overlay/live 截图若要尺寸可复现，应在 BrowserWindow options 显式 deviceScaleFactor: 2。"
+    },
+    {
+      "id": "regression-logdir-hardcoded",
+      "text": "run-b3-regression.mjs 的 LOG_DIR 硬编码 docs/round8/logs；复用到 round9 必须复制脚本并改该常量，否则证据会写回 round8 目录。回归器清单是脚本内数组，package.json 未注册同名脚本会记 MISSING。"
+    },
+    {
+      "id": "mpv-no-cli",
+      "text": "mpv 不在 PATH，也无 mpv.exe；只有 tools/mpv/libmpv-2.dll + mpv.py ctypes 绑定。任何 `mpv --version` / Get-Command mpv 都会落空；播放器链路走嵌入 DLL。"
+    },
+    {
+      "id": "syntax-scope",
+      "text": "check-syntax.mjs 只静态解析 tools/ 下 .js/.mjs（node --check）；渲染层 .tsx/.ts 不在其内，TS 类型错误由 typecheck 兜底。新增 features/live 页面不会被语法脚本扫描到。"
+    },
+    {
+      "id": "plug-copy-manual",
+      "text": "拔插测试必须用手工递归拷贝（copyDirSync），不能用 fs.cpSync——本机 Node v22.23.2 上递归目录树有 0xC0000005 问题；node_modules 靠 junction 指回真实工程，临时副本本身不含依赖。"
+    },
+    {
+      "id": "ipc-source-of-truth",
+      "text": "通道唯一事实来源是 src/shared/ipc-contract.ts（34 invoke + 2 event）；src/main 下没有 ipc-registry.ts。新增 live 通道若漏改 IPC_CHANNELS / FEATURE_IPC_CHANNELS / PRELOAD_INVOKE_CHANNELS 三处，bare-ipc 与 preload 白名单测试会同时红灯。"
+    }
+  ]
+}

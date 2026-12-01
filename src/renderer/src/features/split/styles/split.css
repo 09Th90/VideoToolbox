@@ -1,0 +1,75 @@
+/* 视频切片板块局部样式：类名 sp- 前缀隔离。 */
+
+.sp-spec-input {
+  min-height: 84px;
+  max-height: 120px;
+  resize: vertical;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+  width: 100%;
+}
+
+.sp-run-row {
+  margin-top: 2px;
+}
+
+.sp-badge {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.sp-badge.is-ok {
+  color: var(--state-ok);
+  background: color-mix(in srgb, var(--state-ok) 14%, transparent);
+}
+
+.sp-badge.is-partial {
+  color: #f59e0b;
+  background: color-mix(in srgb, #f59e0b 16%, transparent);
+}
+
+.sp-partial-banner {
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, #f59e0b 55%, var(--card-border));
+  border-radius: var(--radius-ctl);
+  background: color-mix(in srgb, #f59e0b 8%, var(--card));
+  color: #f59e0b;
+  font-size: 12.5px;
+}
+
+.sp-outdir {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sp-result-table table.grid td { font-size: 12px; }
+.sp-result-table table.grid td:first-child { width: 48px; }
+
+.sp-ok { color: var(--state-ok); }
+.sp-err { color: var(--state-err); }
+
+.sp-failed,
+.sp-warnings {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.sp-failed-title { color: var(--state-err); }
+
+.sp-failed ul,
+.sp-warnings ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.sp-failed li,
+.sp-warnings li {
+  line-height: 1.6;
+  word-break: break-all;
+}

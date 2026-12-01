@@ -1,0 +1,468 @@
+{
+  "runAt": "2026-11-30T03:43:42.214087+00:00",
+  "fullchain": {
+    "startedPayload": {
+      "source": "wav",
+      "device": ""
+    },
+    "interimCount": 1,
+    "finalCount": 3,
+    "seq": [
+      1,
+      1,
+      1,
+      2
+    ],
+    "backends": [
+      "local"
+    ],
+    "cuesSample": {
+      "firstInterim": {
+        "seq": 1,
+        "main": "fixture interim 1",
+        "sub": "",
+        "backend": "local",
+        "degraded": false,
+        "fallback_from": "",
+        "interim": true,
+        "t0_ms": 0,
+        "duration_ms": 2000,
+        "created": 1796010239.6669247
+      },
+      "firstFinal": {
+        "seq": 1,
+        "main": "夹具译文第1段",
+        "sub": "fixture transcript segment 1",
+        "backend": "local",
+        "degraded": false,
+        "fallback_from": null,
+        "interim": false,
+        "t0_ms": 0,
+        "duration_ms": 2600,
+        "created": 1796010239.6755426
+      }
+    },
+    "stoppedPayload": {
+      "reason": "stop"
+    },
+    "runningAfterStop": false,
+    "eventCounts": {
+      "started": 1,
+      "cues": 3,
+      "error": 0,
+      "drop": 0,
+      "config": 0,
+      "source_switched": 0,
+      "stopped": 2
+    }
+  },
+  "rollback": {
+    "missingWav": {
+      "code": "wav-not-found",
+      "message": "WAV 文件不存在。",
+      "detail": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-18hun_ym\\missing.wav",
+      "retryable": false
+    },
+    "missingRunning": false,
+    "badRate": {
+      "code": "invalid-source",
+      "message": "WAV 必须是 16kHz/mono/s16le。",
+      "detail": "8000Hz/1ch/16bit: C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-18hun_ym\\bad_rate.wav",
+      "retryable": false
+    },
+    "badRateRunning": false,
+    "quitCode": 0
+  },
+  "hotupdate": {
+    "applied": [
+      "calib.mode",
+      "audio.gain"
+    ],
+    "rejected": [
+      "ui.not_a_key",
+      "source.device"
+    ],
+    "modeAfter": "ak",
+    "gainAfter": 9.0
+  },
+  "switch": {
+    "wavToWav": {
+      "ok": true,
+      "event": {
+        "source": "wav",
+        "device": ""
+      }
+    },
+    "wavToMic": {
+      "ok": true,
+      "error": null,
+      "unavailable": false
+    }
+  },
+  "quit": {
+    "quitFrameMs": 31.0,
+    "quitFrameCode": 0,
+    "eofMs": 15.0,
+    "eofCode": 0
+  },
+  "schema": {
+    "schemaFile": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\contracts\\live-service.schema.json",
+    "framesChecked": 49,
+    "envelopeErrors": [],
+    "statusErrors": [],
+    "configErrors": []
+  },
+  "netguard": {
+    "attemptsLog": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-18hun_ym\\netguard\\attempts.log",
+    "attemptsLines": 0,
+    "blocked": [
+      "socket.socket.connect",
+      "socket.create_connection",
+      "socket.getaddrinfo",
+      "socket.gethostbyname"
+    ]
+  },
+  "zerowrite": {
+    "files": [
+      {
+        "path": "D:\\Agent Work\\软件开发\\视频工具箱\\subtitle_learned_kb.json",
+        "before": {
+          "path": "D:\\Agent Work\\软件开发\\视频工具箱\\subtitle_learned_kb.json",
+          "exists": true,
+          "sha256": "a432369449d4957f454dd381d71adafee376f756a2e067a071162e06fe7ad6b7",
+          "size": 2224530,
+          "mtime_ticks": "639315213880634099"
+        },
+        "after": {
+          "path": "D:\\Agent Work\\软件开发\\视频工具箱\\subtitle_learned_kb.json",
+          "exists": true,
+          "sha256": "a432369449d4957f454dd381d71adafee376f756a2e067a071162e06fe7ad6b7",
+          "size": 2224530,
+          "mtime_ticks": "639315213880634099"
+        },
+        "baseline": {
+          "path": "D:\\Agent Work\\软件开发\\视频工具箱\\subtitle_learned_kb.json",
+          "exists": true,
+          "sha256": "a432369449d4957f454dd381d71adafee376f756a2e067a071162e06fe7ad6b7",
+          "size": 2224530,
+          "mtime_ticks": "639315213880634099",
+          "mtime_iso": "2026-11-29T03:56:28.0634099Z"
+        },
+        "unchanged": true
+      },
+      {
+        "path": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\live_config.json",
+        "before": {
+          "path": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\live_config.json",
+          "exists": true,
+          "sha256": "09b295e8a9943d080cbcbaad1ab891c4b118bc17d191e08ad1aeaa7dae354ce4",
+          "size": 2803,
+          "mtime_ticks": "639311829229762274"
+        },
+        "after": {
+          "path": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\live_config.json",
+          "exists": true,
+          "sha256": "09b295e8a9943d080cbcbaad1ab891c4b118bc17d191e08ad1aeaa7dae354ce4",
+          "size": 2803,
+          "mtime_ticks": "639311829229762274"
+        },
+        "baseline": {
+          "path": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\live_config.json",
+          "exists": true,
+          "sha256": "09b295e8a9943d080cbcbaad1ab891c4b118bc17d191e08ad1aeaa7dae354ce4",
+          "size": 2803,
+          "mtime_ticks": "639311829229762274",
+          "mtime_iso": "2026-11-25T05:55:22.9762274Z"
+        },
+        "unchanged": true
+      }
+    ],
+    "unchanged": true,
+    "newOutsideTemp": [],
+    "changedOutsideTemp": []
+  },
+  "qt": {
+    "modules": [],
+    "clean": true,
+    "stderr": ""
+  },
+  "residualPython": [],
+  "python": {
+    "exe": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\python\\python.exe",
+    "root": "D:\\Agent Work\\软件开发\\视频工具箱",
+    "version": "3.12.10"
+  },
+  "argv": [
+    {
+      "label": "full-chain",
+      "argv": [
+        "--data-root",
+        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-18hun_ym\\chain",
+        "--fake-asr",
+        "--fixture-wav",
+        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-18hun_ym\\fixture1.wav"
+      ],
+      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-18hun_ym\\chain",
+      "recordedAt": "2026-11-30T03:43:58.128000+00:00"
+    },
+    {
+      "label": "rollback",
+      "argv": [
+        "--data-root",
+        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-18hun_ym\\rollback",
+        "--fake-asr",
+        "--fixture-wav",
+        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-18hun_ym\\fixture1.wav"
+      ],
+      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-18hun_ym\\rollback",
+      "recordedAt": "2026-11-30T03:44:19.736558+00:00"
+    },
+    {
+      "label": "hot-update",
+      "argv": [
+        "--data-root",
+        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-18hun_ym\\config",
+        "--fake-asr",
+        "--fixture-wav",
+        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-18hun_ym\\fixture1.wav"
+      ],
+      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-18hun_ym\\config",
+      "recordedAt": "2026-11-30T03:44:21.254472+00:00"
+    },
+    {
+      "label": "switch",
+      "argv": [
+        "--data-root",
+        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-18hun_ym\\switch",
+        "--fake-asr",
+        "--fixture-wav",
+        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-18hun_ym\\fixture1.wav"
+      ],
+      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-18hun_ym\\switch",
+      "recordedAt": "2026-11-30T03:44:22.879025+00:00"
+    },
+    {
+      "label": "quit-frame",
+      "argv": [
+        "--data-root",
+        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-18hun_ym\\quit",
+        "--fake-asr",
+        "--fixture-wav",
+        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-18hun_ym\\fixture1.wav"
+      ],
+      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-18hun_ym\\quit",
+      "recordedAt": "2026-11-30T03:44:25.262021+00:00"
+    },
+    {
+      "label": "stdin-eof",
+      "argv": [
+        "--data-root",
+        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-18hun_ym\\eof",
+        "--fake-asr",
+        "--fixture-wav",
+        "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-18hun_ym\\fixture1.wav"
+      ],
+      "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-18hun_ym\\eof",
+      "recordedAt": "2026-11-30T03:44:26.879875+00:00"
+    }
+  ],
+  "allDataRootsUnderTemp": true,
+  "checks": [
+    {
+      "name": "python-exists",
+      "ok": true,
+      "detail": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\python\\python.exe"
+    },
+    {
+      "name": "entry-exists",
+      "ok": true,
+      "detail": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_live_daemon.py"
+    },
+    {
+      "name": "chain-ready",
+      "ok": true,
+      "detail": "pid=54932 qt=[]"
+    },
+    {
+      "name": "chain-status-initial",
+      "ok": true,
+      "detail": "{\"state\": \"CLOUD\", \"prefer_cloud\": true, \"no_probe\": false, \"fail_streak\": 0, \"success_streak\": 0, \"local_since\": 1796010239.6, \"cloud_calls\": 0, \"cloud_failures\": 0, \"local_calls\": 0, \"cloud_configured\": true, \"local_configured\": true, \"backend\": \"cloud\", \"events\": 1}"
+    },
+    {
+      "name": "chain-start-ok",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "name": "chain-event-started",
+      "ok": true,
+      "detail": "{\"source\": \"wav\", \"device\": \"\"}"
+    },
+    {
+      "name": "chain-interim-present",
+      "ok": true,
+      "detail": "interim=1"
+    },
+    {
+      "name": "chain-final-present",
+      "ok": true,
+      "detail": "final=3"
+    },
+    {
+      "name": "chain-cues-seq-monotonic",
+      "ok": true,
+      "detail": "[1, 1, 1, 2]"
+    },
+    {
+      "name": "chain-cues-main-sub",
+      "ok": true,
+      "detail": "backends=['local']"
+    },
+    {
+      "name": "chain-stop-ok",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "name": "chain-event-stopped",
+      "ok": true,
+      "detail": "{\"reason\": \"stop\"}"
+    },
+    {
+      "name": "chain-status-stopped",
+      "ok": true,
+      "detail": "running=False"
+    },
+    {
+      "name": "chain-quit-code0",
+      "ok": true,
+      "detail": "exit=0"
+    },
+    {
+      "name": "chain-quit-saved",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "rollback-missing-wav-error",
+      "ok": true,
+      "detail": "{\"code\": \"wav-not-found\", \"message\": \"WAV 文件不存在。\", \"detail\": \"C:\\\\Users\\\\LENOVO\\\\AppData\\\\Local\\\\Temp\\\\vt-live-selfcheck-18hun_ym\\\\missing.wav\", \"retryable\": false}"
+    },
+    {
+      "name": "rollback-missing-not-running",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "rollback-bad-rate-error",
+      "ok": true,
+      "detail": "{\"code\": \"invalid-source\", \"message\": \"WAV 必须是 16kHz/mono/s16le。\", \"detail\": \"8000Hz/1ch/16bit: C:\\\\Users\\\\LENOVO\\\\AppData\\\\Local\\\\Temp\\\\vt-live-selfcheck-18hun_ym\\\\bad_rate.wav\", \"retryable\": false}"
+    },
+    {
+      "name": "rollback-bad-rate-not-running",
+      "ok": true,
+      "detail": "running=False"
+    },
+    {
+      "name": "rollback-quit-code0",
+      "ok": true,
+      "detail": "exit=0"
+    },
+    {
+      "name": "config-set-ok",
+      "ok": true,
+      "detail": "null"
+    },
+    {
+      "name": "config-applied-whitelist",
+      "ok": true,
+      "detail": "['calib.mode', 'audio.gain']"
+    },
+    {
+      "name": "config-rejected-others",
+      "ok": true,
+      "detail": "['ui.not_a_key', 'source.device']"
+    },
+    {
+      "name": "config-get-reflects",
+      "ok": true,
+      "detail": "mode=ak gain=9.0"
+    },
+    {
+      "name": "config-quit-code0",
+      "ok": true,
+      "detail": "exit=0"
+    },
+    {
+      "name": "switch-wav-to-wav",
+      "ok": true,
+      "detail": "{}"
+    },
+    {
+      "name": "switch-wav-event",
+      "ok": true,
+      "detail": "{\"source\": \"wav\", \"device\": \"\"}"
+    },
+    {
+      "name": "switch-mic-acceptable",
+      "ok": true,
+      "detail": "unavailable=False response={\"status\": {\"running\": true, \"state\": \"CLOUD\", \"stats\": {\"running\": true, \"router\": {\"state\": \"CLOUD\", \"prefer_cloud\": true, \"no_probe\": false, \"fail_streak\": 0, \"success_streak\": 0, \"local_since\": 1796010264.3, \"cloud_calls\": 0, \"cloud_failures\": 0, \"local_calls\": 0, \"cloud_configured\": true, \"local_configured\": true, \"backend\": \"cloud\", \"events\": 1}, \"bus\": {\"pending\": 0, \"submitted\": 0, \"processed\": 0, \"dropped_oldest\": 0, \"dropped_stale\": 0, \"stopping\": false}, \"source\": {\"name\": \"soundcard\", \"kind\": \"mic\", \"device\": \"\", \"frames_emitted\": 0, \"frame_ms\": 100, \"error\": \"\"}, \"vad\": {\"peak\": 0.0, \"noise\": 200.0, \"speaking\": false}, \"local\": {\"name\": \"local-index-echo\", \"configured\": true, \"calls\": 0, \"cues\": 0, \"errors\": 0, \"engine_started\": false, \"engine_running\": false, \"start_error\": null, \"model\": \"fixture-placeholder\", \"protocol\": \"fake\", \"url\": \"\", \"empty_segments\": 0, \"last_error\": null, \"last_latency_s\": 0.0, \"translator\": \"fake\"}, \"cloud\": {\"name\": \"local-index-echo\", \"configured\": true, \"calls\": 0, \"cues\": 0, \"errors\": 0, \"engine_started\": false, \"engine_running\": false, \"start_error\": null, \"model\": \"fixture-placeholder\", \"protocol\": \"fake\", \"url\": \"\", \"empty_segments\": 0, \"last_error\": null, \"last_latency_s\": 0.0, \"translator\": \"fake\"}, \"calib\": {\"enabled\": true, \"mode\": \"bi\", \"normalized\": 0, \"available\": false, \"tables_compiled\": 0, \"error\": \"\"}, \"sinks\": {\"sinks\": [{\"name\": \"jsonl\", \"records\": 0}, {\"name\": \"text\", \"records\": 0}, {\"name\": \"srt\", \"records\": 0}]}, \"srt\": {\"path\": \"C:\\\\Users\\\\LENOVO\\\\AppData\\\\Local\\\\Temp\\\\vt-live-selfcheck-18hun_ym\\\\switch\\\\data\\\\live_out\\\\live_20261130-114424.srt\", \"records\": 0}, \"asr_configured\": false, \"local_configured\": true, \"segments_produced\": 0, \"uptime_s\": 0.0, \"last_error\": null}, \"srt_path\": \"C:\\\\Users\\\\LENOVO\\\\AppData\\\\Local\\\\Temp\\\\vt-live-selfcheck-18hun_ym\\\\switch\\\\data\\\\live_out\\\\live_20261130-114424.srt\"}}"
+    },
+    {
+      "name": "switch-quit-code0",
+      "ok": true,
+      "detail": "exit=0"
+    },
+    {
+      "name": "quit-frame-exit-3s",
+      "ok": true,
+      "detail": "exit=0 ms=31.0"
+    },
+    {
+      "name": "stdin-eof-exit-3s",
+      "ok": true,
+      "detail": "exit=0 ms=15.0"
+    },
+    {
+      "name": "schema-envelope-conformance",
+      "ok": true,
+      "detail": "frames=49 envelopeErrors=0"
+    },
+    {
+      "name": "schema-status-conformance",
+      "ok": true,
+      "detail": "statusErrors=0"
+    },
+    {
+      "name": "schema-config-conformance",
+      "ok": true,
+      "detail": "configErrors=0"
+    },
+    {
+      "name": "netguard-zero-socket",
+      "ok": true,
+      "detail": "attempts=0"
+    },
+    {
+      "name": "zerowrite-protected-fingerprint",
+      "ok": true,
+      "detail": "[{\"subtitle_learned_kb.json\": true}, {\"live_config.json\": true}]"
+    },
+    {
+      "name": "zerowrite-no-new-files-outside-temp",
+      "ok": true,
+      "detail": "new=[] changed=[]"
+    },
+    {
+      "name": "no-qt-import",
+      "ok": true,
+      "detail": "modules=[]"
+    },
+    {
+      "name": "no-residual-daemon",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "pass": true
+}

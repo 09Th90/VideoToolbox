@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "file": "C:\\Windows\\Media\\Windows Navigation Start.wav",
+  "kind": "audio",
+  "duration_sec": 0.064,
+  "size_bytes": 11340,
+  "format": "wav",
+  "video": null,
+  "audio": {
+    "codec": "pcm_s16le",
+    "channels": 2,
+    "sample_rate": 44100
+  },
+  "n_streams": 1
+}

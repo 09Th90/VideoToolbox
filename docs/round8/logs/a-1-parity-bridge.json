@@ -1,0 +1,123 @@
+{
+ "pageAvailable": true,
+ "pageReason": null,
+ "cases": [
+  {
+   "name": "cjk",
+   "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-harness-data-3lTOiO\\data\\tmp\\vt-lib-parity-1juzm4h0\\中文 片段.mp4",
+   "svc": "中文_片段__3f748e23__1795952868.jpg",
+   "ref": "中文_片段__3f748e23__1795952868.jpg",
+   "match": true,
+   "structural": {
+    "endswithJpg": true,
+    "digest8Hex": true,
+    "stampDigits": true,
+    "stemLenLe60": true
+   }
+  },
+  {
+   "name": "japanese",
+   "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-harness-data-3lTOiO\\data\\tmp\\vt-lib-parity-1juzm4h0\\サンプル動画.mkv",
+   "svc": "サンプル動画__46a78e70__1795952868.jpg",
+   "ref": "サンプル動画__46a78e70__1795952868.jpg",
+   "match": true,
+   "structural": {
+    "endswithJpg": true,
+    "digest8Hex": true,
+    "stampDigits": true,
+    "stemLenLe60": true
+   }
+  },
+  {
+   "name": "long-stem",
+   "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-harness-data-3lTOiO\\data\\tmp\\vt-lib-parity-1juzm4h0\\长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长.webm",
+   "svc": "长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长__eb90f7de__1795952868.jpg",
+   "ref": "长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长__eb90f7de__1795952868.jpg",
+   "match": true,
+   "structural": {
+    "endswithJpg": true,
+    "digest8Hex": true,
+    "stampDigits": true,
+    "stemLenLe60": true
+   }
+  },
+  {
+   "name": "ext-upper",
+   "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-harness-data-3lTOiO\\data\\tmp\\vt-lib-parity-1juzm4h0\\UPPER.MP4",
+   "svc": "UPPER__07029b20__1795952868.jpg",
+   "ref": "UPPER__07029b20__1795952868.jpg",
+   "match": true,
+   "structural": {
+    "endswithJpg": true,
+    "digest8Hex": true,
+    "stampDigits": true,
+    "stemLenLe60": true
+   }
+  },
+  {
+   "name": "ext-mixed",
+   "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-harness-data-3lTOiO\\data\\tmp\\vt-lib-parity-1juzm4h0\\mixed.Mkv",
+   "svc": "mixed__36190cca__1795952868.jpg",
+   "ref": "mixed__36190cca__1795952868.jpg",
+   "match": true,
+   "structural": {
+    "endswithJpg": true,
+    "digest8Hex": true,
+    "stampDigits": true,
+    "stemLenLe60": true
+   }
+  },
+  {
+   "name": "same-name-A",
+   "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-harness-data-3lTOiO\\data\\tmp\\vt-lib-parity-1juzm4h0\\dirA/same.mp4",
+   "svc": "same__3a3418a2__1795952868.jpg",
+   "ref": "same__3a3418a2__1795952868.jpg",
+   "match": true,
+   "structural": {
+    "endswithJpg": true,
+    "digest8Hex": true,
+    "stampDigits": true,
+    "stemLenLe60": true
+   }
+  },
+  {
+   "name": "same-name-B",
+   "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-harness-data-3lTOiO\\data\\tmp\\vt-lib-parity-1juzm4h0\\dirB/same.mp4",
+   "svc": "same__58e5463b__1795952868.jpg",
+   "ref": "same__58e5463b__1795952868.jpg",
+   "match": true,
+   "structural": {
+    "endswithJpg": true,
+    "digest8Hex": true,
+    "stampDigits": true,
+    "stemLenLe60": true
+   }
+  },
+  {
+   "name": "sanitize",
+   "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-harness-data-3lTOiO\\data\\tmp\\vt-lib-parity-1juzm4h0\\a#b&c d!.ts",
+   "svc": "a_b_c_d___85e72bd7__1795952868.jpg",
+   "ref": "a_b_c_d___85e72bd7__1795952868.jpg",
+   "match": true,
+   "structural": {
+    "endswithJpg": true,
+    "digest8Hex": true,
+    "stampDigits": true,
+    "stemLenLe60": true
+   }
+  },
+  {
+   "name": "missing-mtime",
+   "path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-harness-data-3lTOiO\\data\\tmp\\vt-lib-parity-1juzm4h0\\no-such-file.mov",
+   "svc": "no-such-file__f546b7cc__0.jpg",
+   "ref": "no-such-file__f546b7cc__0.jpg",
+   "match": true,
+   "structural": {
+    "endswithJpg": true,
+    "digest8Hex": true,
+    "stampDigits": true,
+    "stemLenLe60": true
+   }
+  }
+ ]
+}

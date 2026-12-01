@@ -1,0 +1,71 @@
+/* 音画合并板块局部样式：类名 mg- 前缀隔离。 */
+
+.mg-seg {
+  padding: 2px 0 4px;
+}
+
+.mg-run-row {
+  margin-top: 2px;
+}
+
+.mg-badge {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.mg-badge.is-ok {
+  color: var(--state-ok);
+  background: color-mix(in srgb, var(--state-ok) 14%, transparent);
+}
+
+.mg-badge.is-partial {
+  color: #f59e0b;
+  background: color-mix(in srgb, #f59e0b 16%, transparent);
+}
+
+.mg-partial-banner {
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, #f59e0b 55%, var(--card-border));
+  border-radius: var(--radius-ctl);
+  background: color-mix(in srgb, #f59e0b 8%, var(--card));
+  color: #f59e0b;
+  font-size: 12.5px;
+}
+
+.mg-outdir {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-result-table table.grid td { font-size: 12px; }
+.mg-result-table tbody tr.mg-row-failed { background: color-mix(in srgb, var(--state-err) 7%, transparent); }
+
+.mg-ok { color: var(--state-ok); }
+.mg-err { color: var(--state-err); }
+
+.mg-err-cell {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-warnings {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.mg-warnings ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.mg-warnings li {
+  line-height: 1.6;
+  word-break: break-all;
+}

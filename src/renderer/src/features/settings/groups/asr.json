@@ -1,0 +1,138 @@
+{
+  "$schema": "../../../../../../contracts/settings.schema.json",
+  "feature": "settings",
+  "groups": [
+    {
+      "id": "asr",
+      "title": "ASR 语音识别（转录配置）",
+      "caption": "语音转文字用独立 ASR 模型（自有服务或本地模型）；保存后自动写入引擎「转录配置」",
+      "order": 30,
+      "test": {
+        "label": "测试 ASR 配置",
+        "target": "asr",
+        "hint": "用当前草稿值调用真实 ASR 自检（本地模式会附加权重目录干跑）；最长等待 30 秒，失败原因原样展示。"
+      },
+      "sample": {
+        "label": "调用示例（curl / Python）",
+        "tabs": [
+          {
+            "id": "curl",
+            "label": "curl",
+            "code": "curl -X POST \"$BASE/audio/transcriptions\" \\\n  -H \"Authorization: Bearer $KEY\" \\\n  -F model=\"FunAudioLLM/SenseVoiceSmall\" \\\n  -F file=@audio.mp3 \\\n  -F response_format=\"json\""
+          },
+          {
+            "id": "python",
+            "label": "Python",
+            "code": "from openai import OpenAI\n\nclient = OpenAI(base_url=BASE, api_key=KEY)\n\nwith open(\"audio.mp3\", \"rb\") as f:\n    resp = client.audio.transcriptions.create(\n        model=\"FunAudioLLM/SenseVoiceSmall\",\n        file=f,\n    )\n\nprint(resp.text)"
+          }
+        ]
+      },
+      "fields": [
+        {
+          "key": "asr.mode",
+          "label": "转录模型来源",
+          "type": "enum",
+          "default": "service",
+          "options": [
+            { "value": "service", "label": "自有 ASR 服务（Whisper 兼容接口，推荐）" },
+            { "value": "local", "label": "本地独立模型（faster-whisper）" }
+          ],
+          "apply": "hot",
+          "group": "asr",
+          "note": "服务模式：转录下拉选「ASR」即由自有服务识别；本地模式：选「ASR」即用 faster-whisper 本地模型/目录。"
+        },
+        {
+          "key": "asr.baseUrl",
+          "label": "ASR 接口地址",
+          "type": "string",
+          "default": "https://api.siliconflow.cn/v1",
+          "options": [],
+          "apply": "hot",
+          "group": "asr",
+          "placeholder": "如 https://api.siliconflow.cn/v1",
+          "visibleWhen": { "key": "asr.mode", "equals": "service" }
+        },
+        {
+          "key": "asr.key",
+          "label": "ASR 密钥",
+          "type": "secret",
+          "default": "",
+          "options": [],
+          "apply": "hot",
+          "group": "asr",
+          "placeholder": "留空保持不变",
+          "note": "只写不读：界面只显示「已配置 / 未配置」，服务端旧密钥永不回显；留空保存表示保留原密钥。",
+          "visibleWhen": { "key": "asr.mode", "equals": "service" }
+        },
+        {
+          "key": "asr.model",
+          "label": "ASR 模型名",
+          "type": "string",
+          "default": "FunAudioLLM/SenseVoiceSmall",
+          "options": [],
+          "apply": "hot",
+          "group": "asr",
+          "placeholder": "如 FunAudioLLM/SenseVoiceSmall、whisper-1",
+          "visibleWhen": { "key": "asr.mode", "equals": "service" }
+        },
+        {
+          "key": "asr.prompt",
+          "label": "识别提示词",
+          "type": "string",
+          "default": "",
+          "options": [],
+          "apply": "hot",
+          "group": "asr",
+          "placeholder": "可留空：中文会自动加简体提示",
+          "visibleWhen": { "key": "asr.mode", "equals": "service" }
+        },
+        {
+          "key": "asr.protocol",
+          "label": "接口协议",
+          "type": "enum",
+          "default": "auto",
+          "options": [
+            { "value": "auto", "label": "自动识别（推荐）" },
+            { "value": "OpenAI Whisper 兼容", "label": "OpenAI Whisper 兼容" },
+            { "value": "Azure OpenAI", "label": "Azure OpenAI" },
+            { "value": "Chat 音频转写（百炼 / MiMo）", "label": "Chat 音频转写（百炼 / MiMo）" },
+            { "value": "Deepgram", "label": "Deepgram" },
+            { "value": "ElevenLabs Scribe", "label": "ElevenLabs Scribe" },
+            { "value": "Google Gemini", "label": "Google Gemini" },
+            { "value": "火山引擎（豆包）", "label": "火山引擎（豆包）" },
+            { "value": "AssemblyAI", "label": "AssemblyAI" },
+            { "value": "百炼实时（WebSocket）", "label": "百炼实时（WebSocket）" },
+            { "value": "百炼原生（ASR 专用端点）", "label": "百炼原生（ASR 专用端点）" }
+          ],
+          "apply": "hot",
+          "group": "asr",
+          "note": "沿用旧页的下拉取值，保存的仍是原字符串，不改字段含义。",
+          "visibleWhen": { "key": "asr.mode", "equals": "service" }
+        },
+        {
+          "key": "asr.localModel",
+          "label": "本地模型名",
+          "type": "string",
+          "default": "",
+          "options": [],
+          "apply": "hot",
+          "group": "asr",
+          "placeholder": "如 large-v3、large-v3-turbo 或自训练模型目录名",
+          "visibleWhen": { "key": "asr.mode", "equals": "local" }
+        },
+        {
+          "key": "asr.localModelDir",
+          "label": "目录",
+          "type": "path",
+          "default": "",
+          "options": [],
+          "apply": "hot",
+          "group": "asr",
+          "placeholder": "留空 = 用软件 data/VideoCaptioner/models",
+          "browse": true,
+          "visibleWhen": { "key": "asr.mode", "equals": "local" }
+        }
+      ]
+    }
+  ]
+}

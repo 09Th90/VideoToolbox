@@ -1,0 +1,60 @@
+{
+  "ok": true,
+  "elapsed_s": 31.5,
+  "local": "local-index-echo",
+  "segments": 4,
+  "cues": [
+    {
+      "seq": 1,
+      "main": "It is precisely because of the existence of absolute justice that we need absolute freedom.",
+      "sub": "正是因为存在绝对正义，所以我们才需要绝对的自由。",
+      "backend": "local-index-echo",
+      "degraded": false,
+      "fallback_from": "",
+      "interim": false,
+      "t0_ms": 1400,
+      "duration_ms": 2500,
+      "created": 1796047324.1519234,
+      "arrival_s": 13.94
+    },
+    {
+      "seq": 2,
+      "main": "It is precisely because of the existence of absolute justice that we...",
+      "sub": "正是因为存在绝对正义，所以我们……",
+      "backend": "local-index-echo",
+      "degraded": false,
+      "fallback_from": "",
+      "interim": false,
+      "t0_ms": 6300,
+      "duration_ms": 2600,
+      "created": 1796047329.9707026,
+      "arrival_s": 19.78
+    },
+    {
+      "seq": 3,
+      "main": "It is precisely because of the existence of absolute justice that we...",
+      "sub": "正是因为存在绝对正义，所以我们……",
+      "backend": "local-index-echo",
+      "degraded": false,
+      "fallback_from": "",
+      "interim": false,
+      "t0_ms": 11300,
+      "duration_ms": 2500,
+      "created": 1796047335.7832174,
+      "arrival_s": 25.64
+    },
+    {
+      "seq": 4,
+      "main": "It is precisely because of the existence of absolute justice that we...",
+      "sub": "正是因为存在绝对正义，所以我们……",
+      "backend": "local-index-echo",
+      "degraded": false,
+      "fallback_from": "",
+      "interim": false,
+      "t0_ms": 16300,
+      "duration_ms": 2500,
+      "created": 1796047341.8030689,
+      "arrival_s": 31.45
+    }
+  ]
+}

@@ -1,0 +1,268 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://video-toolbox.local/contracts/settings.schema.json",
+  "title": "视频工具箱设置分片（settings fragment v1）",
+  "description": "一块积木在自己的目录下放 settings/*.json（本积木自身放在 features/settings/groups/*.json），用声明式字段描述它拥有的设置项；设置页只按 schema 聚合渲染、写回与订阅变化。分片里出现的每个 key 必须同时出现在该积木 feature.json 的 settings 数组里，作为归属声明；key 必须真实存在于 AppConfig 默认配置。写入路由由 features/settings/api.ts 的路由表决定：dirs / ai / asr 三个分区经 settings:patch 写入 Python（唯一真源），其余分区继续走 config.save。",
+  "type": "object",
+  "required": ["feature", "groups"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "分片自身引用的 schema 路径，仅作文档用途。"
+    },
+    "feature": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "声明本分片的积木 id，必须等于该积木目录名，并出现在其 feature.json 的 id 里。"
+    },
+    "groups": {
+      "type": "array",
+      "minItems": 1,
+      "description": "一个分片可声明多组设置；设置页按 group.order 合并排序。",
+      "items": { "$ref": "#/$defs/group" }
+    }
+  },
+  "$defs": {
+    "group": {
+      "type": "object",
+      "required": ["id", "title", "order", "fields"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "分组 id，全局唯一；字段的 group 必须与它一致。"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "卡片标题。"
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "卡片副标题，写清这组配置影响哪些功能。"
+        },
+        "order": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 9999,
+          "description": "卡片排序，越小越靠前。"
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/field" }
+        },
+        "test": {
+          "$ref": "#/$defs/test",
+          "description": "可选的「测试」动作声明；声明 target 后渲染层调用真实设置服务（settings:test），不得把未接入的提示写成测试通过。"
+        },
+        "sample": {
+          "$ref": "#/$defs/sample",
+          "description": "可选的调用示例声明；渲染层按 tabs 渲染只读代码弹窗。"
+        }
+      }
+    },
+    "field": {
+      "type": "object",
+      "required": ["key", "label", "type", "default", "apply", "group"],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*(\\.[A-Za-z0-9_-]+)+$",
+          "description": "配置路径（如 ai.key、asr.mode、dirs.download），必须与该积木 feature.json 的 settings 声明一致，且真实存在于默认配置。分区决定写入路由：dirs / ai / asr 走 Python 设置服务，其余走 config.save。"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "字段名。"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["string", "boolean", "enum", "path", "secret"],
+          "description": "string 单行文本；boolean 开关；enum 下拉；path 目录/路径（可带浏览按钮）；secret 密钥（默认掩码）。"
+        },
+        "default": {
+          "description": "默认值；boolean 字段必须是布尔，其余类型必须是字符串（enum 的默认值必须命中 options.value）。",
+          "type": ["string", "boolean"]
+        },
+        "options": {
+          "type": "array",
+          "description": "仅 enum 使用，必须非空；其他类型必须为空数组或不写。",
+          "items": { "$ref": "#/$defs/option" }
+        },
+        "apply": {
+          "type": "string",
+          "enum": ["hot", "restart"],
+          "description": "hot 保存后即时生效；restart 保存后标记为需重启程序才完全生效。"
+        },
+        "group": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "所属分组 id，必须等于外层 group.id。"
+        },
+        "placeholder": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "输入框占位提示，可选。"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "字段下方说明，可选；不得写入密钥值。"
+        },
+        "browse": {
+          "type": "boolean",
+          "description": "path 类型是否显示「浏览…」按钮，可选，默认 false。"
+        },
+        "visibleWhen": {
+          "$ref": "#/$defs/visibleWhen",
+          "description": "条件显示：当另一个字段等于指定值时本字段才出现，可选。"
+        },
+        "confirm": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "可选确认文案：字段有未保存改动时，必须先勾选这条确认才能保存本组。确认框默认不勾选，且不持久化（数据根目录迁移用）。"
+        },
+        "migrateLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "可选迁移开关文案：字段有未保存改动时渲染一个独立复选框，默认不勾选；勾选后该字段的补丁才会带 migrate=true。"
+        },
+        "migrateNote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "迁移开关旁的说明；不得暗示默认会迁移旧数据。"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "type": { "const": "boolean" } },
+            "required": ["type"]
+          },
+          "then": { "properties": { "default": { "type": "boolean" } } }
+        },
+        {
+          "if": {
+            "properties": { "type": { "enum": ["string", "path", "secret", "enum"] } },
+            "required": ["type"]
+          },
+          "then": { "properties": { "default": { "type": "string" } } }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "enum" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["options"],
+            "properties": { "options": { "minItems": 1 } }
+          },
+          "else": {
+            "properties": { "options": { "maxItems": 0 } }
+          }
+        }
+      ]
+    },
+    "option": {
+      "type": "object",
+      "required": ["value", "label"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "写回配置的真实值，沿用现有字段取值，不改含义。"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "下拉里显示的文案。"
+        }
+      }
+    },
+    "visibleWhen": {
+      "type": "object",
+      "required": ["key", "equals"],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*(\\.[A-Za-z0-9_-]+)+$",
+          "description": "控制字段的 AppConfig 路径。"
+        },
+        "equals": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "控制字段取到该字符串值时本字段可见。"
+        }
+      }
+    },
+    "test": {
+      "type": "object",
+      "required": ["label"],
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "按钮文字。"
+        },
+        "target": {
+          "type": "string",
+          "enum": ["ai", "asr"],
+          "description": "真实测试目标：声明后按钮调用 settings:test；未声明时只能展示 hint，不能显示「测试通过」。"
+        },
+        "hint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "按钮旁的说明；不得包含任何密钥值。"
+        }
+      }
+    },
+    "sample": {
+      "type": "object",
+      "required": ["label", "tabs"],
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "按钮文字。"
+        },
+        "tabs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "label", "code"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+              "label": { "type": "string", "minLength": 1, "maxLength": 24 },
+              "code": { "type": "string", "minLength": 1, "maxLength": 4000 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

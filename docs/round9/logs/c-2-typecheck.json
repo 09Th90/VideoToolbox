@@ -1,0 +1,11 @@
+{
+  "tag": "c-2-typecheck",
+  "ranAt": "2026-11-30T04:08:49.405Z",
+  "pass": true,
+  "nodeExit": 0,
+  "webExit": 0,
+  "nodeErrors": 0,
+  "webErrors": 0,
+  "nodeOutput": "> video-toolbox@1.15.4 typecheck:node\r\n> tsc --noEmit -p tsconfig.node.json",
+  "webOutput": "> video-toolbox@1.15.4 typecheck:web\r\n> tsc --noEmit -p tsconfig.web.json"
+}

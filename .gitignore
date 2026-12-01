@@ -1,0 +1,13 @@
+node_modules/
+out/
+dist/
+*.local.json
+*.log
+
+# v2 monorepo 构建产物与本地环境
+apps/*/out/
+apps/*/dist/
+packages/*/dist/
+.venv/
+*.tsbuildinfo
+.vt-spike/

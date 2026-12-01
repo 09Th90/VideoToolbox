@@ -1,0 +1,229 @@
+{
+  "valid": [
+    {
+      "name": "calib-settings-defaults",
+      "target": "#/$defs/CalibSettings",
+      "value": {
+        "chunkCues": 400,
+        "maxChars": 60000,
+        "style": "",
+        "thinking": true,
+        "webEnabled": true,
+        "reasoningEffort": "high"
+      }
+    },
+    {
+      "name": "calib-patch-all-canonical",
+      "target": "#/$defs/CalibPatch",
+      "value": {
+        "chunkCues": 400,
+        "maxChars": 60000,
+        "style": "term-locked",
+        "thinking": true,
+        "webEnabled": true,
+        "reasoningEffort": "high"
+      }
+    },
+    {
+      "name": "calib-patch-partial-thinking-off",
+      "target": "#/$defs/CalibPatch",
+      "value": {"thinking": false}
+    },
+    {
+      "name": "calib-patch-legacy-style-alias",
+      "target": "#/$defs/CalibPatch",
+      "value": {"style": "term"}
+    },
+    {
+      "name": "patch-request-calib-only",
+      "target": "#/$defs/PatchRequest",
+      "value": {
+        "calib": {
+          "chunkCues": 400,
+          "maxChars": 60000,
+          "style": "",
+          "thinking": true,
+          "webEnabled": true,
+          "reasoningEffort": "high"
+        }
+      }
+    },
+    {
+      "name": "get-response-calib-defaults",
+      "target": "#/$defs/GetResponse",
+      "value": {
+        "ok": true,
+        "command": "get",
+        "service": {"name": "settings", "version": "1.0.0", "python": "python.exe"},
+        "settings": {
+          "ai": {
+            "enabled": true,
+            "baseUrl": "https://api.example.com/v1",
+            "textModel": "text-model",
+            "visionModel": "vision-model",
+            "secretConfigured": false,
+            "configured": false
+          },
+          "asr": {
+            "mode": "service",
+            "baseUrl": "https://asr.example.com/v1",
+            "model": "asr-model",
+            "prompt": "",
+            "protocol": "auto",
+            "language": "自动检测",
+            "diarize": false,
+            "separate": false,
+            "localModel": "large-v3",
+            "localModelDir": "",
+            "secretConfigured": false,
+            "ready": false,
+            "configured": false
+          },
+          "dirs": {
+            "download": "D:/downloads",
+            "downloadConfigured": false,
+            "downloadDefault": "D:/downloads",
+            "downloadExists": true,
+            "downloadWritable": true
+          },
+          "calib": {
+            "chunkCues": 400,
+            "maxChars": 60000,
+            "style": "",
+            "thinking": true,
+            "webEnabled": true,
+            "reasoningEffort": "high"
+          },
+          "dataRoot": {
+            "current": "D:/vt-data",
+            "pending": "",
+            "isDefault": false,
+            "source": "环境变量 VT_DATA_ROOT",
+            "apply": "restart",
+            "restartRequired": false,
+            "writable": true
+          }
+        },
+        "capabilities": {
+          "ai": {"configured": false, "enabled": true},
+          "asr": {"configured": false, "ready": false},
+          "downloadDir": {"exists": true, "writable": true},
+          "dataRoot": {"writable": true}
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "calib-chunk-cues-below-min",
+      "target": "#/$defs/CalibPatch",
+      "value": {"chunkCues": 19}
+    },
+    {
+      "name": "calib-chunk-cues-above-max",
+      "target": "#/$defs/CalibPatch",
+      "value": {"chunkCues": 1001}
+    },
+    {
+      "name": "calib-max-chars-below-min",
+      "target": "#/$defs/CalibPatch",
+      "value": {"maxChars": 999}
+    },
+    {
+      "name": "calib-max-chars-above-max",
+      "target": "#/$defs/CalibPatch",
+      "value": {"maxChars": 200001}
+    },
+    {
+      "name": "calib-style-invalid",
+      "target": "#/$defs/CalibPatch",
+      "value": {"style": "manual"}
+    },
+    {
+      "name": "calib-thinking-not-boolean",
+      "target": "#/$defs/CalibPatch",
+      "value": {"thinking": "false"}
+    },
+    {
+      "name": "calib-web-enabled-not-boolean",
+      "target": "#/$defs/CalibPatch",
+      "value": {"webEnabled": 0}
+    },
+    {
+      "name": "calib-reasoning-effort-chinese-label",
+      "target": "#/$defs/CalibPatch",
+      "value": {"reasoningEffort": "极高"}
+    },
+    {
+      "name": "calib-patch-empty",
+      "target": "#/$defs/CalibPatch",
+      "value": {}
+    },
+    {
+      "name": "calib-patch-old-block-size",
+      "target": "#/$defs/CalibPatch",
+      "value": {"blockSize": 400}
+    },
+    {
+      "name": "calib-patch-secret-not-allowed",
+      "target": "#/$defs/CalibPatch",
+      "value": {"deeplKey": "draft-not-a-real-key"}
+    },
+    {
+      "name": "calib-settings-missing-reasoning-effort",
+      "target": "#/$defs/CalibSettings",
+      "value": {
+        "chunkCues": 400,
+        "maxChars": 60000,
+        "style": "",
+        "thinking": true,
+        "webEnabled": true
+      }
+    },
+    {
+      "name": "settings-missing-calib-section",
+      "target": "#/$defs/Settings",
+      "value": {
+        "ai": {
+          "enabled": true,
+          "baseUrl": "https://api.example.com/v1",
+          "textModel": "text-model",
+          "visionModel": "vision-model",
+          "secretConfigured": false,
+          "configured": false
+        },
+        "asr": {
+          "mode": "service",
+          "baseUrl": "https://asr.example.com/v1",
+          "model": "asr-model",
+          "prompt": "",
+          "protocol": "auto",
+          "language": "自动检测",
+          "diarize": false,
+          "separate": false,
+          "localModel": "large-v3",
+          "localModelDir": "",
+          "secretConfigured": false,
+          "ready": false,
+          "configured": false
+        },
+        "dirs": {
+          "download": "D:/downloads",
+          "downloadConfigured": false,
+          "downloadDefault": "D:/downloads",
+          "downloadExists": true,
+          "downloadWritable": true
+        },
+        "dataRoot": {
+          "current": "D:/vt-data",
+          "pending": "",
+          "isDefault": false,
+          "source": "环境变量 VT_DATA_ROOT",
+          "apply": "restart",
+          "restartRequired": false,
+          "writable": true
+        }
+      }
+    }
+  ]
+}

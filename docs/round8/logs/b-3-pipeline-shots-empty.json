@@ -1,0 +1,27 @@
+{
+  "mode": "empty",
+  "fixture": {
+    "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-shots-empty-dpzWQo",
+    "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-shots-empty-dpzWQo\\data-root",
+    "pythonRoot": "D:\\Agent Work\\软件开发\\视频工具箱"
+  },
+  "file": "docs\\round8\\spike-shots\\b-3-pipeline-empty.png",
+  "width": 2720,
+  "height": 1800,
+  "bytes": 236536,
+  "consoleErrors": [],
+  "observed": {
+    "present": true,
+    "active": true,
+    "cards": 0,
+    "emptyTitle": "当前没有任务",
+    "emptyText": "在上方粘贴视频链接添加任务，或点「立即扫描」接管下载目录里的新视频。",
+    "dots": 0,
+    "doneDots": 0,
+    "retry": false,
+    "mockTextHits": []
+  },
+  "problems": [],
+  "startedAt": "2026-11-30T01:31:05.189Z",
+  "finishedAt": "2026-11-30T01:31:07.136Z"
+}

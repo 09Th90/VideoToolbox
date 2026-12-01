@@ -1,0 +1,21 @@
+status / info 只读服务契约 · 验收记录
+time: 2026-11-27 18:12:40
+
+[status] exit=0 ok=True features=19
+[status] feature_probe={"available": 19, "count": 19, "end_to_end": false, "method": "find_spec", "methods": {"check": 1, "find_spec": 16, "manifest": 2, "unavailable": 0}, "note": "available=true 仅表示后端模块可定位（默认 find_spec；status/info 为清单级功能；mcp 为轻量 SDK 探针），不代表功能已端到端运行或验收。", "scope": "module_presence"}
+[status] ai.ping present=False
+
+[info subtitle] exit=0 ok=True kind=subtitle n_cues=142 duration_sec=59.5 time_span=00:00:00.000 → 00:00:59.500
+
+[info media] exit=0 ok=True kind=audio duration_sec=0.064 format=wav codec=pcm_s16le
+
+[info error] exit=1 ok=False error=文件不存在：Z:\definitely-missing\no-such-file.srt
+
+[schema] status-success.json -> PASS
+[schema] info-subtitle-success.json -> PASS
+[schema] info-media-success.json -> PASS
+[schema] info-error.json -> PASS
+
+[unittest] tests.test_status_info_contract exit=0 Ran 12 tests in 7.628s | OK
+[unittest] tests.test_settings_service exit=0 Ran 35 tests in 9.438s | OK
+

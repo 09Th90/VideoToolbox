@@ -1,0 +1,101 @@
+/* 字幕积木局部样式：只补五段工作台需要的容器，不覆盖全局组件。 */
+
+.stg-readonly-panel {
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  padding: 10px 12px;
+  background: var(--card);
+}
+
+.stg-readonly-title {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+}
+
+.sub-status-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-ctl);
+  background: var(--card);
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.sub-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--card-pressed);
+  color: var(--text-dim);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.sub-badge.is-ok {
+  color: var(--state-ok);
+  background: color-mix(in srgb, var(--state-ok) 14%, transparent);
+}
+
+.sub-badge.is-wait {
+  color: var(--state-wait);
+  background: color-mix(in srgb, var(--state-wait) 16%, transparent);
+}
+
+.sub-compose-status {
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sub-compose-status.is-success {
+  border-color: color-mix(in srgb, var(--state-ok) 55%, var(--card-border));
+}
+
+.sub-compose-status.is-failed,
+.sub-compose-status.is-partial {
+  border-color: color-mix(in srgb, var(--state-err) 55%, var(--card-border));
+}
+
+.sub-status-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sub-status-message {
+  font-size: 12px;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+
+.sub-status-grid {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 4px 8px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.sub-status-grid > span:nth-child(odd) {
+  color: var(--text-faint);
+}
+
+.sub-status-grid .mono {
+  font-family: var(--font-mono);
+  color: var(--text);
+  word-break: break-all;
+}
+
+.sub-warn {
+  color: var(--state-err);
+}

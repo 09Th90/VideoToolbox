@@ -1,0 +1,11 @@
+{
+  "schema": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\contracts\\settings-service.schema.json",
+  "schemaDefs": 22,
+  "valid": 6,
+  "invalid": 13,
+  "derived": {
+    "patchResponseCalibChanged": "ok"
+  },
+  "failures": [],
+  "ok": true
+}

@@ -1,0 +1,120 @@
+/**
+ * 切片结果卡：段表 + 失败段 + 警告。
+ *
+ * partial 横幅「部分成功」不得显示为完成；failed 逐条展示（index/start/end/error）；
+ * warnings / 错误文案原样回传（引擎中文文案）。
+ */
+import { Btn } from '../../../ui/primitives'
+import { fmtBytes, fmtDuration } from '../../../lib/format'
+import type { SplitWorkspace } from '../hooks/useSplitWorkspace'
+
+export function SplitResultCard({
+  workspace,
+  onCopyPath
+}: {
+  workspace: SplitWorkspace
+  onCopyPath: (text: string) => void
+}) {
+  const { runState, result, errorMessage } = workspace
+  if (runState === 'idle' || runState === 'running' || !result) return null
+
+  const partial = runState === 'partial'
+
+  return (
+    <div className="card">
+      <div className="hrow">
+        <strong>切片结果</strong>
+        <span className={`sp-badge ${partial ? 'is-partial' : 'is-ok'}`}>
+          {partial ? '部分成功' : '完成'}
+        </span>
+        <span className="field-note">
+          {result.segments}/{result.plannedSegments} 段（已校验可播）
+        </span>
+        <span className="grow" />
+        <span className="field-note sp-outdir" title={result.outDir}>
+          {result.outDir}
+        </span>
+        <Btn small onClick={() => onCopyPath(result.outDir)}>
+          复制路径
+        </Btn>
+      </div>
+
+      {partial && errorMessage ? (
+        <div className="sp-partial-banner" role="alert">
+          部分成功：{errorMessage}（已产出的段保留，不会视为完成）
+        </div>
+      ) : null}
+
+      <div className="table-wrap sp-result-table">
+        <table className="grid">
+          <thead>
+            <tr>
+              <th>序号</th>
+              <th>路径</th>
+              <th>模式</th>
+              <th>时长</th>
+              <th>大小</th>
+              <th>校验</th>
+            </tr>
+          </thead>
+          <tbody>
+            {result.outputs.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="dim">无已产出段</td>
+              </tr>
+            ) : (
+              result.outputs.map((output) => (
+                <tr key={output.index}>
+                  <td>{output.index}</td>
+                  <td title={output.path}>{fileName(output.path)}</td>
+                  <td>{output.mode === 'copy' ? '无损快切' : '重编码'}</td>
+                  <td>{fmtDuration(output.seconds)}</td>
+                  <td>{fmtBytes(output.size)}</td>
+                  <td className="sp-ok">通过</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {result.failed.length > 0 ? (
+        <div className="sp-failed">
+          <div className="field-note sp-failed-title">失败段（{result.failed.length}）</div>
+          <ul>
+            {result.failed.map((failure) => (
+              <li key={failure.index}>
+                第 {failure.index} 段（{formatSeconds(failure.start)} – {formatSeconds(failure.end)}）：
+                <span className="sp-err">{failure.error}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {result.warnings.length > 0 ? (
+        <div className="sp-warnings">
+          <div className="field-note">警告（原样回传）</div>
+          <ul>
+            {result.warnings.map((warning, index) => (
+              <li key={index}>{warning}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function fileName(path: string): string {
+  const cut = Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/'))
+  return cut >= 0 ? path.slice(cut + 1) : path
+}
+
+function formatSeconds(seconds: number): string {
+  const total = Math.round(seconds)
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`
+}

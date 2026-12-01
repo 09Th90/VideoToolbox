@@ -1,0 +1,871 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://videotoolbox/contracts/live-service.schema.json",
+  "title": "VideoToolbox live daemon wire protocol (Round9 I7)",
+  "description": "Python live daemon 常驻子进程线协议：行分隔 JSON、显式 UTF-8。三类帧：请求 envelope（requestId/op/params）、响应 envelope（ok/result 或 error{code,message}）、事件 envelope（seq/type/payload）。8 个 op：live.start / live.stop / live.status / live.config.get / live.config.set / live.switchSource / live.deps.install / live.quit。事件 kind 八种：started / cues / error / drop / config / source_switched / deps_progress / stopped（stopped 为源码实有，见 live-adr.md §3 R-1）。本 schema 与 docs/round9/live-adr.md 附录 A 逐字对齐。",
+  "type": "object",
+  "oneOf": [
+    { "$ref": "#/$defs/RequestEnvelope" },
+    { "$ref": "#/$defs/ResponseEnvelope" },
+    { "$ref": "#/$defs/EventEnvelope" }
+  ],
+  "$defs": {
+    "Op": {
+      "type": "string",
+      "enum": [
+        "live.start",
+        "live.stop",
+        "live.status",
+        "live.config.get",
+        "live.config.set",
+        "live.switchSource",
+        "live.deps.install",
+        "live.quit"
+      ]
+    },
+    "EventKind": {
+      "type": "string",
+      "enum": [
+        "started",
+        "cues",
+        "error",
+        "drop",
+        "config",
+        "source_switched",
+        "deps_progress",
+        "stopped"
+      ]
+    },
+    "LiveSourceKind": {
+      "type": "string",
+      "enum": ["loopback", "mic", "wav"]
+    },
+    "LiveRouterState": {
+      "type": "string",
+      "enum": ["CLOUD", "LOCAL", "PROBING"]
+    },
+    "LiveBackend": {
+      "type": ["string", "null"],
+      "enum": ["cloud", "local", "fallback", null]
+    },
+    "LiveErrorCode": {
+      "type": "string",
+      "enum": [
+        "invalid-request",
+        "invalid-source",
+        "invalid-device",
+        "wav-not-found",
+        "asr-unavailable",
+        "backend-unavailable",
+        "engine-error",
+        "already-running",
+        "timeout",
+        "internal"
+      ]
+    },
+    "ServiceError": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "$ref": "#/$defs/LiveErrorCode" },
+        "message": { "type": "string", "description": "脱敏错误摘要，可直接展示到日志面板。" },
+        "detail": { "type": ["string", "null"], "description": "诊断细节；无则 null。" },
+        "retryable": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "EmptyParams": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "StartParams": {
+      "type": "object",
+      "properties": {
+        "source": { "$ref": "#/$defs/LiveSourceKind" },
+        "device": { "type": "string", "description": "设备名；空串表示默认设备。" },
+        "wav": { "type": "string", "description": "wav 音源绝对路径；先落 source.wav 配置再启动（live-adr R-8）。" }
+      },
+      "additionalProperties": false
+    },
+    "StopParams": {
+      "type": "object",
+      "properties": {
+        "drain": { "type": "boolean", "description": "true=等队列排空后停止；缺省 false 立即停止。" }
+      },
+      "additionalProperties": false
+    },
+    "ConfigSetParams": {
+      "type": "object",
+      "required": ["patch"],
+      "properties": {
+        "patch": {
+          "type": "object",
+          "description": "dotted-key 配置补丁，如 {\"calib.mode\": \"bi\", \"audio.gain\": 8.0}；白名单外键进 rejected。",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "SwitchSourceParams": {
+      "type": "object",
+      "required": ["source"],
+      "properties": {
+        "source": { "$ref": "#/$defs/LiveSourceKind" },
+        "device": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "DepsInstallParams": {
+      "type": "object",
+      "required": ["component"],
+      "properties": {
+        "component": {
+          "type": "string",
+          "enum": ["capture", "local_asr", "all"],
+          "description": "capture=soundcard 内录；local_asr=CrispASR+Index-Echo（失败由 faster-whisper 兜底）；all=两者。"
+        }
+      },
+      "additionalProperties": false
+    },
+    "RequestEnvelope": {
+      "type": "object",
+      "required": ["requestId", "op"],
+      "properties": {
+        "requestId": { "type": ["string", "number"], "description": "请求关联 id；响应原样带回。" },
+        "op": { "$ref": "#/$defs/Op" },
+        "params": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "各 op 参数见对应 Params 定义；无参 op 可省略。"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Cue": {
+      "type": "object",
+      "required": ["seq", "main", "sub", "backend", "degraded", "fallback_from", "interim", "t0_ms", "duration_ms", "created"],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0, "description": "单调递增段序号。" },
+        "main": { "type": "string", "description": "译文 / 上行文本。" },
+        "sub": { "type": "string", "description": "原文 / 下行文本。" },
+        "backend": { "$ref": "#/$defs/LiveBackend" },
+        "degraded": { "type": "boolean", "description": "是否降级产出。" },
+        "fallback_from": { "type": ["string", "null"], "description": "回退来源后端；无回退为 null。" },
+        "interim": { "type": "boolean", "description": "是否 interim 临时稿。" },
+        "t0_ms": { "type": "number", "minimum": 0, "description": "段起点，毫秒（音频时钟）。" },
+        "duration_ms": { "type": "number", "minimum": 0, "description": "段时长，毫秒。" },
+        "created": { "type": "number", "description": "入库时刻，epoch 秒。" }
+      },
+      "additionalProperties": false
+    },
+    "BusStats": {
+      "type": "object",
+      "required": ["pending", "submitted", "processed", "dropped_oldest", "dropped_stale", "stopping"],
+      "properties": {
+        "pending": { "type": "integer", "minimum": 0 },
+        "submitted": { "type": "integer", "minimum": 0 },
+        "processed": { "type": "integer", "minimum": 0 },
+        "dropped_oldest": { "type": "integer", "minimum": 0 },
+        "dropped_stale": { "type": "integer", "minimum": 0 },
+        "stopping": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "RouterStats": {
+      "type": "object",
+      "required": ["state", "prefer_cloud", "no_probe", "fail_streak", "success_streak", "local_since", "cloud_calls", "cloud_failures", "local_calls", "cloud_configured", "local_configured", "backend", "events"],
+      "properties": {
+        "state": { "$ref": "#/$defs/LiveRouterState" },
+        "mode": { "type": "string", "enum": ["local", "cloud"], "description": "I7 本地优先默认 local；cloud 仅用户显式选择。" },
+        "prefer_cloud": { "type": "boolean" },
+        "no_probe": { "type": "boolean" },
+        "fail_streak": { "type": "integer", "minimum": 0 },
+        "success_streak": { "type": "integer", "minimum": 0 },
+        "local_since": { "type": ["number", "null"] },
+        "cloud_calls": { "type": "integer", "minimum": 0 },
+        "cloud_failures": { "type": "integer", "minimum": 0 },
+        "local_calls": { "type": "integer", "minimum": 0 },
+        "cloud_configured": { "type": "boolean" },
+        "local_configured": { "type": "boolean" },
+        "backend": { "$ref": "#/$defs/LiveBackend" },
+        "events": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "VadStats": {
+      "type": "object",
+      "required": ["peak", "noise", "speaking"],
+      "properties": {
+        "peak": { "type": "number", "minimum": 0 },
+        "noise": { "type": "number", "minimum": 0 },
+        "speaking": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "LocalStats": {
+      "type": "object",
+      "required": ["calls", "cues", "errors", "configured", "engine_started", "engine_running", "start_error"],
+      "properties": {
+        "calls": { "type": "integer", "minimum": 0 },
+        "cues": { "type": "integer", "minimum": 0 },
+        "errors": { "type": "integer", "minimum": 0 },
+        "configured": { "type": "boolean" },
+        "engine_started": { "type": "boolean" },
+        "engine_running": { "type": "boolean" },
+        "start_error": { "type": ["string", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "CloudStats": {
+      "type": "object",
+      "required": ["name", "configured", "model", "protocol", "url", "calls", "empty_segments", "errors", "last_error", "last_latency_s", "translator"],
+      "properties": {
+        "name": { "type": "string" },
+        "configured": { "type": "boolean" },
+        "model": { "type": "string" },
+        "protocol": { "type": "string" },
+        "url": { "type": "string" },
+        "calls": { "type": "integer", "minimum": 0 },
+        "empty_segments": { "type": "integer", "minimum": 0 },
+        "errors": { "type": "integer", "minimum": 0 },
+        "last_error": { "type": ["string", "null"] },
+        "last_latency_s": { "type": "number", "minimum": 0 },
+        "translator": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "CalibStats": {
+      "type": "object",
+      "required": ["enabled", "mode", "normalized", "available", "tables_compiled", "error"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "mode": { "type": "string" },
+        "normalized": { "type": "integer", "minimum": 0 },
+        "available": { "type": "boolean" },
+        "tables_compiled": { "type": "integer", "minimum": 0 },
+        "error": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "SinkRecord": {
+      "type": "object",
+      "required": ["name", "records"],
+      "properties": {
+        "name": { "type": "string" },
+        "records": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "SinksStats": {
+      "type": "object",
+      "required": ["sinks"],
+      "properties": {
+        "sinks": { "type": "array", "items": { "$ref": "#/$defs/SinkRecord" } }
+      },
+      "additionalProperties": false
+    },
+    "Stats": {
+      "type": "object",
+      "required": ["running", "router", "bus", "source", "vad", "local", "cloud", "calib", "sinks", "srt", "asr_configured", "local_configured", "segments_produced", "uptime_s", "last_error"],
+      "properties": {
+        "running": { "type": "boolean" },
+        "router": { "$ref": "#/$defs/RouterStats" },
+        "bus": { "$ref": "#/$defs/BusStats" },
+        "source": {
+          "type": "object",
+          "required": ["name"],
+          "properties": { "name": { "type": "string" } },
+          "additionalProperties": true
+        },
+        "vad": { "$ref": "#/$defs/VadStats" },
+        "local": { "$ref": "#/$defs/LocalStats" },
+        "cloud": { "$ref": "#/$defs/CloudStats" },
+        "calib": { "$ref": "#/$defs/CalibStats" },
+        "sinks": { "$ref": "#/$defs/SinksStats" },
+        "srt": {
+          "type": "object",
+          "required": ["path", "records"],
+          "properties": {
+            "path": { "type": "string" },
+            "records": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        },
+        "asr_configured": { "type": "boolean" },
+        "local_configured": { "type": "boolean" },
+        "segments_produced": { "type": "integer", "minimum": 0 },
+        "uptime_s": { "type": "number", "minimum": 0 },
+        "last_error": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "Status": {
+      "type": "object",
+      "required": ["running", "state", "stats", "srt_path"],
+      "properties": {
+        "running": { "type": "boolean" },
+        "state": { "$ref": "#/$defs/LiveRouterState" },
+        "stats": { "$ref": "#/$defs/Stats" },
+        "srt_path": { "type": "string", "description": "SRT 产物绝对路径；未产出为空串。" },
+        "deps": { "$ref": "#/$defs/DepsStatus" }
+      },
+      "additionalProperties": false
+    },
+    "DepsComponent": {
+      "type": "object",
+      "required": ["ok", "name", "version", "detail", "error", "action"],
+      "properties": {
+        "ok": { "type": "boolean" },
+        "name": { "type": "string" },
+        "version": { "type": "string" },
+        "detail": { "type": "string" },
+        "error": { "type": ["string", "null"] },
+        "action": { "type": ["string", "null"], "enum": ["install", "configure", null] }
+      },
+      "additionalProperties": false
+    },
+    "DepsLocal": {
+      "type": "object",
+      "required": ["ok", "name", "version", "detail", "error", "action", "backend", "download_bytes", "crispasr", "faster_whisper"],
+      "properties": {
+        "ok": { "type": "boolean" },
+        "name": { "type": "string" },
+        "version": { "type": "string" },
+        "detail": { "type": "string" },
+        "error": { "type": ["string", "null"] },
+        "action": { "type": ["string", "null"], "enum": ["install", "configure", null] },
+        "backend": { "type": "string", "enum": ["local-index-echo", "local-faster-whisper", "none"] },
+        "download_bytes": { "type": "integer", "minimum": 0 },
+        "crispasr": { "type": "object", "additionalProperties": true },
+        "faster_whisper": { "type": "object", "additionalProperties": true }
+      },
+      "additionalProperties": false
+    },
+    "DepsStatus": {
+      "type": "object",
+      "required": ["capture", "local_asr", "cloud", "local_backend", "all_ready", "package_bytes", "license"],
+      "properties": {
+        "capture": { "$ref": "#/$defs/DepsComponent" },
+        "local_asr": { "$ref": "#/$defs/DepsLocal" },
+        "cloud": { "$ref": "#/$defs/DepsComponent" },
+        "local_backend": { "type": "string", "enum": ["local-index-echo", "local-faster-whisper", "none"] },
+        "all_ready": { "type": "boolean" },
+        "package_bytes": { "type": "integer", "minimum": 0 },
+        "license": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "DepsProgress": {
+      "type": "object",
+      "required": ["component", "stage", "percent", "message"],
+      "properties": {
+        "component": { "type": "string", "enum": ["capture", "local_asr"] },
+        "stage": { "type": "string", "enum": ["check", "pip", "install", "download", "done", "error"] },
+        "percent": { "type": "number", "minimum": 0, "maximum": 100 },
+        "message": { "type": "string" },
+        "downloaded": { "type": "integer", "minimum": 0 },
+        "total": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": true
+    },
+    "EngineConfig": {
+      "type": "object",
+      "required": ["exe", "model_dir", "model", "backend", "host", "port", "threads", "target_lang", "ask", "max_tokens", "response_format", "startup_timeout_s", "request_timeout_s", "preload"],
+      "properties": {
+        "exe": { "type": "string" },
+        "model_dir": { "type": "string" },
+        "model": { "type": "string" },
+        "backend": { "type": "string" },
+        "host": { "type": "string" },
+        "port": { "type": "integer", "minimum": 1 },
+        "threads": { "type": "integer", "minimum": 1 },
+        "target_lang": { "type": "string" },
+        "ask": { "type": "string" },
+        "max_tokens": { "type": "integer", "minimum": 1 },
+        "response_format": { "type": "string" },
+        "startup_timeout_s": { "type": "number", "minimum": 0 },
+        "request_timeout_s": { "type": "number", "minimum": 0 },
+        "preload": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "AudioConfig": {
+      "type": "object",
+      "required": ["sample_rate", "frame_ms", "gain", "vad_min_rms", "noise_ratio", "silence_ms", "interim_enabled", "interim_interval_ms", "min_speech_ms", "max_segment_ms", "preroll_ms"],
+      "properties": {
+        "sample_rate": { "type": "integer", "minimum": 1 },
+        "frame_ms": { "type": "integer", "minimum": 1 },
+        "gain": { "type": "number", "minimum": 0 },
+        "vad_min_rms": { "type": "number", "minimum": 0 },
+        "noise_ratio": { "type": "number", "minimum": 0 },
+        "silence_ms": { "type": "integer", "minimum": 0 },
+        "interim_enabled": { "type": "boolean" },
+        "interim_interval_ms": { "type": "integer", "minimum": 0 },
+        "min_speech_ms": { "type": "integer", "minimum": 0 },
+        "max_segment_ms": { "type": "integer", "minimum": 0 },
+        "preroll_ms": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "QueueConfig": {
+      "type": "object",
+      "required": ["max_pending", "stale_s"],
+      "properties": {
+        "max_pending": { "type": "integer", "minimum": 1 },
+        "stale_s": { "type": "number", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "SourceConfig": {
+      "type": "object",
+      "required": ["type", "device", "wav", "realtime", "loop"],
+      "properties": {
+        "type": { "$ref": "#/$defs/LiveSourceKind" },
+        "device": { "type": "string" },
+        "wav": { "type": "string" },
+        "realtime": { "type": "boolean" },
+        "loop": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "BackendConfig": {
+      "type": "object",
+      "required": ["cloud_workers", "local_workers"],
+      "properties": {
+        "mode": { "type": "string", "enum": ["local", "cloud"], "description": "默认 local（离线开箱）；cloud 仅可选增强，需用户 key。" },
+        "cloud_workers": { "type": "integer", "minimum": 1 },
+        "local_workers": { "type": "integer", "minimum": 1 },
+        "local_model": { "type": "string", "description": "faster-whisper 兜底模型名。" },
+        "local_model_dir": { "type": "string", "description": "显式模型目录；空串走 tools/asr_model。" }
+      },
+      "additionalProperties": false
+    },
+    "AsrConfig": {
+      "type": "object",
+      "required": ["protocol", "native_path", "model", "timeout_s", "retries"],
+      "properties": {
+        "protocol": { "type": "string" },
+        "native_path": { "type": "string" },
+        "model": { "type": "string" },
+        "timeout_s": { "type": "number", "minimum": 0 },
+        "retries": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "TranslateConfig": {
+      "type": "object",
+      "required": ["protocol", "enabled", "endpoint", "target_lang", "zh_code", "en_code", "timeout_s", "retries"],
+      "properties": {
+        "protocol": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "endpoint": { "type": "string" },
+        "target_lang": { "type": "string" },
+        "zh_code": { "type": "string" },
+        "en_code": { "type": "string" },
+        "timeout_s": { "type": "number", "minimum": 0 },
+        "retries": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "CalibConfig": {
+      "type": "object",
+      "required": ["enabled", "mode", "extra_terms"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "mode": { "type": "string" },
+        "extra_terms": { "type": "object", "additionalProperties": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "StateConfig": {
+      "type": "object",
+      "required": ["fail_threshold", "local_min_hold_s", "probe_interval_s", "recover_success", "no_probe_status"],
+      "properties": {
+        "fail_threshold": { "type": "integer", "minimum": 1 },
+        "local_min_hold_s": { "type": "number", "minimum": 0 },
+        "probe_interval_s": { "type": "number", "minimum": 0 },
+        "recover_success": { "type": "integer", "minimum": 1 },
+        "no_probe_status": { "type": "array", "items": { "type": "integer" } }
+      },
+      "additionalProperties": false
+    },
+    "SinksConfig": {
+      "type": "object",
+      "required": ["console", "text_files", "jsonl", "srt", "text_dir"],
+      "properties": {
+        "console": { "type": "boolean" },
+        "text_files": { "type": "boolean" },
+        "jsonl": { "type": "boolean" },
+        "srt": { "type": "boolean" },
+        "text_dir": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "SrtConfig": {
+      "type": "object",
+      "required": ["enabled", "bilingual", "min_duration_ms", "filename"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "bilingual": { "type": "boolean" },
+        "min_duration_ms": { "type": "integer", "minimum": 0 },
+        "filename": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "UiConfig": {
+      "type": "object",
+      "required": ["enabled", "font", "size_main", "size_sub", "alpha", "click_through", "position", "margin_px", "width_ratio", "history_lines", "bg", "fg_main", "fg_sub", "fg_degraded", "width_px", "height_px"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "font": { "type": "string" },
+        "size_main": { "type": "integer", "minimum": 14, "maximum": 72 },
+        "size_sub": { "type": "integer", "minimum": 12 },
+        "alpha": { "type": "number", "minimum": 0.3, "maximum": 1 },
+        "click_through": { "type": "boolean" },
+        "position": { "type": "string" },
+        "margin_px": { "type": "integer", "minimum": 0 },
+        "width_ratio": { "type": "number", "minimum": 0.3, "maximum": 1 },
+        "history_lines": { "type": "integer", "minimum": 1 },
+        "bg": { "type": "string" },
+        "fg_main": { "type": "string" },
+        "fg_sub": { "type": "string" },
+        "fg_degraded": { "type": "string" },
+        "width_px": { "type": "integer", "minimum": 0 },
+        "height_px": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "ConfigSnapshot": {
+      "type": "object",
+      "required": ["engine", "audio", "queue", "source", "backend", "asr", "translate", "calib", "state", "sinks", "srt", "ui"],
+      "properties": {
+        "engine": { "$ref": "#/$defs/EngineConfig" },
+        "audio": { "$ref": "#/$defs/AudioConfig" },
+        "queue": { "$ref": "#/$defs/QueueConfig" },
+        "source": { "$ref": "#/$defs/SourceConfig" },
+        "backend": { "$ref": "#/$defs/BackendConfig" },
+        "asr": { "$ref": "#/$defs/AsrConfig" },
+        "translate": { "$ref": "#/$defs/TranslateConfig" },
+        "calib": { "$ref": "#/$defs/CalibConfig" },
+        "state": { "$ref": "#/$defs/StateConfig" },
+        "sinks": { "$ref": "#/$defs/SinksConfig" },
+        "srt": { "$ref": "#/$defs/SrtConfig" },
+        "ui": { "$ref": "#/$defs/UiConfig" }
+      },
+      "additionalProperties": false
+    },
+    "StartResult": {
+      "type": "object",
+      "required": ["running", "status"],
+      "properties": {
+        "running": { "type": "boolean" },
+        "status": { "$ref": "#/$defs/Status" }
+      },
+      "additionalProperties": false
+    },
+    "StopResult": {
+      "type": "object",
+      "required": ["running", "status"],
+      "properties": {
+        "running": { "type": "boolean" },
+        "status": { "$ref": "#/$defs/Status" }
+      },
+      "additionalProperties": false
+    },
+    "ConfigGetResult": {
+      "type": "object",
+      "required": ["config"],
+      "properties": {
+        "config": { "$ref": "#/$defs/ConfigSnapshot" }
+      },
+      "additionalProperties": false
+    },
+    "ConfigSetResult": {
+      "type": "object",
+      "required": ["applied", "rejected", "status"],
+      "properties": {
+        "applied": { "type": "array", "items": { "type": "string" } },
+        "rejected": { "type": "array", "items": { "type": "string" } },
+        "status": { "$ref": "#/$defs/Status" }
+      },
+      "additionalProperties": false
+    },
+    "SwitchSourceResult": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": { "$ref": "#/$defs/Status" }
+      },
+      "additionalProperties": false
+    },
+    "QuitResult": {
+      "type": "object",
+      "required": ["saved"],
+      "properties": {
+        "saved": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "StartedPayload": {
+      "type": "object",
+      "required": ["source", "device"],
+      "properties": {
+        "source": { "$ref": "#/$defs/LiveSourceKind" },
+        "device": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "CuesPayload": {
+      "type": "object",
+      "required": ["cues", "newest"],
+      "properties": {
+        "cues": { "type": "array", "items": { "$ref": "#/$defs/Cue" } },
+        "newest": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "ErrorPayload": {
+      "type": "object",
+      "required": ["message", "lastError"],
+      "properties": {
+        "message": { "type": "string" },
+        "lastError": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "DropPayload": {
+      "type": "object",
+      "required": ["message", "reason", "seq"],
+      "properties": {
+        "message": { "type": "string" },
+        "reason": { "type": "string", "enum": ["oldest", "stale"] },
+        "seq": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "ConfigPayload": {
+      "type": "object",
+      "required": ["applied", "rejected"],
+      "properties": {
+        "applied": { "type": "array", "items": { "type": "string" } },
+        "rejected": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "SourceSwitchedPayload": {
+      "type": "object",
+      "required": ["source", "device"],
+      "properties": {
+        "source": { "$ref": "#/$defs/LiveSourceKind" },
+        "device": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "StoppedPayload": {
+      "type": "object",
+      "required": ["reason"],
+      "properties": {
+        "reason": { "type": "string", "enum": ["stop", "capture-error", "source-ended"] }
+      },
+      "additionalProperties": false
+    },
+    "EventEnvelope": {
+      "type": "object",
+      "required": ["seq", "type", "payload"],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0, "description": "事件单调序号；过期帧按 seq 丢弃。" },
+        "type": { "$ref": "#/$defs/EventKind" },
+        "payload": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "按 type 分派：started→StartedPayload；cues→CuesPayload；error→ErrorPayload；drop→DropPayload；config→ConfigPayload；source_switched→SourceSwitchedPayload；deps_progress→DepsProgress；stopped→StoppedPayload。"
+        }
+      },
+      "additionalProperties": false
+    },
+    "SuccessResponse": {
+      "type": "object",
+      "required": ["requestId", "ok", "result"],
+      "properties": {
+        "requestId": { "type": ["string", "number"] },
+        "ok": { "const": true },
+        "result": { "type": "object", "additionalProperties": true }
+      },
+      "additionalProperties": false
+    },
+    "ErrorResponse": {
+      "type": "object",
+      "required": ["requestId", "ok", "error"],
+      "properties": {
+        "requestId": { "type": ["string", "number"] },
+        "ok": { "const": false },
+        "error": { "$ref": "#/$defs/ServiceError" }
+      },
+      "additionalProperties": false
+    },
+    "ResponseEnvelope": {
+      "oneOf": [
+        { "$ref": "#/$defs/SuccessResponse" },
+        { "$ref": "#/$defs/ErrorResponse" }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "requestId": "r-0001",
+      "op": "live.start",
+      "params": { "source": "wav", "wav": "%TEMP%/live_sample.wav" }
+    },
+    {
+      "requestId": "r-0001",
+      "ok": true,
+      "result": {
+        "running": true,
+        "status": {
+          "running": true,
+          "state": "CLOUD",
+          "stats": {
+            "running": true,
+            "router": { "state": "CLOUD", "prefer_cloud": true, "no_probe": false, "fail_streak": 0, "success_streak": 0, "local_since": null, "cloud_calls": 0, "cloud_failures": 0, "local_calls": 0, "cloud_configured": false, "local_configured": false, "backend": null, "events": 0 },
+            "bus": { "pending": 0, "submitted": 0, "processed": 0, "dropped_oldest": 0, "dropped_stale": 0, "stopping": false },
+            "source": { "name": "wav" },
+            "vad": { "peak": 0, "noise": 0, "speaking": false },
+            "local": { "calls": 0, "cues": 0, "errors": 0, "configured": false, "engine_started": false, "engine_running": false, "start_error": null },
+            "cloud": { "name": "cloud", "configured": false, "model": "qwen-audio-3.0-asr-flash", "protocol": "dashscope_native", "url": "", "calls": 0, "empty_segments": 0, "errors": 0, "last_error": null, "last_latency_s": 0, "translator": "edge" },
+            "calib": { "enabled": true, "mode": "bi", "normalized": 0, "available": true, "tables_compiled": 0, "error": null },
+            "sinks": { "sinks": [] },
+            "srt": { "path": "", "records": 0 },
+            "asr_configured": false,
+            "local_configured": false,
+            "segments_produced": 0,
+            "uptime_s": 0,
+            "last_error": null
+          },
+          "srt_path": ""
+        }
+      }
+    },
+    {
+      "requestId": "r-0002",
+      "op": "live.stop",
+      "params": { "drain": false }
+    },
+    {
+      "requestId": "r-0002",
+      "ok": true,
+      "result": { "running": false, "status": { "running": false, "state": "PROBING", "stats": { "running": false, "router": { "state": "PROBING", "prefer_cloud": true, "no_probe": false, "fail_streak": 0, "success_streak": 0, "local_since": null, "cloud_calls": 0, "cloud_failures": 0, "local_calls": 0, "cloud_configured": false, "local_configured": false, "backend": null, "events": 0 }, "bus": { "pending": 0, "submitted": 0, "processed": 0, "dropped_oldest": 0, "dropped_stale": 0, "stopping": true }, "source": { "name": "" }, "vad": { "peak": 0, "noise": 0, "speaking": false }, "local": { "calls": 0, "cues": 0, "errors": 0, "configured": false, "engine_started": false, "engine_running": false, "start_error": null }, "cloud": { "name": "cloud", "configured": false, "model": "", "protocol": "", "url": "", "calls": 0, "empty_segments": 0, "errors": 0, "last_error": null, "last_latency_s": 0, "translator": "" }, "calib": { "enabled": false, "mode": "bi", "normalized": 0, "available": false, "tables_compiled": 0, "error": null }, "sinks": { "sinks": [] }, "srt": { "path": "", "records": 0 }, "asr_configured": false, "local_configured": false, "segments_produced": 0, "uptime_s": 0, "last_error": null }, "srt_path": "" } }
+    },
+    {
+      "requestId": "r-0003",
+      "op": "live.status"
+    },
+    {
+      "requestId": "r-0003",
+      "ok": true,
+      "result": { "running": false, "state": "PROBING", "stats": { "running": false, "router": { "state": "PROBING", "prefer_cloud": true, "no_probe": false, "fail_streak": 0, "success_streak": 0, "local_since": null, "cloud_calls": 0, "cloud_failures": 0, "local_calls": 0, "cloud_configured": false, "local_configured": false, "backend": null, "events": 0 }, "bus": { "pending": 0, "submitted": 0, "processed": 0, "dropped_oldest": 0, "dropped_stale": 0, "stopping": false }, "source": { "name": "" }, "vad": { "peak": 0, "noise": 0, "speaking": false }, "local": { "calls": 0, "cues": 0, "errors": 0, "configured": false, "engine_started": false, "engine_running": false, "start_error": null }, "cloud": { "name": "cloud", "configured": false, "model": "", "protocol": "", "url": "", "calls": 0, "empty_segments": 0, "errors": 0, "last_error": null, "last_latency_s": 0, "translator": "" }, "calib": { "enabled": false, "mode": "bi", "normalized": 0, "available": false, "tables_compiled": 0, "error": null }, "sinks": { "sinks": [] }, "srt": { "path": "", "records": 0 }, "asr_configured": false, "local_configured": false, "segments_produced": 0, "uptime_s": 0, "last_error": null }, "srt_path": "" }
+    },
+    {
+      "requestId": "r-0004",
+      "op": "live.config.get"
+    },
+    {
+      "requestId": "r-0004",
+      "ok": true,
+      "result": {
+        "config": {
+          "engine": { "exe": "{app}/tools/live_engine/crispasr/crispasr.exe", "model_dir": "{app}/tools/live_model/index-echo", "model": "index-echo-2b-q8_0.gguf", "backend": "index-echo", "host": "127.0.0.1", "port": 18899, "threads": 7, "target_lang": "en", "ask": "Output exactly two lines...", "max_tokens": 160, "response_format": "json", "startup_timeout_s": 180, "request_timeout_s": 180, "preload": false },
+          "audio": { "sample_rate": 16000, "frame_ms": 100, "gain": 8.0, "vad_min_rms": 110, "noise_ratio": 2.2, "silence_ms": 400, "interim_enabled": true, "interim_interval_ms": 2000, "min_speech_ms": 400, "max_segment_ms": 5000, "preroll_ms": 300 },
+          "queue": { "max_pending": 3, "stale_s": 20 },
+          "source": { "type": "loopback", "device": "", "wav": "", "realtime": true, "loop": false },
+          "backend": { "cloud_workers": 3, "local_workers": 1 },
+          "asr": { "protocol": "dashscope_native", "native_path": "/api/v1/services/aigc/multimodal-generation/generation", "model": "qwen-audio-3.0-asr-flash", "timeout_s": 15, "retries": 1 },
+          "translate": { "protocol": "edge", "enabled": true, "endpoint": "https://edge.microsoft.com/translate/translatetext", "target_lang": "zh-Hans", "zh_code": "zh-Hans", "en_code": "en", "timeout_s": 8, "retries": 1 },
+          "calib": { "enabled": true, "mode": "bi", "extra_terms": { "俯冲攻击": "下落攻击" } },
+          "state": { "fail_threshold": 3, "local_min_hold_s": 60, "probe_interval_s": 30, "recover_success": 2, "no_probe_status": [401, 403] },
+          "sinks": { "console": false, "text_files": true, "jsonl": true, "srt": true, "text_dir": "{data}/live_out" },
+          "srt": { "enabled": true, "bilingual": true, "min_duration_ms": 1200, "filename": "live.srt" },
+          "ui": { "enabled": true, "font": "Microsoft YaHei UI", "size_main": 32, "size_sub": 25, "alpha": 0.88, "click_through": false, "position": "bottom", "margin_px": 40, "width_ratio": 0.8, "history_lines": 2, "bg": "#101010", "fg_main": "#FFFFFF", "fg_sub": "#9CDCFE", "fg_degraded": "#FFB86C", "width_px": 665, "height_px": 505 }
+        }
+      }
+    },
+    {
+      "requestId": "r-0005",
+      "op": "live.config.set",
+      "params": { "patch": { "calib.mode": "ak", "audio.gain": 9.0 } }
+    },
+    {
+      "requestId": "r-0005",
+      "ok": true,
+      "result": {
+        "applied": ["calib.mode", "audio.gain"],
+        "rejected": [],
+        "status": { "running": false, "state": "PROBING", "stats": { "running": false, "router": { "state": "PROBING", "prefer_cloud": true, "no_probe": false, "fail_streak": 0, "success_streak": 0, "local_since": null, "cloud_calls": 0, "cloud_failures": 0, "local_calls": 0, "cloud_configured": false, "local_configured": false, "backend": null, "events": 0 }, "bus": { "pending": 0, "submitted": 0, "processed": 0, "dropped_oldest": 0, "dropped_stale": 0, "stopping": false }, "source": { "name": "" }, "vad": { "peak": 0, "noise": 0, "speaking": false }, "local": { "calls": 0, "cues": 0, "errors": 0, "configured": false, "engine_started": false, "engine_running": false, "start_error": null }, "cloud": { "name": "cloud", "configured": false, "model": "", "protocol": "", "url": "", "calls": 0, "empty_segments": 0, "errors": 0, "last_error": null, "last_latency_s": 0, "translator": "" }, "calib": { "enabled": true, "mode": "ak", "normalized": 0, "available": false, "tables_compiled": 0, "error": null }, "sinks": { "sinks": [] }, "srt": { "path": "", "records": 0 }, "asr_configured": false, "local_configured": false, "segments_produced": 0, "uptime_s": 0, "last_error": null }, "srt_path": "" }
+      }
+    },
+    {
+      "requestId": "r-0006",
+      "op": "live.switchSource",
+      "params": { "source": "mic", "device": "" }
+    },
+    {
+      "requestId": "r-0006",
+      "ok": true,
+      "result": { "status": { "running": false, "state": "PROBING", "stats": { "running": false, "router": { "state": "PROBING", "prefer_cloud": true, "no_probe": false, "fail_streak": 0, "success_streak": 0, "local_since": null, "cloud_calls": 0, "cloud_failures": 0, "local_calls": 0, "cloud_configured": false, "local_configured": false, "backend": null, "events": 0 }, "bus": { "pending": 0, "submitted": 0, "processed": 0, "dropped_oldest": 0, "dropped_stale": 0, "stopping": false }, "source": { "name": "mic" }, "vad": { "peak": 0, "noise": 0, "speaking": false }, "local": { "calls": 0, "cues": 0, "errors": 0, "configured": false, "engine_started": false, "engine_running": false, "start_error": null }, "cloud": { "name": "cloud", "configured": false, "model": "", "protocol": "", "url": "", "calls": 0, "empty_segments": 0, "errors": 0, "last_error": null, "last_latency_s": 0, "translator": "" }, "calib": { "enabled": false, "mode": "bi", "normalized": 0, "available": false, "tables_compiled": 0, "error": null }, "sinks": { "sinks": [] }, "srt": { "path": "", "records": 0 }, "asr_configured": false, "local_configured": false, "segments_produced": 0, "uptime_s": 0, "last_error": null }, "srt_path": "" } }
+    },
+    {
+      "requestId": "r-0007",
+      "op": "live.quit"
+    },
+    {
+      "requestId": "r-0007",
+      "ok": true,
+      "result": { "saved": true }
+    },
+    {
+      "requestId": "r-0008",
+      "ok": false,
+      "error": { "code": "asr-unavailable", "message": "本机未安装 soundcard，麦克风 / 内录采集不可用。", "detail": null, "retryable": false }
+    },
+    {
+      "seq": 1,
+      "type": "started",
+      "payload": { "source": "wav", "device": "" }
+    },
+    {
+      "seq": 2,
+      "type": "cues",
+      "payload": {
+        "cues": [
+          { "seq": 1, "main": "下落攻击", "sub": "俯冲攻击", "backend": "cloud", "degraded": false, "fallback_from": null, "interim": false, "t0_ms": 1200, "duration_ms": 1500, "created": 1795800000.123 }
+        ],
+        "newest": 1
+      }
+    },
+    {
+      "seq": 3,
+      "type": "error",
+      "payload": { "message": "ASR 后端不可用：未配置凭据。", "lastError": "asr-unavailable" }
+    },
+    {
+      "seq": 4,
+      "type": "drop",
+      "payload": { "message": "oldest seq=7", "reason": "oldest", "seq": 7 }
+    },
+    {
+      "seq": 5,
+      "type": "config",
+      "payload": { "applied": ["calib.mode"], "rejected": [] }
+    },
+    {
+      "seq": 6,
+      "type": "source_switched",
+      "payload": { "source": "mic", "device": "" }
+    },
+    {
+      "seq": 7,
+      "type": "stopped",
+      "payload": { "reason": "stop" }
+    }
+  ]
+}

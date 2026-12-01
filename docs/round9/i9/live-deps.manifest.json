@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "stage": "I9",
+  "kind": "on-demand-dependency-manifest",
+  "feature": "live",
+  "title": "实时字幕本地优先依赖（按需下载，不打进主安装包）",
+  "generatedAt": "2026-11-30T22:08:28+08:00",
+  "policy": {
+    "bundledInInstaller": false,
+    "mode": "on-demand",
+    "installWhen": "首次进入实时字幕页，或用户点击「补装内录 / 补装 Index-Echo / 一键补齐」",
+    "requiresNetwork": true,
+    "resume": "分段 Range + .part 临时文件 + 完成后 SHA256 校验",
+    "mirrors": {
+      "github": ["https://ghfast.top/", "https://gh-proxy.com/"],
+      "huggingface": ["https://hf-mirror.com/"]
+    },
+    "freeDiskBytesRecommended": 3400000000
+  },
+  "components": [
+    {
+      "id": "soundcard",
+      "required": true,
+      "kind": "pip",
+      "installer": "core.download.deps.ensure_soundcard",
+      "targetPython": "tools/python/python.exe",
+      "spec": "soundcard==0.4.6",
+      "resolvedVersion": "0.4.6",
+      "dependencies": ["numpy>=1.11", "cffi", "pycparser"],
+      "source": "https://pypi.org/project/soundcard/",
+      "fallbackSource": "https://pypi.tuna.tsinghua.edu.cn/simple",
+      "license": "BSD-3-Clause",
+      "purpose": "WASAPI loopback / microphone capture",
+      "verified": {
+        "freshPython": true,
+        "freshPythonInstallSeconds": 71.1,
+        "installedVersion": "0.4.6",
+        "numpyVersion": "2.5.5"
+      }
+    },
+    {
+      "id": "crispasr-runtime",
+      "required": true,
+      "kind": "zip",
+      "installer": "core.download.deps.ensure_crispasr",
+      "targetDir": "tools/live_engine/crispasr",
+      "version": "0.8.55",
+      "url": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.55/crispasr-windows-x86_64-cpu.zip",
+      "size": 9702256,
+      "sha256": "f3b9643b7874e66cd366cda81d37d101677f18ab6e3a3255ff65dae19a439740",
+      "fallback": {
+        "url": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.55/crispasr-windows-x86_64-cpu-legacy.zip",
+        "sha256": "38da2792bb8afd36b7b0eea568bd33f36c42ee3d2736ff0334e06c36316d4527",
+        "when": "标准 CPU 包在目标 CPU 上启动失败（非法指令 / DLL 不兼容）"
+      },
+      "extract": ["crispasr.exe", "OpenBLAS.dll", "LICENSE", "THIRD_PARTY_NOTICES.txt"],
+      "license": "MIT",
+      "purpose": "本地 ASR HTTP 引擎（Index-Echo 2B / GGUF）"
+    },
+    {
+      "id": "index-echo-tower",
+      "required": true,
+      "kind": "model",
+      "installer": "core.download.deps.ensure_crispasr",
+      "targetDir": "tools/live_model/index-echo",
+      "file": "index-echo-2b-q8_0.gguf",
+      "size": 702951040,
+      "sha256": "c1d0d99086204c8640452666ca854f0140261c9654c47ace4e9eee4a72e7e06a",
+      "url": "https://huggingface.co/cstr/index-echo-2b-GGUF/resolve/main/index-echo-2b-q8_0.gguf",
+      "mirrorUrl": "https://hf-mirror.com/cstr/index-echo-2b-GGUF/resolve/main/index-echo-2b-q8_0.gguf",
+      "license": "Apache-2.0",
+      "purpose": "Index-Echo 2B tower（Q8_0）"
+    },
+    {
+      "id": "index-echo-decoder",
+      "required": true,
+      "kind": "model",
+      "installer": "core.download.deps.ensure_crispasr",
+      "targetDir": "tools/live_model/index-echo",
+      "file": "index-echo-2b-decoder-q8_0.gguf",
+      "size": 2012012256,
+      "sha256": "4c18f70d402600f74fce568ebe7fddff9d3d14ba3b97c19c59e79b11636c3ce1",
+      "url": "https://huggingface.co/cstr/index-echo-2b-GGUF/resolve/main/index-echo-2b-decoder-q8_0.gguf",
+      "mirrorUrl": "https://hf-mirror.com/cstr/index-echo-2b-GGUF/resolve/main/index-echo-2b-decoder-q8_0.gguf",
+      "license": "Apache-2.0",
+      "purpose": "Index-Echo 2B decoder（Q8_0）"
+    },
+    {
+      "id": "faster-whisper-fallback",
+      "required": false,
+      "kind": "existing-python-package-and-model",
+      "installer": null,
+      "packages": ["faster-whisper==1.1.1", "ctranslate2==4.8.2", "numpy==2.5.2"],
+      "modelDir": "tools/asr_model/faster-whisper",
+      "models": ["large-v3", "small.en"],
+      "license": "MIT (faster-whisper) / model-specific",
+      "purpose": "Index-Echo 不可用或许可不能分发时的离线兜底；只出原文，译文走 Edge 需网络",
+      "when": "ensure_crispasr 失败 / CRISPASR_DISTRIBUTION_ALLOWED=false / 用户拒绝大模型下载"
+    }
+  ],
+  "packageBytes": {
+    "soundcardApprox": 13000000,
+    "crispasrRuntime": 9702256,
+    "indexEchoModels": 2714963296,
+    "totalModelsAndRuntime": 2724665552
+  },
+  "cloudOptional": {
+    "required": false,
+    "provider": "百炼 / Qwen-Audio（复用设置 → ASR 语音识别）",
+    "note": "仅用户显式选择 backend.mode=cloud 且配置 Key 时启用；失败自动回退本地并标 degraded。"
+  },
+  "acceptance": {
+    "installSuccess": "2/2 组件（capture + local_asr）",
+    "freshMachineSimulation": true,
+    "realPath": "fresh embedded Python + WavSource + Index-Echo real cue",
+    "knownLimit": "本机无物理 loopback 设备，真机内录未验证；WAV 注入真实 source 已作为允许的替代路径验证。"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "../../../../../../contracts/settings.schema.json",
+  "feature": "settings",
+  "groups": [
+    {
+      "id": "dirs",
+      "title": "目录",
+      "caption": "所有默认位置都落在软件文件夹，不写系统盘（C 盘）",
+      "order": 10,
+      "fields": [
+        {
+          "key": "dirs.download",
+          "label": "下载目录",
+          "type": "path",
+          "default": "",
+          "options": [],
+          "apply": "hot",
+          "group": "dirs",
+          "placeholder": "留空使用程序目录下的 downloads",
+          "browse": true,
+          "note": "下载任务的落盘位置；修改后对下一次任务生效。"
+        },
+        {
+          "key": "dirs.dataRoot",
+          "label": "数据根目录",
+          "type": "path",
+          "default": "",
+          "options": [],
+          "apply": "restart",
+          "group": "dirs",
+          "placeholder": "留空使用程序目录",
+          "browse": true,
+          "note": "字幕引擎工作目录派生为「数据根目录/VideoCaptioner/work-dir」；由 Python 设置服务写入，保存后必须重启程序才完全生效。",
+          "confirm": "我已知晓：切换数据根目录需重启程序才完全生效；是否迁移旧数据由下面的开关单独决定。",
+          "migrateLabel": "同时迁移现有数据（默认不勾选）",
+          "migrateNote": "不勾选时只改指针，旧 data/logs 留在原目录；勾选后由 Python 迁移，同名不覆盖，失败会报错并保留原目录。"
+        }
+      ]
+    }
+  ]
+}

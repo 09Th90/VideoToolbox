@@ -1,0 +1,443 @@
+{
+  "startedAt": "2026-11-30T14:01:11.658Z",
+  "root": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript",
+  "copyPath": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-plug-cNpFri\\app",
+  "copySizeBytes": 6421558,
+  "phases": [
+    {
+      "phase": "baseline",
+      "build": {
+        "modules": 239,
+        "status": 0
+      },
+      "check": {
+        "expectFeature": true,
+        "navCount": 8,
+        "navLabels": [
+          "首页",
+          "视频处理",
+          "视频库",
+          "字幕处理",
+          "字幕编辑",
+          "流水线",
+          "实时字幕",
+          "设置"
+        ],
+        "featurePresent": true,
+        "pages": [
+          {
+            "id": "home",
+            "label": "首页",
+            "textLength": 1151,
+            "width": 956,
+            "height": 689,
+            "bg": "rgb(23, 24, 27)",
+            "fontFamily": "\"Microsoft YaHei UI\", \"Segoe UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+          },
+          {
+            "id": "download",
+            "label": "视频处理",
+            "textLength": 721,
+            "width": 956,
+            "height": 689,
+            "bg": "rgb(23, 24, 27)",
+            "fontFamily": "\"Microsoft YaHei UI\", \"Segoe UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+          },
+          {
+            "id": "library",
+            "label": "视频库",
+            "textLength": 102,
+            "width": 956,
+            "height": 689,
+            "bg": "rgb(23, 24, 27)",
+            "fontFamily": "\"Microsoft YaHei UI\", \"Segoe UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+          },
+          {
+            "id": "subtitle",
+            "label": "字幕处理",
+            "textLength": 1588,
+            "width": 956,
+            "height": 689,
+            "bg": "rgb(23, 24, 27)",
+            "fontFamily": "\"Microsoft YaHei UI\", \"Segoe UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+          },
+          {
+            "id": "edit",
+            "label": "字幕编辑",
+            "textLength": 640,
+            "width": 956,
+            "height": 689,
+            "bg": "rgba(0, 0, 0, 0)",
+            "fontFamily": "\"Microsoft YaHei UI\", \"Segoe UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+          },
+          {
+            "id": "pipeline",
+            "label": "流水线",
+            "textLength": 294,
+            "width": 956,
+            "height": 689,
+            "bg": "rgb(23, 24, 27)",
+            "fontFamily": "\"Microsoft YaHei UI\", \"Segoe UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+          },
+          {
+            "id": "live",
+            "label": "实时字幕",
+            "textLength": 98,
+            "width": 956,
+            "height": 689,
+            "bg": "rgb(23, 24, 27)",
+            "fontFamily": "\"Microsoft YaHei UI\", \"Segoe UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+          },
+          {
+            "id": "settings",
+            "label": "设置",
+            "textLength": 3767,
+            "width": 956,
+            "height": 689,
+            "bg": "rgb(23, 24, 27)",
+            "fontFamily": "\"Microsoft YaHei UI\", \"Segoe UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+          }
+        ],
+        "consoleErrors": []
+      }
+    },
+    {
+      "phase": "without-live",
+      "build": {
+        "modules": 225,
+        "status": 0
+      },
+      "check": {
+        "expectFeature": false,
+        "navCount": 7,
+        "navLabels": [
+          "首页",
+          "视频处理",
+          "视频库",
+          "字幕处理",
+          "字幕编辑",
+          "流水线",
+          "设置"
+        ],
+        "featurePresent": false,
+        "pages": [
+          {
+            "id": "home",
+            "label": "首页",
+            "textLength": 1137,
+            "width": 956,
+            "height": 689,
+            "bg": "rgb(23, 24, 27)",
+            "fontFamily": "\"Microsoft YaHei UI\", \"Segoe UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+          },
+          {
+            "id": "download",
+            "label": "视频处理",
+            "textLength": 721,
+            "width": 956,
+            "height": 689,
+            "bg": "rgb(23, 24, 27)",
+            "fontFamily": "\"Microsoft YaHei UI\", \"Segoe UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+          },
+          {
+            "id": "library",
+            "label": "视频库",
+            "textLength": 102,
+            "width": 956,
+            "height": 689,
+            "bg": "rgb(23, 24, 27)",
+            "fontFamily": "\"Microsoft YaHei UI\", \"Segoe UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+          },
+          {
+            "id": "subtitle",
+            "label": "字幕处理",
+            "textLength": 1588,
+            "width": 956,
+            "height": 689,
+            "bg": "rgb(23, 24, 27)",
+            "fontFamily": "\"Microsoft YaHei UI\", \"Segoe UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+          },
+          {
+            "id": "edit",
+            "label": "字幕编辑",
+            "textLength": 640,
+            "width": 956,
+            "height": 689,
+            "bg": "rgba(0, 0, 0, 0)",
+            "fontFamily": "\"Microsoft YaHei UI\", \"Segoe UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+          },
+          {
+            "id": "pipeline",
+            "label": "流水线",
+            "textLength": 294,
+            "width": 956,
+            "height": 689,
+            "bg": "rgb(23, 24, 27)",
+            "fontFamily": "\"Microsoft YaHei UI\", \"Segoe UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+          },
+          {
+            "id": "settings",
+            "label": "设置",
+            "textLength": 3767,
+            "width": 956,
+            "height": 689,
+            "bg": "rgb(23, 24, 27)",
+            "fontFamily": "\"Microsoft YaHei UI\", \"Segoe UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+          }
+        ],
+        "consoleErrors": []
+      }
+    },
+    {
+      "phase": "restored",
+      "build": {
+        "modules": 239,
+        "status": 0
+      },
+      "check": {
+        "expectFeature": true,
+        "navCount": 8,
+        "navLabels": [
+          "首页",
+          "视频处理",
+          "视频库",
+          "字幕处理",
+          "字幕编辑",
+          "流水线",
+          "实时字幕",
+          "设置"
+        ],
+        "featurePresent": true,
+        "pages": [
+          {
+            "id": "home",
+            "label": "首页",
+            "textLength": 1151,
+            "width": 956,
+            "height": 689,
+            "bg": "rgb(23, 24, 27)",
+            "fontFamily": "\"Microsoft YaHei UI\", \"Segoe UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+          },
+          {
+            "id": "download",
+            "label": "视频处理",
+            "textLength": 721,
+            "width": 956,
+            "height": 689,
+            "bg": "rgb(23, 24, 27)",
+            "fontFamily": "\"Microsoft YaHei UI\", \"Segoe UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+          },
+          {
+            "id": "library",
+            "label": "视频库",
+            "textLength": 102,
+            "width": 956,
+            "height": 689,
+            "bg": "rgb(23, 24, 27)",
+            "fontFamily": "\"Microsoft YaHei UI\", \"Segoe UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+          },
+          {
+            "id": "subtitle",
+            "label": "字幕处理",
+            "textLength": 1588,
+            "width": 956,
+            "height": 689,
+            "bg": "rgb(23, 24, 27)",
+            "fontFamily": "\"Microsoft YaHei UI\", \"Segoe UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+          },
+          {
+            "id": "edit",
+            "label": "字幕编辑",
+            "textLength": 640,
+            "width": 956,
+            "height": 689,
+            "bg": "rgba(0, 0, 0, 0)",
+            "fontFamily": "\"Microsoft YaHei UI\", \"Segoe UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+          },
+          {
+            "id": "pipeline",
+            "label": "流水线",
+            "textLength": 294,
+            "width": 956,
+            "height": 689,
+            "bg": "rgb(23, 24, 27)",
+            "fontFamily": "\"Microsoft YaHei UI\", \"Segoe UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+          },
+          {
+            "id": "live",
+            "label": "实时字幕",
+            "textLength": 95,
+            "width": 956,
+            "height": 689,
+            "bg": "rgb(23, 24, 27)",
+            "fontFamily": "\"Microsoft YaHei UI\", \"Segoe UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+          },
+          {
+            "id": "settings",
+            "label": "设置",
+            "textLength": 3767,
+            "width": 956,
+            "height": 689,
+            "bg": "rgb(23, 24, 27)",
+            "fontFamily": "\"Microsoft YaHei UI\", \"Segoe UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+          }
+        ],
+        "consoleErrors": []
+      }
+    }
+  ],
+  "nav": {
+    "baseline": 8,
+    "without": 7,
+    "restored": 8
+  },
+  "build": {
+    "baseline": {
+      "modules": 239,
+      "status": 0
+    },
+    "without": {
+      "modules": 225,
+      "status": 0
+    },
+    "restored": {
+      "modules": 239,
+      "status": 0
+    }
+  },
+  "bundleDiff": {
+    "baselineVsWithout": {
+      "stableChanged": [],
+      "assetContentChanged": [
+        {
+          "rel": "renderer/assets/DirField-DoFzWUDd.js",
+          "role": "renderer/assets/DirField.js",
+          "issue": "changed"
+        },
+        {
+          "rel": "renderer/assets/FileSlot-DsCOXmLI.js",
+          "role": "renderer/assets/FileSlot.js",
+          "issue": "changed"
+        },
+        {
+          "rel": "renderer/assets/main-D7-3AsM0.js",
+          "role": "renderer/assets/main.js",
+          "issue": "changed"
+        },
+        {
+          "rel": "renderer/assets/page-7wsNQuph.js",
+          "role": "renderer/assets/page.js",
+          "issue": "changed"
+        },
+        {
+          "rel": "renderer/assets/page-BmKHvuTy.css",
+          "role": "renderer/assets/page.css",
+          "issue": "changed"
+        },
+        {
+          "rel": "renderer/assets/page-CcGTZSNq.js",
+          "role": "renderer/assets/page.js",
+          "issue": "changed"
+        },
+        {
+          "rel": "renderer/assets/page-Cfa_yXOa.js",
+          "role": "renderer/assets/page.js",
+          "issue": "changed"
+        },
+        {
+          "rel": "renderer/assets/page-CjqnpGLg.js",
+          "role": "renderer/assets/page.js",
+          "issue": "changed"
+        },
+        {
+          "rel": "renderer/assets/page-CohDscIF.js",
+          "role": "renderer/assets/page.js",
+          "issue": "changed"
+        },
+        {
+          "rel": "renderer/assets/page-D9EJZsZ4.css",
+          "role": "renderer/assets/page.css",
+          "issue": "changed"
+        },
+        {
+          "rel": "renderer/assets/page-DFazeW40.js",
+          "role": "renderer/assets/page.js",
+          "issue": "changed"
+        },
+        {
+          "rel": "renderer/assets/page-DG4_MFMV.js",
+          "role": "renderer/assets/page.js",
+          "issue": "changed"
+        },
+        {
+          "rel": "renderer/assets/page-Dh-rAfBR.css",
+          "role": "renderer/assets/page.css",
+          "issue": "changed"
+        },
+        {
+          "rel": "renderer/assets/page-DSDABK4e.js",
+          "role": "renderer/assets/page.js",
+          "issue": "changed"
+        },
+        {
+          "rel": "renderer/assets/page-DsXBFjmB.css",
+          "role": "renderer/assets/page.css",
+          "issue": "changed"
+        },
+        {
+          "rel": "renderer/assets/page-DtMlRIO_.css",
+          "role": "renderer/assets/page.css",
+          "issue": "changed"
+        },
+        {
+          "rel": "renderer/assets/page-DWLLkF1r.js",
+          "role": "renderer/assets/page.js",
+          "issue": "changed"
+        },
+        {
+          "rel": "renderer/assets/page-DXqi_iLo.css",
+          "role": "renderer/assets/page.css",
+          "issue": "changed"
+        },
+        {
+          "rel": "renderer/assets/page-DzBPucnB.css",
+          "role": "renderer/assets/page.css",
+          "issue": "changed"
+        },
+        {
+          "rel": "renderer/assets/page-EEqx2XMj.css",
+          "role": "renderer/assets/page.css",
+          "issue": "changed"
+        },
+        {
+          "rel": "renderer/assets/page-EtzVMaXW.css",
+          "role": "renderer/assets/page.css",
+          "issue": "changed"
+        },
+        {
+          "rel": "renderer/assets/page-mwZ8c2tv.js",
+          "role": "renderer/assets/page.js",
+          "issue": "changed"
+        },
+        {
+          "rel": "renderer/assets/page-RoSqIgEZ.js",
+          "role": "renderer/assets/page.js",
+          "issue": "changed"
+        },
+        {
+          "rel": "renderer/index.html",
+          "role": "renderer/index.html",
+          "issue": "changed"
+        }
+      ],
+      "assetRenamed": []
+    }
+  },
+  "manifest": {
+    "beforeCount": 14,
+    "afterCount": 14,
+    "mismatches": []
+  },
+  "finishedAt": "2026-11-30T14:02:59.153Z",
+  "exitCode": 0
+}

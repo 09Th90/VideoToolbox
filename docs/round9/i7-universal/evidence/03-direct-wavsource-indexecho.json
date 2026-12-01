@@ -1,0 +1,54 @@
+{
+  "ok": true,
+  "elapsed_s": 10.8,
+  "local_backend": "local-index-echo",
+  "router": {
+    "state": "LOCAL",
+    "mode": "local",
+    "prefer_cloud": false,
+    "no_probe": true,
+    "fail_streak": 0,
+    "success_streak": 0,
+    "local_since": 1796047473.4,
+    "cloud_calls": 0,
+    "cloud_failures": 0,
+    "local_calls": 1,
+    "cloud_configured": true,
+    "local_configured": true,
+    "backend": "local-index-echo",
+    "events": [
+      {
+        "t": 1796047473.42,
+        "event": "init",
+        "state": "LOCAL",
+        "detail": ""
+      }
+    ]
+  },
+  "segments_produced": 1,
+  "cues": [
+    {
+      "seq": 1,
+      "main": "It is precisely because of the existence of absolute justice that we need absolute freedom.",
+      "sub": "正是因为存在绝对正义，所以我们才需要绝对的自由。",
+      "backend": "local-index-echo",
+      "degraded": false,
+      "fallback_from": "",
+      "interim": false,
+      "t0_ms": 1400,
+      "duration_ms": 2500,
+      "created": 1796047483.693261
+    }
+  ],
+  "local_stats": {
+    "name": "local-index-echo",
+    "configured": true,
+    "calls": 1,
+    "cues": 1,
+    "errors": 0,
+    "engine_started": false,
+    "engine_running": false,
+    "start_error": ""
+  },
+  "last_error": ""
+}

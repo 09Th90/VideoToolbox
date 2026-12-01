@@ -1,0 +1,285 @@
+/* ============================================================
+ * 视频库积木私有样式
+ * 类名统一 lb- 前缀；样式随 page.tsx 一起导入，删除目录即整体失效。
+ * 颜色优先使用宿主设计令牌，缺失时回退到深色主题默认值，
+ * 以便积木单独拔插到其他壳层时仍能正常显示。
+ * ============================================================ */
+
+/* ---------------- 页面容器 ---------------- */
+.lb-page {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.lb-page.active { display: flex; }
+
+.lb-head {
+  padding: 14px 24px 6px;
+  flex-shrink: 0;
+}
+
+.lb-title {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+  margin-bottom: 2px;
+}
+
+.lb-caption {
+  font-size: 12px;
+  color: var(--text-dim, #9ba0a8);
+  line-height: 1.5;
+}
+
+.lb-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 6px 24px 20px;
+}
+
+.lb-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 100%;
+}
+
+/* ---------------- 卡片容器（私有 Card 原子） ---------------- */
+.lb-panel {
+  background: var(--card, #26292e);
+  border: 1px solid var(--card-border, #3a3e45);
+  border-radius: var(--radius-card, 10px);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.lb-panel:hover { border-color: var(--card-border-hover, #4a5058); }
+
+.lb-panel-title { font-size: 14px; font-weight: 600; }
+
+.lb-panel-caption {
+  font-size: 12px;
+  color: var(--text-dim, #9ba0a8);
+  line-height: 1.5;
+}
+
+/* ---------------- 工具条 ---------------- */
+.lb-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lb-grow { flex: 1; min-width: 0; }
+
+.lb-input {
+  height: 32px;
+  width: 100%;
+  background: var(--input-bg, #2b2e33);
+  border: 1px solid var(--border, #3a3e45);
+  border-radius: var(--radius-ctl, 6px);
+  padding: 0 10px;
+  color: var(--text, #e8eaed);
+  outline: none;
+  font: inherit;
+  font-size: 13px;
+  transition: border-color 0.1s ease, background 0.1s ease;
+}
+
+.lb-input::placeholder { color: var(--text-faint, #82898f); }
+.lb-input:hover { border-color: var(--border-hover, #4a5058); }
+.lb-input:focus {
+  background: var(--input-bg-focus, #2e3237);
+  border-color: var(--accent, #45c877);
+}
+
+.lb-note {
+  font-size: 12px;
+  color: var(--text-faint, #82898f);
+  line-height: 1.5;
+}
+
+/* ---------------- 页内提示（替代全局 toast） ---------------- */
+.lb-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 12px;
+  border: 1px solid var(--border, #3a3e45);
+  border-left: 3px solid var(--accent, #45c877);
+  border-radius: var(--radius-ctl, 6px);
+  background: var(--card, #26292e);
+  font-size: 12px;
+}
+
+.lb-notice-title { font-size: 13px; font-weight: 600; }
+.lb-notice-text {
+  color: var(--text-dim, #9ba0a8);
+  line-height: 1.55;
+}
+
+.lb-notice-success { border-left-color: #2e9e5b; }
+.lb-notice-warning { border-left-color: #d69a2d; }
+.lb-notice-error { border-left-color: #d64545; }
+.lb-notice-info { border-left-color: var(--accent, #45c877); }
+
+/* ---------------- 按钮（私有 Btn 原子） ---------------- */
+.lb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--radius-ctl, 6px);
+  background: var(--btn-bg, rgba(255, 255, 255, 0.07));
+  border: 1px solid var(--btn-border, rgba(255, 255, 255, 0.04));
+  color: var(--text, #e8eaed);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  transition: background 0.1s ease;
+}
+
+.lb-btn:hover { background: var(--btn-bg-hover, rgba(255, 255, 255, 0.11)); }
+.lb-btn:active { background: var(--btn-bg-pressed, rgba(255, 255, 255, 0.05)); }
+.lb-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.lb-btn svg { width: 16px; height: 16px; }
+
+.lb-btn-primary {
+  background: var(--accent, #45c877);
+  border-color: var(--accent, #45c877);
+  color: var(--accent-fg, #ffffff);
+  font-weight: 500;
+}
+
+.lb-btn-primary:hover { background: var(--accent-hover, #3fb76b); }
+.lb-btn-sm { height: 26px; padding: 0 10px; font-size: 12px; }
+
+/* ---------------- 视频卡片网格 ---------------- */
+.lb-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 232px);
+  gap: 12px;
+  align-content: start;
+  padding: 2px;
+}
+
+.lb-card {
+  width: 232px;
+  background: var(--card, #26292e);
+  border: 1px solid var(--card-border, #3a3e45);
+  border-radius: var(--radius-card, 10px);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+  transition: border-color 0.12s, transform 0.12s;
+}
+
+.lb-card:hover {
+  border-color: var(--card-border-hover, #4a5058);
+  transform: translateY(-1px);
+}
+
+.lb-card:focus-visible {
+  outline: 2px solid var(--accent, #45c877);
+  outline-offset: 2px;
+}
+
+.lb-thumb {
+  position: relative;
+  width: 200px;
+  height: 118px;
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.75);
+  background: linear-gradient(135deg, #2b3138, #1d2126);
+}
+
+:root[data-theme='light'] .lb-thumb {
+  background: linear-gradient(135deg, #dfe4ea, #cfd6de);
+  color: #5a626b;
+}
+
+.lb-thumb svg { width: 34px; height: 34px; opacity: 0.8; }
+
+.lb-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lb-thumb-hint {
+  position: absolute;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* 缩略图分批懒加载的观察哨兵（无视觉样式）。 */
+.lb-sentinel { height: 1px; }
+
+.lb-dur {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #ffffff;
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-family: var(--font-mono, Consolas, 'Microsoft YaHei UI', monospace);
+}
+
+.lb-name {
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-meta {
+  font-size: 11.5px;
+  color: var(--text-dim, #9ba0a8);
+}
+
+/* ---------------- 空态 ---------------- */
+.lb-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 56px 20px;
+  border: 1px dashed var(--border, #3a3e45);
+  border-radius: var(--radius-card, 10px);
+  color: var(--text-dim, #9ba0a8);
+}
+
+.lb-empty svg { opacity: 0.55; }
+
+.lb-empty-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text, #e8eaed);
+}
+
+.lb-empty-text {
+  max-width: 460px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.6;
+}

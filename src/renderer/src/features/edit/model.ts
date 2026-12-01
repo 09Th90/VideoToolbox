@@ -1,0 +1,452 @@
+/**
+ * 编辑积木的纯模型工具：时间换算、cue 查询、本地展示统计。
+ *
+ * 这里不重实现任何编辑原语（权威变换在 Python subtitle_editor_core）；
+ * 只有「展示/查询」性质的纯函数，供时间轴 / 列表 / 状态栏与性能基准复用。
+ */
+
+import type { AssStyle, EditorCue, EditorStats } from './types'
+
+/** 引擎 MIN_DURATION_MS（set-boundary / split 的最短条目约束）。 */
+export const MIN_DURATION_MS = 40
+
+/** 状态栏「过短」的展示阈值（仅提示口径；权威统计以服务返回为准）。 */
+export const TOO_SHORT_MS = 1000
+
+/** 改这些样式键时清自由位置（POS_KEYS 语义，D8）。 */
+export const POS_KEYS = ['alignment', 'margin_v', 'margin_l', 'margin_r'] as const
+
+/** 缺省样式 = 契约 ASS_DEFAULT_STYLE（subtitle_style.json 缺失时的服务缺省一致）。 */
+export const DEFAULT_ASS_STYLE: AssStyle = {
+  font: 'Microsoft YaHei',
+  size: 46,
+  color: '#FFFFFF',
+  outline_color: '#000000',
+  outline: 2,
+  shadow: 0,
+  bold: false,
+  italic: false,
+  underline: false,
+  strikeout: false,
+  alignment: 2,
+  margin_v: 40,
+  margin_l: 10,
+  margin_r: 10,
+  scale_x: 100,
+  scale_y: 100,
+  spacing: 0,
+  border_style: 1,
+  back_color: '#000000',
+  pos_x: null,
+  pos_y: null
+}
+
+/* ------------------------------------------------------------------ */
+/* 时间换算（display 口径；权威换算在引擎，非法输入返回 null 交调用方复原） */
+/* ------------------------------------------------------------------ */
+
+/** ms → HH:MM:SS,mmm（SRT 表格口径）。 */
+export function msToClock(ms: number): string {
+  const total = Math.max(0, Math.round(ms))
+  const h = Math.floor(total / 3600000)
+  const m = Math.floor((total % 3600000) / 60000)
+  const s = Math.floor((total % 60000) / 1000)
+  const rest = total % 1000
+  return (
+    String(h).padStart(2, '0') + ':' +
+    String(m).padStart(2, '0') + ':' +
+    String(s).padStart(2, '0') + ',' +
+    String(rest).padStart(3, '0')
+  )
+}
+
+/** ms → MM:SS.mmm（时间码/刻度口径）。 */
+export function msToShortClock(ms: number): string {
+  const total = Math.max(0, Math.round(ms))
+  const m = Math.floor(total / 60000)
+  const s = Math.floor((total % 60000) / 1000)
+  const rest = total % 1000
+  return (
+    String(m).padStart(2, '0') + ':' +
+    String(s).padStart(2, '0') + '.' +
+    String(rest).padStart(3, '0')
+  )
+}
+
+/**
+ * 宽松 clock → ms：接受 HH:MM:SS[,.]mmm / MM:SS[,.]mmm / SS[,.]mmm。
+ * 非法（负数、字段越界、非数字）返回 null —— 表格提交时静默复原该行。
+ */
+export function clockToMs(text: string): number | null {
+  const normalized = text.trim().replace(',', '.')
+  if (!/^\d{1,3}(:\d{1,2}){0,2}(\.\d{1,3})?$/.test(normalized)) return null
+  const parts = normalized.split(':')
+  if (parts.length > 3) return null
+  let seconds = 0
+  for (let i = 0; i < parts.length; i += 1) {
+    const value = parts[i]
+    const isLast = i === parts.length - 1
+    const numeric = isLast ? parseFloat(value) : parseInt(value, 10)
+    if (!Number.isFinite(numeric)) return null
+    if (!isLast && (numeric < 0 || numeric > 59)) return null
+    seconds = seconds * 60 + numeric
+  }
+  const ms = Math.round(seconds * 1000)
+  if (!Number.isFinite(ms) || ms < 0) return null
+  return ms
+}
+
+/** 表格时长列：MM:SS,mmm。 */
+export function msToDuration(ms: number): string {
+  const total = Math.max(0, Math.round(ms))
+  const m = Math.floor(total / 60000)
+  const s = Math.floor((total % 60000) / 1000)
+  const rest = total % 1000
+  return (
+    String(m).padStart(2, '0') + ':' +
+    String(s).padStart(2, '0') + ',' +
+    String(rest).padStart(3, '0')
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* cue 模型                                                            */
+/* ------------------------------------------------------------------ */
+
+export function normalizeCue(raw: unknown, index: number): EditorCue {
+  const source = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  const startMs = toInt(source.startMs)
+  const endMs = toInt(source.endMs)
+  return {
+    startMs: startMs < 0 ? 0 : startMs,
+    endMs: endMs < 0 ? 0 : endMs,
+    text: typeof source.text === 'string' ? source.text.replace(/\r\n|\r/g, '\n') : '',
+    speaker: typeof source.speaker === 'string' ? source.speaker : ''
+  }
+  function toInt(value: unknown): number {
+    const numeric = typeof value === 'number' ? value : parseFloat(String(value))
+    return Number.isFinite(numeric) ? Math.round(numeric) : 0
+  }
+  void index
+}
+
+export function normalizeCues(raw: unknown): EditorCue[] {
+  if (!Array.isArray(raw)) return []
+  return raw.map((item, index) => normalizeCue(item, index))
+}
+
+export function copyCues(cues: EditorCue[]): EditorCue[] {
+  return cues.map((cue) => ({ ...cue }))
+}
+
+export function cueDuration(cue: EditorCue): number {
+  return Math.max(0, cue.endMs - cue.startMs)
+}
+
+export function cuesTotalChars(cues: EditorCue[]): number {
+  let total = 0
+  for (const cue of cues) total += cue.text.length
+  return total
+}
+
+/** 播放头所在 cue 下标；无命中返回 -1（display 查询，非原语）。 */
+export function indexAtMs(cues: EditorCue[], ms: number): number {
+  for (let i = 0; i < cues.length; i += 1) {
+    if (ms >= cues[i].startMs && ms <= cues[i].endMs) return i
+  }
+  return -1
+}
+
+/** 最近条下标（↑/↓ 未选中时从最近条起步）；空档返回 -1。 */
+export function nearestCueIndex(cues: EditorCue[], ms: number): number {
+  if (cues.length === 0) return -1
+  let best = 0
+  let bestDistance = Number.POSITIVE_INFINITY
+  for (let i = 0; i < cues.length; i += 1) {
+    const cue = cues[i]
+    const distance =
+      ms < cue.startMs ? cue.startMs - ms : ms > cue.endMs ? ms - cue.endMs : 0
+    if (distance < bestDistance) {
+      bestDistance = distance
+      best = i
+    }
+  }
+  return best
+}
+
+/** 相邻重叠条数（按起始时间排序后扫描；display 口径）。 */
+export function countOverlaps(cues: EditorCue[]): number {
+  const sorted = cues.map((cue, index) => ({ cue, index })).sort(
+    (a, b) => a.cue.startMs - b.cue.startMs || a.index - b.index
+  )
+  let overlaps = 0
+  for (let i = 1; i < sorted.length; i += 1) {
+    if (sorted[i].cue.startMs < sorted[i - 1].cue.endMs) overlaps += 1
+  }
+  return overlaps
+}
+
+export function countTooShort(cues: EditorCue[]): number {
+  let count = 0
+  for (const cue of cues) {
+    if (cueDuration(cue) < TOO_SHORT_MS && cue.text.trim()) count += 1
+  }
+  return count
+}
+
+export function computeDisplayStats(cues: EditorCue[]): EditorStats {
+  return {
+    nCues: cues.length,
+    totalChars: cuesTotalChars(cues),
+    overlaps: countOverlaps(cues),
+    tooShort: countTooShort(cues)
+  }
+}
+
+/** 文档时间终点（无视频时的时间轴范围 = 最后一条结束 + 5s 余量）。 */
+export function cuesEndMs(cues: EditorCue[]): number {
+  let end = 0
+  for (const cue of cues) {
+    if (cue.endMs > end) end = cue.endMs
+    if (cue.startMs > end) end = cue.startMs
+  }
+  return end
+}
+
+/** 区分说话人数（≥2 时导出 SRT 询问分轨）。 */
+export function speakerCount(cues: EditorCue[]): number {
+  const set = new Set<string>()
+  for (const cue of cues) set.add(cue.speaker || '')
+  return set.size
+}
+
+/** cue.text 的首行（时间轴块 / 预览用）。 */
+export function firstLine(text: string): string {
+  const index = text.indexOf('\n')
+  return index < 0 ? text : text.slice(0, index)
+}
+
+/**
+ * 时间轴可见区起始下标（二分）：返回第一个 endMs > fromMs 的 cue 下标。
+ * cues 需按 startMs 升序（引擎排序不变式）；本地预览偏移后可能轻微乱序，
+ * 由调用方先排序。2000 cue 虚拟化的热路径（性能基准覆盖）。
+ */
+export function firstVisibleIndex(sorted: EditorCue[], fromMs: number): number {
+  let low = 0
+  let high = sorted.length
+  while (low < high) {
+    const mid = (low + high) >>> 1
+    if (sorted[mid].endMs <= fromMs) low = mid + 1
+    else high = mid
+  }
+  return low
+}
+
+/** 给拖拽预览用的按位移平移（仅本地预览；权威结果以 transform 返回为准）。 */
+export function previewShift(cues: EditorCue[], indices: number[], deltaMs: number): EditorCue[] {
+  if (deltaMs === 0 || indices.length === 0) return cues
+  const selected = new Set(indices)
+  return cues.map((cue, index) => {
+    if (!selected.has(index)) return cue
+    const startMs = Math.max(0, cue.startMs + deltaMs)
+    const applied = startMs - cue.startMs
+    return { ...cue, startMs, endMs: Math.max(0, cue.endMs + applied) }
+  })
+}
+
+/** 拖拽边界预览的可行性钳制：所有受影响条目保持 >= minDur。返回钳制后的位移。 */
+export function clampDragDelta(
+  cues: EditorCue[],
+  indices: number[],
+  deltaMs: number,
+  kind: 'move' | 'start' | 'end',
+  minDurMs = MIN_DURATION_MS
+): number {
+  if (deltaMs === 0) return 0
+  let limit = deltaMs
+  for (const index of indices) {
+    const cue = cues[index]
+    if (!cue) continue
+    if (kind === 'move') {
+      // 整条平移：起点不得小于 0。
+      if (deltaMs < 0) limit = Math.max(limit, -cue.startMs)
+    } else if (kind === 'start') {
+      // 改起点：向前伸最多到 0；向后压最多压到 end - minDur。
+      if (deltaMs > 0) {
+        limit = Math.min(limit, Math.max(0, cue.endMs - cue.startMs - minDurMs))
+      } else {
+        limit = Math.max(limit, -cue.startMs)
+      }
+    } else {
+      // 改终点：向后伸无上限；向前压最多压到 start + minDur。
+      if (deltaMs < 0) {
+        limit = Math.max(limit, cue.startMs + minDurMs - cue.endMs)
+      }
+    }
+  }
+  if (!Number.isFinite(limit)) limit = deltaMs
+  return limit
+}
+
+/* ------------------------------------------------------------------ */
+/* P6-4 覆盖层几何（内容区 / 拖拽定位 / 把手缩放；纯展示口径，不碰引擎） */
+/* ------------------------------------------------------------------ */
+
+/** CSS px 矩形（宿主 / 内容区统一口径）。 */
+export interface RectCss {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+/** 缩放钳制区间（百分比）。 */
+export const SCALE_MIN_PERCENT = 10
+export const SCALE_MAX_PERCENT = 1000
+
+/** 引擎 PlayRes 冻结值（render-ass 口径 1920×1080）。 */
+export const PLAY_RES_X = 1920
+export const PLAY_RES_Y = 1080
+
+/**
+ * 按视频宽高比在宿主矩形内 letterbox 出内容区（CSS px）。
+ * aspect<=0 或宿主高为 0 时填满宿主；返回整数 px，不做物理 bleed 扩展。
+ */
+export function videoContentRect(host: { w: number; h: number }, aspect: number | null): RectCss {
+  const w = Math.max(0, Math.round(host.w))
+  const h = Math.max(0, Math.round(host.h))
+  if (!aspect || !(aspect > 0) || h === 0) return { x: 0, y: 0, w, h }
+  const hostAspect = w / h
+  if (aspect > hostAspect) {
+    const contentW = w
+    const contentH = w / aspect
+    return {
+      x: 0,
+      y: Math.round((h - contentH) / 2),
+      w: Math.round(contentW),
+      h: Math.round(contentH)
+    }
+  }
+  const contentH = h
+  const contentW = h * aspect
+  return {
+    x: Math.round((w - contentW) / 2),
+    y: 0,
+    w: Math.round(contentW),
+    h: Math.round(contentH)
+  }
+}
+
+/** ASS 小键盘对齐 1-9 → 锚点比例（x: 0 左 / .5 中 / 1 右；y: 0 上 / .5 中 / 1 下）。 */
+export function alignmentAnchor(alignment: number): { ax: number; ay: number } {
+  const column = ((alignment - 1) % 3) - 1 // -1 左 / 0 中 / 1 右
+  const row = Math.floor((9 - alignment) / 3) // 0 上 / 1 中 / 2 下
+  const ax = column < 0 ? 0 : column > 0 ? 1 : 0.5
+  const ay = row === 0 ? 0 : row === 2 ? 1 : 0.5
+  return { ax, ay }
+}
+
+/**
+ * 拖动文字：返回内容区像素下的新左上角（钳制在内容区内）。
+ * current 为空时按九宫格对齐 + 边距先算出初始左上角，再叠加位移。
+ */
+export function posFromDrag(opts: {
+  content: RectCss
+  current: { x: number; y: number } | null
+  alignment: number
+  boxW: number
+  boxH: number
+  marginV: number
+  marginL: number
+  marginR: number
+  dx: number
+  dy: number
+}): { x: number; y: number } {
+  const { content, current, alignment, boxW, boxH, marginV, marginL, marginR, dx, dy } = opts
+  let baseX: number
+  let baseY: number
+  if (current) {
+    baseX = current.x
+    baseY = current.y
+  } else {
+    const { ax, ay } = alignmentAnchor(alignment)
+    baseX = ax === 0 ? marginL : ax === 1 ? content.w - marginR - boxW : content.w / 2 - boxW / 2
+    baseY = ay === 0 ? marginV : ay === 1 ? content.h - marginV - boxH : content.h / 2 - boxH / 2
+  }
+  const maxX = Math.max(0, content.w - boxW)
+  const maxY = Math.max(0, content.h - boxH)
+  return {
+    x: Math.min(maxX, Math.max(0, baseX + dx)),
+    y: Math.min(maxY, Math.max(0, baseY + dy))
+  }
+}
+
+/** 8 向缩放把手标识。 */
+export type ScaleHandle = 'nw' | 'n' | 'ne' | 'w' | 'e' | 'sw' | 's' | 'se'
+
+/**
+ * 把手缩放：按锚点固定、对边位移换算新宽高比，回推 scale_x/scale_y（%）。
+ * 钳制 10–1000；起始宽高为 0 时保持原缩放。
+ */
+export function scaleFromHandle(opts: {
+  handle: ScaleHandle
+  startScale: { x: number; y: number }
+  startBox: { w: number; h: number }
+  dx: number
+  dy: number
+}): { scaleX: number; scaleY: number } {
+  const { handle, startScale, startBox, dx, dy } = opts
+  let scaleX = startScale.x
+  let scaleY = startScale.y
+  if (startBox.w > 0) {
+    const west = handle === 'nw' || handle === 'w' || handle === 'sw'
+    const east = handle === 'ne' || handle === 'e' || handle === 'se'
+    if (west || east) {
+      const nextW = Math.max(1, startBox.w + (east ? dx : -dx))
+      scaleX = (startScale.x * nextW) / startBox.w
+    }
+  }
+  if (startBox.h > 0) {
+    const north = handle === 'nw' || handle === 'n' || handle === 'ne'
+    const south = handle === 'sw' || handle === 's' || handle === 'se'
+    if (north || south) {
+      const nextH = Math.max(1, startBox.h + (south ? dy : -dy))
+      scaleY = (startScale.y * nextH) / startBox.h
+    }
+  }
+  const clamp = (value: number): number =>
+    Math.min(SCALE_MAX_PERCENT, Math.max(SCALE_MIN_PERCENT, Math.round(value)))
+  return { scaleX: clamp(scaleX), scaleY: clamp(scaleY) }
+}
+
+/** PlayRes 坐标 → 内容区 CSS px。 */
+export function playResToContent(
+  px: number,
+  py: number,
+  content: RectCss
+): { x: number; y: number } {
+  return {
+    x: Math.round(px * (content.w / PLAY_RES_X)),
+    y: Math.round(py * (content.h / PLAY_RES_Y))
+  }
+}
+
+/** 内容区 CSS px → PlayRes 坐标（写回 style.pos_x/pos_y）。 */
+export function contentToPlayRes(
+  x: number,
+  y: number,
+  content: RectCss
+): { x: number; y: number } {
+  return {
+    x: Math.round((x * PLAY_RES_X) / Math.max(1, content.w)),
+    y: Math.round((y * PLAY_RES_Y) / Math.max(1, content.h))
+  }
+}
+
+/** 从文件路径取 basename（渲染层无 Node path；仅展示用）。 */
+export function baseName(path: string | null | undefined): string {
+  if (!path) return ''
+  const trimmed = path.replace(/[\\/]+$/, '')
+  const index = Math.max(trimmed.lastIndexOf('\\'), trimmed.lastIndexOf('/'))
+  return index >= 0 ? trimmed.slice(index + 1) : trimmed
+}

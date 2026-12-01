@@ -1,0 +1,405 @@
+/* ============================================================
+ * 实时字幕积木私有样式
+ * 类名统一 lv- 前缀；样式随 page.tsx 一起导入，删除目录即整体失效。
+ * 颜色优先使用宿主设计令牌，缺失时回退到深色主题默认值；
+ * 不引入紫色 / 靛蓝主色，沿用既有 accent 与状态色。
+ * ============================================================ */
+
+/* ---------------- 页面容器 ---------------- */
+.lv-page {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.lv-page.active { display: flex; }
+
+.lv-head {
+  padding: 14px 24px 6px;
+  flex-shrink: 0;
+}
+
+.lv-title {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+  margin-bottom: 2px;
+}
+
+.lv-caption {
+  font-size: 12px;
+  color: var(--text-dim, #9ba0a8);
+  line-height: 1.5;
+}
+
+.lv-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 6px 24px 20px;
+}
+
+.lv-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 100%;
+}
+
+/* ---------------- 表单行 ---------------- */
+.lv-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.lv-row:first-child { margin-top: 0; }
+
+.lv-actions { margin-top: 12px; }
+
+.lv-label {
+  font-size: 13px;
+  color: var(--text-dim, #9ba0a8);
+  white-space: nowrap;
+  width: 56px;
+  flex-shrink: 0;
+}
+
+.lv-grow { flex: 1; min-width: 120px; }
+
+.lv-input {
+  height: 32px;
+  width: 100%;
+  background: var(--input-bg, #2b2e33);
+  border: 1px solid var(--border, #3a3e45);
+  border-radius: var(--radius-ctl, 6px);
+  padding: 0 10px;
+  color: var(--text, #e8eaed);
+  outline: none;
+  font: inherit;
+  font-size: 13px;
+  transition: border-color 0.1s ease, background 0.1s ease;
+}
+
+.lv-input::placeholder { color: var(--text-faint, #82898f); }
+.lv-input:hover:not(:disabled) { border-color: var(--border-hover, #4a5058); }
+.lv-input:focus:not(:disabled) {
+  background: var(--input-bg-focus, #2e3237);
+  border-color: var(--accent, #45c877);
+}
+.lv-input:disabled { opacity: 0.5; }
+
+.lv-note {
+  font-size: 12px;
+  color: var(--text-faint, #82898f);
+  line-height: 1.5;
+}
+
+.lv-disabled {
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+/* ---------------- 提示条 / 横幅 ---------------- */
+.lv-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 12px;
+  border: 1px solid var(--border, #3a3e45);
+  border-left: 3px solid var(--accent, #45c877);
+  border-radius: var(--radius-ctl, 6px);
+  background: var(--card, #26292e);
+  font-size: 12px;
+}
+
+.lv-notice-title { font-size: 13px; font-weight: 600; }
+
+.lv-notice-text {
+  color: var(--text-dim, #9ba0a8);
+  line-height: 1.55;
+}
+
+.lv-notice-success { border-left-color: var(--state-ok, #2e9e5b); }
+.lv-notice-warning { border-left-color: #d69a2d; }
+.lv-notice-error { border-left-color: var(--state-err, #d64545); }
+.lv-notice-info { border-left-color: var(--accent, #45c877); }
+
+.lv-banner {
+  padding: 9px 12px;
+  border: 1px solid #d69a2d;
+  border-left: 3px solid #d69a2d;
+  border-radius: var(--radius-ctl, 6px);
+  background: var(--card, #26292e);
+  color: var(--text-dim, #9ba0a8);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* ---------------- 状态卡 ---------------- */
+.lv-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.lv-status-text {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.lv-srt { margin-top: 4px; }
+
+.lv-overlay { margin-top: 8px; }
+
+.lv-through {
+  margin-top: 4px;
+  color: #d69a2d;
+}
+
+/* ---------------- 字幕表 ---------------- */
+.lv-table {
+  margin-top: 8px;
+  min-height: 260px;
+  max-height: 260px;
+  overflow-y: auto;
+  border: 1px solid var(--border, #3a3e45);
+  border-radius: var(--radius-ctl, 6px);
+}
+
+.lv-cues {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.lv-cues th,
+.lv-cues td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border, #3a3e45);
+  text-align: left;
+  vertical-align: top;
+}
+
+.lv-cues th {
+  font-size: 11px;
+  color: var(--text-faint, #82898f);
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  background: var(--card, #26292e);
+}
+
+.lv-cues tbody tr:nth-child(even) {
+  background: var(--row-alt, rgba(255, 255, 255, 0.025));
+}
+
+.lv-col-time { width: 64px; white-space: nowrap; text-align: center; }
+.lv-col-backend { width: 96px; white-space: nowrap; }
+
+.lv-main-degraded { color: #d69a2d; }
+
+.lv-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  font-size: 10px;
+  color: var(--text-faint, #82898f);
+  border: 1px solid var(--border, #3a3e45);
+  border-radius: var(--radius-ctl, 6px);
+  white-space: nowrap;
+}
+
+.lv-empty-cell {
+  padding: 28px 10px;
+  text-align: center;
+  color: var(--text-faint, #82898f);
+}
+
+/* ---------------- 空态 / 失败态 ---------------- */
+.lv-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 56px 20px;
+  border: 1px dashed var(--border, #3a3e45);
+  border-radius: var(--radius-card, 10px);
+  color: var(--text-dim, #9ba0a8);
+}
+
+.lv-empty svg { opacity: 0.55; }
+.lv-empty-spin { animation: lv-spin 1.6s linear infinite; }
+
+@keyframes lv-spin {
+  to { transform: rotate(360deg); }
+}
+
+.lv-empty-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text, #e8eaed);
+}
+
+.lv-empty-text {
+  max-width: 460px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* ---------------- 首跑依赖卡 ---------------- */
+.lv-deps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border, #3a3e45);
+  border-radius: var(--radius-card, 10px);
+  background: var(--card, #26292e);
+}
+
+.lv-deps-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.lv-deps-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.lv-mode {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 2px;
+  border: 1px solid var(--border, #3a3e45);
+  border-radius: var(--radius-ctl, 6px);
+  background: var(--input-bg, #2b2e33);
+}
+
+.lv-mode-btn {
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-dim, #9ba0a8);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.lv-mode-btn:hover:not(:disabled) { color: var(--text, #e8eaed); }
+.lv-mode-btn.active {
+  background: var(--accent, #45c877);
+  color: #101410;
+  font-weight: 600;
+}
+.lv-mode-btn:disabled { opacity: 0.5; cursor: default; }
+
+.lv-deps-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border, #3a3e45);
+}
+
+.lv-dep-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--text-faint, #82898f);
+}
+.lv-dep-dot.ok { background: var(--state-ok, #2e9e5b); }
+.lv-dep-dot.missing { background: var(--state-err, #d64545); }
+.lv-dep-dot.optional { background: #d69a2d; }
+
+.lv-dep-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.lv-dep-sub {
+  font-size: 11px;
+  color: var(--text-faint, #82898f);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lv-dep-state {
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border, #3a3e45);
+  color: var(--text-faint, #82898f);
+  white-space: nowrap;
+}
+.lv-dep-state.ok {
+  color: var(--state-ok, #2e9e5b);
+  border-color: rgba(46, 158, 91, 0.5);
+}
+.lv-dep-state.muted { opacity: 0.8; }
+
+.lv-deps-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--border, #3a3e45);
+}
+
+.lv-deps-license { margin-top: 2px; }
+
+.lv-deps-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border, #3a3e45);
+}
+
+.lv-progress-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--input-bg, #2b2e33);
+  overflow: hidden;
+}
+
+.lv-progress-bar {
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: var(--accent, #45c877);
+  transition: width 0.2s ease;
+}
+
+.lv-progress-bar.indeterminate {
+  width: 30%;
+  animation: lv-progress-slide 1.2s ease-in-out infinite;
+}
+
+@keyframes lv-progress-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(340%); }
+}

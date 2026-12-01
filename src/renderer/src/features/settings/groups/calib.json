@@ -1,0 +1,86 @@
+{
+  "$schema": "../../../../../../contracts/settings.schema.json",
+  "feature": "settings",
+  "groups": [
+    {
+      "id": "calib",
+      "title": "AI 校准（Python）",
+      "caption": "六项参数由 Python 设置服务持有；旧 config.calib 只作一次性迁移源与只读历史快照，本组保存只走 settings:patch，不写 config.save。",
+      "order": 40,
+      "fields": [
+        {
+          "key": "calib.chunkCues",
+          "label": "每块最多条数",
+          "type": "string",
+          "default": "400",
+          "options": [],
+          "apply": "hot",
+          "group": "calib",
+          "placeholder": "20–1000，步长 10",
+          "note": "整数 20–1000；旧配置 blockSize 只作一次性迁移源。"
+        },
+        {
+          "key": "calib.maxChars",
+          "label": "每块字符预算",
+          "type": "string",
+          "default": "60000",
+          "options": [],
+          "apply": "hot",
+          "group": "calib",
+          "placeholder": "1000–200000，步长 500",
+          "note": "整数 1000–200000；旧配置 blockChars 只作一次性迁移源。"
+        },
+        {
+          "key": "calib.style",
+          "label": "校准风格",
+          "type": "enum",
+          "default": "auto",
+          "options": [
+            { "value": "auto", "label": "自动（沿用旧配置迁移值 / Python 默认）" },
+            { "value": "term-locked", "label": "术语级（锁定名词，稳妥）" },
+            { "value": "rewrite", "label": "整句重写（双语长片推荐）" }
+          ],
+          "apply": "hot",
+          "group": "calib",
+          "note": "界面「自动」写入 Python 的空字符串；另外两项原样写入 term-locked / rewrite。"
+        },
+        {
+          "key": "calib.thinking",
+          "label": "思考模式",
+          "type": "boolean",
+          "default": true,
+          "options": [],
+          "apply": "hot",
+          "group": "calib",
+          "note": "关闭更省更快；长片整句重写建议开启并提高思考强度。"
+        },
+        {
+          "key": "calib.webEnabled",
+          "label": "联网补充术语",
+          "type": "boolean",
+          "default": true,
+          "options": [],
+          "apply": "hot",
+          "group": "calib",
+          "note": "允许 AI 复校时联网核对术语；关闭后只用本地术语表与模型知识。"
+        },
+        {
+          "key": "calib.reasoningEffort",
+          "label": "思考强度",
+          "type": "enum",
+          "default": "high",
+          "options": [
+            { "value": "low", "label": "低" },
+            { "value": "medium", "label": "中" },
+            { "value": "high", "label": "高" },
+            { "value": "xhigh", "label": "极高" },
+            { "value": "max", "label": "极致" }
+          ],
+          "apply": "hot",
+          "group": "calib",
+          "note": "只在思考模式开启时由 Python 使用；写入英文键值，不写旧的中文标签。"
+        }
+      ]
+    }
+  ]
+}

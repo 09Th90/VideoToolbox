@@ -1,0 +1,116 @@
+{
+  "tag": "library-smoke",
+  "startedAt": "2026-11-30T10:15:54.314Z",
+  "paths": {
+    "PYTHON_ROOT": "D:\\Agent Work\\软件开发\\视频工具箱",
+    "PYTHON_EXE": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\python\\python.exe",
+    "FFMPEG": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\ffmpeg.exe"
+  },
+  "fixtures": {
+    "videos": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-tK7eyf\\videos",
+    "empty": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-tK7eyf\\empty",
+    "missing": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-tK7eyf\\does-not-exist-1796033753570"
+  },
+  "checks": {
+    "page-mounted": {
+      "status": "pass",
+      "detail": {
+        "present": true
+      }
+    },
+    "api-bridge": {
+      "status": "pass",
+      "detail": {
+        "libraryScan": "function",
+        "libraryThumbs": "function",
+        "shellOpen": "function"
+      }
+    },
+    "scan-count": {
+      "status": "pass",
+      "detail": {
+        "cardCount": 2,
+        "scanningObserved": true
+      }
+    },
+    "thumbs": {
+      "status": "pass",
+      "detail": {
+        "naturalWidths": [
+          260,
+          260
+        ],
+        "allLoaded": true
+      }
+    },
+    "empty-dir": {
+      "status": "pass",
+      "detail": {
+        "emptyText": "该文件夹下没有找到视频文件支持常见视频格式；子目录会递归扫描，点目录与缩略图缓存目录已自动排除。重新扫描"
+      }
+    },
+    "dir-not-found": {
+      "status": "pass",
+      "detail": {
+        "noticeText": "文件夹不存在视频库文件夹不存在，请先选择一个有效文件夹。",
+        "emptyText": "文件夹不存在视频库文件夹不存在，请先选择一个有效文件夹。重新扫描"
+      }
+    },
+    "scan-failed": {
+      "status": "pass",
+      "detail": {
+        "noticeText": "扫描失败缺少 ffprobe，无法读取时长；服务不联网下载工具。",
+        "emptyText": "扫描失败缺少 ffprobe，无法读取时长；服务不联网下载工具。重新扫描"
+      }
+    },
+    "console-errors": {
+      "status": "pass",
+      "detail": {
+        "real": [],
+        "liveErrors": []
+      }
+    },
+    "residual-process": {
+      "status": "pass",
+      "detail": {
+        "baseline": [],
+        "after": [],
+        "leaked": [],
+        "daemonWait": {
+          "gone": true,
+          "remain": [],
+          "label": "常驻 daemon 退出"
+        },
+        "cliWait": {
+          "gone": true,
+          "remain": [],
+          "label": "python-cli 一次性子进程退出"
+        },
+        "activeResources": [
+          "PipeWrap",
+          "PipeWrap",
+          "PipeWrap",
+          "PipeWrap",
+          "PipeWrap",
+          "ProcessWrap"
+        ]
+      }
+    }
+  },
+  "consoleErrors": [],
+  "residual": {
+    "activeResources": [
+      "PipeWrap",
+      "PipeWrap",
+      "PipeWrap",
+      "PipeWrap",
+      "PipeWrap",
+      "ProcessWrap"
+    ],
+    "timeouts": 0,
+    "processes": [],
+    "pythonLikeProcs": []
+  },
+  "problems": [],
+  "finishedAt": "2026-11-30T10:16:35.895Z"
+}

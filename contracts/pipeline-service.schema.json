@@ -1,0 +1,531 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://video-toolbox.local/contracts/pipeline-service.schema.json",
+  "title": "视频工具箱流水线服务契约 v1（Round8 B-0 冻结草案）",
+  "description": "I6：流水线接真。常驻 Python daemon 包装 features.pipeline.pipeline.Pipeline，9 个 op：pipeline.start / pipeline.status / pipeline.addLink / pipeline.retry / pipeline.clear / pipeline.scan / pipeline.setAuto / pipeline.setWorkers / pipeline.quit。信封、错误结构与命名风格对齐 library-service.schema.json；点分 op 名。pipeline:state 为主→渲染独立事件平面（同 player:state 口径，不计业务 invoke 通道）。pipeline.py 不改；daemon 不 import download/transcribe/translate/calib 下游实现。",
+  "oneOf": [
+    { "$ref": "#/$defs/Request" },
+    { "$ref": "#/$defs/StartSuccess" },
+    { "$ref": "#/$defs/StatusSuccess" },
+    { "$ref": "#/$defs/AddLinkSuccess" },
+    { "$ref": "#/$defs/RetrySuccess" },
+    { "$ref": "#/$defs/ClearSuccess" },
+    { "$ref": "#/$defs/ScanSuccess" },
+    { "$ref": "#/$defs/SetAutoSuccess" },
+    { "$ref": "#/$defs/SetWorkersSuccess" },
+    { "$ref": "#/$defs/QuitSuccess" },
+    { "$ref": "#/$defs/ErrorEnvelope" },
+    { "$ref": "#/$defs/StateEvent" },
+    { "$ref": "#/$defs/LogEvent" }
+  ],
+  "$defs": {
+    "Request": {
+      "oneOf": [
+        { "$ref": "#/$defs/StartRequest" },
+        { "$ref": "#/$defs/StatusRequest" },
+        { "$ref": "#/$defs/AddLinkRequest" },
+        { "$ref": "#/$defs/RetryRequest" },
+        { "$ref": "#/$defs/ClearRequest" },
+        { "$ref": "#/$defs/ScanRequest" },
+        { "$ref": "#/$defs/SetAutoRequest" },
+        { "$ref": "#/$defs/SetWorkersRequest" },
+        { "$ref": "#/$defs/QuitRequest" }
+      ]
+    },
+    "StartRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "description": "手动点火：对停滞 / 存量任务触发一次评估并入队（对应 Pipeline.manual_evaluate + 自动泵）。不新增下游能力。",
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "pipeline.start" },
+        "params": { "$ref": "#/$defs/StartParams" }
+      }
+    },
+    "StartParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "igniteExisting": {
+          "type": "boolean",
+          "default": false,
+          "description": "true=启动前就躺在目录里的存量任务也自动点火；false=存量任务停在 WAITING，由用户手动执行（对齐 Pipeline.ignite_existing）。"
+        }
+      }
+    },
+    "StatusRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "pipeline.status" },
+        "params": { "type": "object", "additionalProperties": false }
+      }
+    },
+    "AddLinkRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "pipeline.addLink" },
+        "params": { "$ref": "#/$defs/AddLinkParams" }
+      }
+    },
+    "AddLinkParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url"],
+      "properties": {
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "description": "http(s) 链接；非 http(s) 由服务侧拒为 invalid-url。"
+        }
+      }
+    },
+    "RetryRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "pipeline.retry" },
+        "params": { "$ref": "#/$defs/RetryParams" }
+      }
+    },
+    "RetryParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["jobId"],
+      "properties": {
+        "jobId": { "$ref": "#/$defs/JobId" },
+        "stage": {
+          "type": ["string", "null"],
+          "description": "指定重试的阶段 key；省略则重试该 job 全部 FAILED/SKIPPED 阶段（对齐 Pipeline.retry）。"
+        }
+      }
+    },
+    "ClearRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "description": "清空任务进度：只移除状态记录，不删下载 / 字幕 / 产物文件（对齐 Pipeline.clear_jobs）。",
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "pipeline.clear" },
+        "params": { "type": "object", "additionalProperties": false }
+      }
+    },
+    "ScanRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "description": "立即扫描目录并触发一次评估（对应页面「立即扫描」按钮）。",
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "pipeline.scan" },
+        "params": { "type": "object", "additionalProperties": false }
+      }
+    },
+    "SetAutoRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "pipeline.setAuto" },
+        "params": { "$ref": "#/$defs/SetAutoParams" }
+      }
+    },
+    "SetAutoParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["flag"],
+      "properties": {
+        "flag": { "type": "boolean", "description": "自动执行后续阶段开关；持久化到全局 config.json（pipeline_auto）。" }
+      }
+    },
+    "SetWorkersRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "pipeline.setWorkers" },
+        "params": { "$ref": "#/$defs/SetWorkersParams" }
+      }
+    },
+    "SetWorkersParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["workers"],
+      "properties": {
+        "workers": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8,
+          "description": "并发执行槽；服务侧再钳制到 1–8（MIN_WORKERS / MAX_WORKERS）。"
+        }
+      }
+    },
+    "QuitRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "description": "应用退出收口：强制落盘后退出 daemon；页面卸载不调用 quit（跨页存活）。",
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "pipeline.quit" },
+        "params": { "type": "object", "additionalProperties": false }
+      }
+    },
+    "StartSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "pipeline.start" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": { "$ref": "#/$defs/Overview" }
+      }
+    },
+    "StatusSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "pipeline.status" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": { "$ref": "#/$defs/StatusResult" }
+      }
+    },
+    "AddLinkSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "pipeline.addLink" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": { "$ref": "#/$defs/AddLinkResult" }
+      }
+    },
+    "RetrySuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "pipeline.retry" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": { "$ref": "#/$defs/RetryResult" }
+      }
+    },
+    "ClearSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "pipeline.clear" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": { "$ref": "#/$defs/ClearResult" }
+      }
+    },
+    "ScanSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "pipeline.scan" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": { "$ref": "#/$defs/ScanResult" }
+      }
+    },
+    "SetAutoSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "pipeline.setAuto" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["auto"],
+          "properties": { "auto": { "type": "boolean" },
+                          "status": { "$ref": "#/$defs/StatusResult" } }
+        }
+      }
+    },
+    "SetWorkersSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "pipeline.setWorkers" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["workers"],
+          "properties": { "workers": { "$ref": "#/$defs/Workers" },
+                          "status": { "$ref": "#/$defs/StatusResult" } }
+        }
+      }
+    },
+    "QuitSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "pipeline.quit" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["saved"],
+          "properties": { "saved": { "type": "boolean", "description": "退出前是否已强制落盘。" },
+                          "status": { "$ref": "#/$defs/StatusResult" } }
+        }
+      }
+    },
+    "StatusResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["auto", "workers", "running", "jobs"],
+      "properties": {
+        "auto": { "type": "boolean" },
+        "workers": { "$ref": "#/$defs/Workers" },
+        "running": {
+          "type": "array",
+          "items": { "type": "string", "description": "在跑槽位键 \"<jobId>:<stageKey>\"，对齐 _running 集合。" }
+        },
+        "jobs": { "type": "array", "items": { "$ref": "#/$defs/PipelineJob" } }
+      }
+    },
+    "Overview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["auto", "workers", "jobsCount"],
+      "properties": {
+        "auto": { "type": "boolean" },
+        "workers": { "$ref": "#/$defs/Workers" },
+        "jobsCount": { "type": "integer", "minimum": 0 },
+        "status": { "$ref": "#/$defs/StatusResult", "description": "每次 op 响应带回的全量快照（裁决 D9）。" }
+      }
+    },
+    "AddLinkResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["jobId", "message", "existing"],
+      "properties": {
+        "jobId": { "$ref": "#/$defs/JobId" },
+        "message": { "type": "string", "minLength": 1, "description": "对齐 add_link 返回的提示文案。" },
+        "existing": { "type": "boolean", "description": "true=同链接已有 WAITING/READY/RUNNING 任务，返回其既有 jobId。" },
+        "status": { "$ref": "#/$defs/StatusResult" }
+      }
+    },
+    "RetryResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok", "retried"],
+      "properties": {
+        "ok": { "type": "boolean", "description": "false=jobId 不存在。" },
+        "retried": { "type": "integer", "minimum": 0, "description": "被重置为 WAITING 的阶段数。" },
+        "status": { "$ref": "#/$defs/StatusResult" }
+      }
+    },
+    "ClearResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["now", "deferred"],
+      "properties": {
+        "now": { "type": "integer", "minimum": 0, "description": "立即清理的任务数。" },
+        "deferred": { "type": "integer", "minimum": 0, "description": "在跑、跑完后移除的任务数。" },
+        "status": { "$ref": "#/$defs/StatusResult" }
+      }
+    },
+    "ScanResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["jobsCount"],
+      "properties": {
+        "jobsCount": { "type": "integer", "minimum": 0 },
+        "status": { "$ref": "#/$defs/StatusResult" }
+      }
+    },
+    "PipelineJob": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "kind", "status", "video", "dir", "url", "progress", "stages"],
+      "properties": {
+        "id": { "$ref": "#/$defs/JobId" },
+        "name": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["link", "watch"], "description": "链接任务 / 目录任务。" },
+        "status": { "$ref": "#/$defs/JobStatus" },
+        "video": { "type": "string", "description": "原片绝对路径；无则为空串。" },
+        "dir": { "type": "string", "description": "任务目录；无则为空串。" },
+        "url": { "type": "string", "description": "链接任务 URL；watch 任务为空串。" },
+        "progress": { "type": "number", "minimum": 0, "maximum": 100, "description": "下载进度 0–100。" },
+        "stages": { "type": "array", "items": { "$ref": "#/$defs/StageState" } }
+      }
+    },
+    "StageState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "label", "state", "error", "reason", "out"],
+      "properties": {
+        "key": { "enum": ["download", "merge", "transcribe", "translate", "calib1", "calib2", "publish", "package"] },
+        "label": { "type": "string", "minLength": 1, "description": "对齐 STAGE_LABELS。" },
+        "state": { "$ref": "#/$defs/StageStatus" },
+        "error": { "type": "string", "description": "FAILED 摘要；成功为空串。" },
+        "reason": { "type": "string", "description": "SKIPPED 原因；其余为空串。" },
+        "out": { "type": "string", "description": "产物路径；未产出为空串。" }
+      }
+    },
+    "JobStatus": {
+      "enum": ["waiting", "ready", "running", "done", "failed", "skipped"],
+      "description": "取该 job 链上最具代表性的状态，对齐 Qt status_text 口径。"
+    },
+    "StageStatus": {
+      "enum": ["waiting", "ready", "running", "done", "failed", "skipped"]
+    },
+    "StateEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "seq", "ts", "changed", "removed"],
+      "description": "主→渲染独立事件平面（同 player:state 口径，不计业务 invoke 通道）。裁决：只推差分——状态真有变化才推；未变化字段缺省。全量 status 由每次 op 响应带回（StatusResult），事件流不发心跳帧。",
+      "properties": {
+        "type": { "const": "pipeline:state" },
+        "seq": { "type": "integer", "minimum": 1, "description": "单调递增序号，渲染层据此丢乱序帧。" },
+        "ts": { "type": "string", "format": "date-time" },
+        "changed": { "$ref": "#/$defs/StateDiff" },
+        "removed": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/JobId" },
+          "description": "自上一帧起被移除的 jobId 列表；无移除为空数组。"
+        }
+      }
+    },
+    "StateDiff": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "差分载荷：仅携带本帧变化的字段；未变化的顶层字段缺省。jobs 为发生变化的 job 全量条目（renderer 按 id 合并）。",
+      "properties": {
+        "auto": { "type": "boolean" },
+        "workers": { "$ref": "#/$defs/Workers" },
+        "running": { "type": "array", "items": { "type": "string" } },
+        "jobs": { "type": "array", "items": { "$ref": "#/$defs/PipelineJob" } }
+      }
+    },
+    "LogEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "seq", "ts", "scope", "level", "message"],
+      "description": "pipeline:log 事件平面；message 必须脱敏。",
+      "properties": {
+        "type": { "const": "pipeline:log" },
+        "seq": { "type": "integer", "minimum": 1 },
+        "ts": { "type": "string", "format": "date-time" },
+        "scope": { "const": "pipeline" },
+        "level": { "enum": ["dim", "info", "ok", "warn", "err"] },
+        "message": { "type": "string", "minLength": 1 }
+      }
+    },
+    "ErrorEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "enum": ["pipeline.start", "pipeline.status", "pipeline.addLink", "pipeline.retry", "pipeline.clear", "pipeline.scan", "pipeline.setAuto", "pipeline.setWorkers", "pipeline.quit"] },
+        "ok": { "const": false },
+        "status": { "enum": ["failed", "timeout", "canceled"] },
+        "error": { "$ref": "#/$defs/ServiceError" },
+        "result": { "type": "null" }
+      }
+    },
+    "ServiceError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "detail", "retryable"],
+      "properties": {
+        "code": {
+          "enum": [
+            "invalid-request",
+            "invalid-url",
+            "job-not-found",
+            "workers-out-of-range",
+            "engine-error",
+            "refuse-prod-state",
+            "already-running",
+            "timeout",
+            "canceled",
+            "internal"
+          ]
+        },
+        "message": { "type": "string", "minLength": 1, "description": "面向用户的中文摘要；必须已脱敏。" },
+        "detail": { "type": ["string", "null"], "description": "可选诊断尾部；必须已脱敏，不得含密钥或绝对系统凭据。" },
+        "retryable": { "type": "boolean" }
+      }
+    },
+    "Version": { "const": "1.0.0" },
+    "RequestId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "JobId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "link_<md5前10> 或 watch 指纹 id。"
+    },
+    "Workers": { "type": "integer", "minimum": 1, "maximum": 8 }
+  }
+}

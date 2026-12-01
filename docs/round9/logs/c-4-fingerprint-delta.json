@@ -1,0 +1,948 @@
+{
+  "generatedAt": "2026-11-30T14:20:07.568Z",
+  "baselineFile": "round9\\logs\\baseline-before.json",
+  "total": 55,
+  "unchanged": 48,
+  "changed": 7,
+  "deltas": [],
+  "allowedPatch": [
+    {
+      "rel": "src/features/live/service.py",
+      "baseline": {
+        "sha256": "73f499571dd97cbfccf12c56f6afb34345e194ff1bb1e253e8998f993618295e",
+        "size": 17120,
+        "mtime_ticks": "639312523138012286"
+      },
+      "current": {
+        "sha256": "170522c28f58067b7c9da292d08081526ee39ef21257286e157e125f803efb63",
+        "size": 19428,
+        "mtime_ticks": "639316429893793314"
+      }
+    },
+    {
+      "rel": "src/features/live/config.py",
+      "baseline": {
+        "sha256": "1dc2e6ba19ba11b0632958f40fdce6ca01aabe03a8cb3edb41af79f069157641",
+        "size": 13647,
+        "mtime_ticks": "639312523137838185"
+      },
+      "current": {
+        "sha256": "c8f700689721c4a82e02eca94d9648f78ebf395a432cc6f739d36f284bb46e35",
+        "size": 14031,
+        "mtime_ticks": "639316415548505414"
+      }
+    },
+    {
+      "rel": "src/calib_core/sync.py",
+      "baseline": {
+        "sha256": "b1714258e16691672a81d3338e953cf7e7e9d3e801ca419d7f01a9941dd3ba71",
+        "size": 44583,
+        "mtime_ticks": "639312520494466182"
+      },
+      "current": {
+        "sha256": "b313578177dcb40086f4cfc1b480d86edc4a82e649b5acd4e764908e93b1d31a",
+        "size": 47856,
+        "mtime_ticks": "639316386908490310"
+      }
+    }
+  ],
+  "dataFingerprintSame": true,
+  "files": [
+    {
+      "rel": "subtitle_learned_kb.json",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\subtitle_learned_kb.json",
+      "baseline": {
+        "sha256": "a432369449d4957f454dd381d71adafee376f756a2e067a071162e06fe7ad6b7",
+        "size": 2224530,
+        "mtime_ticks": "639315213880634099"
+      },
+      "current": {
+        "sha256": "a432369449d4957f454dd381d71adafee376f756a2e067a071162e06fe7ad6b7",
+        "size": 2224530,
+        "mtime_ticks": "639316381900387290"
+      },
+      "changed": true,
+      "allowedPatch": false
+    },
+    {
+      "rel": "data/live_config.json",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\live_config.json",
+      "baseline": {
+        "sha256": "09b295e8a9943d080cbcbaad1ab891c4b118bc17d191e08ad1aeaa7dae354ce4",
+        "size": 2803,
+        "mtime_ticks": "639311829229762274"
+      },
+      "current": {
+        "sha256": "09b295e8a9943d080cbcbaad1ab891c4b118bc17d191e08ad1aeaa7dae354ce4",
+        "size": 2803,
+        "mtime_ticks": "639311829229762274"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "data/pipeline_state.json",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\pipeline_state.json",
+      "baseline": {
+        "sha256": "cfa941a7945996e1f7d24c8ee523f16a9e9ce8ad54fa39072c72d7243aa46775",
+        "size": 930606,
+        "mtime_ticks": "639313844783341664"
+      },
+      "current": {
+        "sha256": "cfa941a7945996e1f7d24c8ee523f16a9e9ce8ad54fa39072c72d7243aa46775",
+        "size": 930606,
+        "mtime_ticks": "639313844783341664"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "data/config.json",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\config.json",
+      "baseline": {
+        "sha256": "4348bfe9a4b56c5ce1029724585993ce4cf54651bdfc5ab110a6aa808c176b12",
+        "size": 418,
+        "mtime_ticks": "639313844555690354"
+      },
+      "current": {
+        "sha256": "4348bfe9a4b56c5ce1029724585993ce4cf54651bdfc5ab110a6aa808c176b12",
+        "size": 418,
+        "mtime_ticks": "639313844555690354"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/subtitle_editor_core.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\subtitle_editor_core.py",
+      "baseline": {
+        "sha256": "a2c82a880dbaf5c85b7d7983e6b7aaaa0b506b184f98895b1458a69ec70992fe",
+        "size": 34938,
+        "mtime_ticks": "639312520498600996"
+      },
+      "current": {
+        "sha256": "a2c82a880dbaf5c85b7d7983e6b7aaaa0b506b184f98895b1458a69ec70992fe",
+        "size": 34938,
+        "mtime_ticks": "639312520498600996"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/features/_media_service.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_media_service.py",
+      "baseline": {
+        "sha256": "3e726880e390693ca774bb9e10f6bb24d48d68f7539fc6dc2569012835d74613",
+        "size": 58375,
+        "mtime_ticks": "639314388935341411"
+      },
+      "current": {
+        "sha256": "3e726880e390693ca774bb9e10f6bb24d48d68f7539fc6dc2569012835d74613",
+        "size": 58375,
+        "mtime_ticks": "639314388935341411"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/features/pipeline/pipeline.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\pipeline\\pipeline.py",
+      "baseline": {
+        "sha256": "26d23bca73fc80d3ef27892959f89525fe32085f6a375b977e64e97410278736",
+        "size": 98461,
+        "mtime_ticks": "639312520497611362"
+      },
+      "current": {
+        "sha256": "26d23bca73fc80d3ef27892959f89525fe32085f6a375b977e64e97410278736",
+        "size": 98461,
+        "mtime_ticks": "639312520497611362"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/features/library/page.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\library\\page.py",
+      "baseline": {
+        "sha256": "17284a2a92955a0ce4142c7d8cb714fd6d07824bace7fca39f0bdbae69f9648d",
+        "size": 15355,
+        "mtime_ticks": "639313337121602202"
+      },
+      "current": {
+        "sha256": "17284a2a92955a0ce4142c7d8cb714fd6d07824bace7fca39f0bdbae69f9648d",
+        "size": 15355,
+        "mtime_ticks": "639313337121602202"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/features/library/media_registry.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\library\\media_registry.py",
+      "baseline": {
+        "sha256": "3c9f01f0a32093a3341369a838bfdfcc3951963ba553c284aa25d18209830b67",
+        "size": 27149,
+        "mtime_ticks": "639312520497308569"
+      },
+      "current": {
+        "sha256": "3c9f01f0a32093a3341369a838bfdfcc3951963ba553c284aa25d18209830b67",
+        "size": 27149,
+        "mtime_ticks": "639312520497308569"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/features/live/feature.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\live\\feature.py",
+      "baseline": {
+        "sha256": "fed7653c39f6981a96044c454267ed90655e21e7881357d09be294ab4999ed06",
+        "size": 1542,
+        "mtime_ticks": "639312523137928098"
+      },
+      "current": {
+        "sha256": "fed7653c39f6981a96044c454267ed90655e21e7881357d09be294ab4999ed06",
+        "size": 1542,
+        "mtime_ticks": "639312523137928098"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/features/live/service.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\live\\service.py",
+      "baseline": {
+        "sha256": "73f499571dd97cbfccf12c56f6afb34345e194ff1bb1e253e8998f993618295e",
+        "size": 17120,
+        "mtime_ticks": "639312523138012286"
+      },
+      "current": {
+        "sha256": "170522c28f58067b7c9da292d08081526ee39ef21257286e157e125f803efb63",
+        "size": 19428,
+        "mtime_ticks": "639316429893793314"
+      },
+      "changed": true,
+      "allowedPatch": true
+    },
+    {
+      "rel": "src/features/live/config.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\live\\config.py",
+      "baseline": {
+        "sha256": "1dc2e6ba19ba11b0632958f40fdce6ca01aabe03a8cb3edb41af79f069157641",
+        "size": 13647,
+        "mtime_ticks": "639312523137838185"
+      },
+      "current": {
+        "sha256": "c8f700689721c4a82e02eca94d9648f78ebf395a432cc6f739d36f284bb46e35",
+        "size": 14031,
+        "mtime_ticks": "639316415548505414"
+      },
+      "changed": true,
+      "allowedPatch": true
+    },
+    {
+      "rel": "src/features/live/audio.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\live\\audio.py",
+      "baseline": {
+        "sha256": "b6ff50092086f882f58b7ac94ad17b8639dea34dede10f109d374bbf76e5ff44",
+        "size": 6919,
+        "mtime_ticks": "639312523137677118"
+      },
+      "current": {
+        "sha256": "b6ff50092086f882f58b7ac94ad17b8639dea34dede10f109d374bbf76e5ff44",
+        "size": 6919,
+        "mtime_ticks": "639312523137677118"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/features/live/cue.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\live\\cue.py",
+      "baseline": {
+        "sha256": "33fd77513ac55140c48ab3c48df293310602732a7aab65e4388c356969f7b8af",
+        "size": 4584,
+        "mtime_ticks": "639312523137878338"
+      },
+      "current": {
+        "sha256": "33fd77513ac55140c48ab3c48df293310602732a7aab65e4388c356969f7b8af",
+        "size": 4584,
+        "mtime_ticks": "639312523137878338"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/features/live/overlay.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\live\\overlay.py",
+      "baseline": {
+        "sha256": "70c300b63eb938e0cfaad19689f8adfc3c7c4fd0842d8be688dd409fbb539524",
+        "size": 9513,
+        "mtime_ticks": "639312523137950189"
+      },
+      "current": {
+        "sha256": "70c300b63eb938e0cfaad19689f8adfc3c7c4fd0842d8be688dd409fbb539524",
+        "size": 9513,
+        "mtime_ticks": "639312523137950189"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/features/live/page.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\live\\page.py",
+      "baseline": {
+        "sha256": "0bdf13657ffe0974e4e1afee9587b865cb580faf8d69a6f3b385fb36e373c8d1",
+        "size": 18460,
+        "mtime_ticks": "639313337121612196"
+      },
+      "current": {
+        "sha256": "0bdf13657ffe0974e4e1afee9587b865cb580faf8d69a6f3b385fb36e373c8d1",
+        "size": 18460,
+        "mtime_ticks": "639313337121612196"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/features/_service_kit.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_service_kit.py",
+      "baseline": {
+        "sha256": "85442b9606fa482368c4efb6aa727f82577f44ff90f9c4e176b738b78c4a8775",
+        "size": 21875,
+        "mtime_ticks": "639314525697920871"
+      },
+      "current": {
+        "sha256": "85442b9606fa482368c4efb6aa727f82577f44ff90f9c4e176b738b78c4a8775",
+        "size": 21875,
+        "mtime_ticks": "639314525697920871"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/__init__.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\__init__.py",
+      "baseline": {
+        "sha256": "fa48249050b8694df53d5d63b4a33ad129d07a7f25e430f12d0e5e1d5757220b",
+        "size": 11516,
+        "mtime_ticks": "639312520493453255"
+      },
+      "current": {
+        "sha256": "fa48249050b8694df53d5d63b4a33ad129d07a7f25e430f12d0e5e1d5757220b",
+        "size": 11516,
+        "mtime_ticks": "639312520493453255"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/__main__.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\__main__.py",
+      "baseline": {
+        "sha256": "b45f350238a940c6dd25ea0958187e4c5ff0f34d26a1122cf8889564854fbcc5",
+        "size": 150,
+        "mtime_ticks": "639312520493463314"
+      },
+      "current": {
+        "sha256": "b45f350238a940c6dd25ea0958187e4c5ff0f34d26a1122cf8889564854fbcc5",
+        "size": 150,
+        "mtime_ticks": "639312520493463314"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/_doc.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\_doc.py",
+      "baseline": {
+        "sha256": "96c837c4e9f776c14565ae0430304ad9dbfe795de54a004e72d77b07aaf83ae8",
+        "size": 298735,
+        "mtime_ticks": "639315188253723739"
+      },
+      "current": {
+        "sha256": "05de4e42ddefa0c6fb034d201f28e84fe96a171dc3a589874712c5c55c56becf",
+        "size": 303363,
+        "mtime_ticks": "639316191016747781"
+      },
+      "changed": true,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/acindex.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\acindex.py",
+      "baseline": {
+        "sha256": "d94151f9060829166e8177342505924d0a740f71af9ff9a091f2b390bca6f183",
+        "size": 8417,
+        "mtime_ticks": "639312520493543724"
+      },
+      "current": {
+        "sha256": "d94151f9060829166e8177342505924d0a740f71af9ff9a091f2b390bca6f183",
+        "size": 8417,
+        "mtime_ticks": "639312520493543724"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/asr.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\asr.py",
+      "baseline": {
+        "sha256": "5a6a8e54c823f4b6aa8fff8557add7de3e364f5d44bead531e1224063db97a03",
+        "size": 4583,
+        "mtime_ticks": "639312520493564460"
+      },
+      "current": {
+        "sha256": "5a6a8e54c823f4b6aa8fff8557add7de3e364f5d44bead531e1224063db97a03",
+        "size": 4583,
+        "mtime_ticks": "639312520493564460"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/cli.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\cli.py",
+      "baseline": {
+        "sha256": "7e8afabb1cd81a44b64a7f39523fbcb4c695ea35b5162941a69e1fcc02989bc9",
+        "size": 24288,
+        "mtime_ticks": "639315205121531407"
+      },
+      "current": {
+        "sha256": "7e8afabb1cd81a44b64a7f39523fbcb4c695ea35b5162941a69e1fcc02989bc9",
+        "size": 24288,
+        "mtime_ticks": "639315205121531407"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/engine.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\engine.py",
+      "baseline": {
+        "sha256": "e57b37e7d84dfefab931eebce0a68d75e704c46d0649e83ea7684d5c60bb5712",
+        "size": 45512,
+        "mtime_ticks": "639315204966944973"
+      },
+      "current": {
+        "sha256": "e57b37e7d84dfefab931eebce0a68d75e704c46d0649e83ea7684d5c60bb5712",
+        "size": 45512,
+        "mtime_ticks": "639315204966944973"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/format.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\format.py",
+      "baseline": {
+        "sha256": "00467a738fc406e114771e98529ab34d30e80a662ce06388c24f0ad322a27cbd",
+        "size": 20811,
+        "mtime_ticks": "639312520494186138"
+      },
+      "current": {
+        "sha256": "00467a738fc406e114771e98529ab34d30e80a662ce06388c24f0ad322a27cbd",
+        "size": 20811,
+        "mtime_ticks": "639312520494186138"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/inspect.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\inspect.py",
+      "baseline": {
+        "sha256": "e6c14dcd4f1f50e0236b311c515398774d33db0ceec25a187b52ee6bbc37e650",
+        "size": 32544,
+        "mtime_ticks": "639312520494209542"
+      },
+      "current": {
+        "sha256": "e6c14dcd4f1f50e0236b311c515398774d33db0ceec25a187b52ee6bbc37e650",
+        "size": 32544,
+        "mtime_ticks": "639312520494209542"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/kb.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\kb.py",
+      "baseline": {
+        "sha256": "8f22018119c05b5322aa081cc9a83fdfe1e1bb1ab80b161a70d439c135757e8a",
+        "size": 38130,
+        "mtime_ticks": "639314304355568316"
+      },
+      "current": {
+        "sha256": "8f22018119c05b5322aa081cc9a83fdfe1e1bb1ab80b161a70d439c135757e8a",
+        "size": 38130,
+        "mtime_ticks": "639314304355568316"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/learn.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\learn.py",
+      "baseline": {
+        "sha256": "22594831c1c9152d649752be56b58544aa98d7229c22eb7258de4aacdd17c895",
+        "size": 32104,
+        "mtime_ticks": "639314313226716807"
+      },
+      "current": {
+        "sha256": "22594831c1c9152d649752be56b58544aa98d7229c22eb7258de4aacdd17c895",
+        "size": 32104,
+        "mtime_ticks": "639314313226716807"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/mention.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\mention.py",
+      "baseline": {
+        "sha256": "573685e868c2ca8ec64bda4bf323383cb202b0e67d0e8ba1b7a549e4cbe840ee",
+        "size": 18606,
+        "mtime_ticks": "639315205034490950"
+      },
+      "current": {
+        "sha256": "573685e868c2ca8ec64bda4bf323383cb202b0e67d0e8ba1b7a549e4cbe840ee",
+        "size": 18606,
+        "mtime_ticks": "639315205034490950"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/modes.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\modes.py",
+      "baseline": {
+        "sha256": "7c9ff20b2a52ba91a89c6479a1eef99a1999b792bc8109b9d3f69199c6012396",
+        "size": 2364,
+        "mtime_ticks": "639312520494333571"
+      },
+      "current": {
+        "sha256": "7c9ff20b2a52ba91a89c6479a1eef99a1999b792bc8109b9d3f69199c6012396",
+        "size": 2364,
+        "mtime_ticks": "639312520494333571"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/replace.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\replace.py",
+      "baseline": {
+        "sha256": "8796283913b23ce2685465c822b42f23ca183e40efcb57b6400e6f18380ac774",
+        "size": 4964,
+        "mtime_ticks": "639312520494359969"
+      },
+      "current": {
+        "sha256": "8796283913b23ce2685465c822b42f23ca183e40efcb57b6400e6f18380ac774",
+        "size": 4964,
+        "mtime_ticks": "639312520494359969"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/srt.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\srt.py",
+      "baseline": {
+        "sha256": "cf1c6b5e795d8fc4ed967110cc0d40d5f3a31617d1d2ca7a475d8fcd23385207",
+        "size": 18444,
+        "mtime_ticks": "639312520494391012"
+      },
+      "current": {
+        "sha256": "cf1c6b5e795d8fc4ed967110cc0d40d5f3a31617d1d2ca7a475d8fcd23385207",
+        "size": 18444,
+        "mtime_ticks": "639312520494391012"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/state.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\state.py",
+      "baseline": {
+        "sha256": "66fa9650b4687a0a4596951e5bb2b336ae4c026ea7681a436f3295485a05f61e",
+        "size": 18553,
+        "mtime_ticks": "639315204868288359"
+      },
+      "current": {
+        "sha256": "66fa9650b4687a0a4596951e5bb2b336ae4c026ea7681a436f3295485a05f61e",
+        "size": 18553,
+        "mtime_ticks": "639315204868288359"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/sync.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\sync.py",
+      "baseline": {
+        "sha256": "b1714258e16691672a81d3338e953cf7e7e9d3e801ca419d7f01a9941dd3ba71",
+        "size": 44583,
+        "mtime_ticks": "639312520494466182"
+      },
+      "current": {
+        "sha256": "b313578177dcb40086f4cfc1b480d86edc4a82e649b5acd4e764908e93b1d31a",
+        "size": 47856,
+        "mtime_ticks": "639316386908490310"
+      },
+      "changed": true,
+      "allowedPatch": true
+    },
+    {
+      "rel": "src/calib_core/text.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\text.py",
+      "baseline": {
+        "sha256": "adaee632bcb74aef0a5c10591f12076130e49e0fd4e5ac1eda973c61d27fdc87",
+        "size": 7451,
+        "mtime_ticks": "639312520494494119"
+      },
+      "current": {
+        "sha256": "adaee632bcb74aef0a5c10591f12076130e49e0fd4e5ac1eda973c61d27fdc87",
+        "size": 7451,
+        "mtime_ticks": "639312520494494119"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/data/__init__.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\__init__.py",
+      "baseline": {
+        "sha256": "c5aa6397846522df9be1a3a845cde288630595b72122aee8bdfd3f141c9494ba",
+        "size": 119,
+        "mtime_ticks": "639312520493609821"
+      },
+      "current": {
+        "sha256": "c5aa6397846522df9be1a3a845cde288630595b72122aee8bdfd3f141c9494ba",
+        "size": 119,
+        "mtime_ticks": "639312520493609821"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/data/arcak.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\arcak.py",
+      "baseline": {
+        "sha256": "429bc46d03d05349c115bb59e1ca5628e8eebcfaea7dbb8e7c8dfae81aa79196",
+        "size": 9686,
+        "mtime_ticks": "639312520493625046"
+      },
+      "current": {
+        "sha256": "429bc46d03d05349c115bb59e1ca5628e8eebcfaea7dbb8e7c8dfae81aa79196",
+        "size": 9686,
+        "mtime_ticks": "639312520493625046"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/data/ark.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\ark.py",
+      "baseline": {
+        "sha256": "08811e8174321838aa455262542f9b1a8ba49e63da3b5cc28198c11a84203d97",
+        "size": 141470,
+        "mtime_ticks": "639314366583981731"
+      },
+      "current": {
+        "sha256": "08811e8174321838aa455262542f9b1a8ba49e63da3b5cc28198c11a84203d97",
+        "size": 141470,
+        "mtime_ticks": "639314366583981731"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/data/bilingual.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\bilingual.py",
+      "baseline": {
+        "sha256": "bf58926ae760d8993a7572c810e2228cb99b2910f9264b0f3448d65c701eb820",
+        "size": 398321,
+        "mtime_ticks": "639314308366301645"
+      },
+      "current": {
+        "sha256": "bf58926ae760d8993a7572c810e2228cb99b2910f9264b0f3448d65c701eb820",
+        "size": 398321,
+        "mtime_ticks": "639314308366301645"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/data/endfield.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\endfield.py",
+      "baseline": {
+        "sha256": "a4533ff5cfb1e9e2e34305cc9f88a367963333b47351f77b2181cbf9cc56d8e6",
+        "size": 189057,
+        "mtime_ticks": "639315194318561008"
+      },
+      "current": {
+        "sha256": "fba57fe3242903d1f4a1ccae9e72a89f998e65080eaad13f0d21d661c6e1142f",
+        "size": 192709,
+        "mtime_ticks": "639316272849062453"
+      },
+      "changed": true,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/data/entities_base.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\entities_base.py",
+      "baseline": {
+        "sha256": "812639cf8061e313c9c9be3c1ed73be8aea15b22409acb923c9144ddd6adf205",
+        "size": 2004,
+        "mtime_ticks": "639312520493797830"
+      },
+      "current": {
+        "sha256": "812639cf8061e313c9c9be3c1ed73be8aea15b22409acb923c9144ddd6adf205",
+        "size": 2004,
+        "mtime_ticks": "639312520493797830"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/data/entities_part1.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\entities_part1.py",
+      "baseline": {
+        "sha256": "3744873af0451e37d72161b63e249e59df9cbe153183a2cf59438f4a459f20d1",
+        "size": 170631,
+        "mtime_ticks": "639314307175680062"
+      },
+      "current": {
+        "sha256": "3744873af0451e37d72161b63e249e59df9cbe153183a2cf59438f4a459f20d1",
+        "size": 170631,
+        "mtime_ticks": "639314307175680062"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/data/entities_part2.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\entities_part2.py",
+      "baseline": {
+        "sha256": "7b32f16eae74e28c625ebe6df291449aee5be252064d1f6625a703a7e9f7fde7",
+        "size": 265848,
+        "mtime_ticks": "639312520493870122"
+      },
+      "current": {
+        "sha256": "7b32f16eae74e28c625ebe6df291449aee5be252064d1f6625a703a7e9f7fde7",
+        "size": 265848,
+        "mtime_ticks": "639312520493870122"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/data/entities.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\entities.py",
+      "baseline": {
+        "sha256": "75048c459ccfeafea76dcb33b65066d0133ac343f6c04cd48cb55b8eb72a8cfa",
+        "size": 63270,
+        "mtime_ticks": "639312520493782504"
+      },
+      "current": {
+        "sha256": "75048c459ccfeafea76dcb33b65066d0133ac343f6c04cd48cb55b8eb72a8cfa",
+        "size": 63270,
+        "mtime_ticks": "639312520493782504"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/data/gfl2.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\gfl2.py",
+      "baseline": {
+        "sha256": "81165e0b0f80a17eae497c426875170cb3268334b74bc5a6569b478961cb0b71",
+        "size": 5843,
+        "mtime_ticks": "639312520493890211"
+      },
+      "current": {
+        "sha256": "81165e0b0f80a17eae497c426875170cb3268334b74bc5a6569b478961cb0b71",
+        "size": 5843,
+        "mtime_ticks": "639312520493890211"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/data/ja.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\ja.py",
+      "baseline": {
+        "sha256": "d3cf937100cf9bebc5fae3765ce340fa020c89f2d0784db02b1f14c34029a23c",
+        "size": 91995,
+        "mtime_ticks": "639313733715448382"
+      },
+      "current": {
+        "sha256": "d3cf937100cf9bebc5fae3765ce340fa020c89f2d0784db02b1f14c34029a23c",
+        "size": 91995,
+        "mtime_ticks": "639313733715448382"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/data/ko.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\ko.py",
+      "baseline": {
+        "sha256": "794bf7b9a4e13407c931268cf56e0ed7665be7232b9d9e1c490cf73843d5001a",
+        "size": 220764,
+        "mtime_ticks": "639315199864507263"
+      },
+      "current": {
+        "sha256": "228e42cac543a64cc10433a5826000beda4ce4d014751ee4c05c6f68af0c1c70",
+        "size": 236176,
+        "mtime_ticks": "639316189836986599"
+      },
+      "changed": true,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/data/limbus.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\limbus.py",
+      "baseline": {
+        "sha256": "94dabab7da8a18685cd80b9733effea712d7b895221cef349b02509450d0670b",
+        "size": 4809,
+        "mtime_ticks": "639312520493985670"
+      },
+      "current": {
+        "sha256": "94dabab7da8a18685cd80b9733effea712d7b895221cef349b02509450d0670b",
+        "size": 4809,
+        "mtime_ticks": "639312520493985670"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/data/misc.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\misc.py",
+      "baseline": {
+        "sha256": "1b00e0d8f0494664c16c4a6b24dbbe9181ea757768275989dab6a104d1c4312f",
+        "size": 63483,
+        "mtime_ticks": "639314308375538097"
+      },
+      "current": {
+        "sha256": "1b00e0d8f0494664c16c4a6b24dbbe9181ea757768275989dab6a104d1c4312f",
+        "size": 63483,
+        "mtime_ticks": "639314308375538097"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/data/modes.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\modes.py",
+      "baseline": {
+        "sha256": "1f7fe1c0ba6675d3bfe4d4422fa14b57b9b8222acbad3f4cece7151b7e39a012",
+        "size": 69324,
+        "mtime_ticks": "639315204648242524"
+      },
+      "current": {
+        "sha256": "1f7fe1c0ba6675d3bfe4d4422fa14b57b9b8222acbad3f4cece7151b7e39a012",
+        "size": 69324,
+        "mtime_ticks": "639315204648242524"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/data/music.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\music.py",
+      "baseline": {
+        "sha256": "8be983e3ad3a4ca3c7e8e8011045b93370e36fe9576426376b0fdbe78893711c",
+        "size": 19056,
+        "mtime_ticks": "639312520494058214"
+      },
+      "current": {
+        "sha256": "8be983e3ad3a4ca3c7e8e8011045b93370e36fe9576426376b0fdbe78893711c",
+        "size": 19056,
+        "mtime_ticks": "639312520494058214"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/data/pbz.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\pbz.py",
+      "baseline": {
+        "sha256": "157930fbfc87baca33a2ab4dc09ff0fee5a8d29fba30aaeb3274f5f02e348e82",
+        "size": 9995,
+        "mtime_ticks": "639312520494075304"
+      },
+      "current": {
+        "sha256": "157930fbfc87baca33a2ab4dc09ff0fee5a8d29fba30aaeb3274f5f02e348e82",
+        "size": 9995,
+        "mtime_ticks": "639312520494075304"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/data/ssv.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\ssv.py",
+      "baseline": {
+        "sha256": "d882c140a3dadbce15717eb68b246a139f8eb7949f210834f847eb534142138f",
+        "size": 6667,
+        "mtime_ticks": "639312520494094852"
+      },
+      "current": {
+        "sha256": "d882c140a3dadbce15717eb68b246a139f8eb7949f210834f847eb534142138f",
+        "size": 6667,
+        "mtime_ticks": "639312520494094852"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/data/tga.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\tga.py",
+      "baseline": {
+        "sha256": "40235b1bf92e535938914f3081a2077824fcde21e47040ce53f3e53480915db7",
+        "size": 16608,
+        "mtime_ticks": "639312520494115682"
+      },
+      "current": {
+        "sha256": "40235b1bf92e535938914f3081a2077824fcde21e47040ce53f3e53480915db7",
+        "size": 16608,
+        "mtime_ticks": "639312520494115682"
+      },
+      "changed": false,
+      "allowedPatch": false
+    },
+    {
+      "rel": "src/calib_core/data/wwm.py",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\wwm.py",
+      "baseline": {
+        "sha256": "50ecf832d09e3d31d904554ad77155cbf95682a7fe7c45634ef9cfdaeed013f2",
+        "size": 5834,
+        "mtime_ticks": "639312520494130768"
+      },
+      "current": {
+        "sha256": "50ecf832d09e3d31d904554ad77155cbf95682a7fe7c45634ef9cfdaeed013f2",
+        "size": 5834,
+        "mtime_ticks": "639312520494130768"
+      },
+      "changed": false,
+      "allowedPatch": false
+    }
+  ],
+  "residualProcesses": {
+    "counts": {
+      "electron": 0,
+      "python": 0,
+      "pythonw": 0,
+      "ffmpeg": 0,
+      "mpv": 0
+    },
+    "samples": {
+      "electron": [],
+      "python": [],
+      "pythonw": [],
+      "ffmpeg": [],
+      "mpv": []
+    }
+  }
+}

@@ -1,0 +1,1253 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://video-toolbox.local/contracts/editor-service.schema.json",
+  "title": "视频工具箱字幕编辑服务契约 v1",
+  "description": "Round6 字幕编辑服务契约（ADR-0003 §4/§5/§6/§7 冻结）。四类操作：editor.load（读取字幕为编辑档）、editor.save（保存/导出 SRT/导出 ASS）、editor.transform（action 判别联合的权威变换）、editor.waveform（ffmpeg 波形峰值）。信封语义与 media-service 完全一致：调用方把 UTF-8 JSON 经 stdin 交给一次性 Python 子进程（引擎单源 subtitle_editor_core，服务壳只包 JSON）；stdout 恰好一个响应 JSON（32 MiB 上限）；stderr 一行一个 NDJSON 事件（log/progress，scope 固定 edit）。编辑 op 无 partial（变换要么全成要么报错回滚）；波形无音轨不是错误（成功 + hasAudio:false + peaks:[]）。超时固定：load/save/transform 30s，waveform 默认 0（idle 180s + 硬 600s 看门狗），params 不携带 timeoutMs。播放器协议（ADR §10）为 Open，不进本 schema。编辑域 DTO（EditorCue 等 int 毫秒）与字幕积木 CueDto（timecode 字符串）不混用。",
+  "oneOf": [
+    { "$ref": "#/$defs/Request" },
+    { "$ref": "#/$defs/LoadSuccess" },
+    { "$ref": "#/$defs/SaveSuccess" },
+    { "$ref": "#/$defs/TransformSuccess" },
+    { "$ref": "#/$defs/WaveformSuccess" },
+    { "$ref": "#/$defs/ErrorEnvelope" },
+    { "$ref": "#/$defs/LogEvent" },
+    { "$ref": "#/$defs/ProgressEvent" }
+  ],
+  "$defs": {
+    "Version": { "const": "1.0.0" },
+    "RequestId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "Path": {
+      "type": "string",
+      "minLength": 1,
+      "description": "绝对路径（Windows C:\\\\… 或 POSIX /…）；禁止相对路径。"
+    },
+    "TimeoutMs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 86400000,
+      "description": "编辑服务 params 不携带 timeoutMs：超时由服务固定（ADR-0003 D12）——load/save/transform 30s、waveform 默认 0（idle 180s + 硬 600s 看门狗）、心跳 15s。保留本定义仅为与 media-service 同款对齐。"
+    },
+    "EditorCue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["startMs", "endMs", "text"],
+      "description": "编辑域 cue DTO（ADR-0003 §6 冻结，裁决修正版）：int 毫秒，避 mpv float 漂移；内部换行 LF；不含序号（dump 时重编号）。endMs 允许 0、等于甚至小于 startMs：引擎 Cue.duration=max(0,end-start) 容忍零长/倒挂，clamp_zero_length 原语专修，加载态与变换入参均合法。与字幕积木 CueDto（timecode 字符串）不混用。",
+      "properties": {
+        "startMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "起始时间，int 毫秒，>=0。"
+        },
+        "endMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "结束时间，int 毫秒，>=0；可等于或小于 startMs（零长/倒挂合法，引擎按 max(0,end-start) 取时长，clamp-zero 可拉直）。"
+        },
+        "text": {
+          "type": "string",
+          "description": "文本，内部换行一律 LF。"
+        },
+        "speaker": {
+          "type": "string",
+          "default": "",
+          "description": "说话人；空串=无归属，缺省时服务归一为空串。load 时从文本前缀剥离，save 时拼回。"
+        }
+      },
+      "examples": [
+        { "startMs": 1000, "endMs": 4000, "text": "第一句" }
+      ]
+    },
+    "EditorMeta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["encoding", "newline", "hasBom", "path", "skippedLines"],
+      "description": "editor.load 返回的源文件字节形态（ADR-0003 §6）。save 只回传 newline/hasBom（见 SaveMeta）。",
+      "properties": {
+        "encoding": {
+          "type": "string",
+          "minLength": 1,
+          "description": "探测到的文本编码（如 utf-8 / utf-8-sig / gbk）。"
+        },
+        "newline": {
+          "enum": ["\r\n", "\n"],
+          "description": "换行风格：CRLF 或 LF。"
+        },
+        "hasBom": { "type": "boolean", "description": "源文件是否带 UTF-8 BOM。" },
+        "path": { "$ref": "#/$defs/Path" },
+        "skippedLines": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "宽松解析时跳过的非法行数（「跳过 %d 行」）。"
+        }
+      }
+    },
+    "SaveMeta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["newline", "hasBom"],
+      "description": "editor.save params 携带的字节形态（ADR-0003 §5.2：仅 newline/hasBom）。save/export-srt 走 SubtitleDoc.to_bytes（UTF-8±原 BOM、原 newline、HH:MM:SS,mmm、speaker 拼回）；export-ass 恒 UTF-8+LF，忽略本字段。",
+      "properties": {
+        "newline": {
+          "enum": ["\r\n", "\n"],
+          "description": "写出换行风格；export-ass 忽略（恒 LF）。"
+        },
+        "hasBom": { "type": "boolean", "description": "写出是否带 UTF-8 BOM；export-ass 忽略（恒无 BOM）。" }
+      }
+    },
+    "AssStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "font", "size", "color", "outline_color", "outline", "shadow", "bold", "italic",
+        "underline", "strikeout", "alignment", "margin_v", "margin_l", "margin_r",
+        "scale_x", "scale_y", "spacing", "border_style", "back_color", "pos_x", "pos_y"
+      ],
+      "description": "字幕样式（ADR-0003 §6 冻结键集，裁决修正后 21 键=引擎 ASS_DEFAULT_STYLE 逐字，subtitle_editor_core.py:599；additionalProperties:false）。颜色为 #RRGGBB 字符串；pos_x/pos_y 可空（两者都有值时覆盖 alignment+margin 定位，对应 ASS \\pos；任一为空走对齐规则）。持久化于 <数据根>/data/subtitle_style.json，由 editor 服务原子读写（D8）。",
+      "properties": {
+        "font": { "type": "string", "minLength": 1, "description": "字体名。" },
+        "size": { "type": "number", "description": "按 PlayResY 计的字号。" },
+        "color": { "type": "string", "description": "主色（正文），#RRGGBB。" },
+        "outline_color": { "type": "string", "description": "描边色，#RRGGBB。" },
+        "outline": { "type": "number", "description": "描边宽度。" },
+        "shadow": { "type": "number", "description": "阴影深度。" },
+        "bold": { "type": "boolean" },
+        "italic": { "type": "boolean" },
+        "underline": { "type": "boolean" },
+        "strikeout": { "type": "boolean", "description": "删除线（ASS StrikeOut；引擎键名 strikeout，不是 strike）。" },
+        "alignment": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9,
+          "description": "ASS 小键盘布局对齐（2=底部居中）。"
+        },
+        "margin_v": { "type": "number", "description": "距画面下沿边距。" },
+        "margin_l": { "type": "number", "description": "左边距。" },
+        "margin_r": { "type": "number", "description": "右边距。" },
+        "scale_x": { "type": "number", "description": "横向缩放（ScaleX，100=原始）。" },
+        "scale_y": { "type": "number", "description": "纵向缩放（ScaleY，100=原始）。" },
+        "spacing": { "type": "number", "description": "字间距（Spacing）。" },
+        "border_style": {
+          "type": "integer",
+          "enum": [1, 3],
+          "description": "ASS BorderStyle：1=描边+阴影，3=不透明底框。"
+        },
+        "back_color": { "type": "string", "description": "背景/阴影色，#RRGGBB。" },
+        "pos_x": {
+          "type": ["number", "null"],
+          "default": null,
+          "description": "自由位置 X（PlayRes 1920 坐标）；null=走对齐规则。"
+        },
+        "pos_y": {
+          "type": ["number", "null"],
+          "default": null,
+          "description": "自由位置 Y（PlayRes 1080 坐标）；null=走对齐规则。"
+        }
+      }
+    },
+    "EditorStats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nCues", "totalChars", "overlaps", "tooShort"],
+      "description": "编辑档统计（ADR-0003 §6）。",
+      "properties": {
+        "nCues": { "type": "integer", "minimum": 0, "description": "条目数。" },
+        "totalChars": { "type": "integer", "minimum": 0, "description": "全部文本字符总数。" },
+        "overlaps": { "type": "integer", "minimum": 0, "description": "时间重叠条数。" },
+        "tooShort": { "type": "integer", "minimum": 0, "description": "过短条数（低于引擎可读阈值的提示口径）。" }
+      }
+    },
+    "PlayRes": {
+      "type": "array",
+      "items": { "type": "integer" },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "ASS PlayRes 参考分辨率 [宽, 高]，对应引擎 render_ass(play_res=ASS_PLAY_RES=(1920,1080))；导出恒 1920x1080（D7）。"
+    },
+    "Action": {
+      "oneOf": [
+        { "$ref": "#/$defs/ActionShift" },
+        { "$ref": "#/$defs/ActionShiftAll" },
+        { "$ref": "#/$defs/ActionSetBoundary" },
+        { "$ref": "#/$defs/ActionSplit" },
+        { "$ref": "#/$defs/ActionMerge" },
+        { "$ref": "#/$defs/ActionDelete" },
+        { "$ref": "#/$defs/ActionInsert" },
+        { "$ref": "#/$defs/ActionFixOverlaps" },
+        { "$ref": "#/$defs/ActionClampZero" },
+        { "$ref": "#/$defs/ActionRenumber" },
+        { "$ref": "#/$defs/ActionStats" },
+        { "$ref": "#/$defs/ActionRenderAss" }
+      ],
+      "discriminator": { "propertyName": "type" },
+      "description": "editor.transform 的 action 判别联合（ADR-0003 §5.3，type 判别，12 种，映射引擎 subtitle_editor_core 原语）。label 由服务返回（对齐 Qt 撤销标签表）；空选中/无重叠等业务空转裁决冻结为成功 changed:false + 提示文案入 label（nothing-to-do 不是错误码）。不做 scale/snap（U-03 Frozen）。",
+      "examples": [
+        { "type": "shift", "indices": [0], "deltaMs": 500, "keepOrder": true }
+      ]
+    },
+    "ActionShift": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "indices", "deltaMs"],
+      "description": "平移选中条（引擎 shift_cues）；label「平移」。整体平移用 shift-all。",
+      "properties": {
+        "type": { "const": "shift" },
+        "indices": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0 },
+          "minItems": 1,
+          "description": "选中条下标（0 基）；空选中由调用方拦截（不发请求）。"
+        },
+        "deltaMs": {
+          "type": "integer",
+          "description": "位移毫秒，可为负（提前）。"
+        },
+        "keepOrder": {
+          "type": "boolean",
+          "default": true,
+          "description": "保持条目顺序（引擎 keep_order=True 缺省）。"
+        }
+      }
+    },
+    "ActionShiftAll": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "deltaMs"],
+      "description": "整体平移全部条目（引擎 shift_all）；label「整体平移」。",
+      "properties": {
+        "type": { "const": "shift-all" },
+        "deltaMs": { "type": "integer", "description": "位移毫秒，可为负。" }
+      }
+    },
+    "ActionSetBoundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "index", "which", "ms"],
+      "description": "改单条起点/终点（引擎 set_boundary）；label「改起点」/「改终点」。压短低于引擎 MIN_DURATION_MS=40 报 boundary-too-short。",
+      "properties": {
+        "type": { "const": "set-boundary" },
+        "index": { "type": "integer", "minimum": 0, "description": "目标条下标（0 基）。" },
+        "which": { "enum": ["start", "end"], "description": "改起点或终点。" },
+        "ms": { "type": "integer", "minimum": 0, "description": "新边界时刻，int 毫秒。" }
+      }
+    },
+    "ActionSplit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "index", "atMs"],
+      "description": "在时刻切分一条为两条（引擎 split_cue）；label「切分」。两侧各保留 >= minDurMs（缺省引擎 MIN_DURATION_MS=40），不足报 boundary-too-short；tail 保 speaker。",
+      "properties": {
+        "type": { "const": "split" },
+        "index": { "type": "integer", "minimum": 0 },
+        "atMs": { "type": "integer", "minimum": 0, "description": "切分时刻，int 毫秒。" },
+        "minDurMs": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 40,
+          "description": "两侧最小时长，缺省引擎 MIN_DURATION_MS=40。"
+        }
+      }
+    },
+    "ActionMerge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "indices"],
+      "description": "合并多条为一条（引擎 merge_cues）：时间取并集，speaker 同留异清；label「合并」。",
+      "properties": {
+        "type": { "const": "merge" },
+        "indices": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0 },
+          "minItems": 2,
+          "description": "待合并条下标（0 基），至少两条。"
+        },
+        "sep": { "type": "string", "default": " ", "description": "文本拼接分隔符。" }
+      }
+    },
+    "ActionDelete": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "indices"],
+      "description": "删除选中条（引擎 delete_cues）；label「删除」。",
+      "properties": {
+        "type": { "const": "delete" },
+        "indices": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0 },
+          "minItems": 1
+        }
+      }
+    },
+    "ActionInsert": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "atMs"],
+      "description": "插入一条新 cue（引擎 insert_cue）；label「插入」；新条下标经 result.extra.index 返回。",
+      "properties": {
+        "type": { "const": "insert" },
+        "atMs": { "type": "integer", "minimum": 0, "description": "插入起点，int 毫秒。" },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1500,
+          "description": "新条时长，缺省 1500ms。"
+        },
+        "text": { "type": "string", "default": "", "description": "新条文本，缺省空串。" }
+      }
+    },
+    "ActionFixOverlaps": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "description": "修复相邻重叠（引擎 fix_overlaps）；label「修复重叠」；修复条数经 result.extra.fixed 返回。无重叠时成功 changed:false + 提示文案入 label。",
+      "properties": {
+        "type": { "const": "fix-overlaps" },
+        "gapMs": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 1,
+          "description": "修复后保留的最小间隙，缺省 1ms。"
+        }
+      }
+    },
+    "ActionClampZero": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "description": "清理零时长条（引擎 clamp_zero_length）；label「清理零时长」；处理条数经 result.extra.fixed 返回。",
+      "properties": {
+        "type": { "const": "clamp-zero" }
+      }
+    },
+    "ActionRenumber": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "description": "重新排序编号（引擎 renumber）；label「重新编号」；处理条数经 result.extra.fixed 返回。DTO 不含序号字段，重编号作用于引擎侧排序不变式。",
+      "properties": {
+        "type": { "const": "renumber" }
+      }
+    },
+    "ActionStats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "description": "统计（引擎 stats）；cues 不变、不压撤销栈（changed:false），统计经 result.extra.stats 返回。",
+      "properties": {
+        "type": { "const": "stats" }
+      }
+    },
+    "ActionRenderAss": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "style"],
+      "description": "渲染完整 ASS 文本（引擎 render_ass，预览/导出同源）；cues 不变（changed:false），ASS 文本经 result.extra.ass 返回；PlayRes 缺省 (1920,1080)。",
+      "properties": {
+        "type": { "const": "render-ass" },
+        "style": { "$ref": "#/$defs/AssStyle" },
+        "playRes": { "$ref": "#/$defs/PlayRes", "default": [1920, 1080] }
+      }
+    },
+    "Request": {
+      "oneOf": [
+        { "$ref": "#/$defs/EditorLoadRequest" },
+        { "$ref": "#/$defs/EditorSaveRequest" },
+        { "$ref": "#/$defs/EditorTransformRequest" },
+        { "$ref": "#/$defs/EditorWaveformRequest" }
+      ],
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "edit-load-001",
+          "op": "editor.load",
+          "params": { "file": "D:\\素材\\ep01.srt" }
+        }
+      ]
+    },
+    "EditorLoadRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "editor.load" },
+        "params": { "$ref": "#/$defs/LoadParams" }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "edit-load-001",
+          "op": "editor.load",
+          "params": { "file": "D:\\素材\\ep01.srt" }
+        }
+      ]
+    },
+    "EditorSaveRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "editor.save" },
+        "params": { "$ref": "#/$defs/SaveParams" }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "edit-save-001",
+          "op": "editor.save",
+          "params": {
+            "file": "D:\\素材\\ep01.srt",
+            "cues": [
+              { "startMs": 1000, "endMs": 4000, "text": "第一句" },
+              { "startMs": 5000, "endMs": 8000, "text": "第二句", "speaker": "小明" }
+            ],
+            "meta": { "newline": "\r\n", "hasBom": false },
+            "mode": "save",
+            "speakerMode": "merged",
+            "persistStyle": false
+          }
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "edit-save-002",
+          "op": "editor.save",
+          "params": {
+            "file": "D:\\素材\\ep01_split",
+            "cues": [
+              { "startMs": 1000, "endMs": 4000, "text": "第一句", "speaker": "小明" },
+              { "startMs": 5000, "endMs": 8000, "text": "第二句", "speaker": "小红" }
+            ],
+            "meta": { "newline": "\r\n", "hasBom": false },
+            "mode": "export-srt",
+            "speakerMode": "split",
+            "persistStyle": false
+          }
+        }
+      ]
+    },
+    "EditorTransformRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "editor.transform" },
+        "params": { "$ref": "#/$defs/TransformParams" }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "edit-tf-shift",
+          "op": "editor.transform",
+          "params": {
+            "cues": [
+              { "startMs": 1000, "endMs": 4000, "text": "第一句" },
+              { "startMs": 5000, "endMs": 8000, "text": "第二句", "speaker": "小明" }
+            ],
+            "action": { "type": "shift", "indices": [1], "deltaMs": 500, "keepOrder": true }
+          }
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "edit-tf-shift-all",
+          "op": "editor.transform",
+          "params": {
+            "cues": [
+              { "startMs": 1000, "endMs": 4000, "text": "第一句" }
+            ],
+            "action": { "type": "shift-all", "deltaMs": -250 }
+          }
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "edit-tf-boundary",
+          "op": "editor.transform",
+          "params": {
+            "cues": [
+              { "startMs": 1000, "endMs": 4000, "text": "第一句" }
+            ],
+            "action": { "type": "set-boundary", "index": 0, "which": "end", "ms": 4500 }
+          }
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "edit-tf-split",
+          "op": "editor.transform",
+          "params": {
+            "cues": [
+              { "startMs": 1000, "endMs": 4000, "text": "第一句第二句" }
+            ],
+            "action": { "type": "split", "index": 0, "atMs": 2500, "minDurMs": 40 }
+          }
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "edit-tf-merge",
+          "op": "editor.transform",
+          "params": {
+            "cues": [
+              { "startMs": 1000, "endMs": 4000, "text": "第一句" },
+              { "startMs": 5000, "endMs": 8000, "text": "第二句" }
+            ],
+            "action": { "type": "merge", "indices": [0, 1], "sep": " " }
+          }
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "edit-tf-delete",
+          "op": "editor.transform",
+          "params": {
+            "cues": [
+              { "startMs": 1000, "endMs": 4000, "text": "第一句" },
+              { "startMs": 5000, "endMs": 8000, "text": "第二句" }
+            ],
+            "action": { "type": "delete", "indices": [0] }
+          }
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "edit-tf-insert",
+          "op": "editor.transform",
+          "params": {
+            "cues": [
+              { "startMs": 1000, "endMs": 4000, "text": "第一句" }
+            ],
+            "action": { "type": "insert", "atMs": 9000, "durationMs": 1500, "text": "新插入的一句" }
+          }
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "edit-tf-fixoverlaps",
+          "op": "editor.transform",
+          "params": {
+            "cues": [
+              { "startMs": 1000, "endMs": 4000, "text": "第一句" },
+              { "startMs": 3800, "endMs": 8000, "text": "第二句" }
+            ],
+            "action": { "type": "fix-overlaps", "gapMs": 1 }
+          }
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "edit-tf-clampzero",
+          "op": "editor.transform",
+          "params": {
+            "cues": [
+              { "startMs": 1000, "endMs": 4000, "text": "第一句" },
+              { "startMs": 5000, "endMs": 5000, "text": "零长句" },
+              { "startMs": 9000, "endMs": 8500, "text": "倒挂句" }
+            ],
+            "action": { "type": "clamp-zero" }
+          }
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "edit-tf-renumber",
+          "op": "editor.transform",
+          "params": {
+            "cues": [
+              { "startMs": 1000, "endMs": 4000, "text": "第一句" },
+              { "startMs": 5000, "endMs": 8000, "text": "第二句" }
+            ],
+            "action": { "type": "renumber" }
+          }
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "edit-tf-stats",
+          "op": "editor.transform",
+          "params": {
+            "cues": [
+              { "startMs": 1000, "endMs": 4000, "text": "第一句" },
+              { "startMs": 5000, "endMs": 8000, "text": "第二句", "speaker": "小明" }
+            ],
+            "action": { "type": "stats" }
+          }
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "edit-tf-renderass",
+          "op": "editor.transform",
+          "params": {
+            "cues": [
+              { "startMs": 1000, "endMs": 4000, "text": "第一句" }
+            ],
+            "action": {
+              "type": "render-ass",
+              "style": {
+                "font": "Microsoft YaHei", "size": 46, "color": "#FFFFFF",
+                "outline_color": "#000000", "outline": 2, "shadow": 0,
+                "bold": false, "italic": false, "underline": false, "strikeout": false,
+                "alignment": 2, "margin_v": 40, "margin_l": 10, "margin_r": 10,
+                "scale_x": 100, "scale_y": 100, "spacing": 0, "border_style": 1,
+                "back_color": "#000000", "pos_x": null, "pos_y": null
+              },
+              "playRes": [1920, 1080]
+            }
+          }
+        }
+      ]
+    },
+    "EditorWaveformRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "editor.waveform" },
+        "params": { "$ref": "#/$defs/WaveformParams" }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "edit-waveform-001",
+          "op": "editor.waveform",
+          "params": { "file": "D:\\素材\\ep01.mp4", "peaksPerSec": 200 }
+        }
+      ]
+    },
+    "LoadParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file"],
+      "description": "editor.load 入参（ADR-0003 §5.1）：走 SubtitleDoc.load_file（宽松解析、speaker 剥前缀），ASS 走 parse_ass。",
+      "properties": {
+        "file": {
+          "$ref": "#/$defs/Path",
+          "description": "字幕文件绝对路径，.srt/.txt/.ass。"
+        }
+      }
+    },
+    "SaveParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "cues", "meta", "mode"],
+      "description": "editor.save 入参（ADR-0003 §5.2）。零编辑 round-trip 字节不变（BOM/CRLF/编码/speaker 对称，SubtitleDoc 口径）；.bak 首次覆盖（无同名 .bak 才留）。",
+      "properties": {
+        "file": {
+          "$ref": "#/$defs/Path",
+          "description": "目标文件绝对路径；export-srt + speakerMode=split 时为输出目录，分轨文件命名为 <stem>-说话人N/-无归属。"
+        },
+        "cues": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/EditorCue" },
+          "description": "整档 cue（TS 交互态当前快照）。"
+        },
+        "meta": { "$ref": "#/$defs/SaveMeta" },
+        "mode": {
+          "enum": ["save", "export-srt", "export-ass"],
+          "description": "save=原文件回写（SubtitleDoc.to_bytes 口径）；export-srt=导出 SRT（恒 UTF-8±原 BOM）；export-ass=render_ass(cues, style, play_res=1920x1080)，恒 UTF-8+LF。export 不改 TS 侧 dirty/path（D7）。"
+        },
+        "speakerMode": {
+          "enum": ["merged", "split"],
+          "default": "merged",
+          "description": "仅 export-srt 生效：merged=说话人拼回文本单文件；split=按说话人分轨多文件（-说话人N/-无归属）。"
+        },
+        "style": {
+          "$ref": "#/$defs/AssStyle",
+          "description": "export-ass 用样式；缺省时服务读 subtitle_style.json（缺省 ASS_DEFAULT_STYLE）。"
+        },
+        "persistStyle": {
+          "type": "boolean",
+          "default": false,
+          "description": "true=原子写 <数据根>/data/subtitle_style.json（D8，不进 settings schema）。"
+        }
+      }
+    },
+    "TransformParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cues", "action"],
+      "description": "editor.transform 入参（ADR-0003 §5.3）：TS 传整档 cues + action，服务权威变换；变换要么全成要么报错回滚（无 partial）。",
+      "properties": {
+        "cues": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/EditorCue" },
+          "description": "整档 cue（TS 交互态当前快照）。"
+        },
+        "action": { "$ref": "#/$defs/Action" }
+      }
+    },
+    "WaveformParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file"],
+      "description": "editor.waveform 入参（ADR-0003 §5.4）：ffmpeg 管道提取（剥 Qt Signal），一次一进程，磁盘缓存键=文件路径+mtime+size（<数据根>/data/waveform_cache/），600s 看门狗强杀，进度 scope=edit。",
+      "properties": {
+        "file": { "$ref": "#/$defs/Path" },
+        "peaksPerSec": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000,
+          "default": 200,
+          "description": "每秒峰值数，缺省 200pps（D9）。"
+        }
+      }
+    },
+    "LoadResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cues", "meta", "style", "stats"],
+      "description": "editor.load 成功结果（ADR-0003 §5.1）。style 读 subtitle_style.json（缺省 ASS_DEFAULT_STYLE）。",
+      "properties": {
+        "cues": { "type": "array", "items": { "$ref": "#/$defs/EditorCue" } },
+        "meta": { "$ref": "#/$defs/EditorMeta" },
+        "style": { "$ref": "#/$defs/AssStyle" },
+        "stats": { "$ref": "#/$defs/EditorStats" }
+      }
+    },
+    "SaveFileEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "bytes", "nCues"],
+      "description": "editor.save 产出的单个文件（export-srt split 时多文件）。",
+      "properties": {
+        "path": { "$ref": "#/$defs/Path" },
+        "bytes": { "type": "integer", "minimum": 0, "description": "写出字节数。" },
+        "nCues": { "type": "integer", "minimum": 0, "description": "该文件含 cue 条数。" }
+      }
+    },
+    "SaveResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["files", "bakCreated"],
+      "description": "editor.save 成功结果（ADR-0003 §5.2）。",
+      "properties": {
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/SaveFileEntry" }
+        },
+        "bakCreated": {
+          "type": "boolean",
+          "description": "本次是否新建了 .bak（首次覆盖才留；已有同名 .bak 则不再覆盖，值为 false）。"
+        }
+      }
+    },
+    "TransformExtra": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "editor.transform 附加产物（按 action 取用）：insert 填 index；fix-overlaps/clamp-zero/renumber 填 fixed；stats 填 stats；render-ass 填 ass。",
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "insert 后新条的下标（0 基）。"
+        },
+        "fixed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "fix-overlaps/clamp-zero/renumber 实际处理的条数。"
+        },
+        "stats": { "$ref": "#/$defs/EditorStats" },
+        "ass": {
+          "type": "string",
+          "minLength": 1,
+          "description": "render-ass 产出的完整 ASS 文本（UTF-8 字符串，LF 换行）。"
+        }
+      }
+    },
+    "TransformResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cues", "changed", "label"],
+      "description": "editor.transform 成功结果（ADR-0003 §5.3）。label 对齐 Qt 撤销标签表；changed=false 时 TS 不压撤销栈。空选中/无重叠等业务空转：changed:false + 提示文案入 label（TS 透传状态栏）。",
+      "properties": {
+        "cues": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/EditorCue" },
+          "description": "权威变换后的整档 cue（TS 直接替换交互态）。"
+        },
+        "changed": { "type": "boolean" },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "description": "撤销标签或提示文案（中文）。"
+        },
+        "extra": { "$ref": "#/$defs/TransformExtra" }
+      }
+    },
+    "WaveformResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["peaks", "durationSec", "hasAudio", "sampleCount"],
+      "description": "editor.waveform 成功结果（ADR-0003 §5.4）。无音轨不是错误：成功 + hasAudio:false + peaks:[]（对应「该媒体没有音频轨」，D9 口径）。",
+      "properties": {
+        "peaks": {
+          "type": "array",
+          "items": { "type": "number" },
+          "description": "归一化波形峰值（0..1）；数组长度约等于 durationSec * peaksPerSec；无音轨时为空数组。"
+        },
+        "durationSec": {
+          "type": "number",
+          "minimum": 0,
+          "description": "媒体时长（秒）；无音轨时为 0。"
+        },
+        "hasAudio": { "type": "boolean" },
+        "sampleCount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "峰值采样总数；无音轨时为 0。"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "hasAudio": { "const": false } }, "required": ["hasAudio"] },
+          "then": {
+            "properties": {
+              "peaks": { "maxItems": 0 },
+              "sampleCount": { "const": 0 }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "hasAudio": { "const": true } }, "required": ["hasAudio"] },
+          "then": {
+            "properties": {
+              "peaks": { "minItems": 1 }
+            }
+          }
+        }
+      ]
+    },
+    "LoadSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "editor.load" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": { "$ref": "#/$defs/LoadResult" }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "edit-load-001",
+          "op": "editor.load",
+          "ok": true,
+          "status": "ok",
+          "error": null,
+          "result": {
+            "cues": [
+              { "startMs": 1000, "endMs": 4000, "text": "第一句" },
+              { "startMs": 5000, "endMs": 8000, "text": "第二句", "speaker": "小明" }
+            ],
+            "meta": {
+              "encoding": "utf-8",
+              "newline": "\r\n",
+              "hasBom": false,
+              "path": "D:\\素材\\ep01.srt",
+              "skippedLines": 0
+            },
+            "style": {
+              "font": "Microsoft YaHei", "size": 46, "color": "#FFFFFF",
+              "outline_color": "#000000", "outline": 2, "shadow": 0,
+              "bold": false, "italic": false, "underline": false, "strikeout": false,
+              "alignment": 2, "margin_v": 40, "margin_l": 10, "margin_r": 10,
+              "scale_x": 100, "scale_y": 100, "spacing": 0, "border_style": 1,
+              "back_color": "#000000", "pos_x": null, "pos_y": null
+            },
+            "stats": { "nCues": 2, "totalChars": 6, "overlaps": 0, "tooShort": 0 }
+          }
+        }
+      ]
+    },
+    "SaveSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "editor.save" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": { "$ref": "#/$defs/SaveResult" }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "edit-save-001",
+          "op": "editor.save",
+          "ok": true,
+          "status": "ok",
+          "error": null,
+          "result": {
+            "files": [
+              { "path": "D:\\素材\\ep01.srt", "bytes": 118, "nCues": 2 }
+            ],
+            "bakCreated": true
+          }
+        }
+      ]
+    },
+    "TransformSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "editor.transform" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": { "$ref": "#/$defs/TransformResult" }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "edit-tf-shift",
+          "op": "editor.transform",
+          "ok": true,
+          "status": "ok",
+          "error": null,
+          "result": {
+            "cues": [
+              { "startMs": 1000, "endMs": 4000, "text": "第一句" },
+              { "startMs": 5500, "endMs": 8500, "text": "第二句", "speaker": "小明" }
+            ],
+            "changed": true,
+            "label": "平移"
+          }
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "edit-tf-insert",
+          "op": "editor.transform",
+          "ok": true,
+          "status": "ok",
+          "error": null,
+          "result": {
+            "cues": [
+              { "startMs": 1000, "endMs": 4000, "text": "第一句" },
+              { "startMs": 9000, "endMs": 10500, "text": "新插入的一句" }
+            ],
+            "changed": true,
+            "label": "插入",
+            "extra": { "index": 1 }
+          }
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "edit-tf-fixoverlaps",
+          "op": "editor.transform",
+          "ok": true,
+          "status": "ok",
+          "error": null,
+          "result": {
+            "cues": [
+              { "startMs": 1000, "endMs": 3799, "text": "第一句" },
+              { "startMs": 3800, "endMs": 8000, "text": "第二句" }
+            ],
+            "changed": true,
+            "label": "修复重叠",
+            "extra": { "fixed": 1 }
+          }
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "edit-tf-stats",
+          "op": "editor.transform",
+          "ok": true,
+          "status": "ok",
+          "error": null,
+          "result": {
+            "cues": [
+              { "startMs": 1000, "endMs": 4000, "text": "第一句" },
+              { "startMs": 5000, "endMs": 8000, "text": "第二句", "speaker": "小明" }
+            ],
+            "changed": false,
+            "label": "统计",
+            "extra": { "stats": { "nCues": 2, "totalChars": 6, "overlaps": 0, "tooShort": 0 } }
+          }
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "edit-tf-clampzero",
+          "op": "editor.transform",
+          "ok": true,
+          "status": "ok",
+          "error": null,
+          "result": {
+            "cues": [
+              { "startMs": 1000, "endMs": 4000, "text": "第一句" },
+              { "startMs": 5000, "endMs": 5040, "text": "零长句" },
+              { "startMs": 9000, "endMs": 9040, "text": "倒挂句" }
+            ],
+            "changed": true,
+            "label": "清理零时长",
+            "extra": { "fixed": 2 }
+          }
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "edit-tf-fixoverlaps-2",
+          "op": "editor.transform",
+          "ok": true,
+          "status": "ok",
+          "error": null,
+          "result": {
+            "cues": [
+              { "startMs": 1000, "endMs": 4000, "text": "第一句" },
+              { "startMs": 5000, "endMs": 8000, "text": "第二句" }
+            ],
+            "changed": false,
+            "label": "没有需要修复的重叠"
+          }
+        }
+      ]
+    },
+    "WaveformSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "editor.waveform" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": { "$ref": "#/$defs/WaveformResult" }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "edit-waveform-001",
+          "op": "editor.waveform",
+          "ok": true,
+          "status": "ok",
+          "error": null,
+          "result": {
+            "peaks": [0.02, 0.08, 0.21, 0.35, 0.42, 0.31, 0.17, 0.05],
+            "durationSec": 125.5,
+            "hasAudio": true,
+            "sampleCount": 25100
+          }
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "edit-waveform-002",
+          "op": "editor.waveform",
+          "ok": true,
+          "status": "ok",
+          "error": null,
+          "result": {
+            "peaks": [],
+            "durationSec": 0,
+            "hasAudio": false,
+            "sampleCount": 0
+          }
+        }
+      ]
+    },
+    "ErrorEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "description": "失败信封（ADR-0003 §4）：编辑 op 无 partial（status 仅 failed|timeout），result 恒 null。message 中文脱敏；detail 禁 URL 查询串（R5 F3 口径）。",
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "enum": ["editor.load", "editor.save", "editor.transform", "editor.waveform"] },
+        "ok": { "const": false },
+        "status": { "enum": ["failed", "timeout"] },
+        "error": { "$ref": "#/$defs/ServiceError" },
+        "result": { "type": "null" }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "edit-load-002",
+          "op": "editor.load",
+          "ok": false,
+          "status": "failed",
+          "error": {
+            "code": "load-failed",
+            "message": "读取或解析字幕文件失败。",
+            "detail": "第 12 行时间码格式非法",
+            "retryable": false,
+            "partialOutput": false
+          },
+          "result": null
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "edit-save-003",
+          "op": "editor.save",
+          "ok": false,
+          "status": "failed",
+          "error": {
+            "code": "save-failed",
+            "message": "写出字幕文件失败。",
+            "detail": "目标目录不可写",
+            "retryable": true,
+            "partialOutput": false
+          },
+          "result": null
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "edit-tf-boundary-2",
+          "op": "editor.transform",
+          "ok": false,
+          "status": "failed",
+          "error": {
+            "code": "boundary-too-short",
+            "message": "切分位置太靠近边界（每条至少保留 40ms）。",
+            "detail": null,
+            "retryable": false,
+            "partialOutput": false
+          },
+          "result": null
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "edit-waveform-003",
+          "op": "editor.waveform",
+          "ok": false,
+          "status": "failed",
+          "error": {
+            "code": "waveform-failed",
+            "message": "波形提取失败。",
+            "detail": "ffmpeg 退出码 1",
+            "retryable": true,
+            "partialOutput": false
+          },
+          "result": null
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "edit-waveform-004",
+          "op": "editor.waveform",
+          "ok": false,
+          "status": "timeout",
+          "error": {
+            "code": "timeout",
+            "message": "波形提取超过 600s 看门狗，已强制终止。",
+            "detail": null,
+            "retryable": true,
+            "partialOutput": false
+          },
+          "result": null
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "edit-tf-unknown-1",
+          "op": "editor.transform",
+          "ok": false,
+          "status": "failed",
+          "error": {
+            "code": "invalid-request",
+            "message": "请求参数不合法：action 类型未知。",
+            "detail": null,
+            "retryable": false,
+            "partialOutput": false
+          },
+          "result": null
+        }
+      ]
+    },
+    "ServiceError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "detail", "retryable"],
+      "description": "错误对象（与 media-service 同款结构；ADR-0003 §4，裁决修正版）。新增码：load-failed/save-failed/invalid-cues/boundary-too-short/waveform-failed；复用码：invalid-request/not-found/unreadable/timeout/internal/response-too-large。nothing-to-do 与 no-audio 均不是错误码：前者=transform 成功 changed:false+label，后者=波形成功 hasAudio:false。",
+      "properties": {
+        "code": {
+          "enum": [
+            "load-failed",
+            "save-failed",
+            "invalid-cues",
+            "boundary-too-short",
+            "waveform-failed",
+            "invalid-request",
+            "not-found",
+            "unreadable",
+            "timeout",
+            "internal",
+            "response-too-large"
+          ],
+          "description": "load-failed=读取/解析失败；save-failed=写出失败；invalid-cues=cue 结构非法；boundary-too-short=set-boundary/split 压短（引擎 MIN_DURATION_MS=40）；waveform-failed=波形提取失败。nothing-to-do 已裁决移出（空选中/无重叠=成功 changed:false+label）；no-audio 不是错误码（波形无音轨=成功 hasAudio:false）。"
+        },
+        "message": { "type": "string", "minLength": 1, "description": "面向用户的中文摘要；必须已脱敏。" },
+        "detail": { "type": ["string", "null"], "description": "可选诊断尾部；必须已脱敏，不得含密钥、cookie 或完整 URL 查询串。" },
+        "retryable": { "type": "boolean" },
+        "partialOutput": {
+          "type": "boolean",
+          "default": false,
+          "description": "编辑 op 无 partial，恒 false；字段保留仅为与 media-service 同款对齐。"
+        }
+      }
+    },
+    "LogEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "requestId", "seq", "ts", "level", "scope", "message"],
+      "description": "stderr NDJSON 一行一个事件；stdout 只允许最终响应 JSON。scope 固定 edit（D11，复用 subtitle:log/progress 通道）；message 必须脱敏。",
+      "properties": {
+        "type": { "const": "log" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "seq": { "type": "integer", "minimum": 1 },
+        "ts": { "type": "string", "format": "date-time" },
+        "level": { "enum": ["dim", "info", "ok", "warn", "err"] },
+        "scope": { "const": "edit" },
+        "message": { "type": "string", "minLength": 1 }
+      },
+      "examples": [
+        {
+          "type": "log",
+          "requestId": "edit-load-001",
+          "seq": 1,
+          "ts": "2026-11-28T02:15:04.120Z",
+          "level": "warn",
+          "scope": "edit",
+          "message": "跳过 3 行无法解析的条目"
+        }
+      ]
+    },
+    "ProgressEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "requestId", "seq", "ts", "scope", "label", "current", "total", "pct"],
+      "description": "stderr NDJSON 进度事件（波形提取等长任务）；scope 固定 edit。",
+      "properties": {
+        "type": { "const": "progress" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "seq": { "type": "integer", "minimum": 1 },
+        "ts": { "type": "string", "format": "date-time" },
+        "scope": { "const": "edit" },
+        "label": { "type": "string", "minLength": 1 },
+        "current": { "type": "integer", "minimum": 0 },
+        "total": { "type": "integer", "minimum": 1 },
+        "pct": { "type": "integer", "minimum": 0, "maximum": 100 }
+      },
+      "examples": [
+        {
+          "type": "progress",
+          "requestId": "edit-waveform-001",
+          "seq": 4,
+          "ts": "2026-11-28T02:15:10.500Z",
+          "scope": "edit",
+          "label": "波形提取 40%",
+          "current": 40,
+          "total": 100,
+          "pct": 40
+        }
+      ]
+    }
+  }
+}

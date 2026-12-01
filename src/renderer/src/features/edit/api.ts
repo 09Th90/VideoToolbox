@@ -1,0 +1,226 @@
+/**
+ * 编辑积木的唯一宿主服务边界。
+ *
+ * 只有本文件可以触碰宿主桥（props.api / window.playerControls / window.winControls）；
+ * components / hooks 一律不得出现 window.*、Node / Electron 或兄弟积木 import。
+ * 所有调用都返回服务原意：shared 结果判别联合原样透传（ok/status/error 内联，无 partial），
+ * 桥缺失或宿主未实现时返回可读失败，绝不伪造成功。
+ *
+ * 通道归属（ADR-0003 §7）：editLoad/editSave/editTransform/editWaveform 经
+ * preload 白名单；compose 复用共享 compose:run；文件对话框经 dialog:pickMedia。
+ */
+import type {
+  ComposeRunOptions,
+  ComposeRunResult,
+  EditorApi,
+  EditorLoadResult,
+  EditorSaveOptions,
+  EditorSaveResult,
+  EditorServiceError,
+  EditorTransformOptions,
+  EditorTransformResult,
+  EditorWaveformOptions,
+  EditorWaveformResult,
+  PlayerApi,
+  PlayerControlsApi,
+  SubtitleApi
+} from '../../../../shared/types'
+import type { ComposeInputs, ComposeStatus } from './types'
+
+/* ------------------------------------------------------------------ */
+/* 桥接：props.api（SubtitleApi 形状）→ EditorApi                       */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 结构化桥接：preload 已暴露 editLoad/editSave/editTransform 时返回可用桥，
+ * 否则返回 null（页面降级为「等待宿主服务」，不伪造成功）。
+ */
+export function resolveEditorApi(api: SubtitleApi): EditorApi | null {
+  const candidate = api as unknown as Partial<EditorApi>
+  if (
+    typeof candidate.editLoad === 'function' &&
+    typeof candidate.editSave === 'function' &&
+    typeof candidate.editTransform === 'function' &&
+    typeof candidate.editWaveform === 'function'
+  ) {
+    return candidate as EditorApi
+  }
+  return null
+}
+
+export function composeSupported(api: SubtitleApi): boolean {
+  return typeof api.composeRun === 'function'
+}
+
+/* ------------------------------------------------------------------ */
+/* 编辑四通道薄包装（异常 → 同形失败联合，信封语义不伪造）                */
+/* ------------------------------------------------------------------ */
+
+export async function editLoad(editor: EditorApi, file: string): Promise<EditorLoadResult> {
+  try {
+    return await editor.editLoad(file)
+  } catch (error) {
+    return failure('读取字幕失败：' + errorText(error))
+  }
+}
+
+export async function editSave(
+  editor: EditorApi,
+  options: EditorSaveOptions
+): Promise<EditorSaveResult> {
+  try {
+    return await editor.editSave(options)
+  } catch (error) {
+    return failure('写出字幕失败：' + errorText(error))
+  }
+}
+
+export async function editTransform(
+  editor: EditorApi,
+  options: EditorTransformOptions
+): Promise<EditorTransformResult> {
+  try {
+    return await editor.editTransform(options)
+  } catch (error) {
+    return failure('变换失败：' + errorText(error))
+  }
+}
+
+export async function editWaveform(
+  editor: EditorApi,
+  options: EditorWaveformOptions
+): Promise<EditorWaveformResult> {
+  try {
+    return await editor.editWaveform(options)
+  } catch (error) {
+    return failure('波形提取失败：' + errorText(error))
+  }
+}
+
+function failure(message: string): { ok: false; status: 'failed'; error: EditorServiceError } {
+  return {
+    ok: false,
+    status: 'failed',
+    error: { code: 'internal', message, detail: null, retryable: false }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 文件对话框（dialog:pickMedia）                                       */
+/* ------------------------------------------------------------------ */
+
+export interface PickOutcome {
+  ok: boolean
+  canceled: boolean
+  path?: string
+  name?: string
+  kind?: 'video' | 'audio' | 'subtitle'
+  error?: string
+}
+
+export async function pickMediaFile(api: SubtitleApi, title: string): Promise<PickOutcome> {
+  try {
+    const result = await api.pickMedia({ title })
+    if (result.canceled) return { ok: true, canceled: true }
+    if (!result.ok || !result.path) {
+      return { ok: false, canceled: false, error: result.error || '文件选择失败' }
+    }
+    return { ok: true, canceled: false, path: result.path, name: result.name, kind: result.kind }
+  } catch (error) {
+    return { ok: false, canceled: false, error: '文件选择失败：' + errorText(error) }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 内嵌字幕（compose:run，复用共享契约；不 import 兄弟积木）              */
+/* ------------------------------------------------------------------ */
+
+export function buildComposeRequest(inputs: ComposeInputs): ComposeRunOptions {
+  const container = inputs.mode === 'mkv' ? 'mkv' : 'mp4'
+  const request: ComposeRunOptions = {
+    video: inputs.video.trim(),
+    sub: inputs.sub.trim(),
+    container,
+    mode: inputs.mode === 'burn' ? 'burn' : 'soft'
+  }
+  const audio = inputs.audio.trim()
+  if (audio) request.audio = audio
+  const out = inputs.out.trim()
+  if (out) request.out = out
+  return request
+}
+
+export async function runCompose(api: SubtitleApi, inputs: ComposeInputs): Promise<ComposeStatus> {
+  if (typeof api.composeRun !== 'function') {
+    return {
+      phase: 'waiting-host',
+      pct: 0,
+      label: '等待宿主 compose:run',
+      message: '当前 preload 未暴露 compose:run；UI 不会伪造成功。'
+    }
+  }
+  const video = inputs.video.trim()
+  const sub = inputs.sub.trim()
+  if (!video) return composeFail('请先打开一段视频')
+  if (!sub) return composeFail('请先保存当前字幕（内嵌字幕需要字幕文件）')
+  try {
+    const raw: ComposeRunResult = await api.composeRun(buildComposeRequest(inputs))
+    const ok = raw.ok === true
+    return {
+      phase: ok ? 'success' : raw.partialOutput === true ? 'partial' : 'failed',
+      pct: ok ? 100 : 0,
+      label: ok ? '合成完成' : raw.partialOutput === true ? '失败（可能留下半成品）' : '合成失败',
+      ...(raw.error ? { message: raw.error } : {}),
+      result: raw
+    }
+  } catch (error) {
+    return composeFail('合成调用失败：' + errorText(error))
+  }
+}
+
+function composeFail(message: string): ComposeStatus {
+  return { phase: 'failed', pct: 0, label: '合成失败', message }
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+/* ------------------------------------------------------------------ */
+/* 播放器纯边界（P6-2 底座；P6-3/P6-4 才接线，本文件不发起播放命令）        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 结构化桥接：preload 已暴露 playerCommand 时返回可用 PlayerApi，否则 null
+ * （页面降级为「等待宿主服务」，不伪造成功）。
+ */
+export function resolvePlayerApi(api: SubtitleApi): PlayerApi | null {
+  const candidate = api as unknown as Partial<PlayerApi>
+  if (typeof candidate.playerCommand === 'function') return candidate as PlayerApi
+  return null
+}
+
+/**
+ * 取播放器独立平面桥（playerRect / onPlayerState）。
+ * 本模块是全渲染层唯一允许触碰 `window.playerControls` 的位置；桥缺失或形状不符返回 null。
+ */
+export function getPlayerControls(): PlayerControlsApi | null {
+  const controls = window.playerControls
+  if (
+    controls &&
+    typeof controls.playerRect === 'function' &&
+    typeof controls.onPlayerState === 'function'
+  ) {
+    return controls
+  }
+  return null
+}
+
+/**
+ * 立即关闭窗口：先置 beforeunload 旁路标记（供 P6-4 的关闭确认逻辑读取放行），
+ * 再走 winControls.close()。本函数不发起任何播放器命令。
+ */
+export function closeWindowNow(): void {
+  window.__playerCloseBypass = true
+  window.winControls?.close()
+}

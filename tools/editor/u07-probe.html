@@ -1,0 +1,168 @@
+<!doctype html>
+<!--
+  U-07 探针页面（独立可复跑，非生产；不进 build/tsconfig）。
+  与生产 editor 页同构：不透明顶栏 / 侧栏 + 中央视频点击层。
+  页面不持有 Node 能力：所有事件写入 window.__u07，由主进程经
+  executeJavaScript 轮询读取（DOM 侧证据，与 Python 系统级 SendInput 证据成对归档）。
+
+  双态对照（产品事实：edit.css .ed-video-host{background:#000} 是压住 mpv 的最后一层）：
+  - transparent：视频层背景透明（探针默认，复刻 mpv 透出场景）；
+  - opaque：视频层 #000 不透明（复刻 .ed-video-host 压住子窗口的场景）。
+  主进程经 window.__u07.setHostOpaque(on) 切换，两态分别截图。
+-->
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>U-07 probe page</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden;
+               font-family: "Segoe UI", sans-serif; background: transparent; }
+  #root { display: flex; flex-direction: column; width: 100%; height: 100%; }
+  #topbar { height: 48px; background: #2563eb; color: #fff; display: flex;
+            align-items: center; gap: 8px; padding: 0 12px; flex: none; }
+  #meta { margin-left: auto; font-size: 12px; opacity: .9; }
+  #middle { flex: 1; display: flex; min-height: 0; }
+  #sidebar { width: 220px; background: #16a34a; color: #fff; padding: 10px;
+             flex: none; overflow: hidden; }
+  #sidebar li { margin: 6px 0; list-style: none; background: rgba(255,255,255,.15);
+                padding: 6px 8px; border-radius: 4px; }
+  /* 中央视频区：透明背景（mpv 子窗口渲染在 web 内容之下），红色 2px 边框标记边界。 */
+  #video-wrap { flex: 1; position: relative; background: transparent; }
+  #video-area { position: absolute; inset: 12px; border: 2px solid #ff0000;
+                background: transparent; }
+  #statusbar { height: 72px; background: #f59e0b; color: #111;
+               font: 12px/1.5 Consolas, monospace; padding: 4px 10px;
+               overflow: hidden; flex: none; white-space: pre-line; }
+</style>
+</head>
+<body>
+<div id="root">
+  <div id="topbar">
+    <b>U-07 PROBE</b>
+    <span id="meta"></span>
+  </div>
+  <div id="middle">
+    <div id="sidebar">
+      <b>U-07 SIDEBAR</b>
+      <li>item-1</li><li>item-2</li><li>item-3</li>
+      <li>item-4</li><li>item-5</li>
+    </div>
+    <div id="video-wrap"><div id="video-area"></div></div>
+  </div>
+  <div id="statusbar">waiting...</div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var area = document.getElementById('video-area');
+  var statusEl = document.getElementById('statusbar');
+  var metaEl = document.getElementById('meta');
+
+  var state = {
+    startedAt: new Date().toISOString(),
+    dpr: window.devicePixelRatio,
+    inner: { w: window.innerWidth, h: window.innerHeight },
+    hostRect: null,
+    hostOpaque: false,
+    events: [],
+    pointerdownCount: 0,
+    globalPointerdownCount: 0,
+    keydownCount: 0,
+    spaceCount: 0,
+    spaceState: false,
+    resizeCount: 0
+  };
+  window.__u07 = state;
+
+  function record(kind, detail) {
+    var entry = { t: Math.round(performance.now() * 1000) / 1000, kind: kind };
+    for (var k in detail) entry[k] = detail[k];
+    state.events.push(entry);
+    if (state.events.length > 500) state.events.shift();
+    render();
+  }
+
+  function measure() {
+    var r = area.getBoundingClientRect();
+    state.hostRect = { x: r.left, y: r.top, w: r.width, h: r.height };
+    state.inner = { w: window.innerWidth, h: window.innerHeight };
+    state.dpr = window.devicePixelRatio;
+    metaEl.textContent = 'dpr=' + state.dpr + ' css=' + state.inner.w + 'x' +
+      state.inner.h + ' host=' + (state.hostOpaque ? 'opaque' : 'transparent');
+  }
+
+  function render() {
+    var tail = state.events.slice(-6).map(function (e) {
+      return e.t + ' ' + e.kind + (e.isSpace ? ' [Space]' : '');
+    });
+    statusEl.textContent = 'pointerdown=' + state.pointerdownCount +
+      ' keydown=' + state.keydownCount + ' space=' + state.spaceCount +
+      ' spaceState=' + state.spaceState + ' resize=' + state.resizeCount +
+      ' host=' + (state.hostOpaque ? 'opaque' : 'transparent') +
+      '\n' + tail.join('\n');
+  }
+
+  // 双态切换：主进程调用；记录到事件流便于证据回放。
+  window.__u07.setHostOpaque = function (on) {
+    state.hostOpaque = !!on;
+    area.style.background = state.hostOpaque ? '#000' : 'transparent';
+    measure();
+    record('host-mode', { opaque: state.hostOpaque });
+  };
+
+  // 视频区 pointerdown（capture：即便子窗口透传，也能在冒泡路径上记录归属）。
+  area.addEventListener('pointerdown', function (e) {
+    state.pointerdownCount += 1;
+    record('pointerdown', {
+      clientX: e.clientX, clientY: e.clientY, button: e.button,
+      target: e.target && (e.target.id || e.target.tagName),
+      inVideoArea: true,
+      hostOpaque: state.hostOpaque
+    });
+  }, true);
+
+  // 全局 pointerdown 对照：侧栏/顶栏等非子窗区域点击是否到达 DOM，
+  // 用于区分「原生子窗吃 hit-test」与「整窗收不到系统级输入」。
+  window.addEventListener('pointerdown', function (e) {
+    state.globalPointerdownCount += 1;
+    record('pointerdown-global', {
+      clientX: e.clientX, clientY: e.clientY, button: e.button,
+      target: e.target && (e.target.id || e.target.tagName),
+      inVideoArea: e.target === area || area.contains(e.target),
+      hostOpaque: state.hostOpaque
+    });
+  }, true);
+
+  // 全局 keydown：系统级 Space 必须落到页面并被处理（计数 + 状态翻转）。
+  window.addEventListener('keydown', function (e) {
+    state.keydownCount += 1;
+    var isSpace = e.code === 'Space' || e.key === ' ';
+    if (isSpace) {
+      e.preventDefault(); // 阻止页面默认滚动/按钮激活
+      state.spaceCount += 1;
+      state.spaceState = !state.spaceState;
+    }
+    record('keydown', {
+      code: e.code, key: e.key, isSpace: isSpace, repeat: !!e.repeat,
+      spaceCount: state.spaceCount, spaceState: state.spaceState,
+      hostOpaque: state.hostOpaque
+    });
+  }, true);
+
+  window.addEventListener('resize', function () {
+    state.resizeCount += 1;
+    measure();
+    record('resize', { rect: state.hostRect, inner: state.inner, dpr: state.dpr });
+  });
+
+  measure();
+  // 布局异步沉降后的复测，保证首帧 rect 完整。
+  setTimeout(measure, 200);
+  setTimeout(measure, 600);
+  setTimeout(measure, 1200);
+  render();
+})();
+</script>
+</body>
+</html>

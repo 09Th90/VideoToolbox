@@ -1,0 +1,1180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://video-toolbox.local/contracts/media-service.schema.json",
+  "title": "视频工具箱媒体服务契约 v1",
+  "description": "Round5 媒体服务内部契约（Python 无 Qt 服务）。五类操作：download-probe（画质探测）、download-run（单任务下载）、download-cancel（取消）、merge-run（音画合并）、split-run（视频切片）。信封语义与 subtitle-service 完全一致：调用方把 UTF-8 JSON 经 stdin 交给一次性子进程；stdout 恰好一个响应 JSON；stderr 一行一个 NDJSON 事件；version 固定 1.0.0；requestId 只用于关联；单条响应 32 MiB 上限。取消不是 daemon：download-run 在 <数据根>/data/media_jobs/<sha256(jobId)[:24]>/ 写 job.json，download-cancel 写 cancel.request，download-run 轮询后杀下载进程树并清理临时文件。本 schema 不含 25 个 IPC 通道的 TS DTO，通道映射见 docs/round5/media-adr.md §6。",
+  "oneOf": [
+    { "$ref": "#/$defs/Request" },
+    { "$ref": "#/$defs/ProbeSuccess" },
+    { "$ref": "#/$defs/DownloadRunSuccess" },
+    { "$ref": "#/$defs/DownloadCancelSuccess" },
+    { "$ref": "#/$defs/MergeSuccess" },
+    { "$ref": "#/$defs/MergePartial" },
+    { "$ref": "#/$defs/SplitSuccess" },
+    { "$ref": "#/$defs/SplitPartial" },
+    { "$ref": "#/$defs/ErrorEnvelope" },
+    { "$ref": "#/$defs/LogEvent" },
+    { "$ref": "#/$defs/ProgressEvent" }
+  ],
+  "$defs": {
+    "Request": {
+      "oneOf": [
+        { "$ref": "#/$defs/ProbeRequest" },
+        { "$ref": "#/$defs/DownloadRunRequest" },
+        { "$ref": "#/$defs/DownloadCancelRequest" },
+        { "$ref": "#/$defs/MergeRunRequest" },
+        { "$ref": "#/$defs/SplitRunRequest" }
+      ],
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "req-probe-1",
+          "op": "download-probe",
+          "params": { "url": "https://example.com/watch?v=demo", "timeoutMs": 120000 }
+        }
+      ]
+    },
+    "ProbeRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "download-probe" },
+        "params": { "$ref": "#/$defs/ProbeParams" }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "req-probe-1",
+          "op": "download-probe",
+          "params": { "url": "https://example.com/watch?v=demo", "timeoutMs": 120000 }
+        }
+      ]
+    },
+    "DownloadRunRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "download-run" },
+        "params": { "$ref": "#/$defs/DownloadRunParams" }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "dl-20261128-001",
+          "op": "download-run",
+          "params": {
+            "jobId": "dl-20261128-001",
+            "url": "https://example.com/watch?v=demo",
+            "formatId": "137",
+            "height": null,
+            "dir": null,
+            "withSubs": true,
+            "timeoutMs": 0
+          }
+        }
+      ]
+    },
+    "DownloadCancelRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "download-cancel" },
+        "params": { "$ref": "#/$defs/CancelParams" }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "cancel-001",
+          "op": "download-cancel",
+          "params": { "jobId": "dl-20261128-001", "waitMs": 5000, "timeoutMs": 30000 }
+        }
+      ]
+    },
+    "MergeRunRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "merge-run" },
+        "params": { "$ref": "#/$defs/MergeParams" }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "merge-001",
+          "op": "merge-run",
+          "params": {
+            "mode": "auto",
+            "inputDir": "D:\\素材\\待合并",
+            "pairs": [],
+            "selection": [],
+            "outDir": null,
+            "assMode": "burn",
+            "force": false,
+            "timeoutMs": 0
+          }
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "merge-002",
+          "op": "merge-run",
+          "params": {
+            "mode": "manual",
+            "inputDir": null,
+            "pairs": [
+              {
+                "video": "D:\\素材\\ep01.mp4",
+                "audio": "D:\\素材\\ep01.m4a",
+                "subtitle": "D:\\素材\\ep01.ass",
+                "subtitleType": "ass",
+                "audioType": "auto"
+              }
+            ],
+            "selection": [],
+            "outDir": null,
+            "assMode": "burn",
+            "force": false,
+            "timeoutMs": 0
+          }
+        }
+      ]
+    },
+    "SplitRunRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "split-run" },
+        "params": { "$ref": "#/$defs/SplitParams" }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "split-001",
+          "op": "split-run",
+          "params": {
+            "file": "D:\\素材\\ep01.mp4",
+            "points": "00:00:00, 00:12:30",
+            "durations": null,
+            "mode": "auto",
+            "verify": "quick",
+            "out": null,
+            "timeoutMs": 0
+          }
+        }
+      ]
+    },
+    "ProbeParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url"],
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https?://",
+          "description": "yt-dlp 支持的页面或直链；只允许 http/https。"
+        },
+        "timeoutMs": {
+          "$ref": "#/$defs/TimeoutMs",
+          "default": 120000,
+          "description": "画质探测硬超时，默认 120000ms；超时返回 status=timeout。"
+        }
+      }
+    },
+    "DownloadRunParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["jobId", "url"],
+      "properties": {
+        "jobId": {
+          "$ref": "#/$defs/RequestId",
+          "description": "跨进程取消句柄。TS 适配层生成并保证唯一；目录名取 sha256(jobId) 前 24 位。"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "formatId": {
+          "type": ["string", "null"],
+          "default": null,
+          "description": "download-probe 返回的 formatId；非空时优先于 height。服务重新提取并校验该 id 仍存在，否则 format-not-found。"
+        },
+        "height": {
+          "type": ["integer", "null"],
+          "minimum": 360,
+          "maximum": 4320,
+          "default": null,
+          "description": "formatId 为空时的最高画质上限；null=最佳。选择规则与下载页一致：height 达标中优先 60fps，再取文件最大者。"
+        },
+        "dir": {
+          "type": ["string", "null"],
+          "description": "父目录绝对路径；null=Python 设置 dirs.download（缺省 <数据根>/downloads）。服务始终在其下再建 <sanitize(title)> 任务文件夹，并使用唯一后缀 (2)、(3)…；调用方不得自行拼任务文件夹。"
+        },
+        "withSubs": {
+          "type": "boolean",
+          "default": false,
+          "description": "true=同时下载可用字幕并做滚动字幕归一。"
+        },
+        "timeoutMs": {
+          "$ref": "#/$defs/TimeoutMs",
+          "default": 0,
+          "description": "默认 0=不设硬截止；靠 15s 心跳与 180s 无进展看门狗。"
+        }
+      }
+    },
+    "CancelParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["jobId"],
+      "properties": {
+        "jobId": { "$ref": "#/$defs/RequestId" },
+        "waitMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30000,
+          "default": 5000,
+          "description": "等待任务进入终态的上限；0=只写取消请求立即返回。等待超时仍返回 ok=true、state=cancelling。"
+        },
+        "timeoutMs": {
+          "$ref": "#/$defs/TimeoutMs",
+          "default": 30000,
+          "description": "取消操作自身硬超时；默认 30000ms。"
+        }
+      }
+    },
+    "MergeParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": { "enum": ["auto", "manual"] },
+        "inputDir": {
+          "type": ["string", "null"],
+          "default": null,
+          "description": "auto 必填：扫描该目录并调用 scan_media + smart_pair；manual 必须为 null。"
+        },
+        "pairs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/MergePair" },
+          "default": [],
+          "description": "manual 必填（>=1）；auto 必须为空数组，配对由服务扫描。"
+        },
+        "selection": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Path" },
+          "default": [],
+          "description": "auto 可选：只合成这些视频绝对路径所在的行；空=按 perfect/duration 过滤（force=true 时全量）。manual 必须为空。"
+        },
+        "outDir": {
+          "type": ["string", "null"],
+          "description": "输出目录绝对路径；null：auto=<inputDir>/合成结果，manual=第一条视频所在目录。"
+        },
+        "assMode": {
+          "enum": ["burn", "mkv", "ignore"],
+          "default": "burn",
+          "description": "ASS 处理：burn=烧录硬字幕（视频重编码 H.264 CRF18）、mkv=封装 MKV、ignore=丢弃。SRT 不受影响（mov_text 软字幕）。"
+        },
+        "force": {
+          "type": "boolean",
+          "default": false,
+          "description": "auto 且 selection 为空时，true=连 name_only 配对也合成。manual 必须为 false。"
+        },
+        "timeoutMs": {
+          "$ref": "#/$defs/TimeoutMs",
+          "default": 0,
+          "description": "默认 0=不设整批硬截止；每对 ffmpeg 有 180s 无进展看门狗。"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "mode": { "const": "auto" } }, "required": ["mode"] },
+          "then": {
+            "required": ["inputDir"],
+            "properties": {
+              "inputDir": { "type": "string" },
+              "pairs": { "maxItems": 0 },
+              "force": { "type": "boolean" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "manual" } }, "required": ["mode"] },
+          "then": {
+            "required": ["pairs"],
+            "properties": {
+              "inputDir": { "type": "null" },
+              "pairs": { "minItems": 1 },
+              "selection": { "maxItems": 0 },
+              "force": { "const": false }
+            }
+          }
+        }
+      ]
+    },
+    "MergePair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["video", "audio"],
+      "properties": {
+        "video": { "$ref": "#/$defs/Path" },
+        "audio": { "$ref": "#/$defs/Path" },
+        "subtitle": {
+          "type": ["string", "null"],
+          "default": null
+        },
+        "subtitleType": {
+          "oneOf": [
+            { "type": "null" },
+            { "enum": ["srt", "ass"] }
+          ],
+          "default": null,
+          "description": "SSA 由适配层归一为 ass；vtt/sub/smi/lrc 视为无字幕并记 warning。"
+        },
+        "audioType": {
+          "enum": ["auto", "m4a", "weba"],
+          "default": "auto",
+          "description": "auto=ffprobe 实测：aac→m4a(直接 copy)，其他→weba(AAC 192k 转码)。"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "subtitle": { "type": "null" } }, "required": ["subtitle"] },
+          "then": { "properties": { "subtitleType": { "type": "null" } } }
+        },
+        {
+          "if": {
+            "properties": { "subtitle": { "type": "string" } },
+            "required": ["subtitle"]
+          },
+          "then": {
+            "required": ["subtitleType"],
+            "properties": { "subtitleType": { "enum": ["srt", "ass"] } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "subtitleType": { "enum": ["srt", "ass"] } },
+            "required": ["subtitleType"]
+          },
+          "then": { "required": ["subtitle"], "properties": { "subtitle": { "type": "string" } } }
+        }
+      ]
+    },
+    "SplitParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "mode", "verify"],
+      "properties": {
+        "file": { "$ref": "#/$defs/Path" },
+        "points": {
+          "type": ["string", "null"],
+          "default": null,
+          "description": "时间点语法 00:00:00, 01:00:00；与 durations 二选一。"
+        },
+        "durations": {
+          "type": ["string", "null"],
+          "default": null,
+          "description": "时长语法 1h, 1h30m；与 points 二选一。"
+        },
+        "mode": {
+          "enum": ["copy", "auto", "encode"],
+          "default": "auto",
+          "description": "copy=无损快切；encode=精确重编码；auto=先 copy，校验不过再 H.264/AAC 重编码。"
+        },
+        "verify": {
+          "enum": ["quick", "full"],
+          "default": "quick",
+          "description": "quick=片头/片尾各 3s 解码抽检；full=全片解码。"
+        },
+        "out": {
+          "type": ["string", "null"],
+          "description": "输出目录绝对路径；null=<数据根>/data/agent_out/<stem>_split。"
+        },
+        "timeoutMs": {
+          "$ref": "#/$defs/TimeoutMs",
+          "default": 0,
+          "description": "默认 0=不设整批硬截止；每段 ffmpeg 有 180s 无进展看门狗。"
+        }
+      },
+      "oneOf": [
+        {
+          "required": ["points"],
+          "properties": {
+            "points": { "type": "string", "minLength": 1 },
+            "durations": { "type": "null" }
+          }
+        },
+        {
+          "required": ["durations"],
+          "properties": {
+            "durations": { "type": "string", "minLength": 1 },
+            "points": { "type": "null" }
+          }
+        }
+      ]
+    },
+    "FormatOption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["formatId", "height", "fps", "filesize", "filesizeApprox", "ext", "vcodec", "acodec"],
+      "properties": {
+        "formatId": { "type": "string", "minLength": 1 },
+        "height": { "type": "integer", "minimum": 720 },
+        "fps": { "type": ["number", "null"] },
+        "filesize": { "type": ["integer", "null"], "minimum": 0 },
+        "filesizeApprox": { "type": ["integer", "null"], "minimum": 0 },
+        "ext": { "type": ["string", "null"] },
+        "vcodec": { "type": ["string", "null"] },
+        "acodec": { "type": ["string", "null"] }
+      }
+    },
+    "MergeItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["video", "audio", "subtitle", "subtitleType", "output", "ok", "mode", "durationSec", "size", "error"],
+      "properties": {
+        "video": { "$ref": "#/$defs/Path" },
+        "audio": { "$ref": "#/$defs/Path" },
+        "subtitle": { "type": ["string", "null"] },
+        "subtitleType": {
+          "oneOf": [{ "type": "null" }, { "enum": ["srt", "ass"] }]
+        },
+        "output": { "type": ["string", "null"] },
+        "ok": { "type": "boolean" },
+        "mode": { "enum": ["copy", "reencode", "mkv", "burn", "none"] },
+        "durationSec": { "type": ["number", "null"], "minimum": 0 },
+        "size": { "type": ["integer", "null"], "minimum": 0 },
+        "error": { "type": ["string", "null"] }
+      }
+    },
+    "SplitOutput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "path", "mode", "seconds", "size", "verified"],
+      "properties": {
+        "index": { "type": "integer", "minimum": 1 },
+        "path": { "$ref": "#/$defs/Path" },
+        "mode": { "enum": ["copy", "encode"] },
+        "seconds": { "type": "number", "minimum": 0 },
+        "size": { "type": "integer", "minimum": 1 },
+        "verified": { "const": true }
+      }
+    },
+    "SplitFailure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "start", "end", "error"],
+      "properties": {
+        "index": { "type": "integer", "minimum": 1 },
+        "start": { "type": "number", "minimum": 0 },
+        "end": { "type": "number", "minimum": 0 },
+        "error": { "type": "string", "minLength": 1 }
+      }
+    },
+    "ProbeSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "download-probe" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["title", "durationSec", "webpageUrl", "formats", "recommendedFormatId"],
+          "properties": {
+            "title": { "type": "string", "minLength": 1 },
+            "durationSec": { "type": ["number", "null"], "minimum": 0 },
+            "webpageUrl": { "type": ["string", "null"] },
+            "formats": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/FormatOption" },
+              "description": "仅 >=720p，每个分辨率只保留一档；严格按 height 降序。"
+            },
+            "recommendedFormatId": { "type": "string", "minLength": 1 }
+          }
+        }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "req-probe-1",
+          "op": "download-probe",
+          "ok": true,
+          "status": "ok",
+          "error": null,
+          "result": {
+            "title": "Demo Clip",
+            "durationSec": 125.5,
+            "webpageUrl": "https://example.com/watch?v=demo",
+            "formats": [
+              {
+                "formatId": "137",
+                "height": 1080,
+                "fps": 30,
+                "filesize": 52428800,
+                "filesizeApprox": null,
+                "ext": "mp4",
+                "vcodec": "avc1.640028",
+                "acodec": "none"
+              },
+              {
+                "formatId": "136",
+                "height": 720,
+                "fps": 60,
+                "filesize": null,
+                "filesizeApprox": 20971520,
+                "ext": "mp4",
+                "vcodec": "avc1.4d401f",
+                "acodec": "none"
+              }
+            ],
+            "recommendedFormatId": "137"
+          }
+        }
+      ]
+    },
+    "DownloadRunSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "download-run" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["jobId", "title", "durationSec", "dir", "video", "nFiles"],
+          "properties": {
+            "jobId": { "$ref": "#/$defs/RequestId" },
+            "title": { "type": "string", "minLength": 1 },
+            "durationSec": { "type": ["number", "null"], "minimum": 0 },
+            "dir": { "$ref": "#/$defs/Path", "description": "实际任务文件夹（不是父目录）。" },
+            "video": { "$ref": "#/$defs/Path" },
+            "nFiles": { "type": "integer", "minimum": 1 }
+          }
+        }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "dl-20261128-001",
+          "op": "download-run",
+          "ok": true,
+          "status": "ok",
+          "error": null,
+          "result": {
+            "jobId": "dl-20261128-001",
+            "title": "Demo Clip",
+            "durationSec": 125.5,
+            "dir": "D:\\downloads\\Demo Clip",
+            "video": "D:\\downloads\\Demo Clip\\Demo Clip.mp4",
+            "nFiles": 3
+          }
+        }
+      ]
+    },
+    "DownloadCancelSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "download-cancel" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["jobId", "accepted", "state"],
+          "properties": {
+            "jobId": { "$ref": "#/$defs/RequestId" },
+            "accepted": {
+              "type": "boolean",
+              "description": "请求到达时任务是否处于非终态。重复取消返回 false，不报错。"
+            },
+            "state": {
+              "enum": ["cancelled", "cancelling", "completed", "failed", "not-running"],
+              "description": "cancelling=已受理但 waitMs 内未落终态；cancelled=已杀进程并清理；completed/failed=任务已终态；not-running=无该任务目录（幂等，不报错）。"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "cancel-001",
+          "op": "download-cancel",
+          "ok": true,
+          "status": "ok",
+          "error": null,
+          "result": { "jobId": "dl-20261128-001", "accepted": true, "state": "cancelled" }
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "cancel-002",
+          "op": "download-cancel",
+          "ok": true,
+          "status": "ok",
+          "error": null,
+          "result": { "jobId": "dl-20261128-001", "accepted": true, "state": "cancelling" }
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "cancel-003",
+          "op": "download-cancel",
+          "ok": true,
+          "status": "ok",
+          "error": null,
+          "result": { "jobId": "dl-never-started", "accepted": false, "state": "not-running" }
+        }
+      ]
+    },
+    "MergeSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "merge-run" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "outDir", "okCount", "failCount", "items", "warnings"],
+          "properties": {
+            "mode": { "enum": ["auto", "manual"] },
+            "outDir": { "$ref": "#/$defs/Path" },
+            "okCount": { "type": "integer", "minimum": 1 },
+            "failCount": { "const": 0 },
+            "items": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/MergeItem" } },
+            "warnings": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+          }
+        }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "merge-001",
+          "op": "merge-run",
+          "ok": true,
+          "status": "ok",
+          "error": null,
+          "result": {
+            "mode": "auto",
+            "outDir": "D:\\素材\\待合并\\合成结果",
+            "okCount": 1,
+            "failCount": 0,
+            "items": [
+              {
+                "video": "D:\\素材\\待合并\\ep01.mp4",
+                "audio": "D:\\素材\\待合并\\ep01.m4a",
+                "subtitle": "D:\\素材\\待合并\\ep01.srt",
+                "subtitleType": "srt",
+                "output": "D:\\素材\\待合并\\合成结果\\ep01_merged.mp4",
+                "ok": true,
+                "mode": "copy",
+                "durationSec": 142.5,
+                "size": 73400320,
+                "error": null
+              }
+            ],
+            "warnings": []
+          }
+        }
+      ]
+    },
+    "MergePartial": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "merge-run" },
+        "ok": { "const": false },
+        "status": { "const": "partial" },
+        "error": { "$ref": "#/$defs/PartialError" },
+        "result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "outDir", "okCount", "failCount", "items", "warnings"],
+          "properties": {
+            "mode": { "enum": ["auto", "manual"] },
+            "outDir": { "$ref": "#/$defs/Path" },
+            "okCount": { "type": "integer", "minimum": 1 },
+            "failCount": { "type": "integer", "minimum": 1 },
+            "items": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/MergeItem" } },
+            "warnings": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+          }
+        }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "merge-002",
+          "op": "merge-run",
+          "ok": false,
+          "status": "partial",
+          "error": {
+            "code": "partial",
+            "message": "1/2 对合并失败，已产出的文件保留。",
+            "detail": "ep02: ffmpeg copy 失败且重编码失败",
+            "retryable": false,
+            "partialOutput": true
+          },
+          "result": {
+            "mode": "auto",
+            "outDir": "D:\\素材\\待合并\\合成结果",
+            "okCount": 1,
+            "failCount": 1,
+            "items": [
+              {
+                "video": "D:\\素材\\待合并\\ep01.mp4",
+                "audio": "D:\\素材\\待合并\\ep01.m4a",
+                "subtitle": null,
+                "subtitleType": null,
+                "output": "D:\\素材\\待合并\\合成结果\\ep01_merged.mp4",
+                "ok": true,
+                "mode": "copy",
+                "durationSec": 142.5,
+                "size": 73400320,
+                "error": null
+              },
+              {
+                "video": "D:\\素材\\待合并\\ep02.mp4",
+                "audio": "D:\\素材\\待合并\\ep02.weba",
+                "subtitle": null,
+                "subtitleType": null,
+                "output": null,
+                "ok": false,
+                "mode": "none",
+                "durationSec": null,
+                "size": null,
+                "error": "ffmpeg copy 失败且重编码失败"
+              }
+            ],
+            "warnings": ["ep02: weba → AAC 192k"]
+          }
+        }
+      ]
+    },
+    "SplitSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "split-run" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["source", "outDir", "plannedSegments", "segments", "outputs", "warnings", "failed"],
+          "properties": {
+            "source": { "$ref": "#/$defs/Path" },
+            "outDir": { "$ref": "#/$defs/Path" },
+            "plannedSegments": { "type": "integer", "minimum": 1 },
+            "segments": { "type": "integer", "minimum": 1, "description": "实际产出并通过校验的段数（=outputs.length）。" },
+            "outputs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/SplitOutput" } },
+            "warnings": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "failed": { "maxItems": 0, "items": { "$ref": "#/$defs/SplitFailure" } }
+          }
+        }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "split-001",
+          "op": "split-run",
+          "ok": true,
+          "status": "ok",
+          "error": null,
+          "result": {
+            "source": "D:\\素材\\ep01.mp4",
+            "outDir": "D:\\Data\\data\\agent_out\\ep01_split",
+            "plannedSegments": 2,
+            "segments": 2,
+            "outputs": [
+              {
+                "index": 1,
+                "path": "D:\\Data\\data\\agent_out\\ep01_split\\ep01_part01_00-00-00-00-12-30.mp4",
+                "mode": "copy",
+                "seconds": 750.04,
+                "size": 52428800,
+                "verified": true
+              },
+              {
+                "index": 2,
+                "path": "D:\\Data\\data\\agent_out\\ep01_split\\ep01_part02_00-12-30-00-25-00.mp4",
+                "mode": "copy",
+                "seconds": 749.98,
+                "size": 51380224,
+                "verified": true
+              }
+            ],
+            "warnings": [],
+            "failed": []
+          }
+        }
+      ]
+    },
+    "SplitPartial": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "split-run" },
+        "ok": { "const": false },
+        "status": { "const": "partial" },
+        "error": { "$ref": "#/$defs/PartialError" },
+        "result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["source", "outDir", "plannedSegments", "segments", "outputs", "warnings", "failed"],
+          "properties": {
+            "source": { "$ref": "#/$defs/Path" },
+            "outDir": { "$ref": "#/$defs/Path" },
+            "plannedSegments": { "type": "integer", "minimum": 2 },
+            "segments": { "type": "integer", "minimum": 1 },
+            "outputs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/SplitOutput" } },
+            "warnings": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "failed": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/SplitFailure" } }
+          }
+        }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "split-002",
+          "op": "split-run",
+          "ok": false,
+          "status": "partial",
+          "error": {
+            "code": "partial",
+            "message": "1/2 段未能产出可播放文件。",
+            "detail": "第 2 段：copy 校验不过且重编码失败",
+            "retryable": false,
+            "partialOutput": true
+          },
+          "result": {
+            "source": "D:\\素材\\ep01.mp4",
+            "outDir": "D:\\Data\\data\\agent_out\\ep01_split",
+            "plannedSegments": 2,
+            "segments": 1,
+            "outputs": [
+              {
+                "index": 1,
+                "path": "D:\\Data\\data\\agent_out\\ep01_split\\ep01_part01_00-00-00-00-12-30.mp4",
+                "mode": "copy",
+                "seconds": 750.04,
+                "size": 52428800,
+                "verified": true
+              }
+            ],
+            "warnings": [],
+            "failed": [
+              {
+                "index": 2,
+                "start": 750.0,
+                "end": 1500.0,
+                "error": "copy/.mp4 校验不过：时长偏差 2.00s；encode/.mp4 失败：rc=1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "PartialError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "detail", "retryable", "partialOutput"],
+      "properties": {
+        "code": { "const": "partial" },
+        "message": { "type": "string", "minLength": 1, "description": "面向用户的中文摘要；必须已脱敏。" },
+        "detail": { "type": ["string", "null"] },
+        "retryable": { "const": false },
+        "partialOutput": { "const": true }
+      }
+    },
+    "ErrorEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "enum": ["download-probe", "download-run", "download-cancel", "merge-run", "split-run"] },
+        "ok": { "const": false },
+        "status": { "enum": ["failed", "timeout", "canceled"] },
+        "error": { "$ref": "#/$defs/ServiceError" },
+        "result": { "type": "null" }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "req-probe-2",
+          "op": "download-probe",
+          "ok": false,
+          "status": "failed",
+          "error": {
+            "code": "no-quality",
+            "message": "该链接没有 >=720p 的可选画质。",
+            "detail": null,
+            "retryable": false,
+            "partialOutput": false
+          },
+          "result": null
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "req-probe-3",
+          "op": "download-probe",
+          "ok": false,
+          "status": "failed",
+          "error": {
+            "code": "probe-failed",
+            "message": "画质探测失败，无法读取视频信息。",
+            "detail": "yt-dlp 退出码 1：Unsupported URL",
+            "retryable": true,
+            "partialOutput": false
+          },
+          "result": null
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "dl-20261128-004",
+          "op": "download-run",
+          "ok": false,
+          "status": "timeout",
+          "error": {
+            "code": "timeout",
+            "message": "下载超过 180s 无进展，已终止。",
+            "detail": null,
+            "retryable": true,
+            "partialOutput": true
+          },
+          "result": null
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "dl-20261128-002",
+          "op": "download-run",
+          "ok": false,
+          "status": "failed",
+          "error": {
+            "code": "download-failed",
+            "message": "视频下载失败。",
+            "detail": "yt-dlp 退出码 1：HTTP Error 403",
+            "retryable": true,
+            "partialOutput": true
+          },
+          "result": null
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "dl-20261128-003",
+          "op": "download-run",
+          "ok": false,
+          "status": "canceled",
+          "error": {
+            "code": "canceled",
+            "message": "用户已取消下载，未完成文件已清理。",
+            "detail": null,
+            "retryable": false,
+            "partialOutput": false
+          },
+          "result": null
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "cancel-004",
+          "op": "download-cancel",
+          "ok": false,
+          "status": "timeout",
+          "error": {
+            "code": "timeout",
+            "message": "取消操作超过 30000ms 未完成。",
+            "detail": null,
+            "retryable": true,
+            "partialOutput": false
+          },
+          "result": null
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "merge-003",
+          "op": "merge-run",
+          "ok": false,
+          "status": "failed",
+          "error": {
+            "code": "merge-failed",
+            "message": "全部配对均合并失败。",
+            "detail": "ep01: ffmpeg rc=1（No space left on device）",
+            "retryable": false,
+            "partialOutput": false
+          },
+          "result": null
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "split-003",
+          "op": "split-run",
+          "ok": false,
+          "status": "failed",
+          "error": {
+            "code": "split-failed",
+            "message": "全部切片均未产出可播放文件。",
+            "detail": "第 1 段：copy/.mp4 校验不过：没有视频流",
+            "retryable": false,
+            "partialOutput": false
+          },
+          "result": null
+        }
+      ]
+    },
+    "ServiceError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "detail", "retryable"],
+      "properties": {
+        "code": {
+          "enum": [
+            "invalid-request",
+            "not-found",
+            "unreadable",
+            "parse-error",
+            "settings-not-ready",
+            "engine-unavailable",
+            "output-exists",
+            "output-conflict",
+            "invalid-output",
+            "response-too-large",
+            "engine-error",
+            "timeout",
+            "canceled",
+            "internal",
+            "probe-failed",
+            "no-quality",
+            "format-not-found",
+            "download-failed",
+            "duplicate-queue",
+            "merge-failed",
+            "split-failed"
+          ]
+        },
+        "message": { "type": "string", "minLength": 1, "description": "面向用户的中文摘要；必须已脱敏。" },
+        "detail": { "type": ["string", "null"], "description": "可选诊断尾部；必须已脱敏，不得含密钥、cookie 或完整 URL 查询串。" },
+        "retryable": { "type": "boolean" },
+        "partialOutput": { "type": "boolean", "default": false, "description": "失败时输出目录可能已有成品/半成品；适配层不得当作成功。" }
+      }
+    },
+    "LogEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "requestId", "seq", "ts", "level", "scope", "message"],
+      "description": "stderr NDJSON 一行一个事件；stdout 只允许最终响应 JSON。message 必须脱敏。",
+      "properties": {
+        "type": { "const": "log" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "seq": { "type": "integer", "minimum": 1 },
+        "ts": { "type": "string", "format": "date-time" },
+        "level": { "enum": ["dim", "info", "ok", "warn", "err"] },
+        "scope": { "const": "download" },
+        "message": { "type": "string", "minLength": 1 }
+      },
+      "examples": [
+        {
+          "type": "log",
+          "requestId": "dl-20261128-001",
+          "seq": 3,
+          "ts": "2026-11-28T02:15:04.120Z",
+          "level": "info",
+          "scope": "download",
+          "message": "[2/3] 开始下载：Demo Clip"
+        }
+      ]
+    },
+    "ProgressEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "requestId", "seq", "ts", "scope", "label", "current", "total", "pct"],
+      "properties": {
+        "type": { "const": "progress" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "seq": { "type": "integer", "minimum": 1 },
+        "ts": { "type": "string", "format": "date-time" },
+        "scope": { "const": "download" },
+        "label": { "type": "string", "minLength": 1 },
+        "current": { "type": "integer", "minimum": 0 },
+        "total": { "type": "integer", "minimum": 1 },
+        "pct": { "type": "integer", "minimum": 0, "maximum": 100 }
+      },
+      "examples": [
+        {
+          "type": "progress",
+          "requestId": "dl-20261128-001",
+          "seq": 9,
+          "ts": "2026-11-28T02:15:10.500Z",
+          "scope": "download",
+          "label": "下载 45.0%",
+          "current": 45,
+          "total": 100,
+          "pct": 45
+        }
+      ]
+    },
+    "Version": { "const": "1.0.0" },
+    "RequestId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "Path": {
+      "type": "string",
+      "minLength": 1,
+      "description": "绝对路径（Windows C:\\\\… 或 POSIX /…）；禁止相对路径。"
+    },
+    "NullablePath": {
+      "type": ["string", "null"],
+      "description": "null=未给出；字符串必须是绝对路径。"
+    },
+    "TimeoutMs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 86400000,
+      "description": "0=不设自动超时（仅长任务允许；靠心跳/进程存活判断）；>0=硬截止。超时由调用方杀进程并合成 status=timeout 的 ErrorEnvelope；若输出已存在，error.partialOutput=true。"
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "mode": "overlay-cue",
+  "fixture": {
+    "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-overlay-cue-4qU27E",
+    "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-overlay-cue-4qU27E\\data-root",
+    "pythonRoot": "D:\\Agent Work\\软件开发\\视频工具箱",
+    "stubDaemon": null,
+    "fixtureLabel": "FIXTURE 夹具测试数据 · 非真实 ASR"
+  },
+  "file": "docs\\round9\\shots\\c-4-overlay-cue.png",
+  "width": 2560,
+  "height": 262,
+  "bytes": 55629,
+  "sha256": "DA347F7EFA3AAABB6CDB599FF7F49D1AF79DBCAC683663CA0E4A30180E04C3C1",
+  "consoleErrors": [],
+  "observed": {
+    "overlayUrl": "file:///D:/Agent%20Work/%E8%BD%AF%E4%BB%B6%E5%BC%80%E5%8F%91/%E8%A7%86%E9%A2%91%E5%B7%A5%E5%85%B7%E7%AE%B1-TypeScript/out/renderer/overlay.html",
+    "bounds": {
+      "x": 160,
+      "y": 829,
+      "width": 1280,
+      "height": 131
+    },
+    "overlayText": {
+      "main": "【夹具】悬浮窗示例字幕（非真实 ASR）",
+      "sub": "fixture subtitle · 非真实转写",
+      "history": "",
+      "throughBadge": "",
+      "fixtureBadge": "FIXTURE · 非真实 ASR"
+    },
+    "overlayState": {
+      "visible": true,
+      "clickThrough": false,
+      "fontMain": 32,
+      "fontSub": 25,
+      "bounds": {
+        "x": 160,
+        "y": 829,
+        "w": 1280,
+        "h": 131
+      }
+    },
+    "mockTextHits": []
+  },
+  "coverage": "fixture-injected",
+  "problems": [],
+  "startedAt": "2026-11-30T13:57:11.132Z",
+  "finishedAt": "2026-11-30T13:57:14.013Z",
+  "note": "悬浮窗为独立条状窗，截图尺寸随其 bounds（非主窗 1360×900 → 2720×1800）；主窗 shots 才是 2720×1800。"
+}

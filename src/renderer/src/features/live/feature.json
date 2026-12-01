@@ -1,0 +1,40 @@
+{
+  "$schema": "../../../../../contracts/feature.schema.json",
+  "id": "live",
+  "title": "实时字幕",
+  "version": "1.0.0",
+  "description": "系统内录 / 麦克风 / WAV 回归三音源实时双语字幕；默认本地优先（离线可转写），云端百炼仅可选增强；状态走 live:command 快照 + live:state / live:cues / live:log 三平面，悬浮窗走独立 overlay 平面。",
+  "nav": {
+    "show": true,
+    "section": "top",
+    "label": "实时字幕"
+  },
+  "order": 47,
+  "icon": "video",
+  "services": [
+    {
+      "id": "live.command",
+      "channel": "live:command",
+      "optional": false,
+      "purpose": "8 个 op：start/stop/status/config.get/config.set/switchSource/deps.install/quit；响应带状态，补装 op 另带 deps"
+    },
+    {
+      "id": "dialog.pickMedia",
+      "channel": "dialog:pickMedia",
+      "optional": false,
+      "purpose": "选择回归用 .wav 文件（只回填路径，不写回配置）"
+    },
+    {
+      "id": "shell.open",
+      "channel": "shell:open",
+      "optional": false,
+      "purpose": "在资源管理器中打开 SRT 输出目录"
+    }
+  ],
+  "settings": [],
+  "ui": {
+    "entry": "./page.tsx",
+    "minWidth": 960,
+    "description": "音源选择、校准模式、运行状态、字幕流与日志的生产页面。"
+  }
+}

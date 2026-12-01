@@ -1,0 +1,27 @@
+{
+  "mode": "success",
+  "fixture": {
+    "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-shots-success-ycgXlU",
+    "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-shots-success-ycgXlU\\data-root",
+    "pythonRoot": "D:\\Agent Work\\软件开发\\视频工具箱"
+  },
+  "file": "docs\\round8\\spike-shots\\b-3-pipeline-success.png",
+  "width": 2720,
+  "height": 1800,
+  "bytes": 237240,
+  "consoleErrors": [],
+  "observed": {
+    "present": true,
+    "active": true,
+    "cards": 1,
+    "emptyTitle": null,
+    "emptyText": null,
+    "dots": 8,
+    "doneDots": 8,
+    "retry": false,
+    "mockTextHits": []
+  },
+  "problems": [],
+  "startedAt": "2026-11-30T01:31:01.642Z",
+  "finishedAt": "2026-11-30T01:31:04.437Z"
+}

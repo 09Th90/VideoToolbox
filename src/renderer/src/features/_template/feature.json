@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../../../contracts/feature.schema.json",
+  "id": "template",
+  "title": "积木模板",
+  "version": "0.1.0",
+  "description": "复制本目录 → 改成 features/<id> → 改 id/title/nav 即可成为一块新积木。",
+  "nav": {
+    "show": true,
+    "section": "top",
+    "label": "积木模板"
+  },
+  "order": 900,
+  "icon": "code",
+  "services": [],
+  "settings": [],
+  "ui": {
+    "entry": "./page.tsx",
+    "minWidth": 720,
+    "description": "模板页面，演示 api / config / events 三个口子。"
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "kbGuard": {
+    "realKb": "D:\\Agent Work\\软件开发\\视频工具箱\\subtitle_learned_kb.json",
+    "before": {
+      "exists": true,
+      "sha256": "fd2b57e1b17a679b14747af1b4036e53449d66fe94f30b95c1dff222a3c215cf",
+      "size": 2224530,
+      "mtime_ticks": 639316273581330400
+    },
+    "after": {
+      "exists": true,
+      "sha256": "fd2b57e1b17a679b14747af1b4036e53449d66fe94f30b95c1dff222a3c215cf",
+      "size": 2224530,
+      "mtime_ticks": 639316273581330400
+    },
+    "changed": false,
+    "note": "只做读文件哈希比对，不 json.load 真 KB；changed=true 即整轮 RED"
+  },
+  "protectedGuard": {
+    "total": 0,
+    "deltas": [],
+    "allowedPatch": [
+      {
+        "rel": "src/features/live/service.py",
+        "baseline": {
+          "sha256": "73f499571dd97cbfccf12c56f6afb34345e194ff1bb1e253e8998f993618295e",
+          "size": 17120,
+          "mtime_ticks": "639312523138012286"
+        },
+        "current": {
+          "sha256": "8eef732d5cb8e7eb5e67bf0bafe845235ba594914b9b9522c8263738a3d04a4f",
+          "size": 17417,
+          "mtime_ticks": "639316057789043822"
+        }
+      }
+    ],
+    "documentedDrift": [
+      {
+        "rel": "subtitle_learned_kb.json",
+        "baseline": {
+          "sha256": "a432369449d4957f454dd381d71adafee376f756a2e067a071162e06fe7ad6b7",
+          "size": 2224530,
+          "mtime_ticks": "639315213880634099"
+        },
+        "current": {
+          "sha256": "fd2b57e1b17a679b14747af1b4036e53449d66fe94f30b95c1dff222a3c215cf",
+          "size": 2224530,
+          "mtime_ticks": "639316273581330403"
+        }
+      },
+      {
+        "rel": "src/calib_core/_doc.py",
+        "baseline": {
+          "sha256": "96c837c4e9f776c14565ae0430304ad9dbfe795de54a004e72d77b07aaf83ae8",
+          "size": 298735,
+          "mtime_ticks": "639315188253723739"
+        },
+        "current": {
+          "sha256": "05de4e42ddefa0c6fb034d201f28e84fe96a171dc3a589874712c5c55c56becf",
+          "size": 303363,
+          "mtime_ticks": "639316191016747781"
+        }
+      },
+      {
+        "rel": "src/calib_core/data/endfield.py",
+        "baseline": {
+          "sha256": "a4533ff5cfb1e9e2e34305cc9f88a367963333b47351f77b2181cbf9cc56d8e6",
+          "size": 189057,
+          "mtime_ticks": "639315194318561008"
+        },
+        "current": {
+          "sha256": "fba57fe3242903d1f4a1ccae9e72a89f998e65080eaad13f0d21d661c6e1142f",
+          "size": 192709,
+          "mtime_ticks": "639316272849062453"
+        }
+      },
+      {
+        "rel": "src/calib_core/data/ko.py",
+        "baseline": {
+          "sha256": "794bf7b9a4e13407c931268cf56e0ed7665be7232b9d9e1c490cf73843d5001a",
+          "size": 220764,
+          "mtime_ticks": "639315199864507263"
+        },
+        "current": {
+          "sha256": "228e42cac543a64cc10433a5826000beda4ce4d014751ee4c05c6f68af0c1c70",
+          "size": 236176,
+          "mtime_ticks": "639316189836986599"
+        }
+      }
+    ],
+    "ok": true,
+    "note": "受保护文件=KB/生产 data/引擎冻结文件/calib_core 数据；deltas 非空即整轮 RED"
+  }
+}

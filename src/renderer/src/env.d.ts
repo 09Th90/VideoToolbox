@@ -1,0 +1,46 @@
+/// <reference types="vite/client" />
+import type {
+  LiveApi,
+  LivePlaneControlsApi,
+  OverlayApi,
+  PipelineApi,
+  PipelineControlsApi,
+  PlayerControlsApi,
+  SubtitleApi,
+  WinControlsApi
+} from '../../shared/types'
+
+declare global {
+  interface Window {
+    api: SubtitleApi & PipelineApi & { live: LiveApi }
+    winControls: WinControlsApi
+    /**
+     * 播放器独立平面（rect send / state 订阅）。运行期由 preload 经
+     * `contextBridge.exposeInMainWorld('playerControls', ...)` 合并注入（见 src/preload/index.ts）；
+     * 渲染层只允许经 features/edit/api.ts 的 `getPlayerControls()` 触碰本对象。
+     */
+    playerControls: PlayerControlsApi
+    /**
+     * 流水线独立平面（state / log 订阅）。运行期由 preload 经
+     * `contextBridge.exposeInMainWorld('pipelineControls', ...)` 合并注入（见 src/preload/index.ts）；
+     * 口径同 playerControls，不走 invoke 白名单、不计业务通道。
+     */
+    pipelineControls: PipelineControlsApi
+    /**
+     * 悬浮窗独立平面（show / hide / setClickThrough / setFontSize / getState / onState）。
+     * 运行期由 preload 经 `contextBridge.exposeInMainWorld('liveControls', ...)` 注入；
+     * getState() 同步返回 preload 侧缓存，口径同 pipelineControls。
+     */
+    liveControls: OverlayApi
+    /**
+     * live daemon 独立平面订阅（state / cues / log）。运行期由 preload 经
+     * `contextBridge.exposeInMainWorld('livePlane', ...)` 注入；口径同 pipelineControls。
+     */
+    livePlane: LivePlaneControlsApi
+    filePath?: { forFile(file: File): string }
+    /** P6-4 读取的关闭旁路标记：closeWindowNow() 置位后，beforeunload 确认逻辑放行关闭。 */
+    __playerCloseBypass?: boolean
+  }
+}
+
+export {}

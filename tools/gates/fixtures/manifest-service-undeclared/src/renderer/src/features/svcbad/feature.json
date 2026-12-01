@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../../../contracts/feature.schema.json",
+  "id": "svcbad",
+  "title": "服务声明缺失",
+  "version": "0.1.0",
+  "description": "门禁违规夹具：使用 info.probe / settings.get 宿主服务，但 services 为空。",
+  "nav": false,
+  "order": 820,
+  "icon": "code",
+  "services": [],
+  "settings": [],
+  "ui": { "entry": "./page.tsx" }
+}

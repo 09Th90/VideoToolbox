@@ -1,0 +1,100 @@
+<!doctype html>
+<!-- I5 spike S1 页面（仅实验，非生产）：不透明面板 + 中央留空视频区 -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; font-family: Segoe UI, sans-serif; }
+  #root { display: flex; flex-direction: column; width: 100%; height: 100%; }
+  /* 顶部工具栏条：不透明纯色 —— 层级验证的「面板」之一 */
+  #topbar { height: 48px; background: #2563eb; color: #fff; display: flex;
+            align-items: center; gap: 8px; padding: 0 12px; flex: none; }
+  #topbar button { padding: 4px 10px; }
+  #meta { margin-left: auto; font-size: 12px; opacity: .9; }
+  #middle { flex: 1; display: flex; min-height: 0; }
+  /* 左侧列表条：不透明纯色 —— 「面板」之二 */
+  #sidebar { width: 220px; background: #16a34a; color: #fff; padding: 10px; flex: none;
+             overflow: hidden; }
+  #sidebar li { margin: 6px 0; list-style: none; background: rgba(255,255,255,.15);
+                padding: 6px 8px; border-radius: 4px; }
+  /* 中央视频区：留空。v2：背景改透明——若 mpv 子窗口渲染在 web 内容之下，
+     透明区应透出视频；不透明面板（顶栏/侧栏/状态栏）用于验证层级遮挡。 */
+  #video-wrap { flex: 1; position: relative; background: transparent; }
+  html, body, #root { background: transparent !important; }
+  #video-area { position: absolute; inset: 12px; border: 2px solid #ff0000;
+    background: transparent; }
+  /* 底部状态条 */
+  #statusbar { height: 88px; background: #f59e0b; color: #111; font: 12px/1.5 Consolas, monospace;
+               padding: 4px 10px; overflow: hidden; flex: none; white-space: pre-line; }
+</style>
+</head>
+<body>
+<div id="root">
+  <div id="topbar">
+    <b>SPIKE S1 TOPBAR</b>
+    <button id="b-load">Load</button>
+    <button id="b-pause">Pause</button>
+    <button id="b-play">Play</button>
+    <button id="b-seek">Seek 5s</button>
+    <button id="b-step">Step+1</button>
+    <button id="b-speed">Speed 2x</button>
+    <button id="b-shot-print">Shot(print)</button>
+    <button id="b-shot-screen">Shot(screen)</button>
+    <button id="b-quit">Quit</button>
+    <span id="meta"></span>
+  </div>
+  <div id="middle">
+    <div id="sidebar">
+      <b>SPIKE S1 SIDEBAR</b>
+      <li>item-1</li><li>item-2</li><li>item-3</li><li>item-4</li><li>item-5</li>
+    </div>
+    <div id="video-wrap"><div id="video-area"></div></div>
+  </div>
+  <div id="statusbar">waiting events...</div>
+</div>
+<script>
+  const statusEl = document.getElementById('statusbar');
+  const metaEl = document.getElementById('meta');
+  const videoArea = document.getElementById('video-area');
+  const lines = [];
+  function log(s) {
+    lines.push(new Date().toISOString().slice(11, 23) + ' ' + s);
+    while (lines.length > 5) lines.shift();
+    statusEl.textContent = lines.join('\n');
+  }
+  window.spike.onEvent((o) => log(JSON.stringify(o)));
+
+  const MEDIA = 'D:/Agent Work/软件开发/视频工具箱/data/tmp/spike_media/gen.mp4';
+  let cmdId = 1;
+  const send = (obj) => window.spike.send(Object.assign({ id: cmdId++ }, obj));
+  const shot = (name, target, mode) => send({ cmd: 'shot', name, target: target || 'electron', mode: mode || 'both' });
+
+  function sendRect() {
+    const r = videoArea.getBoundingClientRect();
+    window.spike.sendRect({ x: r.left, y: r.top, w: r.width, h: r.height,
+                            dpr: window.devicePixelRatio });
+  }
+  let rectTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(rectTimer); rectTimer = setTimeout(sendRect, 120);
+  });
+  setTimeout(sendRect, 400);
+  setTimeout(sendRect, 1200);
+
+  metaEl.textContent = 'dpr=' + window.devicePixelRatio +
+    ' css=' + window.innerWidth + 'x' + window.innerHeight;
+  log('meta dpr=' + window.devicePixelRatio);
+
+  document.getElementById('b-load').onclick = () => { send({ cmd: 'load', path: MEDIA }); log('cmd load'); };
+  document.getElementById('b-pause').onclick = () => { send({ cmd: 'pause', on: true }); log('cmd pause'); };
+  document.getElementById('b-play').onclick = () => { send({ cmd: 'play' }); log('cmd play'); };
+  document.getElementById('b-seek').onclick = () => { send({ cmd: 'seek', ms: 5000, exact: true }); log('cmd seek 5000'); };
+  document.getElementById('b-step').onclick = () => { send({ cmd: 'step', n: 1 }); log('cmd step+1'); };
+  document.getElementById('b-speed').onclick = () => { send({ cmd: 'speed', v: 2.0 }); log('cmd speed 2.0'); };
+  document.getElementById('b-shot-print').onclick = () => { shot('s1_ui_print', 'electron', 'print'); log('shot print'); };
+  document.getElementById('b-shot-screen').onclick = () => { shot('s1_ui_screen', 'electron', 'screen'); log('shot screen'); };
+  document.getElementById('b-quit').onclick = () => window.spike.quit();
+</script>
+</body>
+</html>

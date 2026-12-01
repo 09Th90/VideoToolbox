@@ -1,0 +1,92 @@
+/* ============================================================
+ * 各页面专属布局
+ * ============================================================ */
+
+/* ---------- 视频处理：顶部分段 + 堆叠 ---------- */
+.page.active.dl-page, .page.active.sub-page { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.seg-top { padding: 10px 24px 0; flex-shrink: 0; }
+.stack-host { flex: 1; min-height: 0; position: relative; }
+.stack-host > .seg-pane { position: absolute; inset: 0; }
+
+/* 画质列表行高 */
+.quality-list { height: 96px; }
+
+/* 下载任务表列宽示意 */
+table.grid col.col-task { width: 64px; }
+table.grid col.col-link { width: 26%; }
+table.grid col.col-q { width: 84px; }
+table.grid col.col-prog { width: 90px; }
+table.grid col.col-status { width: 84px; }
+
+/* 进度单元格内的迷你进度条 */
+.mini-progress { height: 4px; border-radius: 3px; background: var(--track-bg); width: 70px; display: inline-block; vertical-align: middle; }
+.mini-progress > i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+
+/* ============================================================
+ * 字幕处理：内嵌引擎工作台
+ * ============================================================ */
+.engine-pivot { padding: 8px 24px 0; flex-shrink: 0; }
+.engine-host { flex: 1; min-height: 0; position: relative; }
+.engine-host > .seg-pane { position: absolute; inset: 0; overflow-y: auto; padding: 14px 30px 24px; }
+.engine-stack { display: flex; flex-direction: column; gap: 12px; max-width: 980px; }
+
+/* 任务创建：拖放区 */
+.drop-zone {
+  border: 1.5px dashed var(--border-hover);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--text-dim);
+  text-align: center;
+  padding: 24px;
+}
+.drop-zone:hover { border-color: var(--accent); color: var(--text); }
+.drop-zone svg { width: 44px; height: 44px; opacity: .7; }
+.drop-zone .dz-main { font-size: 14px; color: var(--text); }
+.engine-toolbar { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ============================================================
+ * 设置页
+ * ============================================================ */
+.settings-scroll .card .field-row:last-child { margin-bottom: 0; }
+.engine-section-title { font-size: 15px; font-weight: 600; padding: 6px 2px 0; }
+.preset-cols { display: flex; gap: 16px; }
+.preset-col { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.preset-col .pc-label { font-size: 13px; }
+.preset-chips { display: flex; gap: 4px; flex-wrap: wrap; }
+.bg-row .field-label { width: 96px; }
+.inline-switch-row { display: flex; align-items: center; gap: 10px; }
+.about-btns { display: flex; gap: 8px; }
+
+/* ---------- 字幕工作台：日志与行内操作 ---------- */
+.tab-stack > h3 {
+  font-size: 14px;
+  padding: 4px 2px 0;
+}
+.tab-stack > .log-body {
+  background: var(--log-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-ctl);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--log-text);
+  padding: 10px 12px;
+  height: 150px;
+  overflow-y: auto;
+  line-height: 1.6;
+  user-select: text;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.subtle-link {
+  color: var(--accent);
+  font-size: 12px;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+.subtle-link:hover { background: var(--accent-soft); }

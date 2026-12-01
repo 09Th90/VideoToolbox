@@ -1,0 +1,10 @@
+{
+  "tag": "c-2-subtitle-contract",
+  "exit": 0,
+  "passGate": true,
+  "ranAt": "2026-11-30T04:08:49.405Z",
+  "tests": 7,
+  "pass": 7,
+  "fail": 0,
+  "output": "> video-toolbox@1.15.4 test:subtitle:contract\r\n> node --import tsx --test tools/subtitle/contract.test.ts\r\n\r\nTAP version 13\r\n# Subtest: subtitle schema：42 defs / 17 valid / 11 invalid，官方校验脚本无失败\r\nok 1 - subtitle schema：42 defs / 17 valid / 11 invalid，官方校验脚本无失败\r\n  ---\r\n  duration_ms: 1826.7072\r\n  type: 'test'\r\n  ...\r\n# Subtest: TS 适配器常量与 schema 对齐：32 MiB / 五类操作超时 / response-too-large\r\nok 2 - TS 适配器常量与 schema 对齐：32 MiB / 五类操作超时 / response-too-large\r\n  ---\r\n  duration_ms: 1.7534\r\n  type: 'test'\r\n  ...\r\n# Subtest: IPC 契约：35 个业务通道，每个通道恰好归属一个功能\r\nok 3 - IPC 契约：35 个业务通道，每个通道恰好归属一个功能\r\n  ---\r\n  duration_ms: 0.2921\r\n  type: 'test'\r\n  ...\r\n# Subtest: 设置基线：4 组 / 21 字段 / 10 卡（静态清单）\r\nok 4 - 设置基线：4 组 / 21 字段 / 10 卡（静态清单）\r\n  ---\r\n  duration_ms: 4.4208\r\n  type: 'test'\r\n  ...\r\n# Subtest: TS 第二引擎已退役：旧服务文件与 calib-terms 资产不存在\r\nok 5 - TS 第二引擎已退役：旧服务文件与 calib-terms 资产不存在\r\n  ---\r\n  duration_ms: 0.4636\r\n  type: 'test'\r\n  ...\r\n# Subtest: 字幕业务 handler 不再引用旧 TS 引擎或术语表\r\nok 6 - 字幕业务 handler 不再引用旧 TS 引擎或术语表\r\n  ---\r\n  duration_ms: 2.6759\r\n  type: 'test'\r\n  ...\r\n# Subtest: calib:modes 只来自 shared 展示目录：12 项且顺序固定\r\nok 7 - calib:modes 只来自 shared 展示目录：12 项且顺序固定\r\n  ---\r\n  duration_ms: 0.286\r\n  type: 'test'\r\n  ...\r\n1..7\r\n# tests 7\r\n# suites 0\r\n# pass 7\r\n# fail 0\r\n# cancelled 0\r\n# skipped 0\r\n# todo 0\r\n# duration_ms 2377.1397"
+}

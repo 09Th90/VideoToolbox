@@ -1,0 +1,90 @@
+{
+  "root": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\tools\\gates\\fixtures\\manifest-service-undeclared",
+  "rules": [
+    {
+      "id": "sibling-page-import",
+      "title": "兄弟页面 import",
+      "hint": "页面入口只允许依赖 ui / lib / 本积木内部文件；跨页面编排放 app/legacy-pages.tsx 或注册表。",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "id": "renderer-node-electron",
+      "title": "渲染层 Node / Electron 依赖",
+      "hint": "渲染层只能使用 DOM 与 preload 白名单；文件、进程、网络一律回主进程。",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "id": "bare-ipc",
+      "title": "裸 IPC",
+      "hint": "通道名必须来自 src/shared/ipc-contract.ts；禁止在调用点手写字符串。",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "id": "missing-feature-json",
+      "title": "缺失 feature.json",
+      "hint": "features/<id>/ 必须有 feature.json，否则该积木无法被注册表发现。",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "id": "invalid-feature-json",
+      "title": "feature.json 无效",
+      "hint": "按 contracts/feature.schema.json 的必填字段校验；旧版清单字段不算有效积木。",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "id": "manifest-service-undeclared",
+      "title": "服务依赖未声明",
+      "hint": "积木使用宿主服务（status:get / info:probe / dialog:pickMedia / settings:get|patch|test|pickDirectory）时，必须在 feature.json 的 services 里声明对应 id 或 channel；只扫描 features，不追溯 pages/ 下的四张旧页面。",
+      "count": 2,
+      "violations": [
+        {
+          "file": "src/renderer/src/features/svcbad/api.ts",
+          "line": 12,
+          "message": "使用了宿主服务 \"settings.get\"（方法 settingsGet / 通道 settings:get），但 features/svcbad/feature.json 的 services 未声明；请补 {\"id\":\"settings.get\",\"channel\":\"settings:get\"}。"
+        },
+        {
+          "file": "src/renderer/src/features/svcbad/api.ts",
+          "line": 13,
+          "message": "使用了宿主服务 \"info.probe\"（方法 infoProbe / 通道 info:probe），但 features/svcbad/feature.json 的 services 未声明；请补 {\"id\":\"info.probe\",\"channel\":\"info:probe\"}。"
+        }
+      ]
+    },
+    {
+      "id": "page-too-large",
+      "title": "单页超 600 行",
+      "hint": "页面入口超过 600 行时拆到 components/，页面只保留装配与布局。",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "id": "page-bridge-bypass",
+      "title": "页面直连 preload bridge",
+      "hint": "页面层不得直接读 window.api / window.filePath；统一经 features/<id>/api.ts。",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "id": "settings-dual-write",
+      "title": "设置双写",
+      "hint": "设置字段只允许 settings:patch → services/settings.ts → Python stdin 单一路由；未迁分区才可走 config.save。禁止页面直连 config:set、禁止 ai_config.json 第二源、禁止设置积木直接写文件。",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "id": "settings-secret-leak",
+      "title": "密钥泄漏",
+      "hint": "密钥不得进入 argv / 返回值 / stdout / stderr / 异常消息 / 日志；stdin 是唯一允许的密钥传输通道，输出前必须先过 redactSettings。",
+      "count": 0,
+      "violations": []
+    }
+  ],
+  "totals": {
+    "violations": 2,
+    "files": 1
+  }
+}

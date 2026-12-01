@@ -1,0 +1,40 @@
+{
+  "$schema": "../../../../../contracts/feature.schema.json",
+  "id": "pipeline",
+  "title": "流水线",
+  "version": "1.0.0",
+  "description": "流水线常驻守护：链接 / 目录任务的下载、转录、翻译、校准、发布与打包编排；状态走 pipeline:command 全量快照 + pipeline:state 差分事件，日志走独立 pipeline:log 平面。",
+  "nav": {
+    "show": true,
+    "section": "top",
+    "label": "流水线"
+  },
+  "order": 45,
+  "icon": "sync",
+  "services": [
+    {
+      "id": "pipeline.command",
+      "channel": "pipeline:command",
+      "optional": false,
+      "purpose": "9 个冻结 op：start / status / addLink / retry / clear / scan / setAuto / setWorkers / quit；每次响应带回全量 status"
+    },
+    {
+      "id": "shell.open",
+      "channel": "shell:open",
+      "optional": false,
+      "purpose": "打开下载目录，或在资源管理器中定位产物"
+    },
+    {
+      "id": "settings.pickDirectory",
+      "channel": "settings:pickDirectory",
+      "optional": true,
+      "purpose": "浏览选择下载目录（只回填输入框，不写回全局配置）"
+    }
+  ],
+  "settings": ["dirs.download"],
+  "ui": {
+    "entry": "./page.tsx",
+    "minWidth": 960,
+    "description": "任务队列、阶段进度、并发槽与流水线日志的生产页面。"
+  }
+}

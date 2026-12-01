@@ -1,0 +1,325 @@
+/* ============================================================
+ * 流水线积木私有样式
+ * 类名统一 pp- 前缀；样式随 page.tsx 一起导入，删除目录即整体失效。
+ * 颜色优先使用宿主设计令牌，缺失时回退到深色主题默认值；
+ * 不引入紫色 / 靛蓝主色，沿用既有 accent 与状态色。
+ * ============================================================ */
+
+/* ---------------- 页面容器 ---------------- */
+.pp-page {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pp-page.active { display: flex; }
+
+.pp-head {
+  padding: 14px 24px 6px;
+  flex-shrink: 0;
+}
+
+.pp-title {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+  margin-bottom: 2px;
+}
+
+.pp-caption {
+  font-size: 12px;
+  color: var(--text-dim, #9ba0a8);
+  line-height: 1.5;
+}
+
+.pp-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 6px 24px 20px;
+}
+
+.pp-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 100%;
+}
+
+/* ---------------- 工具条行 ---------------- */
+.pp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.pp-actions { margin-top: 4px; }
+
+.pp-grow { flex: 1; min-width: 0; }
+
+.pp-input {
+  height: 32px;
+  width: 100%;
+  background: var(--input-bg, #2b2e33);
+  border: 1px solid var(--border, #3a3e45);
+  border-radius: var(--radius-ctl, 6px);
+  padding: 0 10px;
+  color: var(--text, #e8eaed);
+  outline: none;
+  font: inherit;
+  font-size: 13px;
+  transition: border-color 0.1s ease, background 0.1s ease;
+}
+
+.pp-input::placeholder { color: var(--text-faint, #82898f); }
+.pp-input:hover { border-color: var(--border-hover, #4a5058); }
+.pp-input:focus {
+  background: var(--input-bg-focus, #2e3237);
+  border-color: var(--accent, #45c877);
+}
+
+.pp-note {
+  font-size: 12px;
+  color: var(--text-faint, #82898f);
+  line-height: 1.5;
+}
+
+/* ---------------- 提示条 / 横幅 ---------------- */
+.pp-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 12px;
+  border: 1px solid var(--border, #3a3e45);
+  border-left: 3px solid var(--accent, #45c877);
+  border-radius: var(--radius-ctl, 6px);
+  background: var(--card, #26292e);
+  font-size: 12px;
+}
+
+.pp-notice-title { font-size: 13px; font-weight: 600; }
+
+.pp-notice-text {
+  color: var(--text-dim, #9ba0a8);
+  line-height: 1.55;
+}
+
+.pp-notice-success { border-left-color: var(--state-ok, #2e9e5b); }
+.pp-notice-warning { border-left-color: #d69a2d; }
+.pp-notice-error { border-left-color: var(--state-err, #d64545); }
+.pp-notice-info { border-left-color: var(--accent, #45c877); }
+
+.pp-banner {
+  padding: 9px 12px;
+  border: 1px solid #d69a2d;
+  border-left: 3px solid #d69a2d;
+  border-radius: var(--radius-ctl, 6px);
+  background: var(--card, #26292e);
+  color: var(--text-dim, #9ba0a8);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* ---------------- 任务卡片（迁自旧 pages.css job-card） ---------------- */
+.pp-job-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pp-card {
+  background: var(--card, #26292e);
+  border: 1px solid var(--card-border, #3a3e45);
+  border-radius: var(--radius-card, 10px);
+  padding: 10px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.12s ease;
+}
+
+.pp-card:hover { border-color: var(--card-border-hover, #4a5058); }
+.pp-card-failed { border-color: var(--state-err, #d64545); }
+
+.pp-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pp-name {
+  font-weight: 600;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pp-kind {
+  font-size: 11px;
+  color: var(--text-faint, #82898f);
+  border: 1px solid var(--border, #3a3e45);
+  border-radius: var(--radius-ctl, 6px);
+  padding: 1px 6px;
+  white-space: nowrap;
+}
+
+.pp-status {
+  font-size: 12px;
+  color: var(--text-dim, #9ba0a8);
+  white-space: nowrap;
+  margin-left: auto;
+}
+
+.pp-status-err { color: var(--state-err, #d64545); }
+
+.pp-card-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pp-card-error {
+  font-size: 12px;
+  color: var(--state-err, #d64545);
+  line-height: 1.5;
+}
+
+.pp-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pp-progress { width: 160px; }
+
+.pp-progress-pct {
+  font-size: 11px;
+  color: var(--text-faint, #82898f);
+  font-family: var(--font-mono, Consolas, 'Microsoft YaHei UI', monospace);
+}
+
+/* ---------------- 阶段轨道（迁自旧 stage-link / stage-dot） ---------------- */
+.pp-stage-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pp-stage-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  position: relative;
+}
+
+.pp-connector {
+  position: absolute;
+  left: calc(100% + 2px);
+  top: 9px;
+  width: 14px;
+  height: 1px;
+  background: var(--border-hover, #4a5058);
+}
+
+.pp-stage-text {
+  font-size: 10px;
+  color: var(--text-faint, #82898f);
+  white-space: nowrap;
+}
+
+.pp-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--state-wait, #4a5058);
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.pp-dot.ready { border-color: var(--state-run, #3b82f6); }
+.pp-dot.running,
+.pp-dot.done,
+.pp-dot.failed {
+  border: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px;
+}
+
+.pp-dot.running { background: var(--state-run, #3b82f6); }
+.pp-dot.done { background: var(--state-ok, #2e9e5b); }
+.pp-dot.failed { background: var(--state-err, #d64545); }
+
+.pp-dot.skipped {
+  border-color: var(--state-wait, #4a5058);
+  position: relative;
+}
+
+.pp-dot.skipped::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 2px;
+  background: var(--state-wait, #4a5058);
+  transform: rotate(-45deg);
+  border-radius: 2px;
+}
+
+.pp-dot:hover { border-color: var(--accent, #45c877); }
+
+/* ---------------- 空态 / 失败态 ---------------- */
+.pp-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 56px 20px;
+  border: 1px dashed var(--border, #3a3e45);
+  border-radius: var(--radius-card, 10px);
+  color: var(--text-dim, #9ba0a8);
+}
+
+.pp-empty svg { opacity: 0.55; }
+.pp-empty-spin { animation: pp-spin 1.6s linear infinite; }
+
+@keyframes pp-spin {
+  to { transform: rotate(360deg); }
+}
+
+.pp-empty-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text, #e8eaed);
+}
+
+.pp-empty-text {
+  max-width: 460px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* ---------------- 确认框 ---------------- */
+.pp-confirm-text {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-dim, #9ba0a8);
+}
+
+.pp-confirm-text strong { color: var(--text, #e8eaed); }

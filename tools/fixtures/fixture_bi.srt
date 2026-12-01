@@ -1,0 +1,717 @@
+1
+00:00:01,000 --> 00:00:03,500
+这里是罗弗的台词内容
+some plain english line here
+
+2
+00:00:02,000 --> 00:00:04,500
+这里是罗孚的台词内容
+some plain english line here
+
+3
+00:00:03,000 --> 00:00:05,500
+这里是罗浮的台词内容
+some plain english line here
+
+4
+00:00:04,000 --> 00:00:06,500
+这里是德妮雅的台词内容
+some plain english line here
+
+5
+00:00:05,000 --> 00:00:07,500
+这里是德娜的台词内容
+some plain english line here
+
+6
+00:00:06,000 --> 00:00:08,500
+这里是德尼亚的台词内容
+some plain english line here
+
+7
+00:00:07,000 --> 00:00:09,500
+这里是拉德娜的台词内容
+some plain english line here
+
+8
+00:00:08,000 --> 00:00:10,500
+这里是艾美斯的台词内容
+some plain english line here
+
+9
+00:00:09,000 --> 00:00:11,500
+这里是伊穆斯的台词内容
+some plain english line here
+
+10
+00:00:10,000 --> 00:00:12,500
+这里是维丽娜的台词内容
+some plain english line here
+
+11
+00:00:11,000 --> 00:00:13,500
+这里是维莉娜的台词内容
+some plain english line here
+
+12
+00:00:12,000 --> 00:00:14,500
+这里是维琳娜的台词内容
+some plain english line here
+
+13
+00:00:13,000 --> 00:00:15,500
+这里是出奇西亚的台词内容
+some plain english line here
+
+14
+00:00:14,000 --> 00:00:16,500
+这里是阳阳的台词内容
+some plain english line here
+
+15
+00:00:15,000 --> 00:00:17,500
+这里是金汐的台词内容
+some plain english line here
+
+16
+00:00:16,000 --> 00:00:18,500
+这里是今析的台词内容
+some plain english line here
+
+17
+00:00:17,000 --> 00:00:19,500
+这里是陵阳的台词内容
+some plain english line here
+
+18
+00:00:18,000 --> 00:00:20,500
+这里是金阁的台词内容
+some plain english line here
+
+19
+00:00:19,000 --> 00:00:21,500
+这里是丹金的台词内容
+some plain english line here
+
+20
+00:00:20,000 --> 00:00:22,500
+这里是达宁的台词内容
+some plain english line here
+
+21
+00:00:21,000 --> 00:00:23,500
+这里是迅哨的台词内容
+some plain english line here
+
+22
+00:00:22,000 --> 00:00:24,500
+这里是哀歌者的台词内容
+some plain english line here
+
+23
+00:00:23,000 --> 00:00:25,500
+这里是灵魂誓约者的台词内容
+some plain english line here
+
+24
+00:00:24,000 --> 00:00:26,500
+这里是光属性的台词内容
+some plain english line here
+
+25
+00:00:25,000 --> 00:00:27,500
+这里是沃奥的台词内容
+some plain english line here
+
+26
+00:00:26,000 --> 00:00:28,500
+这里是日雪的台词内容
+some plain english line here
+
+27
+00:00:27,000 --> 00:00:29,500
+这里是大建筑师的台词内容
+some plain english line here
+
+28
+00:00:28,000 --> 00:00:30,500
+这里是暮羽的台词内容
+some plain english line here
+
+29
+00:00:29,000 --> 00:00:31,500
+这里是战狼的台词内容
+some plain english line here
+
+30
+00:00:30,000 --> 00:00:32,500
+这里是男爵勋爵的台词内容
+some plain english line here
+
+31
+00:00:31,000 --> 00:00:33,500
+这里是泰莎不和谐的台词内容
+some plain english line here
+
+32
+00:00:32,000 --> 00:00:34,500
+这里是泰莎的台词内容
+some plain english line here
+
+33
+00:00:33,000 --> 00:00:35,500
+这里是吉恩的台词内容
+some plain english line here
+
+34
+00:00:34,000 --> 00:00:36,500
+这里是金戈市政厅的台词内容
+some plain english line here
+
+35
+00:00:35,000 --> 00:00:37,500
+这里是金戈的台词内容
+some plain english line here
+
+36
+00:00:36,000 --> 00:00:38,500
+这里是静乔的台词内容
+some plain english line here
+
+37
+00:00:37,000 --> 00:00:39,500
+这里是煌龙的台词内容
+some plain english line here
+
+38
+00:00:38,000 --> 00:00:40,500
+这里是煌珑的台词内容
+some plain english line here
+
+39
+00:00:39,000 --> 00:00:41,500
+这里是弗雷杜斯的台词内容
+some plain english line here
+
+40
+00:00:40,000 --> 00:00:42,500
+这里是弗拉德的台词内容
+some plain english line here
+
+41
+00:00:41,000 --> 00:00:43,500
+这里是声诺光盘的台词内容
+some plain english line here
+
+42
+00:00:42,000 --> 00:00:44,500
+这里是声诺的台词内容
+some plain english line here
+
+43
+00:00:43,000 --> 00:00:45,500
+这里是sono 光盘的台词内容
+some plain english line here
+
+44
+00:00:44,000 --> 00:00:46,500
+这里是Sono 光盘的台词内容
+some plain english line here
+
+45
+00:00:45,000 --> 00:00:47,500
+这里是short守的台词内容
+some plain english line here
+
+46
+00:00:46,000 --> 00:00:48,500
+这里是Short守的台词内容
+some plain english line here
+
+47
+00:00:47,000 --> 00:00:49,500
+这里是查米莉亚的台词内容
+some plain english line here
+
+48
+00:00:48,000 --> 00:00:50,500
+这里是基地掉落的台词内容
+some plain english line here
+
+49
+00:00:49,000 --> 00:00:51,500
+这里是基地下降的台词内容
+some plain english line here
+
+50
+00:00:50,000 --> 00:00:52,500
+这里是那个基地的台词内容
+some plain english line here
+
+51
+00:00:51,000 --> 00:00:53,500
+这里是飞镰之猩的台词内容
+some plain english line here
+
+52
+00:00:52,000 --> 00:00:54,500
+这里是青霄的台词内容
+some plain english line here
+
+53
+00:00:53,000 --> 00:00:55,500
+这里是Menjo市的台词内容
+some plain english line here
+
+54
+00:00:54,000 --> 00:00:56,500
+这里是月狐岁主希恩的台词内容
+some plain english line here
+
+55
+00:00:55,000 --> 00:00:57,500
+这里是月狐希恩的台词内容
+some plain english line here
+
+56
+00:00:56,000 --> 00:00:58,500
+这里是希恩的台词内容
+some plain english line here
+
+57
+00:00:57,000 --> 00:00:59,500
+这里是谢恩的台词内容
+some plain english line here
+
+58
+00:00:58,000 --> 00:00:00,500
+这里是虚空法师的台词内容
+some plain english line here
+
+59
+00:00:59,000 --> 00:00:01,500
+这里是tacet标记的台词内容
+some plain english line here
+
+60
+00:00:00,000 --> 00:00:02,500
+这里是福格维尔宝塔的台词内容
+some plain english line here
+
+61
+00:00:01,000 --> 00:00:03,500
+句子里疤痕出现了一次
+this is Scar in the scene
+
+62
+00:00:02,000 --> 00:00:04,500
+句子里哨兵出现了一次
+this is Sentinel in the scene
+
+63
+00:00:03,000 --> 00:00:05,500
+句子里月狐岁主心出现了一次
+this is Sentinel in the scene
+
+64
+00:00:04,000 --> 00:00:06,500
+句子里寿司出现了一次
+this is Sushi in the scene
+
+65
+00:00:05,000 --> 00:00:07,500
+句子里杨和出现了一次
+this is Yang in the scene
+
+66
+00:00:06,000 --> 00:00:08,500
+句子里阳绫出现了一次
+this is Yanging in the scene
+
+67
+00:00:07,000 --> 00:00:09,500
+句子里幻界出现了一次
+this is Mirage in the scene
+
+68
+00:00:08,000 --> 00:00:10,500
+句子里幻境出现了一次
+this is Mirage in the scene
+
+69
+00:00:09,000 --> 00:00:11,500
+句子里辛出现了一次
+this is Sheen in the scene
+
+70
+00:00:10,000 --> 00:00:12,500
+句子里光泽出现了一次
+this is Sheen in the scene
+
+71
+00:00:11,000 --> 00:00:13,500
+句子里心照不宣出现了一次
+this is Tacit in the scene
+
+72
+00:00:12,000 --> 00:00:14,500
+句子里天鹅典范出现了一次
+this is Schwan Paragon in the scene
+
+73
+00:00:13,000 --> 00:00:15,500
+句子里帕拉贡沙出现了一次
+this is Paragon in the scene
+
+74
+00:00:14,000 --> 00:00:16,500
+句子里帕拉贡出现了一次
+this is Paragon in the scene
+
+75
+00:00:15,000 --> 00:00:17,500
+句子里百丽宫出现了一次
+this is Paragon in the scene
+
+76
+00:00:16,000 --> 00:00:18,500
+句子里典范出现了一次
+this is Paragon in the scene
+
+77
+00:00:17,000 --> 00:00:19,500
+句子里至尊者出现了一次
+this is Paragon in the scene
+
+78
+00:00:18,000 --> 00:00:20,500
+句子里青沙出现了一次
+this is Ching in the scene
+
+79
+00:00:19,000 --> 00:00:21,500
+句子里青晓出现了一次
+this is Ching in the scene
+
+80
+00:00:20,000 --> 00:00:22,500
+句子里清晓出现了一次
+this is Ching in the scene
+
+81
+00:00:21,000 --> 00:00:23,500
+句子里清秀秀出现了一次
+this is Ching in the scene
+
+82
+00:00:22,000 --> 00:00:24,500
+句子里清秀出现了一次
+this is Ching in the scene
+
+83
+00:00:23,000 --> 00:00:25,500
+句子里青茶出现了一次
+this is Ching in the scene
+
+84
+00:00:24,000 --> 00:00:26,500
+句子里青查出现了一次
+this is Ching in the scene
+
+85
+00:00:25,000 --> 00:00:27,500
+句子里肖晴出现了一次
+this is Ching in the scene
+
+86
+00:00:26,000 --> 00:00:28,500
+句子里焦伟杰出现了一次
+this is Ching in the scene
+
+87
+00:00:27,000 --> 00:00:29,500
+句子里清修出现了一次
+this is Ching in the scene
+
+88
+00:00:28,000 --> 00:00:30,500
+句子里木鱼出现了一次
+this is Muyu in the scene
+
+89
+00:00:29,000 --> 00:00:31,500
+句子里哨兵出现了一次
+this is Sentinels in the scene
+
+90
+00:00:30,000 --> 00:00:32,500
+句子里佛殿出现了一次
+this is Fodian in the scene
+
+91
+00:00:31,000 --> 00:00:33,500
+句子里这个存在出现了一次
+this is Immeth in the scene
+
+92
+00:00:32,000 --> 00:00:34,500
+句子里申出现了一次
+this is Shin in the scene
+
+93
+00:00:33,000 --> 00:00:35,500
+句子里游泳出现了一次
+this is swimming in the scene
+
+94
+00:00:34,000 --> 00:00:36,500
+句子里替代音出现了一次
+this is alsated in the scene
+
+95
+00:00:35,000 --> 00:00:37,500
+句子里替代项出现了一次
+this is alsated in the scene
+
+96
+00:00:36,000 --> 00:00:38,500
+句子里替代品出现了一次
+this is alsated in the scene
+
+97
+00:00:37,000 --> 00:00:39,500
+句子里替代形态出现了一次
+this is alsated in the scene
+
+98
+00:00:38,000 --> 00:00:40,500
+句子里阿尔萨德出现了一次
+this is alsated in the scene
+
+99
+00:00:39,000 --> 00:00:41,500
+句子里力量蔓延出现了一次
+this is power creep in the scene
+
+100
+00:00:40,000 --> 00:00:42,500
+句子里权力蠕变出现了一次
+this is power creep in the scene
+
+101
+00:00:41,000 --> 00:00:43,500
+包含帐篷的内容行
+written tent
+
+102
+00:00:42,000 --> 00:00:44,500
+包含简而言之的内容行
+in short
+
+103
+00:00:43,000 --> 00:00:45,500
+包含框架的内容行
+main frame
+
+104
+00:00:44,000 --> 00:00:46,500
+包含雪绒海豹的内容行
+seal
+
+105
+00:00:45,000 --> 00:00:47,500
+包含Sheen的内容行
+Land Rover
+
+106
+00:00:46,000 --> 00:00:48,500
+包含月狐希恩的内容行
+Land Rover
+
+107
+00:00:47,000 --> 00:00:49,500
+包含希恩的内容行
+Land Rover
+
+108
+00:00:48,000 --> 00:00:50,500
+包含谢恩的内容行
+Land Rover
+
+109
+00:00:49,000 --> 00:00:51,500
+包含Hsin的内容行
+Land Rover
+
+110
+00:00:50,000 --> 00:00:52,500
+包含Hsin the Moon Fox的内容行
+Land Rover
+
+111
+00:00:51,000 --> 00:00:53,500
+包含Hsin the Moonfox的内容行
+Land Rover
+
+112
+00:00:52,000 --> 00:00:54,500
+包含Xhin的内容行
+Land Rover
+
+113
+00:00:53,000 --> 00:00:55,500
+包含Hsien的内容行
+Land Rover
+
+114
+00:00:54,000 --> 00:00:56,500
+包含Hshin的内容行
+Land Rover
+
+115
+00:00:55,000 --> 00:00:57,500
+包含Hsi的内容行
+Land Rover
+
+116
+00:00:56,000 --> 00:00:58,500
+包含Hsin'的内容行
+Land Rover
+
+117
+00:00:57,000 --> 00:00:59,500
+包含hsin的内容行
+Land Rover
+
+118
+00:00:58,000 --> 00:00:00,500
+包含HSIN的内容行
+Land Rover
+
+119
+00:00:59,000 --> 00:00:01,500
+包含Hsin-sama的内容行
+Land Rover
+
+120
+00:00:00,000 --> 00:00:02,500
+包含Hsin sama的内容行
+Land Rover
+
+121
+00:00:01,000 --> 00:00:03,500
+包含Lady Hsin的内容行
+Land Rover
+
+122
+00:00:02,000 --> 00:00:04,500
+包含Lord Hsin的内容行
+Land Rover
+
+123
+00:00:03,000 --> 00:00:05,500
+包含心月胡的内容行
+Land Rover
+
+124
+00:00:04,000 --> 00:00:06,500
+包含心悦狐的内容行
+Land Rover
+
+125
+00:00:05,000 --> 00:00:07,500
+包含新月狐的内容行
+Land Rover
+
+126
+00:00:06,000 --> 00:00:08,500
+包含心月孤的内容行
+Land Rover
+
+127
+00:00:07,000 --> 00:00:09,500
+包含心月弧的内容行
+Land Rover
+
+128
+00:00:08,000 --> 00:00:10,500
+包含心月湖的内容行
+Land Rover
+
+129
+00:00:09,000 --> 00:00:11,500
+包含心月葫的内容行
+Land Rover
+
+130
+00:00:10,000 --> 00:00:12,500
+包含心月蝴的内容行
+Land Rover
+
+131
+00:00:11,000 --> 00:00:13,500
+包含心月狐岁主的内容行
+Land Rover
+
+132
+00:00:12,000 --> 00:00:14,500
+包含月狐岁主的内容行
+Land Rover
+
+133
+00:00:13,000 --> 00:00:15,500
+包含月狐 Sentinel的内容行
+Land Rover
+
+134
+00:00:14,000 --> 00:00:16,500
+包含Sentinel Sheen的内容行
+Land Rover
+
+135
+00:00:15,000 --> 00:00:17,500
+包含Sheen Sentinel的内容行
+Land Rover
+
+136
+00:00:16,000 --> 00:00:18,500
+包含Moon Fox Sheen的内容行
+Land Rover
+
+137
+00:00:17,000 --> 00:00:19,500
+包含Moonfox Hsin的内容行
+Land Rover
+
+138
+00:00:18,000 --> 00:00:20,500
+包含月狐辛的内容行
+Land Rover
+
+139
+00:00:19,000 --> 00:00:21,500
+包含月狐新的内容行
+Land Rover
+
+140
+00:00:20,000 --> 00:00:22,500
+包含月狐欣的内容行
+Land Rover
+
+141
+00:00:21,000 --> 00:00:23,500
+包含月狐馨的内容行
+Land Rover
+
+142
+00:00:142,000 --> 00:00:24,500
+This is an English only reference line.
+
+143
+00:00:143,000 --> 00:00:25,500
+Another standalone english cue with 罗弗 inside.
+
+144
+00:00:24,000 --> 00:00:26,500
+这句话没有任何需要校准的术语
+nothing matches here at all

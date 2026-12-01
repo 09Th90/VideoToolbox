@@ -1,0 +1,258 @@
+1
+00:00:01,000 --> 00:00:03,500
+台词包含归云互助会这样的内容
+reference line content
+
+2
+00:00:02,000 --> 00:00:04,500
+台词包含恩思大人这样的内容
+reference line content
+
+3
+00:00:03,000 --> 00:00:05,500
+台词包含恩思这样的内容
+reference line content
+
+4
+00:00:04,000 --> 00:00:06,500
+台词包含言士这样的内容
+reference line content
+
+5
+00:00:05,000 --> 00:00:07,500
+台词包含元世这样的内容
+reference line content
+
+6
+00:00:06,000 --> 00:00:08,500
+台词包含翁士这样的内容
+reference line content
+
+7
+00:00:07,000 --> 00:00:09,500
+台词包含元使这样的内容
+reference line content
+
+8
+00:00:08,000 --> 00:00:10,500
+台词包含鬼魂互助会这样的内容
+reference line content
+
+9
+00:00:09,000 --> 00:00:11,500
+台词包含幽灵互助会这样的内容
+reference line content
+
+10
+00:00:10,000 --> 00:00:12,500
+台词包含鬼互助会这样的内容
+reference line content
+
+11
+00:00:11,000 --> 00:00:13,500
+台词包含鬼祖会这样的内容
+reference line content
+
+12
+00:00:12,000 --> 00:00:14,500
+台词包含桂园互助这样的内容
+reference line content
+
+13
+00:00:13,000 --> 00:00:15,500
+台词包含桂恩上祖这样的内容
+reference line content
+
+14
+00:00:14,000 --> 00:00:16,500
+台词包含恩萨达因这样的内容
+reference line content
+
+15
+00:00:15,000 --> 00:00:17,500
+台词包含永萨台院这样的内容
+reference line content
+
+16
+00:00:16,000 --> 00:00:18,500
+台词包含艺英这样的内容
+reference line content
+
+17
+00:00:17,000 --> 00:00:19,500
+台词包含叶英这样的内容
+reference line content
+
+18
+00:00:18,000 --> 00:00:20,500
+台词包含艺荣这样的内容
+reference line content
+
+19
+00:00:19,000 --> 00:00:21,500
+台词包含艺亨这样的内容
+reference line content
+
+20
+00:00:20,000 --> 00:00:22,500
+台词包含艺兴这样的内容
+reference line content
+
+21
+00:00:21,000 --> 00:00:23,500
+台词包含元元这样的内容
+reference line content
+
+22
+00:00:22,000 --> 00:00:24,500
+台词包含元冶这样的内容
+reference line content
+
+23
+00:00:23,000 --> 00:00:25,500
+台词包含尤姆林这样的内容
+reference line content
+
+24
+00:00:24,000 --> 00:00:26,500
+台词包含乌姆林这样的内容
+reference line content
+
+25
+00:00:25,000 --> 00:00:27,500
+台词包含长丽这样的内容
+reference line content
+
+26
+00:00:26,000 --> 00:00:28,500
+台词包含张丽这样的内容
+reference line content
+
+27
+00:00:27,000 --> 00:00:29,500
+台词包含张黎这样的内容
+reference line content
+
+28
+00:00:28,000 --> 00:00:30,500
+台词包含张离这样的内容
+reference line content
+
+29
+00:00:29,000 --> 00:00:31,500
+台词包含姜里这样的内容
+reference line content
+
+30
+00:00:30,000 --> 00:00:32,500
+台词包含江里这样的内容
+reference line content
+
+31
+00:00:31,000 --> 00:00:33,500
+台词包含江利这样的内容
+reference line content
+
+32
+00:00:32,000 --> 00:00:34,500
+台词包含江日这样的内容
+reference line content
+
+33
+00:00:33,000 --> 00:00:35,500
+台词包含江尼朗这样的内容
+reference line content
+
+34
+00:00:34,000 --> 00:00:36,500
+台词包含江丽这样的内容
+reference line content
+
+35
+00:00:35,000 --> 00:00:37,500
+台词包含江嘎这样的内容
+reference line content
+
+36
+00:00:36,000 --> 00:00:38,500
+台词包含张丽仁这样的内容
+reference line content
+
+37
+00:00:37,000 --> 00:00:39,500
+台词包含金美大仁这样的内容
+reference line content
+
+38
+00:00:38,000 --> 00:00:40,500
+台词包含张美大仁这样的内容
+reference line content
+
+39
+00:00:39,000 --> 00:00:41,500
+台词包含金美大学这样的内容
+reference line content
+
+40
+00:00:40,000 --> 00:00:42,500
+台词包含江美大学这样的内容
+reference line content
+
+41
+00:00:41,000 --> 00:00:43,500
+台词包含江日大学这样的内容
+reference line content
+
+42
+00:00:42,000 --> 00:00:44,500
+台词包含蔷薇大仁这样的内容
+reference line content
+
+43
+00:00:43,000 --> 00:00:45,500
+台词包含胜苏山这样的内容
+reference line content
+
+44
+00:00:44,000 --> 00:00:46,500
+台词包含圣沼山这样的内容
+reference line content
+
+45
+00:00:45,000 --> 00:00:47,500
+台词包含升沼山这样的内容
+reference line content
+
+46
+00:00:46,000 --> 00:00:48,500
+台词包含承素山这样的内容
+reference line content
+
+47
+00:00:47,000 --> 00:00:49,500
+台词包含胜水山这样的内容
+reference line content
+
+48
+00:00:48,000 --> 00:00:50,500
+台词包含升水山这样的内容
+reference line content
+
+49
+00:00:49,000 --> 00:00:51,500
+台词包含承水这样的内容
+reference line content
+
+50
+00:00:50,000 --> 00:00:52,500
+台词包含升西这样的内容
+reference line content
+
+51
+00:00:51,000 --> 00:00:53,500
+standalone reference line only
+
+52
+00:00:52,000 --> 00:00:54,500
+完全普通的一句话没有任何术语
+nothing to match here

@@ -1,0 +1,945 @@
+/**
+ * 第二轮设置契约测试（纯 Node + tsx，不启动 Electron、不发起网络请求）。
+ *
+ * 覆盖：
+ * 1. 真实分片 3 组 / 15 字段可解析、合并无问题；
+ * 2. 每个 key 只属于一个分区、只在 settings/feature.json 声明一次；
+ * 3. 设置补丁只打包本分区；密钥保留 / 更新 / 清除；
+ * 4. 新设置服务：fake runner 验证 stdin-only 密钥、单源路由、返回值脱敏；
+ * 5. 非法补丁本地拒绝；不触碰真实 ai_config.json / config.local.json。
+ *
+ * 运行：npm run test:settings
+ */
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { DEFAULT_CONFIG } from '../../src/shared/defaults'
+import { parseFeatureManifest } from '../../src/renderer/src/app/feature-manifest'
+import { assembleSettingsModel } from '../../src/renderer/src/features/settings/schema/assemble'
+import { parseSettingsFragment } from '../../src/renderer/src/features/settings/schema/parse'
+import { buildSettingsPatch, defaultsOf } from '../../src/renderer/src/features/settings/runtime/config'
+import { SETTINGS_PYTHON_ONLY_KEYS } from '../../src/renderer/src/features/settings/runtime/routes'
+import {
+  maskedDisplay,
+  redactSettings,
+  SECRET_MASK as RENDERER_SECRET_MASK
+} from '../../src/renderer/src/features/settings/runtime/secret'
+import type { SettingsField, SettingsFragment } from '../../src/renderer/src/features/settings/schema/types'
+import {
+  SECRET_MASK as SERVICE_SECRET_MASK,
+  getSettings,
+  patchSettings,
+  testSettings
+} from '../../src/main/services/settings'
+import type { PythonCliOutcome, PythonCliRunner } from '../../src/main/services/python-cli'
+import {
+  CALIB_MIGRATION_MARKER,
+  migrateCalibSettings,
+  planCalibMigration,
+  runCalibSettingsMigration,
+  type CalibMigrationSource
+} from '../../src/main/services/calib-migration'
+
+const HERE = path.dirname(fileURLToPath(import.meta.url))
+const ROOT = path.resolve(HERE, '../..')
+const FEATURES_DIR = path.join(ROOT, 'src', 'renderer', 'src', 'features')
+const SETTINGS_DIR = path.join(FEATURES_DIR, 'settings')
+const SOURCE_EXTS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'])
+
+type Owner = { id: string; settings: string[] }
+type LoadedModel = {
+  owners: Owner[]
+  fragments: SettingsFragment[]
+  model: ReturnType<typeof assembleSettingsModel>
+  settingsManifest: Owner
+}
+
+type RunnerCall = {
+  args: string[]
+  stdin?: string
+  timeoutMs?: number
+}
+
+type RecordingRunner = {
+  runner: PythonCliRunner
+  calls: RunnerCall[]
+}
+
+function readJson<T = unknown>(file: string): T {
+  return JSON.parse(fs.readFileSync(file, 'utf8')) as T
+}
+
+function read(file: string): string {
+  return fs.readFileSync(file, 'utf8')
+}
+
+function walk(dir: string, exts: Set<string> = SOURCE_EXTS): string[] {
+  if (!fs.existsSync(dir)) return []
+  const out: string[] = []
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name === 'out' || entry.name === 'dist') continue
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) out.push(...walk(full, exts))
+    else if (entry.isFile() && exts.has(path.extname(entry.name))) out.push(full)
+  }
+  return out
+}
+
+function isTestFile(file: string): boolean {
+  return /\.(test|spec)\.(ts|tsx|js|jsx|mjs|cjs)$/.test(file)
+}
+
+function listFeatureOwners(): Owner[] {
+  return fs
+    .readdirSync(FEATURES_DIR, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith('_') && !entry.name.startsWith('.'))
+    .map((entry) => {
+      const manifestPath = path.join(FEATURES_DIR, entry.name, 'feature.json')
+      if (!fs.existsSync(manifestPath)) return null
+      const manifest = readJson<{ id?: string; settings?: string[] }>(manifestPath)
+      return {
+        id: String(manifest.id ?? entry.name),
+        settings: Array.isArray(manifest.settings) ? manifest.settings : []
+      }
+    })
+    .filter((owner): owner is Owner => owner !== null)
+}
+
+function listFragments(): { file: string; raw: unknown }[] {
+  const files: string[] = []
+  for (const entry of fs.readdirSync(FEATURES_DIR, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue
+    for (const dirName of ['groups', 'settings']) {
+      const dir = path.join(FEATURES_DIR, entry.name, dirName)
+      if (!fs.existsSync(dir)) continue
+      for (const file of fs.readdirSync(dir)) {
+        if (file.endsWith('.json')) files.push(path.join(dir, file))
+      }
+    }
+  }
+  return files.sort().map((file) => ({ file, raw: readJson(file) }))
+}
+
+function loadModel(): LoadedModel {
+  const owners = listFeatureOwners()
+  const settingsManifest = owners.find((owner) => owner.id === 'settings')
+  assert.ok(settingsManifest, '缺少 settings/feature.json')
+
+  const fragments: SettingsFragment[] = []
+  for (const { file, raw } of listFragments()) {
+    const parsed = parseSettingsFragment(raw, file)
+    assert.equal(parsed.ok, true, `分片解析失败：${file} ${parsed.issues.map((issue) => issue.message).join('；')}`)
+    assert.deepEqual(parsed.issues, [], `真实分片不应有问题：${file}`)
+    fragments.push(parsed.fragment)
+  }
+
+  const model = assembleSettingsModel(fragments, owners)
+  return { owners, fragments, model, settingsManifest }
+}
+
+function fieldOf(model: ReturnType<typeof assembleSettingsModel>, key: string): SettingsField {
+  for (const group of model.groups) {
+    const field = group.fields.find((item) => item.key === key)
+    if (field) return field
+  }
+  throw new Error('模型里没有字段：' + key)
+}
+
+function sectionOf(key: string): string {
+  return key.split('.')[0]
+}
+
+function sentinel(field: SettingsField): string | boolean {
+  if (field.type === 'boolean') return !(field.defaultValue === true)
+  if (field.type === 'enum') {
+    const other = field.options.find((option) => option.value !== field.defaultValue)
+    if (other) return other.value
+  }
+  return 'https://settings-test.local/value'
+}
+
+function recordingRunner(
+  handler: (call: RunnerCall) => PythonCliOutcome | Promise<PythonCliOutcome>
+): RecordingRunner {
+  const calls: RunnerCall[] = []
+  const runner: PythonCliRunner = async (request) => {
+    const call: RunnerCall = {
+      args: [...request.args],
+      stdin: request.stdin,
+      timeoutMs: request.timeoutMs
+    }
+    calls.push(call)
+    return handler(call)
+  }
+  return { runner, calls }
+}
+
+function outcome(partial: Partial<PythonCliOutcome> = {}): PythonCliOutcome {
+  return { code: 0, stdout: '', stderr: '', timedOut: false, durationMs: 5, ...partial }
+}
+
+function jsonOutcome(payload: unknown): PythonCliOutcome {
+  return outcome({ stdout: JSON.stringify(payload) })
+}
+
+/** Python 侧 v1 成功信封：三个分区齐全，且故意夹带明文 key，验证服务会丢弃。 */
+function snapshotPayload(secret = 'sk-fixture-secret-1234') {
+  return {
+    ok: true,
+    settings: {
+      dirs: { download: 'D:/downloads', dataRoot: 'D:/data' },
+      ai: {
+        enabled: true,
+        key: secret,
+        secretConfigured: true,
+        configured: true,
+        baseUrl: 'https://example.test/v1',
+        textModel: 'glm-4.7-flash',
+        visionModel: 'glm-4.6v-flash'
+      },
+      asr: {
+        mode: 'service',
+        baseUrl: 'https://asr.test/v1',
+        key: secret + '-asr',
+        secretConfigured: true,
+        configured: true,
+        model: 'whisper-1',
+        prompt: '',
+        protocol: 'auto',
+        language: 'auto',
+        smartSplit: true,
+        wordTimestamps: false,
+        localModel: '',
+        localModelDir: ''
+      }
+    }
+  }
+}
+
+function assertNoPlaintext(value: unknown, secret: string, where: string): void {
+  assert.equal(JSON.stringify(value).includes(secret), false, `${where} 出现明文密钥`)
+}
+
+test('设置 schema：真实分片 3 组 / 15 字段，无解析或归属问题', () => {
+  const { model } = loadModel()
+  assert.deepEqual(model.issues, [], '真实分片合并不应有 issue')
+  assert.ok(model.groups.length >= 3, `分组数 ${model.groups.length} < 3`)
+  assert.ok(model.keys.length >= 15, `字段数 ${model.keys.length} < 15`)
+  for (const id of ['dirs', 'ai', 'asr']) {
+    assert.ok(model.groups.some((group) => group.id === id), `缺少分组 ${id}`)
+  }
+})
+
+test('设置 schema：每个 key 都在默认配置里，且 settings/feature.json 无遗漏 / 无多余', () => {
+  const { model, settingsManifest } = loadModel()
+  for (const key of model.keys) {
+    // calib 六键由 Python 设置服务持有，不在 TS 旧 AppConfig 里；白名单只放行精确拼写。
+    if (SETTINGS_PYTHON_ONLY_KEYS.has(key)) {
+      assert.equal(key.split('.')[0], 'calib', `Python 独占键只允许 calib：${key}`)
+      continue
+    }
+    const [section, field] = key.split('.')
+    const sectionValue = (DEFAULT_CONFIG as unknown as Record<string, Record<string, unknown>>)[section]
+    assert.ok(
+      sectionValue && Object.prototype.hasOwnProperty.call(sectionValue, field),
+      `key 不在 DEFAULT_CONFIG：${key}`
+    )
+  }
+  assert.deepEqual(
+    [...settingsManifest.settings].sort(),
+    [...model.keys].sort(),
+    'settings/feature.json 的 settings 必须与声明式模型一一对应'
+  )
+})
+
+test('设置 schema：每个分组只写一个配置分区（AI / ASR / dirs 不混写）', () => {
+  const { model } = loadModel()
+  for (const group of model.groups) {
+    const sections = new Set(group.fields.map((field) => sectionOf(field.key)))
+    assert.equal(sections.size, 1, `分组 ${group.id} 跨分区：${[...sections].join(', ')}`)
+    assert.equal([...sections][0], group.id, `分组 ${group.id} 的字段分区应为 ${group.id}`)
+  }
+})
+
+test('设置密钥契约：所有 key / secret / token 字段必须声明为 secret，且默认值为空', () => {
+  const { model } = loadModel()
+  const secretKeys = model.keys.filter((key) => /(^|\.)(key|secret|token|password)$/i.test(key))
+  assert.ok(secretKeys.includes('ai.key'), '缺少 ai.key')
+  assert.ok(secretKeys.includes('asr.key'), '缺少 asr.key')
+  for (const key of secretKeys) {
+    const field = fieldOf(model, key)
+    assert.equal(field.type, 'secret', `${key} 必须是 secret 类型`)
+    assert.equal(field.defaultValue, '', `${key} 默认值不得写入真实密钥`)
+  }
+})
+
+test('设置补丁：每组只打包本分区，不触碰其他分区（数据根走顶层 dataRoot）', () => {
+  const { model } = loadModel()
+  for (const group of model.groups) {
+    const effective = defaultsOf(group.fields)
+    const draft = { ...effective }
+    const target =
+      group.id === 'calib'
+        ? (group.fields.find((field) => field.key === 'calib.thinking') ?? group.fields[0])
+        : (group.fields.find((field) => field.type === 'string' && !field.visibleWhen) ?? group.fields[0])
+    draft[target.key] = sentinel(target)
+
+    // 传 effective 模拟界面：只提交本组改动，未改的默认数据根不得混入。
+    const patch = buildSettingsPatch(group.fields, draft, effective)
+    assert.ok(patch, `分组 ${group.id} 应生成补丁`)
+    assert.deepEqual(Object.keys(patch), [group.id], `分组 ${group.id} 只允许写 ${group.id} 分区`)
+    const expectedKeys =
+      target.key === 'dirs.dataRoot' ? [] : [target.key.split('.')[1]]
+    assert.deepEqual(
+      Object.keys((patch as Record<string, Record<string, unknown>>)[group.id]).sort(),
+      expectedKeys,
+      `分组 ${group.id} 的补丁字段应为「非空字段 + 非空密钥」`
+    )
+  }
+
+  const dirsGroup = model.groups.find((group) => group.id === 'dirs')
+  assert.ok(dirsGroup, '缺少 dirs 分组')
+  const dirsDefaults = defaultsOf(dirsGroup.fields)
+
+  const movedRoot = buildSettingsPatch(
+    dirsGroup.fields,
+    { ...dirsDefaults, 'dirs.dataRoot': 'D:/new-data-root' },
+    dirsDefaults
+  )
+  assert.deepEqual((movedRoot as any)?.dataRoot, { path: 'D:/new-data-root', migrate: false })
+
+  const activeRoot = { ...dirsDefaults, 'dirs.dataRoot': 'D:/current-root' }
+  const resetRoot = buildSettingsPatch(
+    dirsGroup.fields,
+    { ...activeRoot, 'dirs.dataRoot': '' },
+    activeRoot
+  )
+  assert.deepEqual((resetRoot as any)?.dataRoot, { reset: true, migrate: false })
+
+  const migratedRoot = buildSettingsPatch(
+    dirsGroup.fields,
+    { ...dirsDefaults, 'dirs.dataRoot': 'D:/migrated-root' },
+    dirsDefaults,
+    { 'dirs.dataRoot': true }
+  )
+  assert.deepEqual((migratedRoot as any)?.dataRoot, { path: 'D:/migrated-root', migrate: true })
+})
+
+test('设置补丁：密钥留空整键省略（保留），非空才更新；清除由服务层 clearSecret 完成', () => {
+  const { model } = loadModel()
+  const aiGroup = model.groups.find((group) => group.id === 'ai')
+  assert.ok(aiGroup)
+  const base = defaultsOf(aiGroup.fields)
+
+  const retained = buildSettingsPatch(aiGroup.fields, { ...base, 'ai.key': '' })
+  assert.ok(retained)
+  assert.equal(
+    Object.prototype.hasOwnProperty.call((retained as Record<string, Record<string, unknown>>).ai, 'key'),
+    false,
+    '留空表示保留旧值，必须整键省略，不能把空串写回'
+  )
+
+  const updated = buildSettingsPatch(aiGroup.fields, { ...base, 'ai.key': 'sk-updated-value' })
+  assert.ok(updated)
+  assert.equal((updated as Record<string, Record<string, unknown>>).ai.key, 'sk-updated-value')
+
+  const cleared = buildSettingsPatch(
+    aiGroup.fields,
+    { ...base, 'ai.key': '' },
+    base,
+    undefined,
+    { 'ai.key': true }
+  )
+  assert.ok(cleared, '显式清除标记即使草稿为空也必须生成补丁')
+  assert.equal((cleared as Record<string, Record<string, unknown>>).ai.clearSecret, true)
+  assert.equal(
+    Object.prototype.hasOwnProperty.call((cleared as Record<string, Record<string, unknown>>).ai, 'key'),
+    false,
+    '清除不能把空串当成新密钥发回'
+  )
+})
+
+test('密钥展示：默认掩码，空值不显示圆点；redactSettings 覆盖嵌套密钥', () => {
+  const secret = 'sk-secret-value'
+  assert.equal(RENDERER_SECRET_MASK, SERVICE_SECRET_MASK, '渲染层与服务层掩码必须一致')
+  assert.equal(maskedDisplay(secret, false), RENDERER_SECRET_MASK)
+  assert.equal(maskedDisplay('', false), '')
+  assert.equal(maskedDisplay(secret, true), secret)
+
+  const redacted = redactSettings({
+    ai: { key: secret, baseUrl: 'https://example.local' },
+    asr: { key: secret },
+    token: secret,
+    nested: [{ password: secret, label: 'x' }]
+  }) as Record<string, any>
+  assert.equal(redacted.ai.key, '***')
+  assert.equal(redacted.ai.baseUrl, 'https://example.local')
+  assert.equal(redacted.asr.key, '***')
+  assert.equal(redacted.token, '***')
+  assert.equal(redacted.nested[0].password, '***')
+})
+
+test('单源路由：设置积木不直连 config:set、不直接写文件、不碰裸 IPC', () => {
+  const files = walk(SETTINGS_DIR).filter((file) => !file.includes(`${path.sep}verify${path.sep}`))
+  for (const file of files) {
+    const text = read(file)
+    const rel = path.relative(ROOT, file)
+    assert.equal(/\.configSet\s*\(/.test(text), false, `${rel} 绕过壳层直连 config:set`)
+    assert.equal(/\bipcRenderer\b/.test(text), false, `${rel} 出现 ipcRenderer`)
+    assert.equal(
+      /\.(?:writeFileSync|writeFile|appendFileSync|appendFile|createWriteStream)\s*\(/.test(text),
+      false,
+      `${rel} 直接写文件`
+    )
+  }
+})
+
+test('单源路由：生产源码不出现 Python ai_config.json 第二配置源（一次性迁移除外）', () => {
+  // 唯一例外：R5 的 calib 一次性迁移必须读目标原始 JSON 才能区分「已配置」与
+  // 「Python 默认值」；该文件只读、只补缺键、且由独立迁移测试覆盖。
+  const MIGRATION_ALLOWLIST = [path.join('src', 'main', 'services', 'calib-migration.ts')]
+  const files = walk(path.join(ROOT, 'src')).filter((file) => !isTestFile(file))
+  for (const file of files) {
+    const rel = path.relative(ROOT, file)
+    if (MIGRATION_ALLOWLIST.includes(rel)) continue
+    assert.equal(read(file).includes('ai_config.json'), false, `${rel} 引用了 ai_config.json`)
+  }
+
+  const migration = read(path.join(ROOT, MIGRATION_ALLOWLIST[0]))
+  assert.equal(
+    migration.split('ai_config.json').length - 1,
+    1,
+    'calib 一次性迁移只能有一处 ai_config.json 目标路径常量'
+  )
+})
+
+test('单源路由：新设置服务不写文件、不引用旧 config 服务，只走 Python runner', () => {
+  const serviceFile = path.join(ROOT, 'src', 'main', 'services', 'settings.ts')
+  const service = read(serviceFile)
+  assert.equal(
+    /(?:writeFileSync|writeFile|appendFileSync|appendFile|createWriteStream)\s*\(/.test(service),
+    false,
+    '设置服务不得直接写任何文件'
+  )
+  assert.equal(service.includes('ai_config.json'), false, '设置服务不得直接读写 ai_config.json')
+  assert.equal(/\bupdateConfig\b|\bgetConfig\b/.test(service), false, '设置服务不得回落到旧 config 服务')
+
+  const handlerFile = path.join(ROOT, 'src', 'main', 'ipc', 'features', 'settings.ts')
+  const handler = read(handlerFile)
+  assert.equal(handler.includes('services/config'), false, '设置 IPC 不得引用旧 config 服务')
+  assert.match(handler, /IPC_CHANNELS\.settingsGet/)
+  assert.match(handler, /IPC_CHANNELS\.settingsPatch/)
+  assert.match(handler, /IPC_CHANNELS\.settingsTest/)
+  assert.match(handler, /IPC_CHANNELS\.settingsPickDirectory/)
+})
+
+test('旧 config 通道仍是 12 通道兼容层，与新设置服务互不替代', () => {
+  const configHandler = read(path.join(ROOT, 'src', 'main', 'ipc', 'features', 'config.ts'))
+  assert.match(configHandler, /IPC_CHANNELS\.configGet/)
+  assert.match(configHandler, /IPC_CHANNELS\.configSet/)
+  assert.equal(configHandler.includes('settings'), false, '旧 config 功能不得接手 settings 通道')
+})
+
+test('设置 get：fake runner 读取，明文密钥被丢弃，只回 configured + 固定掩码', async () => {
+  const secret = 'sk-get-fixture-4321'
+  const { runner, calls } = recordingRunner(() => jsonOutcome(snapshotPayload(secret)))
+  const result = await getSettings({ runner })
+
+  assert.equal(result.ok, true)
+  assert.equal(calls.length, 1)
+  assert.deepEqual(calls[0].args, ['settings', 'get', '--json'])
+  assert.equal(calls[0].stdin, undefined)
+  assert.equal(result.snapshot?.ai.key.configured, true)
+  assert.equal(result.snapshot?.ai.key.masked, SERVICE_SECRET_MASK)
+  assert.equal(result.snapshot?.asr.key.configured, true)
+  assert.equal(result.snapshot?.asr.key.masked, SERVICE_SECRET_MASK)
+  assertNoPlaintext(result, secret, 'settings:get 返回值')
+  assertNoPlaintext(calls, secret, 'settings:get 调用记录')
+})
+
+test('设置 patch 保留：只改同组其他字段时，stdin 不出现 secret / key，密钥保持已配置', async () => {
+  const secret = 'sk-retain-secret-5555'
+  const { runner, calls } = recordingRunner(() => jsonOutcome(snapshotPayload(secret)))
+  const result = await patchSettings({ ai: { baseUrl: 'https://retain.settings.local/v1' } }, { runner })
+
+  assert.equal(result.ok, true)
+  assert.equal(calls.length, 1)
+  assert.deepEqual(calls[0].args, ['settings', 'patch', '--stdin', '--json'])
+  assert.equal(calls[0].args.some((arg) => arg.includes(secret)), false, 'argv 不得含密钥')
+
+  const stdin = JSON.parse(calls[0].stdin || '{}') as Record<string, any>
+  assert.equal(stdin.ai?.baseUrl, 'https://retain.settings.local/v1')
+  assert.equal(Object.prototype.hasOwnProperty.call(stdin.ai, 'key'), false, '保留密钥时不得发送 key 字段')
+  assert.deepEqual(result.changed, ['ai.baseUrl'])
+  assert.equal(result.snapshot?.ai.key.configured, true)
+  assert.equal(result.snapshot?.ai.key.masked, SERVICE_SECRET_MASK)
+  assertNoPlaintext(result, secret, 'settings:patch 保留返回值')
+})
+
+test('设置 patch 更新：新密钥按 Python 契约写入 secret，argv / 返回值都不回显明文', async () => {
+  const secret = 'sk-update-secret-6666'
+  const { runner, calls } = recordingRunner(() => jsonOutcome(snapshotPayload(secret)))
+  const result = await patchSettings({ ai: { secret, textModel: 'glm-x' } }, { runner })
+
+  assert.equal(result.ok, true)
+  assert.equal(calls.length, 1)
+  assert.deepEqual(calls[0].args, ['settings', 'patch', '--stdin', '--json'])
+  assert.equal(calls[0].args.some((arg) => arg.includes(secret)), false, 'argv 不得含密钥')
+
+  const stdin = JSON.parse(calls[0].stdin || '{}') as Record<string, any>
+  assert.equal(stdin.ai?.secret, secret, '密钥必须按 Python 契约经 stdin 传给 Python')
+  assert.equal(Object.prototype.hasOwnProperty.call(stdin.ai, 'key'), false, 'stdin 不得保留界面字段名 key')
+  assert.deepEqual([...result.changed].sort(), ['ai.key', 'ai.textModel'])
+  assert.equal(result.snapshot?.ai.key.configured, true)
+  assert.equal(result.snapshot?.ai.key.masked, SERVICE_SECRET_MASK)
+  assertNoPlaintext(result, secret, 'settings:patch 更新返回值')
+})
+
+test('设置 patch 旧 key 别名：映射为 Python secret，不把 key 原样写入 stdin', async () => {
+  const secret = 'sk-alias-secret-6666'
+  const { runner, calls } = recordingRunner(() => jsonOutcome(snapshotPayload(secret)))
+  const result = await patchSettings({ ai: { key: secret } }, { runner })
+
+  assert.equal(result.ok, true)
+  const stdin = JSON.parse(calls[0].stdin || '{}') as Record<string, any>
+  assert.equal(stdin.ai?.secret, secret, '界面 key 必须映射为 Python secret')
+  assert.equal(Object.prototype.hasOwnProperty.call(stdin.ai, 'key'), false, '不得把 key 原样交给 Python')
+  assertNoPlaintext(result, secret, 'settings:patch key 别名返回值')
+})
+
+test('设置 patch 清除：clearSecret=true 经 stdin 写入，快照变为未配置', async () => {
+  const payload = snapshotPayload()
+  payload.settings.ai.key = ''
+  payload.settings.ai.secretConfigured = false
+  payload.settings.asr.key = ''
+  payload.settings.asr.secretConfigured = false
+  const { runner, calls } = recordingRunner(() => jsonOutcome(payload))
+  const result = await patchSettings({ ai: { clearSecret: true }, asr: { clearSecret: true } }, { runner })
+
+  assert.equal(result.ok, true)
+  const stdin = JSON.parse(calls[0].stdin || '{}') as Record<string, any>
+  assert.equal(stdin.ai?.clearSecret, true, '清除必须用 clearSecret 契约字段')
+  assert.equal(stdin.asr?.clearSecret, true)
+  assert.equal(Object.prototype.hasOwnProperty.call(stdin.ai, 'secret'), false, '清除不得发送 secret 值')
+  assert.equal(result.snapshot?.ai.key.configured, false)
+  assert.equal(result.snapshot?.ai.key.masked, '')
+  assert.equal(result.snapshot?.asr.key.configured, false)
+  assert.equal(result.snapshot?.asr.key.masked, '')
+})
+
+test('单源写回：AI / ASR / dirs 同一次 patch 只启动一次 runner，stdin 含三个分区', async () => {
+  const secret = 'sk-combined-secret-7777'
+  const { runner, calls } = recordingRunner(() => jsonOutcome(snapshotPayload(secret)))
+  const result = await patchSettings(
+    {
+      ai: { textModel: 'glm-combined' },
+      asr: { mode: 'local' },
+      dirs: { download: 'D:/combined-downloads' }
+    },
+    { runner }
+  )
+
+  assert.equal(result.ok, true)
+  assert.equal(calls.length, 1, '一次 patch 只能调用一次 runner，禁止第二条写回路径')
+  assert.deepEqual(calls[0].args, ['settings', 'patch', '--stdin', '--json'])
+  const stdin = JSON.parse(calls[0].stdin || '{}') as Record<string, any>
+  assert.deepEqual(Object.keys(stdin).sort(), ['ai', 'asr', 'dirs'])
+  assert.equal(stdin.ai?.textModel, 'glm-combined')
+  assert.equal(stdin.asr?.mode, 'local')
+  assert.equal(stdin.dirs?.download, 'D:/combined-downloads')
+  assert.deepEqual(result.changed, ['ai.textModel', 'asr.mode', 'dirs.download'])
+})
+
+test('设置 patch：空补丁 / 未知分区 / 未知字段在本地拒绝，不启动 runner', async () => {
+  const { runner, calls } = recordingRunner(() => jsonOutcome(snapshotPayload()))
+
+  const empty = await patchSettings({}, { runner })
+  assert.equal(empty.ok, false)
+  assert.equal(empty.code, 'empty-patch')
+
+  const unknownSection = await patchSettings({ translate: { target: 'x' } } as any, { runner })
+  assert.equal(unknownSection.ok, false)
+  assert.equal(unknownSection.code, 'invalid-patch')
+
+  const unknownField = await patchSettings({ ai: { notAField: 'x' } } as any, { runner })
+  assert.equal(unknownField.ok, false)
+  assert.equal(unknownField.code, 'invalid-patch')
+
+  assert.equal(calls.length, 0, '非法补丁不得启动 Python')
+})
+
+test('设置 test：--target + 草稿 secret 走 stdin，fake runner 不发起真实网络请求', async () => {
+  const secret = 'sk-test-secret-8888'
+  const { runner, calls } = recordingRunner(() =>
+    jsonOutcome({ ok: true, passed: true, detail: '测试通过。', latency_ms: 12, fields: ['ai.baseUrl'] })
+  )
+  const result = await testSettings({ target: 'ai', draft: { ai: { secret } } }, { runner })
+
+  assert.equal(result.ok, true)
+  assert.equal(result.target, 'ai')
+  assert.equal(result.latencyMs, 12)
+  assert.deepEqual(calls[0].args, ['settings', 'test', '--target', 'ai', '--stdin', '--json'])
+  assert.equal(calls[0].args.some((arg) => arg.includes(secret)), false, 'argv 不得含密钥')
+  const stdin = JSON.parse(calls[0].stdin || '{}') as Record<string, any>
+  assert.equal(stdin.ai?.secret, secret)
+  assert.equal(Object.prototype.hasOwnProperty.call(stdin.ai, 'key'), false, '测试草稿不得把 key 原样交给 Python')
+  assertNoPlaintext(result, secret, 'settings:test 返回值')
+})
+
+test('网络默认 mock：设置服务源码没有 fetch / http 调用', () => {
+  for (const rel of ['src/main/services/settings.ts', 'src/main/services/python-cli.ts']) {
+    const text = read(path.join(ROOT, rel))
+    assert.equal(/\bfetch\s*\(/.test(text), false, `${rel} 出现 fetch`)
+    assert.equal(/XMLHttpRequest/.test(text), false, `${rel} 出现 XMLHttpRequest`)
+    assert.equal(/from\s+['"]node:https?['"]/.test(text), false, `${rel} 直接引用 http/https`)
+    assert.equal(/\bhttps?\.request\s*\(/.test(text), false, `${rel} 出现 http.request`)
+  }
+})
+
+test('数据根契约：DataRootPatch 用 oneOf 互斥 path 与 reset=true', () => {
+  const schema = readJson<any>(path.join(ROOT, 'contracts', 'settings-service.schema.json'))
+  const patch = schema.$defs.DataRootPatch
+  assert.equal(Array.isArray(patch.oneOf), true, 'DataRootPatch 必须用 oneOf 做互斥')
+  assert.equal(patch.oneOf.length, 2, 'DataRootPatch 必须恰好两条互斥分支')
+
+  const pathBranch = patch.oneOf.find((branch: any) => branch.required?.includes('path'))
+  const resetBranch = patch.oneOf.find((branch: any) => branch.required?.includes('reset'))
+  assert.ok(pathBranch, '缺少 path 分支')
+  assert.ok(resetBranch, '缺少 reset 分支')
+  assert.equal(pathBranch.properties.reset.const, false, 'path 分支只允许 reset=false / 不写')
+  assert.equal(resetBranch.properties.reset.const, true, 'reset 分支只允许 reset=true')
+  assert.deepEqual(resetBranch.not, { required: ['path'] }, 'reset 分支必须禁止 path')
+})
+
+test('数据根补丁：path + reset=true 在服务层拒绝，合法 path / reset 不回归', async () => {
+  const conflictRun = recordingRunner(() => jsonOutcome(snapshotPayload()))
+  const conflict = await patchSettings(
+    { dataRoot: { path: 'D:/conflict-root', reset: true } } as any,
+    { runner: conflictRun.runner }
+  )
+  assert.equal(conflict.ok, false)
+  assert.equal(conflict.code, 'invalid-patch')
+  assert.equal(conflictRun.calls.length, 0, '互斥失败不得启动 Python')
+
+  const pathRun = recordingRunner(() => jsonOutcome(snapshotPayload()))
+  const pathOk = await patchSettings(
+    { dataRoot: { path: 'D:/ok-root', migrate: false } },
+    { runner: pathRun.runner }
+  )
+  assert.equal(pathOk.ok, true)
+  const pathStdin = JSON.parse(pathRun.calls[0].stdin || '{}') as Record<string, any>
+  assert.deepEqual(pathStdin.dataRoot, { path: 'D:/ok-root', migrate: false })
+
+  const resetRun = recordingRunner(() => jsonOutcome(snapshotPayload()))
+  const resetOk = await patchSettings({ dataRoot: { reset: true } }, { runner: resetRun.runner })
+  assert.equal(resetOk.ok, true)
+  const resetStdin = JSON.parse(resetRun.calls[0].stdin || '{}') as Record<string, any>
+  assert.deepEqual(resetStdin.dataRoot, { reset: true })
+})
+
+test('settings manifest：服务声明按对象形态通过 feature.schema.json 校验', () => {
+  const manifest = readJson<any>(path.join(SETTINGS_DIR, 'feature.json'))
+  const schema = readJson<any>(path.join(ROOT, 'contracts', 'feature.schema.json'))
+  const servicesSchema = schema.properties.services
+  assert.equal(servicesSchema.type, 'array', 'services 字段本身仍是数组')
+  assert.ok(Array.isArray(servicesSchema.items.oneOf), 'services 每项必须是 oneOf（字符串或对象）')
+  const objectBranch = servicesSchema.items.oneOf.find((branch: any) => branch.type === 'object')
+  assert.ok(objectBranch, '缺少服务对象声明分支')
+  assert.deepEqual(objectBranch.required, ['id'])
+
+  const entries = manifest.services
+  assert.equal(Array.isArray(entries), true)
+  assert.equal(entries.length, 4)
+  const idPattern = new RegExp(objectBranch.properties.id.pattern)
+  const channelPattern = new RegExp(objectBranch.properties.channel.pattern)
+  for (const entry of entries) {
+    assert.equal(typeof entry, 'object', 'settings 的服务依赖必须写成对象声明')
+    assert.equal(Array.isArray(entry), false)
+    assert.match(entry.id, idPattern)
+    assert.match(entry.channel, channelPattern)
+    const allowed = ['id', 'channel', 'optional', 'purpose']
+    assert.equal(
+      Object.keys(entry).every((key) => allowed.includes(key)),
+      true,
+      `服务声明出现未知字段：${Object.keys(entry).join(', ')}`
+    )
+    if (entry.purpose !== undefined) assert.ok(entry.purpose.length <= 120)
+  }
+
+  const expectedIds = ['settings.get', 'settings.patch', 'settings.test', 'settings.pickDirectory']
+  const expectedChannels = ['settings:get', 'settings:patch', 'settings:test', 'settings:pickDirectory']
+  assert.deepEqual(entries.map((entry: any) => entry.id), expectedIds)
+  assert.deepEqual(entries.map((entry: any) => entry.channel), expectedChannels)
+
+  const parsed = parseFeatureManifest(manifest, 'settings')
+  assert.equal(parsed.ok, true, parsed.ok ? '' : parsed.errors.join('；'))
+  if (parsed.ok) {
+    assert.deepEqual(parsed.manifest.services.map((item) => item.id), expectedIds)
+    assert.equal(parsed.manifest.services.every((item) => Boolean(item.channel)), true)
+  }
+})
+
+
+// ============================================================
+// calib 一次性迁移：临时数据根测试，不触碰真实配置
+// ============================================================
+
+function tempMigrationRoot(): string {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'vt-calib-migration-'))
+}
+
+function writeTarget(root: string, value: Record<string, unknown>): string {
+  const file = path.join(root, 'data', 'ai_config.json')
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  fs.writeFileSync(file, JSON.stringify(value, null, 2), 'utf8')
+  return file
+}
+
+function legacySource(overrides: Record<string, unknown> = {}): CalibMigrationSource {
+  return {
+    blockSize: 400,
+    blockChars: 60000,
+    style: 'term',
+    webEnabled: false,
+    thinking: true,
+    effort: '高',
+    ...overrides
+  }
+}
+
+test('calib 迁移规划：旧键 → Python 键，中文 effort / term 归一，已存在键跳过', () => {
+  const plan = planCalibMigration(legacySource(), { style: 'rewrite' })
+  assert.deepEqual(plan.writes, {
+    chunkCues: 400,
+    maxChars: 60000,
+    thinking: true,
+    webEnabled: false,
+    reasoningEffort: 'high'
+  })
+  assert.deepEqual(plan.skippedExisting, ['style'])
+  assert.equal(plan.invalidSource, false)
+  assert.equal(plan.sourcePresent, true)
+})
+
+test('calib 迁移规划：越界 / 未知键 / 未知别名整批拒绝，不做部分迁移', () => {
+  for (const bad of [
+    { blockSize: 19 },
+    { blockChars: 999 },
+    { style: 'unknown-style' },
+    { effort: '超高' },
+    { webEnabled: 'yes' },
+    { secret: 'sk-should-never-be-here' }
+  ]) {
+    const plan = planCalibMigration(legacySource(bad), {})
+    assert.equal(plan.invalidSource, true, `非法源应整批拒绝：${JSON.stringify(bad)}`)
+    assert.deepEqual(plan.writes, {})
+  }
+})
+
+test('calib 迁移执行：只补缺键、写 marker，绝不覆盖 Python 已配置值', async () => {
+  const root = tempMigrationRoot()
+  try {
+    writeTarget(root, { style: 'rewrite', chunkCues: 500 })
+    let written: Record<string, unknown> | null = null
+    const result = await migrateCalibSettings({
+      source: legacySource(),
+      dataRoot: root,
+      writePatch: async (patch) => {
+        written = patch as Record<string, unknown>
+        return { ok: true }
+      },
+      now: () => new Date('2026-11-27T00:00:00.000Z')
+    })
+
+    assert.equal(result.status, 'completed')
+    assert.equal(result.markerWritten, true)
+    assert.equal(written?.chunkCues, undefined, '目标已有的 chunkCues 不得被覆盖')
+    assert.equal(written?.style, undefined, '目标已有的 style 不得被覆盖')
+    assert.equal(written?.maxChars, 60000)
+    assert.equal(written?.reasoningEffort, 'high')
+
+    const markerFile = path.join(root, 'data', CALIB_MIGRATION_MARKER)
+    const marker = JSON.parse(fs.readFileSync(markerFile, 'utf8')) as Record<string, unknown>
+    assert.equal(marker.status, 'completed')
+    assert.equal(marker.version, 1)
+    assert.deepEqual(marker.written, ['maxChars', 'thinking', 'webEnabled', 'reasoningEffort'])
+    assert.deepEqual(marker.skippedExisting, ['chunkCues', 'style'])
+    assert.equal(JSON.stringify(marker).includes(root), false, 'marker 不得记录绝对路径')
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('calib 迁移执行：marker 已存在时不再读目标 / 不再调用写回', async () => {
+  const root = tempMigrationRoot()
+  try {
+    writeTarget(root, {})
+    fs.writeFileSync(
+      path.join(root, 'data', CALIB_MIGRATION_MARKER),
+      JSON.stringify({ version: 1, status: 'completed', source: 'ts-config' }),
+      'utf8'
+    )
+    let calls = 0
+    const result = await migrateCalibSettings({
+      source: legacySource(),
+      dataRoot: root,
+      writePatch: async () => {
+        calls += 1
+        return { ok: true }
+      }
+    })
+    assert.equal(result.status, 'already-completed')
+    assert.equal(calls, 0)
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('calib 迁移执行：非法源 / 源缺失时都不写目标、不落 marker', async () => {
+  const root = tempMigrationRoot()
+  try {
+    writeTarget(root, {})
+    let calls = 0
+    const writer = async () => {
+      calls += 1
+      return { ok: true }
+    }
+
+    const invalid = await migrateCalibSettings({
+      source: legacySource({ effort: '超高' }),
+      dataRoot: root,
+      writePatch: writer
+    })
+    assert.equal(invalid.status, 'invalid-source')
+    assert.equal(calls, 0)
+    assert.equal(fs.existsSync(path.join(root, 'data', CALIB_MIGRATION_MARKER)), false)
+
+    const missing = await migrateCalibSettings({ source: null, dataRoot: root, writePatch: writer })
+    assert.equal(missing.status, 'nothing-to-migrate')
+    assert.equal(calls, 0)
+    assert.equal(fs.existsSync(path.join(root, 'data', CALIB_MIGRATION_MARKER)), false)
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('calib 迁移执行：写回失败不落 marker，重试仍幂等', async () => {
+  const root = tempMigrationRoot()
+  try {
+    writeTarget(root, {})
+    const failed = await migrateCalibSettings({
+      source: legacySource(),
+      dataRoot: root,
+      writePatch: async () => ({ ok: false, error: 'python-rejected' })
+    })
+    assert.equal(failed.status, 'target-write-failed')
+    assert.equal(fs.existsSync(path.join(root, 'data', CALIB_MIGRATION_MARKER)), false)
+
+    const retry = await migrateCalibSettings({
+      source: legacySource(),
+      dataRoot: root,
+      writePatch: async () => ({ ok: true })
+    })
+    assert.equal(retry.status, 'completed')
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})
+
+
+test('设置 calib：patch 归一写入 stdin，get 回填六字段；本机越界拒绝，test 仍只允许 ai/asr', async () => {
+  const payload = snapshotPayload() as any
+  payload.settings.calib = {
+    chunkCues: 500,
+    maxChars: 80000,
+    style: 'term-locked',
+    thinking: false,
+    webEnabled: true,
+    reasoningEffort: 'high'
+  }
+  const { runner, calls } = recordingRunner(() => jsonOutcome(payload))
+  const result = await patchSettings(
+    {
+      calib: {
+        chunkCues: 500,
+        maxChars: 80000,
+        style: 'auto',
+        thinking: false,
+        webEnabled: true,
+        reasoningEffort: '高'
+      }
+    },
+    { runner }
+  )
+
+  assert.equal(result.ok, true)
+  assert.equal(calls.length, 1)
+  const stdin = JSON.parse(calls[0].stdin || '{}') as Record<string, any>
+  assert.deepEqual(stdin.calib, {
+    chunkCues: 500,
+    maxChars: 80000,
+    style: '',
+    thinking: false,
+    webEnabled: true,
+    reasoningEffort: 'high'
+  })
+  assert.deepEqual(
+    [...result.changed].sort(),
+    [
+      'calib.chunkCues',
+      'calib.maxChars',
+      'calib.reasoningEffort',
+      'calib.style',
+      'calib.thinking',
+      'calib.webEnabled'
+    ]
+  )
+  assert.equal(result.snapshot?.calib?.chunkCues, 500)
+  assert.equal(result.snapshot?.calib?.style, 'term-locked')
+  assert.equal(result.snapshot?.calib?.reasoningEffort, 'high')
+
+  const getRun = recordingRunner(() => jsonOutcome(payload))
+  const got = await getSettings({ runner: getRun.runner })
+  assert.equal(got.snapshot?.calib?.maxChars, 80000)
+  assert.equal(got.snapshot?.calib?.thinking, false)
+
+  const badRun = recordingRunner(() => jsonOutcome(payload))
+  const bad = await patchSettings({ calib: { chunkCues: 10 } }, { runner: badRun.runner })
+  assert.equal(bad.ok, false)
+  assert.equal(badRun.calls.length, 0, '本地越界必须在调用 Python 前拒绝')
+
+  const testCalib = await testSettings({ target: 'calib' as any }, { runner })
+  assert.equal(testCalib.ok, false)
+  assert.equal(testCalib.target, null, 'settings:test 仍只允许 ai / asr')
+})
+
+
+test('calib 生产入口只读原始 config：没有 calib 段时不得用 DEFAULT_CONFIG 覆盖 Python 默认', async () => {
+  const cwd = process.cwd()
+  const root = tempMigrationRoot()
+  try {
+    const dataRoot = path.join(root, 'python-data')
+    fs.mkdirSync(path.join(dataRoot, 'data'), { recursive: true })
+    process.chdir(root)
+    // 旧配置只有 translate：合并后的 AppConfig 会带默认 calib，但原始文件没有。
+    fs.writeFileSync(
+      path.join(root, 'config.local.json'),
+      JSON.stringify({ translate: { service: 'bing' } }, null, 2),
+      'utf8'
+    )
+    const result = await runCalibSettingsMigration({
+      VT_DATA_ROOT: dataRoot
+    } as NodeJS.ProcessEnv)
+    assert.equal(result.status, 'nothing-to-migrate')
+    assert.deepEqual(result.writes, {})
+    assert.equal(fs.existsSync(path.join(dataRoot, 'data', CALIB_MIGRATION_MARKER)), false)
+    assert.equal(fs.existsSync(path.join(dataRoot, 'data', 'ai_config.json')), false)
+  } finally {
+    process.chdir(cwd)
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})

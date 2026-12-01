@@ -1,0 +1,38 @@
+[PASS] sibling-page-import (兄弟页面 import) = 0
+  页面入口只允许依赖 ui / lib / 本积木内部文件；跨页面编排放 app/legacy-pages.tsx 或注册表。
+[PASS] renderer-node-electron (渲染层 Node / Electron 依赖) = 0
+  渲染层只能使用 DOM 与 preload 白名单；文件、进程、网络一律回主进程。
+[FAIL] bare-ipc (裸 IPC) = 8
+  src/main/index.ts:57 裸 IPC 通道 "win:minimize" 未在 src/shared/ipc-contract.ts 声明
+  src/main/index.ts:58 裸 IPC 通道 "win:toggle-maximize" 未在 src/shared/ipc-contract.ts 声明
+  src/main/index.ts:63 裸 IPC 通道 "win:close" 未在 src/shared/ipc-contract.ts 声明
+  src/main/index.ts:37 裸 IPC 通道 "win:maximized" 未在 src/shared/ipc-contract.ts 声明
+  src/preload/index.ts:55 裸 IPC 通道 "win:minimize" 未在 src/shared/ipc-contract.ts 声明
+  src/preload/index.ts:56 裸 IPC 通道 "win:toggle-maximize" 未在 src/shared/ipc-contract.ts 声明
+  src/preload/index.ts:57 裸 IPC 通道 "win:close" 未在 src/shared/ipc-contract.ts 声明
+  src/preload/index.ts:58 裸 IPC 通道 "win:maximized" 未在 src/shared/ipc-contract.ts 声明
+[PASS] missing-feature-json (缺失 feature.json) = 0
+  features/<id>/ 必须有 feature.json，否则该积木无法被注册表发现。
+[PASS] invalid-feature-json (feature.json 无效) = 0
+  按 contracts/feature.schema.json 的必填字段校验；旧版清单字段不算有效积木。
+[PASS] page-too-large (单页超 600 行) = 0
+  页面入口超过 600 行时拆到 components/，页面只保留装配与布局。
+[FAIL] page-bridge-bypass (页面直连 preload bridge) = 13
+  src/renderer/src/pages/subtitle/TaskPane.tsx:19 页面层直接访问 window.filePath；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/TaskPane.tsx:25 页面层直接访问 window.api；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts:167 页面层直接访问 window.api；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts:210 页面层直接访问 window.api；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts:243 页面层直接访问 window.api；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts:256 页面层直接访问 window.api；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts:268 页面层直接访问 window.api；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts:317 页面层直接访问 window.api；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts:329 页面层直接访问 window.api；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts:348 页面层直接访问 window.api；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts:383 页面层直接访问 window.api；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts:390 页面层直接访问 window.api；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts:399 页面层直接访问 window.api；应经 features/<id>/api.ts
+[PASS] settings-dual-write (设置双写) = 0
+  设置字段只允许 settings:patch → services/settings.ts → Python stdin 单一路由；未迁分区才可走 config.save。禁止页面直连 config:set、禁止 ai_config.json 第二源、禁止设置积木直接写文件。
+[PASS] settings-secret-leak (密钥泄漏) = 0
+  密钥不得进入 argv / 返回值 / stdout / stderr / 异常消息 / 日志；stdin 是唯一允许的密钥传输通道，输出前必须先过 redactSettings。
+TOTAL: 21 violations in 4 files

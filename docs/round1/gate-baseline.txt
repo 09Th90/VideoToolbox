@@ -1,0 +1,35 @@
+[FAIL] sibling-page-import (兄弟页面 import) = 1
+  src/renderer/src/pages/LibraryPage.tsx:16 页面入口 import 了另一个页面入口：../features/library/page -> src/renderer/src/features/library/page.tsx
+[PASS] renderer-node-electron (渲染层 Node / Electron 依赖) = 0
+  渲染层只能使用 DOM 与 preload 白名单；文件、进程、网络一律回主进程。
+[FAIL] bare-ipc (裸 IPC) = 8
+  src/main/index.ts:57 裸 IPC 通道 "win:minimize" 未在 src/shared/ipc-contract.ts 声明
+  src/main/index.ts:58 裸 IPC 通道 "win:toggle-maximize" 未在 src/shared/ipc-contract.ts 声明
+  src/main/index.ts:63 裸 IPC 通道 "win:close" 未在 src/shared/ipc-contract.ts 声明
+  src/main/index.ts:37 裸 IPC 通道 "win:maximized" 未在 src/shared/ipc-contract.ts 声明
+  src/preload/index.ts:54 裸 IPC 通道 "win:minimize" 未在 src/shared/ipc-contract.ts 声明
+  src/preload/index.ts:55 裸 IPC 通道 "win:toggle-maximize" 未在 src/shared/ipc-contract.ts 声明
+  src/preload/index.ts:56 裸 IPC 通道 "win:close" 未在 src/shared/ipc-contract.ts 声明
+  src/preload/index.ts:57 裸 IPC 通道 "win:maximized" 未在 src/shared/ipc-contract.ts 声明
+[PASS] missing-feature-json (缺失 feature.json) = 0
+  features/<id>/ 必须有 feature.json，否则该积木无法被注册表发现。
+[PASS] invalid-feature-json (feature.json 无效) = 0
+  按 contracts/feature.schema.json 的必填字段校验；旧版清单字段不算有效积木。
+[FAIL] page-too-large (单页超 600 行) = 1
+  src/renderer/src/pages/SettingsPage.tsx:601 页面入口 640 行，超过 600 行上限
+[FAIL] page-bridge-bypass (页面直连 preload bridge) = 14
+  src/renderer/src/pages/LibraryPage.tsx:24 页面层直接访问 window.api；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/TaskPane.tsx:19 页面层直接访问 window.filePath；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/TaskPane.tsx:25 页面层直接访问 window.api；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts:167 页面层直接访问 window.api；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts:210 页面层直接访问 window.api；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts:243 页面层直接访问 window.api；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts:256 页面层直接访问 window.api；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts:268 页面层直接访问 window.api；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts:317 页面层直接访问 window.api；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts:329 页面层直接访问 window.api；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts:348 页面层直接访问 window.api；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts:383 页面层直接访问 window.api；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts:390 页面层直接访问 window.api；应经 features/<id>/api.ts
+  src/renderer/src/pages/subtitle/useSubtitleWorkspace.ts:399 页面层直接访问 window.api；应经 features/<id>/api.ts
+TOTAL: 24 violations in 6 files

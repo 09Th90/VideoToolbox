@@ -1,0 +1,64 @@
+{
+  "$schema": "../../../../../contracts/feature.schema.json",
+  "id": "edit",
+  "title": "字幕编辑",
+  "version": "1.0.0",
+  "description": "字幕编辑工作台：波形时间轴 / Cue 列表 / 属性面板 / 撤销重做 / 导出 SRT-ASS / 内嵌字幕。权威变换与读写走 Python editor 服务（subtitle_editor_core 单源），TS 只持交互态与撤销快照。",
+  "nav": {
+    "show": true,
+    "section": "top",
+    "label": "字幕编辑"
+  },
+  "order": 40,
+  "icon": "cut",
+  "services": [
+    {
+      "id": "edit.load",
+      "channel": "edit:load",
+      "optional": true,
+      "purpose": "读取字幕为编辑档（宽松解析 + speaker 剥前缀 + 字节形态）"
+    },
+    {
+      "id": "edit.save",
+      "channel": "edit:save",
+      "optional": true,
+      "purpose": "保存 / 导出 SRT / 导出 ASS（.bak 首次覆盖；分轨导出）"
+    },
+    {
+      "id": "edit.transform",
+      "channel": "edit:transform",
+      "optional": true,
+      "purpose": "权威 cue 变换（平移/边界/切分/合并/删除/插入/修复/统计/渲染 ASS）"
+    },
+    {
+      "id": "edit.waveform",
+      "channel": "edit:waveform",
+      "optional": true,
+      "purpose": "ffmpeg 波形峰值（200pps，磁盘缓存，进度 scope=edit）"
+    },
+    {
+      "id": "compose.run",
+      "channel": "compose:run",
+      "optional": true,
+      "purpose": "内嵌字幕（软封装 copy 不重编码）；宿主缺失时显示等待，不伪造成功"
+    },
+    {
+      "id": "player.command",
+      "channel": "player:command",
+      "optional": true,
+      "purpose": "播放器控制（libmpv daemon 已接通，live 预览原生子窗）"
+    },
+    {
+      "id": "dialog.pickMedia",
+      "channel": "dialog:pickMedia",
+      "optional": false,
+      "purpose": "打开视频 / 打开字幕的系统文件对话框"
+    }
+  ],
+  "settings": [],
+  "ui": {
+    "entry": "./page.tsx",
+    "minWidth": 1080,
+    "description": "拖波形改起止时间，双击切分，[ ] 取起止点；撤销为 TS 本地快照栈（先存后压），变换经 edit:transform 权威回填；live 播放器已接通，视频区透出原生 mpv 子窗。"
+  }
+}

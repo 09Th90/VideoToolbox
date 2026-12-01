@@ -1,0 +1,51 @@
+{
+  "scannedAt": "2026-11-27T16:48:52.2917056+08:00",
+  "finishedAt": "2026-11-27T16:48:53.3240394+08:00",
+  "command": "node tools/gates/check-blocks.mjs --root . --json",
+  "exitCode": 1,
+  "textExitCode": 1,
+  "totals": {
+    "violations": 21,
+    "files": 4
+  },
+  "rules": [
+    {
+      "id": "sibling-page-import",
+      "count": 0
+    },
+    {
+      "id": "renderer-node-electron",
+      "count": 0
+    },
+    {
+      "id": "bare-ipc",
+      "count": 8
+    },
+    {
+      "id": "missing-feature-json",
+      "count": 0
+    },
+    {
+      "id": "invalid-feature-json",
+      "count": 0
+    },
+    {
+      "id": "page-too-large",
+      "count": 0
+    },
+    {
+      "id": "page-bridge-bypass",
+      "count": 13
+    },
+    {
+      "id": "settings-dual-write",
+      "count": 0
+    },
+    {
+      "id": "settings-secret-leak",
+      "count": 0
+    }
+  ],
+  "rawOutput": "docs/round2/logs/gate-round2-rescan-20261127-164852.json",
+  "textOutput": "docs/round2/logs/gate-round2-rescan-20261127-164852.log"
+}

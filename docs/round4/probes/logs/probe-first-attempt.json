@@ -1,0 +1,435 @@
+片源自适应：检测到终末地双语片源（特征词 0 个：）→ 已并入 ENDFIELD_BI_TERMS
+片源自适应：检测到终末地双语片源（特征词 0 个：）→ 已并入 ENDFIELD_BI_TERMS
+{
+  "probeStart": "2026-11-27T19:28:19+0800",
+  "appRoot": "D:\\Agent Work\\软件开发\\视频工具箱",
+  "tempDir": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-r4-probe-3caz463y",
+  "notes": [
+    "所有产物只落在 tempDir；VT_DATA_ROOT 指向 tempDir/data-root。",
+    "translate 使用离线 fake 翻译器，未访问 Bing/Google/DeepLx/DeepL。",
+    "transcribe 只测前置失败，未启动 ASR 模型；AI 校准未执行。"
+  ],
+  "modeMapping": {
+    "bi": "bi",
+    "ja": "wuwa-ja",
+    "jpe": "endo-ja",
+    "ko": "wuwa-ko",
+    "ak": "ak",
+    "akko": "ak-ko",
+    "endo": "endo",
+    "zho": "zho",
+    "pgr": "pgr",
+    "pgren": "pgr-en",
+    "wwoc": "wwoc",
+    "react": "react",
+    "zel": "zel"
+  },
+  "calibrate": {
+    "directRows": 108,
+    "directHits": {
+      "罗弗": 1,
+      "罗孚": 1,
+      "罗浮": 1,
+      "德妮雅": 1,
+      "德娜": 1,
+      "德尼亚": 1,
+      "拉德娜": 1,
+      "艾美斯": 1,
+      "伊穆斯": 1,
+      "维丽娜": 1,
+      "维莉娜": 1,
+      "维琳娜": 1,
+      "出奇西亚": 1,
+      "阳阳": 1,
+      "金汐": 1,
+      "今析": 1,
+      "陵阳": 1,
+      "金阁": 1,
+      "丹金": 1,
+      "达宁": 1,
+      "迅哨": 1,
+      "哀歌者": 1,
+      "灵魂誓约者": 1,
+      "光属性": 1,
+      "沃奥": 1,
+      "日雪": 1,
+      "大建筑师": 1,
+      "暮羽": 1,
+      "战狼": 1,
+      "男爵勋爵": 1,
+      "泰莎不和谐": 1,
+      "泰莎": 1,
+      "吉恩": 1,
+      "金戈市政厅": 1,
+      "金戈": 1,
+      "静乔": 1,
+      "煌龙": 1,
+      "煌珑": 1,
+      "弗雷杜斯": 1,
+      "声诺光盘": 1,
+      "声诺": 1,
+      "sono 光盘": 1,
+      "Sono 光盘": 1,
+      "short守": 1,
+      "Short守": 1,
+      "查米莉亚": 1,
+      "基地掉落": 1,
+      "基地下降": 1,
+      "那个基地": 1,
+      "飞镰之猩": 1,
+      "青霄": 1,
+      "Menjo市": 1,
+      "月狐岁主希恩": 1,
+      "虚空法师": 1,
+      "tacet标记": 1,
+      "福格维尔宝塔": 1,
+      "幻界": 1,
+      "天鹅典范": 1,
+      "帕拉贡": 2,
+      "青沙": 1,
+      "青晓": 1,
+      "清晓": 1,
+      "力量蔓延": 1
+    },
+    "report": {
+      "lineCount": 112,
+      "dataRows": 108,
+      "firstFour": [
+        "# 字幕校准对照报告",
+        "",
+        "序号 | 原文中文(机翻) | 校准后中文 | 参考行",
+        "--- | --- | --- | ---"
+      ]
+    },
+    "outputExists": true,
+    "outputChanged": true,
+    "cliReturncode": 0,
+    "cliEnvelope": {
+      "ok": true,
+      "script": "calib_core.cli.main_argv",
+      "exit_code": 0,
+      "changes": 111
+    },
+    "cliReport": {
+      "lineCount": 112,
+      "dataRows": 108,
+      "firstFour": [
+        "# 字幕校准对照报告",
+        "",
+        "序号 | 原文中文(机翻) | 校准后中文 | 参考行",
+        "--- | --- | --- | ---"
+      ]
+    },
+    "cliChangesDeltaVsRows": 3,
+    "statsOnlyRows": 108,
+    "statsOnlyHits": {
+      "罗弗": 1,
+      "罗孚": 1,
+      "罗浮": 1,
+      "德妮雅": 1,
+      "德娜": 1,
+      "德尼亚": 1,
+      "拉德娜": 1,
+      "艾美斯": 1,
+      "伊穆斯": 1,
+      "维丽娜": 1,
+      "维莉娜": 1,
+      "维琳娜": 1,
+      "出奇西亚": 1,
+      "阳阳": 1,
+      "金汐": 1,
+      "今析": 1,
+      "陵阳": 1,
+      "金阁": 1,
+      "丹金": 1,
+      "达宁": 1,
+      "迅哨": 1,
+      "哀歌者": 1,
+      "灵魂誓约者": 1,
+      "光属性": 1,
+      "沃奥": 1,
+      "日雪": 1,
+      "大建筑师": 1,
+      "暮羽": 1,
+      "战狼": 1,
+      "男爵勋爵": 1,
+      "泰莎不和谐": 1,
+      "泰莎": 1,
+      "吉恩": 1,
+      "金戈市政厅": 1,
+      "金戈": 1,
+      "静乔": 1,
+      "煌龙": 1,
+      "煌珑": 1,
+      "弗雷杜斯": 1,
+      "声诺光盘": 1,
+      "声诺": 1,
+      "sono 光盘": 1,
+      "Sono 光盘": 1,
+      "short守": 1,
+      "Short守": 1,
+      "查米莉亚": 1,
+      "基地掉落": 1,
+      "基地下降": 1,
+      "那个基地": 1,
+      "飞镰之猩": 1,
+      "青霄": 1,
+      "Menjo市": 1,
+      "月狐岁主希恩": 1,
+      "虚空法师": 1,
+      "tacet标记": 1,
+      "福格维尔宝塔": 1,
+      "幻界": 1,
+      "天鹅典范": 1,
+      "帕拉贡": 2,
+      "青沙": 1,
+      "青晓": 1,
+      "清晓": 1,
+      "力量蔓延": 1
+    },
+    "statsOnlyFilesExist": {
+      "out": false,
+      "report": false
+    },
+    "statsOnlyCliReturncode": 0,
+    "statsOnlyCliEnvelope": {
+      "ok": true,
+      "script": "calib_core.cli.main_argv",
+      "exit_code": 0
+    },
+    "statsOnlyCliStderrTail": [
+      "[信息] C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-r4-probe-3caz463y\\fixture_bi.srt",
+      "片源自适应：检测到终末地双语片源（特征词 0 个：）→ 已并入 ENDFIELD_BI_TERMS",
+      "模式: 中英双语 (BILINGUAL_TERMS + CONTEXT_MAP + WORD_MAP)",
+      "存在术语表错误形式的块: {'罗弗': 1, '罗孚': 1, '罗浮': 1, '德妮雅': 1, '德娜': 1, '德尼亚': 1, '拉德娜': 1, '艾美斯': 1, '伊穆斯': 1, '维丽娜': 1, '维莉娜': 1, '维琳娜': 1, '出奇西亚': 1, '阳阳': 1, '金汐': 1, '今析': 1, '陵阳': 1, '金阁': 1, '丹金': 1, '达宁': 1, '迅哨': 1, '哀歌者': 1, '灵魂誓约者': 1, '光属性': 1, '沃奥': 1, '日雪': 1, '大建筑师': 1, '暮羽': 1, '战狼': 1, '男爵勋爵': 1, '泰莎不和谐': 1, '泰莎': 1, '吉恩': 1, '金戈市政厅': 1, '金戈': 1, '静乔': 1, '煌龙': 1, '煌珑': 1, '弗雷杜斯': 1, '声诺光盘': 1, '声诺': 1, 'sono 光盘': 1, 'Sono 光盘': 1, 'short守': 1, 'Short守': 1, '查米莉亚': 1, '基地掉落': 1, '基地下降': 1, '那个基地': 1, '飞镰之猩': 1, '青霄': 1, 'Menjo市': 1, '月狐岁主希恩': 1, '虚空法师': 1, 'tacet标记': 1, '福格维尔宝塔': 1, '幻界': 1, '天鹅典范': 1, '帕拉贡': 2, '青沙': 1, '青晓': 1, '清晓': 1, '力量蔓延': 1}"
+    ]
+  },
+  "compose": {
+    "soft": {
+      "returncode": 0,
+      "envelope": {
+        "ok": true,
+        "video": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-r4-probe-3caz463y\\clip.mp4",
+        "subtitle": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-r4-probe-3caz463y\\clip.srt",
+        "output": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-r4-probe-3caz463y\\soft.mp4",
+        "mode": "soft"
+      },
+      "outputExists": true,
+      "outputSize": 16916,
+      "streams": {
+        "returncode": 0,
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "h264",
+            "codec_type": "video"
+          },
+          {
+            "index": 1,
+            "codec_name": "aac",
+            "codec_type": "audio"
+          },
+          {
+            "index": 2,
+            "codec_name": "mov_text",
+            "codec_type": "subtitle"
+          }
+        ],
+        "stderr": ""
+      },
+      "stderrTail": [
+        "[信息] 软字幕封装（音视频 copy，不重编码）…"
+      ]
+    },
+    "burn": {
+      "returncode": 1,
+      "envelope": {
+        "ok": false,
+        "error": "ffmpeg 退出码 4294967274：\n    Metadata:\n      handler_name    : SoundHandler\n[Parsed_subtitles_0 @ 000001ba8dc64cc0] Unable to parse \"original_size\" option value \"/Users/LENOVO/AppData/Local/Temp/vt-r4-probe-3caz463y/clip.srt\" as image size\n[fc#-1 @ 000001ba8dd4d4c0] Error applying option 'original_size' to filter 'subtitles': Invalid argument\nError opening output file C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-r4-probe-3caz463y\\burn.mp4.\nError opening output files: Invalid argument"
+      },
+      "outputExists": false,
+      "outputSize": null,
+      "streams": null,
+      "stderrTail": [
+        "[信息] 硬烧录字幕（视频重编码 H.264）…"
+      ]
+    },
+    "mkv": {
+      "returncode": 0,
+      "envelope": {
+        "ok": true,
+        "video": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-r4-probe-3caz463y\\clip.mp4",
+        "subtitle": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-r4-probe-3caz463y\\clip.srt",
+        "output": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-r4-probe-3caz463y\\good.mkv",
+        "mode": "mkv"
+      },
+      "outputExists": true,
+      "outputSize": 15324,
+      "streams": {
+        "returncode": 0,
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "h264",
+            "codec_type": "video"
+          },
+          {
+            "index": 1,
+            "codec_name": "aac",
+            "codec_type": "audio"
+          },
+          {
+            "index": 2,
+            "codec_name": "subrip",
+            "codec_type": "subtitle"
+          }
+        ],
+        "stderr": ""
+      },
+      "stderrTail": [
+        "[信息] 软字幕封装（音视频 copy，不重编码）…"
+      ]
+    },
+    "mkvWrongExt": {
+      "returncode": 0,
+      "envelope": {
+        "ok": true,
+        "video": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-r4-probe-3caz463y\\clip.mp4",
+        "subtitle": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-r4-probe-3caz463y\\clip.srt",
+        "output": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-r4-probe-3caz463y\\wrong.mp4",
+        "mode": "mkv"
+      },
+      "outputExists": true,
+      "outputSize": 16916,
+      "streams": {
+        "returncode": 0,
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "h264",
+            "codec_type": "video"
+          },
+          {
+            "index": 1,
+            "codec_name": "aac",
+            "codec_type": "audio"
+          },
+          {
+            "index": 2,
+            "codec_name": "mov_text",
+            "codec_type": "subtitle"
+          }
+        ],
+        "stderr": ""
+      },
+      "stderrTail": [
+        "[信息] 软字幕封装（音视频 copy，不重编码）…"
+      ]
+    },
+    "default": {
+      "returncode": 0,
+      "envelope": {
+        "ok": true,
+        "video": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-r4-probe-3caz463y\\clip.mp4",
+        "subtitle": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-r4-probe-3caz463y\\clip.srt",
+        "output": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-r4-probe-3caz463y\\data-root\\data\\agent_out\\20261127-192830\\clip.composed.mp4",
+        "mode": "soft"
+      },
+      "stderrTail": [
+        "[信息] 软字幕封装（音视频 copy，不重编码）…"
+      ]
+    }
+  },
+  "failures": [
+    {
+      "probe": "translate",
+      "error": "AttributeError: 'ASRDataSeg' object has no attribute 'no'"
+    }
+  ],
+  "transcribe": {
+    "missing": {
+      "returncode": null,
+      "response": {
+        "ok": false,
+        "error": "文件不存在：C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-r4-probe-3caz463y\\missing.mp4"
+      },
+      "logs": []
+    },
+    "unconfiguredAsr": {
+      "wavCreated": true,
+      "ffmpegReturncode": 0,
+      "returncode": 1,
+      "envelope": null,
+      "stderrTail": [
+        "[2/3] 开始转录（模型：TranscribeModelEnum.WHISPER_API）…",
+        "[ 10%] 提交转写请求"
+      ]
+    },
+    "note": "缺失文件在引擎启动前失败；未配置 ASR 时只做设置门禁，未启动模型。"
+  },
+  "calibrateAi": {
+    "executed": false,
+    "reason": "禁止真实 AI/网络调用；只读签名与源码事实。",
+    "params": [
+      "src",
+      "out",
+      "report",
+      "mode_flag",
+      "fix_en",
+      "script",
+      "python",
+      "log",
+      "chat",
+      "chunk_cues",
+      "max_chars",
+      "max_tokens",
+      "baseline",
+      "round_no",
+      "workdir",
+      "cancel",
+      "style",
+      "resume_from",
+      "prev_changes",
+      "include_ref",
+      "sentence_aware",
+      "strict_width",
+      "checkpoint",
+      "thinking",
+      "concurrency",
+      "learn_kb",
+      "web",
+      "media",
+      "context_tokens",
+      "preflight",
+      "think_rounds",
+      "chat_for_member",
+      "cluster",
+      "orig_title",
+      "decision_client",
+      "task_instruction"
+    ],
+    "hasResumeFrom": true,
+    "hasPrevChanges": true,
+    "sourceFacts": {
+      "defaultOut": "src 同名 .calib.srt（out=None 时）",
+      "defaultReport": "out 同名 .ai.md（report=None 时）",
+      "resumeBehavior": "resume_from 存在时跳过脚本基线，以上轮文件为 base；若缺失则从 src 重跑基线。",
+      "resultKeys": [
+        "ok",
+        "out",
+        "report",
+        "script_changes",
+        "ai_changes",
+        "rejected",
+        "round",
+        "error",
+        "accepted",
+        "rejected_items",
+        "seconds",
+        "resumed_from"
+      ]
+    }
+  },
+  "probeEnd": "2026-11-27T19:29:02+0800",
+  "tempDirStillExists": true
+}

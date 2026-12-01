@@ -1,0 +1,68 @@
+{
+  "$schema": "../../../../../contracts/feature.schema.json",
+  "id": "settings",
+  "title": "设置",
+  "version": "1.0.0",
+  "description": "由 settings schema 驱动的设置页积木：目录 / 全局 AI / ASR / AI 校准四组声明式渲染并经 Python 设置服务读写，其余分组保留兼容实现并继续走 config.save。",
+  "nav": {
+    "show": true,
+    "section": "bottom",
+    "label": "设置"
+  },
+  "order": 60,
+  "icon": "settings",
+  "services": [
+    {
+      "id": "settings.get",
+      "channel": "settings:get",
+      "optional": false,
+      "purpose": "读取 AI / ASR / 目录 / 数据根 / AI 校准设置与能力状态"
+    },
+    {
+      "id": "settings.patch",
+      "channel": "settings:patch",
+      "optional": false,
+      "purpose": "保存 AI / ASR / 目录 / 数据根 / AI 校准补丁"
+    },
+    {
+      "id": "settings.test",
+      "channel": "settings:test",
+      "optional": true,
+      "purpose": "测试 AI / ASR 草稿连通性（不落盘）"
+    },
+    {
+      "id": "settings.pickDirectory",
+      "channel": "settings:pickDirectory",
+      "optional": true,
+      "purpose": "选择下载目录或数据根目录"
+    }
+  ],
+  "settings": [
+    "dirs.download",
+    "dirs.dataRoot",
+    "ai.enabled",
+    "ai.key",
+    "ai.baseUrl",
+    "ai.textModel",
+    "ai.visionModel",
+    "asr.mode",
+    "asr.baseUrl",
+    "asr.key",
+    "asr.model",
+    "asr.prompt",
+    "asr.protocol",
+    "asr.localModel",
+    "asr.localModelDir",
+    "calib.chunkCues",
+    "calib.maxChars",
+    "calib.style",
+    "calib.thinking",
+    "calib.webEnabled",
+    "calib.reasoningEffort"
+  ],
+  "ui": {
+    "entry": "./page.tsx",
+    "minWidth": 960,
+    "description": "设置聚合页：声明式分组 + 未迁分组的兼容卡片。"
+  }
+}

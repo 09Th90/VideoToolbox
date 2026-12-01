@@ -1,0 +1,75 @@
+{
+  "generatedAt": "2026-11-30T18:31:57.2628591+08:00",
+  "round": "c-9",
+  "total": 34,
+  "pass": 32,
+  "red": 1,
+  "pending": 0,
+  "skipped": 1,
+  "redItems": [
+    {
+      "script": "test:editor:electron",
+      "exit": 1,
+      "ms": 77512,
+      "log": "docs\\round9\\logs\\c-4-regression-editor-electron.log"
+    }
+  ],
+  "skippedItems": [
+    {
+      "script": "test:ui",
+      "kbRisk": "gap",
+      "reason": "tools/electron_ui_smoke.js 虽已补脚本级隔离 env（双禁用 + VT_SYNC_KB 指临时根），但 boot 真实 out/main，W4 整文件合并 _atomic_write 钉死 APP_DIR、不吃 VT_SYNC_KB；VT_NO_CALIB_SYNC 只在启动/退出入口拦截，合并回写本身无门禁。本轮产品 src/** 冻结、隔离补丁未落地，env 无法重定向 W4 写目标，故排除。"
+    }
+  ],
+  "kbGuard": {
+    "realKb": "D:\\Agent Work\\软件开发\\视频工具箱\\subtitle_learned_kb.json",
+    "before": {
+      "exists": true,
+      "sha256": "fd2b57e1b17a679b14747af1b4036e53449d66fe94f30b95c1dff222a3c215cf",
+      "size": 2224530,
+      "mtime_ticks": 639316273581330400
+    },
+    "after": {
+      "exists": true,
+      "sha256": "fd2b57e1b17a679b14747af1b4036e53449d66fe94f30b95c1dff222a3c215cf",
+      "size": 2224530,
+      "mtime_ticks": 639316273581330400
+    },
+    "changed": false,
+    "note": "只做读文件哈希比对，不 json.load 真 KB；changed=true 即整轮 RED"
+  },
+  "kbWriteWindows": [],
+  "protectedGuard": {
+    "total": 0,
+    "deltas": 0,
+    "documentedDrift": [
+      "subtitle_learned_kb.json",
+      "src/calib_core/_doc.py",
+      "src/calib_core/data/endfield.py",
+      "src/calib_core/data/ko.py"
+    ],
+    "allowedPatch": [
+      "src/features/live/service.py"
+    ],
+    "mtimeOnly": 0,
+    "ok": true
+  },
+  "flakeReverified": [
+    {
+      "script": "test:editor:electron",
+      "check": "2-shift-split",
+      "standalone": "pass (dStart=100, dEnd=100, afterSplit=4)"
+    },
+    {
+      "script": "test:transparent",
+      "standalone": "problems: []"
+    }
+  ],
+  "residualProcessesAfter": {
+    "electron": 0,
+    "python": 0,
+    "pythonw": 0,
+    "ffmpeg": 0,
+    "mpv": 0
+  }
+}

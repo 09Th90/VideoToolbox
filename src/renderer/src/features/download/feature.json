@@ -1,0 +1,58 @@
+{
+  "$schema": "../../../../../contracts/feature.schema.json",
+  "id": "download",
+  "title": "视频处理",
+  "version": "1.0.0",
+  "description": "视频下载 / 音画合并 / 视频切片的宿主页：链接探测画质、并行下载队列；merge 与 split 经 panel 机制装配为本页板块，本页不 import 兄弟积木。",
+  "nav": {
+    "show": true,
+    "section": "top",
+    "label": "视频处理"
+  },
+  "order": 10,
+  "icon": "download",
+  "services": [
+    {
+      "id": "download.probe",
+      "channel": "download:probe",
+      "optional": false,
+      "purpose": "检测视频链接的可用画质（只列 ≥720p，第一档为推荐）"
+    },
+    {
+      "id": "download.start",
+      "channel": "download:start",
+      "optional": false,
+      "purpose": "加入并行下载队列；Promise 只在任务终态 resolve，运行期走 scope=download 事件"
+    },
+    {
+      "id": "download.cancel",
+      "channel": "download:cancel",
+      "optional": false,
+      "purpose": "取消选中任务；排队与运行中的取消统一经此通道（主进程队列分流）"
+    },
+    {
+      "id": "settings.get",
+      "channel": "settings:get",
+      "optional": false,
+      "purpose": "读取保存位置快照（dirs.download，Python 设置为唯一真源）"
+    },
+    {
+      "id": "settings.patch",
+      "channel": "settings:patch",
+      "optional": false,
+      "purpose": "保存位置改动写回 Python 设置（dirs.download）"
+    },
+    {
+      "id": "settings.pickDirectory",
+      "channel": "settings:pickDirectory",
+      "optional": false,
+      "purpose": "浏览选择保存位置"
+    }
+  ],
+  "settings": ["dirs.download"],
+  "ui": {
+    "entry": "./page.tsx",
+    "minWidth": 1080,
+    "description": "下载本体 + 按 listPanels 顺序纵向装配 merge / split 板块；无暂停/继续，完成不自动打开文件夹。"
+  }
+}

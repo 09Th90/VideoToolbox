@@ -1,0 +1,21 @@
+{
+  "samples": [
+    {
+      "run": 1,
+      "startupMs": 878.58,
+      "stateFile": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-cold-HW59Dh\\data\\pipeline_state.json"
+    },
+    {
+      "run": 2,
+      "startupMs": 1053.31,
+      "stateFile": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-cold-5iwcu3\\data\\pipeline_state.json"
+    },
+    {
+      "run": 3,
+      "startupMs": 986.16,
+      "stateFile": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-cold-FaUZEW\\data\\pipeline_state.json"
+    }
+  ],
+  "thresholdMs": 3000,
+  "maxMs": 1053.31
+}

@@ -1,0 +1,210 @@
+/* ============================================================
+ * 窗口外壳：自定义标题栏 + 左侧 Fluent 导航栏 + 内容区
+ * ============================================================ */
+
+.app-frame {
+  display: grid;
+  grid-template-columns: var(--nav-w, 224px) 1fr;
+  height: 100vh;
+  width: 100vw;
+  transition: grid-template-columns 0.16s ease;
+}
+.app-frame.collapsed { --nav-w: 52px; }
+
+/* ---------------- 左侧导航 ---------------- */
+.nav {
+  background: var(--nav-bg);
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 6px;
+  border-right: 1px solid var(--border);
+  min-height: 0;
+}
+
+.nav-top {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  -webkit-app-region: drag;
+}
+.nav-hamburger {
+  -webkit-app-region: no-drag;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-ctl);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+}
+.nav-hamburger:hover { background: var(--nav-item-hover); }
+
+.nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.nav-list.nav-bottom { margin-top: auto; }
+
+.nav-sep {
+  height: 1px;
+  background: var(--border);
+  margin: 6px 12px;
+}
+
+.nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  border-radius: var(--radius-ctl);
+  color: var(--text);
+  padding: 0 10px;
+  gap: 14px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.nav-item .ni-icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.nav-item .ni-label {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nav-item:hover { background: var(--nav-item-hover); }
+.nav-item.active {
+  background: var(--nav-item-sel);
+  font-weight: 600;
+}
+.nav-item.active::after {
+  content: '';
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 18px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+/* 收起态：隐藏文字、图标居中 */
+.app-frame.collapsed .nav-item { justify-content: center; padding: 0; gap: 0; }
+.app-frame.collapsed .nav-item .ni-label { display: none; }
+.app-frame.collapsed .nav-item.active::after { right: 0; }
+.app-frame.collapsed .nav-list { padding: 6px 6px; }
+
+/* ---------------- 右列：标题栏 + 内容 ---------------- */
+.main-col {
+  display: grid;
+  grid-template-rows: 40px 1fr;
+  min-width: 0;
+  min-height: 0;
+}
+
+.titlebar {
+  -webkit-app-region: drag;
+  background: var(--titlebar-bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.titlebar .tb-title {
+  font-size: 12.5px;
+  color: var(--text-dim);
+  letter-spacing: 0.2px;
+}
+.win-buttons {
+  -webkit-app-region: no-drag;
+  display: flex;
+  height: 40px;
+}
+.win-btn {
+  width: 46px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  border-radius: 0;
+}
+.win-btn:hover { background: var(--nav-item-hover); }
+.win-btn.win-close:hover { background: #c42b1c; color: #fff; }
+.win-btn svg { width: 12px; height: 12px; }
+
+/* ---------------- 页面容器 ---------------- */
+.content-host {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  /* P6-2：content-host 与 body 同为透明祖先链；不透明底色只由 .page 承担。
+   * 祖先链约束：mpv 原生子窗挂在父窗口下，视频区所在的祖先链必须保持透明，
+   * 子窗才能正确透出；本层不得再压一层不透明底色。 */
+  background: transparent;
+}
+.page {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  /* 页面级不透明 + 编辑页 shield（ADR-0003 §10.2 / P6-2）：主窗口 transparent 后，
+   * 不透明像素由活动 .page 显式承担；body / content-host 保持透明祖先链。
+   * 编辑页视频区的 shield 全覆盖断言（hole=host）由 P6-4 增补，本包不改 edit.css。 */
+  background: var(--page-bg);
+}
+.page.active { display: flex; }
+
+/* 透明窗口防回归：面板 / 页面级 section 的显式背景（防任何页面局部透桌面）。
+ * .dl-panel / .mg-page / .sp-page 的样式本体在各自 feature CSS（本文件是唯一
+ * 允许集中补背景的位置——features/ 内样式由对应积木维护）。 */
+.dl-panel,
+.mg-page,
+.sp-page {
+  background: var(--page-bg);
+}
+
+/* 页面头部（大标题 + 副标题） */
+.page-head {
+  padding: 14px 24px 6px;
+  flex-shrink: 0;
+}
+.page-head .page-title { margin-bottom: 2px; }
+
+/* 页面滚动体 */
+.page-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 6px 24px 20px;
+}
+.page-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 100%;
+}
+/* 无大标题的页内分段（TabPage） */
+.tab-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 24px 18px;
+}
+.tab-stack { display: flex; flex-direction: column; gap: 12px; min-height: 100%; }

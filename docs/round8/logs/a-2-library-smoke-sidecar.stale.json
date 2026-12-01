@@ -1,0 +1,89 @@
+{
+  "tag": "library-smoke",
+  "startedAt": "2026-11-29T12:38:34.529Z",
+  "paths": {
+    "PYTHON_ROOT": "D:\\Agent Work\\软件开发\\视频工具箱",
+    "PYTHON_EXE": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\python\\python.exe",
+    "FFMPEG": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\ffmpeg.exe"
+  },
+  "fixtures": {
+    "videos": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-qOZ1kt\\videos",
+    "empty": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-qOZ1kt\\empty",
+    "missing": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-qOZ1kt\\does-not-exist-1795955914216"
+  },
+  "checks": {
+    "page-mounted": {
+      "status": "pass",
+      "detail": {
+        "present": true
+      }
+    },
+    "api-bridge": {
+      "status": "pass",
+      "detail": {
+        "libraryScan": "function",
+        "libraryThumbs": "function",
+        "shellOpen": "function"
+      }
+    },
+    "scan-count": {
+      "status": "pass",
+      "detail": {
+        "cardCount": 2,
+        "scanningObserved": true
+      }
+    },
+    "thumbs": {
+      "status": "pass",
+      "detail": {
+        "naturalWidths": [
+          260,
+          260
+        ],
+        "allLoaded": true
+      }
+    },
+    "empty-dir": {
+      "status": "pass",
+      "detail": {
+        "emptyText": "该文件夹下没有找到视频文件支持常见视频格式；子目录会递归扫描，点目录与缩略图缓存目录已自动排除。重新扫描"
+      }
+    },
+    "dir-not-found": {
+      "status": "pass",
+      "detail": {
+        "noticeText": "文件夹不存在视频库文件夹不存在，请先选择一个有效文件夹。",
+        "emptyText": "文件夹不存在视频库文件夹不存在，请先选择一个有效文件夹。重新扫描"
+      }
+    },
+    "console-errors": {
+      "status": "pass",
+      "detail": {
+        "real": [],
+        "liveErrors": []
+      }
+    },
+    "residual-process": {
+      "status": "pass",
+      "detail": {
+        "baseline": [],
+        "after": [],
+        "activeResources": [
+          "PipeWrap",
+          "PipeWrap"
+        ]
+      }
+    }
+  },
+  "consoleErrors": [],
+  "residual": {
+    "activeResources": [
+      "PipeWrap",
+      "PipeWrap"
+    ],
+    "timeouts": 0,
+    "pythonLikeProcs": []
+  },
+  "problems": [],
+  "finishedAt": "2026-11-29T12:38:38.754Z"
+}

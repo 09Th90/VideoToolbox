@@ -1,0 +1,33 @@
+{
+  "$schema": "../../../../../contracts/feature.schema.json",
+  "id": "split",
+  "title": "视频切片",
+  "version": "1.0.0",
+  "description": "视频切片板块：按时间点或时长把一条视频拆成多段（copy → MKV → H.264 三级回退，逐段校验可播）；作为 panel 装配在 download 宿主页，自身不进导航。",
+  "nav": {
+    "show": false
+  },
+  "order": 401,
+  "icon": "cut",
+  "panel": {
+    "host": "download",
+    "slot": "split",
+    "order": 20,
+    "label": "视频切片",
+    "description": "按切点 / 时长切片；默认无损快切，逐段校验可播"
+  },
+  "services": [
+    {
+      "id": "split.run",
+      "channel": "split:run",
+      "optional": false,
+      "purpose": "切片（引擎 split_video；全失败 failed、部分成功 partial）"
+    }
+  ],
+  "settings": [],
+  "ui": {
+    "entry": "./page.tsx",
+    "minWidth": 1080,
+    "description": "无独立解析预览 op：输入切点/时长→开始切片，解析错误由 split-run 信封原样回传；R5 不支持外部取消。"
+  }
+}

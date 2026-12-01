@@ -1,0 +1,179 @@
+<!doctype html>
+<!-- I5 spike S4（仅实验）：HTML5 video + ffmpeg 代理兜底测试页 -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 13px/1.5 Consolas, monospace; background: #111; color: #eee; padding: 12px; }
+  #v { width: 960px; border: 2px solid #f00; background: #000; display: block; }
+  #log { white-space: pre-wrap; margin-top: 10px; max-height: 260px; overflow: auto; }
+  b { color: #6cf; }
+</style>
+</head>
+<body>
+<b>SPIKE S4 — HTML5 video fallback</b>
+<div id="meta"></div>
+<video id="v" muted preload="auto"></video>
+<div id="log"></div>
+<script>
+  const v = document.getElementById('v')
+  const logEl = document.getElementById('log')
+  const lines = []
+  const log = (s) => { lines.push(s); logEl.textContent = lines.slice(-40).join('\n') }
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+  const MEDIA = 'file:///D:/Agent%20Work/%E8%BD%AF%E4%BB%B6%E5%BC%80%E5%8F%91/%E8%A7%86%E9%A2%91%E5%B7%A5%E5%85%B7%E7%AE%B1/data/tmp/spike_media/'
+
+  function loadSrc(url) {
+    return new Promise((resolve) => {
+      const to = setTimeout(() => resolve({ ok: false, err: 'timeout 8s' }), 8000)
+      const onErr = (e) => { cleanup(); clearTimeout(to); resolve({ ok: false, err: (v.error && v.error.code) + ' ' + (e && e.message || '') }) }
+      const onOk = () => { cleanup(); clearTimeout(to); resolve({ ok: true, duration: v.duration, w: v.videoWidth, h: v.videoHeight }) }
+      const cleanup = () => { v.removeEventListener('error', onErr); v.removeEventListener('loadedmetadata', onOk) }
+      v.addEventListener('error', onErr)
+      v.addEventListener('loadedmetadata', onOk)
+      v.src = url
+      v.load()
+    })
+  }
+
+  // 等待一帧真正渲染（rVFC），拿它报告的 mediaTime
+  function presentedMediaTime(timeoutMs) {
+    return new Promise((resolve) => {
+      if (!v.requestVideoFrameCallback) { resolve({ rvfc: false, mediaTime: v.currentTime }); return }
+      const to = setTimeout(() => resolve({ rvfc: true, mediaTime: null, timeout: true }), timeoutMs || 1500)
+      v.requestVideoFrameCallback((now, meta) => { clearTimeout(to); resolve({ rvfc: true, mediaTime: meta.mediaTime }) })
+    })
+  }
+
+  // 先挂 rVFC 再 seek，避免「帧在 seeked 与注册之间已呈现」的竞态
+  async function seekAndPresented(t) {
+    if (!v.requestVideoFrameCallback) {
+      v.currentTime = t
+      await new Promise((r) => v.addEventListener('seeked', r, { once: true }))
+      return { mediaTime: v.currentTime, rvfc: false }
+    }
+    let presResolve
+    const pres = new Promise((r) => { presResolve = r })
+    const to = setTimeout(() => presResolve({ mediaTime: null, timeout: true }), 1500)
+    v.requestVideoFrameCallback((now, meta) => { clearTimeout(to); presResolve({ mediaTime: meta.mediaTime }) })
+    v.currentTime = t
+    await new Promise((r) => v.addEventListener('seeked', r, { once: true }))
+    return pres
+  }
+
+  async function main() {
+    document.getElementById('meta').textContent =
+      'ua-chromium=' + (navigator.userAgent.match(/Chrome\/(\S+)/) || [])[1] +
+      ' rvfc=' + !!v.requestVideoFrameCallback
+    log('canPlayType mkv/hvc1: "' + v.canPlayType('video/x-matroska; codecs="hvc1"') + '"')
+    log('canPlayType mp4/hvc1: "' + v.canPlayType('video/mp4; codecs="hvc1.1.6.L93.B0"') + '"')
+    log('canPlayType mp4/avc1: "' + v.canPlayType('video/mp4; codecs="avc1.42E01E"') + '"')
+
+    const R = { startedAt: new Date().toISOString() }
+
+    // ---- 1) HEVC mkv 直喂 ----
+    const hevc = await loadSrc(MEDIA + 'gen_hevc.mkv')
+    R.hevcDirect = hevc
+    log('HEVC mkv direct: ' + JSON.stringify(hevc))
+
+    // ---- 2) HEVC mp4 封装（浏览器更常见的 HEVC 容器） ----
+    const hevcMp4 = await loadSrc(MEDIA + 'gen_hevc.mp4')
+    R.hevcMp4 = hevcMp4
+    log('HEVC mp4 direct: ' + JSON.stringify(hevcMp4))
+    // HEVC 是否真的渲染出帧（rVFC 只在真实呈现新帧时回调）
+    if (hevcMp4.ok) {
+      await v.play().then(() => sleep(300)).catch(() => {})
+      v.pause()
+      const hp = await seekAndPresented(5.0)
+      R.hevcMp4Rendered = { mediaTimeMs: hp.mediaTime == null ? null : Math.round(hp.mediaTime * 1000), rvfc: !!v.requestVideoFrameCallback }
+      log('HEVC mp4 rendered frame: ' + JSON.stringify(R.hevcMp4Rendered))
+      v.currentTime = 5.0
+      await sleep(500)
+      window.spike.send({ cmd: 's4-shot', name: 's4_hevc_seek' })
+      await sleep(800)
+    }
+
+    // ---- 3) 480p H.264 代理 ----
+    const proxy = await loadSrc(MEDIA + 'gen_proxy_480.mp4')
+    R.proxy = proxy
+    log('proxy 480p: ' + JSON.stringify(proxy))
+    if (!proxy.ok) { emit(R); return }
+
+    // ---- 4) seek 精度（rVFC 渲染帧 mediaTime vs 请求值） ----
+    await v.play().then(() => sleep(300)).catch(() => {})
+    v.pause()
+    const seekTargets = [0.5, 2.5, 5.0, 7.777, 9.0]
+    const samples = []
+    for (let round = 0; round < 2; round++) {
+      for (const t of seekTargets) {
+        const t0 = performance.now()
+        const pres = await seekAndPresented(t)
+        const seekedMs = performance.now() - t0
+        samples.push({ target: Math.round(t * 1000), mediaTime: pres.mediaTime == null ? null : Math.round(pres.mediaTime * 1000),
+                       errMs: pres.mediaTime == null ? null : Math.round(pres.mediaTime * 1000) - Math.round(t * 1000),
+                       seekedLatencyMs: Math.round(seekedMs) })
+        await sleep(80)
+      }
+    }
+    R.proxySeek = { samples, rvfc: !!v.requestVideoFrameCallback,
+      maxAbsErrMs: Math.max(...samples.map((s) => Math.abs(s.errMs == null ? 999 : s.errMs))),
+      meanAbsErrMs: Math.round(samples.reduce((a, s) => a + Math.abs(s.errMs == null ? 999 : s.errMs), 0) / samples.length),
+      maxSeekedLatencyMs: Math.max(...samples.map((s) => s.seekedLatencyMs)) }
+    log('proxySeek: maxErr=' + R.proxySeek.maxAbsErrMs + 'ms meanErr=' + R.proxySeek.meanAbsErrMs +
+        'ms maxLatency=' + R.proxySeek.maxSeekedLatencyMs + 'ms')
+
+    // ---- 5) 连续快速拖动（30 次 35ms 间隔） ----
+    let seekedCount = 0
+    const cnt = () => seekedCount++
+    v.addEventListener('seeked', cnt)
+    const t0 = performance.now()
+    for (let i = 0; i < 30; i++) {
+      v.currentTime = 0.2 + Math.random() * 9.4
+      await sleep(35)
+    }
+    const dragMs = performance.now() - t0
+    v.removeEventListener('seeked', cnt)
+    await sleep(300)
+    const pres = await presentedMediaTime(1500)
+    R.proxyRapidDrag = { attempts: 30, intervalMs: 35, wallMs: Math.round(dragMs),
+                         seekedEvents: seekedCount, alive: true,
+                         settledMediaTimeMs: pres.mediaTime == null ? null : Math.round(pres.mediaTime * 1000) }
+    log('rapidDrag: ' + JSON.stringify(R.proxyRapidDrag))
+
+    // ---- 6) 倍速 ----
+    R.proxySpeed = {}
+    for (const r of [0.5, 2.0]) {
+      v.playbackRate = r
+      await v.play().catch(() => {})
+      v.currentTime = 2.0
+      await sleep(400)
+      const w0 = performance.now(); const p0 = v.currentTime
+      await sleep(2000)
+      const p1 = v.currentTime; const w1 = performance.now()
+      v.pause()
+      R.proxySpeed['x' + r] = { wallMs: Math.round(w1 - w0),
+        posDeltaMs: Math.round((p1 - p0) * 1000),
+        measuredRate: +(((p1 - p0) * 1000) / (w1 - w0)).toFixed(4) }
+    }
+    v.playbackRate = 1.0
+    log('speed: ' + JSON.stringify(R.proxySpeed))
+
+    // ---- 截图（capturePage 只抓 Chromium 自有内容，video 帧应可见） ----
+    v.currentTime = 5.0
+    await new Promise((r) => v.addEventListener('seeked', r, { once: true }))
+    await sleep(400)
+    window.spike.send({ cmd: 's4-shot', name: 's4_proxy_seek' })
+    await sleep(800)
+    emit(R)
+
+    function emit(obj) {
+      obj.finishedAt = new Date().toISOString()
+      window.spike.send({ cmd: 's4-result', data: obj })
+      log('RESULT SENT')
+    }
+  }
+  main()
+</script>
+</body>
+</html>

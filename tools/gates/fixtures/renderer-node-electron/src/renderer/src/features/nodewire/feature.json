@@ -1,0 +1,11 @@
+{
+  "$schema": "../../../../../contracts/feature.schema.json",
+  "id": "nodewire",
+  "title": "Node 依赖夹具",
+  "nav": { "show": true, "section": "top", "label": "Node 依赖" },
+  "order": 801,
+  "icon": "code",
+  "services": [],
+  "settings": [],
+  "ui": { "entry": "./page.tsx" }
+}

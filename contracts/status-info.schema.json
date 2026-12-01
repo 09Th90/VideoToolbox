@@ -1,0 +1,245 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://video-toolbox.local/contracts/status-info.schema.json",
+  "title": "视频工具箱 status / info 只读服务契约 v1",
+  "description": "Python 无 Qt 只读服务（src/agent_cli.py status|info --json）的 JSON 契约。status:get 固定调用 `status --json`（绝不追加 --ping）；info:probe 固定调用 `info <绝对路径> --json`。顶层 oneOf 校验 status 成功、字幕 info、媒体 info 与统一错误信封。status 的 feature_probe 只表示注册表模块在位性（默认 importlib.util.find_spec），不代表功能端到端可用。",
+  "oneOf": [
+    { "$ref": "#/$defs/StatusSuccess" },
+    { "$ref": "#/$defs/InfoSubtitleSuccess" },
+    { "$ref": "#/$defs/InfoMediaSuccess" },
+    { "$ref": "#/$defs/ErrorResponse" }
+  ],
+  "$defs": {
+    "StatusSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ok", "version", "app_root", "data_root", "data_dir", "python",
+        "tools_dir", "ffmpeg", "ffprobe", "yt_dlp", "deno", "tools_files",
+        "ai", "features", "feature_probe"
+      ],
+      "properties": {
+        "ok": { "const": true },
+        "version": {
+          "const": "1.0.0",
+          "description": "agent_cli 的 API/契约版本（features._api.runtime.API_VERSION），不是工具箱产品版本。"
+        },
+        "app_root": { "type": "string", "minLength": 1, "description": "程序根绝对路径。" },
+        "data_root": { "type": "string", "minLength": 1, "description": "生效数据根绝对路径。" },
+        "data_dir": { "type": "string", "minLength": 1, "description": "数据根下的 data 目录绝对路径。" },
+        "python": { "type": "string", "minLength": 1, "description": "实际运行的 Python 解释器路径。" },
+        "tools_dir": { "type": "string", "minLength": 1, "description": "tools 目录绝对路径。" },
+        "ffmpeg": { "type": "string", "description": "ffmpeg 路径；缺失时是中文说明，不是空串。" },
+        "ffprobe": { "type": "string", "description": "ffprobe 路径；缺失时是中文说明。" },
+        "yt_dlp": { "type": "string", "description": "yt-dlp 路径；缺失时是中文说明。" },
+        "deno": { "type": "string", "description": "deno 路径；缺失时是中文说明。" },
+        "tools_files": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "tools 目录前 20 项文件名；仅用于展示，不是完整清单。"
+        },
+        "ai": { "$ref": "#/$defs/AiStatus" },
+        "features": {
+          "oneOf": [
+            {
+              "type": "array",
+              "minItems": 19,
+              "maxItems": 19,
+              "items": { "$ref": "#/$defs/FeatureItem" },
+              "description": "19 个注册功能的探针结果；顺序按 FeatureSpec.order。"
+            },
+            { "$ref": "#/$defs/FeatureDiscoveryError" }
+          ]
+        },
+        "feature_probe": { "$ref": "#/$defs/FeatureProbe" }
+      }
+    },
+    "AiStatus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["configured", "base_url", "model", "vision_model", "asr"],
+      "properties": {
+        "configured": { "type": "boolean", "description": "base_url + api_key + model 齐备；不返回密钥本身。" },
+        "base_url": { "type": "string" },
+        "model": { "type": "string" },
+        "vision_model": { "type": "string" },
+        "asr": { "$ref": "#/$defs/AsrStatus" }
+      }
+    },
+    "AsrStatus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "base_url", "model", "ready"],
+      "properties": {
+        "mode": { "type": ["string", "null"], "description": "local / service；ASR 配置读取失败时为 null。" },
+        "base_url": { "type": ["string", "null"] },
+        "model": { "type": ["string", "null"] },
+        "ready": { "type": "boolean", "description": "只表示配置就绪，不做真实请求。" }
+      }
+    },
+    "FeatureItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "available", "detail"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string" },
+        "available": {
+          "type": "boolean",
+          "description": "探针结果；true 只表示模块可定位或清单级功能，不是端到端验收。"
+        },
+        "detail": {
+          "type": "string",
+          "description": "探针证据：后端模块名 /「清单级功能」/ mcp SDK 在位 / 不可用原因。"
+        }
+      }
+    },
+    "FeatureDiscoveryError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["error"],
+      "properties": {
+        "error": { "type": "string", "minLength": 1, "description": "功能清单发现失败的已截断原因。" }
+      }
+    },
+    "FeatureProbe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "scope", "end_to_end", "count", "available", "methods", "note"],
+      "properties": {
+        "method": {
+          "const": "find_spec",
+          "description": "默认探针方法：importlib.util.find_spec，只查模块在位性，不 import、不联网。"
+        },
+        "scope": {
+          "const": "module_presence",
+          "description": "探针范围是模块在位性，不是运行期可用性。"
+        },
+        "end_to_end": {
+          "const": false,
+          "description": "固定 false：禁止 UI 把 available=true 解释为全部功能运行正常。"
+        },
+        "count": { "type": "integer", "minimum": 0, "description": "功能条目总数；正常应等于 features 数组长度 19。" },
+        "available": { "type": "integer", "minimum": 0, "description": "available=true 的条目数。" },
+        "methods": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["find_spec", "manifest", "check", "unavailable"],
+          "properties": {
+            "find_spec": { "type": "integer", "minimum": 0, "description": "有 backend 且无自定义 check 的功能数；默认 find_spec。" },
+            "manifest": { "type": "integer", "minimum": 0, "description": "无 backend、无 check 的清单级功能数（status / info）。" },
+            "check": { "type": "integer", "minimum": 0, "description": "声明了轻量自定义 check 的功能数（mcp）。" },
+            "unavailable": { "type": "integer", "minimum": 0, "description": "清单发现失败的功能数。" }
+          }
+        },
+        "note": { "type": "string", "minLength": 1, "description": "给 UI 的人读口径说明；不得省略。" },
+        "error": { "type": "string", "description": "清单发现失败时的原因；正常成功时省略。" }
+      }
+    },
+    "InfoSubtitleSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok", "file", "kind", "format", "n_cues", "time_span", "duration_sec", "n_translated"],
+      "properties": {
+        "ok": { "const": true },
+        "file": { "type": "string", "minLength": 1, "description": "字幕文件绝对路径。" },
+        "kind": { "const": "subtitle" },
+        "format": {
+          "type": "string",
+          "minLength": 1,
+          "description": "字幕容器/编码后缀：srt / ass / vtt / ssa / txt / json。"
+        },
+        "n_cues": { "type": "integer", "minimum": 0, "description": "解析后的有效 cue 数（空文本段会被过滤）。" },
+        "time_span": {
+          "type": "string",
+          "description": "展示用起止串 HH:MM:SS.mmm → HH:MM:SS.mmm；取最小起点到最大终点，无 cue 时为空串。"
+        },
+        "duration_sec": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "description": "字幕时间轴数值时长：max(end_time)/1000，四舍五入 3 位；无 cue 时为 null。"
+        },
+        "n_translated": { "type": "integer", "minimum": 0, "description": "translated_text 非空的 cue 数。" }
+      }
+    },
+    "InfoMediaSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok", "file", "kind", "duration_sec", "size_bytes", "format", "video", "audio", "n_streams"],
+      "properties": {
+        "ok": { "const": true },
+        "file": { "type": "string", "minLength": 1, "description": "媒体文件绝对路径。" },
+        "kind": { "enum": ["video", "audio"] },
+        "duration_sec": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "description": "ffprobe format.duration，四舍五入 3 位；缺失时为 null。"
+        },
+        "size_bytes": { "type": ["integer", "null"], "minimum": 0 },
+        "format": {
+          "type": ["string", "null"],
+          "description": "ffprobe format_name（容器格式）；缺失时为 null。"
+        },
+        "video": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/VideoStream" }
+          ]
+        },
+        "audio": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/AudioStream" }
+          ]
+        },
+        "n_streams": { "type": "integer", "minimum": 0, "description": "ffprobe 报告的总流数。" }
+      }
+    },
+    "VideoStream": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["codec", "width", "height", "fps"],
+      "properties": {
+        "codec": { "type": ["string", "null"], "description": "codec_name；缺失时为 null。" },
+        "width": { "type": ["integer", "null"] },
+        "height": { "type": ["integer", "null"] },
+        "fps": { "type": ["number", "null"] }
+      }
+    },
+    "AudioStream": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["codec", "channels", "sample_rate"],
+      "properties": {
+        "codec": { "type": ["string", "null"], "description": "codec_name；缺失时为 null。" },
+        "channels": { "type": ["integer", "null"] },
+        "sample_rate": { "type": ["integer", "null"] }
+      }
+    },
+    "ErrorResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok", "error"],
+      "properties": {
+        "ok": { "const": false },
+        "error": {
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            { "$ref": "#/$defs/ErrorDetail" }
+          ],
+          "description": "已脱敏错误；不得包含 API key、Authorization、sk- 等凭据。"
+        }
+      }
+    },
+    "ErrorDetail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "message": { "type": "string", "minLength": 1 },
+        "field": { "type": "string" }
+      }
+    }
+  }
+}

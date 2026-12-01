@@ -1,0 +1,551 @@
+{
+  "cases": 15,
+  "failures": [],
+  "ok": true,
+  "results": [
+    {
+      "name": "missing-all-writes-six",
+      "expect": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {
+          "calib_chunk_cues": 400,
+          "calib_max_chars": 60000,
+          "calib_style": "term-locked",
+          "calib_thinking": true,
+          "calib_web_enabled": true,
+          "calib_reasoning_effort": "xhigh"
+        },
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "actual": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {
+          "calib_chunk_cues": 400,
+          "calib_max_chars": 60000,
+          "calib_style": "term-locked",
+          "calib_thinking": true,
+          "calib_web_enabled": true,
+          "calib_reasoning_effort": "xhigh"
+        },
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "ok": true
+    },
+    {
+      "name": "python-configured-all-not-overwritten",
+      "expect": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {},
+        "skippedExisting": [
+          "calib_chunk_cues",
+          "calib_max_chars",
+          "calib_style",
+          "calib_thinking",
+          "calib_web_enabled",
+          "calib_reasoning_effort"
+        ],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "actual": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {},
+        "skippedExisting": [
+          "calib_chunk_cues",
+          "calib_max_chars",
+          "calib_style",
+          "calib_thinking",
+          "calib_web_enabled",
+          "calib_reasoning_effort"
+        ],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "ok": true
+    },
+    {
+      "name": "python-empty-style-is-configured",
+      "expect": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {
+          "calib_chunk_cues": 400,
+          "calib_max_chars": 60000,
+          "calib_thinking": true,
+          "calib_web_enabled": true,
+          "calib_reasoning_effort": "high"
+        },
+        "skippedExisting": [
+          "calib_style"
+        ],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "actual": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {
+          "calib_chunk_cues": 400,
+          "calib_max_chars": 60000,
+          "calib_thinking": true,
+          "calib_web_enabled": true,
+          "calib_reasoning_effort": "high"
+        },
+        "skippedExisting": [
+          "calib_style"
+        ],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "ok": true
+    },
+    {
+      "name": "python-configured-one-other-missing",
+      "expect": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {
+          "calib_max_chars": 60000,
+          "calib_style": "term-locked",
+          "calib_thinking": true,
+          "calib_web_enabled": true,
+          "calib_reasoning_effort": "high"
+        },
+        "skippedExisting": [
+          "calib_chunk_cues"
+        ],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "actual": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {
+          "calib_max_chars": 60000,
+          "calib_style": "term-locked",
+          "calib_thinking": true,
+          "calib_web_enabled": true,
+          "calib_reasoning_effort": "high"
+        },
+        "skippedExisting": [
+          "calib_chunk_cues"
+        ],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "ok": true
+    },
+    {
+      "name": "missing-source-does-not-inject-defaults",
+      "expect": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {
+          "calib_chunk_cues": 400
+        },
+        "skippedExisting": [],
+        "skippedMissingSource": [
+          "blockChars",
+          "style",
+          "thinking",
+          "webEnabled",
+          "effort"
+        ],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "actual": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {
+          "calib_chunk_cues": 400
+        },
+        "skippedExisting": [],
+        "skippedMissingSource": [
+          "blockChars",
+          "style",
+          "thinking",
+          "webEnabled",
+          "effort"
+        ],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "ok": true
+    },
+    {
+      "name": "invalid-effort-no-write",
+      "expect": {
+        "ok": false,
+        "error": "invalid-source",
+        "field": "effort",
+        "retryable": true,
+        "writes": {},
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": false,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "actual": {
+        "ok": false,
+        "error": "invalid-source",
+        "field": "effort",
+        "retryable": true,
+        "writes": {},
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": false,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "ok": true
+    },
+    {
+      "name": "secret-source-rejected",
+      "expect": {
+        "ok": false,
+        "error": "invalid-source",
+        "field": "deeplKey",
+        "retryable": true,
+        "writes": {},
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": false,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "actual": {
+        "ok": false,
+        "error": "invalid-source",
+        "field": "deeplKey",
+        "retryable": true,
+        "writes": {},
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": false,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "ok": true
+    },
+    {
+      "name": "target-secret-ignored",
+      "expect": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {
+          "calib_chunk_cues": 400,
+          "calib_max_chars": 60000,
+          "calib_style": "term-locked",
+          "calib_thinking": true,
+          "calib_web_enabled": true,
+          "calib_reasoning_effort": "high"
+        },
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "actual": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {
+          "calib_chunk_cues": 400,
+          "calib_max_chars": 60000,
+          "calib_style": "term-locked",
+          "calib_thinking": true,
+          "calib_web_enabled": true,
+          "calib_reasoning_effort": "high"
+        },
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "ok": true
+    },
+    {
+      "name": "target-write-failure-no-marker",
+      "expect": {
+        "ok": false,
+        "error": "target-write-failed",
+        "retryable": true,
+        "writes": {},
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": false,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "actual": {
+        "ok": false,
+        "error": "target-write-failed",
+        "retryable": true,
+        "writes": {},
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": false,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "ok": true
+    },
+    {
+      "name": "target-write-retry-success",
+      "expect": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {
+          "calib_chunk_cues": 400,
+          "calib_max_chars": 60000,
+          "calib_style": "term-locked",
+          "calib_thinking": true,
+          "calib_web_enabled": true,
+          "calib_reasoning_effort": "high"
+        },
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "actual": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {
+          "calib_chunk_cues": 400,
+          "calib_max_chars": 60000,
+          "calib_style": "term-locked",
+          "calib_thinking": true,
+          "calib_web_enabled": true,
+          "calib_reasoning_effort": "high"
+        },
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "ok": true
+    },
+    {
+      "name": "marker-write-failure-no-marker",
+      "expect": {
+        "ok": false,
+        "error": "marker-write-failed",
+        "retryable": true,
+        "writes": {
+          "calib_chunk_cues": 400,
+          "calib_max_chars": 60000,
+          "calib_style": "term-locked",
+          "calib_thinking": true,
+          "calib_web_enabled": true,
+          "calib_reasoning_effort": "high"
+        },
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": false,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "actual": {
+        "ok": false,
+        "error": "marker-write-failed",
+        "retryable": true,
+        "writes": {
+          "calib_chunk_cues": 400,
+          "calib_max_chars": 60000,
+          "calib_style": "term-locked",
+          "calib_thinking": true,
+          "calib_web_enabled": true,
+          "calib_reasoning_effort": "high"
+        },
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": false,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "ok": true
+    },
+    {
+      "name": "marker-write-retry-idempotent",
+      "expect": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {},
+        "skippedExisting": [
+          "calib_chunk_cues",
+          "calib_max_chars",
+          "calib_style",
+          "calib_thinking",
+          "calib_web_enabled",
+          "calib_reasoning_effort"
+        ],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "actual": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {},
+        "skippedExisting": [
+          "calib_chunk_cues",
+          "calib_max_chars",
+          "calib_style",
+          "calib_thinking",
+          "calib_web_enabled",
+          "calib_reasoning_effort"
+        ],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "ok": true
+    },
+    {
+      "name": "invalid-block-size-no-write",
+      "expect": {
+        "ok": false,
+        "error": "invalid-source",
+        "field": "blockSize",
+        "retryable": true,
+        "writes": {},
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": false,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "actual": {
+        "ok": false,
+        "error": "invalid-source",
+        "field": "blockSize",
+        "retryable": true,
+        "writes": {},
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": false,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "ok": true
+    },
+    {
+      "name": "invalid-max-chars-no-write",
+      "expect": {
+        "ok": false,
+        "error": "invalid-source",
+        "field": "blockChars",
+        "retryable": true,
+        "writes": {},
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": false,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "actual": {
+        "ok": false,
+        "error": "invalid-source",
+        "field": "blockChars",
+        "retryable": true,
+        "writes": {},
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": false,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "ok": true
+    },
+    {
+      "name": "old-config-retained-not-cleared",
+      "expect": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {
+          "calib_chunk_cues": 400,
+          "calib_max_chars": 60000,
+          "calib_style": "term-locked",
+          "calib_thinking": true,
+          "calib_web_enabled": true,
+          "calib_reasoning_effort": "high"
+        },
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "actual": {
+        "ok": true,
+        "error": null,
+        "retryable": false,
+        "writes": {
+          "calib_chunk_cues": 400,
+          "calib_max_chars": 60000,
+          "calib_style": "term-locked",
+          "calib_thinking": true,
+          "calib_web_enabled": true,
+          "calib_reasoning_effort": "high"
+        },
+        "skippedExisting": [],
+        "skippedMissingSource": [],
+        "marker": true,
+        "sourceMutated": false,
+        "secretsUntouched": true
+      },
+      "ok": true
+    }
+  ]
+}

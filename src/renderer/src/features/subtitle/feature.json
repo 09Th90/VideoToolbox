@@ -1,0 +1,88 @@
+{
+  "$schema": "../../../../../contracts/feature.schema.json",
+  "id": "subtitle",
+  "title": "字幕处理",
+  "version": "1.0.0",
+  "description": "字幕五段工作台：任务创建 / 语音转录 / 字幕翻译 / 字幕校准 / 字幕合成；唯一宿主边界是 api.ts，拖拽路径由壳层注入。",
+  "nav": {
+    "show": true,
+    "section": "top",
+    "label": "字幕处理"
+  },
+  "order": 30,
+  "icon": "font",
+  "services": [
+    {
+      "id": "dialog.pickMedia",
+      "channel": "dialog:pickMedia",
+      "optional": false,
+      "purpose": "合成面板选择视频 / 字幕 / 外挂音轨"
+    },
+    {
+      "id": "ffmpeg.check",
+      "channel": "ffmpeg:check",
+      "optional": true,
+      "purpose": "转录前检查 ffmpeg 抽音频能力"
+    },
+    {
+      "id": "calib.modes",
+      "channel": "calib:modes",
+      "optional": true,
+      "purpose": "读取片源模式列表"
+    },
+    {
+      "id": "subtitle.pickVideos",
+      "channel": "subtitle:pickVideos",
+      "optional": false,
+      "purpose": "任务创建 / 转录选择音视频"
+    },
+    {
+      "id": "subtitle.probe",
+      "channel": "subtitle:probe",
+      "optional": false,
+      "purpose": "拖拽或选择后读取大小与时长"
+    },
+    {
+      "id": "subtitle.pickSrt",
+      "channel": "subtitle:pickSrt",
+      "optional": false,
+      "purpose": "翻译 / 校准选择 SRT"
+    },
+    {
+      "id": "subtitle.saveSrt",
+      "channel": "subtitle:saveSrt",
+      "optional": false,
+      "purpose": "导出转录字幕 / 选择校准输出"
+    },
+    {
+      "id": "calib.run",
+      "channel": "calib:run",
+      "optional": false,
+      "purpose": "机械校准与 AI 复校"
+    },
+    {
+      "id": "translate.run",
+      "channel": "translate:run",
+      "optional": false,
+      "purpose": "字幕翻译"
+    },
+    {
+      "id": "transcribe.run",
+      "channel": "transcribe:run",
+      "optional": false,
+      "purpose": "语音转录"
+    },
+    {
+      "id": "compose.run",
+      "channel": "compose:run",
+      "optional": true,
+      "purpose": "字幕合成（支持可选外挂音轨）；宿主缺失时显示等待，不伪造成功"
+    }
+  ],
+  "settings": [],
+  "ui": {
+    "entry": "./page.tsx",
+    "minWidth": 960,
+    "description": "五段：任务创建、语音转录、字幕翻译、字幕校准、字幕合成。转录只改语言；翻译保存偏好不含 DeepL Key；合成支持可选音轨。"
+  }
+}

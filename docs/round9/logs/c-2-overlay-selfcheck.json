@@ -1,0 +1,1008 @@
+{
+  "tag": "c-2-overlay-selfcheck",
+  "startedAt": "2026-11-30T04:04:14.160Z",
+  "env": {
+    "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-overlay-selfcheck-JCvKSB",
+    "stateFile": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-overlay-selfcheck-JCvKSB\\live_overlay.json",
+    "holdMs": 60000,
+    "electron": "33.4.11",
+    "chrome": "130.0.6723.191",
+    "node": "20.18.3"
+  },
+  "checks": {
+    "static-option-transparent": {
+      "status": "pass",
+      "detail": {
+        "pattern": "/transparent:\\s*true/"
+      }
+    },
+    "static-option-frame-false": {
+      "status": "pass",
+      "detail": {
+        "pattern": "/frame:\\s*false/"
+      }
+    },
+    "static-option-focusable-false": {
+      "status": "pass",
+      "detail": {
+        "pattern": "/focusable:\\s*false/"
+      }
+    },
+    "static-option-skip-taskbar": {
+      "status": "pass",
+      "detail": {
+        "pattern": "/skipTaskbar:\\s*true/"
+      }
+    },
+    "static-option-has-shadow-false": {
+      "status": "pass",
+      "detail": {
+        "pattern": "/hasShadow:\\s*false/"
+      }
+    },
+    "static-option-always-on-top-level": {
+      "status": "pass",
+      "detail": {
+        "pattern": "/setAlwaysOnTop\\(true,\\s*'screen-saver'\\)/"
+      }
+    },
+    "static-option-show-inactive": {
+      "status": "pass",
+      "detail": {
+        "pattern": "/showInactive\\(\\)/"
+      }
+    },
+    "static-font-main-min-14": {
+      "status": "pass",
+      "detail": {
+        "pattern": "/OVERLAY_FONT_MAIN_MIN\\s*=\\s*14/"
+      }
+    },
+    "static-font-main-max-72": {
+      "status": "pass",
+      "detail": {
+        "pattern": "/OVERLAY_FONT_MAIN_MAX\\s*=\\s*72/"
+      }
+    },
+    "static-font-sub-formula": {
+      "status": "pass",
+      "detail": {
+        "pattern": "/deriveSubFont[\\s\\S]*?Math\\.max\\(\\s*OVERLAY_FONT_SUB_MIN,\\s*mainFont\\s*-\\s*7\\s*\\)/"
+      }
+    },
+    "static-margin-40": {
+      "status": "pass",
+      "detail": {
+        "pattern": "/OVERLAY_MARGIN_PX\\s*=\\s*40/"
+      }
+    },
+    "static-atomic-write-rename": {
+      "status": "pass",
+      "detail": {
+        "pattern": "/renameSync/"
+      }
+    },
+    "static-state-file-env": {
+      "status": "pass",
+      "detail": {
+        "pattern": "/VT_OVERLAY_STATE_FILE/"
+      }
+    },
+    "static-restore-persist-font": {
+      "status": "pass",
+      "detail": {
+        "pattern": "/parsed\\.fontMain/"
+      }
+    },
+    "static-restore-persist-bounds": {
+      "status": "pass",
+      "detail": {
+        "pattern": "/parsed\\.bounds/"
+      }
+    },
+    "static-daemon-restart-limit-3": {
+      "status": "pass",
+      "detail": {
+        "pattern": "/LIVE_RESTART_LIMIT\\s*=\\s*3/"
+      }
+    },
+    "static-daemon-quit-grace-1500": {
+      "status": "pass",
+      "detail": {
+        "pattern": "/LIVE_QUIT_GRACE_MS\\s*=\\s*1500/"
+      }
+    },
+    "static-daemon-kill-tree": {
+      "status": "pass",
+      "detail": {
+        "pattern": "/killProcessTree/"
+      }
+    },
+    "static-daemon-forbidden-flags": {
+      "status": "pass",
+      "detail": {
+        "pattern": "/FORBIDDEN_PROD_FLAGS/"
+      }
+    },
+    "static-daemon-bundled-python": {
+      "status": "pass",
+      "detail": {
+        "pattern": "/path\\.join\\([\\s\\S]*?'tools'[\\s\\S]*?'python'/"
+      }
+    },
+    "bundle-main-present": {
+      "status": "pass",
+      "detail": {
+        "path": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\out\\main\\index.js"
+      }
+    },
+    "bundle-overlay-renderer-present": {
+      "status": "pass",
+      "detail": {
+        "path": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\out\\renderer\\overlay.html"
+      }
+    },
+    "preload-live-bridge": {
+      "status": "pass",
+      "detail": {
+        "has": true,
+        "api": true
+      }
+    },
+    "overlay-window-created": {
+      "status": "pass",
+      "detail": {
+        "url": "file:///D:/Agent%20Work/%E8%BD%AF%E4%BB%B6%E5%BC%80%E5%8F%91/%E8%A7%86%E9%A2%91%E5%B7%A5%E5%85%B7%E7%AE%B1-TypeScript/out/renderer/overlay.html"
+      }
+    },
+    "focus-not-stolen": {
+      "status": "pass",
+      "detail": {
+        "focusedBeforeShow": false,
+        "focusedAfterShow": false,
+        "overlayFocusable": false
+      }
+    },
+    "always-on-top-screen-saver": {
+      "status": "pass",
+      "detail": {
+        "alwaysOnTop": true,
+        "topLevel": null
+      }
+    },
+    "overlay-visible-after-show": {
+      "status": "pass",
+      "detail": {
+        "visible": true
+      }
+    },
+    "overlay-state-broadcast": {
+      "status": "pass",
+      "detail": {
+        "events": 3
+      }
+    },
+    "click-through-ledger": {
+      "status": "pass",
+      "detail": {
+        "visible": true,
+        "clickThrough": true,
+        "fontMain": 32,
+        "fontSub": 25,
+        "bounds": {
+          "x": 160,
+          "y": 829,
+          "w": 1280,
+          "h": 131
+        }
+      }
+    },
+    "click-through-ignore-spy": {
+      "status": "pass",
+      "detail": {
+        "ignoreCalls": [
+          {
+            "flag": false,
+            "forward": false
+          },
+          {
+            "flag": true,
+            "forward": false
+          },
+          {
+            "flag": false,
+            "forward": false
+          }
+        ],
+        "penetrating": true
+      }
+    },
+    "click-through-blocks-wheel": {
+      "status": "skipped",
+      "detail": {
+        "wheelWhilePenetrating": 0,
+        "cdpAvailable": false,
+        "probe": {
+          "wheel": 0,
+          "mouseDown": 0,
+          "contextMenu": 0
+        }
+      }
+    },
+    "font-sub-formula": {
+      "status": "pass",
+      "detail": {
+        "trail": [
+          {
+            "label": "initial",
+            "fontMain": 32,
+            "fontSub": 25
+          },
+          {
+            "label": "plus-2",
+            "fontMain": 34,
+            "fontSub": 27
+          },
+          {
+            "label": "minus-2",
+            "fontMain": 32,
+            "fontSub": 25
+          },
+          {
+            "label": "climb",
+            "fontMain": 34,
+            "fontSub": 27
+          },
+          {
+            "label": "climb",
+            "fontMain": 36,
+            "fontSub": 29
+          },
+          {
+            "label": "climb",
+            "fontMain": 38,
+            "fontSub": 31
+          },
+          {
+            "label": "climb",
+            "fontMain": 40,
+            "fontSub": 33
+          },
+          {
+            "label": "climb",
+            "fontMain": 42,
+            "fontSub": 35
+          },
+          {
+            "label": "climb",
+            "fontMain": 44,
+            "fontSub": 37
+          },
+          {
+            "label": "climb",
+            "fontMain": 46,
+            "fontSub": 39
+          },
+          {
+            "label": "climb",
+            "fontMain": 48,
+            "fontSub": 41
+          },
+          {
+            "label": "climb",
+            "fontMain": 50,
+            "fontSub": 43
+          },
+          {
+            "label": "climb",
+            "fontMain": 52,
+            "fontSub": 45
+          },
+          {
+            "label": "climb",
+            "fontMain": 54,
+            "fontSub": 47
+          },
+          {
+            "label": "climb",
+            "fontMain": 56,
+            "fontSub": 49
+          },
+          {
+            "label": "climb",
+            "fontMain": 58,
+            "fontSub": 51
+          },
+          {
+            "label": "climb",
+            "fontMain": 60,
+            "fontSub": 53
+          },
+          {
+            "label": "climb",
+            "fontMain": 62,
+            "fontSub": 55
+          },
+          {
+            "label": "climb",
+            "fontMain": 64,
+            "fontSub": 57
+          },
+          {
+            "label": "climb",
+            "fontMain": 66,
+            "fontSub": 59
+          },
+          {
+            "label": "climb",
+            "fontMain": 68,
+            "fontSub": 61
+          },
+          {
+            "label": "climb",
+            "fontMain": 70,
+            "fontSub": 63
+          },
+          {
+            "label": "climb",
+            "fontMain": 72,
+            "fontSub": 65
+          },
+          {
+            "label": "plus-at-max",
+            "fontMain": 72,
+            "fontSub": 65
+          },
+          {
+            "label": "descend",
+            "fontMain": 70,
+            "fontSub": 63
+          },
+          {
+            "label": "descend",
+            "fontMain": 68,
+            "fontSub": 61
+          },
+          {
+            "label": "descend",
+            "fontMain": 66,
+            "fontSub": 59
+          },
+          {
+            "label": "descend",
+            "fontMain": 64,
+            "fontSub": 57
+          },
+          {
+            "label": "descend",
+            "fontMain": 62,
+            "fontSub": 55
+          },
+          {
+            "label": "descend",
+            "fontMain": 60,
+            "fontSub": 53
+          },
+          {
+            "label": "descend",
+            "fontMain": 58,
+            "fontSub": 51
+          },
+          {
+            "label": "descend",
+            "fontMain": 56,
+            "fontSub": 49
+          },
+          {
+            "label": "descend",
+            "fontMain": 54,
+            "fontSub": 47
+          },
+          {
+            "label": "descend",
+            "fontMain": 52,
+            "fontSub": 45
+          },
+          {
+            "label": "descend",
+            "fontMain": 50,
+            "fontSub": 43
+          },
+          {
+            "label": "descend",
+            "fontMain": 48,
+            "fontSub": 41
+          },
+          {
+            "label": "descend",
+            "fontMain": 46,
+            "fontSub": 39
+          },
+          {
+            "label": "descend",
+            "fontMain": 44,
+            "fontSub": 37
+          },
+          {
+            "label": "descend",
+            "fontMain": 42,
+            "fontSub": 35
+          },
+          {
+            "label": "descend",
+            "fontMain": 40,
+            "fontSub": 33
+          },
+          {
+            "label": "descend",
+            "fontMain": 38,
+            "fontSub": 31
+          },
+          {
+            "label": "descend",
+            "fontMain": 36,
+            "fontSub": 29
+          },
+          {
+            "label": "descend",
+            "fontMain": 34,
+            "fontSub": 27
+          },
+          {
+            "label": "descend",
+            "fontMain": 32,
+            "fontSub": 25
+          },
+          {
+            "label": "descend",
+            "fontMain": 30,
+            "fontSub": 23
+          },
+          {
+            "label": "descend",
+            "fontMain": 28,
+            "fontSub": 21
+          },
+          {
+            "label": "descend",
+            "fontMain": 26,
+            "fontSub": 19
+          },
+          {
+            "label": "descend",
+            "fontMain": 24,
+            "fontSub": 17
+          },
+          {
+            "label": "descend",
+            "fontMain": 22,
+            "fontSub": 15
+          },
+          {
+            "label": "descend",
+            "fontMain": 20,
+            "fontSub": 13
+          },
+          {
+            "label": "descend",
+            "fontMain": 18,
+            "fontSub": 12
+          },
+          {
+            "label": "descend",
+            "fontMain": 16,
+            "fontSub": 12
+          },
+          {
+            "label": "descend",
+            "fontMain": 14,
+            "fontSub": 12
+          },
+          {
+            "label": "minus-at-min",
+            "fontMain": 14,
+            "fontSub": 12
+          }
+        ]
+      }
+    },
+    "font-clamp-max-72": {
+      "status": "pass",
+      "detail": {
+        "maxState": {
+          "label": "climb",
+          "fontMain": 72,
+          "fontSub": 65
+        },
+        "clampedMax": {
+          "label": "plus-at-max",
+          "fontMain": 72,
+          "fontSub": 65
+        }
+      }
+    },
+    "font-clamp-min-14": {
+      "status": "pass",
+      "detail": {
+        "minState": {
+          "label": "descend",
+          "fontMain": 14,
+          "fontSub": 12
+        },
+        "clampedMin": {
+          "label": "minus-at-min",
+          "fontMain": 14,
+          "fontSub": 12
+        }
+      }
+    },
+    "move-to-bottom-layout": {
+      "status": "pass",
+      "detail": {
+        "bounds": {
+          "x": 160,
+          "y": 881,
+          "width": 1280,
+          "height": 79
+        },
+        "workArea": {
+          "x": 0,
+          "y": 0,
+          "width": 1600,
+          "height": 1000
+        },
+        "expected": {
+          "x": 160,
+          "y": 881,
+          "w": 1280,
+          "h": 79
+        }
+      }
+    },
+    "state-persisted-atomic": {
+      "status": "pass",
+      "detail": {
+        "persisted": {
+          "fontMain": 14,
+          "clickThrough": false,
+          "bounds": null
+        },
+        "stateFile": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-overlay-selfcheck-JCvKSB\\live_overlay.json"
+      }
+    },
+    "bounds-stable-hold": {
+      "status": "pass",
+      "detail": {
+        "holdMs": 60000,
+        "samples": 61,
+        "first": {
+          "x": 160,
+          "y": 881,
+          "width": 1280,
+          "height": 79
+        },
+        "last": {
+          "x": 160,
+          "y": 881,
+          "width": 1280,
+          "height": 79
+        }
+      }
+    },
+    "no-new-child-process": {
+      "status": "pass",
+      "detail": {
+        "added": [
+          {
+            "pid": "2148",
+            "name": "electron.exe"
+          },
+          {
+            "pid": "23436",
+            "name": "electron.exe"
+          },
+          {
+            "pid": "35364",
+            "name": "powershell.exe"
+          },
+          {
+            "pid": "40376",
+            "name": "electron.exe"
+          },
+          {
+            "pid": "42612",
+            "name": "electron.exe"
+          },
+          {
+            "pid": "53608",
+            "name": "electron.exe"
+          }
+        ],
+        "rogue": [],
+        "before": {
+          "55920": "powershell.exe"
+        },
+        "after": {
+          "2148": "electron.exe",
+          "23436": "electron.exe",
+          "35364": "powershell.exe",
+          "40376": "electron.exe",
+          "42612": "electron.exe",
+          "53608": "electron.exe"
+        }
+      }
+    }
+  },
+  "observations": [
+    {
+      "at": "2026-11-30T04:04:20.078Z",
+      "message": "置顶回读异常",
+      "error": "TypeError: overlayWin.getAlwaysOnTopLevel is not a function"
+    },
+    {
+      "at": "2026-11-30T04:04:20.249Z",
+      "message": "合成滚轮注入不可用（基线）",
+      "error": "Error: 'Input.dispatchWheelEvent' wasn't found"
+    }
+  ],
+  "evidence": {
+    "childrenBefore": {
+      "55920": "powershell.exe"
+    },
+    "windowsBeforeShow": [
+      "file:///D:/Agent%20Work/%E8%BD%AF%E4%BB%B6%E5%BC%80%E5%8F%91/%E8%A7%86%E9%A2%91%E5%B7%A5%E5%85%B7%E7%AE%B1-TypeScript/out/renderer/index.html",
+      "file:///D:/Agent%20Work/%E8%BD%AF%E4%BB%B6%E5%BC%80%E5%8F%91/%E8%A7%86%E9%A2%91%E5%B7%A5%E5%85%B7%E7%AE%B1-TypeScript/out/renderer/index.html"
+    ],
+    "allWindows": [
+      "file:///D:/Agent%20Work/%E8%BD%AF%E4%BB%B6%E5%BC%80%E5%8F%91/%E8%A7%86%E9%A2%91%E5%B7%A5%E5%85%B7%E7%AE%B1-TypeScript/out/renderer/overlay.html",
+      "file:///D:/Agent%20Work/%E8%BD%AF%E4%BB%B6%E5%BC%80%E5%8F%91/%E8%A7%86%E9%A2%91%E5%B7%A5%E5%85%B7%E7%AE%B1-TypeScript/out/renderer/index.html",
+      "file:///D:/Agent%20Work/%E8%BD%AF%E4%BB%B6%E5%BC%80%E5%8F%91/%E8%A7%86%E9%A2%91%E5%B7%A5%E5%85%B7%E7%AE%B1-TypeScript/out/renderer/index.html"
+    ],
+    "overlayOwnState": {
+      "visible": true,
+      "clickThrough": false,
+      "fontMain": 32,
+      "fontSub": 25,
+      "bounds": {
+        "x": 160,
+        "y": 829,
+        "w": 1280,
+        "h": 131
+      }
+    },
+    "stateAfterShow": {
+      "visible": true,
+      "clickThrough": false,
+      "fontMain": 32,
+      "fontSub": 25,
+      "bounds": {
+        "x": 160,
+        "y": 829,
+        "w": 1280,
+        "h": 131
+      }
+    },
+    "eventsAfterShow": 3,
+    "probeConsole": [],
+    "statePenetrating": {
+      "visible": true,
+      "clickThrough": true,
+      "fontMain": 32,
+      "fontSub": 25,
+      "bounds": {
+        "x": 160,
+        "y": 829,
+        "w": 1280,
+        "h": 131
+      }
+    },
+    "fontTrail": [
+      {
+        "label": "initial",
+        "fontMain": 32,
+        "fontSub": 25
+      },
+      {
+        "label": "plus-2",
+        "fontMain": 34,
+        "fontSub": 27
+      },
+      {
+        "label": "minus-2",
+        "fontMain": 32,
+        "fontSub": 25
+      },
+      {
+        "label": "climb",
+        "fontMain": 34,
+        "fontSub": 27
+      },
+      {
+        "label": "climb",
+        "fontMain": 36,
+        "fontSub": 29
+      },
+      {
+        "label": "climb",
+        "fontMain": 38,
+        "fontSub": 31
+      },
+      {
+        "label": "climb",
+        "fontMain": 40,
+        "fontSub": 33
+      },
+      {
+        "label": "climb",
+        "fontMain": 42,
+        "fontSub": 35
+      },
+      {
+        "label": "climb",
+        "fontMain": 44,
+        "fontSub": 37
+      },
+      {
+        "label": "climb",
+        "fontMain": 46,
+        "fontSub": 39
+      },
+      {
+        "label": "climb",
+        "fontMain": 48,
+        "fontSub": 41
+      },
+      {
+        "label": "climb",
+        "fontMain": 50,
+        "fontSub": 43
+      },
+      {
+        "label": "climb",
+        "fontMain": 52,
+        "fontSub": 45
+      },
+      {
+        "label": "climb",
+        "fontMain": 54,
+        "fontSub": 47
+      },
+      {
+        "label": "climb",
+        "fontMain": 56,
+        "fontSub": 49
+      },
+      {
+        "label": "climb",
+        "fontMain": 58,
+        "fontSub": 51
+      },
+      {
+        "label": "climb",
+        "fontMain": 60,
+        "fontSub": 53
+      },
+      {
+        "label": "climb",
+        "fontMain": 62,
+        "fontSub": 55
+      },
+      {
+        "label": "climb",
+        "fontMain": 64,
+        "fontSub": 57
+      },
+      {
+        "label": "climb",
+        "fontMain": 66,
+        "fontSub": 59
+      },
+      {
+        "label": "climb",
+        "fontMain": 68,
+        "fontSub": 61
+      },
+      {
+        "label": "climb",
+        "fontMain": 70,
+        "fontSub": 63
+      },
+      {
+        "label": "climb",
+        "fontMain": 72,
+        "fontSub": 65
+      },
+      {
+        "label": "plus-at-max",
+        "fontMain": 72,
+        "fontSub": 65
+      },
+      {
+        "label": "descend",
+        "fontMain": 70,
+        "fontSub": 63
+      },
+      {
+        "label": "descend",
+        "fontMain": 68,
+        "fontSub": 61
+      },
+      {
+        "label": "descend",
+        "fontMain": 66,
+        "fontSub": 59
+      },
+      {
+        "label": "descend",
+        "fontMain": 64,
+        "fontSub": 57
+      },
+      {
+        "label": "descend",
+        "fontMain": 62,
+        "fontSub": 55
+      },
+      {
+        "label": "descend",
+        "fontMain": 60,
+        "fontSub": 53
+      },
+      {
+        "label": "descend",
+        "fontMain": 58,
+        "fontSub": 51
+      },
+      {
+        "label": "descend",
+        "fontMain": 56,
+        "fontSub": 49
+      },
+      {
+        "label": "descend",
+        "fontMain": 54,
+        "fontSub": 47
+      },
+      {
+        "label": "descend",
+        "fontMain": 52,
+        "fontSub": 45
+      },
+      {
+        "label": "descend",
+        "fontMain": 50,
+        "fontSub": 43
+      },
+      {
+        "label": "descend",
+        "fontMain": 48,
+        "fontSub": 41
+      },
+      {
+        "label": "descend",
+        "fontMain": 46,
+        "fontSub": 39
+      },
+      {
+        "label": "descend",
+        "fontMain": 44,
+        "fontSub": 37
+      },
+      {
+        "label": "descend",
+        "fontMain": 42,
+        "fontSub": 35
+      },
+      {
+        "label": "descend",
+        "fontMain": 40,
+        "fontSub": 33
+      },
+      {
+        "label": "descend",
+        "fontMain": 38,
+        "fontSub": 31
+      },
+      {
+        "label": "descend",
+        "fontMain": 36,
+        "fontSub": 29
+      },
+      {
+        "label": "descend",
+        "fontMain": 34,
+        "fontSub": 27
+      },
+      {
+        "label": "descend",
+        "fontMain": 32,
+        "fontSub": 25
+      },
+      {
+        "label": "descend",
+        "fontMain": 30,
+        "fontSub": 23
+      },
+      {
+        "label": "descend",
+        "fontMain": 28,
+        "fontSub": 21
+      },
+      {
+        "label": "descend",
+        "fontMain": 26,
+        "fontSub": 19
+      },
+      {
+        "label": "descend",
+        "fontMain": 24,
+        "fontSub": 17
+      },
+      {
+        "label": "descend",
+        "fontMain": 22,
+        "fontSub": 15
+      },
+      {
+        "label": "descend",
+        "fontMain": 20,
+        "fontSub": 13
+      },
+      {
+        "label": "descend",
+        "fontMain": 18,
+        "fontSub": 12
+      },
+      {
+        "label": "descend",
+        "fontMain": 16,
+        "fontSub": 12
+      },
+      {
+        "label": "descend",
+        "fontMain": 14,
+        "fontSub": 12
+      },
+      {
+        "label": "minus-at-min",
+        "fontMain": 14,
+        "fontSub": 12
+      }
+    ],
+    "persistedState": {
+      "fontMain": 14,
+      "clickThrough": false,
+      "bounds": null
+    },
+    "boundsSamples": {
+      "count": 61,
+      "first": {
+        "x": 160,
+        "y": 881,
+        "width": 1280,
+        "height": 79
+      },
+      "last": {
+        "x": 160,
+        "y": 881,
+        "width": 1280,
+        "height": 79
+      }
+    },
+    "childrenAfter": {
+      "2148": "electron.exe",
+      "23436": "electron.exe",
+      "35364": "powershell.exe",
+      "40376": "electron.exe",
+      "42612": "electron.exe",
+      "53608": "electron.exe"
+    }
+  },
+  "finishedAt": "2026-11-30T04:05:33.150Z",
+  "problems": [],
+  "summary": {
+    "checks": 38,
+    "pass": 37,
+    "fail": 0,
+    "skipped": 1
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "tag": "c-2-syntax",
+  "gate": "test:syntax",
+  "ranAt": "2026-11-30T04:08:49.405Z",
+  "scripts": 46,
+  "failed": 0,
+  "pass": true,
+  "output": "> video-toolbox@1.15.4 test:syntax\r\n> node tools/gates/check-syntax.mjs\r\n\r\n[check-syntax] 检查 46 个脚本（.js / .mjs），失败 0 个\r\n[check-syntax] 全部脚本语法解析通过"
+}

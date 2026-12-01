@@ -1,0 +1,32 @@
+{
+  "schema": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\contracts\\editor-service.schema.json",
+  "schemaDefs": 46,
+  "examples": 37,
+  "positiveCases": 37,
+  "negativeCases": 21,
+  "negativesRejected": 21,
+  "actionCoverage": [
+    "clamp-zero",
+    "delete",
+    "fix-overlaps",
+    "insert",
+    "merge",
+    "render-ass",
+    "renumber",
+    "set-boundary",
+    "shift",
+    "shift-all",
+    "split",
+    "stats"
+  ],
+  "errorCodesCovered": [
+    "boundary-too-short",
+    "invalid-request",
+    "load-failed",
+    "save-failed",
+    "timeout",
+    "waveform-failed"
+  ],
+  "failures": [],
+  "ok": true
+}

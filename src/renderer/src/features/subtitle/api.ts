@@ -1,0 +1,370 @@
+/**
+ * 字幕积木的唯一宿主服务边界。
+ *
+ * 只有本文件可以碰 `SubtitleApi`（components / hooks 一律不得出现 window.*、
+ * Node / Electron 或兄弟页面 import）。所有调用都返回服务原意；桥缺失、
+ * 字段不合法或宿主未实现时返回可读失败，绝不伪造成功。
+ */
+import type {
+  AppConfig,
+  CalibModeInfo,
+  CalibRunOptions,
+  CalibRunResult,
+  ComposeRunOptions,
+  CueDto,
+  FfmpegSelfCheck,
+  FileMeta,
+  PickMediaResult,
+  PickSrtResult,
+  SaveSrtOptions,
+  SaveSrtResult,
+  SubtitleApi,
+  TranscribeRunResult,
+  TranslateConfig,
+  TranslateRunResult
+} from '../../../../shared/types'
+import type { FeatureConfigApi } from '../../app/feature-types'
+import type {
+  ComposeInputs,
+  ComposeOutcome,
+  TranslateDraft,
+  TranslatePreview
+} from './types'
+
+interface PickFilesResult {
+  ok: boolean
+  files: FileMeta[]
+  error?: string
+}
+
+/** 从拖拽的 FileList 取路径：解析函数由 App 壳层注入，积木自己不碰 filePath。 */
+export function pathsFromDroppedFiles(
+  files: readonly File[],
+  resolve: ((file: File) => string) | undefined
+): string[] {
+  if (!resolve) return []
+  const paths: string[] = []
+  for (const file of files) {
+    const path = resolve(file).trim()
+    if (path && !paths.includes(path)) paths.push(path)
+  }
+  return paths
+}
+
+export async function pickTaskFiles(api: SubtitleApi): Promise<PickFilesResult> {
+  try {
+    const result = await api.pickVideos()
+    return { ok: result.ok, files: result.files ?? [] }
+  } catch (error) {
+    return { ok: false, files: [], error: '选择音视频失败：' + errorText(error) }
+  }
+}
+
+export async function probeFiles(api: SubtitleApi, paths: string[]): Promise<PickFilesResult> {
+  if (paths.length === 0) return { ok: true, files: [] }
+  try {
+    const result = await api.probe(paths)
+    return { ok: result.ok, files: result.files ?? [] }
+  } catch (error) {
+    return { ok: false, files: [], error: '读取媒体信息失败：' + errorText(error) }
+  }
+}
+
+export async function pickSubtitleFile(
+  api: SubtitleApi,
+  options: { title?: string; withCues?: boolean; defaultPath?: string } = {}
+): Promise<PickSrtResult> {
+  try {
+    return await api.pickSrt(options)
+  } catch (error) {
+    return { ok: false, canceled: false, error: '选择字幕失败：' + errorText(error) }
+  }
+}
+
+export async function saveSubtitleFile(
+  api: SubtitleApi,
+  input: SaveSrtOptions
+): Promise<SaveSrtResult> {
+  try {
+    return await api.saveSrt(input)
+  } catch (error) {
+    return { ok: false, canceled: false, error: '保存字幕失败：' + errorText(error) }
+  }
+}
+
+export async function loadCalibModes(api: SubtitleApi): Promise<CalibModeInfo[]> {
+  return api.calibModes()
+}
+
+export async function checkFfmpeg(api: SubtitleApi): Promise<FfmpegSelfCheck> {
+  return api.ffmpegCheck()
+}
+
+export async function runCalib(
+  api: SubtitleApi,
+  options: CalibRunOptions
+): Promise<CalibRunResult> {
+  return api.calibRun(options)
+}
+
+export async function pickMediaPath(
+  api: SubtitleApi,
+  title: string
+): Promise<PickMediaResult> {
+  try {
+    return await api.pickMedia({ title })
+  } catch (error) {
+    return { ok: false, canceled: false, error: '文件选择失败：' + errorText(error) }
+  }
+}
+
+/**
+ * 转录请求只带 language；source / model / smartSplit / wordTimestamps 不出现，
+ * 避免“可编辑但被服务忽略”的假控件。其余参数由设置页 ASR 组持有。
+ */
+export async function runTranscribe(
+  api: SubtitleApi,
+  files: string[],
+  language: string
+): Promise<TranscribeRunResult> {
+  return api.transcribeRun({ files, options: { language } })
+}
+
+/** 翻译草稿 → 运行参数；enabled 不下发（它不是执行开关），deeplKey 只在 deepl 时进入本次请求。 */
+export function buildTranslateRunOptions(draft: TranslateDraft): Partial<TranslateConfig> {
+  const options: Partial<TranslateConfig> = {
+    service: draft.service,
+    target: draft.target.trim(),
+    threads: draft.threads,
+    deeplxEndpoint: draft.deeplxEndpoint.trim(),
+    deeplPro: draft.deeplPro
+  }
+  if (draft.service === 'deepl' && draft.deeplKey.trim()) {
+    options.deeplKey = draft.deeplKey.trim()
+  }
+  return options
+}
+
+/** 保存翻译偏好：显式不携带 deeplKey（旧配置里已有的密钥也不回写、不清空）。 */
+export function buildTranslatePreferencePatch(draft: TranslateDraft): {
+  translate: Partial<TranslateConfig>
+} {
+  return {
+    translate: {
+      service: draft.service,
+      enabled: draft.enabled,
+      target: draft.target,
+      threads: draft.threads,
+      deeplxEndpoint: draft.deeplxEndpoint.trim(),
+      deeplPro: draft.deeplPro
+    }
+  }
+}
+
+export async function saveTranslatePreferences(
+  config: FeatureConfigApi,
+  draft: TranslateDraft
+): Promise<AppConfig> {
+  return config.save(buildTranslatePreferencePatch(draft))
+}
+
+export async function runTranslate(
+  api: SubtitleApi,
+  src: string,
+  draft: TranslateDraft
+): Promise<TranslatePreview> {
+  const raw = await api.translateRun({ src, options: buildTranslateRunOptions(draft) })
+  return normalizeTranslateResult(raw)
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/** 统一转成 SRT 时间轴；segments 里的 start/end 若已是字符串则原样保留。 */
+export function formatTimecodeFromMs(value: number): string {
+  const total = Math.max(0, Math.round(value))
+  const h = Math.floor(total / 3600000)
+  const m = Math.floor((total % 3600000) / 60000)
+  const s = Math.floor((total % 60000) / 1000)
+  const ms = total % 1000
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(ms).padStart(3, '0')}`
+}
+
+/** 失败译文一律变成 undefined：界面显示“未译出（原文保留）”，不与 ERROR 字面值混淆。 */
+function cleanTranslated(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const text = value.trim()
+  if (!text || text.toUpperCase() === 'ERROR') return undefined
+  return text
+}
+
+interface RawSegment {
+  no?: number
+  start?: string
+  end?: string
+  startMs?: number
+  endMs?: number
+  startSec?: number
+  endSec?: number
+  source?: string
+  text?: string
+  translated?: string | null
+}
+
+function timeOf(
+  direct: string | undefined,
+  ms: number | undefined,
+  sec: number | undefined
+): string {
+  if (typeof direct === 'string' && direct.trim()) return direct.trim()
+  if (typeof ms === 'number' && Number.isFinite(ms)) return formatTimecodeFromMs(ms)
+  if (typeof sec === 'number' && Number.isFinite(sec)) return formatTimecodeFromMs(sec * 1000)
+  return '00:00:00,000'
+}
+
+/** segments → 旧 cues；这是 U-01「旧 cues 由 segments 映射」的唯一入口。 */
+export function cuesFromSegments(segments: readonly RawSegment[]): CueDto[] {
+  return segments.map((segment, index) => {
+    const translated = cleanTranslated(segment.translated)
+    const cue: CueDto = {
+      no: typeof segment.no === 'number' && segment.no > 0 ? segment.no : index + 1,
+      start: timeOf(segment.start, segment.startMs, segment.startSec),
+      end: timeOf(segment.end, segment.endMs, segment.endSec),
+      text: segment.source ?? segment.text ?? '',
+      ...(translated ? { translated } : {})
+    }
+    return cue
+  })
+}
+
+/**
+ * 翻译结果统一成预览模型：
+ *   1. 有 segments 时必须由 segments 映射，不复用服务返回的旧 cues；
+ *   2. 没有 segments 时回退 cues，并清洗 ERROR；
+ *   3. 失败 cue 不写 ERROR。
+ */
+export function normalizeTranslateResult(raw: unknown): TranslatePreview {
+  if (!isRecord(raw)) {
+    return { ok: false, error: '翻译服务返回了非对象结果', errors: 0, total: 0, cues: [] }
+  }
+
+  const rawSegments = Array.isArray(raw.segments) ? (raw.segments as RawSegment[]) : []
+  const rawCues = Array.isArray(raw.cues) ? (raw.cues as CueDto[]) : []
+  const cues: CueDto[] = rawSegments.length > 0
+    ? cuesFromSegments(rawSegments)
+    : rawCues.map((cue) => {
+        const translated = cleanTranslated(cue.translated)
+        const next: CueDto = { ...cue }
+        if (translated) next.translated = translated
+        else delete next.translated
+        return next
+      })
+
+  const failedCues = cues.filter((cue) => !cleanTranslated(cue.translated)).length
+  const errors = typeof raw.errors === 'number' ? raw.errors : failedCues
+  const total = typeof raw.total === 'number' ? raw.total : cues.length
+
+  return {
+    ok: raw.ok === true,
+    ...(typeof raw.error === 'string' && raw.error ? { error: raw.error } : {}),
+    ...(typeof raw.out === 'string' && raw.out ? { out: raw.out } : {}),
+    errors,
+    total,
+    cues
+  }
+}
+
+/** 兼容旧调用方：直接返回 TranslateRunResult 形状时也能读取 cues。 */
+export function previewOfRunResult(result: TranslateRunResult): TranslatePreview {
+  return normalizeTranslateResult(result)
+}
+
+/** UI 三档 → 共享 compose 契约：mkv 用 container=mkv + 软字幕，burn 保持显式重编码。 */
+export function buildComposeRequest(inputs: ComposeInputs): ComposeRunOptions {
+  const container = inputs.mode === 'mkv' ? 'mkv' : 'mp4'
+  const audio = inputs.audio
+  return {
+    video: inputs.video.trim(),
+    sub: inputs.sub.trim(),
+    ...(audio.trim() ? { audio } : {}),
+    ...(inputs.out.trim() ? { out: inputs.out.trim() } : {}),
+    container,
+    mode: inputs.mode === 'burn' ? 'burn' : 'soft'
+  }
+}
+
+/** Windows 盘符 / UNC 与 POSIX 绝对路径；渲染层没有 Node，存在性由宿主 compose 校验。 */
+function isAbsoluteFilePath(value: string): boolean {
+  const path = value.trim()
+  return /^[A-Za-z]:[\\/]/.test(path) || path.startsWith('\\\\') || path.startsWith('/')
+}
+
+/**
+ * 合成预检：空输入、绝对路径、模式 / 扩展名。
+ *
+ * audio 是 R4-03 共享契约的真实字段，非空时原样透传给 Python；文件是否存在由
+ * main 的 composeSubtitles 在调用 Python 前校验（渲染层禁止 Node / Electron）。
+ */
+export function composeInputIssue(inputs: ComposeInputs): string | null {
+  const video = inputs.video.trim()
+  const sub = inputs.sub.trim()
+  const audio = inputs.audio.trim()
+  if (!video) return '请先选择视频文件'
+  if (!sub) return '请先选择字幕文件'
+  if (!isAbsoluteFilePath(video)) return '视频必须使用绝对路径'
+  if (!isAbsoluteFilePath(sub)) return '字幕必须使用绝对路径'
+  if (audio && !isAbsoluteFilePath(audio)) return '外挂音轨必须使用绝对路径'
+
+  const out = inputs.out.trim()
+  if (out) {
+    if (!isAbsoluteFilePath(out)) return '输出位置必须使用绝对路径'
+    if (inputs.mode === 'mkv' && !/\.mkv$/i.test(out)) return 'mkv 模式的输出必须使用 .mkv 扩展名'
+    if (inputs.mode !== 'mkv' && !/\.mp4$/i.test(out)) return 'soft / burn 模式的输出必须使用 .mp4 扩展名'
+  }
+  return null
+}
+
+/**
+ * 字幕合成：桥缺失时明确返回 host-not-ready，不生成假文件、不把预检通过当作执行成功。
+ */
+export async function runCompose(
+  api: SubtitleApi,
+  inputs: ComposeInputs
+): Promise<ComposeOutcome> {
+  if (typeof api.composeRun !== 'function') {
+    return {
+      ok: false,
+      code: 'host-not-ready',
+      error: '宿主未提供 compose:run；本次未执行。'
+    }
+  }
+  const issue = composeInputIssue(inputs)
+  if (issue) return { ok: false, code: 'invalid-input', error: issue }
+  try {
+    return normalizeComposeResult(await api.composeRun(buildComposeRequest(inputs)))
+  } catch (error) {
+    return { ok: false, code: 'engine-error', error: '合成调用失败：' + errorText(error) }
+  }
+}
+
+export function normalizeComposeResult(raw: unknown): ComposeOutcome {
+  if (!isRecord(raw)) {
+    return { ok: false, code: 'bad-result', error: '合成服务返回了非对象结果' }
+  }
+  const result: ComposeOutcome = { ok: raw.ok === true }
+  if (typeof raw.error === 'string' && raw.error) result.error = raw.error
+  if (typeof raw.code === 'string' && raw.code) result.code = raw.code
+  if (typeof raw.out === 'string' && raw.out) result.out = raw.out
+  if (typeof raw.mode === 'string') result.mode = raw.mode
+  if (typeof raw.container === 'string') result.container = raw.container
+  // 共享结果已声明 partialOutput；这里仍兼容旧的“ok=false + 回填 out”形状。
+  if (raw.partialOutput === true || (raw.ok === false && Boolean(result.out))) {
+    result.partialOutput = true
+  }
+  return result
+}

@@ -1,0 +1,53 @@
+1
+00:00:01,000 --> 00:00:03,500
+台词包含妮姬（NIKKE）这样的内容
+reference line content
+
+2
+00:00:02,000 --> 00:00:04,500
+台词包含妮姬(NIKKE)这样的内容
+reference line content
+
+3
+00:00:03,000 --> 00:00:05,500
+台词包含妮姬这样的内容
+reference line content
+
+4
+00:00:04,000 --> 00:00:06,500
+台词包含胜利女神这样的内容
+reference line content
+
+5
+00:00:05,000 --> 00:00:07,500
+台词包含NIKKE（胜利女神）这样的内容
+reference line content
+
+6
+00:00:06,000 --> 00:00:08,500
+台词包含禅心在世（ZenExistence）这样的内容
+reference line content
+
+7
+00:00:07,000 --> 00:00:09,500
+台词包含禅心在世(ZenExistence)这样的内容
+reference line content
+
+8
+00:00:08,000 --> 00:00:10,500
+台词包含禅心在世这样的内容
+reference line content
+
+9
+00:00:09,000 --> 00:00:11,500
+台词包含蓝档案这样的内容
+reference line content
+
+10
+00:00:10,000 --> 00:00:12,500
+standalone reference line only
+
+11
+00:00:11,000 --> 00:00:13,500
+完全普通的一句话没有任何术语
+nothing to match here

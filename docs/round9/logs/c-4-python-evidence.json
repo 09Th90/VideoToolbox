@@ -1,0 +1,299 @@
+{
+  "runAt": "2026-11-30T13:45:05.061Z",
+  "python": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\python\\python.exe",
+  "pythonRoot": "D:\\Agent Work\\软件开发\\视频工具箱",
+  "cases": 5,
+  "results": [
+    {
+      "name": "deps-present",
+      "ok": true,
+      "detail": {
+        "baselineFiles": 55
+      }
+    },
+    {
+      "name": "c1-selfcheck-wrapped",
+      "ok": true,
+      "detail": {
+        "checkCount": 39,
+        "pass": true
+      }
+    },
+    {
+      "name": "netguard-zero-socket-ts",
+      "ok": true,
+      "detail": {
+        "attempts": 0
+      }
+    },
+    {
+      "name": "rollback-ts",
+      "ok": true,
+      "detail": {
+        "missing": "wav-not-found",
+        "badRate": "invalid-source"
+      }
+    },
+    {
+      "name": "fingerprint-baseline-match",
+      "ok": true,
+      "detail": {
+        "deltas": 0,
+        "allowedPatch": 3
+      }
+    }
+  ],
+  "c1": {
+    "checkCount": 39,
+    "pass": true,
+    "fullchain": {
+      "startedPayload": {
+        "source": "wav",
+        "device": ""
+      },
+      "interimCount": 1,
+      "finalCount": 3,
+      "seq": [
+        1,
+        1,
+        1,
+        2
+      ],
+      "backends": [
+        "local"
+      ],
+      "cuesSample": {
+        "firstInterim": {
+          "seq": 1,
+          "main": "fixture interim 1",
+          "sub": "",
+          "backend": "local",
+          "degraded": false,
+          "fallback_from": "",
+          "interim": true,
+          "t0_ms": 0,
+          "duration_ms": 2000,
+          "created": 1796046311.8399634
+        },
+        "firstFinal": {
+          "seq": 1,
+          "main": "夹具译文第1段",
+          "sub": "fixture transcript segment 1",
+          "backend": "local",
+          "degraded": false,
+          "fallback_from": null,
+          "interim": false,
+          "t0_ms": 0,
+          "duration_ms": 2600,
+          "created": 1796046311.8482413
+        }
+      },
+      "stoppedPayload": {
+        "reason": "stop"
+      },
+      "runningAfterStop": false,
+      "eventCounts": {
+        "started": 1,
+        "cues": 3,
+        "error": 0,
+        "drop": 0,
+        "config": 0,
+        "source_switched": 0,
+        "stopped": 2
+      }
+    },
+    "rollback": {
+      "missingWav": {
+        "code": "wav-not-found",
+        "message": "WAV 文件不存在。",
+        "detail": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-fzfcnruu\\missing.wav",
+        "retryable": false
+      },
+      "missingRunning": false,
+      "badRate": {
+        "code": "invalid-source",
+        "message": "WAV 必须是 16kHz/mono/s16le。",
+        "detail": "8000Hz/1ch/16bit: C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-fzfcnruu\\bad_rate.wav",
+        "retryable": false
+      },
+      "badRateRunning": false,
+      "quitCode": 0
+    },
+    "hotupdate": {
+      "applied": [
+        "calib.mode",
+        "audio.gain"
+      ],
+      "rejected": [
+        "ui.not_a_key",
+        "source.device"
+      ],
+      "modeAfter": "ak",
+      "gainAfter": 9
+    },
+    "switch": {
+      "wavToWav": {
+        "ok": true,
+        "event": {
+          "source": "wav",
+          "device": ""
+        }
+      },
+      "wavToMic": {
+        "ok": true,
+        "error": null,
+        "unavailable": false
+      }
+    },
+    "quit": {
+      "quitFrameMs": 47,
+      "quitFrameCode": 0,
+      "eofMs": 47,
+      "eofCode": 0
+    },
+    "netguard": {
+      "attemptsLog": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-selfcheck-fzfcnruu\\netguard\\attempts.log",
+      "attemptsLines": 0,
+      "blocked": [
+        "socket.socket.connect",
+        "socket.create_connection",
+        "socket.getaddrinfo",
+        "socket.gethostbyname"
+      ]
+    },
+    "zerowrite": {
+      "files": [
+        {
+          "path": "D:\\Agent Work\\软件开发\\视频工具箱\\subtitle_learned_kb.json",
+          "before": {
+            "path": "D:\\Agent Work\\软件开发\\视频工具箱\\subtitle_learned_kb.json",
+            "exists": true,
+            "sha256": "a432369449d4957f454dd381d71adafee376f756a2e067a071162e06fe7ad6b7",
+            "size": 2224530,
+            "mtime_ticks": "639316381900387290"
+          },
+          "after": {
+            "path": "D:\\Agent Work\\软件开发\\视频工具箱\\subtitle_learned_kb.json",
+            "exists": true,
+            "sha256": "a432369449d4957f454dd381d71adafee376f756a2e067a071162e06fe7ad6b7",
+            "size": 2224530,
+            "mtime_ticks": "639316381900387290"
+          },
+          "baseline": {
+            "path": "D:\\Agent Work\\软件开发\\视频工具箱\\subtitle_learned_kb.json",
+            "exists": true,
+            "sha256": "a432369449d4957f454dd381d71adafee376f756a2e067a071162e06fe7ad6b7",
+            "size": 2224530,
+            "mtime_ticks": "639315213880634099",
+            "mtime_iso": "2026-11-29T03:56:28.0634099Z"
+          },
+          "unchanged": true,
+          "sameAsBaseline": false
+        },
+        {
+          "path": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\live_config.json",
+          "before": {
+            "path": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\live_config.json",
+            "exists": true,
+            "sha256": "09b295e8a9943d080cbcbaad1ab891c4b118bc17d191e08ad1aeaa7dae354ce4",
+            "size": 2803,
+            "mtime_ticks": "639311829229762274"
+          },
+          "after": {
+            "path": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\live_config.json",
+            "exists": true,
+            "sha256": "09b295e8a9943d080cbcbaad1ab891c4b118bc17d191e08ad1aeaa7dae354ce4",
+            "size": 2803,
+            "mtime_ticks": "639311829229762274"
+          },
+          "baseline": {
+            "path": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\live_config.json",
+            "exists": true,
+            "sha256": "09b295e8a9943d080cbcbaad1ab891c4b118bc17d191e08ad1aeaa7dae354ce4",
+            "size": 2803,
+            "mtime_ticks": "639311829229762274",
+            "mtime_iso": "2026-11-25T05:55:22.9762274Z"
+          },
+          "unchanged": true,
+          "sameAsBaseline": true
+        }
+      ],
+      "unchanged": true,
+      "newOutsideTemp": [],
+      "changedOutsideTemp": []
+    },
+    "qt": {
+      "modules": [],
+      "clean": true,
+      "stderr": ""
+    },
+    "residualPython": []
+  },
+  "netguardProbe": {
+    "attempts": 0,
+    "log": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-c4-net-1Ywh5m\\netguard\\attempts.log",
+    "fixture": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-c4-net-1Ywh5m\\fixture.wav"
+  },
+  "rollbackTs": {
+    "missing": {
+      "code": "wav-not-found",
+      "message": "WAV 文件不存在。",
+      "detail": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-c4-rollback-46XqeM\\missing.wav",
+      "retryable": false
+    },
+    "badRate": {
+      "code": "invalid-source",
+      "message": "WAV 必须是 16kHz/mono/s16le。",
+      "detail": "8000Hz/1ch/16bit: C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-c4-rollback-46XqeM\\bad.wav",
+      "retryable": false
+    },
+    "missingRunning": false,
+    "badRateRunning": false
+  },
+  "fingerprint": {
+    "baseline": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\docs\\round9\\logs\\baseline-before.json",
+    "same": true,
+    "deltas": [],
+    "allowedPatch": [
+      {
+        "rel": "src/features/live/service.py",
+        "baseline": {
+          "sha256": "73f499571dd97cbfccf12c56f6afb34345e194ff1bb1e253e8998f993618295e",
+          "size": 17120,
+          "mtime_ticks": "639312523138012286"
+        },
+        "current": {
+          "sha256": "170522c28f58067b7c9da292d08081526ee39ef21257286e157e125f803efb63",
+          "size": 19428,
+          "mtime_ticks": "639316429893793314"
+        }
+      },
+      {
+        "rel": "src/features/live/config.py",
+        "baseline": {
+          "sha256": "1dc2e6ba19ba11b0632958f40fdce6ca01aabe03a8cb3edb41af79f069157641",
+          "size": 13647,
+          "mtime_ticks": "639312523137838185"
+        },
+        "current": {
+          "sha256": "c8f700689721c4a82e02eca94d9648f78ebf395a432cc6f739d36f284bb46e35",
+          "size": 14031,
+          "mtime_ticks": "639316415548505414"
+        }
+      },
+      {
+        "rel": "src/calib_core/sync.py",
+        "baseline": {
+          "sha256": "b1714258e16691672a81d3338e953cf7e7e9d3e801ca419d7f01a9941dd3ba71",
+          "size": 44583,
+          "mtime_ticks": "639312520494466182"
+        },
+        "current": {
+          "sha256": "b313578177dcb40086f4cfc1b480d86edc4a82e649b5acd4e764908e93b1d31a",
+          "size": 47856,
+          "mtime_ticks": "639316386908490310"
+        }
+      }
+    ]
+  }
+}

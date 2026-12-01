@@ -1,0 +1,12 @@
+{
+  "$schema": "../../../../../contracts/feature.schema.json",
+  "id": "settings",
+  "title": "设置",
+  "version": "1.0.0",
+  "nav": false,
+  "order": 60,
+  "icon": "settings",
+  "services": [],
+  "settings": [],
+  "ui": { "entry": "./page.tsx" }
+}

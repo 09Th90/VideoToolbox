@@ -1,0 +1,13 @@
+{
+  "capturedAt": "2026-11-30T10:24:07.923Z",
+  "prodState": {
+    "path": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\pipeline_state.json",
+    "sha256": "CFA941A7945996E1F7D24C8EE523F16A9E9CE8AD54FA39072C72D7243AA46775",
+    "size": "930606",
+    "mtimeNs": "1795787678334166400"
+  },
+  "markers": {
+    "lock": false,
+    "crash": null
+  }
+}

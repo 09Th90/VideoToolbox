@@ -1,0 +1,212 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://video-toolbox.local/contracts/feature.schema.json",
+  "title": "视频工具箱功能积木清单（feature.json v1）",
+  "description": "每块积木放在 src/renderer/src/features/<id>/，清单文件名固定为 feature.json，id 必须与目录名一致。以 _ 或 . 开头的目录不参与注册。声明 panel 的积木是宿主页内嵌板块：仍完整注册、但不进导航，由宿主页经注册表元数据装配。",
+  "type": "object",
+  "required": ["id", "title", "nav", "order", "icon", "services", "settings", "ui"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "清单自身引用的 schema 路径，仅作文档用途。"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "积木唯一标识，必须等于所在目录名；与旧页面 id 冲突时积木优先。"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "description": "页面标题，同时作为导航文字的默认值。"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "积木自身的版本号，可选。"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "这块积木做什么、依赖谁，可选。"
+    },
+    "nav": {
+      "description": "导航声明：false 表示注册但不出现在导航；对象可控制分区与短标题。",
+      "oneOf": [
+        { "type": "boolean" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "show": {
+              "type": "boolean",
+              "default": true,
+              "description": "是否出现在导航，默认 true。"
+            },
+            "section": {
+              "type": "string",
+              "enum": ["top", "bottom"],
+              "default": "top",
+              "description": "顶部主导航或底部导航。"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 12,
+              "description": "导航上显示的短标题，默认取 title。"
+            }
+          }
+        }
+      ]
+    },
+    "order": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 9999,
+      "description": "导航排序，越小越靠前；旧页面使用 10–60。"
+    },
+    "default": {
+      "type": "boolean",
+      "description": "是否声明为注册表默认页；同一注册表内建议只写一个，冲突时按 order 取第一个。"
+    },
+    "icon": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+      "description": "src/renderer/src/ui/Icon.tsx 中注册的图标名，如 media、code、film。"
+    },
+    "services": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "oneOf": [
+          {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*(\\.[A-Za-z][A-Za-z0-9-]*)+$"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*(\\.[A-Za-z][A-Za-z0-9-]*)+$"
+              },
+              "channel": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*:[a-z][A-Za-z0-9-]*$",
+                "description": "宿主通道名，仅用于声明与路由表展示，渲染层不直接 invoke。"
+              },
+              "optional": {
+                "type": "boolean",
+                "default": true,
+                "description": "缺省实现时页面是否仍可降级使用。"
+              },
+              "purpose": {
+                "type": "string",
+                "maxLength": 120,
+                "description": "该服务在页面里的用途。"
+              }
+            }
+          }
+        ]
+      },
+      "description": "本积木依赖的服务：字符串写法（旧清单）或 { id, channel?, optional?, purpose? } 对象声明。"
+    },
+    "settings": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z][A-Za-z0-9]*(\\.[A-Za-z0-9_-]+)+$"
+      },
+      "description": "本积木读取或拥有的配置键，使用 AppConfig 路径，如 dirs.download、asr.localModel。"
+    },
+    "ui": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry"],
+      "properties": {
+        "entry": {
+          "type": "string",
+          "pattern": "^\\./(?:[A-Za-z0-9_-]+/)*page\\.tsx$",
+          "default": "./page.tsx",
+          "description": "页面入口，相对积木目录，文件名固定为 page.tsx；必须默认导出 React 组件。"
+        },
+        "minWidth": {
+          "type": "integer",
+          "minimum": 320,
+          "maximum": 3840,
+          "description": "建议的最小窗口宽度，供布局与壳层提示使用。"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "页面级说明，可选。"
+        }
+      }
+    },
+    "panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["host", "slot", "order", "label"],
+      "description": "宿主页内嵌板块声明。声明后 nav.show 必须为 false；积木仍注册、可被 shell.listPanels(host) 发现，但不出现在导航，也不得被兄弟积木 import。",
+      "properties": {
+        "host": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "宿主积木 id（必须存在于同一注册表，且不能等于本积木 id）；如 download。"
+        },
+        "slot": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "宿主页内的装配槽名；同一 host+slot 只允许一块积木，冲突时注册表报错并跳过后者。Round5 固定：download 页 merge / split。"
+        },
+        "order": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 9999,
+          "description": "同一宿主页内的装配顺序，越小越靠前；Round5：merge=10、split=20。"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12,
+          "description": "宿主页显示的板块标题；积木自身不渲染页面级标题/导航。"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "板块说明，可选。"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "required": ["panel"] },
+      "then": {
+        "properties": {
+          "nav": {
+            "oneOf": [
+              { "const": false },
+              {
+                "type": "object",
+                "required": ["show"],
+                "properties": { "show": { "const": false } }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

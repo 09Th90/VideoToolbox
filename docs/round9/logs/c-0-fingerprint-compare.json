@@ -1,0 +1,506 @@
+{
+  "comparedAt": "2026-11-30T11:04:38.020081+08:00",
+  "baselineFile": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\docs\\round9\\logs\\baseline-before.json",
+  "total": 55,
+  "unchanged": 55,
+  "changed": [],
+  "missing": [],
+  "pass": true,
+  "files": [
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\subtitle_learned_kb.json",
+      "exists": true,
+      "size": 2224530,
+      "sha256": "A432369449D4957F454DD381D71ADAFEE376F756A2E067A071162E06FE7AD6B7",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\live_config.json",
+      "exists": true,
+      "size": 2803,
+      "sha256": "09B295E8A9943D080CBCBAAD1AB891C4B118BC17D191E08AD1AEAA7DAE354CE4",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\pipeline_state.json",
+      "exists": true,
+      "size": 930606,
+      "sha256": "CFA941A7945996E1F7D24C8EE523F16A9E9CE8AD54FA39072C72D7243AA46775",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\config.json",
+      "exists": true,
+      "size": 418,
+      "sha256": "4348BFE9A4B56C5CE1029724585993CE4CF54651BDFC5AB110A6AA808C176B12",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\subtitle_editor_core.py",
+      "exists": true,
+      "size": 34938,
+      "sha256": "A2C82A880DBAF5C85B7D7983E6B7AAAA0B506B184F98895B1458A69EC70992FE",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_media_service.py",
+      "exists": true,
+      "size": 58375,
+      "sha256": "3E726880E390693CA774BB9E10F6BB24D48D68F7539FC6DC2569012835D74613",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\pipeline\\pipeline.py",
+      "exists": true,
+      "size": 98461,
+      "sha256": "26D23BCA73FC80D3EF27892959F89525FE32085F6A375B977E64E97410278736",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\library\\page.py",
+      "exists": true,
+      "size": 15355,
+      "sha256": "17284A2A92955A0CE4142C7D8CB714FD6D07824BACE7FCA39F0BDBAE69F9648D",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\library\\media_registry.py",
+      "exists": true,
+      "size": 27149,
+      "sha256": "3C9F01F0A32093A3341369A838BFDFCC3951963BA553C284AA25D18209830B67",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\live\\feature.py",
+      "exists": true,
+      "size": 1542,
+      "sha256": "FED7653C39F6981A96044C454267ED90655E21E7881357D09BE294AB4999ED06",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\live\\service.py",
+      "exists": true,
+      "size": 17120,
+      "sha256": "73F499571DD97CBFCCF12C56F6AFB34345E194FF1BB1E253E8998F993618295E",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\live\\config.py",
+      "exists": true,
+      "size": 13647,
+      "sha256": "1DC2E6BA19BA11B0632958F40FDCE6CA01AABE03A8CB3EDB41AF79F069157641",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\live\\audio.py",
+      "exists": true,
+      "size": 6919,
+      "sha256": "B6FF50092086F882F58B7AC94AD17B8639DEA34DEDE10F109D374BBF76E5FF44",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\live\\cue.py",
+      "exists": true,
+      "size": 4584,
+      "sha256": "33FD77513AC55140C48AB3C48DF293310602732A7AAB65E4388C356969F7B8AF",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\live\\overlay.py",
+      "exists": true,
+      "size": 9513,
+      "sha256": "70C300B63EB938E0CFAAD19689F8ADFC3C7C4FD0842D8BE688DD409FBB539524",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\live\\page.py",
+      "exists": true,
+      "size": 18460,
+      "sha256": "0BDF13657FFE0974E4E1AFEE9587B865CB580FAF8D69A6F3B385FB36E373C8D1",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_service_kit.py",
+      "exists": true,
+      "size": 21875,
+      "sha256": "85442B9606FA482368C4EFB6AA727F82577F44FF90F9C4E176B738B78C4A8775",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\__init__.py",
+      "exists": true,
+      "size": 11516,
+      "sha256": "FA48249050B8694DF53D5D63B4A33AD129D07A7F25E430F12D0E5E1D5757220B",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\__main__.py",
+      "exists": true,
+      "size": 150,
+      "sha256": "B45F350238A940C6DD25EA0958187E4C5FF0F34D26A1122CF8889564854FBCC5",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\_doc.py",
+      "exists": true,
+      "size": 298735,
+      "sha256": "96C837C4E9F776C14565AE0430304AD9DBFE795DE54A004E72D77B07AAF83AE8",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\acindex.py",
+      "exists": true,
+      "size": 8417,
+      "sha256": "D94151F9060829166E8177342505924D0A740F71AF9FF9A091F2B390BCA6F183",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\asr.py",
+      "exists": true,
+      "size": 4583,
+      "sha256": "5A6A8E54C823F4B6AA8FFF8557ADD7DE3E364F5D44BEAD531E1224063DB97A03",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\cli.py",
+      "exists": true,
+      "size": 24288,
+      "sha256": "7E8AFABB1CD81A44B64A7F39523FBCB4C695EA35B5162941A69E1FCC02989BC9",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\engine.py",
+      "exists": true,
+      "size": 45512,
+      "sha256": "E57B37E7D84DFEFAB931EEBCE0A68D75E704C46D0649E83EA7684D5C60BB5712",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\format.py",
+      "exists": true,
+      "size": 20811,
+      "sha256": "00467A738FC406E114771E98529AB34D30E80A662CE06388C24F0AD322A27CBD",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\inspect.py",
+      "exists": true,
+      "size": 32544,
+      "sha256": "E6C14DCD4F1F50E0236B311C515398774D33DB0CEEC25A187B52EE6BBC37E650",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\kb.py",
+      "exists": true,
+      "size": 38130,
+      "sha256": "8F22018119C05B5322AA081CC9A83FDFE1E1BB1AB80B161A70D439C135757E8A",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\learn.py",
+      "exists": true,
+      "size": 32104,
+      "sha256": "22594831C1C9152D649752BE56B58544AA98D7229C22EB7258DE4AACDD17C895",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\mention.py",
+      "exists": true,
+      "size": 18606,
+      "sha256": "573685E868C2CA8EC64BDA4BF323383CB202B0E67D0E8BA1B7A549E4CBE840EE",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\modes.py",
+      "exists": true,
+      "size": 2364,
+      "sha256": "7C9FF20B2A52BA91A89C6479A1EEF99A1999B792BC8109B9D3F69199C6012396",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\replace.py",
+      "exists": true,
+      "size": 4964,
+      "sha256": "8796283913B23CE2685465C822B42F23CA183E40EFCB57B6400E6F18380AC774",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\srt.py",
+      "exists": true,
+      "size": 18444,
+      "sha256": "CF1C6B5E795D8FC4ED967110CC0D40D5F3A31617D1D2CA7A475D8FCD23385207",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\state.py",
+      "exists": true,
+      "size": 18553,
+      "sha256": "66FA9650B4687A0A4596951E5BB2B336AE4C026EA7681A436F3295485A05F61E",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\sync.py",
+      "exists": true,
+      "size": 44583,
+      "sha256": "B1714258E16691672A81D3338E953CF7E7E9D3E801CA419D7F01A9941DD3BA71",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\text.py",
+      "exists": true,
+      "size": 7451,
+      "sha256": "ADAEE632BCB74AEF0A5C10591F12076130E49E0FD4E5AC1EDA973C61D27FDC87",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\__init__.py",
+      "exists": true,
+      "size": 119,
+      "sha256": "C5AA6397846522DF9BE1A3A845CDE288630595B72122AEE8BDFD3F141C9494BA",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\arcak.py",
+      "exists": true,
+      "size": 9686,
+      "sha256": "429BC46D03D05349C115BB59E1CA5628E8EEBCFAEA7DBB8E7C8DFAE81AA79196",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\ark.py",
+      "exists": true,
+      "size": 141470,
+      "sha256": "08811E8174321838AA455262542F9B1A8BA49E63DA3B5CC28198C11A84203D97",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\bilingual.py",
+      "exists": true,
+      "size": 398321,
+      "sha256": "BF58926AE760D8993A7572C810E2228CB99B2910F9264B0F3448D65C701EB820",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\endfield.py",
+      "exists": true,
+      "size": 189057,
+      "sha256": "A4533FF5CFB1E9E2E34305CC9F88A367963333B47351F77B2181CBF9CC56D8E6",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\entities_base.py",
+      "exists": true,
+      "size": 2004,
+      "sha256": "812639CF8061E313C9C9BE3C1ED73BE8AEA15B22409ACB923C9144DDD6ADF205",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\entities_part1.py",
+      "exists": true,
+      "size": 170631,
+      "sha256": "3744873AF0451E37D72161B63E249E59DF9CBE153183A2CF59438F4A459F20D1",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\entities_part2.py",
+      "exists": true,
+      "size": 265848,
+      "sha256": "7B32F16EAE74E28C625EBE6DF291449AEE5BE252064D1F6625A703A7E9F7FDE7",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\entities.py",
+      "exists": true,
+      "size": 63270,
+      "sha256": "75048C459CCFEAFEA76DCB33B65066D0133AC343F6C04CD48CB55B8EB72A8CFA",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\gfl2.py",
+      "exists": true,
+      "size": 5843,
+      "sha256": "81165E0B0F80A17EAE497C426875170CB3268334B74BC5A6569B478961CB0B71",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\ja.py",
+      "exists": true,
+      "size": 91995,
+      "sha256": "D3CF937100CF9BEBC5FAE3765CE340FA020C89F2D0784DB02B1F14C34029A23C",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\ko.py",
+      "exists": true,
+      "size": 220764,
+      "sha256": "794BF7B9A4E13407C931268CF56E0ED7665BE7232B9D9E1C490CF73843D5001A",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\limbus.py",
+      "exists": true,
+      "size": 4809,
+      "sha256": "94DABAB7DA8A18685CD80B9733EFFEA712D7B895221CEF349B02509450D0670B",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\misc.py",
+      "exists": true,
+      "size": 63483,
+      "sha256": "1B00E0D8F0494664C16C4A6B24DBBE9181EA757768275989DAB6A104D1C4312F",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\modes.py",
+      "exists": true,
+      "size": 69324,
+      "sha256": "1F7FE1C0BA6675D3BFE4D4422FA14B57B9B8222ACBAD3F4CECE7151B7E39A012",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\music.py",
+      "exists": true,
+      "size": 19056,
+      "sha256": "8BE983E3AD3A4CA3C7E8E8011045B93370E36FE9576426376B0FDBE78893711C",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\pbz.py",
+      "exists": true,
+      "size": 9995,
+      "sha256": "157930FBFC87BACA33A2AB4DC09FF0FEE5A8D29FBA30AAEB3274F5F02E348E82",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\ssv.py",
+      "exists": true,
+      "size": 6667,
+      "sha256": "D882C140A3DADBCE15717EB68B246A139F8EB7949F210834F847EB534142138F",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\tga.py",
+      "exists": true,
+      "size": 16608,
+      "sha256": "40235B1BF92E535938914F3081A2077824FCDE21E47040CE53F3E53480915DB7",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    },
+    {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\calib_core\\data\\wwm.py",
+      "exists": true,
+      "size": 5834,
+      "sha256": "50ECF832D09E3D31D904554AD77155CBF95682A7FE7C45634EF9CFDAEED013F2",
+      "sizeMatch": true,
+      "hashMatch": true,
+      "status": "unchanged"
+    }
+  ]
+}

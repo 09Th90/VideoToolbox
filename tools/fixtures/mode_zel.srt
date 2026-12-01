@@ -1,0 +1,123 @@
+1
+00:00:01,000 --> 00:00:03,500
+台词包含暮光公主这样的内容
+reference line content
+
+2
+00:00:02,000 --> 00:00:04,500
+台词包含风之杖这样的内容
+reference line content
+
+3
+00:00:03,000 --> 00:00:05,500
+台词包含风之节拍器这样的内容
+reference line content
+
+4
+00:00:04,000 --> 00:00:06,500
+台词包含穆祖拉这样的内容
+reference line content
+
+5
+00:00:05,000 --> 00:00:07,500
+台词包含姆祖拉这样的内容
+reference line content
+
+6
+00:00:06,000 --> 00:00:08,500
+台词包含姆朱拉这样的内容
+reference line content
+
+7
+00:00:07,000 --> 00:00:09,500
+台词包含穆休拉这样的内容
+reference line content
+
+8
+00:00:08,000 --> 00:00:10,500
+台词包含海拉尔这样的内容
+reference line content
+
+9
+00:00:09,000 --> 00:00:11,500
+台词包含海鲁尔这样的内容
+reference line content
+
+10
+00:00:10,000 --> 00:00:12,500
+台词包含佐拉这样的内容
+reference line content
+
+11
+00:00:11,000 --> 00:00:13,500
+台词包含哥隆这样的内容
+reference line content
+
+12
+00:00:12,000 --> 00:00:14,500
+台词包含郭隆这样的内容
+reference line content
+
+13
+00:00:13,000 --> 00:00:15,500
+台词包含基里森林这样的内容
+reference line content
+
+14
+00:00:14,000 --> 00:00:16,500
+台词包含可奇里这样的内容
+reference line content
+
+15
+00:00:15,000 --> 00:00:17,500
+台词包含卡卡尔里科这样的内容
+reference line content
+
+16
+00:00:16,000 --> 00:00:18,500
+台词包含卡卡尔·里科这样的内容
+reference line content
+
+17
+00:00:17,000 --> 00:00:19,500
+台词包含那比这样的内容
+reference line content
+
+18
+00:00:18,000 --> 00:00:20,500
+台词包含纳美人这样的内容
+reference line content
+
+19
+00:00:19,000 --> 00:00:21,500
+台词包含纳维这样的内容
+reference line content
+
+20
+00:00:20,000 --> 00:00:22,500
+台词包含近藤浩二这样的内容
+reference line content
+
+21
+00:00:21,000 --> 00:00:23,500
+台词包含宫本猫这样的内容
+reference line content
+
+22
+00:00:22,000 --> 00:00:24,500
+台词包含泽诺之刃这样的内容
+reference line content
+
+23
+00:00:23,000 --> 00:00:25,500
+台词包含割裂之刃这样的内容
+reference line content
+
+24
+00:00:24,000 --> 00:00:26,500
+standalone reference line only
+
+25
+00:00:25,000 --> 00:00:27,500
+完全普通的一句话没有任何术语
+nothing to match here

@@ -1,0 +1,286 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://video-toolbox.local/contracts/library-service.schema.json",
+  "title": "视频工具箱视频库服务契约 v1（Round8 A-0 冻结草案）",
+  "description": "I6 前置：视频库接真。三类操作：library.scan（目录枚举 + 时长探测）、library.thumbs（批量缩略图，磁盘缓存命中跳过）、shell.open（跨功能 shell 调用：系统默认播放器打开文件 / 资源管理器打开所在目录）。scan / thumbs 为 Python 无 Qt 服务操作，stdin 交 UTF-8 JSON、stdout 只落一个最终响应 JSON、stderr 走 NDJSON 事件；shell.open 由 Electron 主进程处理，不经过 Python。信封、错误结构与命名风格对齐 subtitle-service.schema.json。缩略图命名必须与 Qt page.thumb_cache_name 逐字等价（见 docs/round8/library-adr.md D6）。",
+  "oneOf": [
+    { "$ref": "#/$defs/Request" },
+    { "$ref": "#/$defs/ScanSuccess" },
+    { "$ref": "#/$defs/ThumbsSuccess" },
+    { "$ref": "#/$defs/OpenSuccess" },
+    { "$ref": "#/$defs/ErrorEnvelope" },
+    { "$ref": "#/$defs/LogEvent" },
+    { "$ref": "#/$defs/ProgressEvent" }
+  ],
+  "$defs": {
+    "Request": {
+      "oneOf": [
+        { "$ref": "#/$defs/ScanRequest" },
+        { "$ref": "#/$defs/ThumbsRequest" },
+        { "$ref": "#/$defs/OpenRequest" }
+      ]
+    },
+    "ScanRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "library.scan" },
+        "params": { "$ref": "#/$defs/ScanParams" }
+      }
+    },
+    "ScanParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["folder"],
+      "properties": {
+        "folder": { "$ref": "#/$defs/Path" },
+        "timeoutMs": { "$ref": "#/$defs/TimeoutMs" }
+      }
+    },
+    "ThumbsRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "library.thumbs" },
+        "params": { "$ref": "#/$defs/ThumbsParams" }
+      }
+    },
+    "ThumbsParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["paths"],
+      "properties": {
+        "paths": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/Path" }
+        },
+        "timeoutMs": { "$ref": "#/$defs/TimeoutMs" }
+      }
+    },
+    "OpenRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "description": "shell.open 由 Electron 主进程处理（shell.openPath / shell.showItemInFolder），不 spawn Python。",
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "shell.open" },
+        "params": { "$ref": "#/$defs/OpenParams" }
+      }
+    },
+    "OpenParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path"],
+      "properties": {
+        "path": { "$ref": "#/$defs/Path" },
+        "reveal": {
+          "type": "boolean",
+          "default": false,
+          "description": "true=资源管理器打开所在目录并选中该文件（showItemInFolder）；false=系统默认播放器/程序打开该文件（openPath）。"
+        }
+      }
+    },
+    "ScanSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "library.scan" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": { "$ref": "#/$defs/ScanResult" }
+      }
+    },
+    "ScanResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["videos", "count", "totalBytes"],
+      "properties": {
+        "videos": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/VideoItem" }
+        },
+        "count": { "type": "integer", "minimum": 0, "description": "必须等于 videos.length。" },
+        "totalBytes": { "type": "integer", "minimum": 0, "description": "videos 条目 size 之和；stat 失败条目按 0 计。" }
+      }
+    },
+    "VideoItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "name", "size", "durationSec", "thumbPath", "thumbExists"],
+      "properties": {
+        "path": { "$ref": "#/$defs/Path", "description": "绝对路径。" },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "对齐 Qt 混合口径：文件在所选目录根下为 basename；在子目录内为相对路径（见 inventory §5）。"
+        },
+        "size": { "type": "integer", "minimum": 0, "description": "字节整数；stat 失败为 0。" },
+        "durationSec": {
+          "type": "number",
+          "minimum": 0,
+          "description": "ffprobe 时长秒；探测失败返回 0（不是 null）。"
+        },
+        "thumbPath": { "type": "string", "minLength": 1, "description": "缩略图缓存绝对路径；命名与 Qt thumb_cache_name 逐字等价。" },
+        "thumbExists": { "type": "boolean", "description": "缓存文件是否已存在（存在即命中，不校验大小/可解码，对齐 Qt 口径）。" }
+      }
+    },
+    "ThumbsSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "library.thumbs" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": { "$ref": "#/$defs/ThumbsResult" }
+      }
+    },
+    "ThumbsResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["items"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ThumbItem" }
+        }
+      }
+    },
+    "ThumbItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "thumbPath", "ok", "error"],
+      "properties": {
+        "path": { "$ref": "#/$defs/Path" },
+        "thumbPath": { "type": "string", "minLength": 1 },
+        "ok": { "type": "boolean", "description": "true=缓存命中或抽帧成功；false=该项失败，不中断其余项。" },
+        "error": {
+          "type": ["string", "null"],
+          "description": "ok=false 时的脱敏摘要；成功时为 null。"
+        }
+      }
+    },
+    "OpenSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "shell.open" },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["reveal"],
+          "properties": {
+            "reveal": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "ErrorEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "enum": ["library.scan", "library.thumbs", "shell.open"] },
+        "ok": { "const": false },
+        "status": { "enum": ["failed", "timeout", "canceled"] },
+        "error": { "$ref": "#/$defs/ServiceError" },
+        "result": { "type": "null" }
+      }
+    },
+    "ServiceError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "detail", "retryable"],
+      "properties": {
+        "code": {
+          "enum": [
+            "invalid-request",
+            "dir-not-found",
+            "tool-missing",
+            "scan-error",
+            "thumb-failed",
+            "engine-error",
+            "timeout",
+            "canceled",
+            "internal"
+          ]
+        },
+        "message": { "type": "string", "minLength": 1, "description": "面向用户的中文摘要；必须已脱敏。" },
+        "detail": { "type": ["string", "null"], "description": "可选诊断尾部；必须已脱敏，不得含密钥或绝对系统凭据。" },
+        "retryable": { "type": "boolean" }
+      }
+    },
+    "LogEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "requestId", "seq", "ts", "level", "scope", "message"],
+      "description": "stderr NDJSON 一行一个事件；stdout 只允许最终响应 JSON。message 必须脱敏。",
+      "properties": {
+        "type": { "const": "log" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "seq": { "type": "integer", "minimum": 1 },
+        "ts": { "type": "string", "format": "date-time" },
+        "level": { "enum": ["dim", "info", "ok", "warn", "err", "think"] },
+        "scope": { "const": "library" },
+        "message": { "type": "string", "minLength": 1 }
+      }
+    },
+    "ProgressEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "requestId", "seq", "ts", "scope", "label", "current", "total", "pct"],
+      "description": "复用 subtitle:progress 事件平面，scope 固定 library。scan 阶段 Qt 无百分比，允许不确定态（current=0,total=1,pct=0）；thumbs 阶段按已处理/总数给真实进度。",
+      "properties": {
+        "type": { "const": "progress" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "seq": { "type": "integer", "minimum": 1 },
+        "ts": { "type": "string", "format": "date-time" },
+        "scope": { "const": "library" },
+        "label": { "type": "string", "minLength": 1 },
+        "current": { "type": "integer", "minimum": 0 },
+        "total": { "type": "integer", "minimum": 1 },
+        "pct": { "type": "integer", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "Version": { "const": "1.0.0" },
+    "RequestId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "Path": {
+      "type": "string",
+      "minLength": 1,
+      "description": "绝对路径（Windows C:\\… 或 POSIX /…）；禁止相对路径。"
+    },
+    "TimeoutMs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600000,
+      "description": "可选硬超时（毫秒）；0 或省略走服务默认。"
+    }
+  }
+}

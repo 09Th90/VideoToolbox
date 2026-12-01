@@ -1,0 +1,139 @@
+diff --git a/src/calib_core/sync.py b/src/calib_core/sync.py
+index 3b20687..8cb0704 100644
+--- a/src/calib_core/sync.py
++++ b/src/calib_core/sync.py
+@@ -134,15 +134,65 @@ def _sync_env_mode():
+ 
+ 
+ 
++def _kb_data_root():
++    """数据根解析（与 features._subtitle_service._learned_kb 同口径）。
++
++    VT_DATA_ROOT > data_dir.txt 指针 > 程序根。calib_core 不依赖
++    core.shared.paths（冻结独立层），这里按 __file__ 上溯三级取程序根。
++    """
++    root = (os.environ.get("VT_DATA_ROOT") or "").strip().strip('"')
++    if root:
++        return os.path.abspath(root)
++    base = os.path.dirname(os.path.dirname(
++        os.path.dirname(os.path.abspath(__file__))))
++    pointer = os.path.join(base, "data_dir.txt")
++    try:
++        if os.path.isfile(pointer):
++            with open(pointer, encoding="utf-8-sig") as f:
++                value = f.read().strip().strip('"')
++            if value:
++                return os.path.abspath(
++                    value if os.path.isabs(value) else os.path.join(base, value))
++    except OSError:
++        pass
++    return base
++
++
++def _learned_kb_path():
++    """学习库写入路径：显式 VT_SYNC_KB 覆盖 > 数据根/文件名 > 程序根默认。
++
++    修复前这里是 ``VT_SYNC_KB or 相对文件名``（跟随进程 cwd），测试以程序根
++    为 cwd 且只设 VT_DATA_ROOT 时，同步回写会落到程序根的真实学习库。
++    """
++    explicit = (os.environ.get("VT_SYNC_KB") or "").strip()
++    if explicit:
++        return explicit
++    name = os.path.basename(LEARNED_KB_DEFAULT) or "subtitle_learned_kb.json"
++    return os.path.join(_kb_data_root(), name)
++
++
++def _kb_write_blocked():
++    """同步侧学习库写入是否被只读/禁用门禁拦截。
++
++    VT_KB_READONLY：显式只读（测试/守护进程场景）；
++    VT_NO_CALIB_SYNC / VT_NO_SYNC：同步关闭时不得由同步通道回写学习库。
++    本地显式 learn/reject 走 learn.py 直存，不经此门禁，生产行为不变。
++    """
++    return bool(os.environ.get("VT_KB_READONLY")
++                or os.environ.get("VT_NO_CALIB_SYNC")
++                or os.environ.get("VT_NO_SYNC"))
++
++
+ def _sync_enabled():
+-    if os.environ.get("VT_NO_SYNC"):
++    if os.environ.get("VT_NO_SYNC") or os.environ.get("VT_NO_CALIB_SYNC"):
+         return False
+     return _sync_env_mode() != "legacy"
+ 
+ 
+ 
+ def _sync_local_dir():
+-    return os.environ.get("VT_SYNC_DIR") or os.path.join("data", "calib_sync")
++    return (os.environ.get("VT_SYNC_DIR")
++            or os.path.join(_kb_data_root(), "data", "calib_sync"))
+ 
+ 
+ 
+@@ -211,7 +261,7 @@ def _sync_root(cfg=None):
+     cfg = cfg if cfg is not None else _sync_cfg()
+     root = _sync_remote_dir() or cfg.get("sync_root") or ""
+     if not root:
+-        root = os.path.join("data", "calib_sync_remote")
++        root = os.path.join(_kb_data_root(), "data", "calib_sync_remote")
+     return root
+ 
+ 
+@@ -744,7 +794,11 @@ def _sync_apply_learned_batch(pending):
+     """
+     if not pending:
+         return 0
+-    kb_path = (os.environ.get("VT_SYNC_KB") or "").strip() or LEARNED_KB_DEFAULT
++    if _kb_write_blocked():
++        _sync_log("学习库写入跳过：同步/只读门禁生效"
++                  "（VT_KB_READONLY/VT_NO_CALIB_SYNC/VT_NO_SYNC）")
++        return 0
++    kb_path = _learned_kb_path()
+     kb = _load_learned_kb(kb_path)
+     import datetime as _dt
+     today = _dt.date.today().isoformat()
+diff --git a/src/core/calibrate/sync.py b/src/core/calibrate/sync.py
+index f8dd11a..ca7f7f4 100644
+--- a/src/core/calibrate/sync.py
++++ b/src/core/calibrate/sync.py
+@@ -52,7 +52,16 @@ from core.shared.textio import read_text_any
+ SYNC_LOG = os.path.join(LOGS_DIR, "calib_sync.log")
+ #: 用户侧同步脚本与更新库路径（打包后随包分发在程序根目录）
+ CALIB_SCRIPT = os.path.join(APP_DIR, "subtitle_calib_merged.py")
+-CALIB_KB_PATH = os.path.join(APP_DIR, "subtitle_learned_kb.json")
++# 学习库是用户运行期数据，随数据根走（VT_DATA_ROOT > 指针 > APP_DIR），
++# 不再钉死程序根：临时数据根/测试场景不得回写程序根的真实库。
++CALIB_KB_PATH = os.path.join(DATA_ROOT, "subtitle_learned_kb.json")
++
++
++def _kb_sync_blocked():
++    """只读/同步禁用门禁：与 calib_core 侧 _kb_write_blocked 同口径。"""
++    return bool(os.environ.get("VT_KB_READONLY")
++                or os.environ.get("VT_NO_CALIB_SYNC")
++                or os.environ.get("VT_NO_SYNC"))
+ #: 更新库根目录（管理员维护、可指向网络盘）与本机同步状态目录
+ SYNC_REMOTE_DIR = os.path.join(DATA_DIR, "calib_sync_remote")
+ SYNC_LOCAL_DIR = os.path.join(DATA_DIR, "calib_sync")
+@@ -347,7 +356,14 @@ def _pull_and_merge(token, rel_path, base_path, cfg):
+     三方输入与上次成功同步完全一致时整轮跳过（含 AST parse），消除「无人提交
+     却每次启动全量解析 2MB 脚本」的持 GIL 开销。远端 sha 缺失时不跳过（保守）。"""
+     is_script = (rel_path == cfg["files"][0])
+-    local_path = os.path.join(APP_DIR, rel_path)
++    if is_script:
++        local_path = os.path.join(APP_DIR, rel_path)
++    else:
++        local_path = os.path.join(DATA_ROOT, rel_path)
++    if not is_script and _kb_sync_blocked():
++        _sync_log(f"拉取[{rel_path}]跳过回写：只读/同步门禁生效"
++                  "（VT_KB_READONLY/VT_NO_CALIB_SYNC/VT_NO_SYNC）")
++        return False
+     local_text = _read_sync_text(local_path)
+     base_text = _read_sync_text(base_path)
+     ok, remote_text, remote_sha = _gh_fetch_file(token, rel_path, cfg)
+
+# === PATCH NOTE（2026-11-30 Round10 更正；以下为说明，非 diff 内容，apply 前请剔除本段）===
+# 本补丁仍值得落地：W4（core/calibrate/sync.py）整文件合并 _atomic_write 钉死 APP_DIR、
+# 不吃 VT_SYNC_KB，是真实隔离缺口；W3 门禁不认 VT_NO_CALIB_SYNC、shim 跨模块绑定漏洞同属待修。
+# 但它不是 Round10 runner 红灯的成因：本轮 090459b0→fd2b57e1 的写入来自同一共享工作树的
+# 外部并发 Brax 校准会话（见 kb-write-incident.md §11 与 kb-incident-repro.json
+# external_concurrent_writer_2026-11-30T1722）。落地需用户批准；未批准前勿自行 apply。

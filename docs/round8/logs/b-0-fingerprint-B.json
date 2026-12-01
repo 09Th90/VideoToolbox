@@ -1,0 +1,3620 @@
+{
+  "phase": "B",
+  "ts": "2026-11-29T14:05:36.289Z",
+  "stateFile": {
+    "path": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\pipeline_state.json",
+    "sha256": "CFA941A7945996E1F7D24C8EE523F16A9E9CE8AD54FA39072C72D7243AA46775",
+    "size": "930606",
+    "mtimeNs": "1795787678334166400"
+  },
+  "tree": {
+    "src/main/index.ts": {
+      "size": "5756",
+      "mtimeNs": "1795860329592272300"
+    },
+    "src/main/ipc/features/calib.ts": {
+      "size": "1104",
+      "mtimeNs": "1795827071192987300"
+    },
+    "src/main/ipc/features/compose.ts": {
+      "size": "723",
+      "mtimeNs": "1795784631197745400"
+    },
+    "src/main/ipc/features/config.ts": {
+      "size": "812",
+      "mtimeNs": "1795784681071863800"
+    },
+    "src/main/ipc/features/dialog.ts": {
+      "size": "959",
+      "mtimeNs": "1795773493754263400"
+    },
+    "src/main/ipc/features/download.ts": {
+      "size": "1987",
+      "mtimeNs": "1795838261386911800"
+    },
+    "src/main/ipc/features/edit.ts": {
+      "size": "1984",
+      "mtimeNs": "1795859803728294600"
+    },
+    "src/main/ipc/features/ffmpeg.ts": {
+      "size": "332",
+      "mtimeNs": "1795759546264883100"
+    },
+    "src/main/ipc/features/info.ts": {
+      "size": "924",
+      "mtimeNs": "1795773492572305500"
+    },
+    "src/main/ipc/features/library.ts": {
+      "size": "973",
+      "mtimeNs": "1795954128014781300"
+    },
+    "src/main/ipc/features/merge.ts": {
+      "size": "770",
+      "mtimeNs": "1795838271840861600"
+    },
+    "src/main/ipc/features/settings.ts": {
+      "size": "2749",
+      "mtimeNs": "1795767196571333000"
+    },
+    "src/main/ipc/features/shell.ts": {
+      "size": "2424",
+      "mtimeNs": "1795954130140971000"
+    },
+    "src/main/ipc/features/split.ts": {
+      "size": "771",
+      "mtimeNs": "1795838272299126600"
+    },
+    "src/main/ipc/features/status.ts": {
+      "size": "821",
+      "mtimeNs": "1795773491520755400"
+    },
+    "src/main/ipc/features/subtitle.ts": {
+      "size": "3250",
+      "mtimeNs": "1795784913542082900"
+    },
+    "src/main/ipc/features/transcribe.ts": {
+      "size": "893",
+      "mtimeNs": "1795784626708734300"
+    },
+    "src/main/ipc/features/translate.ts": {
+      "size": "839",
+      "mtimeNs": "1795784619466648200"
+    },
+    "src/main/ipc/host.ts": {
+      "size": "1233",
+      "mtimeNs": "1795759533390690400"
+    },
+    "src/main/ipc/ipc-registry.test.ts": {
+      "size": "64124",
+      "mtimeNs": "1795954696524217600"
+    },
+    "src/main/ipc/registry.ts": {
+      "size": "6547",
+      "mtimeNs": "1795759739154418600"
+    },
+    "src/main/ipc/runtime.ts": {
+      "size": "3167",
+      "mtimeNs": "1795859793836805200"
+    },
+    "src/main/ipc.ts": {
+      "size": "6082",
+      "mtimeNs": "1795954146074701600"
+    },
+    "src/main/services/calib-migration.ts": {
+      "size": "14640",
+      "mtimeNs": "1795786052631557000"
+    },
+    "src/main/services/config.ts": {
+      "size": "5596",
+      "mtimeNs": "1795784666242795100"
+    },
+    "src/main/services/dialog.ts": {
+      "size": "3423",
+      "mtimeNs": "1795773483220235000"
+    },
+    "src/main/services/download-queue.ts": {
+      "size": "16636",
+      "mtimeNs": "1795839447021654000"
+    },
+    "src/main/services/editor-python.ts": {
+      "size": "34259",
+      "mtimeNs": "1795856642432043000"
+    },
+    "src/main/services/ffmpeg.ts": {
+      "size": "6346",
+      "mtimeNs": "1795755813492241100"
+    },
+    "src/main/services/file-paths.ts": {
+      "size": "812",
+      "mtimeNs": "1795784332649529200"
+    },
+    "src/main/services/info.ts": {
+      "size": "5667",
+      "mtimeNs": "1795773470543217800"
+    },
+    "src/main/services/library-python.ts": {
+      "size": "22652",
+      "mtimeNs": "1795954496724636100"
+    },
+    "src/main/services/media-python.ts": {
+      "size": "40605",
+      "mtimeNs": "1795842516892895900"
+    },
+    "src/main/services/player-daemon.ts": {
+      "size": "34047",
+      "mtimeNs": "1795916786547689500"
+    },
+    "src/main/services/python-cli.ts": {
+      "size": "18414",
+      "mtimeNs": "1795859436786440000"
+    },
+    "src/main/services/python-runtime.ts": {
+      "size": "2547",
+      "mtimeNs": "1795772515387317500"
+    },
+    "src/main/services/settings.ts": {
+      "size": "44122",
+      "mtimeNs": "1795784741372732900"
+    },
+    "src/main/services/srt.ts": {
+      "size": "6551",
+      "mtimeNs": "1795755797873562600"
+    },
+    "src/main/services/status.ts": {
+      "size": "8730",
+      "mtimeNs": "1795773444517028600"
+    },
+    "src/main/services/subtitle-python.ts": {
+      "size": "38471",
+      "mtimeNs": "1795824787793939900"
+    },
+    "src/preload/index.ts": {
+      "size": "6835",
+      "mtimeNs": "1795953682223433000"
+    },
+    "src/renderer/index.html": {
+      "size": "502",
+      "mtimeNs": "1795756400045029400"
+    },
+    "src/renderer/src/app/feature-config.ts": {
+      "size": "509",
+      "mtimeNs": "1795759505720131100"
+    },
+    "src/renderer/src/app/feature-events.ts": {
+      "size": "1348",
+      "mtimeNs": "1795759502688439500"
+    },
+    "src/renderer/src/app/feature-manifest.ts": {
+      "size": "11109",
+      "mtimeNs": "1795837989225160900"
+    },
+    "src/renderer/src/app/feature-page.tsx": {
+      "size": "2710",
+      "mtimeNs": "1795762632841879200"
+    },
+    "src/renderer/src/app/feature-registry.ts": {
+      "size": "9669",
+      "mtimeNs": "1795838038150892200"
+    },
+    "src/renderer/src/app/feature-types.ts": {
+      "size": "8725",
+      "mtimeNs": "1795837942957569200"
+    },
+    "src/renderer/src/app/index.ts": {
+      "size": "907",
+      "mtimeNs": "1795838052462178500"
+    },
+    "src/renderer/src/app/legacy-pages.tsx": {
+      "size": "991",
+      "mtimeNs": "1795936608925639700"
+    },
+    "src/renderer/src/App.tsx": {
+      "size": "9360",
+      "mtimeNs": "1795838088456666400"
+    },
+    "src/renderer/src/data/mock.ts": {
+      "size": "3540",
+      "mtimeNs": "1795954554369002900"
+    },
+    "src/renderer/src/env.d.ts": {
+      "size": "778",
+      "mtimeNs": "1795916069940818300"
+    },
+    "src/renderer/src/features/download/api.ts": {
+      "size": "5495",
+      "mtimeNs": "1795840732591033600"
+    },
+    "src/renderer/src/features/download/components/DownloadForm.tsx": {
+      "size": "3504",
+      "mtimeNs": "1795840946520647700"
+    },
+    "src/renderer/src/features/download/components/QualityList.tsx": {
+      "size": "1364",
+      "mtimeNs": "1795840178442529500"
+    },
+    "src/renderer/src/features/download/components/TaskTableCard.tsx": {
+      "size": "3974",
+      "mtimeNs": "1795840215560983200"
+    },
+    "src/renderer/src/features/download/feature.json": {
+      "size": "1897",
+      "mtimeNs": "1795839996050912600"
+    },
+    "src/renderer/src/features/download/hooks/useDownloadWorkspace.ts": {
+      "size": "18422",
+      "mtimeNs": "1795840988888130700"
+    },
+    "src/renderer/src/features/download/page.tsx": {
+      "size": "2111",
+      "mtimeNs": "1795840928829266400"
+    },
+    "src/renderer/src/features/download/README.md": {
+      "size": "3365",
+      "mtimeNs": "1795840265539440500"
+    },
+    "src/renderer/src/features/download/styles/download.css": {
+      "size": "2550",
+      "mtimeNs": "1795840248248939600"
+    },
+    "src/renderer/src/features/edit/api.ts": {
+      "size": "7846",
+      "mtimeNs": "1795916800674104600"
+    },
+    "src/renderer/src/features/edit/components/ComposePanel.tsx": {
+      "size": "5934",
+      "mtimeNs": "1795857592042973600"
+    },
+    "src/renderer/src/features/edit/components/CueTable.tsx": {
+      "size": "7376",
+      "mtimeNs": "1795918106784986400"
+    },
+    "src/renderer/src/features/edit/components/ExportModal.tsx": {
+      "size": "4543",
+      "mtimeNs": "1795857879145241000"
+    },
+    "src/renderer/src/features/edit/components/PropsPanel.tsx": {
+      "size": "8900",
+      "mtimeNs": "1795857592145317500"
+    },
+    "src/renderer/src/features/edit/components/StatusBar.tsx": {
+      "size": "2077",
+      "mtimeNs": "1795918142152534200"
+    },
+    "src/renderer/src/features/edit/components/SubtitleOverlay.tsx": {
+      "size": "8996",
+      "mtimeNs": "1795919295167653300"
+    },
+    "src/renderer/src/features/edit/components/Timeline.tsx": {
+      "size": "24992",
+      "mtimeNs": "1795932418815808300"
+    },
+    "src/renderer/src/features/edit/components/Toolbar.tsx": {
+      "size": "4794",
+      "mtimeNs": "1795918132396504200"
+    },
+    "src/renderer/src/features/edit/feature.json": {
+      "size": "2182",
+      "mtimeNs": "1795936680713244200"
+    },
+    "src/renderer/src/features/edit/hooks/useEditorShortcuts.ts": {
+      "size": "5964",
+      "mtimeNs": "1795857327980627200"
+    },
+    "src/renderer/src/features/edit/hooks/useEditorWorkspace.ts": {
+      "size": "47290",
+      "mtimeNs": "1795919202522012200"
+    },
+    "src/renderer/src/features/edit/hooks/usePlayerRect.ts": {
+      "size": "4458",
+      "mtimeNs": "1795933055956084800"
+    },
+    "src/renderer/src/features/edit/index.ts": {
+      "size": "468",
+      "mtimeNs": "1795936673596522500"
+    },
+    "src/renderer/src/features/edit/model.ts": {
+      "size": "15196",
+      "mtimeNs": "1795919364560747600"
+    },
+    "src/renderer/src/features/edit/page.tsx": {
+      "size": "10593",
+      "mtimeNs": "1795936672748072900"
+    },
+    "src/renderer/src/features/edit/README.md": {
+      "size": "4584",
+      "mtimeNs": "1795936721850455700"
+    },
+    "src/renderer/src/features/edit/styles/edit.css": {
+      "size": "11913",
+      "mtimeNs": "1795929789390280200"
+    },
+    "src/renderer/src/features/edit/types.ts": {
+      "size": "2039",
+      "mtimeNs": "1795857525433370100"
+    },
+    "src/renderer/src/features/home/api.ts": {
+      "size": "16070",
+      "mtimeNs": "1795774966436820000"
+    },
+    "src/renderer/src/features/home/components/MediaProbeCard.tsx": {
+      "size": "7929",
+      "mtimeNs": "1795774125050126800"
+    },
+    "src/renderer/src/features/home/components/QuickLaunchCard.tsx": {
+      "size": "3607",
+      "mtimeNs": "1795773726440636400"
+    },
+    "src/renderer/src/features/home/components/ServiceRoutingCard.tsx": {
+      "size": "2300",
+      "mtimeNs": "1795774138000138100"
+    },
+    "src/renderer/src/features/home/components/StatusProbeCard.tsx": {
+      "size": "4055",
+      "mtimeNs": "1795774136190104900"
+    },
+    "src/renderer/src/features/home/feature.json": {
+      "size": "1029",
+      "mtimeNs": "1795773690327716600"
+    },
+    "src/renderer/src/features/home/index.ts": {
+      "size": "621",
+      "mtimeNs": "1795774156129562100"
+    },
+    "src/renderer/src/features/home/page.tsx": {
+      "size": "5120",
+      "mtimeNs": "1795774139032737000"
+    },
+    "src/renderer/src/features/home/README.md": {
+      "size": "7004",
+      "mtimeNs": "1795774972027853800"
+    },
+    "src/renderer/src/features/home/styles/home.css": {
+      "size": "11124",
+      "mtimeNs": "1795774151289456600"
+    },
+    "src/renderer/src/features/home/types.ts": {
+      "size": "2964",
+      "mtimeNs": "1795774070941812800"
+    },
+    "src/renderer/src/features/library/api.ts": {
+      "size": "4099",
+      "mtimeNs": "1795954318854100500"
+    },
+    "src/renderer/src/features/library/components/LibraryCard.tsx": {
+      "size": "1805",
+      "mtimeNs": "1795954342099531700"
+    },
+    "src/renderer/src/features/library/components/LibraryEmpty.tsx": {
+      "size": "1623",
+      "mtimeNs": "1795954785644095000"
+    },
+    "src/renderer/src/features/library/components/LibraryGrid.tsx": {
+      "size": "586",
+      "mtimeNs": "1795954344221926400"
+    },
+    "src/renderer/src/features/library/components/LibraryToolbar.tsx": {
+      "size": "1377",
+      "mtimeNs": "1795954357767472700"
+    },
+    "src/renderer/src/features/library/components/PageNotice.tsx": {
+      "size": "524",
+      "mtimeNs": "1795759869751777900"
+    },
+    "src/renderer/src/features/library/components/ui.tsx": {
+      "size": "2353",
+      "mtimeNs": "1795759583443230900"
+    },
+    "src/renderer/src/features/library/config.ts": {
+      "size": "734",
+      "mtimeNs": "1795954323174290000"
+    },
+    "src/renderer/src/features/library/feature.json": {
+      "size": "1410",
+      "mtimeNs": "1795954483841365200"
+    },
+    "src/renderer/src/features/library/format.ts": {
+      "size": "929",
+      "mtimeNs": "1795954775557649600"
+    },
+    "src/renderer/src/features/library/index.ts": {
+      "size": "528",
+      "mtimeNs": "1795954421214404000"
+    },
+    "src/renderer/src/features/library/page.tsx": {
+      "size": "9521",
+      "mtimeNs": "1795954408124163900"
+    },
+    "src/renderer/src/features/library/README.md": {
+      "size": "6074",
+      "mtimeNs": "1795954531948406400"
+    },
+    "src/renderer/src/features/library/styles/library.css": {
+      "size": "6572",
+      "mtimeNs": "1795954470378407700"
+    },
+    "src/renderer/src/features/library/types.ts": {
+      "size": "1614",
+      "mtimeNs": "1795954301918475300"
+    },
+    "src/renderer/src/features/merge/api.ts": {
+      "size": "2590",
+      "mtimeNs": "1795840289842421200"
+    },
+    "src/renderer/src/features/merge/components/MergeForm.tsx": {
+      "size": "6784",
+      "mtimeNs": "1795840732485294700"
+    },
+    "src/renderer/src/features/merge/components/MergeResultCard.tsx": {
+      "size": "3836",
+      "mtimeNs": "1795840441033238400"
+    },
+    "src/renderer/src/features/merge/feature.json": {
+      "size": "1065",
+      "mtimeNs": "1795840277293611900"
+    },
+    "src/renderer/src/features/merge/hooks/useMergeWorkspace.ts": {
+      "size": "9330",
+      "mtimeNs": "1795841014080320300"
+    },
+    "src/renderer/src/features/merge/page.tsx": {
+      "size": "1587",
+      "mtimeNs": "1795840732595728300"
+    },
+    "src/renderer/src/features/merge/README.md": {
+      "size": "2637",
+      "mtimeNs": "1795840494059002900"
+    },
+    "src/renderer/src/features/merge/styles/merge.css": {
+      "size": "1382",
+      "mtimeNs": "1795840479396798500"
+    },
+    "src/renderer/src/features/settings/api.ts": {
+      "size": "11856",
+      "mtimeNs": "1795784455434302100"
+    },
+    "src/renderer/src/features/settings/components/SchemaField.tsx": {
+      "size": "5969",
+      "mtimeNs": "1795770979305243700"
+    },
+    "src/renderer/src/features/settings/components/SchemaGroupCard.tsx": {
+      "size": "8713",
+      "mtimeNs": "1795770966586347300"
+    },
+    "src/renderer/src/features/settings/components/SchemaIssues.tsx": {
+      "size": "978",
+      "mtimeNs": "1795761067399360800"
+    },
+    "src/renderer/src/features/settings/feature.json": {
+      "size": "1783",
+      "mtimeNs": "1795784476616762600"
+    },
+    "src/renderer/src/features/settings/groups/ai.json": {
+      "size": "2299",
+      "mtimeNs": "1795767424566635400"
+    },
+    "src/renderer/src/features/settings/groups/asr.json": {
+      "size": "5617",
+      "mtimeNs": "1795767427043097600"
+    },
+    "src/renderer/src/features/settings/groups/calib.json": {
+      "size": "3066",
+      "mtimeNs": "1795784464586430700"
+    },
+    "src/renderer/src/features/settings/groups/dirs.json": {
+      "size": "1584",
+      "mtimeNs": "1795768627220605700"
+    },
+    "src/renderer/src/features/settings/index.ts": {
+      "size": "781",
+      "mtimeNs": "1795767662203295000"
+    },
+    "src/renderer/src/features/settings/legacy/AboutSection.tsx": {
+      "size": "1003",
+      "mtimeNs": "1795761127646482200"
+    },
+    "src/renderer/src/features/settings/legacy/AppearanceSection.tsx": {
+      "size": "2405",
+      "mtimeNs": "1795761113515504400"
+    },
+    "src/renderer/src/features/settings/legacy/CalibSection.tsx": {
+      "size": "2409",
+      "mtimeNs": "1795784504038241600"
+    },
+    "src/renderer/src/features/settings/legacy/CompatNote.tsx": {
+      "size": "574",
+      "mtimeNs": "1795761078569082300"
+    },
+    "src/renderer/src/features/settings/legacy/InterfaceSection.tsx": {
+      "size": "4273",
+      "mtimeNs": "1795762678194789900"
+    },
+    "src/renderer/src/features/settings/legacy/LegacySections.tsx": {
+      "size": "1687",
+      "mtimeNs": "1795784518751609300"
+    },
+    "src/renderer/src/features/settings/legacy/SyncSection.tsx": {
+      "size": "1731",
+      "mtimeNs": "1795769739677960700"
+    },
+    "src/renderer/src/features/settings/legacy/TranslateSection.tsx": {
+      "size": "3499",
+      "mtimeNs": "1795761101961075700"
+    },
+    "src/renderer/src/features/settings/page.tsx": {
+      "size": "19164",
+      "mtimeNs": "1795785458987672800"
+    },
+    "src/renderer/src/features/settings/README.md": {
+      "size": "13600",
+      "mtimeNs": "1795785886621535900"
+    },
+    "src/renderer/src/features/settings/runtime/calib.ts": {
+      "size": "5437",
+      "mtimeNs": "1795784388721371300"
+    },
+    "src/renderer/src/features/settings/runtime/config.ts": {
+      "size": "11737",
+      "mtimeNs": "1795784719098756400"
+    },
+    "src/renderer/src/features/settings/runtime/routes.ts": {
+      "size": "3032",
+      "mtimeNs": "1795784405634811700"
+    },
+    "src/renderer/src/features/settings/runtime/secret.ts": {
+      "size": "2386",
+      "mtimeNs": "1795767523385689500"
+    },
+    "src/renderer/src/features/settings/runtime/shell.ts": {
+      "size": "492",
+      "mtimeNs": "1795762665528019100"
+    },
+    "src/renderer/src/features/settings/runtime/theme-bridge.ts": {
+      "size": "1493",
+      "mtimeNs": "1795761409679154700"
+    },
+    "src/renderer/src/features/settings/schema/assemble.ts": {
+      "size": "4370",
+      "mtimeNs": "1795784415891575700"
+    },
+    "src/renderer/src/features/settings/schema/parse.ts": {
+      "size": "13206",
+      "mtimeNs": "1795768618246082400"
+    },
+    "src/renderer/src/features/settings/schema/registry.ts": {
+      "size": "3401",
+      "mtimeNs": "1795761580757821700"
+    },
+    "src/renderer/src/features/settings/schema/types.ts": {
+      "size": "3467",
+      "mtimeNs": "1795768612786792800"
+    },
+    "src/renderer/src/features/settings/styles/settings.css": {
+      "size": "6177",
+      "mtimeNs": "1795768860666353100"
+    },
+    "src/renderer/src/features/settings/verify/schema-smoke.mts": {
+      "size": "17947",
+      "mtimeNs": "1795784638061649800"
+    },
+    "src/renderer/src/features/settings/verify/settings-routing-smoke.mts": {
+      "size": "18885",
+      "mtimeNs": "1795784680113650500"
+    },
+    "src/renderer/src/features/split/api.ts": {
+      "size": "3152",
+      "mtimeNs": "1795840516798053500"
+    },
+    "src/renderer/src/features/split/components/SplitForm.tsx": {
+      "size": "4650",
+      "mtimeNs": "1795840749769561600"
+    },
+    "src/renderer/src/features/split/components/SplitResultCard.tsx": {
+      "size": "3985",
+      "mtimeNs": "1795840574301072500"
+    },
+    "src/renderer/src/features/split/feature.json": {
+      "size": "1061",
+      "mtimeNs": "1795840504474176800"
+    },
+    "src/renderer/src/features/split/hooks/useSplitWorkspace.ts": {
+      "size": "8120",
+      "mtimeNs": "1795841031677473400"
+    },
+    "src/renderer/src/features/split/page.tsx": {
+      "size": "1598",
+      "mtimeNs": "1795840732601951400"
+    },
+    "src/renderer/src/features/split/README.md": {
+      "size": "2555",
+      "mtimeNs": "1795840610831439000"
+    },
+    "src/renderer/src/features/split/styles/split.css": {
+      "size": "1448",
+      "mtimeNs": "1795840597457952000"
+    },
+    "src/renderer/src/features/subtitle/api.ts": {
+      "size": "12655",
+      "mtimeNs": "1795825273649737800"
+    },
+    "src/renderer/src/features/subtitle/components/CalibPane.tsx": {
+      "size": "4402",
+      "mtimeNs": "1795785167533137500"
+    },
+    "src/renderer/src/features/subtitle/components/ComposePane.tsx": {
+      "size": "6195",
+      "mtimeNs": "1795825002792304400"
+    },
+    "src/renderer/src/features/subtitle/components/TaskPane.tsx": {
+      "size": "3555",
+      "mtimeNs": "1795785378523036900"
+    },
+    "src/renderer/src/features/subtitle/components/TranscribePane.tsx": {
+      "size": "5461",
+      "mtimeNs": "1795785138708650500"
+    },
+    "src/renderer/src/features/subtitle/components/TranslatePane.tsx": {
+      "size": "5854",
+      "mtimeNs": "1795785156803847100"
+    },
+    "src/renderer/src/features/subtitle/feature.json": {
+      "size": "2455",
+      "mtimeNs": "1795825112829048000"
+    },
+    "src/renderer/src/features/subtitle/hooks/useSubtitleWorkspace.ts": {
+      "size": "23968",
+      "mtimeNs": "1795954786986377000"
+    },
+    "src/renderer/src/features/subtitle/index.ts": {
+      "size": "376",
+      "mtimeNs": "1795785242652205200"
+    },
+    "src/renderer/src/features/subtitle/page.tsx": {
+      "size": "3478",
+      "mtimeNs": "1795785285308096000"
+    },
+    "src/renderer/src/features/subtitle/README.md": {
+      "size": "8064",
+      "mtimeNs": "1795825233954242800"
+    },
+    "src/renderer/src/features/subtitle/styles/subtitle.css": {
+      "size": "2076",
+      "mtimeNs": "1795785214703576700"
+    },
+    "src/renderer/src/features/subtitle/types.ts": {
+      "size": "1996",
+      "mtimeNs": "1795824992491211200"
+    },
+    "src/renderer/src/features/subtitle/verify/subtitle-contract-smoke.mts": {
+      "size": "11285",
+      "mtimeNs": "1795825082119075500"
+    },
+    "src/renderer/src/features/_template/api.ts": {
+      "size": "426",
+      "mtimeNs": "1795759566859048200"
+    },
+    "src/renderer/src/features/_template/components/StatusCard.tsx": {
+      "size": "362",
+      "mtimeNs": "1795759569541339500"
+    },
+    "src/renderer/src/features/_template/feature.json": {
+      "size": "544",
+      "mtimeNs": "1795759564219552700"
+    },
+    "src/renderer/src/features/_template/page.tsx": {
+      "size": "2165",
+      "mtimeNs": "1795759574797953800"
+    },
+    "src/renderer/src/features/_template/README.md": {
+      "size": "2591",
+      "mtimeNs": "1795760208864461700"
+    },
+    "src/renderer/src/lib/clipboard.ts": {
+      "size": "732",
+      "mtimeNs": "1795840465350123200"
+    },
+    "src/renderer/src/lib/format.ts": {
+      "size": "937",
+      "mtimeNs": "1795936621288610400"
+    },
+    "src/renderer/src/main.tsx": {
+      "size": "438",
+      "mtimeNs": "1795756398014733800"
+    },
+    "src/renderer/src/pages/PipelinePage.tsx": {
+      "size": "4632",
+      "mtimeNs": "1795756390897990400"
+    },
+    "src/renderer/src/store/config.tsx": {
+      "size": "1808",
+      "mtimeNs": "1795756048853171700"
+    },
+    "src/renderer/src/ui/DirField.tsx": {
+      "size": "2922",
+      "mtimeNs": "1795840913587521800"
+    },
+    "src/renderer/src/ui/FileSlot.tsx": {
+      "size": "5640",
+      "mtimeNs": "1795840732538227100"
+    },
+    "src/renderer/src/ui/Icon.tsx": {
+      "size": "5082",
+      "mtimeNs": "1795756507967908200"
+    },
+    "src/renderer/src/ui/primitives.tsx": {
+      "size": "11357",
+      "mtimeNs": "1795756039534076600"
+    },
+    "src/renderer/styles/base.css": {
+      "size": "2479",
+      "mtimeNs": "1795916101461045400"
+    },
+    "src/renderer/styles/chrome.css": {
+      "size": "5143",
+      "mtimeNs": "1795916118455257700"
+    },
+    "src/renderer/styles/components.css": {
+      "size": "18080",
+      "mtimeNs": "1795840929181310500"
+    },
+    "src/renderer/styles/pages.css": {
+      "size": "4250",
+      "mtimeNs": "1795954448200055800"
+    },
+    "src/renderer/styles/tokens.css": {
+      "size": "3243",
+      "mtimeNs": "1789870651516232100"
+    },
+    "src/shared/calib-modes.ts": {
+      "size": "1868",
+      "mtimeNs": "1795826935697553300"
+    },
+    "src/shared/defaults.ts": {
+      "size": "1212",
+      "mtimeNs": "1795755768149910300"
+    },
+    "src/shared/ipc-contract.ts": {
+      "size": "12137",
+      "mtimeNs": "1795953672033432300"
+    },
+    "src/shared/player-contract.ts": {
+      "size": "9565",
+      "mtimeNs": "1795915955159581100"
+    },
+    "src/shared/types.ts": {
+      "size": "34249",
+      "mtimeNs": "1795954306462709100"
+    },
+    "src/shared/window-contract.ts": {
+      "size": "1085",
+      "mtimeNs": "1795826934936205400"
+    },
+    "src/agent_cli.py": {
+      "size": "11372",
+      "mtimeNs": "1795951774398647300"
+    },
+    "src/api_worker.py": {
+      "size": "2230",
+      "mtimeNs": "1795655249343316900"
+    },
+    "src/calib_core/acindex.py": {
+      "size": "8417",
+      "mtimeNs": "1795655249354372400"
+    },
+    "src/calib_core/asr.py": {
+      "size": "4583",
+      "mtimeNs": "1795655249356446000"
+    },
+    "src/calib_core/cli.py": {
+      "size": "24288",
+      "mtimeNs": "1795923712153140700"
+    },
+    "src/calib_core/data/arcak.py": {
+      "size": "9686",
+      "mtimeNs": "1795655249362504600"
+    },
+    "src/calib_core/data/ark.py": {
+      "size": "141470",
+      "mtimeNs": "1795839858398173100"
+    },
+    "src/calib_core/data/bilingual.py": {
+      "size": "398321",
+      "mtimeNs": "1795834036630164500"
+    },
+    "src/calib_core/data/endfield.py": {
+      "size": "189057",
+      "mtimeNs": "1795922631856100800"
+    },
+    "src/calib_core/data/entities.py": {
+      "size": "63270",
+      "mtimeNs": "1795655249378250400"
+    },
+    "src/calib_core/data/entities_base.py": {
+      "size": "2004",
+      "mtimeNs": "1795655249379783000"
+    },
+    "src/calib_core/data/entities_part1.py": {
+      "size": "170631",
+      "mtimeNs": "1795833917568006200"
+    },
+    "src/calib_core/data/entities_part2.py": {
+      "size": "265848",
+      "mtimeNs": "1795655249387012200"
+    },
+    "src/calib_core/data/gfl2.py": {
+      "size": "5843",
+      "mtimeNs": "1795655249389021100"
+    },
+    "src/calib_core/data/ja.py": {
+      "size": "91995",
+      "mtimeNs": "1795776571544838200"
+    },
+    "src/calib_core/data/ko.py": {
+      "size": "220764",
+      "mtimeNs": "1795923186450726300"
+    },
+    "src/calib_core/data/limbus.py": {
+      "size": "4809",
+      "mtimeNs": "1795655249398567000"
+    },
+    "src/calib_core/data/misc.py": {
+      "size": "63483",
+      "mtimeNs": "1795834037553809700"
+    },
+    "src/calib_core/data/modes.py": {
+      "size": "69324",
+      "mtimeNs": "1795923664824252400"
+    },
+    "src/calib_core/data/music.py": {
+      "size": "19056",
+      "mtimeNs": "1795655249405821400"
+    },
+    "src/calib_core/data/pbz.py": {
+      "size": "9995",
+      "mtimeNs": "1795655249407530400"
+    },
+    "src/calib_core/data/ssv.py": {
+      "size": "6667",
+      "mtimeNs": "1795655249409485200"
+    },
+    "src/calib_core/data/tga.py": {
+      "size": "16608",
+      "mtimeNs": "1795655249411568200"
+    },
+    "src/calib_core/data/wwm.py": {
+      "size": "5834",
+      "mtimeNs": "1795655249413076800"
+    },
+    "src/calib_core/data/__init__.py": {
+      "size": "119",
+      "mtimeNs": "1795655249360982100"
+    },
+    "src/calib_core/data/__pycache__/arcak.cpython-312.pyc": {
+      "size": "6264",
+      "mtimeNs": "1795686157451023600"
+    },
+    "src/calib_core/data/__pycache__/ark.cpython-312.pyc": {
+      "size": "66727",
+      "mtimeNs": "1795840126274898400"
+    },
+    "src/calib_core/data/__pycache__/bilingual.cpython-312.pyc": {
+      "size": "194427",
+      "mtimeNs": "1795836914012582400"
+    },
+    "src/calib_core/data/__pycache__/endfield.cpython-312.pyc": {
+      "size": "77788",
+      "mtimeNs": "1795935558812177100"
+    },
+    "src/calib_core/data/__pycache__/entities.cpython-312.pyc": {
+      "size": "49650",
+      "mtimeNs": "1795686157775478900"
+    },
+    "src/calib_core/data/__pycache__/entities_base.cpython-312.pyc": {
+      "size": "2421",
+      "mtimeNs": "1795686157667538500"
+    },
+    "src/calib_core/data/__pycache__/entities_part1.cpython-312.pyc": {
+      "size": "119457",
+      "mtimeNs": "1795836914495402000"
+    },
+    "src/calib_core/data/__pycache__/entities_part2.cpython-312.pyc": {
+      "size": "200349",
+      "mtimeNs": "1795686157754056000"
+    },
+    "src/calib_core/data/__pycache__/gfl2.cpython-312.pyc": {
+      "size": "4407",
+      "mtimeNs": "1795686157820307800"
+    },
+    "src/calib_core/data/__pycache__/ja.cpython-312.pyc": {
+      "size": "35233",
+      "mtimeNs": "1795787657631145300"
+    },
+    "src/calib_core/data/__pycache__/ko.cpython-312.pyc": {
+      "size": "129611",
+      "mtimeNs": "1795935558783958200"
+    },
+    "src/calib_core/data/__pycache__/limbus.cpython-312.pyc": {
+      "size": "3579",
+      "mtimeNs": "1795686157537358800"
+    },
+    "src/calib_core/data/__pycache__/misc.cpython-312.pyc": {
+      "size": "31218",
+      "mtimeNs": "1795836914347965300"
+    },
+    "src/calib_core/data/__pycache__/modes.cpython-312.pyc": {
+      "size": "30089",
+      "mtimeNs": "1795935558829702500"
+    },
+    "src/calib_core/data/__pycache__/music.cpython-312.pyc": {
+      "size": "7928",
+      "mtimeNs": "1795686157620964500"
+    },
+    "src/calib_core/data/__pycache__/pbz.cpython-312.pyc": {
+      "size": "7654",
+      "mtimeNs": "1795686157807290700"
+    },
+    "src/calib_core/data/__pycache__/ssv.cpython-312.pyc": {
+      "size": "5232",
+      "mtimeNs": "1795686157812270800"
+    },
+    "src/calib_core/data/__pycache__/tga.cpython-312.pyc": {
+      "size": "15328",
+      "mtimeNs": "1795686157816301100"
+    },
+    "src/calib_core/data/__pycache__/wwm.cpython-312.pyc": {
+      "size": "4138",
+      "mtimeNs": "1795686157594553100"
+    },
+    "src/calib_core/data/__pycache__/__init__.cpython-312.pyc": {
+      "size": "266",
+      "mtimeNs": "1795686157446055600"
+    },
+    "src/calib_core/engine.py": {
+      "size": "45512",
+      "mtimeNs": "1795923696694497300"
+    },
+    "src/calib_core/format.py": {
+      "size": "20811",
+      "mtimeNs": "1795655249418613800"
+    },
+    "src/calib_core/inspect.py": {
+      "size": "32544",
+      "mtimeNs": "1795655249420954200"
+    },
+    "src/calib_core/kb.py": {
+      "size": "38130",
+      "mtimeNs": "1795833635556831600"
+    },
+    "src/calib_core/learn.py": {
+      "size": "32104",
+      "mtimeNs": "1795834522671680700"
+    },
+    "src/calib_core/mention.py": {
+      "size": "18606",
+      "mtimeNs": "1795923703449095000"
+    },
+    "src/calib_core/modes.py": {
+      "size": "2364",
+      "mtimeNs": "1795655249433357100"
+    },
+    "src/calib_core/replace.py": {
+      "size": "4964",
+      "mtimeNs": "1795655249435996900"
+    },
+    "src/calib_core/srt.py": {
+      "size": "18444",
+      "mtimeNs": "1795655249439101200"
+    },
+    "src/calib_core/state.py": {
+      "size": "18553",
+      "mtimeNs": "1795923686828835900"
+    },
+    "src/calib_core/sync.py": {
+      "size": "44583",
+      "mtimeNs": "1795655249446618200"
+    },
+    "src/calib_core/text.py": {
+      "size": "7451",
+      "mtimeNs": "1795655249449411900"
+    },
+    "src/calib_core/_doc.py": {
+      "size": "298735",
+      "mtimeNs": "1795922025372373900"
+    },
+    "src/calib_core/_doc.py.bak_20261123": {
+      "size": "278233",
+      "mtimeNs": "1795406404998290800"
+    },
+    "src/calib_core/__init__.py": {
+      "size": "11516",
+      "mtimeNs": "1795655249345325500"
+    },
+    "src/calib_core/__main__.py": {
+      "size": "150",
+      "mtimeNs": "1795655249346331400"
+    },
+    "src/calib_core/__pycache__/acindex.cpython-312.pyc": {
+      "size": "12507",
+      "mtimeNs": "1795686158158286800"
+    },
+    "src/calib_core/__pycache__/asr.cpython-312.pyc": {
+      "size": "5519",
+      "mtimeNs": "1795686157798254600"
+    },
+    "src/calib_core/__pycache__/cli.cpython-312.pyc": {
+      "size": "26666",
+      "mtimeNs": "1795935559537551100"
+    },
+    "src/calib_core/__pycache__/engine.cpython-312.pyc": {
+      "size": "34586",
+      "mtimeNs": "1795935559450045600"
+    },
+    "src/calib_core/__pycache__/format.cpython-312.pyc": {
+      "size": "20769",
+      "mtimeNs": "1795686158188298800"
+    },
+    "src/calib_core/__pycache__/inspect.cpython-312.pyc": {
+      "size": "43137",
+      "mtimeNs": "1795686158204148000"
+    },
+    "src/calib_core/__pycache__/kb.cpython-312.pyc": {
+      "size": "47783",
+      "mtimeNs": "1795836916082146800"
+    },
+    "src/calib_core/__pycache__/learn.cpython-312.pyc": {
+      "size": "33147",
+      "mtimeNs": "1795836916011290200"
+    },
+    "src/calib_core/__pycache__/mention.cpython-312.pyc": {
+      "size": "23953",
+      "mtimeNs": "1795935559485153600"
+    },
+    "src/calib_core/__pycache__/modes.cpython-312.pyc": {
+      "size": "3467",
+      "mtimeNs": "1795686158152239500"
+    },
+    "src/calib_core/__pycache__/replace.cpython-312.pyc": {
+      "size": "6024",
+      "mtimeNs": "1795686157793214600"
+    },
+    "src/calib_core/__pycache__/srt.cpython-312.pyc": {
+      "size": "25086",
+      "mtimeNs": "1795686158180088300"
+    },
+    "src/calib_core/__pycache__/state.cpython-312.pyc": {
+      "size": "12132",
+      "mtimeNs": "1795935558861893400"
+    },
+    "src/calib_core/__pycache__/sync.cpython-312.pyc": {
+      "size": "53912",
+      "mtimeNs": "1795686158237756100"
+    },
+    "src/calib_core/__pycache__/text.cpython-312.pyc": {
+      "size": "7331",
+      "mtimeNs": "1795686157783992500"
+    },
+    "src/calib_core/__pycache__/_doc.cpython-312.pyc": {
+      "size": "292688",
+      "mtimeNs": "1795935559560077800"
+    },
+    "src/calib_core/__pycache__/_snapshot.cpython-312.pyc": {
+      "size": "417",
+      "mtimeNs": "1795231578353673300"
+    },
+    "src/calib_core/__pycache__/__init__.cpython-312.pyc": {
+      "size": "9827",
+      "mtimeNs": "1795686157439048000"
+    },
+    "src/calib_core/__pycache__/__main__.cpython-312.pyc": {
+      "size": "326",
+      "mtimeNs": "1795506235801895500"
+    },
+    "src/calib_entity/cli.py": {
+      "size": "25993",
+      "mtimeNs": "1795655249458066200"
+    },
+    "src/calib_entity/index.py": {
+      "size": "10173",
+      "mtimeNs": "1795655249460060300"
+    },
+    "src/calib_entity/lint.py": {
+      "size": "10205",
+      "mtimeNs": "1795655249461566800"
+    },
+    "src/calib_entity/opt/adopt.py": {
+      "size": "6063",
+      "mtimeNs": "1795655249465333800"
+    },
+    "src/calib_entity/opt/candidates.py": {
+      "size": "18306",
+      "mtimeNs": "1795655249467332300"
+    },
+    "src/calib_entity/opt/kb_inject.py": {
+      "size": "4732",
+      "mtimeNs": "1795655249470216900"
+    },
+    "src/calib_entity/opt/kb_scope.py": {
+      "size": "8082",
+      "mtimeNs": "1795655249471751400"
+    },
+    "src/calib_entity/opt/source_guard.py": {
+      "size": "7427",
+      "mtimeNs": "1795655249474744200"
+    },
+    "src/calib_entity/opt/__init__.py": {
+      "size": "551",
+      "mtimeNs": "1795655249463785500"
+    },
+    "src/calib_entity/opt/__pycache__/adopt.cpython-312.pyc": {
+      "size": "8836",
+      "mtimeNs": "1795695158849287000"
+    },
+    "src/calib_entity/opt/__pycache__/candidates.cpython-312.pyc": {
+      "size": "23255",
+      "mtimeNs": "1795355252073107800"
+    },
+    "src/calib_entity/opt/__pycache__/kb_inject.cpython-312.pyc": {
+      "size": "6414",
+      "mtimeNs": "1795355252078745300"
+    },
+    "src/calib_entity/opt/__pycache__/kb_scope.cpython-312.pyc": {
+      "size": "9307",
+      "mtimeNs": "1795686158292076700"
+    },
+    "src/calib_entity/opt/__pycache__/source_guard.cpython-312.pyc": {
+      "size": "6833",
+      "mtimeNs": "1795686158312930400"
+    },
+    "src/calib_entity/opt/__pycache__/__init__.cpython-312.pyc": {
+      "size": "719",
+      "mtimeNs": "1795686158283553100"
+    },
+    "src/calib_entity/README.md": {
+      "size": "14310",
+      "mtimeNs": "1795655249451413200"
+    },
+    "src/calib_entity/shadow.py": {
+      "size": "8542",
+      "mtimeNs": "1795655249476463300"
+    },
+    "src/calib_entity/spec.py": {
+      "size": "19730",
+      "mtimeNs": "1795655249479590300"
+    },
+    "src/calib_entity/wiki/client.py": {
+      "size": "5046",
+      "mtimeNs": "1795655249483613900"
+    },
+    "src/calib_entity/wiki/fetch.py": {
+      "size": "8194",
+      "mtimeNs": "1795655249485123400"
+    },
+    "src/calib_entity/wiki/sources.py": {
+      "size": "3409",
+      "mtimeNs": "1795655249487140000"
+    },
+    "src/calib_entity/wiki/__init__.py": {
+      "size": "229",
+      "mtimeNs": "1795655249481103800"
+    },
+    "src/calib_entity/wiki/__pycache__/client.cpython-312.pyc": {
+      "size": "6925",
+      "mtimeNs": "1795355252092497400"
+    },
+    "src/calib_entity/wiki/__pycache__/fetch.cpython-312.pyc": {
+      "size": "10493",
+      "mtimeNs": "1795355252087492700"
+    },
+    "src/calib_entity/wiki/__pycache__/sources.cpython-312.pyc": {
+      "size": "3917",
+      "mtimeNs": "1795355252194966500"
+    },
+    "src/calib_entity/wiki/__pycache__/__init__.cpython-312.pyc": {
+      "size": "370",
+      "mtimeNs": "1795345418258644900"
+    },
+    "src/calib_entity/_baseline.json": {
+      "size": "453",
+      "mtimeNs": "1795333092006315800"
+    },
+    "src/calib_entity/_selftest.py": {
+      "size": "18243",
+      "mtimeNs": "1795655249456046000"
+    },
+    "src/calib_entity/__init__.py": {
+      "size": "996",
+      "mtimeNs": "1795655249452927200"
+    },
+    "src/calib_entity/__pycache__/cli.cpython-312.pyc": {
+      "size": "38088",
+      "mtimeNs": "1795355403827765300"
+    },
+    "src/calib_entity/__pycache__/index.cpython-312.pyc": {
+      "size": "14020",
+      "mtimeNs": "1795355403833558500"
+    },
+    "src/calib_entity/__pycache__/lint.cpython-312.pyc": {
+      "size": "13897",
+      "mtimeNs": "1795355403840087400"
+    },
+    "src/calib_entity/__pycache__/shadow.cpython-312.pyc": {
+      "size": "9773",
+      "mtimeNs": "1795355252058497700"
+    },
+    "src/calib_entity/__pycache__/spec.cpython-312.pyc": {
+      "size": "27698",
+      "mtimeNs": "1795686158302382500"
+    },
+    "src/calib_entity/__pycache__/_selftest.cpython-312.pyc": {
+      "size": "25738",
+      "mtimeNs": "1795356224180037400"
+    },
+    "src/calib_entity/__pycache__/__init__.cpython-312.pyc": {
+      "size": "1156",
+      "mtimeNs": "1795686158277911400"
+    },
+    "src/config/config.json": {
+      "size": "225",
+      "mtimeNs": "1792492309317816500"
+    },
+    "src/core/asr/engine_config.py": {
+      "size": "11106",
+      "mtimeNs": "1795655249493115800"
+    },
+    "src/core/asr/enum_compat.py": {
+      "size": "2214",
+      "mtimeNs": "1795655249495192200"
+    },
+    "src/core/asr/mode_switch.py": {
+      "size": "6588",
+      "mtimeNs": "1795655249499121900"
+    },
+    "src/core/asr/patches.py": {
+      "size": "31658",
+      "mtimeNs": "1795655249501287800"
+    },
+    "src/core/asr/protocol.py": {
+      "size": "135084",
+      "mtimeNs": "1795655249503724700"
+    },
+    "src/core/asr/runtime_patches.py": {
+      "size": "20576",
+      "mtimeNs": "1795655249506920500"
+    },
+    "src/core/asr/separation_backend.py": {
+      "size": "32835",
+      "mtimeNs": "1795655249508451300"
+    },
+    "src/core/asr/ui_patch.py": {
+      "size": "30367",
+      "mtimeNs": "1795655249511094400"
+    },
+    "src/core/asr/voiceprint.py": {
+      "size": "18771",
+      "mtimeNs": "1795655249513607700"
+    },
+    "src/core/asr/__init__.py": {
+      "size": "2158",
+      "mtimeNs": "1795655249491402700"
+    },
+    "src/core/asr/__pycache__/engine_config.cpython-312.pyc": {
+      "size": "9831",
+      "mtimeNs": "1795686150137999800"
+    },
+    "src/core/asr/__pycache__/enum_compat.cpython-312.pyc": {
+      "size": "2737",
+      "mtimeNs": "1795686150131400700"
+    },
+    "src/core/asr/__pycache__/mode_switch.cpython-312.pyc": {
+      "size": "8663",
+      "mtimeNs": "1795686150142509300"
+    },
+    "src/core/asr/__pycache__/patches.cpython-312.pyc": {
+      "size": "28878",
+      "mtimeNs": "1795686150128393800"
+    },
+    "src/core/asr/__pycache__/protocol.cpython-312.pyc": {
+      "size": "143254",
+      "mtimeNs": "1795686150121254900"
+    },
+    "src/core/asr/__pycache__/runtime_patches.cpython-312.pyc": {
+      "size": "25066",
+      "mtimeNs": "1795686150163591900"
+    },
+    "src/core/asr/__pycache__/separation_backend.cpython-312.pyc": {
+      "size": "47967",
+      "mtimeNs": "1795342237173983100"
+    },
+    "src/core/asr/__pycache__/ui_patch.cpython-312.pyc": {
+      "size": "29869",
+      "mtimeNs": "1795686150158079300"
+    },
+    "src/core/asr/__pycache__/voiceprint.cpython-312.pyc": {
+      "size": "21003",
+      "mtimeNs": "1795686150147469900"
+    },
+    "src/core/asr/__pycache__/__init__.cpython-312.pyc": {
+      "size": "2016",
+      "mtimeNs": "1795686150101138300"
+    },
+    "src/core/calibrate/ai.py": {
+      "size": "16815",
+      "mtimeNs": "1795655249517723600"
+    },
+    "src/core/calibrate/sync.py": {
+      "size": "38733",
+      "mtimeNs": "1795655249519946000"
+    },
+    "src/core/calibrate/__init__.py": {
+      "size": "825",
+      "mtimeNs": "1795655249515382100"
+    },
+    "src/core/calibrate/__pycache__/ai.cpython-312.pyc": {
+      "size": "17491",
+      "mtimeNs": "1795686150184106100"
+    },
+    "src/core/calibrate/__pycache__/sync.cpython-312.pyc": {
+      "size": "42932",
+      "mtimeNs": "1795686150194322500"
+    },
+    "src/core/calibrate/__pycache__/__init__.cpython-312.pyc": {
+      "size": "936",
+      "mtimeNs": "1795686150179585000"
+    },
+    "src/core/download/cookies.py": {
+      "size": "33340",
+      "mtimeNs": "1795655249524372700"
+    },
+    "src/core/download/deps.py": {
+      "size": "15254",
+      "mtimeNs": "1795655249526938300"
+    },
+    "src/core/download/job.py": {
+      "size": "33043",
+      "mtimeNs": "1795655249529298100"
+    },
+    "src/core/download/media.py": {
+      "size": "21869",
+      "mtimeNs": "1795655249531038900"
+    },
+    "src/core/download/npe.py": {
+      "size": "3147",
+      "mtimeNs": "1795655249533383200"
+    },
+    "src/core/download/scheduler.py": {
+      "size": "14058",
+      "mtimeNs": "1795655249535762900"
+    },
+    "src/core/download/segment.py": {
+      "size": "28498",
+      "mtimeNs": "1795655249538097400"
+    },
+    "src/core/download/subtitles.py": {
+      "size": "4657",
+      "mtimeNs": "1795655249540400200"
+    },
+    "src/core/download/urls.py": {
+      "size": "8612",
+      "mtimeNs": "1795655249542462500"
+    },
+    "src/core/download/util.py": {
+      "size": "9134",
+      "mtimeNs": "1795655249544065700"
+    },
+    "src/core/download/ytdlp_util.py": {
+      "size": "29091",
+      "mtimeNs": "1795655249546198200"
+    },
+    "src/core/download/__init__.py": {
+      "size": "1559",
+      "mtimeNs": "1795655249522169100"
+    },
+    "src/core/download/__pycache__/cookies.cpython-312.pyc": {
+      "size": "38232",
+      "mtimeNs": "1795686150035308200"
+    },
+    "src/core/download/__pycache__/deps.cpython-312.pyc": {
+      "size": "24168",
+      "mtimeNs": "1795686149902420200"
+    },
+    "src/core/download/__pycache__/job.cpython-312.pyc": {
+      "size": "54418",
+      "mtimeNs": "1795686177357678500"
+    },
+    "src/core/download/__pycache__/media.cpython-312.pyc": {
+      "size": "26565",
+      "mtimeNs": "1795686150096386400"
+    },
+    "src/core/download/__pycache__/npe.cpython-312.pyc": {
+      "size": "3909",
+      "mtimeNs": "1795686150039548500"
+    },
+    "src/core/download/__pycache__/scheduler.cpython-312.pyc": {
+      "size": "23637",
+      "mtimeNs": "1795686177370336900"
+    },
+    "src/core/download/__pycache__/segment.cpython-312.pyc": {
+      "size": "44052",
+      "mtimeNs": "1795231579066395600"
+    },
+    "src/core/download/__pycache__/subtitles.cpython-312.pyc": {
+      "size": "6453",
+      "mtimeNs": "1795686177360689500"
+    },
+    "src/core/download/__pycache__/urls.cpython-312.pyc": {
+      "size": "6155",
+      "mtimeNs": "1795686150020847000"
+    },
+    "src/core/download/__pycache__/util.cpython-312.pyc": {
+      "size": "12006",
+      "mtimeNs": "1795686150026669100"
+    },
+    "src/core/download/__pycache__/ytdlp_util.cpython-312.pyc": {
+      "size": "32650",
+      "mtimeNs": "1795686150088855100"
+    },
+    "src/core/download/__pycache__/__init__.cpython-312.pyc": {
+      "size": "1469",
+      "mtimeNs": "1795686149897404900"
+    },
+    "src/core/pipeline/main.py": {
+      "size": "1639",
+      "mtimeNs": "1795655249550106300"
+    },
+    "src/core/pipeline/srt_rolling.py": {
+      "size": "6112",
+      "mtimeNs": "1795655249551831100"
+    },
+    "src/core/pipeline/__init__.py": {
+      "size": "680",
+      "mtimeNs": "1795655249548412100"
+    },
+    "src/core/pipeline/__pycache__/main.cpython-312.pyc": {
+      "size": "2152",
+      "mtimeNs": "1795686150224162100"
+    },
+    "src/core/pipeline/__pycache__/srt_rolling.cpython-312.pyc": {
+      "size": "6724",
+      "mtimeNs": "1795686150220154900"
+    },
+    "src/core/pipeline/__pycache__/__init__.cpython-312.pyc": {
+      "size": "807",
+      "mtimeNs": "1795686150214685300"
+    },
+    "src/core/shared/ai.py": {
+      "size": "15869",
+      "mtimeNs": "1795655249555895800"
+    },
+    "src/core/shared/config.py": {
+      "size": "4810",
+      "mtimeNs": "1795655249558230300"
+    },
+    "src/core/shared/decision.py": {
+      "size": "4622",
+      "mtimeNs": "1795655249560224500"
+    },
+    "src/core/shared/env.py": {
+      "size": "11565",
+      "mtimeNs": "1795655249561756300"
+    },
+    "src/core/shared/log.py": {
+      "size": "4520",
+      "mtimeNs": "1795655249563805200"
+    },
+    "src/core/shared/paths.py": {
+      "size": "11297",
+      "mtimeNs": "1795655249566367600"
+    },
+    "src/core/shared/proc.py": {
+      "size": "3482",
+      "mtimeNs": "1795655249567914900"
+    },
+    "src/core/shared/proxy.py": {
+      "size": "82925",
+      "mtimeNs": "1795655249571801900"
+    },
+    "src/core/shared/runtime.py": {
+      "size": "12199",
+      "mtimeNs": "1795655249573593900"
+    },
+    "src/core/shared/textio.py": {
+      "size": "4314",
+      "mtimeNs": "1795655249576378400"
+    },
+    "src/core/shared/uibrand.py": {
+      "size": "3579",
+      "mtimeNs": "1795655249578064100"
+    },
+    "src/core/shared/vcsettings.py": {
+      "size": "7289",
+      "mtimeNs": "1795655249579730100"
+    },
+    "src/core/shared/__init__.py": {
+      "size": "3044",
+      "mtimeNs": "1795655249554070600"
+    },
+    "src/core/shared/__pycache__/ai.cpython-312.pyc": {
+      "size": "17542",
+      "mtimeNs": "1795686149879141500"
+    },
+    "src/core/shared/__pycache__/config.cpython-312.pyc": {
+      "size": "6270",
+      "mtimeNs": "1795686149873102000"
+    },
+    "src/core/shared/__pycache__/decision.cpython-312.pyc": {
+      "size": "5476",
+      "mtimeNs": "1795686150151370900"
+    },
+    "src/core/shared/__pycache__/env.cpython-312.pyc": {
+      "size": "13460",
+      "mtimeNs": "1795686149888383600"
+    },
+    "src/core/shared/__pycache__/log.cpython-312.pyc": {
+      "size": "5876",
+      "mtimeNs": "1795686149849191400"
+    },
+    "src/core/shared/__pycache__/paths.cpython-312.pyc": {
+      "size": "10536",
+      "mtimeNs": "1795686149837672900"
+    },
+    "src/core/shared/__pycache__/proc.cpython-312.pyc": {
+      "size": "3999",
+      "mtimeNs": "1795686149853191600"
+    },
+    "src/core/shared/__pycache__/proxy.cpython-312.pyc": {
+      "size": "88770",
+      "mtimeNs": "1795686149868564900"
+    },
+    "src/core/shared/__pycache__/runtime.cpython-312.pyc": {
+      "size": "12360",
+      "mtimeNs": "1795686149846299700"
+    },
+    "src/core/shared/__pycache__/textio.cpython-312.pyc": {
+      "size": "4241",
+      "mtimeNs": "1795686149833618800"
+    },
+    "src/core/shared/__pycache__/uibrand.cpython-312.pyc": {
+      "size": "3766",
+      "mtimeNs": "1795686149892016600"
+    },
+    "src/core/shared/__pycache__/vcsettings.cpython-312.pyc": {
+      "size": "8723",
+      "mtimeNs": "1795686149883637800"
+    },
+    "src/core/shared/__pycache__/__init__.cpython-312.pyc": {
+      "size": "2644",
+      "mtimeNs": "1795686149829616400"
+    },
+    "src/core/translate/gtx_batch.py": {
+      "size": "18008",
+      "mtimeNs": "1795655249583501100"
+    },
+    "src/core/translate/route_patch.py": {
+      "size": "34163",
+      "mtimeNs": "1795655249585116600"
+    },
+    "src/core/translate/__init__.py": {
+      "size": "965",
+      "mtimeNs": "1795655249581351500"
+    },
+    "src/core/translate/__pycache__/gtx_batch.cpython-312.pyc": {
+      "size": "21251",
+      "mtimeNs": "1795686176280359000"
+    },
+    "src/core/translate/__pycache__/route_patch.cpython-312.pyc": {
+      "size": "39352",
+      "mtimeNs": "1795686150174561900"
+    },
+    "src/core/translate/__pycache__/__init__.cpython-312.pyc": {
+      "size": "1098",
+      "mtimeNs": "1795686150166604500"
+    },
+    "src/core/__init__.py": {
+      "size": "1041",
+      "mtimeNs": "1795655249489207700"
+    },
+    "src/core/__pycache__/__init__.cpython-312.pyc": {
+      "size": "1176",
+      "mtimeNs": "1795686149823215100"
+    },
+    "src/engine_asr_data.py": {
+      "size": "38986",
+      "mtimeNs": "1795655249588026100"
+    },
+    "src/engine_cache.py": {
+      "size": "13827",
+      "mtimeNs": "1795655249590043500"
+    },
+    "src/engine_entities.py": {
+      "size": "9861",
+      "mtimeNs": "1795655249591557000"
+    },
+    "src/engine_paths.py": {
+      "size": "12242",
+      "mtimeNs": "1795655249593617800"
+    },
+    "src/engine_task_factory.py": {
+      "size": "19473",
+      "mtimeNs": "1795655249594974400"
+    },
+    "src/features/automation/auto_vision_core.py": {
+      "size": "50302",
+      "mtimeNs": "1795655249645953600"
+    },
+    "src/features/automation/auto_vision_page.py": {
+      "size": "33916",
+      "mtimeNs": "1795736912156220000"
+    },
+    "src/features/automation/bili_auto_submit.py": {
+      "size": "41135",
+      "mtimeNs": "1795655249650845700"
+    },
+    "src/features/automation/bili_upload.py": {
+      "size": "31948",
+      "mtimeNs": "1795655249653354500"
+    },
+    "src/features/automation/cli.py": {
+      "size": "2311",
+      "mtimeNs": "1795655249655167500"
+    },
+    "src/features/automation/feature.py": {
+      "size": "934",
+      "mtimeNs": "1795655249656879300"
+    },
+    "src/features/automation/__init__.py": {
+      "size": "153",
+      "mtimeNs": "1795655249642936400"
+    },
+    "src/features/automation/__pycache__/auto_vision_core.cpython-312.pyc": {
+      "size": "67819",
+      "mtimeNs": "1795503035026880700"
+    },
+    "src/features/automation/__pycache__/auto_vision_page.cpython-312.pyc": {
+      "size": "52198",
+      "mtimeNs": "1795529879356518800"
+    },
+    "src/features/automation/__pycache__/bili_auto_submit.cpython-312.pyc": {
+      "size": "69501",
+      "mtimeNs": "1795503034912495000"
+    },
+    "src/features/automation/__pycache__/bili_upload.cpython-312.pyc": {
+      "size": "32971",
+      "mtimeNs": "1795529879406101000"
+    },
+    "src/features/automation/__pycache__/cli.cpython-312.pyc": {
+      "size": "3020",
+      "mtimeNs": "1795686351692329100"
+    },
+    "src/features/automation/__pycache__/feature.cpython-312.pyc": {
+      "size": "1150",
+      "mtimeNs": "1795686152919682500"
+    },
+    "src/features/automation/__pycache__/__init__.cpython-312.pyc": {
+      "size": "305",
+      "mtimeNs": "1795686152912314100"
+    },
+    "src/features/calibrate/calib_ai_agent.py": {
+      "size": "248160",
+      "mtimeNs": "1795655249663387900"
+    },
+    "src/features/calibrate/calib_decision.py": {
+      "size": "19498",
+      "mtimeNs": "1795655249666134300"
+    },
+    "src/features/calibrate/calib_evidence.py": {
+      "size": "5854",
+      "mtimeNs": "1795655249667135000"
+    },
+    "src/features/calibrate/calib_media_agent.py": {
+      "size": "14529",
+      "mtimeNs": "1795655249669649300"
+    },
+    "src/features/calibrate/calib_mention_decision.py": {
+      "size": "28368",
+      "mtimeNs": "1795655249671649500"
+    },
+    "src/features/calibrate/calib_merge_core.py": {
+      "size": "32450",
+      "mtimeNs": "1795655249673973000"
+    },
+    "src/features/calibrate/calib_stabilize.py": {
+      "size": "53887",
+      "mtimeNs": "1795655249676209400"
+    },
+    "src/features/calibrate/calib_triage_decision.py": {
+      "size": "29519",
+      "mtimeNs": "1795655249679499100"
+    },
+    "src/features/calibrate/calib_web_agent.py": {
+      "size": "53377",
+      "mtimeNs": "1795655249682236500"
+    },
+    "src/features/calibrate/cli.py": {
+      "size": "5659",
+      "mtimeNs": "1795655249683752400"
+    },
+    "src/features/calibrate/feature.py": {
+      "size": "1785",
+      "mtimeNs": "1795655249685844000"
+    },
+    "src/features/calibrate/page.py": {
+      "size": "39473",
+      "mtimeNs": "1795655249688888500"
+    },
+    "src/features/calibrate/telemetry.py": {
+      "size": "12651",
+      "mtimeNs": "1795655513749349800"
+    },
+    "src/features/calibrate/__init__.py": {
+      "size": "150",
+      "mtimeNs": "1795655249658855200"
+    },
+    "src/features/calibrate/__pycache__/calib_ai_agent.cpython-312.pyc": {
+      "size": "265073",
+      "mtimeNs": "1795686157432435500"
+    },
+    "src/features/calibrate/__pycache__/calib_decision.cpython-312.pyc": {
+      "size": "21975",
+      "mtimeNs": "1795686324845809900"
+    },
+    "src/features/calibrate/__pycache__/calib_evidence.cpython-312.pyc": {
+      "size": "7331",
+      "mtimeNs": "1795686164514184300"
+    },
+    "src/features/calibrate/__pycache__/calib_media_agent.cpython-312.pyc": {
+      "size": "18170",
+      "mtimeNs": "1795343579189340000"
+    },
+    "src/features/calibrate/__pycache__/calib_mention_decision.cpython-312.pyc": {
+      "size": "33749",
+      "mtimeNs": "1795686164523237800"
+    },
+    "src/features/calibrate/__pycache__/calib_merge_core.cpython-312.pyc": {
+      "size": "38047",
+      "mtimeNs": "1795686150207679500"
+    },
+    "src/features/calibrate/__pycache__/calib_stabilize.cpython-312.pyc": {
+      "size": "60036",
+      "mtimeNs": "1795358053059032500"
+    },
+    "src/features/calibrate/__pycache__/calib_triage_decision.cpython-312.pyc": {
+      "size": "34692",
+      "mtimeNs": "1795686164509670700"
+    },
+    "src/features/calibrate/__pycache__/calib_web_agent.cpython-312.pyc": {
+      "size": "72455",
+      "mtimeNs": "1795686158332400100"
+    },
+    "src/features/calibrate/__pycache__/cli.cpython-312.pyc": {
+      "size": "7471",
+      "mtimeNs": "1795686351562959900"
+    },
+    "src/features/calibrate/__pycache__/feature.cpython-312.pyc": {
+      "size": "1742",
+      "mtimeNs": "1795686152926189200"
+    },
+    "src/features/calibrate/__pycache__/page.cpython-312.pyc": {
+      "size": "46910",
+      "mtimeNs": "1795686150442237300"
+    },
+    "src/features/calibrate/__pycache__/telemetry.cpython-312.pyc": {
+      "size": "18204",
+      "mtimeNs": "1795686158353476600"
+    },
+    "src/features/calibrate/__pycache__/__init__.cpython-312.pyc": {
+      "size": "301",
+      "mtimeNs": "1795686150199341800"
+    },
+    "src/features/compose/cli.py": {
+      "size": "1262",
+      "mtimeNs": "1795655249693050500"
+    },
+    "src/features/compose/feature.py": {
+      "size": "794",
+      "mtimeNs": "1795655249694163200"
+    },
+    "src/features/compose/subtitle_compose.py": {
+      "size": "17063",
+      "mtimeNs": "1795655249696961700"
+    },
+    "src/features/compose/subtitle_compose_core.py": {
+      "size": "3825",
+      "mtimeNs": "1795655249698970400"
+    },
+    "src/features/compose/__init__.py": {
+      "size": "271",
+      "mtimeNs": "1795655249690501200"
+    },
+    "src/features/compose/__pycache__/cli.cpython-312.pyc": {
+      "size": "2170",
+      "mtimeNs": "1795686351673193600"
+    },
+    "src/features/compose/__pycache__/feature.cpython-312.pyc": {
+      "size": "970",
+      "mtimeNs": "1795686152933200500"
+    },
+    "src/features/compose/__pycache__/subtitle_compose.cpython-312.pyc": {
+      "size": "26632",
+      "mtimeNs": "1795686150359398500"
+    },
+    "src/features/compose/__pycache__/subtitle_compose_core.cpython-312.pyc": {
+      "size": "4707",
+      "mtimeNs": "1795686150362914000"
+    },
+    "src/features/compose/__pycache__/__init__.cpython-312.pyc": {
+      "size": "419",
+      "mtimeNs": "1795686150353571600"
+    },
+    "src/features/download/cli.py": {
+      "size": "1223",
+      "mtimeNs": "1795655249702888900"
+    },
+    "src/features/download/feature.py": {
+      "size": "1134",
+      "mtimeNs": "1795655249704233300"
+    },
+    "src/features/download/npe_backend.py": {
+      "size": "23941",
+      "mtimeNs": "1795655249706915500"
+    },
+    "src/features/download/page.py": {
+      "size": "93073",
+      "mtimeNs": "1795736912158219700"
+    },
+    "src/features/download/__init__.py": {
+      "size": "128",
+      "mtimeNs": "1795655249700969400"
+    },
+    "src/features/download/__pycache__/cli.cpython-312.pyc": {
+      "size": "2086",
+      "mtimeNs": "1795686351645764400"
+    },
+    "src/features/download/__pycache__/feature.cpython-312.pyc": {
+      "size": "1271",
+      "mtimeNs": "1795686152939687100"
+    },
+    "src/features/download/__pycache__/npe_backend.cpython-312.pyc": {
+      "size": "33066",
+      "mtimeNs": "1795686150071929000"
+    },
+    "src/features/download/__pycache__/page.cpython-312.pyc": {
+      "size": "111446",
+      "mtimeNs": "1795787650861680500"
+    },
+    "src/features/download/__pycache__/__init__.cpython-312.pyc": {
+      "size": "278",
+      "mtimeNs": "1795686150063898200"
+    },
+    "src/features/harness/feature.py": {
+      "size": "951",
+      "mtimeNs": "1795655249713322600"
+    },
+    "src/features/harness/harness_bridge.py": {
+      "size": "65008",
+      "mtimeNs": "1795655249717026500"
+    },
+    "src/features/harness/harness_page.py": {
+      "size": "17493",
+      "mtimeNs": "1795736912159219600"
+    },
+    "src/features/harness/__init__.py": {
+      "size": "141",
+      "mtimeNs": "1795655249711126000"
+    },
+    "src/features/harness/__pycache__/feature.cpython-312.pyc": {
+      "size": "866",
+      "mtimeNs": "1795686152947315100"
+    },
+    "src/features/harness/__pycache__/harness_bridge.cpython-312.pyc": {
+      "size": "74688",
+      "mtimeNs": "1795686150546881200"
+    },
+    "src/features/harness/__pycache__/harness_page.cpython-312.pyc": {
+      "size": "26889",
+      "mtimeNs": "1795787650936532900"
+    },
+    "src/features/harness/__pycache__/__init__.cpython-312.pyc": {
+      "size": "290",
+      "mtimeNs": "1795686150536184400"
+    },
+    "src/features/info/cli.py": {
+      "size": "689",
+      "mtimeNs": "1795655249723418000"
+    },
+    "src/features/info/feature.py": {
+      "size": "655",
+      "mtimeNs": "1795655249724543000"
+    },
+    "src/features/info/__init__.py": {
+      "size": "102",
+      "mtimeNs": "1795655249720809900"
+    },
+    "src/features/info/__pycache__/cli.cpython-312.pyc": {
+      "size": "1390",
+      "mtimeNs": "1795686351634170400"
+    },
+    "src/features/info/__pycache__/feature.cpython-312.pyc": {
+      "size": "850",
+      "mtimeNs": "1795686152961459600"
+    },
+    "src/features/info/__pycache__/__init__.cpython-312.pyc": {
+      "size": "247",
+      "mtimeNs": "1795686152954313500"
+    },
+    "src/features/library/feature.py": {
+      "size": "706",
+      "mtimeNs": "1795655249728210800"
+    },
+    "src/features/library/media_registry.py": {
+      "size": "27149",
+      "mtimeNs": "1795655249730856900"
+    },
+    "src/features/library/page.py": {
+      "size": "15355",
+      "mtimeNs": "1795736912160220200"
+    },
+    "src/features/library/_library_cli.py": {
+      "size": "1571",
+      "mtimeNs": "1795951770028232200"
+    },
+    "src/features/library/_library_service.py": {
+      "size": "12271",
+      "mtimeNs": "1795951989890357600"
+    },
+    "src/features/library/__init__.py": {
+      "size": "131",
+      "mtimeNs": "1795655249727123300"
+    },
+    "src/features/library/__pycache__/feature.cpython-312.pyc": {
+      "size": "869",
+      "mtimeNs": "1795686152970361500"
+    },
+    "src/features/library/__pycache__/media_registry.cpython-312.pyc": {
+      "size": "35094",
+      "mtimeNs": "1795686150246557400"
+    },
+    "src/features/library/__pycache__/page.cpython-312.pyc": {
+      "size": "27122",
+      "mtimeNs": "1795787650774193700"
+    },
+    "src/features/library/__pycache__/_library_cli.cpython-312.pyc": {
+      "size": "2103",
+      "mtimeNs": "1795957830106876700"
+    },
+    "src/features/library/__pycache__/_library_service.cpython-312.pyc": {
+      "size": "14606",
+      "mtimeNs": "1795957560224891800"
+    },
+    "src/features/library/__pycache__/__init__.cpython-312.pyc": {
+      "size": "280",
+      "mtimeNs": "1795686150239032500"
+    },
+    "src/features/live/audio.py": {
+      "size": "6919",
+      "mtimeNs": "1795655513767711800"
+    },
+    "src/features/live/backends/base.py": {
+      "size": "1424",
+      "mtimeNs": "1795655513771700600"
+    },
+    "src/features/live/backends/cloud.py": {
+      "size": "9812",
+      "mtimeNs": "1795655513775221600"
+    },
+    "src/features/live/backends/local.py": {
+      "size": "2041",
+      "mtimeNs": "1795655513776749900"
+    },
+    "src/features/live/backends/__init__.py": {
+      "size": "755",
+      "mtimeNs": "1795655513770699500"
+    },
+    "src/features/live/backends/__pycache__/base.cpython-312.pyc": {
+      "size": "2561",
+      "mtimeNs": "1795686153224200100"
+    },
+    "src/features/live/backends/__pycache__/cloud.cpython-312.pyc": {
+      "size": "14292",
+      "mtimeNs": "1795686153250709500"
+    },
+    "src/features/live/backends/__pycache__/local.cpython-312.pyc": {
+      "size": "3206",
+      "mtimeNs": "1795686153273227600"
+    },
+    "src/features/live/backends/__pycache__/__init__.cpython-312.pyc": {
+      "size": "945",
+      "mtimeNs": "1795686153214161100"
+    },
+    "src/features/live/bus.py": {
+      "size": "3467",
+      "mtimeNs": "1795655513779757300"
+    },
+    "src/features/live/calib_adapter.py": {
+      "size": "6725",
+      "mtimeNs": "1795655513781779000"
+    },
+    "src/features/live/config.py": {
+      "size": "13647",
+      "mtimeNs": "1795655513783818500"
+    },
+    "src/features/live/crispasr.py": {
+      "size": "8239",
+      "mtimeNs": "1795655513785833200"
+    },
+    "src/features/live/cue.py": {
+      "size": "4584",
+      "mtimeNs": "1795655513787833800"
+    },
+    "src/features/live/edge.py": {
+      "size": "4319",
+      "mtimeNs": "1795655513789557000"
+    },
+    "src/features/live/feature.py": {
+      "size": "1542",
+      "mtimeNs": "1795655513792809800"
+    },
+    "src/features/live/overlay.py": {
+      "size": "9513",
+      "mtimeNs": "1795655513795018900"
+    },
+    "src/features/live/page.py": {
+      "size": "18460",
+      "mtimeNs": "1795736912161219600"
+    },
+    "src/features/live/router.py": {
+      "size": "7180",
+      "mtimeNs": "1795655513799220900"
+    },
+    "src/features/live/service.py": {
+      "size": "17120",
+      "mtimeNs": "1795655513801228600"
+    },
+    "src/features/live/sinks/base.py": {
+      "size": "1475",
+      "mtimeNs": "1795655513804469000"
+    },
+    "src/features/live/sinks/console.py": {
+      "size": "735",
+      "mtimeNs": "1795655513806474800"
+    },
+    "src/features/live/sinks/jsonl.py": {
+      "size": "1628",
+      "mtimeNs": "1795655513808263200"
+    },
+    "src/features/live/sinks/srt.py": {
+      "size": "3976",
+      "mtimeNs": "1795655513810280600"
+    },
+    "src/features/live/sinks/text.py": {
+      "size": "1654",
+      "mtimeNs": "1795655513811274200"
+    },
+    "src/features/live/sinks/__init__.py": {
+      "size": "1097",
+      "mtimeNs": "1795655513802735900"
+    },
+    "src/features/live/sinks/__pycache__/base.cpython-312.pyc": {
+      "size": "2954",
+      "mtimeNs": "1795686153330437300"
+    },
+    "src/features/live/sinks/__pycache__/console.cpython-312.pyc": {
+      "size": "1558",
+      "mtimeNs": "1795686153341025200"
+    },
+    "src/features/live/sinks/__pycache__/jsonl.cpython-312.pyc": {
+      "size": "3318",
+      "mtimeNs": "1795686153351620100"
+    },
+    "src/features/live/sinks/__pycache__/srt.cpython-312.pyc": {
+      "size": "7026",
+      "mtimeNs": "1795686153363848700"
+    },
+    "src/features/live/sinks/__pycache__/text.cpython-312.pyc": {
+      "size": "3313",
+      "mtimeNs": "1795686153374039000"
+    },
+    "src/features/live/sinks/__pycache__/__init__.cpython-312.pyc": {
+      "size": "1718",
+      "mtimeNs": "1795686153319404200"
+    },
+    "src/features/live/sources/base.py": {
+      "size": "532",
+      "mtimeNs": "1795655513814742500"
+    },
+    "src/features/live/sources/soundcard_source.py": {
+      "size": "4623",
+      "mtimeNs": "1795655513816761700"
+    },
+    "src/features/live/sources/wav.py": {
+      "size": "2712",
+      "mtimeNs": "1795655513818086200"
+    },
+    "src/features/live/sources/__init__.py": {
+      "size": "1451",
+      "mtimeNs": "1795655513812776300"
+    },
+    "src/features/live/sources/__pycache__/base.cpython-312.pyc": {
+      "size": "1155",
+      "mtimeNs": "1795686153396383900"
+    },
+    "src/features/live/sources/__pycache__/soundcard_source.cpython-312.pyc": {
+      "size": "7510",
+      "mtimeNs": "1795693638596470700"
+    },
+    "src/features/live/sources/__pycache__/wav.cpython-312.pyc": {
+      "size": "4303",
+      "mtimeNs": "1795686153405661400"
+    },
+    "src/features/live/sources/__pycache__/__init__.cpython-312.pyc": {
+      "size": "2131",
+      "mtimeNs": "1795686153388650700"
+    },
+    "src/features/live/__init__.py": {
+      "size": "146",
+      "mtimeNs": "1795655513765690000"
+    },
+    "src/features/live/__pycache__/audio.cpython-312.pyc": {
+      "size": "11173",
+      "mtimeNs": "1795686153196222900"
+    },
+    "src/features/live/__pycache__/bus.cpython-312.pyc": {
+      "size": "6125",
+      "mtimeNs": "1795686153284305200"
+    },
+    "src/features/live/__pycache__/calib_adapter.cpython-312.pyc": {
+      "size": "8481",
+      "mtimeNs": "1795686153163509800"
+    },
+    "src/features/live/__pycache__/config.cpython-312.pyc": {
+      "size": "17864",
+      "mtimeNs": "1795686153175555000"
+    },
+    "src/features/live/__pycache__/crispasr.cpython-312.pyc": {
+      "size": "13080",
+      "mtimeNs": "1795686153296346700"
+    },
+    "src/features/live/__pycache__/cue.cpython-312.pyc": {
+      "size": "7817",
+      "mtimeNs": "1795686153236287800"
+    },
+    "src/features/live/__pycache__/edge.cpython-312.pyc": {
+      "size": "6868",
+      "mtimeNs": "1795686153262026400"
+    },
+    "src/features/live/__pycache__/feature.cpython-312.pyc": {
+      "size": "1404",
+      "mtimeNs": "1795686152986397100"
+    },
+    "src/features/live/__pycache__/page.cpython-312.pyc": {
+      "size": "29522",
+      "mtimeNs": "1795787653278511900"
+    },
+    "src/features/live/__pycache__/router.cpython-312.pyc": {
+      "size": "10644",
+      "mtimeNs": "1795686153307380000"
+    },
+    "src/features/live/__pycache__/service.cpython-312.pyc": {
+      "size": "24922",
+      "mtimeNs": "1795686153187208900"
+    },
+    "src/features/live/__pycache__/__init__.cpython-312.pyc": {
+      "size": "288",
+      "mtimeNs": "1795686152978381500"
+    },
+    "src/features/mcp/feature.py": {
+      "size": "813",
+      "mtimeNs": "1795655249738828200"
+    },
+    "src/features/mcp/README.md": {
+      "size": "1177",
+      "mtimeNs": "1795655249735344000"
+    },
+    "src/features/mcp/runner.py": {
+      "size": "2335",
+      "mtimeNs": "1795655249740642200"
+    },
+    "src/features/mcp/server.py": {
+      "size": "4248",
+      "mtimeNs": "1795655249743433300"
+    },
+    "src/features/mcp/tool_specs.py": {
+      "size": "5854",
+      "mtimeNs": "1795655249745529700"
+    },
+    "src/features/mcp/__init__.py": {
+      "size": "395",
+      "mtimeNs": "1795655249737162700"
+    },
+    "src/features/mcp/__pycache__/feature.cpython-312.pyc": {
+      "size": "1143",
+      "mtimeNs": "1795686153003753200"
+    },
+    "src/features/mcp/__pycache__/runner.cpython-312.pyc": {
+      "size": "3951",
+      "mtimeNs": "1795503261040484100"
+    },
+    "src/features/mcp/__pycache__/server.cpython-312.pyc": {
+      "size": "5951",
+      "mtimeNs": "1795503017218607600"
+    },
+    "src/features/mcp/__pycache__/tool_specs.cpython-312.pyc": {
+      "size": "7982",
+      "mtimeNs": "1795503017205831000"
+    },
+    "src/features/mcp/__pycache__/__init__.cpython-312.pyc": {
+      "size": "539",
+      "mtimeNs": "1795686152995821300"
+    },
+    "src/features/merge/feature.py": {
+      "size": "544",
+      "mtimeNs": "1795655249748526700"
+    },
+    "src/features/merge/page.py": {
+      "size": "34207",
+      "mtimeNs": "1795655249751173100"
+    },
+    "src/features/merge/__init__.py": {
+      "size": "139",
+      "mtimeNs": "1795655249746522800"
+    },
+    "src/features/merge/__pycache__/feature.cpython-312.pyc": {
+      "size": "720",
+      "mtimeNs": "1795686153010368800"
+    },
+    "src/features/merge/__pycache__/page.cpython-312.pyc": {
+      "size": "48446",
+      "mtimeNs": "1795686150428183400"
+    },
+    "src/features/merge/__pycache__/__init__.cpython-312.pyc": {
+      "size": "286",
+      "mtimeNs": "1795686150419604100"
+    },
+    "src/features/pipeline/feature.py": {
+      "size": "772",
+      "mtimeNs": "1795655249754458300"
+    },
+    "src/features/pipeline/page.py": {
+      "size": "18531",
+      "mtimeNs": "1795736912163218800"
+    },
+    "src/features/pipeline/pipeline.py": {
+      "size": "98461",
+      "mtimeNs": "1795655249761136200"
+    },
+    "src/features/pipeline/__init__.py": {
+      "size": "155",
+      "mtimeNs": "1795655249753214500"
+    },
+    "src/features/pipeline/__pycache__/feature.cpython-312.pyc": {
+      "size": "926",
+      "mtimeNs": "1795686153017396500"
+    },
+    "src/features/pipeline/__pycache__/page.cpython-312.pyc": {
+      "size": "30060",
+      "mtimeNs": "1795787650799582600"
+    },
+    "src/features/pipeline/__pycache__/pipeline.cpython-312.pyc": {
+      "size": "131505",
+      "mtimeNs": "1795686150273041700"
+    },
+    "src/features/pipeline/__pycache__/__init__.cpython-312.pyc": {
+      "size": "305",
+      "mtimeNs": "1795686150249708500"
+    },
+    "src/features/publish/cli.py": {
+      "size": "1391",
+      "mtimeNs": "1795655513829600900"
+    },
+    "src/features/publish/feature.py": {
+      "size": "914",
+      "mtimeNs": "1795655513830610300"
+    },
+    "src/features/publish/page.py": {
+      "size": "3238",
+      "mtimeNs": "1795736912164220500"
+    },
+    "src/features/publish/publish_material.py": {
+      "size": "12483",
+      "mtimeNs": "1795655513835738000"
+    },
+    "src/features/publish/__init__.py": {
+      "size": "114",
+      "mtimeNs": "1795655513828097700"
+    },
+    "src/features/publish/__pycache__/cli.cpython-312.pyc": {
+      "size": "2329",
+      "mtimeNs": "1795686351788100400"
+    },
+    "src/features/publish/__pycache__/feature.cpython-312.pyc": {
+      "size": "1087",
+      "mtimeNs": "1795686153033863700"
+    },
+    "src/features/publish/__pycache__/page.cpython-312.pyc": {
+      "size": "6221",
+      "mtimeNs": "1795586911121439200"
+    },
+    "src/features/publish/__pycache__/publish_material.cpython-312.pyc": {
+      "size": "20218",
+      "mtimeNs": "1795695783793462500"
+    },
+    "src/features/publish/__pycache__/__init__.cpython-312.pyc": {
+      "size": "263",
+      "mtimeNs": "1795686153025928100"
+    },
+    "src/features/split/cli.py": {
+      "size": "1593",
+      "mtimeNs": "1795655249767489500"
+    },
+    "src/features/split/feature.py": {
+      "size": "972",
+      "mtimeNs": "1795655249769470300"
+    },
+    "src/features/split/page.py": {
+      "size": "16356",
+      "mtimeNs": "1795655249771654500"
+    },
+    "src/features/split/video_split.py": {
+      "size": "23655",
+      "mtimeNs": "1795655249774218700"
+    },
+    "src/features/split/__init__.py": {
+      "size": "140",
+      "mtimeNs": "1795655249765357900"
+    },
+    "src/features/split/__pycache__/cli.cpython-312.pyc": {
+      "size": "2468",
+      "mtimeNs": "1795686351684265900"
+    },
+    "src/features/split/__pycache__/feature.cpython-312.pyc": {
+      "size": "1126",
+      "mtimeNs": "1795686153043899100"
+    },
+    "src/features/split/__pycache__/page.cpython-312.pyc": {
+      "size": "24716",
+      "mtimeNs": "1795686150433189300"
+    },
+    "src/features/split/__pycache__/video_split.cpython-312.pyc": {
+      "size": "32353",
+      "mtimeNs": "1795686150235488400"
+    },
+    "src/features/split/__pycache__/__init__.cpython-312.pyc": {
+      "size": "287",
+      "mtimeNs": "1795686150228478900"
+    },
+    "src/features/status/cli.py": {
+      "size": "883",
+      "mtimeNs": "1795655249778039500"
+    },
+    "src/features/status/feature.py": {
+      "size": "596",
+      "mtimeNs": "1795655249779095100"
+    },
+    "src/features/status/__init__.py": {
+      "size": "122",
+      "mtimeNs": "1795655249776234200"
+    },
+    "src/features/status/__pycache__/cli.cpython-312.pyc": {
+      "size": "1569",
+      "mtimeNs": "1795686351622011400"
+    },
+    "src/features/status/__pycache__/feature.cpython-312.pyc": {
+      "size": "787",
+      "mtimeNs": "1795686153062235100"
+    },
+    "src/features/status/__pycache__/__init__.cpython-312.pyc": {
+      "size": "270",
+      "mtimeNs": "1795686153054183700"
+    },
+    "src/features/subtitle_edit/feature.py": {
+      "size": "744",
+      "mtimeNs": "1795655249783619300"
+    },
+    "src/features/subtitle_edit/page.py": {
+      "size": "91088",
+      "mtimeNs": "1795736912165730900"
+    },
+    "src/features/subtitle_edit/subtitle_editor.py": {
+      "size": "80143",
+      "mtimeNs": "1795655249789095800"
+    },
+    "src/features/subtitle_edit/subtitle_editor_media.py": {
+      "size": "23538",
+      "mtimeNs": "1795655249791615100"
+    },
+    "src/features/subtitle_edit/subtitle_overlay.py": {
+      "size": "44726",
+      "mtimeNs": "1795655249793786400"
+    },
+    "src/features/subtitle_edit/__init__.py": {
+      "size": "152",
+      "mtimeNs": "1795655249781103100"
+    },
+    "src/features/subtitle_edit/__pycache__/feature.cpython-312.pyc": {
+      "size": "882",
+      "mtimeNs": "1795686153070570900"
+    },
+    "src/features/subtitle_edit/__pycache__/page.cpython-312.pyc": {
+      "size": "126331",
+      "mtimeNs": "1795787650827030500"
+    },
+    "src/features/subtitle_edit/__pycache__/subtitle_editor.cpython-312.pyc": {
+      "size": "104612",
+      "mtimeNs": "1795686150329321800"
+    },
+    "src/features/subtitle_edit/__pycache__/subtitle_editor_media.cpython-312.pyc": {
+      "size": "28364",
+      "mtimeNs": "1795686150338859000"
+    },
+    "src/features/subtitle_edit/__pycache__/subtitle_overlay.cpython-312.pyc": {
+      "size": "56070",
+      "mtimeNs": "1795686150347563200"
+    },
+    "src/features/subtitle_edit/__pycache__/__init__.cpython-312.pyc": {
+      "size": "307",
+      "mtimeNs": "1795686150312738300"
+    },
+    "src/features/transcribe/asr_local_paths.py": {
+      "size": "13431",
+      "mtimeNs": "1795655249798795900"
+    },
+    "src/features/transcribe/cli.py": {
+      "size": "966",
+      "mtimeNs": "1795655249799797600"
+    },
+    "src/features/transcribe/engine_asr.py": {
+      "size": "33876",
+      "mtimeNs": "1795655249801647700"
+    },
+    "src/features/transcribe/engine_asr_http.py": {
+      "size": "7406",
+      "mtimeNs": "1795655249804893700"
+    },
+    "src/features/transcribe/engine_asr_local.py": {
+      "size": "31625",
+      "mtimeNs": "1795655249806891700"
+    },
+    "src/features/transcribe/feature.py": {
+      "size": "868",
+      "mtimeNs": "1795655249808406300"
+    },
+    "src/features/transcribe/__init__.py": {
+      "size": "132",
+      "mtimeNs": "1795655249796795000"
+    },
+    "src/features/transcribe/__pycache__/asr_local_paths.cpython-312.pyc": {
+      "size": "18105",
+      "mtimeNs": "1795686176068190700"
+    },
+    "src/features/transcribe/__pycache__/cli.cpython-312.pyc": {
+      "size": "1798",
+      "mtimeNs": "1795686351655501800"
+    },
+    "src/features/transcribe/__pycache__/engine_asr.cpython-312.pyc": {
+      "size": "39929",
+      "mtimeNs": "1795837131278784300"
+    },
+    "src/features/transcribe/__pycache__/engine_asr_http.cpython-312.pyc": {
+      "size": "9424",
+      "mtimeNs": "1795837132665605800"
+    },
+    "src/features/transcribe/__pycache__/engine_asr_local.cpython-312.pyc": {
+      "size": "37460",
+      "mtimeNs": "1795338552862169600"
+    },
+    "src/features/transcribe/__pycache__/feature.cpython-312.pyc": {
+      "size": "1029",
+      "mtimeNs": "1795686153086242600"
+    },
+    "src/features/transcribe/__pycache__/__init__.cpython-312.pyc": {
+      "size": "284",
+      "mtimeNs": "1795686153079374800"
+    },
+    "src/features/translate/cli.py": {
+      "size": "1887",
+      "mtimeNs": "1795784738252311000"
+    },
+    "src/features/translate/engine_translate.py": {
+      "size": "24990",
+      "mtimeNs": "1795784701551398600"
+    },
+    "src/features/translate/feature.py": {
+      "size": "698",
+      "mtimeNs": "1795655249816508900"
+    },
+    "src/features/translate/__init__.py": {
+      "size": "128",
+      "mtimeNs": "1795655249809426400"
+    },
+    "src/features/translate/__pycache__/cli.cpython-312.pyc": {
+      "size": "2865",
+      "mtimeNs": "1795835781134091400"
+    },
+    "src/features/translate/__pycache__/engine_translate.cpython-312.pyc": {
+      "size": "27060",
+      "mtimeNs": "1795837102367966100"
+    },
+    "src/features/translate/__pycache__/feature.cpython-312.pyc": {
+      "size": "893",
+      "mtimeNs": "1795686153103243400"
+    },
+    "src/features/translate/__pycache__/__init__.cpython-312.pyc": {
+      "size": "279",
+      "mtimeNs": "1795686153093714600"
+    },
+    "src/features/voiceprint/feature.py": {
+      "size": "444",
+      "mtimeNs": "1795655249821132800"
+    },
+    "src/features/voiceprint/score_calibration.py": {
+      "size": "17092",
+      "mtimeNs": "1795655249823140200"
+    },
+    "src/features/voiceprint/second_voiceprint.py": {
+      "size": "34095",
+      "mtimeNs": "1795655249826240300"
+    },
+    "src/features/voiceprint/speaker_voiceprint.py": {
+      "size": "169106",
+      "mtimeNs": "1795655249830243100"
+    },
+    "src/features/voiceprint/speaker_voiceprint_page.py": {
+      "size": "25780",
+      "mtimeNs": "1795655249834612000"
+    },
+    "src/features/voiceprint/voiceprint_decision.py": {
+      "size": "32716",
+      "mtimeNs": "1795655249836620600"
+    },
+    "src/features/voiceprint/voiceprint_sync.py": {
+      "size": "51670",
+      "mtimeNs": "1795655249840619600"
+    },
+    "src/features/voiceprint/vp_decision_schema.py": {
+      "size": "15990",
+      "mtimeNs": "1795655249843163300"
+    },
+    "src/features/voiceprint/__init__.py": {
+      "size": "147",
+      "mtimeNs": "1795655249819125600"
+    },
+    "src/features/voiceprint/__pycache__/feature.cpython-312.pyc": {
+      "size": "629",
+      "mtimeNs": "1795686153123870100"
+    },
+    "src/features/voiceprint/__pycache__/score_calibration.cpython-312.pyc": {
+      "size": "20683",
+      "mtimeNs": "1795342758319218500"
+    },
+    "src/features/voiceprint/__pycache__/second_voiceprint.cpython-312.pyc": {
+      "size": "44603",
+      "mtimeNs": "1795686156540544600"
+    },
+    "src/features/voiceprint/__pycache__/speaker_voiceprint.cpython-312.pyc": {
+      "size": "205462",
+      "mtimeNs": "1795686156862664300"
+    },
+    "src/features/voiceprint/__pycache__/speaker_voiceprint_page.cpython-312.pyc": {
+      "size": "37053",
+      "mtimeNs": "1795686176006094800"
+    },
+    "src/features/voiceprint/__pycache__/voiceprint_decision.cpython-312.pyc": {
+      "size": "36940",
+      "mtimeNs": "1795358540478397400"
+    },
+    "src/features/voiceprint/__pycache__/voiceprint_sync.cpython-312.pyc": {
+      "size": "68355",
+      "mtimeNs": "1795686253203685100"
+    },
+    "src/features/voiceprint/__pycache__/vp_decision_schema.cpython-312.pyc": {
+      "size": "14342",
+      "mtimeNs": "1795358540488803300"
+    },
+    "src/features/voiceprint/__pycache__/__init__.cpython-312.pyc": {
+      "size": "299",
+      "mtimeNs": "1795686153112832500"
+    },
+    "src/features/workbench/feature.py": {
+      "size": "964",
+      "mtimeNs": "1795655249848184300"
+    },
+    "src/features/workbench/page.py": {
+      "size": "47545",
+      "mtimeNs": "1795736912166737700"
+    },
+    "src/features/workbench/__init__.py": {
+      "size": "162",
+      "mtimeNs": "1795655249846185000"
+    },
+    "src/features/workbench/__pycache__/feature.cpython-312.pyc": {
+      "size": "932",
+      "mtimeNs": "1795686153133425700"
+    },
+    "src/features/workbench/__pycache__/page.cpython-312.pyc": {
+      "size": "46031",
+      "mtimeNs": "1795787650955548000"
+    },
+    "src/features/workbench/__pycache__/__init__.cpython-312.pyc": {
+      "size": "313",
+      "mtimeNs": "1795686150562097100"
+    },
+    "src/features/_api/commands/audit.py": {
+      "size": "2145",
+      "mtimeNs": "1795655249602592400"
+    },
+    "src/features/_api/commands/bili_submit.py": {
+      "size": "1729",
+      "mtimeNs": "1795655249604298300"
+    },
+    "src/features/_api/commands/calibrate.py": {
+      "size": "7024",
+      "mtimeNs": "1795833811980938400"
+    },
+    "src/features/_api/commands/compose.py": {
+      "size": "6685",
+      "mtimeNs": "1795787558164584200"
+    },
+    "src/features/_api/commands/download.py": {
+      "size": "5529",
+      "mtimeNs": "1795655249610132100"
+    },
+    "src/features/_api/commands/info.py": {
+      "size": "4387",
+      "mtimeNs": "1795773930480124900"
+    },
+    "src/features/_api/commands/publish.py": {
+      "size": "1058",
+      "mtimeNs": "1795655513719039000"
+    },
+    "src/features/_api/commands/split.py": {
+      "size": "2863",
+      "mtimeNs": "1795655249613488100"
+    },
+    "src/features/_api/commands/stabilize.py": {
+      "size": "545",
+      "mtimeNs": "1795655249615251300"
+    },
+    "src/features/_api/commands/status.py": {
+      "size": "4683",
+      "mtimeNs": "1795773924278910100"
+    },
+    "src/features/_api/commands/trace.py": {
+      "size": "1987",
+      "mtimeNs": "1795655513722670200"
+    },
+    "src/features/_api/commands/transcribe.py": {
+      "size": "7587",
+      "mtimeNs": "1795787579439212100"
+    },
+    "src/features/_api/commands/translate.py": {
+      "size": "6766",
+      "mtimeNs": "1795788005285083100"
+    },
+    "src/features/_api/commands/__init__.py": {
+      "size": "230",
+      "mtimeNs": "1795655249600149200"
+    },
+    "src/features/_api/commands/__pycache__/audit.cpython-312.pyc": {
+      "size": "2869",
+      "mtimeNs": "1795358053283505900"
+    },
+    "src/features/_api/commands/__pycache__/bili_submit.cpython-312.pyc": {
+      "size": "3079",
+      "mtimeNs": "1795503034853457700"
+    },
+    "src/features/_api/commands/__pycache__/calibrate.cpython-312.pyc": {
+      "size": "8511",
+      "mtimeNs": "1795835781080755200"
+    },
+    "src/features/_api/commands/__pycache__/compose.cpython-312.pyc": {
+      "size": "9137",
+      "mtimeNs": "1795837154500367200"
+    },
+    "src/features/_api/commands/__pycache__/download.cpython-312.pyc": {
+      "size": "9365",
+      "mtimeNs": "1795231580209712500"
+    },
+    "src/features/_api/commands/__pycache__/info.cpython-312.pyc": {
+      "size": "7472",
+      "mtimeNs": "1795835781297112500"
+    },
+    "src/features/_api/commands/__pycache__/publish.cpython-312.pyc": {
+      "size": "1774",
+      "mtimeNs": "1795586911132926400"
+    },
+    "src/features/_api/commands/__pycache__/split.cpython-312.pyc": {
+      "size": "4454",
+      "mtimeNs": "1795358054446347100"
+    },
+    "src/features/_api/commands/__pycache__/stabilize.cpython-312.pyc": {
+      "size": "917",
+      "mtimeNs": "1795358052718888500"
+    },
+    "src/features/_api/commands/__pycache__/status.cpython-312.pyc": {
+      "size": "5986",
+      "mtimeNs": "1795837224103378000"
+    },
+    "src/features/_api/commands/__pycache__/trace.cpython-312.pyc": {
+      "size": "2676",
+      "mtimeNs": "1795503003293259900"
+    },
+    "src/features/_api/commands/__pycache__/transcribe.cpython-312.pyc": {
+      "size": "9779",
+      "mtimeNs": "1795837117148295300"
+    },
+    "src/features/_api/commands/__pycache__/translate.cpython-312.pyc": {
+      "size": "8748",
+      "mtimeNs": "1795837091580881700"
+    },
+    "src/features/_api/commands/__pycache__/__init__.cpython-312.pyc": {
+      "size": "384",
+      "mtimeNs": "1795686351578368800"
+    },
+    "src/features/_api/errors.py": {
+      "size": "324",
+      "mtimeNs": "1795655249622696200"
+    },
+    "src/features/_api/runtime.py": {
+      "size": "2393",
+      "mtimeNs": "1795655249626102500"
+    },
+    "src/features/_api/spec.py": {
+      "size": "24980",
+      "mtimeNs": "1795833824024064700"
+    },
+    "src/features/_api/__init__.py": {
+      "size": "2214",
+      "mtimeNs": "1795655249598313000"
+    },
+    "src/features/_api/__pycache__/errors.cpython-312.pyc": {
+      "size": "652",
+      "mtimeNs": "1795686351606657200"
+    },
+    "src/features/_api/__pycache__/runtime.cpython-312.pyc": {
+      "size": "4145",
+      "mtimeNs": "1795686351612645000"
+    },
+    "src/features/_api/__pycache__/spec.cpython-312.pyc": {
+      "size": "20095",
+      "mtimeNs": "1795837007315681000"
+    },
+    "src/features/_api/__pycache__/__init__.cpython-312.pyc": {
+      "size": "2615",
+      "mtimeNs": "1795686351568998100"
+    },
+    "src/features/_cli.py": {
+      "size": "5069",
+      "mtimeNs": "1795655249629477800"
+    },
+    "src/features/_editor_cli.py": {
+      "size": "1462",
+      "mtimeNs": "1795856070394653600"
+    },
+    "src/features/_editor_service.py": {
+      "size": "33459",
+      "mtimeNs": "1795857239305473100"
+    },
+    "src/features/_media.py": {
+      "size": "2042",
+      "mtimeNs": "1795655249631812000"
+    },
+    "src/features/_media_cli.py": {
+      "size": "1371",
+      "mtimeNs": "1795837899543593400"
+    },
+    "src/features/_media_service.py": {
+      "size": "58375",
+      "mtimeNs": "1795842093534141100"
+    },
+    "src/features/_mpv_loader.py": {
+      "size": "3046",
+      "mtimeNs": "1795855820488557600"
+    },
+    "src/features/_player_daemon.py": {
+      "size": "29772",
+      "mtimeNs": "1795869283207332300"
+    },
+    "src/features/_registry.py": {
+      "size": "10874",
+      "mtimeNs": "1795655249633660700"
+    },
+    "src/features/_service_kit.py": {
+      "size": "21875",
+      "mtimeNs": "1795855769792087100"
+    },
+    "src/features/_settings_cli.py": {
+      "size": "3992",
+      "mtimeNs": "1795767944298755900"
+    },
+    "src/features/_settings_service.py": {
+      "size": "30726",
+      "mtimeNs": "1795789113214367500"
+    },
+    "src/features/_subtitle_cli.py": {
+      "size": "1294",
+      "mtimeNs": "1795785068298491300"
+    },
+    "src/features/_subtitle_service.py": {
+      "size": "55236",
+      "mtimeNs": "1795832473216623200"
+    },
+    "src/features/_template/cli.py": {
+      "size": "658",
+      "mtimeNs": "1795655249637433900"
+    },
+    "src/features/_template/feature.py": {
+      "size": "1231",
+      "mtimeNs": "1795655249639427500"
+    },
+    "src/features/_template/page.py": {
+      "size": "645",
+      "mtimeNs": "1795655249641430300"
+    },
+    "src/features/_template/README.md": {
+      "size": "1832",
+      "mtimeNs": "1795655249635217900"
+    },
+    "src/features/_template/__pycache__/cli.cpython-312.pyc": {
+      "size": "1110",
+      "mtimeNs": "1795231580247320000"
+    },
+    "src/features/_template/__pycache__/feature.cpython-312.pyc": {
+      "size": "769",
+      "mtimeNs": "1795231580249958900"
+    },
+    "src/features/_template/__pycache__/page.cpython-312.pyc": {
+      "size": "1011",
+      "mtimeNs": "1795231580253660800"
+    },
+    "src/features/_waveform.py": {
+      "size": "8524",
+      "mtimeNs": "1795855801031917400"
+    },
+    "src/features/__init__.py": {
+      "size": "1218",
+      "mtimeNs": "1795655249597081600"
+    },
+    "src/features/__pycache__/_cli.cpython-312.pyc": {
+      "size": "7201",
+      "mtimeNs": "1795686351505946500"
+    },
+    "src/features/__pycache__/_editor_cli.cpython-312.pyc": {
+      "size": "2046",
+      "mtimeNs": "1795857767339279300"
+    },
+    "src/features/__pycache__/_editor_service.cpython-312.pyc": {
+      "size": "39469",
+      "mtimeNs": "1795857527847658400"
+    },
+    "src/features/__pycache__/_media.cpython-312.pyc": {
+      "size": "2336",
+      "mtimeNs": "1795686150410579300"
+    },
+    "src/features/__pycache__/_media_cli.cpython-312.pyc": {
+      "size": "1958",
+      "mtimeNs": "1795839064520026200"
+    },
+    "src/features/__pycache__/_media_service.cpython-312.pyc": {
+      "size": "75096",
+      "mtimeNs": "1795842095487744100"
+    },
+    "src/features/__pycache__/_mpv_loader.cpython-312.pyc": {
+      "size": "3272",
+      "mtimeNs": "1795857793804816500"
+    },
+    "src/features/__pycache__/_player_daemon.cpython-312.pyc": {
+      "size": "34572",
+      "mtimeNs": "1795859722500278700"
+    },
+    "src/features/__pycache__/_registry.cpython-312.pyc": {
+      "size": "16619",
+      "mtimeNs": "1795686150048526200"
+    },
+    "src/features/__pycache__/_service_kit.cpython-312.pyc": {
+      "size": "31463",
+      "mtimeNs": "1795856078529887000"
+    },
+    "src/features/__pycache__/_settings_cli.cpython-312.pyc": {
+      "size": "5788",
+      "mtimeNs": "1795835781161193300"
+    },
+    "src/features/__pycache__/_settings_service.cpython-312.pyc": {
+      "size": "34992",
+      "mtimeNs": "1795837003410446500"
+    },
+    "src/features/__pycache__/_subtitle_cli.cpython-312.pyc": {
+      "size": "1929",
+      "mtimeNs": "1795835781288070500"
+    },
+    "src/features/__pycache__/_subtitle_service.cpython-312.pyc": {
+      "size": "71808",
+      "mtimeNs": "1795837003365235700"
+    },
+    "src/features/__pycache__/_waveform.cpython-312.pyc": {
+      "size": "11763",
+      "mtimeNs": "1795857076480903100"
+    },
+    "src/features/__pycache__/__init__.cpython-312.pyc": {
+      "size": "1420",
+      "mtimeNs": "1795686150043818000"
+    },
+    "src/mcp_server.py": {
+      "size": "1557",
+      "mtimeNs": "1795655249854581600"
+    },
+    "src/qt_compat.py": {
+      "size": "5720",
+      "mtimeNs": "1795655249856579800"
+    },
+    "src/subtitle_editor_core.py": {
+      "size": "34938",
+      "mtimeNs": "1795655249860099600"
+    },
+    "src/ui_theme.py": {
+      "size": "75279",
+      "mtimeNs": "1795655249863097700"
+    },
+    "src/video_toolbox.py": {
+      "size": "15693",
+      "mtimeNs": "1795655249865140200"
+    },
+    "src/video_toolbox_qt.py": {
+      "size": "39362",
+      "mtimeNs": "1795736912167737600"
+    },
+    "src/vt_app/boot.py": {
+      "size": "13348",
+      "mtimeNs": "1795655249871790400"
+    },
+    "src/vt_app/bus.py": {
+      "size": "2424",
+      "mtimeNs": "1795655249875382900"
+    },
+    "src/vt_app/engine_ui.py": {
+      "size": "11909",
+      "mtimeNs": "1795655249878397300"
+    },
+    "src/vt_app/hang_watchdog.py": {
+      "size": "2039",
+      "mtimeNs": "1795655249879913300"
+    },
+    "src/vt_app/home_page.py": {
+      "size": "18463",
+      "mtimeNs": "1795736912169247500"
+    },
+    "src/vt_app/lazy_shell.py": {
+      "size": "6402",
+      "mtimeNs": "1795655249884891300"
+    },
+    "src/vt_app/main_window.py": {
+      "size": "83409",
+      "mtimeNs": "1795736912171268200"
+    },
+    "src/vt_app/scheduler.py": {
+      "size": "7968",
+      "mtimeNs": "1795655249889560100"
+    },
+    "src/vt_app/settings_page.py": {
+      "size": "178636",
+      "mtimeNs": "1795655249893304400"
+    },
+    "src/vt_app/shell.py": {
+      "size": "5149",
+      "mtimeNs": "1795736912172269600"
+    },
+    "src/vt_app/widgets.py": {
+      "size": "22735",
+      "mtimeNs": "1795736912173268500"
+    },
+    "src/vt_app/win_resize.py": {
+      "size": "9043",
+      "mtimeNs": "1795655249898994100"
+    },
+    "src/vt_app/__init__.py": {
+      "size": "785",
+      "mtimeNs": "1795655249869787400"
+    },
+    "src/vt_app/__pycache__/boot.cpython-312.pyc": {
+      "size": "15671",
+      "mtimeNs": "1795686150380141900"
+    },
+    "src/vt_app/__pycache__/bus.cpython-312.pyc": {
+      "size": "3094",
+      "mtimeNs": "1795686150406565000"
+    },
+    "src/vt_app/__pycache__/engine_ui.cpython-312.pyc": {
+      "size": "9564",
+      "mtimeNs": "1795686150398678800"
+    },
+    "src/vt_app/__pycache__/hang_watchdog.cpython-312.pyc": {
+      "size": "3200",
+      "mtimeNs": "1795686150849201300"
+    },
+    "src/vt_app/__pycache__/home_page.cpython-312.pyc": {
+      "size": "23893",
+      "mtimeNs": "1795787650872265200"
+    },
+    "src/vt_app/__pycache__/lazy_shell.cpython-312.pyc": {
+      "size": "7570",
+      "mtimeNs": "1795686150394146100"
+    },
+    "src/vt_app/__pycache__/main_window.cpython-312.pyc": {
+      "size": "82337",
+      "mtimeNs": "1795787650894182600"
+    },
+    "src/vt_app/__pycache__/scheduler.cpython-312.pyc": {
+      "size": "9462",
+      "mtimeNs": "1795686150391146300"
+    },
+    "src/vt_app/__pycache__/settings_page.cpython-312.pyc": {
+      "size": "211677",
+      "mtimeNs": "1795686150526273900"
+    },
+    "src/vt_app/__pycache__/shell.cpython-312.pyc": {
+      "size": "9181",
+      "mtimeNs": "1795787650908971200"
+    },
+    "src/vt_app/__pycache__/widgets.cpython-312.pyc": {
+      "size": "34793",
+      "mtimeNs": "1795787650742877500"
+    },
+    "src/vt_app/__pycache__/win_resize.cpython-312.pyc": {
+      "size": "7835",
+      "mtimeNs": "1795686150402678600"
+    },
+    "src/vt_app/__pycache__/__init__.cpython-312.pyc": {
+      "size": "923",
+      "mtimeNs": "1795686150375352900"
+    },
+    "src/vt_engine/asr_core.py": {
+      "size": "1465",
+      "mtimeNs": "1795655249907255600"
+    },
+    "src/vt_engine/asr_data.py": {
+      "size": "2287",
+      "mtimeNs": "1795655249909304300"
+    },
+    "src/vt_engine/asr_http.py": {
+      "size": "563",
+      "mtimeNs": "1795655249911303400"
+    },
+    "src/vt_engine/asr_local.py": {
+      "size": "578",
+      "mtimeNs": "1795655249913851200"
+    },
+    "src/vt_engine/cache.py": {
+      "size": "1131",
+      "mtimeNs": "1795655249916436500"
+    },
+    "src/vt_engine/config.py": {
+      "size": "17235",
+      "mtimeNs": "1795655249918573800"
+    },
+    "src/vt_engine/config_items.py": {
+      "size": "6648",
+      "mtimeNs": "1795655249921092700"
+    },
+    "src/vt_engine/constants.py": {
+      "size": "1782",
+      "mtimeNs": "1795655249923165900"
+    },
+    "src/vt_engine/entities.py": {
+      "size": "14652",
+      "mtimeNs": "1795655249925281600"
+    },
+    "src/vt_engine/llm_client.py": {
+      "size": "14924",
+      "mtimeNs": "1795655249927282600"
+    },
+    "src/vt_engine/llm_context.py": {
+      "size": "2208",
+      "mtimeNs": "1795655249929281900"
+    },
+    "src/vt_engine/llm_translator.py": {
+      "size": "11797",
+      "mtimeNs": "1795655249931153600"
+    },
+    "src/vt_engine/log.py": {
+      "size": "3420",
+      "mtimeNs": "1795655249933680400"
+    },
+    "src/vt_engine/media.py": {
+      "size": "12174",
+      "mtimeNs": "1795655249935872400"
+    },
+    "src/vt_engine/paths.py": {
+      "size": "2456",
+      "mtimeNs": "1795655249937500700"
+    },
+    "src/vt_engine/pipeline.py": {
+      "size": "13353",
+      "mtimeNs": "1795655249939266800"
+    },
+    "src/vt_engine/style_manager.py": {
+      "size": "14235",
+      "mtimeNs": "1795655249941457300"
+    },
+    "src/vt_engine/subtitle_llm.py": {
+      "size": "10206",
+      "mtimeNs": "1795655249943201700"
+    },
+    "src/vt_engine/tasks.py": {
+      "size": "16873",
+      "mtimeNs": "1795655249945218700"
+    },
+    "src/vt_engine/threads/subtitle_thread.py": {
+      "size": "6148",
+      "mtimeNs": "1795655249949749600"
+    },
+    "src/vt_engine/threads/transcript_thread.py": {
+      "size": "1088",
+      "mtimeNs": "1795655249951762700"
+    },
+    "src/vt_engine/threads/video_download_thread.py": {
+      "size": "4630",
+      "mtimeNs": "1795655249953289400"
+    },
+    "src/vt_engine/threads/video_info_thread.py": {
+      "size": "2205",
+      "mtimeNs": "1795655249954835000"
+    },
+    "src/vt_engine/threads/__init__.py": {
+      "size": "1369",
+      "mtimeNs": "1795655249946980700"
+    },
+    "src/vt_engine/threads/__pycache__/subtitle_thread.cpython-312.pyc": {
+      "size": "9684",
+      "mtimeNs": "1795345334978755600"
+    },
+    "src/vt_engine/threads/__pycache__/transcript_thread.cpython-312.pyc": {
+      "size": "2090",
+      "mtimeNs": "1795345334966724400"
+    },
+    "src/vt_engine/threads/__pycache__/video_download_thread.cpython-312.pyc": {
+      "size": "7536",
+      "mtimeNs": "1795345334985950400"
+    },
+    "src/vt_engine/threads/__pycache__/video_info_thread.cpython-312.pyc": {
+      "size": "3657",
+      "mtimeNs": "1795345334972957900"
+    },
+    "src/vt_engine/threads/__pycache__/__init__.cpython-312.pyc": {
+      "size": "1486",
+      "mtimeNs": "1795345334960090000"
+    },
+    "src/vt_engine/translate_base.py": {
+      "size": "14901",
+      "mtimeNs": "1795655249957555700"
+    },
+    "src/vt_engine/translate_factory.py": {
+      "size": "8756",
+      "mtimeNs": "1795655249958562000"
+    },
+    "src/vt_engine/translate_types.py": {
+      "size": "1903",
+      "mtimeNs": "1795655249960675100"
+    },
+    "src/vt_engine/translators.py": {
+      "size": "1042",
+      "mtimeNs": "1795655249963229400"
+    },
+    "src/vt_engine/_bootstrap.py": {
+      "size": "1126",
+      "mtimeNs": "1795655249905258300"
+    },
+    "src/vt_engine/__init__.py": {
+      "size": "4435",
+      "mtimeNs": "1795655249900744700"
+    },
+    "src/vt_engine/__main__.py": {
+      "size": "3727",
+      "mtimeNs": "1795655249901740100"
+    },
+    "src/vt_engine/__pycache__/asr_core.cpython-312.pyc": {
+      "size": "1585",
+      "mtimeNs": "1795345334779433100"
+    },
+    "src/vt_engine/__pycache__/asr_data.cpython-312.pyc": {
+      "size": "2724",
+      "mtimeNs": "1795345334747347300"
+    },
+    "src/vt_engine/__pycache__/asr_http.cpython-312.pyc": {
+      "size": "701",
+      "mtimeNs": "1795231580380386800"
+    },
+    "src/vt_engine/__pycache__/asr_local.cpython-312.pyc": {
+      "size": "710",
+      "mtimeNs": "1795231580384091300"
+    },
+    "src/vt_engine/__pycache__/cache.cpython-312.pyc": {
+      "size": "1322",
+      "mtimeNs": "1795345334734314500"
+    },
+    "src/vt_engine/__pycache__/config.cpython-312.pyc": {
+      "size": "18598",
+      "mtimeNs": "1795345334666812600"
+    },
+    "src/vt_engine/__pycache__/config_items.cpython-312.pyc": {
+      "size": "10409",
+      "mtimeNs": "1795345334672815400"
+    },
+    "src/vt_engine/__pycache__/constants.cpython-312.pyc": {
+      "size": "1045",
+      "mtimeNs": "1795345334829196700"
+    },
+    "src/vt_engine/__pycache__/entities.cpython-312.pyc": {
+      "size": "18951",
+      "mtimeNs": "1795345334681898200"
+    },
+    "src/vt_engine/__pycache__/llm_client.cpython-312.pyc": {
+      "size": "18268",
+      "mtimeNs": "1795345334879998200"
+    },
+    "src/vt_engine/__pycache__/llm_context.cpython-312.pyc": {
+      "size": "2860",
+      "mtimeNs": "1795345334699183200"
+    },
+    "src/vt_engine/__pycache__/llm_translator.cpython-312.pyc": {
+      "size": "12959",
+      "mtimeNs": "1795345334871259700"
+    },
+    "src/vt_engine/__pycache__/log.cpython-312.pyc": {
+      "size": "5165",
+      "mtimeNs": "1795345334836216200"
+    },
+    "src/vt_engine/__pycache__/media.cpython-312.pyc": {
+      "size": "16232",
+      "mtimeNs": "1795345334932035500"
+    },
+    "src/vt_engine/__pycache__/paths.cpython-312.pyc": {
+      "size": "3158",
+      "mtimeNs": "1795345334715306000"
+    },
+    "src/vt_engine/__pycache__/pipeline.cpython-312.pyc": {
+      "size": "16176",
+      "mtimeNs": "1795345334922499500"
+    },
+    "src/vt_engine/__pycache__/style_manager.cpython-312.pyc": {
+      "size": "18260",
+      "mtimeNs": "1795345334948566500"
+    },
+    "src/vt_engine/__pycache__/subtitle_llm.cpython-312.pyc": {
+      "size": "12083",
+      "mtimeNs": "1795345334939052400"
+    },
+    "src/vt_engine/__pycache__/tasks.cpython-312.pyc": {
+      "size": "21294",
+      "mtimeNs": "1795345334911224800"
+    },
+    "src/vt_engine/__pycache__/translate_base.cpython-312.pyc": {
+      "size": "18129",
+      "mtimeNs": "1795345334823681400"
+    },
+    "src/vt_engine/__pycache__/translate_factory.cpython-312.pyc": {
+      "size": "8391",
+      "mtimeNs": "1795345334897225100"
+    },
+    "src/vt_engine/__pycache__/translate_types.cpython-312.pyc": {
+      "size": "2338",
+      "mtimeNs": "1795345334728572600"
+    },
+    "src/vt_engine/__pycache__/translators.cpython-312.pyc": {
+      "size": "1052",
+      "mtimeNs": "1795345334841211100"
+    },
+    "src/vt_engine/__pycache__/_bootstrap.cpython-312.pyc": {
+      "size": "1436",
+      "mtimeNs": "1795345334687404300"
+    },
+    "src/vt_engine/__pycache__/__init__.cpython-312.pyc": {
+      "size": "4050",
+      "mtimeNs": "1795345334662292000"
+    },
+    "src/vt_engine/__pycache__/__main__.cpython-312.pyc": {
+      "size": "5758",
+      "mtimeNs": "1795231580528721300"
+    },
+    "src/vt_engine_ui/components.py": {
+      "size": "7762",
+      "mtimeNs": "1795655249971071200"
+    },
+    "src/vt_engine_ui/home_interface.py": {
+      "size": "9646",
+      "mtimeNs": "1795655249972086500"
+    },
+    "src/vt_engine_ui/my_video_widget.py": {
+      "size": "1414",
+      "mtimeNs": "1795655249974834600"
+    },
+    "src/vt_engine_ui/setting_interface.py": {
+      "size": "33738",
+      "mtimeNs": "1795655249978190100"
+    },
+    "src/vt_engine_ui/subtitle_interface.py": {
+      "size": "41072",
+      "mtimeNs": "1795655249980215100"
+    },
+    "src/vt_engine_ui/subtitle_setting_dialog.py": {
+      "size": "3106",
+      "mtimeNs": "1795655249982207300"
+    },
+    "src/vt_engine_ui/task_creation_interface.py": {
+      "size": "23040",
+      "mtimeNs": "1795655249984318600"
+    },
+    "src/vt_engine_ui/transcription_interface.py": {
+      "size": "52360",
+      "mtimeNs": "1795655249987309400"
+    },
+    "src/vt_engine_ui/video_synthesis_interface.py": {
+      "size": "1401",
+      "mtimeNs": "1795655249988833700"
+    },
+    "src/vt_engine_ui/_seams.py": {
+      "size": "11617",
+      "mtimeNs": "1795655249966705300"
+    },
+    "src/vt_engine_ui/_signals.py": {
+      "size": "1834",
+      "mtimeNs": "1795655249968689600"
+    },
+    "src/vt_engine_ui/__init__.py": {
+      "size": "4067",
+      "mtimeNs": "1795655249964269500"
+    },
+    "src/vt_engine_ui/__pycache__/components.cpython-312.pyc": {
+      "size": "11918",
+      "mtimeNs": "1795686169803491500"
+    },
+    "src/vt_engine_ui/__pycache__/home_interface.cpython-312.pyc": {
+      "size": "12147",
+      "mtimeNs": "1795686169773691600"
+    },
+    "src/vt_engine_ui/__pycache__/my_video_widget.cpython-312.pyc": {
+      "size": "2075",
+      "mtimeNs": "1795686169833274100"
+    },
+    "src/vt_engine_ui/__pycache__/setting_interface.cpython-312.pyc": {
+      "size": "51445",
+      "mtimeNs": "1795686169823305300"
+    },
+    "src/vt_engine_ui/__pycache__/subtitle_interface.cpython-312.pyc": {
+      "size": "66808",
+      "mtimeNs": "1795686169785649900"
+    },
+    "src/vt_engine_ui/__pycache__/subtitle_setting_dialog.cpython-312.pyc": {
+      "size": "5673",
+      "mtimeNs": "1795686169829247000"
+    },
+    "src/vt_engine_ui/__pycache__/task_creation_interface.cpython-312.pyc": {
+      "size": "35781",
+      "mtimeNs": "1795686154883079000"
+    },
+    "src/vt_engine_ui/__pycache__/transcription_interface.cpython-312.pyc": {
+      "size": "70035",
+      "mtimeNs": "1795686169799477000"
+    },
+    "src/vt_engine_ui/__pycache__/video_synthesis_interface.cpython-312.pyc": {
+      "size": "2035",
+      "mtimeNs": "1795686169810896600"
+    },
+    "src/vt_engine_ui/__pycache__/_seams.cpython-312.pyc": {
+      "size": "16689",
+      "mtimeNs": "1795686154892413900"
+    },
+    "src/vt_engine_ui/__pycache__/_signals.cpython-312.pyc": {
+      "size": "2999",
+      "mtimeNs": "1795686176057329400"
+    },
+    "src/vt_engine_ui/__pycache__/__init__.cpython-312.pyc": {
+      "size": "4197",
+      "mtimeNs": "1795686154869745300"
+    },
+    "src/vt_fluent/_anim.py": {
+      "size": "24394",
+      "mtimeNs": "1795736912174269600"
+    },
+    "src/vt_fluent/_buttons.py": {
+      "size": "28485",
+      "mtimeNs": "1795655249994988000"
+    },
+    "src/vt_fluent/_display.py": {
+      "size": "40407",
+      "mtimeNs": "1795736912176268600"
+    },
+    "src/vt_fluent/_feedback.py": {
+      "size": "33212",
+      "mtimeNs": "1795655249998905400"
+    },
+    "src/vt_fluent/_icon.py": {
+      "size": "11377",
+      "mtimeNs": "1795655250000422300"
+    },
+    "src/vt_fluent/_icons_data.py": {
+      "size": "222304",
+      "mtimeNs": "1795655250002945200"
+    },
+    "src/vt_fluent/_inputs.py": {
+      "size": "62371",
+      "mtimeNs": "1795736912177268700"
+    },
+    "src/vt_fluent/_menu.py": {
+      "size": "43123",
+      "mtimeNs": "1795655250009285000"
+    },
+    "src/vt_fluent/_qss/app.qss": {
+      "size": "2363",
+      "mtimeNs": "1792555285603815700"
+    },
+    "src/vt_fluent/_qss/common.qss": {
+      "size": "11999",
+      "mtimeNs": "1792555285612332700"
+    },
+    "src/vt_fluent/_qss/dark.qss": {
+      "size": "18019",
+      "mtimeNs": "1795674336721956600"
+    },
+    "src/vt_fluent/_qss/light.qss": {
+      "size": "17907",
+      "mtimeNs": "1795674348967132800"
+    },
+    "src/vt_fluent/_setting.py": {
+      "size": "34460",
+      "mtimeNs": "1795655250011811600"
+    },
+    "src/vt_fluent/_theme.py": {
+      "size": "51204",
+      "mtimeNs": "1795736912179268100"
+    },
+    "src/vt_fluent/_window.py": {
+      "size": "56454",
+      "mtimeNs": "1795655250016895000"
+    },
+    "src/vt_fluent/__init__.py": {
+      "size": "8128",
+      "mtimeNs": "1795655249990478600"
+    },
+    "src/vt_fluent/__pycache__/_anim.cpython-312.pyc": {
+      "size": "38509",
+      "mtimeNs": "1795787650093968400"
+    },
+    "src/vt_fluent/__pycache__/_buttons.cpython-312.pyc": {
+      "size": "46698",
+      "mtimeNs": "1795686149720168300"
+    },
+    "src/vt_fluent/__pycache__/_display.cpython-312.pyc": {
+      "size": "74021",
+      "mtimeNs": "1795787650202074100"
+    },
+    "src/vt_fluent/__pycache__/_feedback.cpython-312.pyc": {
+      "size": "59484",
+      "mtimeNs": "1795686149776202000"
+    },
+    "src/vt_fluent/__pycache__/_icon.cpython-312.pyc": {
+      "size": "18370",
+      "mtimeNs": "1795686149683367000"
+    },
+    "src/vt_fluent/__pycache__/_icons_data.cpython-312.pyc": {
+      "size": "221665",
+      "mtimeNs": "1795686149709369800"
+    },
+    "src/vt_fluent/__pycache__/_inputs.cpython-312.pyc": {
+      "size": "110135",
+      "mtimeNs": "1795787650159094500"
+    },
+    "src/vt_fluent/__pycache__/_menu.cpython-312.pyc": {
+      "size": "81166",
+      "mtimeNs": "1795686149753305500"
+    },
+    "src/vt_fluent/__pycache__/_setting.cpython-312.pyc": {
+      "size": "63884",
+      "mtimeNs": "1795686149786188400"
+    },
+    "src/vt_fluent/__pycache__/_theme.cpython-312.pyc": {
+      "size": "67605",
+      "mtimeNs": "1795787650047727500"
+    },
+    "src/vt_fluent/__pycache__/_window.cpython-312.pyc": {
+      "size": "75492",
+      "mtimeNs": "1795686149796524800"
+    },
+    "src/vt_fluent/__pycache__/__init__.cpython-312.pyc": {
+      "size": "6769",
+      "mtimeNs": "1795686149648229300"
+    },
+    "src/vt_update_check.py": {
+      "size": "33683",
+      "mtimeNs": "1795736912181268900"
+    },
+    "src/_selftest_local_asr.py": {
+      "size": "34553",
+      "mtimeNs": "1795655249332227700"
+    },
+    "src/_selftest_second_voiceprint.py": {
+      "size": "43135",
+      "mtimeNs": "1795655249334664700"
+    },
+    "src/_selftest_speaker_voiceprint.py": {
+      "size": "112627",
+      "mtimeNs": "1795655249336662700"
+    },
+    "src/_selftest_voiceprint_decision.py": {
+      "size": "47148",
+      "mtimeNs": "1795655249339665300"
+    },
+    "src/__pycache__/agent_cli.cpython-312.pyc": {
+      "size": "9681",
+      "mtimeNs": "1795355961837385600"
+    },
+    "src/__pycache__/api_worker.cpython-312.pyc": {
+      "size": "3965",
+      "mtimeNs": "1795231577945915900"
+    },
+    "src/__pycache__/engine_asr_data.cpython-312.pyc": {
+      "size": "43059",
+      "mtimeNs": "1795686177901372400"
+    },
+    "src/__pycache__/engine_cache.cpython-312.pyc": {
+      "size": "17969",
+      "mtimeNs": "1795686150642147700"
+    },
+    "src/__pycache__/engine_entities.cpython-312.pyc": {
+      "size": "11473",
+      "mtimeNs": "1795686177905369600"
+    },
+    "src/__pycache__/engine_paths.cpython-312.pyc": {
+      "size": "13088",
+      "mtimeNs": "1795686150651809700"
+    },
+    "src/__pycache__/engine_task_factory.cpython-312.pyc": {
+      "size": "24826",
+      "mtimeNs": "1795686177804178200"
+    },
+    "src/__pycache__/mcp_server.cpython-312.pyc": {
+      "size": "2436",
+      "mtimeNs": "1795231578007899300"
+    },
+    "src/__pycache__/qt_compat.cpython-312.pyc": {
+      "size": "6252",
+      "mtimeNs": "1795686150298692200"
+    },
+    "src/__pycache__/subtitle_editor_core.cpython-312.pyc": {
+      "size": "46945",
+      "mtimeNs": "1795686150306730100"
+    },
+    "src/__pycache__/ui_theme.cpython-312.pyc": {
+      "size": "81016",
+      "mtimeNs": "1795686150290900000"
+    },
+    "src/__pycache__/video_toolbox.cpython-312.pyc": {
+      "size": "15214",
+      "mtimeNs": "1795686149806221800"
+    },
+    "src/__pycache__/video_toolbox_qt.cpython-312.pyc": {
+      "size": "28339",
+      "mtimeNs": "1795787653141263400"
+    },
+    "src/__pycache__/vt_update_check.cpython-312.pyc": {
+      "size": "42018",
+      "mtimeNs": "1795787650718947500"
+    },
+    "src/__pycache__/_selftest_local_asr.cpython-312.pyc": {
+      "size": "45863",
+      "mtimeNs": "1795231578111197700"
+    },
+    "src/__pycache__/_selftest_second_voiceprint.cpython-312.pyc": {
+      "size": "61307",
+      "mtimeNs": "1795342758327732400"
+    },
+    "src/__pycache__/_selftest_speaker_voiceprint.cpython-312.pyc": {
+      "size": "157964",
+      "mtimeNs": "1795342758348830500"
+    },
+    "src/__pycache__/_selftest_voiceprint_decision.cpython-312.pyc": {
+      "size": "63873",
+      "mtimeNs": "1795344291870417400"
+    },
+    "src/视频工具箱.bat": {
+      "size": "2093",
+      "mtimeNs": "1795655250021774400"
+    }
+  }
+}

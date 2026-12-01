@@ -1,0 +1,94 @@
+/**
+ * 跨功能壳层服务：`dialog:pickMedia`。
+ *
+ * 只做一件事：打开 Electron 原生文件选择框并回传路径。
+ * - 支持视频 / 音频 / SRT 字幕三类过滤器；
+ * - 取消只返回 `{ ok: true, canceled: true }`，不自动 probe、不写配置；
+ * - 不依赖任何页面 / 功能，属于跨功能壳层服务；
+ * - 对话框实现可注入，单元测试不弹真实窗口。
+ */
+import path from 'node:path'
+import { BrowserWindow, dialog } from 'electron'
+import type { MediaFileKind, PickMediaOptions, PickMediaResult } from '../../shared/types'
+
+export const VIDEO_EXTENSIONS = [
+  'mp4', 'mkv', 'mov', 'avi', 'flv', 'ts', 'webm', 'm4v', 'wmv'
+]
+
+export const AUDIO_EXTENSIONS = [
+  'mp3', 'wav', 'm4a', 'aac', 'flac', 'ogg', 'opus'
+]
+
+export const SUBTITLE_EXTENSIONS = ['srt']
+
+export const PICK_MEDIA_FILTERS: Electron.FileFilter[] = [
+  {
+    name: '媒体文件（视频 / 音频 / 字幕）',
+    extensions: [...VIDEO_EXTENSIONS, ...AUDIO_EXTENSIONS, ...SUBTITLE_EXTENSIONS]
+  },
+  { name: '视频文件', extensions: [...VIDEO_EXTENSIONS] },
+  { name: '音频文件', extensions: [...AUDIO_EXTENSIONS] },
+  { name: 'SRT 字幕', extensions: [...SUBTITLE_EXTENSIONS] },
+  { name: '所有文件', extensions: ['*'] }
+]
+
+/** 按扩展名归类；不认识的扩展名返回 null，由调用方决定如何处理。 */
+export function classifyMediaFile(file: string): MediaFileKind | null {
+  const ext = path.extname(file).replace(/^\./, '').toLowerCase()
+  if (!ext) return null
+  if (SUBTITLE_EXTENSIONS.includes(ext)) return 'subtitle'
+  if (AUDIO_EXTENSIONS.includes(ext)) return 'audio'
+  if (VIDEO_EXTENSIONS.includes(ext)) return 'video'
+  return null
+}
+
+export interface MediaDialogDeps {
+  readonly showOpen?: (
+    options: Electron.OpenDialogOptions
+  ) => Promise<Electron.OpenDialogReturnValue>
+}
+
+function defaultShowOpen(
+  options: Electron.OpenDialogOptions
+): Promise<Electron.OpenDialogReturnValue> {
+  const win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0] || null
+  return win ? dialog.showOpenDialog(win, options) : dialog.showOpenDialog(options)
+}
+
+function optionalText(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined
+}
+
+/**
+ * 打开媒体文件选择框。
+ * 取消路径不携带 path / name / kind，调用方不会误触发 probe 或写配置。
+ */
+export async function pickMediaFile(
+  options: PickMediaOptions = {},
+  deps: MediaDialogDeps = {}
+): Promise<PickMediaResult> {
+  const raw = options && typeof options === 'object' ? options : {}
+  const show = deps.showOpen ?? defaultShowOpen
+
+  try {
+    const result = await show({
+      title: optionalText(raw.title) || '选择媒体文件',
+      defaultPath: optionalText(raw.defaultPath),
+      properties: ['openFile'],
+      filters: PICK_MEDIA_FILTERS
+    })
+
+    if (result.canceled || !result.filePaths || !result.filePaths[0]) {
+      return { ok: true, canceled: true }
+    }
+
+    const file = result.filePaths[0]
+    const kind = classifyMediaFile(file)
+    const picked: PickMediaResult = { ok: true, path: file, name: path.basename(file) }
+    if (kind) picked.kind = kind
+    return picked
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    return { ok: false, code: 'dialog-failed', error: '文件选择失败：' + message }
+  }
+}

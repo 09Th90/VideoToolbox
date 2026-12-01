@@ -1,0 +1,69 @@
+{
+  "$schema": "../../../../../../contracts/settings.schema.json",
+  "feature": "settings",
+  "groups": [
+    {
+      "id": "ai",
+      "title": "全局 AI",
+      "caption": "一套配置全程序共用（OpenAI 兼容：工具箱、字幕引擎、AI 校准）；保存后立即写入字幕引擎",
+      "order": 20,
+      "test": {
+        "label": "测试接口",
+        "target": "ai",
+        "hint": "用当前草稿值（含未保存的密钥）向真实接口发一次最小对话请求；最长等待 30 秒，失败原因原样展示。"
+      },
+      "fields": [
+        {
+          "key": "ai.enabled",
+          "label": "启用 AI",
+          "type": "boolean",
+          "default": true,
+          "apply": "hot",
+          "group": "ai"
+        },
+        {
+          "key": "ai.key",
+          "label": "密钥",
+          "type": "secret",
+          "default": "",
+          "options": [],
+          "apply": "hot",
+          "group": "ai",
+          "placeholder": "留空保持不变",
+          "note": "只写不读：界面只显示「已配置 / 未配置」，服务端旧密钥永不回显；留空保存表示保留原密钥。"
+        },
+        {
+          "key": "ai.baseUrl",
+          "label": "接口地址",
+          "type": "string",
+          "default": "https://open.bigmodel.cn/api/paas/v4",
+          "options": [],
+          "apply": "hot",
+          "group": "ai",
+          "placeholder": "如 https://open.bigmodel.cn/api/paas/v4（兼容 OpenAI/DeepSeek/Gemini 兼容层/Ollama/Azure 等）",
+          "note": "地址填到域名或版本段均可自动补全（含 Azure）；订阅套餐须填专属端点。"
+        },
+        {
+          "key": "ai.textModel",
+          "label": "文本模型",
+          "type": "string",
+          "default": "glm-4.7-flash",
+          "options": [],
+          "apply": "hot",
+          "group": "ai",
+          "placeholder": "文本模型，如 glm-4.7-flash"
+        },
+        {
+          "key": "ai.visionModel",
+          "label": "视觉模型",
+          "type": "string",
+          "default": "glm-4.6v-flash",
+          "options": [],
+          "apply": "hot",
+          "group": "ai",
+          "placeholder": "视觉模型，如 glm-4.6v-flash（屏幕识别用）"
+        }
+      ]
+    }
+  ]
+}

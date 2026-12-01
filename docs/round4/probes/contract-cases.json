@@ -1,0 +1,382 @@
+{
+  "valid": [
+    {
+      "name": "calibrate-request-default-report",
+      "value": {
+        "version": "1.0.0",
+        "requestId": "req-cal-001",
+        "op": "calibrate",
+        "params": {
+          "src": "D:/fixtures/fixture_bi.srt",
+          "mode": "jpe",
+          "fixEn": true,
+          "statsOnly": false
+        }
+      }
+    },
+    {
+      "name": "calibrate-success-mechanical",
+      "value": {
+        "version": "1.0.0",
+        "requestId": "req-cal-002",
+        "op": "calibrate",
+        "ok": true,
+        "status": "ok",
+        "error": null,
+        "result": {
+          "modeInput": "jpe",
+          "modeKey": "endo-ja",
+          "statsOnly": false,
+          "output": "D:/fixtures/fixture_bi.calib.srt",
+          "report": "D:/fixtures/fixture_bi.calib.md",
+          "changes": 2,
+          "hits": {"德妮雅": 1, "维丽娜": 1},
+          "rows": [
+            {"no": 1, "old": "德妮雅", "new": "德妮雅", "ref": ""},
+            {"no": 2, "old": "维丽娜", "new": "维丽娜", "ref": ""}
+          ],
+          "seconds": 0.42
+        }
+      }
+    },
+    {
+      "name": "calibrate-success-stats-only",
+      "value": {
+        "version": "1.0.0",
+        "requestId": "req-cal-003",
+        "op": "calibrate",
+        "ok": true,
+        "status": "ok",
+        "error": null,
+        "result": {
+          "modeInput": "bi",
+          "modeKey": "bi",
+          "statsOnly": true,
+          "output": null,
+          "report": null,
+          "changes": 0,
+          "hits": {},
+          "rows": [],
+          "seconds": 0.1
+        }
+      }
+    },
+    {
+      "name": "calibrate-ai-round1-request",
+      "value": {
+        "version": "1.0.0",
+        "requestId": "req-ai-000",
+        "op": "calibrate-ai",
+        "params": {
+          "src": "D:/fixtures/fixture_bi.srt",
+          "mode": "bi",
+          "round": 1,
+          "outputPolicy": "unique",
+          "style": "term"
+        }
+      }
+    },
+    {
+      "name": "calibrate-ai-round2-request",
+      "value": {
+        "version": "1.0.0",
+        "requestId": "req-ai-001",
+        "op": "calibrate-ai",
+        "params": {
+          "src": "D:/fixtures/fixture_bi.calib.srt",
+          "mode": "ko",
+          "out": "D:/fixtures/fixture_bi.calib.srt",
+          "report": "D:/fixtures/fixture_bi.calib.md",
+          "round": 2,
+          "resumeFrom": "D:/fixtures/fixture_bi.calib.srt",
+          "outputPolicy": "overwrite",
+          "prevChanges": [{"no": 1, "old": "德妮雅", "new": "德妮雅"}]
+        }
+      }
+    },
+    {
+      "name": "calibrate-ai-success",
+      "value": {
+        "version": "1.0.0",
+        "requestId": "req-ai-002",
+        "op": "calibrate-ai",
+        "ok": true,
+        "status": "ok",
+        "error": null,
+        "result": {
+          "modeInput": "ko",
+          "modeKey": "wuwa-ko",
+          "output": "D:/fixtures/fixture_bi.calib.srt",
+          "report": "D:/fixtures/fixture_bi.calib.md",
+          "round": 2,
+          "scriptChanges": 0,
+          "aiChanges": 1,
+          "rejected": 1,
+          "accepted": [{"no": 1, "old": "德妮雅", "new": "德妮雅", "why": "术语统一", "soft": false}],
+          "rejectedItems": [{"no": 2, "new": "维丽娜", "reason": "与上下文不符"}],
+          "seconds": 12.5,
+          "resumedFrom": "D:/fixtures/fixture_bi.calib.srt",
+          "style": "term",
+          "widthOver": 0
+        }
+      }
+    },
+    {
+      "name": "translate-deepl-request-stdin-secret",
+      "value": {
+        "version": "1.0.0",
+        "requestId": "req-tr-001",
+        "op": "translate",
+        "params": {
+          "src": "D:/fixtures/translate_3.srt",
+          "target": "zh-Hans",
+          "engine": "deepl",
+          "threads": 4,
+          "batch": 20,
+          "deeplPro": false,
+          "secret": {"deeplKey": "draft-test-key"}
+        }
+      }
+    },
+    {
+      "name": "translate-success",
+      "value": {
+        "version": "1.0.0",
+        "requestId": "req-tr-002",
+        "op": "translate",
+        "ok": true,
+        "status": "ok",
+        "error": null,
+        "result": {
+          "output": "D:/fixtures/translate_3.zh-Hans.srt",
+          "target": "简体中文",
+          "engine": "bing",
+          "total": 3,
+          "errors": 0,
+          "failedChunks": 0,
+          "segments": [
+            {"no": 1, "startMs": 0, "endMs": 1000, "source": "第一句", "translated": "译:第一句"},
+            {"no": 2, "startMs": 1000, "endMs": 2000, "source": "第二句", "translated": "译:第二句"},
+            {"no": 3, "startMs": 2000, "endMs": 3000, "source": "第三句", "translated": "译:第三句"}
+          ]
+        }
+      }
+    },
+    {
+      "name": "translate-partial",
+      "value": {
+        "version": "1.0.0",
+        "requestId": "req-tr-003",
+        "op": "translate",
+        "ok": false,
+        "status": "partial",
+        "error": {
+          "code": "partial",
+          "message": "1 条 cue 未译出，文件已写出（原文在上、译文在下）。",
+          "detail": null,
+          "retryable": false
+        },
+        "result": {
+          "output": "D:/fixtures/translate_partial.srt",
+          "target": "简体中文",
+          "engine": "bing",
+          "total": 3,
+          "errors": 1,
+          "failedChunks": 1,
+          "segments": [
+            {"no": 1, "startMs": 0, "endMs": 1000, "source": "第一句", "translated": "译:第一句"},
+            {"no": 2, "startMs": 1000, "endMs": 2000, "source": "第二句", "translated": null},
+            {"no": 3, "startMs": 2000, "endMs": 3000, "source": "第三句", "translated": "译:第三句"}
+          ]
+        }
+      }
+    },
+    {
+      "name": "transcribe-batch-request",
+      "value": {
+        "version": "1.0.0",
+        "requestId": "req-asr-001",
+        "op": "transcribe",
+        "params": {
+          "files": [
+            {"src": "D:/fixtures/a.mp4"},
+            {"src": "D:/fixtures/b.mp4"}
+          ],
+          "language": "ja",
+          "outputPolicy": "unique"
+        }
+      }
+    },
+    {
+      "name": "transcribe-success",
+      "value": {
+        "version": "1.0.0",
+        "requestId": "req-asr-002",
+        "op": "transcribe",
+        "ok": true,
+        "status": "ok",
+        "error": null,
+        "result": {
+          "total": 2,
+          "failed": 0,
+          "jobs": [
+            {"name": "a", "source": "D:/fixtures/a.mp4", "output": "D:/fixtures/a.srt", "count": 10, "language": "ja", "durationSec": 12.5, "error": null},
+            {"name": "b", "source": "D:/fixtures/b.mp4", "output": "D:/fixtures/b.srt", "count": 20, "language": "ja", "durationSec": 20.0, "error": null}
+          ],
+          "active": {"name": "b", "source": "D:/fixtures/b.mp4", "output": "D:/fixtures/b.srt"}
+        }
+      }
+    },
+    {
+      "name": "compose-mkv-request",
+      "value": {
+        "version": "1.0.0",
+        "requestId": "req-cp-001",
+        "op": "compose",
+        "params": {
+          "video": "D:/fixtures/clip.mp4",
+          "sub": "D:/fixtures/clip.srt",
+          "mode": "mkv",
+          "out": "D:/fixtures/clip.mkv"
+        }
+      }
+    },
+    {
+      "name": "compose-success",
+      "value": {
+        "version": "1.0.0",
+        "requestId": "req-cp-002",
+        "op": "compose",
+        "ok": true,
+        "status": "ok",
+        "error": null,
+        "result": {
+          "output": "D:/fixtures/clip.mkv",
+          "video": "D:/fixtures/clip.mp4",
+          "subtitle": "D:/fixtures/clip.srt",
+          "audio": null,
+          "mode": "mkv",
+          "container": "mkv"
+        }
+      }
+    },
+    {
+      "name": "error-timeout-with-partial-output",
+      "value": {
+        "version": "1.0.0",
+        "requestId": "req-cp-003",
+        "op": "compose",
+        "ok": false,
+        "status": "timeout",
+        "error": {
+          "code": "timeout",
+          "message": "字幕合成超过超时上限，已终止。",
+          "detail": null,
+          "retryable": true,
+          "partialOutput": true
+        },
+        "result": null
+      }
+    },
+    {
+      "name": "error-invalid-output",
+      "value": {
+        "version": "1.0.0",
+        "requestId": "req-cp-004",
+        "op": "compose",
+        "ok": false,
+        "status": "failed",
+        "error": {
+          "code": "invalid-output",
+          "message": "mode=mkv 时输出必须是 .mkv。",
+          "detail": null,
+          "retryable": false
+        },
+        "result": null
+      }
+    },
+    {
+      "name": "log-event",
+      "value": {
+        "type": "log",
+        "requestId": "req-tr-001",
+        "seq": 1,
+        "ts": "2026-11-27T19:30:00+08:00",
+        "level": "info",
+        "scope": "translate",
+        "message": "3 条 cue → 3 块（bing → 简体中文，4 线程）"
+      }
+    },
+    {
+      "name": "progress-event",
+      "value": {
+        "type": "progress",
+        "requestId": "req-asr-001",
+        "seq": 2,
+        "ts": "2026-11-27T19:30:01+08:00",
+        "scope": "transcribe",
+        "label": "转录",
+        "current": 1,
+        "total": 2,
+        "pct": 50
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "unknown-op",
+      "reason": "op 不在五类",
+      "value": {"version": "1.0.0", "requestId": "x", "op": "subtitle-service", "params": {}}
+    },
+    {
+      "name": "ai-round2-without-resume-from",
+      "reason": "round>1 必须 resumeFrom",
+      "value": {"version": "1.0.0", "requestId": "x", "op": "calibrate-ai", "params": {"src": "D:/a.srt", "mode": "bi", "round": 2}}
+    },
+    {
+      "name": "ai-round2-without-out",
+      "reason": "round>1 必须显式 out（避免 .calib.calib.srt）",
+      "value": {"version": "1.0.0", "requestId": "x", "op": "calibrate-ai", "params": {"src": "D:/a.srt", "mode": "bi", "round": 2, "resumeFrom": "D:/a.srt"}}
+    },
+    {
+      "name": "ai-round1-with-resume-from",
+      "reason": "round=1 不允许 resumeFrom",
+      "value": {"version": "1.0.0", "requestId": "x", "op": "calibrate-ai", "params": {"src": "D:/a.srt", "mode": "bi", "round": 1, "resumeFrom": "D:/a.srt"}}
+    },
+    {
+      "name": "compose-mkv-mp4-out",
+      "reason": "mkv 必须 .mkv 输出",
+      "value": {"version": "1.0.0", "requestId": "x", "op": "compose", "params": {"video": "D:/a.mp4", "sub": "D:/a.srt", "mode": "mkv", "out": "D:/a.mp4"}}
+    },
+    {
+      "name": "translate-deepl-without-secret",
+      "reason": "deepl 必须带 stdin 草稿密钥",
+      "value": {"version": "1.0.0", "requestId": "x", "op": "translate", "params": {"src": "D:/a.srt", "engine": "deepl"}}
+    },
+    {
+      "name": "translate-secret-null",
+      "reason": "deepl 的 secret 不能为 null",
+      "value": {"version": "1.0.0", "requestId": "x", "op": "translate", "params": {"src": "D:/a.srt", "engine": "deepl", "secret": null}}
+    },
+    {
+      "name": "transcribe-forbidden-override",
+      "reason": "transcribe 只允许 language",
+      "value": {"version": "1.0.0", "requestId": "x", "op": "transcribe", "params": {"files": [{"src": "D:/a.mp4"}], "mode": "whisper"}}
+    },
+    {
+      "name": "calibrate-stats-only-with-out",
+      "reason": "statsOnly 禁止 out",
+      "value": {"version": "1.0.0", "requestId": "x", "op": "calibrate", "params": {"src": "D:/a.srt", "mode": "bi", "statsOnly": true, "out": "D:/a.calib.srt"}}
+    },
+    {
+      "name": "negative-timeout",
+      "reason": "timeoutMs 不得为负",
+      "value": {"version": "1.0.0", "requestId": "x", "op": "calibrate", "params": {"src": "D:/a.srt", "mode": "bi", "timeoutMs": -1}}
+    },
+    {
+      "name": "failed-status-with-ok-true",
+      "reason": "status=failed 必须 ok=false",
+      "value": {"version": "1.0.0", "requestId": "x", "op": "compose", "ok": true, "status": "failed", "error": {"code": "engine-error", "message": "boom", "detail": null, "retryable": false}, "result": null}
+    }
+  ]
+}

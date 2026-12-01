@@ -1,0 +1,254 @@
+/**
+ * 渲染层桥接：只按 src/shared/ipc-contract.ts 的白名单暴露方法。
+ *
+ * 安全边界：
+ * - 不向渲染层暴露 ipcRenderer、fs、child_process 或任何原始 Electron 模块；
+ * - 每个方法只能调用白名单表里登记的那一个通道（运行期还会再校验一次）；
+ * - 只新增 statusGet / infoProbe / pickMedia、媒体服务 5 个与编辑 / 播放器命令等类型化方法，不暴露原始 ipcRenderer；
+ * - 设置通道只传补丁 / 测试目标，密钥由主进程写进 Python stdin，preload 不额外落盘；
+ * - 事件订阅接受白名单内的 subtitle:log / subtitle:progress；
+ * - playerControls（rect send / state 订阅）、pipelineControls（state / log 订阅）与 winControls
+ *   同为独立平面，不进业务白名单。
+ */
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
+import type { IpcRendererEvent } from 'electron'
+import {
+  IPC_CHANNELS,
+  PRELOAD_EVENT_CHANNELS,
+  PRELOAD_INVOKE_CHANNELS,
+  isRendererEventChannel,
+  isRendererInvokeChannel,
+  type IpcChannel,
+  type IpcContract,
+  type IpcEventChannel,
+  type IpcEventContract
+} from '../shared/ipc-contract'
+import {
+  PLAYER_EVENT_CHANNELS,
+  PLAYER_SEND_CHANNELS,
+  type PlayerStatePayload
+} from '../shared/player-contract'
+import { PIPELINE_EVENT_CHANNELS } from '../shared/pipeline-contract'
+import {
+  LIVE_EVENT_CHANNELS,
+  OVERLAY_EVENT_CHANNELS,
+  OVERLAY_SEND_CHANNELS
+} from '../shared/live-contract'
+import { WINDOW_EVENT_CHANNELS, WINDOW_SEND_CHANNELS } from '../shared/window-contract'
+import type {
+  EditorApi,
+  LibraryApi,
+  LiveApi,
+  LiveCommandAction,
+  LiveCuesEvent,
+  LiveLogEvent,
+  LivePlaneControlsApi,
+  LiveStateEvent,
+  MediaApi,
+  OverlayApi,
+  OverlayState,
+  PipelineApi,
+  PipelineControlsApi,
+  PipelineLogEvent,
+  PipelineStateEvent,
+  PlayerApi,
+  PlayerControlsApi,
+  SubtitleApi,
+  WinControlsApi
+} from '../shared/types'
+
+/** 底层订阅：返回取消函数，避免渲染层反复挂载时泄漏监听。 */
+function subscribeRaw<T>(channel: string, callback: (payload: T) => void): () => void {
+  const listener = (_event: IpcRendererEvent, payload: T): void => callback(payload)
+  ipcRenderer.on(channel, listener)
+  return () => ipcRenderer.removeListener(channel, listener)
+}
+
+/** 字幕事件订阅：通道必须先通过白名单闸门。 */
+function subscribe<C extends IpcEventChannel>(
+  channel: C,
+  callback: (payload: IpcEventContract[C]) => void
+): () => void {
+  if (!isRendererEventChannel(channel)) {
+    throw new Error('[preload] 拒绝订阅白名单之外的事件：' + channel)
+  }
+  return subscribeRaw<IpcEventContract[C]>(channel, callback)
+}
+
+/** 唯一允许触达 ipcRenderer.invoke 的函数：通道必须先通过白名单闸门。 */
+function invoke<C extends IpcChannel>(
+  channel: C,
+  ...args: IpcContract[C]['args']
+): Promise<IpcContract[C]['result']> {
+  if (!isRendererInvokeChannel(channel)) {
+    throw new Error('[preload] 拒绝调用白名单之外的通道：' + channel)
+  }
+  return ipcRenderer.invoke(channel, ...args) as Promise<IpcContract[C]['result']>
+}
+
+const winControls: WinControlsApi = {
+  minimize: () => ipcRenderer.send(WINDOW_SEND_CHANNELS.minimize),
+  toggleMaximize: () => ipcRenderer.send(WINDOW_SEND_CHANNELS.toggleMaximize),
+  close: () => ipcRenderer.send(WINDOW_SEND_CHANNELS.close),
+  onMaximizedChange: (callback) =>
+    subscribeRaw<boolean>(WINDOW_EVENT_CHANNELS.maximized, callback)
+}
+
+/**
+ * 播放器独立平面（照 winControls 口径，ADR-0003 §10.5）：
+ * rect 单向 send（视频区几何同步），onPlayerState 订阅节流状态事件。
+ * 独立平面不走 invoke 白名单，也不计入 30 个业务通道。
+ */
+const playerControls: PlayerControlsApi = {
+  playerRect: (rect) => ipcRenderer.send(PLAYER_SEND_CHANNELS.rect, rect),
+  onPlayerState: (callback) =>
+    subscribeRaw<PlayerStatePayload>(PLAYER_EVENT_CHANNELS.state, callback)
+}
+
+/**
+ * 流水线独立平面（口径同 playerControls）：onPipelineState 订阅差分状态帧，
+ * onPipelineLog 订阅日志帧。独立平面不走 invoke / event 白名单闸门，也不计入业务通道。
+ */
+const pipelineControls: PipelineControlsApi = {
+  onPipelineState: (callback) =>
+    subscribeRaw<PipelineStateEvent>(PIPELINE_EVENT_CHANNELS.state, callback),
+  onPipelineLog: (callback) =>
+    subscribeRaw<PipelineLogEvent>(PIPELINE_EVENT_CHANNELS.log, callback)
+}
+
+/**
+ * 悬浮窗独立平面（口径同 pipelineControls / playerControls）。
+ * getState() 同步返回 preload 侧缓存：缓存由 overlay:state 事件刷新，
+ * 主进程 did-finish-load 后会先推一帧；不为 getState 新增第 6 个 overlay 通道。
+ */
+const overlayCache: OverlayState = {
+  visible: false,
+  clickThrough: false,
+  fontMain: 32,
+  fontSub: 25,
+  bounds: null
+}
+
+function cloneOverlayState(state: OverlayState): OverlayState {
+  return {
+    visible: state.visible === true,
+    clickThrough: state.clickThrough === true,
+    fontMain: typeof state.fontMain === 'number' ? state.fontMain : 32,
+    fontSub: typeof state.fontSub === 'number' ? state.fontSub : 25,
+    bounds: state.bounds ? { ...state.bounds } : null
+  }
+}
+
+function refreshOverlayCache(state: OverlayState): void {
+  const next = cloneOverlayState(state)
+  overlayCache.visible = next.visible
+  overlayCache.clickThrough = next.clickThrough
+  overlayCache.fontMain = next.fontMain
+  overlayCache.fontSub = next.fontSub
+  overlayCache.bounds = next.bounds
+}
+
+// 缓存刷新监听在 preload 初始化时即挂载：getState() 同步返回缓存，
+// 不要求页面先调用 onState 才开始接收 overlay:state 帧。
+ipcRenderer.on(OVERLAY_EVENT_CHANNELS.state, (_event, payload: unknown) => {
+  if (payload && typeof payload === 'object') refreshOverlayCache(payload as OverlayState)
+})
+
+const liveControls: OverlayApi = {
+  show: () => ipcRenderer.send(OVERLAY_SEND_CHANNELS.show),
+  hide: () => ipcRenderer.send(OVERLAY_SEND_CHANNELS.hide),
+  setClickThrough: (enabled) => ipcRenderer.send(OVERLAY_SEND_CHANNELS.setClickThrough, enabled === true),
+  setFontSize: (delta) => ipcRenderer.send(OVERLAY_SEND_CHANNELS.setFontSize, delta),
+  getState: () => cloneOverlayState(overlayCache),
+  onState: (callback) =>
+    subscribeRaw<OverlayState>(OVERLAY_EVENT_CHANNELS.state, (state) => callback(cloneOverlayState(state)))
+}
+
+/**
+ * live daemon 独立平面订阅（口径同 pipelineControls）：state / cues / log。
+ * 独立平面不走 invoke / event 白名单闸门，也不计入业务通道。
+ */
+const livePlane: LivePlaneControlsApi = {
+  onLiveState: (callback) =>
+    subscribeRaw<LiveStateEvent>(LIVE_EVENT_CHANNELS.state, callback),
+  onLiveCues: (callback) =>
+    subscribeRaw<LiveCuesEvent>(LIVE_EVENT_CHANNELS.cues, callback),
+  onLiveLog: (callback) =>
+    subscribeRaw<LiveLogEvent>(LIVE_EVENT_CHANNELS.log, callback)
+}
+
+const apiImpl: SubtitleApi & MediaApi & EditorApi & PlayerApi & LibraryApi & PipelineApi = {
+  configGet: () => invoke(PRELOAD_INVOKE_CHANNELS.configGet),
+  configSet: (patch) => invoke(PRELOAD_INVOKE_CHANNELS.configSet, patch),
+
+  settingsGet: () => invoke(PRELOAD_INVOKE_CHANNELS.settingsGet),
+  settingsPatch: (patch) => invoke(PRELOAD_INVOKE_CHANNELS.settingsPatch, patch),
+  settingsTest: (options) => invoke(PRELOAD_INVOKE_CHANNELS.settingsTest, options),
+  pickDirectory: (options) => invoke(PRELOAD_INVOKE_CHANNELS.pickDirectory, options),
+
+  statusGet: () => invoke(PRELOAD_INVOKE_CHANNELS.statusGet),
+  infoProbe: (path) => invoke(PRELOAD_INVOKE_CHANNELS.infoProbe, path),
+  pickMedia: (options) => invoke(PRELOAD_INVOKE_CHANNELS.pickMedia, options),
+
+  ffmpegCheck: () => invoke(PRELOAD_INVOKE_CHANNELS.ffmpegCheck),
+  calibModes: () => invoke(PRELOAD_INVOKE_CHANNELS.calibModes),
+
+  pickVideos: () => invoke(PRELOAD_INVOKE_CHANNELS.pickVideos),
+  probe: (paths) => invoke(PRELOAD_INVOKE_CHANNELS.probe, paths),
+  pickSrt: (opts) => invoke(PRELOAD_INVOKE_CHANNELS.pickSrt, opts),
+  saveSrt: (opts) => invoke(PRELOAD_INVOKE_CHANNELS.saveSrt, opts),
+  writeSrt: (opts) => invoke(PRELOAD_INVOKE_CHANNELS.writeSrt, opts),
+
+  calibRun: (opts) => invoke(PRELOAD_INVOKE_CHANNELS.calibRun, opts),
+  translateRun: (opts) => invoke(PRELOAD_INVOKE_CHANNELS.translateRun, opts),
+  transcribeRun: (opts) => invoke(PRELOAD_INVOKE_CHANNELS.transcribeRun, opts),
+  composeRun: (opts) => invoke(PRELOAD_INVOKE_CHANNELS.composeRun, opts),
+
+  downloadProbe: (url) => invoke(PRELOAD_INVOKE_CHANNELS.downloadProbe, url),
+  downloadStart: (options) => invoke(PRELOAD_INVOKE_CHANNELS.downloadStart, options),
+  downloadCancel: (options) => invoke(PRELOAD_INVOKE_CHANNELS.downloadCancel, options),
+  mergeRun: (options) => invoke(PRELOAD_INVOKE_CHANNELS.mergeRun, options),
+  splitRun: (options) => invoke(PRELOAD_INVOKE_CHANNELS.splitRun, options),
+
+  editLoad: (file) => invoke(PRELOAD_INVOKE_CHANNELS.editLoad, file),
+  editSave: (options) => invoke(PRELOAD_INVOKE_CHANNELS.editSave, options),
+  editTransform: (options) => invoke(PRELOAD_INVOKE_CHANNELS.editTransform, options),
+  editWaveform: (options) => invoke(PRELOAD_INVOKE_CHANNELS.editWaveform, options),
+
+  playerCommand: (command) => invoke(PRELOAD_INVOKE_CHANNELS.playerCommand, command),
+
+  libraryScan: (folder) => invoke(PRELOAD_INVOKE_CHANNELS.libraryScan, folder),
+  libraryThumbs: (paths) => invoke(PRELOAD_INVOKE_CHANNELS.libraryThumbs, paths),
+  shellOpen: (request) => invoke(PRELOAD_INVOKE_CHANNELS.shellOpen, request),
+
+  pipelineCommand: (action) => invoke(PRELOAD_INVOKE_CHANNELS.pipelineCommand, action),
+
+  onLog: (cb) => subscribe(PRELOAD_EVENT_CHANNELS.onLog, cb),
+  onProgress: (cb) => subscribe(PRELOAD_EVENT_CHANNELS.onProgress, cb)
+}
+
+/** A.9：live 业务命令嵌套于 window.api.live（LiveApi），其余功能保持扁平 api.* 口径。 */
+const liveApi: LiveApi = {
+  liveCommand: (action: LiveCommandAction) => invoke(PRELOAD_INVOKE_CHANNELS.liveCommand, action)
+}
+
+/** 冻结后暴露，渲染层无法在运行时替换或往 API 上挂新方法。 */
+const api = Object.freeze({ ...apiImpl, live: Object.freeze(liveApi) })
+
+contextBridge.exposeInMainWorld('winControls', Object.freeze(winControls))
+contextBridge.exposeInMainWorld('playerControls', Object.freeze(playerControls))
+contextBridge.exposeInMainWorld('pipelineControls', Object.freeze(pipelineControls))
+contextBridge.exposeInMainWorld('liveControls', Object.freeze(liveControls))
+contextBridge.exposeInMainWorld('livePlane', Object.freeze(livePlane))
+contextBridge.exposeInMainWorld('api', api)
+
+// Electron 32+ 已移除 File.path，拖拽文件需通过 webUtils 取真实路径
+contextBridge.exposeInMainWorld('filePath', {
+  forFile: (file: Parameters<typeof webUtils.getPathForFile>[0]): string => {
+    try {
+      return webUtils.getPathForFile(file)
+    } catch {
+      return ''
+    }
+  }
+})

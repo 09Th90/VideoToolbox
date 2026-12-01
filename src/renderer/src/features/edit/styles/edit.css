@@ -1,0 +1,310 @@
+/* ============================================================
+ * 编辑积木样式（ed- 前缀；自 pages.css edit 段迁移 + 新增）
+ * ============================================================ */
+
+.page.active.ed-page { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.ed-page { outline: none; background: transparent; }
+
+/* P6-5 透明洞（live 透出前提）：.page 根层不画底色，整页不透明由页面级
+ * `.ed-shield` 四向遮罩承担（见下方 P6-4 段）；非 live 盾铺满整页，live 盾只留
+ * stage 内容区的洞。page-head / body / status 内容层抬到盾之上（z-index:1）。
+ * host 祖先链保持透明；空态/加载/失败的 host 仍 #000 兜底。 */
+.ed-page > .page-head,
+.ed-page > .ed-body,
+.ed-page > .ed-status { position: relative; z-index: 1; }
+
+.ed-host-banner {
+  flex-shrink: 0;
+  margin: 0 16px 4px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--state-err);
+  border-radius: 6px;
+  background: var(--card-pressed);
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.ed-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 4px 16px 0; }
+.ed-vsplit { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.ed-hsplit { flex: 1; min-height: 0; display: flex; gap: 8px; min-height: 140px; }
+.ed-video-col { flex: 4; min-width: 0; display: flex; flex-direction: column; }
+
+.ed-video-host {
+  flex: 1;
+  min-height: 140px;
+  background: #000;
+  border-radius: 8px 8px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #777;
+  font-size: 13px;
+  position: relative;
+  overflow: hidden;
+}
+/* live 态：host 底色透明，把原生 mpv 子窗透出；shield 四向遮罩仍只盖 letterbox 带。 */
+.ed-video-host.is-live { background: transparent; }
+.ed-video-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.ed-video-tag {
+  position: absolute;
+  left: 8px;
+  top: 6px;
+  right: 8px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.55);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.ed-wave-progress {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  font-size: 11px;
+  color: var(--text-dim);
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 4px;
+  padding: 2px 8px;
+  pointer-events: none;
+}
+
+/* 画面字幕层（DOM 预览：透明容器 + 不透明 glyph） */
+.ed-overlay { z-index: 3; }
+
+/* 媒体控制栏（迁移自 pages.css .media-bar） */
+.ed-video-col .media-bar {
+  height: 34px;
+  flex-shrink: 0;
+  background: var(--media-bar-bg);
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  gap: 1px;
+}
+.ed-video-col .media-bar .m-btn {
+  width: 24px; height: 24px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text); border-radius: 4px; flex-shrink: 0;
+}
+.ed-video-col .media-bar .m-btn:hover { background: var(--btn-bg-hover); }
+.ed-video-col .media-bar .m-btn.on { color: var(--accent); }
+.ed-video-col .media-bar .m-btn svg { width: 16px; height: 16px; }
+.ed-video-col .media-bar .m-divider { width: 1px; height: 14px; background: var(--media-divider); margin: 0 5px; flex-shrink: 0; }
+.ed-video-col .media-bar .speed-combo { width: 62px; flex: 0 0 62px; }
+.ed-video-col .media-bar .speed-combo .combo-trigger { height: 24px; font-size: 12px; }
+
+/* 右侧属性面板（迁移自 pages.css .props-panel 段） */
+.ed-props-panel {
+  flex: 1;
+  min-width: 268px;
+  max-width: 320px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ed-props-scroll { overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.ed-props-scroll > * { flex-shrink: 0; }
+.ed-props-top { display: flex; align-items: center; gap: 6px; }
+.ed-props-top .p-title { font-weight: 600; font-size: 13px; flex: 1; }
+.ed-props-top .p-meta { font-size: 11px; color: var(--text-dim); }
+.props-preview {
+  background: var(--input-bg); border: 1px solid var(--border); border-radius: 6px;
+  padding: 8px 10px; font-size: 12.5px; color: var(--text-dim); min-height: 34px;
+}
+.props-section { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.props-section > .ps-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 10px; background: var(--card-pressed);
+}
+.props-section > .ps-head .ps-title { font-size: 12.5px; font-weight: 600; flex: 1; }
+.props-section > .ps-body { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+
+.ed-mini { font-size: 12px; }
+.ed-toggle { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-dim); white-space: nowrap; }
+.ed-radio-col { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+
+/* 九宫格对齐 */
+.align-grid { display: grid; grid-template-columns: repeat(3, 26px); gap: 3px; }
+.align-cell {
+  width: 26px; height: 26px; border-radius: 5px; border: 1px solid var(--border);
+  background: var(--input-bg); display: flex; align-items: center; justify-content: center;
+}
+.align-cell:hover { border-color: var(--accent); }
+.align-cell.on { background: var(--accent-soft); border-color: var(--accent); }
+.align-cell i { width: 8px; height: 8px; border-radius: 2px; background: var(--text-dim); }
+.align-cell.on i { background: var(--accent); }
+.props-num-grid { display: grid; grid-template-columns: auto 1fr; gap: 6px 8px; align-items: center; font-size: 12px; color: var(--text-dim); }
+.props-num-grid .spin input { width: 56px; }
+.props-num-grid .spin { height: 26px; }
+.color-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.color-swatch { width: 34px; height: 28px; border-radius: 6px; border: 1px solid var(--border-hover); cursor: pointer; position: relative; overflow: hidden; }
+.color-swatch input[type='color'] { position: absolute; inset: -6px; width: 150%; height: 150%; border: none; padding: 0; cursor: pointer; }
+
+/* Canvas 时间轴 */
+.ed-timeline {
+  height: 160px;
+  flex-shrink: 0;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+}
+.ed-timeline-canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+
+/* Cue 列表抽屉 */
+.ed-cue-drawer { flex-shrink: 0; height: 200px; display: none; flex-direction: column; padding-top: 6px; min-height: 0; }
+.ed-cue-drawer.open { display: flex; }
+.ed-cue-table {
+  flex: 1;
+  min-height: 0;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-size: 12.5px;
+}
+.ed-cue-head {
+  flex-shrink: 0;
+  display: flex;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--card-pressed);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-dim);
+  font-weight: 600;
+}
+.ed-cue-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.ed-cue-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border);
+  cursor: default;
+}
+.ed-cue-row:hover { background: var(--btn-bg-hover); }
+.ed-cue-row.selected { background: var(--accent-soft); }
+.ed-cue-row.selected .c-no { color: var(--accent); font-weight: 700; }
+.ed-cue-row input {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 12.5px;
+  padding: 3px 6px;
+  height: 24px;
+  box-sizing: border-box;
+}
+.ed-cue-row input:hover { border-color: var(--border-hover); }
+.ed-cue-row input:focus { border-color: var(--accent); background: var(--input-bg); outline: none; }
+.ed-cue-row .c-no { width: 34px; flex-shrink: 0; color: var(--text-dim); }
+.ed-cue-row .c-time { width: 104px; flex-shrink: 0; font-family: var(--font-mono); }
+.ed-cue-row .c-time.dim { color: var(--text-dim); }
+.ed-cue-row .c-text { flex: 1; min-width: 0; }
+.ed-cue-empty { padding: 14px; color: var(--text-dim); font-size: 12px; }
+
+/* 状态栏 */
+.ed-status {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 4px 8px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.ed-status-seg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-timecode { font-family: var(--font-mono); color: var(--text); font-weight: 600; white-space: nowrap; }
+
+/* ============================================================
+ * P6-4 舞台 shield / 内容区 / 内框补片 / 覆盖层把手
+ * 两套几何变量：
+ *  - 页面级 --stage-x/y/w/h 写在 .ed-page 上（内容区 .ed-page 相对 CSS px），
+ *    供页面级 .ed-shield 四向遮罩挖洞；
+ *  - host 级 --stage-x/y/w/h 写在 #videoHost 上（内容区 host 相对 CSS px），
+ *    供 .ed-stage-frame / .ed-corner 定位。
+ * 均由 usePlayerRect 巡检写入；非 live 全部为 0。
+ * ============================================================ */
+
+.ed-content {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 页面级遮罩：绝对定位铺满 .ed-page，z-index:0 垫底；四条带用页面级 --stage-*
+ * 定出 stage 洞。非 live（--stage-w=0）时下带 top:0 / height:100% 铺满整页，
+ * 整页等效不透明（底色 var(--page-bg)，与其余页面一致）；live 时洞外同样不透明。 */
+.ed-shield { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.ed-shield i { position: absolute; background: var(--page-bg); }
+.ed-shield-t { left: 0; top: 0; width: 100%; height: var(--stage-y, 0px); }
+.ed-shield-b {
+  left: 0;
+  top: calc(var(--stage-y, 0px) + var(--stage-h, 0px));
+  width: 100%;
+  height: calc(100% - var(--stage-y, 0px) - var(--stage-h, 0px));
+}
+.ed-shield-l { left: 0; top: var(--stage-y, 0px); width: var(--stage-x, 0px); height: var(--stage-h, 0px); }
+.ed-shield-r {
+  left: calc(var(--stage-x, 0px) + var(--stage-w, 0px));
+  top: var(--stage-y, 0px);
+  width: calc(100% - var(--stage-x, 0px) - var(--stage-w, 0px));
+  height: var(--stage-h, 0px);
+}
+
+.ed-stage-frame { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.ed-stage-frame::before {
+  content: '';
+  position: absolute;
+  left: var(--stage-x, 0px);
+  top: var(--stage-y, 0px);
+  width: var(--stage-w, 0px);
+  height: var(--stage-h, 0px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-sizing: border-box;
+}
+.ed-corner { position: absolute; width: 8px; height: 8px; background: #000; }
+.ed-corner-tl { left: var(--stage-x, 0px); top: var(--stage-y, 0px); border-radius: 8px 0 0 0; }
+.ed-corner-tr { right: calc(100% - var(--stage-x, 0px) - var(--stage-w, 0px)); top: var(--stage-y, 0px); border-radius: 0 8px 0 0; }
+.ed-corner-bl { left: var(--stage-x, 0px); bottom: calc(100% - var(--stage-y, 0px) - var(--stage-h, 0px)); border-radius: 0 0 0 8px; }
+.ed-corner-br { right: calc(100% - var(--stage-x, 0px) - var(--stage-w, 0px)); bottom: calc(100% - var(--stage-y, 0px) - var(--stage-h, 0px)); border-radius: 0 0 8px 0; }
+/* live 时四角黑补片落在视频内容区边角，会压住 mpv 画面 → 透明隐藏；
+ * 非 live 保留，盖住 host 圆角接缝。 */
+.ed-video-host.is-live .ed-corner { background: transparent; }
+
+.ed-overlay { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.ed-overlay-text {
+  position: absolute;
+  pointer-events: auto;
+  cursor: move;
+  user-select: none;
+  white-space: pre-line;
+  line-height: 1.35;
+  text-shadow: 0 0 2px #000, 0 1px 2px #000;
+}
+.ed-handle {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: var(--accent, #45c877);
+  border: 1px solid #fff;
+  border-radius: 2px;
+  pointer-events: auto;
+  cursor: pointer;
+}

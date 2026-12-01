@@ -1,0 +1,46 @@
+{
+  "$schema": "../../../../../contracts/feature.schema.json",
+  "id": "library",
+  "title": "视频库",
+  "version": "1.0.0",
+  "description": "视频库浏览：目录扫描、缩略图卡片与系统打开。扫描 / 缩略图走无 Qt Python library-service，打开文件与定位目录走 shell:open。",
+  "nav": {
+    "show": true,
+    "section": "top",
+    "label": "视频库"
+  },
+  "order": 20,
+  "icon": "media",
+  "services": [
+    {
+      "id": "library.scan",
+      "channel": "library:scan",
+      "optional": false,
+      "purpose": "递归扫描目录下的视频文件，返回路径 / 大小 / 时长 / 缩略图缓存状态"
+    },
+    {
+      "id": "library.thumbs",
+      "channel": "library:thumbs",
+      "optional": false,
+      "purpose": "按条目批量抽取或命中缩略图缓存，回传图片 data URL"
+    },
+    {
+      "id": "shell.open",
+      "channel": "shell:open",
+      "optional": false,
+      "purpose": "系统默认播放器打开文件，或资源管理器定位并选中"
+    },
+    {
+      "id": "settings.pickDirectory",
+      "channel": "settings:pickDirectory",
+      "optional": false,
+      "purpose": "浏览选择视频库目录（只回填输入框，不写回全局配置）"
+    }
+  ],
+  "settings": ["dirs.download"],
+  "ui": {
+    "entry": "./page.tsx",
+    "minWidth": 960,
+    "description": "本地视频库浏览与缩略图卡片。"
+  }
+}
