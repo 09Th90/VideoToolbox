@@ -17,36 +17,36 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { DEFAULT_CONFIG } from '../../src/shared/defaults'
-import { parseFeatureManifest } from '../../src/renderer/src/app/feature-manifest'
-import { assembleSettingsModel } from '../../src/renderer/src/features/settings/schema/assemble'
-import { parseSettingsFragment } from '../../src/renderer/src/features/settings/schema/parse'
-import { buildSettingsPatch, defaultsOf } from '../../src/renderer/src/features/settings/runtime/config'
-import { SETTINGS_PYTHON_ONLY_KEYS } from '../../src/renderer/src/features/settings/runtime/routes'
+import { DEFAULT_CONFIG } from '../../apps/desktop/src/shared/defaults'
+import { parseFeatureManifest } from '../../apps/desktop/src/renderer/src/app/feature-manifest'
+import { assembleSettingsModel } from '../../apps/desktop/src/renderer/src/features/settings/schema/assemble'
+import { parseSettingsFragment } from '../../apps/desktop/src/renderer/src/features/settings/schema/parse'
+import { buildSettingsPatch, defaultsOf } from '../../apps/desktop/src/renderer/src/features/settings/runtime/config'
+import { SETTINGS_PYTHON_ONLY_KEYS } from '../../apps/desktop/src/renderer/src/features/settings/runtime/routes'
 import {
   maskedDisplay,
   redactSettings,
   SECRET_MASK as RENDERER_SECRET_MASK
-} from '../../src/renderer/src/features/settings/runtime/secret'
-import type { SettingsField, SettingsFragment } from '../../src/renderer/src/features/settings/schema/types'
+} from '../../apps/desktop/src/renderer/src/features/settings/runtime/secret'
+import type { SettingsField, SettingsFragment } from '../../apps/desktop/src/renderer/src/features/settings/schema/types'
 import {
   SECRET_MASK as SERVICE_SECRET_MASK,
   getSettings,
   patchSettings,
   testSettings
-} from '../../src/main/services/settings'
-import type { PythonCliOutcome, PythonCliRunner } from '../../src/main/services/python-cli'
+} from '../../apps/desktop/src/main/services/settings'
+import type { PythonCliOutcome, PythonCliRunner } from '../../apps/desktop/src/main/services/python-cli'
 import {
   CALIB_MIGRATION_MARKER,
   migrateCalibSettings,
   planCalibMigration,
   runCalibSettingsMigration,
   type CalibMigrationSource
-} from '../../src/main/services/calib-migration'
+} from '../../apps/desktop/src/main/services/calib-migration'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '../..')
-const FEATURES_DIR = path.join(ROOT, 'src', 'renderer', 'src', 'features')
+const FEATURES_DIR = path.join(ROOT, 'apps', 'desktop', 'src', 'renderer', 'src', 'features')
 const SETTINGS_DIR = path.join(FEATURES_DIR, 'settings')
 const SOURCE_EXTS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'])
 
@@ -401,8 +401,8 @@ test('单源路由：设置积木不直连 config:set、不直接写文件、不
 test('单源路由：生产源码不出现 Python ai_config.json 第二配置源（一次性迁移除外）', () => {
   // 唯一例外：R5 的 calib 一次性迁移必须读目标原始 JSON 才能区分「已配置」与
   // 「Python 默认值」；该文件只读、只补缺键、且由独立迁移测试覆盖。
-  const MIGRATION_ALLOWLIST = [path.join('src', 'main', 'services', 'calib-migration.ts')]
-  const files = walk(path.join(ROOT, 'src')).filter((file) => !isTestFile(file))
+  const MIGRATION_ALLOWLIST = [path.join('apps', 'desktop', 'src', 'main', 'services', 'calib-migration.ts')]
+  const files = walk(path.join(ROOT, 'apps', 'desktop', 'src')).filter((file) => !isTestFile(file))
   for (const file of files) {
     const rel = path.relative(ROOT, file)
     if (MIGRATION_ALLOWLIST.includes(rel)) continue
@@ -418,7 +418,7 @@ test('单源路由：生产源码不出现 Python ai_config.json 第二配置源
 })
 
 test('单源路由：新设置服务不写文件、不引用旧 config 服务，只走 Python runner', () => {
-  const serviceFile = path.join(ROOT, 'src', 'main', 'services', 'settings.ts')
+  const serviceFile = path.join(ROOT, 'apps', 'desktop', 'src', 'main', 'services', 'settings.ts')
   const service = read(serviceFile)
   assert.equal(
     /(?:writeFileSync|writeFile|appendFileSync|appendFile|createWriteStream)\s*\(/.test(service),
@@ -428,7 +428,7 @@ test('单源路由：新设置服务不写文件、不引用旧 config 服务，
   assert.equal(service.includes('ai_config.json'), false, '设置服务不得直接读写 ai_config.json')
   assert.equal(/\bupdateConfig\b|\bgetConfig\b/.test(service), false, '设置服务不得回落到旧 config 服务')
 
-  const handlerFile = path.join(ROOT, 'src', 'main', 'ipc', 'features', 'settings.ts')
+  const handlerFile = path.join(ROOT, 'apps', 'desktop', 'src', 'main', 'ipc', 'features', 'settings.ts')
   const handler = read(handlerFile)
   assert.equal(handler.includes('services/config'), false, '设置 IPC 不得引用旧 config 服务')
   assert.match(handler, /IPC_CHANNELS\.settingsGet/)
@@ -438,7 +438,7 @@ test('单源路由：新设置服务不写文件、不引用旧 config 服务，
 })
 
 test('旧 config 通道仍是 12 通道兼容层，与新设置服务互不替代', () => {
-  const configHandler = read(path.join(ROOT, 'src', 'main', 'ipc', 'features', 'config.ts'))
+  const configHandler = read(path.join(ROOT, 'apps', 'desktop', 'src', 'main', 'ipc', 'features', 'config.ts'))
   assert.match(configHandler, /IPC_CHANNELS\.configGet/)
   assert.match(configHandler, /IPC_CHANNELS\.configSet/)
   assert.equal(configHandler.includes('settings'), false, '旧 config 功能不得接手 settings 通道')
@@ -592,7 +592,7 @@ test('设置 test：--target + 草稿 secret 走 stdin，fake runner 不发起�
 
 test('网络默认 mock：设置服务源码没有 fetch / http 调用', () => {
   for (const rel of ['src/main/services/settings.ts', 'src/main/services/python-cli.ts']) {
-    const text = read(path.join(ROOT, rel))
+    const text = read(path.join(ROOT, 'apps', 'desktop', rel))
     assert.equal(/\bfetch\s*\(/.test(text), false, `${rel} 出现 fetch`)
     assert.equal(/XMLHttpRequest/.test(text), false, `${rel} 出现 XMLHttpRequest`)
     assert.equal(/from\s+['"]node:https?['"]/.test(text), false, `${rel} 直接引用 http/https`)

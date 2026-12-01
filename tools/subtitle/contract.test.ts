@@ -12,18 +12,18 @@ import { PYTHON_EXE, TS_ROOT } from './lib/harness.mjs'
 import {
   SUBTITLE_MAX_STDOUT_BYTES,
   SUBTITLE_OP_TIMEOUT_MS
-} from '../../src/main/services/subtitle-python'
-import { IPC_CHANNELS, FEATURE_IPC_CHANNELS } from '../../src/shared/ipc-contract'
-import { LEGACY_CALIB_MODES } from '../../src/shared/calib-modes'
+} from '../../apps/desktop/src/main/services/subtitle-python'
+import { IPC_CHANNELS, FEATURE_IPC_CHANNELS } from '../../apps/desktop/src/shared/ipc-contract'
+import { LEGACY_CALIB_MODES } from '../../apps/desktop/src/shared/calib-modes'
 
 const SCHEMA = path.join(TS_ROOT, 'contracts', 'subtitle-service.schema.json')
 const CASES = path.join(TS_ROOT, 'docs', 'round4', 'probes', 'contract-cases.json')
 const VALIDATOR = path.join(TS_ROOT, 'docs', 'round4', 'probes', 'validate_contract.py')
 const SETTINGS_MANIFEST = path.join(
-  TS_ROOT, 'src', 'renderer', 'src', 'features', 'settings', 'feature.json'
+  TS_ROOT, 'apps', 'desktop', 'src', 'renderer', 'src', 'features', 'settings', 'feature.json'
 )
-const SETTINGS_GROUPS = path.join(TS_ROOT, 'src', 'renderer', 'src', 'features', 'settings', 'groups')
-const LEGACY_SECTIONS = path.join(TS_ROOT, 'src', 'renderer', 'src', 'features', 'settings', 'legacy', 'LegacySections.tsx')
+const SETTINGS_GROUPS = path.join(TS_ROOT, 'apps', 'desktop', 'src', 'renderer', 'src', 'features', 'settings', 'groups')
+const LEGACY_SECTIONS = path.join(TS_ROOT, 'apps', 'desktop', 'src', 'renderer', 'src', 'features', 'settings', 'legacy', 'LegacySections.tsx')
 
 function readJson(file: string): any {
   return JSON.parse(fs.readFileSync(file, 'utf8'))
@@ -110,11 +110,11 @@ test('设置基线：4 组 / 21 字段 / 10 卡（静态清单）', () => {
 test('TS 第二引擎已退役：旧服务文件与 calib-terms 资产不存在', () => {
   const retired = ['calibrate.ts', 'calib-ai.ts', 'calib-data.ts', 'translate.ts', 'transcribe.ts']
   for (const name of retired) {
-    const file = path.join(TS_ROOT, 'src', 'main', 'services', name)
+    const file = path.join(TS_ROOT, 'apps', 'desktop', 'src', 'main', 'services', name)
     assert.equal(fs.existsSync(file), false, `退役文件仍在：${name}`)
   }
   assert.equal(
-    fs.existsSync(path.join(TS_ROOT, 'src', 'main', 'data', 'calib-terms.json')),
+    fs.existsSync(path.join(TS_ROOT, 'apps', 'desktop', 'src', 'main', 'data', 'calib-terms.json')),
     false,
     'TS 侧 calib-terms.json 不应再存在'
   )
@@ -123,7 +123,7 @@ test('TS 第二引擎已退役：旧服务文件与 calib-terms 资产不存在'
 test('字幕业务 handler 不再引用旧 TS 引擎或术语表', () => {
   const handlers = ['calib.ts', 'translate.ts', 'transcribe.ts', 'compose.ts']
   for (const name of handlers) {
-    const text = fs.readFileSync(path.join(TS_ROOT, 'src', 'main', 'ipc', 'features', name), 'utf8')
+    const text = fs.readFileSync(path.join(TS_ROOT, 'apps', 'desktop', 'src', 'main', 'ipc', 'features', name), 'utf8')
     assert.doesNotMatch(text, /(?:calibrate|calib-data|calib-ai|translate|transcribe)['"]/)
     assert.doesNotMatch(text, /calib-terms|processBuffer|runCalibrate|translateCues|transcribeFile/)
   }

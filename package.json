@@ -1,16 +1,24 @@
 {
   "name": "video-toolbox",
-  "productName": "视频工具箱",
   "version": "1.15.4",
+  "private": true,
   "description": "视频工具箱：TypeScript + Node.js + Electron + React + Vite 架构的字幕工作台",
-  "main": "./out/main/index.js",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24.0.0 <25"
+  },
   "scripts": {
-    "dev": "electron-vite dev",
-    "start": "electron-vite preview",
-    "build": "npm run typecheck && electron-vite build",
-    "typecheck": "npm run typecheck:node && npm run typecheck:web",
-    "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
-    "typecheck:web": "tsc --noEmit -p tsconfig.web.json",
+    "dev": "npm run dev -w @vt/desktop",
+    "start": "npm run start -w @vt/desktop",
+    "build": "npm run build -w @vt/shared && npm run build -w @vt/agent-host && npm run build -w @vt/desktop",
+    "typecheck": "npm run build -w @vt/shared && npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:p0": "node tools/gates/p0-gate.mjs",
+    "golden:manifest": "node tools/baseline/golden-manifest.mjs",
+    "golden:check": "node tools/baseline/golden-manifest.mjs --check",
     "test:calib": "node --import tsx --test tools/subtitle/calib-python-equivalence.test.ts",
     "test:subtitle:contract": "node --import tsx --test tools/subtitle/contract.test.ts",
     "test:subtitle:python": "node --import tsx --test tools/subtitle/python.test.ts",
@@ -69,20 +77,8 @@
     "video-toolbox"
   ],
   "license": "MIT",
-  "dependencies": {
-    "iconv-lite": "^0.7.3",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0"
-  },
   "devDependencies": {
-    "@types/node": "^22.15.0",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.2.0",
-    "@vitejs/plugin-react": "^5.2.0",
-    "electron": "^33.3.1",
-    "electron-vite": "^5.0.0",
     "tsx": "^4.23.0",
-    "typescript": "^5.9.3",
-    "vite": "^7.3.8"
+    "typescript": "^5.9.3"
   }
 }

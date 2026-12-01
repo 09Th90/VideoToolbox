@@ -21,7 +21,7 @@ import {
   scaleFromHandle,
   videoContentRect,
   type EditorCue
-} from '../../src/renderer/src/features/edit/model'
+} from '../../apps/desktop/src/renderer/src/features/edit/model'
 import {
   clampPlayerSpeed,
   describePlayerStatus,
@@ -29,8 +29,8 @@ import {
   isLatePosition,
   isStepTransient,
   PLAYER_SPEEDS
-} from '../../src/renderer/src/features/edit/hooks/useEditorWorkspace'
-import { PlayerDaemonService, type PlayerDaemonDeps, type PlayerTransport } from '../../src/main/services/player-daemon'
+} from '../../apps/desktop/src/renderer/src/features/edit/hooks/useEditorWorkspace'
+import { PlayerDaemonService, type PlayerDaemonDeps, type PlayerTransport } from '../../apps/desktop/src/main/services/player-daemon'
 
 const sleep = (ms: number): Promise<void> => new Promise<void>((resolve) => setTimeout(resolve, ms))
 

@@ -1,0 +1,98 @@
+#!/usr/bin/env node
+/**
+ * P0 门禁总入口（G0）。
+ *
+ * 顺序执行 P0 范围内的单元/契约/静态门禁与 Electron 冒烟，逐项记时，
+ * 结果写到 docs/baseline/p0-gate-results.json，作为可复现证据。
+ *
+ * 前置：Node 24 在 PATH（.tools/node-v24.22.3-win-x64），Electron 二进制已安装。
+ * 用法：node tools/gates/p0-gate.mjs [--skip-electron]
+ */
+import { spawn } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const HERE = path.dirname(fileURLToPath(import.meta.url))
+const ROOT = path.resolve(HERE, '../..')
+const OUT = path.join(ROOT, 'docs', 'baseline', 'p0-gate-results.json')
+const skipElectron = process.argv.includes('--skip-electron')
+
+const SUITES = [
+  'test:settings',
+  'test:ipc',
+  'test:calib',
+  'test:subtitle:contract',
+  'test:subtitle:python',
+  'test:home',
+  'test:library:contract',
+  'test:live:contract',
+  'test:media:unit',
+  'test:editor:unit',
+  'test:pipeline:daemon',
+  'test:live:daemon',
+  'test:pipeline:e2e',
+  'test:status-info',
+  'test:blocks:self',
+  'test:blocks:scan',
+  'test:syntax',
+  ...(skipElectron ? [] : ['test:smoke', 'test:ui'])
+]
+
+function tail(text, lines = 12) {
+  return text.trimEnd().split(/\r?\n/).slice(-lines).join('\n')
+}
+
+function run(script) {
+  return new Promise((resolve) => {
+    const started = Date.now()
+    const child = spawn('npm.cmd', ['run', script], {
+      cwd: ROOT,
+      shell: true,
+      env: { ...process.env, ELECTRON_DISABLE_SECURITY_WARNINGS: '1' }
+    })
+    let stdout = ''
+    let stderr = ''
+    child.stdout.on('data', (chunk) => {
+      stdout += chunk
+      process.stdout.write(chunk)
+    })
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk
+      process.stderr.write(chunk)
+    })
+    child.on('close', (code) => {
+      resolve({
+        script,
+        ok: code === 0,
+        exitCode: code,
+        durationMs: Date.now() - started,
+        tail: tail(`${stdout}\n${stderr}`)
+      })
+    })
+  })
+}
+
+const results = []
+for (const script of SUITES) {
+  console.log(`\n=== ${script} ===`)
+  const result = await run(script)
+  console.log(result.ok ? `PASS ${script} (${result.durationMs} ms)` : `FAIL ${script} (exit ${result.exitCode})`)
+  results.push(result)
+}
+
+const payload = {
+  generatedAt: new Date().toISOString(),
+  node: process.version,
+  platform: `${process.platform}-${process.arch}`,
+  skipElectron,
+  suites: results,
+  passed: results.filter((entry) => entry.ok).length,
+  failed: results.filter((entry) => !entry.ok).length
+}
+fs.mkdirSync(path.dirname(OUT), { recursive: true })
+fs.writeFileSync(OUT, `${JSON.stringify(payload, null, 2)}\n`, 'utf8')
+
+console.log(`\n=== P0 GATE ${payload.failed === 0 ? 'PASS' : 'FAIL'} === ${payload.passed}/${results.length}`)
+console.log(`evidence: ${path.relative(ROOT, OUT)}`)
+process.exit(payload.failed === 0 ? 0 : 1)

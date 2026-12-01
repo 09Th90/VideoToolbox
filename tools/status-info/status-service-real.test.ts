@@ -20,9 +20,9 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { getStatus } from '../../src/main/services/status'
-import { probeMedia } from '../../src/main/services/info'
-import type { PythonCliConfig, PythonCliRunner } from '../../src/main/services/python-cli'
+import { getStatus } from '../../apps/desktop/src/main/services/status'
+import { probeMedia } from '../../apps/desktop/src/main/services/info'
+import type { PythonCliConfig, PythonCliRunner } from '../../apps/desktop/src/main/services/python-cli'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '../..')

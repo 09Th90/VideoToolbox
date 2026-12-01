@@ -32,14 +32,14 @@ import {
   type PipelineDaemonDeps,
   type PipelineLaunchConfig,
   type PipelineTransport
-} from '../../src/main/services/pipeline-daemon'
-import { resetPythonCliConfig } from '../../src/main/services/python-cli'
+} from '../../apps/desktop/src/main/services/pipeline-daemon'
+import { resetPythonCliConfig } from '../../apps/desktop/src/main/services/python-cli'
 import type {
   PipelineCommandAction,
   PipelineCommandResult,
   PipelineLogEvent,
   PipelineStateEvent
-} from '../../src/shared/types'
+} from '../../apps/desktop/src/shared/types'
 
 const sleep = (ms: number): Promise<void> => new Promise<void>((resolve) => setTimeout(resolve, ms))
 

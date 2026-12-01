@@ -17,8 +17,8 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import type { PythonCliConfig } from '../../src/main/services/python-cli'
-import { getSettings, patchSettings } from '../../src/main/services/settings'
+import type { PythonCliConfig } from '../../apps/desktop/src/main/services/python-cli'
+import { getSettings, patchSettings } from '../../apps/desktop/src/main/services/settings'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const TS_ROOT = path.resolve(HERE, '../..')

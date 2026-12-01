@@ -36,7 +36,7 @@ const LOG_FILE = path.join(
   `p5b-plug-${new Date().toISOString().replace(/[:.]/g, '-')}.log`
 )
 
-const FEATURES_REL = path.join('src', 'renderer', 'src', 'features')
+const FEATURES_REL = path.join('apps', 'desktop', 'src', 'renderer', 'src', 'features')
 const featureDir = (id) => path.join(COPY, FEATURES_REL, id)
 const HOLD = (id) => path.join(WORK, `hold-${id}`)
 const EXCLUDED_TOP = new Set(['node_modules', 'out', 'dist', '.git', 'docs', 'data', 'logs'])

@@ -7,8 +7,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { discoverPythonRoot, configurePythonRuntimeFromApp } from '../../src/main/services/python-runtime'
-import { resetPythonCliConfig, resolvePythonCliConfig } from '../../src/main/services/python-cli'
+import { discoverPythonRoot, configurePythonRuntimeFromApp } from '../../apps/desktop/src/main/services/python-runtime'
+import { resetPythonCliConfig, resolvePythonCliConfig } from '../../apps/desktop/src/main/services/python-cli'
 
 function tempDir(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix))
@@ -55,6 +55,19 @@ test('开发布局：应用同级的 视频工具箱/ 可被发现', () => {
     assert.equal(root, pythonRoot)
   } finally {
     fs.rmSync(parent, { recursive: true, force: true })
+  }
+})
+
+test('开发布局（v2 monorepo）：apps/desktop 往上三级的 视频工具箱/ 可被发现', () => {
+  const workspace = tempDir('vt-py-mono-')
+  const appPath = path.join(workspace, '视频工具箱-TypeScript', 'apps', 'desktop')
+  try {
+    fs.mkdirSync(appPath, { recursive: true })
+    const pythonRoot = makePythonProject(path.join(workspace, '视频工具箱'))
+    const root = discoverPythonRoot({ appPath, env: {} as NodeJS.ProcessEnv })
+    assert.equal(root, pythonRoot)
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true })
   }
 })
 

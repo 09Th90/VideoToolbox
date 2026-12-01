@@ -10,25 +10,34 @@
 
 | 层 | 技术 |
 | --- | --- |
-| 桌面容器 | Electron 33（无边框窗口、自定义标题栏、contextIsolation） |
-| 主进程 | Node.js 22 + TypeScript 5.9，业务全部拆成类型化 service |
+| 桌面容器 | Electron 45.5（无边框窗口、自定义标题栏、contextIsolation + sandbox） |
+| 主进程 | Node.js 24.22.3（Electron 内置）+ TypeScript 5.9，业务全部拆成类型化 service |
+| Agent Host | `apps/agent-host`：utilityProcess / stdio 双传输，RPC 协议见 `@vt/shared`（P1 接入 Main） |
 | 渲染层 | React 19（函数组件 + Hooks，无额外状态库） |
-| 构建 | Vite 7 + electron-vite 5，主进程 / preload / renderer 三端独立打包 |
+| 构建 | Vite 8 + electron-vite 6，主进程 / preload / renderer 三端独立打包；npm workspaces |
 | 编码 | `iconv-lite`（UTF-8/UTF-16/GB18030/Big5/Shift-JIS 字幕解码） |
-| 测试 | `tsx`（校准等价性）+ Electron 真实建窗冒烟 |
+| 测试 | `tsx` + node:test（单元/契约）+ Electron 真实建窗冒烟 |
 
 ## 运行
 
-需要 Node.js 18+（开发机已验证 Node 22）。
+需要 **Node.js 24 LTS（>=24 <25）**。仓库内置便携构建机时，先把 PATH 前置：
+
+```powershell
+$env:PATH = "$PWD\.tools\node-v24.22.3-win-x64;$env:PATH"
+node -v      # v24.22.3
+```
 
 ```bash
-cd 视频工具箱-TypeScript
-npm install          # 安装 Electron / React / Vite / TypeScript
+npm install          # workspaces 安装 Electron / React / Vite / TypeScript
 npm run dev          # 开发模式：Vite HMR + Electron 自动启动
-npm run build        # 类型检查 + 三端生产构建（输出 out/）
+npm run build        # shared → agent-host → desktop 全量构建
 npm start            # 预览构建产物（electron-vite preview）
+npm run test:p0      # P0 门禁：单元/契约/静态检查/冒烟，证据写 docs/baseline/
+npm run golden:check # 黄金语料哈希校验
 npm run test:calib   # 校准逐字节等价测试（12 种片源模式 + fix-en/endo/CRLF/BOM）
 npm run test:smoke   # 构建后真实建窗，走 IPC 跑一次校准并与 Python 期望比对
+```
+
 npm run test:settings          # 设置契约 / 密钥脱敏 / Python 根发现 / config 所有权
 npm run test:settings:python   # 真实 Python + 临时数据根，验证 AI/ASR/dirs 落盘且不碰真实配置
 npm run test:settings:electron # 假 CLI：设置页渲染 + get/patch/test 桥接
@@ -44,59 +53,49 @@ set ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/
 npm install
 ```
 
-## 目录结构
+npm 11 默认不执行依赖的 install scripts。若 `node_modules/electron/dist/electron.exe` 不存在，手动补一次：
+
+```powershell
+$env:ELECTRON_MIRROR='https://npmmirror.com/mirrors/electron/'
+node node_modules/electron/install.js
+```
+
+## 目录结构（v2 monorepo）
 
 ```
 视频工具箱-TypeScript/
-├── electron.vite.config.ts      # 三端构建配置（不再复制 TS 术语表资产）
-├── tsconfig.node.json           # 主进程 / preload / shared 类型检查
-├── tsconfig.web.json            # 渲染层类型检查（React JSX）
-├── src/
-│   ├── shared/                  # 主进程 ↔ preload ↔ 渲染层共享契约
-│   │   ├── types.ts             # 配置 / 字幕 / 任务结果 / window.api 接口
-│   │   ├── ipc-contract.ts      # 20 个业务 invoke 通道 + 2 个事件通道
-│   │   ├── window-contract.ts   # 独立窗口平面：3 send + 1 event
-│   │   ├── calib-modes.ts       # 旧校准页 12 项模式展示目录（仅 UI 元数据）
-│   │   └── defaults.ts          # 默认配置（前后端同源）
-│   ├── main/
-│   │   ├── index.ts             # 应用生命周期、无边框窗口、窗口控制 IPC
-│   │   ├── ipc.ts               # 11 个功能装配与 20 通道完整性自检
-│   │   └── services/
-│   │       ├── subtitle-python.ts # Python subtitle-service 适配层（五类操作）
-│   │       ├── python-cli.ts    # 进程 / stdin/stdout / NDJSON / 超时 / 进程树
-│   │       ├── python-runtime.ts# Python 根目录与解释器发现
-│   │       ├── settings.ts      # 设置服务（AI / ASR / 目录 / calib → Python）
-│   │       ├── calib-migration.ts # 旧 config.calib 一次性迁移（不覆盖已有值）
-│   │       ├── config.ts        # 旧 config.json 兼容层（settings 分区拒写）
-│   │       ├── ffmpeg.ts        # 路径解析、时长探测、抽音频、自检
-│   │       └── srt.ts           # 智能解码、SRT 解析 / 序列化
-│   ├── preload/
-│   │   └── index.ts             # contextBridge：window.api / window.winControls / window.filePath
-│   └── renderer/
-│       ├── index.html           # Vite 入口 + CSP
-│       ├── styles/              # 原设计令牌（tokens/base/chrome/components/pages）
-│       └── src/
-│           ├── main.tsx         # React 根
-│           ├── App.tsx          # 外壳：标题栏 / 导航 / 主题 / 路由状态
-│           ├── app/             # 积木自动发现 / 注册表 / 宿主 / 事件与壳层上下文
-│           ├── features/        # 积木：home / library / settings / subtitle 等
-│           │   └── subtitle/    # 任务 / 转录 / 翻译 / 校准 / 合成 五段
-│           ├── store/config.tsx # 配置 Provider（加载 + 保存 + 广播；仅未迁分组）
-│           ├── ui/              # Icon / 通用组件 / Toast / 内嵌字幕对话框
-│           ├── data/mock.ts     # 演示板块静态数据
-│           ├── lib/format.ts    # 字节 / 时长 / 时间码格式化
-│           └── pages/           # 尚未积木化的旧页：download / edit / pipeline
-└── tools/                       # 契约 / 字幕服务 / 设置 / 拔插 / 门禁测试
+├── apps/
+│   ├── desktop/                 # @vt/desktop：Electron Main / Preload / Renderer
+│   │   ├── electron.vite.config.ts
+│   │   ├── tsconfig.node.json / tsconfig.web.json
+│   │   ├── out/                 # 构建产物（gitignore）
+│   │   └── src/{shared,main,preload,renderer}
+│   └── agent-host/              # @vt/agent-host：utilityProcess / stdio 双传输
+│       ├── src/main.ts
+│       ├── src/rpc/dispatcher.ts
+│       ├── src/transport/{types,stdio,electron-parent-port}.ts
+│       └── dist/agent-host.cjs  # esbuild CJS 产物（gitignore）
+├── packages/
+│   └── shared/                  # @vt/shared：RPC 契约与跨进程类型
+├── python/
+│   └── calib_mcp_server.py      # 零依赖 MCP stdio 骨架（calib_ping）
+├── tools/                       # 契约 / 字幕 / 设置 / 门禁 / spike / 语料
+├── docs/                        # 计划书、ADR、P0 报告、基线清单
+├── installer/                   # 自研安装器（C# + PowerShell）
+├── tsconfig.base.json           # 公共编译选项
+└── tsconfig.json                # solution references
 ```
 
 ## 架构要点
 
-### 1. 三端边界
+### 1. 进程与包边界
 
-- **主进程**只做 Node 能做的事：文件对话框、配置落盘、ffmpeg、HTTP 请求、字幕读写。
-- **preload** 用 `contextBridge` 暴露白名单 `window.api`（16 个 invoke 方法：旧 12 通道 + settings 4 通道 + 2 个事件订阅）、`window.winControls` 与 `window.filePath`（Electron 32+ 拖拽取真实路径）；渲染层拿不到 `ipcRenderer`、`fs` 或 `child_process`。
-- **渲染层**不直接发 IPC 字符串：所有通道参数/返回值在 `src/shared/types.ts` 有类型，`ipcMain.handle` 与 `ipcRenderer.invoke` 两侧共用同一套 DTO。
-- 窗口保持 `contextIsolation: true`、`nodeIntegration: false`，页面 CSP 只允许本地资源。
+- **主进程**只做 Node 能做的事：文件对话框、配置落盘、ffmpeg、HTTP 请求、字幕读写。代码在 `apps/desktop/src/main`。
+- **Agent Host**（`apps/agent-host`）作为独立包，已具备 utilityProcess / stdio 双传输与 `host.ping/capabilities/shutdown`；P1 接入 Main 的 `AgentHostSupervisor` 后承担 Agent 编排。
+- **preload** 用 `contextBridge` 暴露 7 个冻结对象（`api` / `winControls` / `playerControls` / `pipelineControls` / `liveControls` / `livePlane` / `filePath`），`api` 覆盖 35 个业务 invoke；渲染层拿不到 `ipcRenderer`、`fs` 或 `child_process`。
+- **渲染层**不直接发 IPC 字符串：所有通道参数/返回值在 `apps/desktop/src/shared/types.ts` 有类型，`ipcMain.handle` 与 `ipcRenderer.invoke` 两侧共用同一套 DTO。
+- 两个窗口（主窗口 / Live 悬浮窗）均保持 `contextIsolation: true`、`nodeIntegration: false`、`sandbox: true`；外部新窗口一律 deny，`http(s)` 交系统浏览器。
+
 
 ### 2. 事件流
 
@@ -105,7 +104,7 @@ npm install
 ### 3. 状态管理
 
 - 全局配置：`ConfigProvider` 负责未迁分组（翻译 / 校准等）；AI / ASR / 目录在设置页改为 Python 设置快照，`config:set` 已拒绝这三个分区，避免第二写回路径。
-- 设置服务：`src/main/services/settings.ts` 经 stdin 调 Python `settings:get/patch/test`，密钥只写不读；启动时自动发现同级 Python 工程（也可用 `VT_PYTHON_ROOT` 显式指定）。
+- 设置服务：`apps/desktop/src/main/services/settings.ts` 经 stdin 调 Python `settings:get/patch/test`，密钥只写不读；启动时自动发现同级 Python 工程（也可用 `VT_PYTHON_ROOT` 显式指定）。
 - 字幕工作台：`useSubtitleWorkspace` 聚合四个分段的文件、选项、日志、进度、忙碌态与动作，面板只负责渲染，保持行为一致。
 - 演示板块：本地 `useState` + mock 数据，不产生真实副作用。
 
@@ -119,7 +118,7 @@ npm install
   - **DeepLx**：自建端点（默认 `http://127.0.0.1:1188`，可改）；
   - **DeepL 官方**：需 Key，区分 free/pro 域名。
 - **字幕校准**：忠实移植 `subtitle_calib_merged.py` 的名词级校准，12 种片源模式（bi/ja/jpe/ko/ak/akko/endo/zho/pgr/pgren/wwoc/react）、`--fix-en`、对照报告、仅统计、AI 复校开关。铁律：只改首条中文行（endo 改全部文本行），**序号 / 时间轴 / 空行 / 换行 / BOM / CRLF 一字不动**，单文本行参考 cue 整块跳过。
-  - 术语表由 `tools/extract_calib_terms.py` 从参考工程导出，可用 `py -3.12 tools/extract_calib_terms.py` 重新生成。
+  - 校准引擎在独立的 Python 工程（`D:\Agent Work\软件开发\视频工具箱`），本仓库通过 `VT_PYTHON_ROOT` 或相邻目录发现；TS 侧只保留适配层与契约测试，不再维护第二套术语表。
   - **AI 校准**默认关闭，依赖「设置 → 全局 AI」的 OpenAI 兼容密钥；先跑确定性机械校准，再让模型逐块只复校首中文行，破坏时间轴/格式或无法解析的提议一律拒绝并写入报告，任何异常都回退到机械校准结果。
 
 前置条件与边界：

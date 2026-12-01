@@ -1,0 +1,143 @@
+{
+  "generatedAt": "2026-12-01T01:12:48.093Z",
+  "node": "v24.22.3",
+  "platform": "win32-x64",
+  "skipElectron": false,
+  "suites": [
+    {
+      "script": "test:settings",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 1762,
+      "tail": "✔ 密钥异常：真实子进程异常路径的 stderr 也必须脱敏 (189.7088ms)\n✔ 密钥日志：服务调用期间 console 输出不含明文 (0.4794ms)\n✔ 密钥检测器：任一通道构造泄漏都会抛出（负向对照） (3.3798ms)\n✔ 短密钥 1–5 字符：异常信封 / stderr / 返回值都不回显 (0.6671ms)\nℹ tests 47\nℹ suites 0\nℹ pass 47\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 783.1182"
+    },
+    {
+      "script": "test:ipc",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 1310,
+      "tail": "✔ preload 35 个 invoke 全部走白名单常量，不手写 settings / 服务 / 媒体 / 编辑 / 视频库 / shell / 流水线 / 实时字幕 / 旧业务通道字符串 (1.1518ms)\n✔ 主进程 ipc.ts 以 19 个功能注册，旧 7 项顺序不变、compose 紧随 transcribe、服务 / 媒体 / 编辑 / 视频库 / shell / pipeline / live 排在末尾 (1.1532ms)\n✔ 新增 status / info / dialog 3 通道：契约、归属、preload 独立且不挤占旧 16 (0.1981ms)\n✔ 新增 3 服务功能可独立挂载：先注册服务 3 个通道，settings 再挂载不受影响 (0.1906ms)\nℹ tests 12\nℹ suites 0\nℹ pass 12\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 358.2282"
+    },
+    {
+      "script": "test:calib",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 29982,
+      "tail": "✔ 旧模式映射 wwoc → wwoc：服务产物 == 直接引擎产物 (2087.2419ms)\n✔ 旧模式映射 react → react：服务产物 == 直接引擎产物 (1730.1981ms)\n✔ 旧模式映射 zel → zel：服务产物 == 直接引擎产物 (2328.1023ms)\n✔ 新增路径不得回落到旧 TS processBuffer（静态断言） (0.8399ms)\nℹ tests 16\nℹ suites 0\nℹ pass 16\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 28804.8684"
+    },
+    {
+      "script": "test:subtitle:contract",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 2366,
+      "tail": "✔ 设置基线：4 组 / 21 字段 / 10 卡（静态清单） (4.1747ms)\n✔ TS 第二引擎已退役：旧服务文件与 calib-terms 资产不存在 (0.3342ms)\n✔ 字幕业务 handler 不再引用旧 TS 引擎或术语表 (2.009ms)\n✔ calib:modes 只来自 shared 展示目录：12 项且顺序固定 (0.1664ms)\nℹ tests 7\nℹ suites 0\nℹ pass 7\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 1373.659"
+    },
+    {
+      "script": "test:subtitle:python",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 52276,
+      "tail": "✔ compose soft / burn / mkv：真 ffmpeg 短媒体实测（Windows burn 失败即 R4 阻塞） (3835.0329ms)\n✔ AI 校准：同路径第 2 轮原子替换；失败半成品不污染原文件 (2600.9138ms)\n✔ 服务超时：timeoutMs=1 返回 timeout 信封，不产出文件 (851.4317ms)\n✔ 进程树超时：Windows taskkill /T 杀掉子进程；大响应返回 stdoutLimitHit (3733.2238ms)\nℹ tests 8\nℹ suites 0\nℹ pass 8\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 51280.4232"
+    },
+    {
+      "script": "test:home",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 1272,
+      "tail": "✔ 旧兼容页已全部退役：legacy 登记 0 项，legacy-pages.tsx 不存在 (5.9359ms)\n✔ 移出 home 后 = 7 项，首页消失且默认页回落到视频处理 (5.0646ms)\n✔ home 清单声明三个宿主服务，与 api 路由表一致 (1.8269ms)\n✔ home 页面入口、默认页与快捷入口实现符合契约 (1.6946ms)\nℹ tests 5\nℹ suites 0\nℹ pass 5\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 291.1765"
+    },
+    {
+      "script": "test:library:contract",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 1289,
+      "tail": "✔ 6. schema 可解析：op consts 与 ErrorEnvelope op enum 同集合 (0.8458ms)\n✔ 7. schema 错误码枚举 ↔ types.ts LibraryErrorCode 联合逐项一致（不多不少） (2.255ms)\n✔ 8. schema 点分式 op ↔ IPC 冒号式通道一一对应 (1.0485ms)\n✔ 9. schema VideoItem / ThumbItem 必需字段 ↔ TS 接口字段对齐 (1.4328ms)\nℹ tests 9\nℹ suites 0\nℹ pass 9\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 283.7922"
+    },
+    {
+      "script": "test:live:contract",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 1283,
+      "tail": "✔ 4. 35 业务通道：4 处清单一致且无重复 (0.2309ms)\n✔ 5. live:command 是唯一 live 业务 invoke 通道，归属 live 功能 (0.1894ms)\n✔ 6. live:state / live:cues / live:log 不在 IpcEventContract（独立平面） (0.1539ms)\n✔ 7. overlay:* 为悬浮窗独立平面，不计业务通道、不进事件契约 (0.1271ms)\nℹ tests 7\nℹ suites 0\nℹ pass 7\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 269.269"
+    },
+    {
+      "script": "test:media:unit",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 6512,
+      "tail": "✔ 队列：重复键（url+formatId/height）在 queued/running 存在即拒 duplicate-queue，不占槽 (77.4925ms)\n✔ 队列：排队取消直接 resolve canceled，不 spawn；运行中取消走 cancel op (31.2541ms)\n✔ 队列：调低并发不打断运行中，只影响下一次补位 (93.1995ms)\n✔ 队列：cancelAll 先取消排队（直接 resolve），运行中发取消请求 (15.2183ms)\nℹ tests 18\nℹ suites 0\nℹ pass 18\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 5575.9392"
+    },
+    {
+      "script": "test:editor:unit",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 1762,
+      "tail": "✔ HWND / Python 根未配置 → not-configured，不重启、不猜路径 (0.4142ms)\n✔ resolvePlayerLaunchConfig：默认入口 / mpv 目录 / HWND 按约定解析 (13.9662ms)\n✔ resolvePlayerLaunchConfig：VT_PLAYER_SERVICE_ENTRY / VT_MPV_DIR 覆盖生效 (17.7279ms)\n✔ resolvePlayerLaunchConfig：根缺失 / mpv 缺失 / 入口缺失 → 显式错误不猜路径 (18.3009ms)\nℹ tests 53\nℹ suites 0\nℹ pass 53\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 817.8188"
+    },
+    {
+      "script": "test:pipeline:daemon",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 1714,
+      "tail": "✔ 未配置 Python 根：command 返回 engine-error 失败信封，不抛异常、不伪造 ready (0.1533ms)\n✔ 本地非法 action 拒绝（invalid-request），不启动 daemon (0.1551ms)\n✔ 非 JSON 行与 bye 诊断帧：降级日志，不产生 state/log 事件 (36.3937ms)\n✔ daemon 响应失败信封：error 结构原样透传，status 映射到 failed/timeout/canceled (31.8024ms)\nℹ tests 20\nℹ suites 0\nℹ pass 20\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 725.1618"
+    },
+    {
+      "script": "test:live:daemon",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 26564,
+      "tail": "✔ 3d. 崩溃 code=1 计次；达重启上限如实降级 failed，不再自动重启 (4587.4403ms)\n✔ 6. deps.install：允许 8th op，component 透传，缺省 30 分钟超时不走 15s 通用超时 (3173.0604ms)\n✔ 4. quit → 宽限 → killProcessTree：常量 1500ms；计时复核 kill 晚于 quit 宽限 (1610.7312ms)\n✔ 5. spawn argv 白名单：产品 argv 不含测试旗标；禁带旗标经白名单闸门拒绝 (3.1711ms)\nℹ tests 9\nℹ suites 0\nℹ pass 9\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 25615.0202"
+    },
+    {
+      "script": "test:pipeline:e2e",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 37433,
+      "tail": "✔ B-3-4 落盘：state.json 存在且 saved 更新、jobs 与内存一致；config.json 持久化 auto/workers (2946.5408ms)\n✔ B-3-5 重启幂等：预置 RUNNING 阶段冷启动后不再 running，任务保留 (2885.1266ms)\n✔ B-3-6 单实例拒绝：同根第二实例 already-running/退出码 2；首实例不受影响、锁未被删 (7613.0934ms)\n✔ B-3-7 quit 收口：saved=true、退出码 0、临时根无 lock/crash、无残留 python (7471.4855ms)\nℹ tests 7\nℹ suites 0\nℹ pass 7\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 36497.8297"
+    },
+    {
+      "script": "test:status-info",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 8413,
+      "tail": "✔ TS status 服务：连续两次真实调用归一化结果一致 (1839.6138ms)\n✔ TS info 服务 → 真实 Python：fixture 仍为 142 cue，文件不变 (1103.7114ms)\n✔ TS info 服务 → 真实 ffprobe：音频媒体返回 codec / channels / sample_rate (1058.6309ms)\n✔ TS info 服务：缺失文件在启动 Python 前拒绝（真实 runner 调用次数 0） (0.9633ms)\nℹ tests 10\nℹ suites 0\nℹ pass 10\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 7191.1766"
+    },
+    {
+      "script": "test:blocks:self",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 1481,
+      "tail": "[PASS] fixture missing-feature-json: expected [missing-feature-json], got [missing-feature-json]\n[PASS] fixture invalid-feature-json: expected [invalid-feature-json], got [invalid-feature-json]\n[PASS] fixture manifest-service-good: expected [none], got [none]\n[PASS] fixture manifest-service-undeclared: expected [manifest-service-undeclared], got [manifest-service-undeclared]\n[PASS] fixture page-too-large: expected [page-too-large], got [page-too-large]\n[PASS] fixture page-bridge-bypass: expected [page-bridge-bypass], got [page-bridge-bypass]\n[PASS] fixture settings-dual-write: expected [settings-dual-write], got [settings-dual-write]\n[PASS] fixture calib-dual-write: expected [calib-dual-write], got [calib-dual-write]\n[PASS] fixture subtitle-engine-bypass: expected [subtitle-engine-bypass], got [subtitle-engine-bypass]\n[PASS] fixture settings-secret-leak: expected [settings-secret-leak], got [settings-secret-leak]\n[PASS] fixture cross-feature-import: expected [cross-feature-import], got [cross-feature-import]\nSELF-TEST PASSED"
+    },
+    {
+      "script": "test:blocks:scan",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 1846,
+      "tail": "      \"id\": \"cross-feature-import\",\n      \"title\": \"跨积木相对 import\",\n      \"hint\": \"features/<id>/ 下源文件不得相对 import 另一积木 features/<other>/ 的文件；共享代码上移 app/ ui/ lib/，宿主装配走 panel/slot\",\n      \"count\": 0,\n      \"violations\": []\n    }\n  ],\n  \"totals\": {\n    \"violations\": 0,\n    \"files\": 0\n  }\n}"
+    },
+    {
+      "script": "test:syntax",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 11304,
+      "tail": "\n> video-toolbox@1.15.4 test:syntax\n> node tools/gates/check-syntax.mjs\n\n[check-syntax] 检查 56 个脚本（.js / .mjs），失败 0 个\n[check-syntax] 全部脚本语法解析通过"
+    },
+    {
+      "script": "test:smoke",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 17299,
+      "tail": "  \"ffmpegOk\": true,\n  \"calibOk\": true,\n  \"changes\": 108,\n  \"byteEqual\": true,\n  \"out\": \"C:\\\\Users\\\\LENOVO\\\\AppData\\\\Local\\\\Temp\\\\vt-smoke-user-tIIw9v\\\\vt_smoke_bi.srt\"\n}\n\n\n  dist\\agent-host.cjs  16.3kb\n\nDone in 22ms\n(electron) 'console-message' arguments are deprecated and will be removed. Please use Event<WebContentsConsoleMessageEventParams> object instead."
+    },
+    {
+      "script": "test:ui",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 18425,
+      "tail": "  \"aiNoteShown\": true,\n  \"modeText\": \"明日方舟（--ak）\",\n  \"deeplShown\": true,\n  \"deeplHidden\": true,\n  \"theme\": \"light\"\n}\n\n\n  dist\\agent-host.cjs  16.3kb\n\nDone in 36ms\n(electron) 'console-message' arguments are deprecated and will be removed. Please use Event<WebContentsConsoleMessageEventParams> object instead."
+    }
+  ],
+  "passed": 19,
+  "failed": 0
+}

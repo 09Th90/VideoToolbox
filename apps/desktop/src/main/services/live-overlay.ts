@@ -176,6 +176,7 @@ export class LiveOverlayManager {
         preload: preloadPath,
         contextIsolation: true,
         nodeIntegration: false,
+        sandbox: true,
         spellcheck: false
       }
     })

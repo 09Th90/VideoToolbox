@@ -67,6 +67,7 @@ function createWindow(): void {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
       spellcheck: false
     }
   })
@@ -103,13 +104,24 @@ function createWindow(): void {
   mainWindow.on('maximize', notifyMaximized)
   mainWindow.on('unmaximize', notifyMaximized)
 
-  // 外部链接交给系统浏览器
+  // 外部链接交给系统浏览器；窗口内不新建任何子窗口
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//.test(url)) {
       void shell.openExternal(url)
-      return { action: 'deny' }
     }
-    return { action: 'allow' }
+    return { action: 'deny' }
+  })
+
+  // 渲染层不允许整页导航到外部内容：开发服务器与打包后的 file:// 例外
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    const devServer = process.env['ELECTRON_RENDERER_URL']
+    const allowed = devServer ? url.startsWith(devServer) : url.startsWith('file://')
+    if (!allowed) {
+      event.preventDefault()
+      if (/^https?:\/\//.test(url)) {
+        void shell.openExternal(url)
+      }
+    }
   })
 
   mainWindow.on('closed', () => {

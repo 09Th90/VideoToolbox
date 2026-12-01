@@ -1,17 +1,17 @@
 {
-  "comparedAt": "2026-11-30T10:24:07.923Z",
+  "comparedAt": "2026-12-01T01:11:49.252Z",
   "stateFile": {
     "a": {
       "path": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\pipeline_state.json",
-      "sha256": "CFA941A7945996E1F7D24C8EE523F16A9E9CE8AD54FA39072C72D7243AA46775",
-      "size": "930606",
-      "mtimeNs": "1795787678334166400"
+      "sha256": "F45ADC83245E9DF2428379DDFFB5162CE68AC91486FA14A5BCD6E6301B6F2D25",
+      "size": "66824",
+      "mtimeNs": "1796051415297512800"
     },
     "b": {
       "path": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\pipeline_state.json",
-      "sha256": "CFA941A7945996E1F7D24C8EE523F16A9E9CE8AD54FA39072C72D7243AA46775",
-      "size": "930606",
-      "mtimeNs": "1795787678334166400"
+      "sha256": "F45ADC83245E9DF2428379DDFFB5162CE68AC91486FA14A5BCD6E6301B6F2D25",
+      "size": "66824",
+      "mtimeNs": "1796051415297512800"
     },
     "unchanged": true
   },

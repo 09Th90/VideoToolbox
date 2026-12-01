@@ -33,7 +33,7 @@ const LOG_FILE = path.join(
 )
 const EXCLUDED_TOP = new Set(['node_modules', 'out', 'dist', '.git', 'docs', 'data', 'logs'])
 
-const SUBTITLE_REL = path.join('src', 'renderer', 'src', 'features', 'subtitle')
+const SUBTITLE_REL = path.join('apps', 'desktop', 'src', 'renderer', 'src', 'features', 'subtitle')
 const SUBTITLE_DIR = path.join(COPY, SUBTITLE_REL)
 const HOLD_DIR = path.join(WORK, 'subtitle-hold')
 

@@ -18,7 +18,7 @@ import path from 'node:path'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { DEFAULT_CONFIG } from '../../src/shared/defaults'
+import { DEFAULT_CONFIG } from '../../apps/desktop/src/shared/defaults'
 import {
   SUBTITLE_MAX_STDOUT_BYTES,
   SUBTITLE_SERVICE_ENTRY_ENV,
@@ -30,13 +30,13 @@ import {
   transcribeSubtitles,
   translateSubtitle,
   type SubtitleServiceCall
-} from '../../src/main/services/subtitle-python'
+} from '../../apps/desktop/src/main/services/subtitle-python'
 import {
   PythonCliError,
   configurePythonCli,
   resetPythonCliConfig,
   type PythonCliOutcome
-} from '../../src/main/services/python-cli'
+} from '../../apps/desktop/src/main/services/python-cli'
 
 function outcome(partial: Partial<PythonCliOutcome> = {}): PythonCliOutcome {
   return { code: 0, stdout: '', stderr: '', timedOut: false, durationMs: 5, ...partial }

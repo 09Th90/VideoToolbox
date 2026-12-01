@@ -31,7 +31,7 @@ import {
   editorTransform,
   editorWaveform,
   type EditorServiceCall
-} from '../../src/main/services/editor-python'
+} from '../../apps/desktop/src/main/services/editor-python'
 import type {
   AssStyle,
   EditorCue,
@@ -41,7 +41,7 @@ import type {
   LogLevel,
   LogScope
 } from '../../shared/types'
-import type { PythonCliOutcome } from '../../src/main/services/python-cli'
+import type { PythonCliOutcome } from '../../apps/desktop/src/main/services/python-cli'
 
 function outcome(partial: Partial<PythonCliOutcome> = {}): PythonCliOutcome {
   return { code: 0, stdout: '', stderr: '', timedOut: false, durationMs: 5, ...partial }

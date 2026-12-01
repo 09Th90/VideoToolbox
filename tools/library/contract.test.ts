@@ -22,12 +22,12 @@ import {
   FEATURE_IPC_CHANNELS,
   PRELOAD_INVOKE_CHANNELS,
   IPC_CHANNEL_LIST
-} from '../../src/shared/ipc-contract'
+} from '../../apps/desktop/src/shared/ipc-contract'
 import { TS_ROOT } from './lib/harness.mjs'
 
 const SCHEMA_FILE = path.join(TS_ROOT, 'contracts', 'library-service.schema.json')
-const TYPES_FILE = path.join(TS_ROOT, 'src', 'shared', 'types.ts')
-const CONTRACT_FILE = path.join(TS_ROOT, 'src', 'shared', 'ipc-contract.ts')
+const TYPES_FILE = path.join(TS_ROOT, 'apps', 'desktop', 'src', 'shared', 'types.ts')
+const CONTRACT_FILE = path.join(TS_ROOT, 'apps', 'desktop', 'src', 'shared', 'ipc-contract.ts')
 
 const EXPECTED = {
   libraryScan: 'library:scan',

@@ -177,8 +177,8 @@ if (-not $SkipAppBuild) {
         Pop-Location
     }
 } else {
-    Step "跳过应用构建（使用现有 out\）"
-    if (-not (Test-Path (Join-Path $root "out\main\index.js"))) { throw "out\main\index.js 不存在，无法打包" }
+    Step "跳过应用构建（使用现有 apps\desktop\out\）"
+    if (-not (Test-Path (Join-Path $root "apps\desktop\out\main\index.js"))) { throw "apps\desktop\out\main\index.js 不存在，无法打包" }
 }
 
 # ---------------------------------------------------------------- 编译安装器 / 卸载器
@@ -234,7 +234,12 @@ Move-Item $electronExe $appExe -Force
 
 $appTarget = Join-Path $runtimeDir "resources\app"
 New-Item -ItemType Directory -Force -Path $appTarget | Out-Null
-Invoke-Robocopy (Join-Path $root "out") (Join-Path $appTarget "out")
+Invoke-Robocopy (Join-Path $root "apps\desktop\out") (Join-Path $appTarget "out")
+
+# Agent Host：utilityProcess 需要真实文件路径，直放在 resources\app\agent-host（v2 无 asar）。
+$agentHostDist = Join-Path $root "apps\agent-host\dist"
+if (-not (Test-Path (Join-Path $agentHostDist "agent-host.cjs"))) { throw "缺少 Agent Host 产物：apps\agent-host\dist\agent-host.cjs" }
+Invoke-Robocopy $agentHostDist (Join-Path $appTarget "agent-host")
 
 # 应用运行期只依赖 iconv-lite（electron-vite externalizeDepsPlugin）
 foreach ($dep in @("iconv-lite", "safer-buffer")) {

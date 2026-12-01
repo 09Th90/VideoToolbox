@@ -22,8 +22,8 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '../..')
-const FEATURES_DIR = path.join(ROOT, 'src', 'renderer', 'src', 'features')
-const LEGACY_FILE = path.join(ROOT, 'src', 'renderer', 'src', 'app', 'legacy-pages.tsx')
+const FEATURES_DIR = path.join(ROOT, 'apps', 'desktop', 'src', 'renderer', 'src', 'features')
+const LEGACY_FILE = path.join(ROOT, 'apps', 'desktop', 'src', 'renderer', 'src', 'app', 'legacy-pages.tsx')
 const HOME_DIR = path.join(FEATURES_DIR, 'home')
 
 interface PageDef {

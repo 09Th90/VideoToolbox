@@ -19,12 +19,12 @@ import {
   SECRET_MASK,
   getSettings,
   patchSettings
-} from '../../src/main/services/settings'
+} from '../../apps/desktop/src/main/services/settings'
 import {
   createPythonCliRunner,
   type PythonCliOutcome,
   type PythonCliRunner
-} from '../../src/main/services/python-cli'
+} from '../../apps/desktop/src/main/services/python-cli'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '../..')

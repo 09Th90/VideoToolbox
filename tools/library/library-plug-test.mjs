@@ -36,7 +36,7 @@ const LOG_DIR = path.join(ROOT, 'docs', 'round8', 'logs')
 const LOG_FILE = path.join(LOG_DIR, `a-3-library-plug-${STAMP}.log`)
 const EVIDENCE_FILE = path.join(LOG_DIR, 'a-3-library-plug-evidence.json')
 
-const LIB_REL = path.join('src', 'renderer', 'src', 'features', 'library')
+const LIB_REL = path.join('apps', 'desktop', 'src', 'renderer', 'src', 'features', 'library')
 const LIB_DIR = path.join(COPY, LIB_REL)
 const HOLD_DIR = path.join(WORK, 'library-hold')
 const EXCLUDED_TOP = new Set(['node_modules', 'out', 'dist', '.git', 'docs', 'data', 'logs'])

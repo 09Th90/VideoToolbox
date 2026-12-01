@@ -31,7 +31,7 @@ import {
   assertProductionArgvAllowed,
   type LiveLaunchConfig,
   type LiveTransport
-} from '../../src/main/services/live-daemon'
+} from '../../apps/desktop/src/main/services/live-daemon'
 import { PYTHON_EXE, PYTHON_ROOT, TS_ROOT, tempDir } from './lib/harness.mjs'
 
 const STUB_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-live-daemon-stub-'))

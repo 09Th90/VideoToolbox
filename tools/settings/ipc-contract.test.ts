@@ -31,24 +31,24 @@ import {
   PRELOAD_INVOKE_CHANNELS,
   type FeatureId,
   type IpcChannel
-} from '../../src/shared/ipc-contract'
-import { WINDOW_CONTRACT } from '../../src/shared/window-contract'
+} from '../../apps/desktop/src/shared/ipc-contract'
+import { WINDOW_CONTRACT } from '../../apps/desktop/src/shared/window-contract'
 import {
   IpcFeatureRegistry,
   type FeatureIpcHandlers,
   type IpcMainLike,
   type IpcMainListener
-} from '../../src/main/ipc/registry'
-import { configHandlers } from '../../src/main/ipc/features/config'
-import { ffmpegHandlers } from '../../src/main/ipc/features/ffmpeg'
-import { subtitleHandlers } from '../../src/main/ipc/features/subtitle'
-import { calibHandlers } from '../../src/main/ipc/features/calib'
-import { translateHandlers } from '../../src/main/ipc/features/translate'
-import { transcribeHandlers } from '../../src/main/ipc/features/transcribe'
-import { createSettingsHandlers, settingsHandlers } from '../../src/main/ipc/features/settings'
-import { statusHandlers } from '../../src/main/ipc/features/status'
-import { infoHandlers } from '../../src/main/ipc/features/info'
-import { dialogHandlers } from '../../src/main/ipc/features/dialog'
+} from '../../apps/desktop/src/main/ipc/registry'
+import { configHandlers } from '../../apps/desktop/src/main/ipc/features/config'
+import { ffmpegHandlers } from '../../apps/desktop/src/main/ipc/features/ffmpeg'
+import { subtitleHandlers } from '../../apps/desktop/src/main/ipc/features/subtitle'
+import { calibHandlers } from '../../apps/desktop/src/main/ipc/features/calib'
+import { translateHandlers } from '../../apps/desktop/src/main/ipc/features/translate'
+import { transcribeHandlers } from '../../apps/desktop/src/main/ipc/features/transcribe'
+import { createSettingsHandlers, settingsHandlers } from '../../apps/desktop/src/main/ipc/features/settings'
+import { statusHandlers } from '../../apps/desktop/src/main/ipc/features/status'
+import { infoHandlers } from '../../apps/desktop/src/main/ipc/features/info'
+import { dialogHandlers } from '../../apps/desktop/src/main/ipc/features/dialog'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '../..')
@@ -160,7 +160,8 @@ function sorted(values: readonly string[]): string[] {
 }
 
 function source(file: string): string {
-  return fs.readFileSync(path.join(ROOT, file), 'utf8')
+  // v2：桌面端源码在 apps/desktop 下，测试里的路径仍按 src/... 书写。
+  return fs.readFileSync(path.join(ROOT, 'apps', 'desktop', file), 'utf8')
 }
 
 function countMatches(text: string, pattern: RegExp): number {

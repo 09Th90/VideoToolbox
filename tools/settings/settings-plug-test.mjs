@@ -31,7 +31,7 @@ const LOG_FILE = path.join(
   `settings-plug-${new Date().toISOString().replace(/[:.]/g, '-')}.log`
 )
 
-const SETTINGS_REL = path.join('src', 'renderer', 'src', 'features', 'settings')
+const SETTINGS_REL = path.join('apps', 'desktop', 'src', 'renderer', 'src', 'features', 'settings')
 const SETTINGS_DIR = path.join(COPY, SETTINGS_REL)
 const HOLD_DIR = path.join(WORK, 'settings-hold')
 const EXCLUDED_TOP = new Set(['node_modules', 'out', 'dist', '.git', 'docs', 'data', 'logs'])

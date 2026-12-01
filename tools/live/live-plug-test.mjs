@@ -37,7 +37,7 @@ const LOG_DIR = path.join(ROOT, 'docs', 'round9', 'logs')
 const LOG_FILE = path.join(LOG_DIR, `c-4-live-plug-${STAMP}.log`)
 const EVIDENCE_FILE = path.join(LOG_DIR, 'c-4-live-plug-evidence.json')
 
-const LIVE_REL = path.join('src', 'renderer', 'src', 'features', 'live')
+const LIVE_REL = path.join('apps', 'desktop', 'src', 'renderer', 'src', 'features', 'live')
 const LIVE_DIR = path.join(COPY, LIVE_REL)
 const HOLD_DIR = path.join(WORK, 'live-hold')
 const EXCLUDED_TOP = new Set(['node_modules', 'out', 'dist', '.git', 'docs', 'data', 'logs'])

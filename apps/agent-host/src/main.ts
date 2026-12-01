@@ -1,0 +1,92 @@
+import {
+  AGENT_PROTOCOL_VERSION,
+  isRpcRequest,
+  type HostCapabilities,
+  type RpcMessage
+} from '@vt/shared'
+import { RpcDispatcher } from './rpc/dispatcher'
+import { registerDiagnostics } from './diagnostics'
+import { StdioTransport } from './transport/stdio'
+import { ElectronParentPortTransport } from './transport/electron-parent-port'
+import type { HostTransport } from './transport/types'
+
+/** v2 首个可运行 Host：只提供 ping / capabilities / shutdown，业务能力在 P1+ 接入。 */
+const HOST_NAME = 'vt-agent-host'
+const HOST_VERSION = '0.1.0'
+
+const startedAt = Date.now()
+let stopping = false
+let transport: HostTransport | null = null
+
+function log(text: string): void {
+  process.stderr.write(`[${HOST_NAME}] ${text}\n`)
+}
+
+const dispatcher = new RpcDispatcher()
+
+function capabilities(): HostCapabilities {
+  return {
+    name: HOST_NAME,
+    protocol: AGENT_PROTOCOL_VERSION,
+    version: HOST_VERSION,
+    node: process.versions.node,
+    ...(process.versions.electron ? { electron: process.versions.electron } : {}),
+    methods: dispatcher.methods()
+  }
+}
+
+dispatcher.register('host.ping', () => ({ pong: true, ts: Date.now(), uptimeMs: Date.now() - startedAt }))
+dispatcher.register('host.capabilities', () => capabilities())
+registerDiagnostics(dispatcher)
+dispatcher.register('host.shutdown', () => {
+  setTimeout(() => void shutdown(0), 20)
+  return { ok: true }
+})
+
+async function handleMessage(message: unknown): Promise<void> {
+  if (!isRpcRequest(message)) {
+    log('忽略非请求消息（P0 仅支持 request/response）')
+    return
+  }
+  const response = await dispatcher.handle(message)
+  send(response)
+}
+
+function send(message: RpcMessage): void {
+  if (!transport) return
+  try {
+    transport.send(message)
+  } catch (error) {
+    log(`发送失败：${(error as Error).message}`)
+  }
+}
+
+async function shutdown(code: number): Promise<void> {
+  if (stopping) return
+  stopping = true
+  dispatcher.close()
+  await transport?.close().catch((error: unknown) => log(`关闭传输失败：${String(error)}`))
+  transport = null
+  setTimeout(() => process.exit(code), 30)
+}
+
+async function main(): Promise<void> {
+  const forced = (process.env.VT_HOST_TRANSPORT || '').trim()
+  const hasParentPort = typeof (process as unknown as { parentPort?: unknown }).parentPort === 'object'
+  const useStdio = forced === 'stdio' || !hasParentPort
+
+  transport = useStdio ? new StdioTransport() : new ElectronParentPortTransport()
+  transport.onMessage((message) => void handleMessage(message))
+  transport.onClose(() => void shutdown(0))
+  await transport.start()
+  log(`started pid=${process.pid} node=${process.versions.node} transport=${useStdio ? 'stdio' : 'parent-port'}`)
+}
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(signal, () => void shutdown(0))
+}
+
+main().catch((error: unknown) => {
+  log(`启动失败：${error instanceof Error ? error.stack || error.message : String(error)}`)
+  process.exit(1)
+})

@@ -1,0 +1,184 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-01T00:58:30.794Z",
+  "fixturesDir": "tools/fixtures",
+  "modes": [
+    "bi",
+    "ja",
+    "jpe",
+    "ko",
+    "ak",
+    "akko",
+    "endo",
+    "zho",
+    "pgr",
+    "pgren",
+    "wwoc",
+    "react"
+  ],
+  "coverage": {
+    "covered": [
+      "bi",
+      "ja",
+      "jpe",
+      "ko",
+      "ak",
+      "akko",
+      "endo",
+      "zho",
+      "pgren",
+      "wwoc",
+      "react"
+    ],
+    "missing": [
+      "pgr"
+    ]
+  },
+  "variants": {
+    "fixation": true,
+    "crlf": true,
+    "bom": true
+  },
+  "files": [
+    {
+      "file": "tools/fixtures/fixture_bi.srt",
+      "mode": "bi",
+      "variant": "baseline",
+      "bytes": 12919,
+      "sha256": "sha256:3cb01559c73096b0df93e73483691ac80eeac93d45e4e4cd4c19be6dc234c6e8",
+      "bom": false,
+      "eol": "lf",
+      "cueCount": 144
+    },
+    {
+      "file": "tools/fixtures/fixture_bi_crlf.srt",
+      "mode": "bi",
+      "variant": "crlf",
+      "bytes": 13639,
+      "sha256": "sha256:7170deb018e08cbe443718672cdbdb40aa4af8f54b2b095ba301fab0ee6bdb62",
+      "bom": true,
+      "eol": "crlf",
+      "cueCount": 143
+    },
+    {
+      "file": "tools/fixtures/fixture_endo.srt",
+      "mode": "endo",
+      "variant": "baseline",
+      "bytes": 3505,
+      "sha256": "sha256:f9330fe541807ad8ff9d6065fc5aa762dfe1d1dabc81c9d1c9f9c52f4b69b715",
+      "bom": false,
+      "eol": "lf",
+      "cueCount": 41
+    },
+    {
+      "file": "tools/fixtures/fixture_fixen.srt",
+      "mode": "bi",
+      "variant": "fix-en",
+      "bytes": 2856,
+      "sha256": "sha256:7e4832a6b99fc7eb34c1aaf3e826f2115d17c33bb530cf74c7a00692e86482bd",
+      "bom": false,
+      "eol": "lf",
+      "cueCount": 30
+    },
+    {
+      "file": "tools/fixtures/mode_ak.srt",
+      "mode": "ak",
+      "variant": "baseline",
+      "bytes": 4936,
+      "sha256": "sha256:0a9f3c179357a7c6020de3c6478af03694871097ff0ff3275f816ae07f48dbb9",
+      "bom": false,
+      "eol": "lf",
+      "cueCount": 52
+    },
+    {
+      "file": "tools/fixtures/mode_akko.srt",
+      "mode": "akko",
+      "variant": "baseline",
+      "bytes": 3825,
+      "sha256": "sha256:f6b47b3e40d1c1b8e5205c10710d57ffb7e8cfc0700a79f56360b5fdaf277260",
+      "bom": false,
+      "eol": "lf",
+      "cueCount": 41
+    },
+    {
+      "file": "tools/fixtures/mode_ja.srt",
+      "mode": "ja",
+      "variant": "baseline",
+      "bytes": 6339,
+      "sha256": "sha256:4f5c6b5935203e0a00d9e689e6a180e53f24e1a8389a91f9636f41cb0f5a4a1c",
+      "bom": false,
+      "eol": "lf",
+      "cueCount": 70
+    },
+    {
+      "file": "tools/fixtures/mode_jpe.srt",
+      "mode": "jpe",
+      "variant": "baseline",
+      "bytes": 5901,
+      "sha256": "sha256:95d6e9f831b3fbec0605919f9987e7b3f327a2b7ece14e1b9832894df852cafc",
+      "bom": false,
+      "eol": "lf",
+      "cueCount": 63
+    },
+    {
+      "file": "tools/fixtures/mode_ko.srt",
+      "mode": "ko",
+      "variant": "baseline",
+      "bytes": 4836,
+      "sha256": "sha256:8519dfd729684dc90cb943b06ebf94f6f7044cd090caa1ec1e2e97e936febb04",
+      "bom": false,
+      "eol": "lf",
+      "cueCount": 52
+    },
+    {
+      "file": "tools/fixtures/mode_pgren.srt",
+      "mode": "pgren",
+      "variant": "baseline",
+      "bytes": 4474,
+      "sha256": "sha256:59b8d731d4e8810e3f4ad509d1b87e592831e26818bd9ce93d119e1c7d8d0a3b",
+      "bom": false,
+      "eol": "lf",
+      "cueCount": 47
+    },
+    {
+      "file": "tools/fixtures/mode_react.srt",
+      "mode": "react",
+      "variant": "baseline",
+      "bytes": 4057,
+      "sha256": "sha256:e081f457a3e1b45777d6d16e9bdae9ac6367d1751dd956dfb643b471ffc11cfc",
+      "bom": false,
+      "eol": "lf",
+      "cueCount": 40
+    },
+    {
+      "file": "tools/fixtures/mode_wwoc.srt",
+      "mode": "wwoc",
+      "variant": "baseline",
+      "bytes": 1067,
+      "sha256": "sha256:15e8a2c7bebe9e8850544e8474061ab39ad0498ead84780e573a573d9accb46e",
+      "bom": false,
+      "eol": "lf",
+      "cueCount": 11
+    },
+    {
+      "file": "tools/fixtures/mode_zel.srt",
+      "mode": "zel",
+      "variant": "baseline",
+      "bytes": 2336,
+      "sha256": "sha256:e58ed32f6baf8c03356deff7a005919f1233ccebc38542a5e17cc4b7151895ba",
+      "bom": false,
+      "eol": "lf",
+      "cueCount": 25
+    },
+    {
+      "file": "tools/fixtures/mode_zho.srt",
+      "mode": "zho",
+      "variant": "baseline",
+      "bytes": 257,
+      "sha256": "sha256:d47987789730e0d389159d6d4191205b8836eef3750e7cd4398c12bf6e300b10",
+      "bom": false,
+      "eol": "lf",
+      "cueCount": 3
+    }
+  ]
+}

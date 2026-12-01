@@ -28,7 +28,7 @@ import {
   mergeRun,
   splitRun,
   type MediaServiceCall
-} from '../../src/main/services/media-python'
+} from '../../apps/desktop/src/main/services/media-python'
 import {
   DOWNLOAD_MAX_CONCURRENT_DEFAULT,
   DOWNLOAD_MAX_CONCURRENT_MAX,
@@ -37,7 +37,7 @@ import {
   clampConcurrency,
   duplicateKeyOf,
   resolveMaxConcurrent
-} from '../../src/main/services/download-queue'
+} from '../../apps/desktop/src/main/services/download-queue'
 import type {
   DownloadCancelResult,
   DownloadRunResult,
@@ -46,8 +46,8 @@ import type {
   LogScope,
   MergeRunOptions,
   SplitRunOptions
-} from '../../src/shared/types'
-import type { PythonCliOutcome } from '../../src/main/services/python-cli'
+} from '../../apps/desktop/src/shared/types'
+import type { PythonCliOutcome } from '../../apps/desktop/src/main/services/python-cli'
 
 function outcome(partial: Partial<PythonCliOutcome> = {}): PythonCliOutcome {
   return { code: 0, stdout: '', stderr: '', timedOut: false, durationMs: 5, ...partial }

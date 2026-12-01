@@ -26,7 +26,7 @@ const { app, BrowserWindow } = require('electron')
 
 const ROOT = path.resolve(process.env.PIPELINE_ROOT || path.join(__dirname, '..', '..'))
 const OUT_MAIN = path.join(ROOT, 'out', 'main', 'index.js')
-const FEATURES_DIR = path.join(ROOT, 'src', 'renderer', 'src', 'features')
+const FEATURES_DIR = path.join(ROOT, 'apps', 'desktop', 'src', 'renderer', 'src', 'features')
 const FEATURE_ID = 'pipeline'
 
 const TEMP_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-pipe-pages-'))

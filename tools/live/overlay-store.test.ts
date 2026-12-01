@@ -31,7 +31,7 @@ import {
   clampMainFont,
   deriveSubFont,
   deriveHistoryFont
-} from '../../src/main/services/live-overlay'
+} from '../../apps/desktop/src/main/services/live-overlay'
 
 const sleep = (ms: number): Promise<void> => new Promise<void>((resolve) => setTimeout(resolve, ms))
 

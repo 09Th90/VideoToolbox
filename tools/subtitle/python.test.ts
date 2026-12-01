@@ -33,8 +33,8 @@ import {
   writeText,
   listResidualTempFiles
 } from './lib/harness.mjs'
-import { calibrateSubtitle } from '../../src/main/services/subtitle-python'
-import { configurePythonCli, createPythonCliRunner } from '../../src/main/services/python-cli'
+import { calibrateSubtitle } from '../../apps/desktop/src/main/services/subtitle-python'
+import { configurePythonCli, createPythonCliRunner } from '../../apps/desktop/src/main/services/python-cli'
 
 process.env.VT_PYTHON_ROOT = PYTHON_ROOT
 process.env.VT_PYTHON_EXE = PYTHON_EXE

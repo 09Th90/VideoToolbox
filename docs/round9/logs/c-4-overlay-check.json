@@ -1,14 +1,14 @@
 {
   "tag": "c-4-overlay-check",
-  "startedAt": "2026-11-30T13:59:09.418Z",
+  "startedAt": "2026-12-01T01:15:44.961Z",
   "phase": "phase1",
   "env": {
-    "sharedRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-ov-shared-AR1x6G",
-    "stateFile": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-ov-shared-AR1x6G\\live_overlay.json",
+    "sharedRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-ov-shared-jHFgEF",
+    "stateFile": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-ov-shared-jHFgEF\\live_overlay.json",
     "holdMs": 60000,
-    "electron": "33.4.11",
-    "chrome": "130.0.6723.191",
-    "node": "20.18.3"
+    "electron": "45.5.0",
+    "chrome": "156.0.8078.109",
+    "node": "24.22.3"
   },
   "checks": {
     "static-option-transparent": {
@@ -640,16 +640,16 @@
   },
   "observations": [
     {
-      "at": "2026-11-30T13:59:11.460Z",
+      "at": "2026-12-01T01:15:46.725Z",
       "message": "置顶回读异常",
       "error": "TypeError: overlayWin.getAlwaysOnTopLevel is not a function"
     },
     {
-      "at": "2026-11-30T14:00:24.750Z",
+      "at": "2026-12-01T01:16:58.923Z",
       "message": "phase2 exit",
       "status": 0,
-      "stdout": "ass] restart-bounds-restored-state {\"expected\":{\"x\":120,\"y\":90,\"w\":1280,\"h\":106},\"actual\":{\"x\":120,\"y\":90,\"w\":1280,\"h\":106}}\n[2026-11-30T14:00:23.965Z] [pass] restart-bounds-applied-window {\"expected\":{\"x\":120,\"y\":90,\"w\":1280,\"h\":106},\"actual\":{\"x\":120,\"y\":90,\"width\":1280,\"height\":106}}\n\n=== OVERLAY CHECK PASS ===\n{\n  \"checks\": 3,\n  \"pass\": 3,\n  \"fail\": 0,\n  \"skipped\": 0\n}\n[流水线] daemon 已终止（应用退出）。\n",
-      "stderr": "8:1130/220022.741:ERROR:cache_util_win.cc(20)] Unable to move the cache: 拒绝访问。 (0x5)\r\n[53948:1130/220022.741:ERROR:disk_cache.cc(208)] Unable to create cache\r\n[53948:1130/220022.741:ERROR:gpu_disk_cache.cc(713)] Gpu Cache Creation failed: -2\r\n[53948:1130/220022.741:ERROR:disk_cache.cc(208)] Unable to create cache\r\n[53948:1130/220022.741:ERROR:gpu_disk_cache.cc(713)] Gpu Cache Creation failed: -2\r\n"
+      "stdout": "ass] restart-bounds-restored-state {\"expected\":{\"x\":120,\"y\":90,\"w\":1280,\"h\":106},\"actual\":{\"x\":120,\"y\":90,\"w\":1280,\"h\":106}}\n[2026-12-01T01:16:58.107Z] [pass] restart-bounds-applied-window {\"expected\":{\"x\":120,\"y\":90,\"w\":1280,\"h\":106},\"actual\":{\"x\":120,\"y\":90,\"width\":1280,\"height\":106}}\n\n=== OVERLAY CHECK PASS ===\n{\n  \"checks\": 3,\n  \"pass\": 3,\n  \"fail\": 0,\n  \"skipped\": 0\n}\n[流水线] daemon 已终止（应用退出）。\n",
+      "stderr": "o create cache\r\n[48640:1201/091656.880:ERROR:gpu\\ipc\\host\\gpu_disk_cache.cc:737] Gpu Cache Creation failed: -2\r\n[48640:1201/091657.164:ERROR:net\\disk_cache\\cache_util_win.cc:25] Unable to move the cache: 拒绝访问。 (0x5)\r\n[48640:1201/091657.164:ERROR:net\\disk_cache\\disk_cache.cc:293] Unable to create cache\r\n[48640:1201/091657.164:ERROR:gpu\\ipc\\host\\gpu_disk_cache.cc:737] Gpu Cache Creation failed: -2\r\n"
     }
   ],
   "evidence": {
@@ -1016,7 +1016,7 @@
       "mpv": 0
     }
   },
-  "finishedAt": "2026-11-30T14:00:26.882Z",
+  "finishedAt": "2026-12-01T01:16:59.944Z",
   "problems": [],
   "summary": {
     "checks": 34,

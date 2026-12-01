@@ -1,0 +1,18 @@
+{
+  "name": "@vt/agent-host",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VT Agent Host：运行在 Electron utilityProcess（或 CI stdio）的 Agent 进程",
+  "type": "module",
+  "main": "./dist/agent-host.cjs",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=node --format=cjs --target=node24 --outfile=dist/agent-host.cjs --external:electron",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@vt/shared": "*"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

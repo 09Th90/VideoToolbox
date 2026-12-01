@@ -29,7 +29,7 @@ const path = require('node:path')
 
 const HOME_ROOT = path.resolve(process.env.HOME_ROOT || path.join(__dirname, '..', '..'))
 const OUT_MAIN = path.join(HOME_ROOT, 'out', 'main', 'index.js')
-const FEATURES_DIR = path.join(HOME_ROOT, 'src', 'renderer', 'src', 'features')
+const FEATURES_DIR = path.join(HOME_ROOT, 'apps', 'desktop', 'src', 'renderer', 'src', 'features')
 
 let finished = false
 const consoleErrors = []

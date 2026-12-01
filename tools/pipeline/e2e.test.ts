@@ -22,14 +22,14 @@ import {
   PipelineDaemonService,
   buildPipelineArgv,
   type PipelineLaunchConfig
-} from '../../src/main/services/pipeline-daemon'
+} from '../../apps/desktop/src/main/services/pipeline-daemon'
 import type {
   PipelineCommandAction,
   PipelineJob,
   PipelineLogEvent,
   PipelineStateEvent,
   PipelineStatus
-} from '../../src/shared/types'
+} from '../../apps/desktop/src/shared/types'
 
 import {
   HARNESS_DATA_ROOT,

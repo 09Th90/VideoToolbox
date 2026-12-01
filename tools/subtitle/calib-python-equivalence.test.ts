@@ -26,8 +26,8 @@ import {
   uniqueRequestId,
   verifyPython
 } from './lib/harness.mjs'
-import { calibrateSubtitle } from '../../src/main/services/subtitle-python'
-import { configurePythonCli } from '../../src/main/services/python-cli'
+import { calibrateSubtitle } from '../../apps/desktop/src/main/services/subtitle-python'
+import { configurePythonCli } from '../../apps/desktop/src/main/services/python-cli'
 
 process.env.VT_PYTHON_ROOT = PYTHON_ROOT
 process.env.VT_PYTHON_EXE = PYTHON_EXE
@@ -186,7 +186,7 @@ for (const item of MODE_CASES) {
 }
 
 test('新增路径不得回落到旧 TS processBuffer（静态断言）', () => {
-  const ipcFeature = path.join(TS_ROOT, 'src', 'main', 'ipc', 'features', 'calib.ts')
+  const ipcFeature = path.join(TS_ROOT, 'apps', 'desktop', 'src', 'main', 'ipc', 'features', 'calib.ts')
   const text = readText(ipcFeature)
   assert.match(text, /subtitle-python/)
   assert.doesNotMatch(text, /services\/calibrate['"]/)

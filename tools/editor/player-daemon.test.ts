@@ -24,17 +24,17 @@ import {
   resolvePlayerLaunchConfig,
   type PlayerDaemonDeps,
   type PlayerTransport
-} from '../../src/main/services/player-daemon'
+} from '../../apps/desktop/src/main/services/player-daemon'
 import {
   parsePlayerDaemonFrame,
   physicalRectOf,
   type PlayerDaemonEventFrame
-} from '../../src/shared/player-contract'
+} from '../../apps/desktop/src/shared/player-contract'
 import type {
   PlayerCommandAction,
   PlayerCommandResult,
   PlayerStatePayload
-} from '../../src/shared/types'
+} from '../../apps/desktop/src/shared/types'
 
 const sleep = (ms: number): Promise<void> => new Promise<void>((resolve) => setTimeout(resolve, ms))
 

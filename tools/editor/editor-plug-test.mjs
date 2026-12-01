@@ -59,7 +59,7 @@ const EVIDENCE_FILE = REAL_MODE
   ? path.join(LOG_DIR, `p7-4-plug-real-evidence.json`)
   : path.join(LOG_DIR, `p7-3-plug-evidence.json`)
 
-const EDIT_REL = path.join('src', 'renderer', 'src', 'features', 'edit')
+const EDIT_REL = path.join('apps', 'desktop', 'src', 'renderer', 'src', 'features', 'edit')
 const EDIT_DIR = REAL_MODE ? path.join(ROOT, EDIT_REL) : path.join(COPY, EDIT_REL)
 const HOLD_DIR = path.join(WORK, 'edit-hold')
 const ROOT_DIR = REAL_MODE ? ROOT : COPY

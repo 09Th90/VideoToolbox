@@ -21,7 +21,7 @@ import {
   FEATURE_IPC_CHANNELS,
   PRELOAD_INVOKE_CHANNELS,
   IPC_EVENTS
-} from '../../src/shared/ipc-contract'
+} from '../../apps/desktop/src/shared/ipc-contract'
 import {
   LIVE_INVOKE_CHANNEL,
   LIVE_EVENT_CHANNELS,
@@ -29,12 +29,12 @@ import {
   OVERLAY_EVENT_CHANNELS,
   LIVE_EVENT_LIST,
   OVERLAY_CHANNEL_LIST
-} from '../../src/shared/live-contract'
-import type { LiveOp } from '../../src/shared/types'
+} from '../../apps/desktop/src/shared/live-contract'
+import type { LiveOp } from '../../apps/desktop/src/shared/types'
 
 const TS_ROOT = path.resolve(__dirname, '..', '..')
 const SCHEMA_FILE = path.join(TS_ROOT, 'contracts', 'live-service.schema.json')
-const TYPES_FILE = path.join(TS_ROOT, 'src', 'shared', 'types.ts')
+const TYPES_FILE = path.join(TS_ROOT, 'apps', 'desktop', 'src', 'shared', 'types.ts')
 
 const EXPECTED_OPS = [
   'live.start', 'live.stop', 'live.status', 'live.config.get',

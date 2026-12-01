@@ -1,0 +1,28 @@
+{
+  "name": "@vt/desktop",
+  "productName": "视频工具箱",
+  "version": "1.15.4",
+  "private": true,
+  "description": "视频工具箱桌面端：Electron Main / Preload / Renderer（React 19）",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "start": "electron-vite preview",
+    "build": "npm run typecheck && electron-vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json"
+  },
+  "dependencies": {
+    "iconv-lite": "^0.7.3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "electron": "^45.5.0",
+    "electron-vite": "^6.0.0",
+    "vite": "^8.4.0"
+  }
+}

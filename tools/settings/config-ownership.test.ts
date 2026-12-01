@@ -13,9 +13,9 @@ import {
   assertSettingsOwnedSections,
   getRedactedConfig,
   updateConfig
-} from '../../src/main/services/config'
-import { configHandlers } from '../../src/main/ipc/features/config'
-import { IPC_CHANNELS } from '../../src/shared/ipc-contract'
+} from '../../apps/desktop/src/main/services/config'
+import { configHandlers } from '../../apps/desktop/src/main/ipc/features/config'
+import { IPC_CHANNELS } from '../../apps/desktop/src/shared/ipc-contract'
 
 function readJson(file: string): Record<string, unknown> {
   return JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>

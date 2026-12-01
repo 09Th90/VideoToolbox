@@ -1,0 +1,22 @@
+{
+  "name": "@vt/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "跨进程共享的 RPC / 事件契约（无运行时依赖）",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}

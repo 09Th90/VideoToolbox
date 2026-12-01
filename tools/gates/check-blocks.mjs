@@ -29,6 +29,17 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const DEFAULT_ROOT = path.resolve(HERE, '../..')
+
+/**
+ * 源码根归一化：
+ * - v2 monorepo：桌面端源码在 <repo>/apps/desktop/src；
+ * - 自测夹具 / v1 布局：源码直接在 <root>/src。
+ * 两个布局共用同一套规则，避免门禁脚本分裂。
+ */
+function sourceRootOf(root) {
+  const monorepo = path.join(root, 'apps', 'desktop')
+  return fs.existsSync(path.join(monorepo, 'src')) ? monorepo : root
+}
 const SOURCE_EXTS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'])
 const IGNORED_DIRS = new Set(['node_modules', 'out', 'build', 'dist', 'harness', '.git', '.idea', '.vscode'])
 const MAX_PAGE_LINES = 600
@@ -1002,6 +1013,7 @@ function collectSettingsSecretLeakViolations(root) {
 }
 
 export function runGate(root = DEFAULT_ROOT) {
+  root = sourceRootOf(path.resolve(root))
   const collectors = {
     'sibling-page-import': collectPageEntries,
     'renderer-node-electron': collectRendererNodeViolations,

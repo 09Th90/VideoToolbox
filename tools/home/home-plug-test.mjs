@@ -33,7 +33,7 @@ const LOG_FILE = path.join(
   `home-plug-${new Date().toISOString().replace(/[:.]/g, '-')}.log`
 )
 
-const HOME_REL = path.join('src', 'renderer', 'src', 'features', 'home')
+const HOME_REL = path.join('apps', 'desktop', 'src', 'renderer', 'src', 'features', 'home')
 const HOME_DIR = path.join(COPY, HOME_REL)
 const HOLD_DIR = path.join(WORK, 'home-hold')
 const EXCLUDED_TOP = new Set(['node_modules', 'out', 'dist', '.git', 'docs', 'data', 'logs'])

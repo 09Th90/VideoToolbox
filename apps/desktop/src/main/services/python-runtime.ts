@@ -40,6 +40,8 @@ export function discoverPythonRoot({
     path.resolve(resolvedAppPath, '..', 'python'),
     path.resolve(resolvedAppPath, '..', 'app.asar.unpacked', 'python'),
     path.join(resolvedAppPath, 'resources', 'python'),
+    // v2 monorepo 开发布局：appPath = <repo>/apps/desktop，引擎在同级的 软件开发/视频工具箱。
+    path.resolve(resolvedAppPath, '..', '..', '..', '视频工具箱'),
     path.resolve(resolvedAppPath, '..', '视频工具箱'),
     path.resolve(resolvedAppPath, '..', '..', '视频工具箱')
   ]
