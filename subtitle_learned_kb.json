@@ -26,8 +26,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|>> 我有这个。": {
    "wrong": ">> 我有这个。",
@@ -54,8 +53,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|剪掉它": {
    "wrong": "剪掉它",
@@ -82,8 +80,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|>> 菲萨拉斯的首领是否把我": {
    "wrong": ">> 菲萨拉斯的首领是否把我",
@@ -110,8 +107,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|你必须毫不退缩地吞咽下": {
    "wrong": "你必须毫不退缩地吞咽下",
@@ -138,8 +134,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|你必须毫不退缩地吞咽": {
    "wrong": "你必须毫不退缩地吞咽",
@@ -166,8 +161,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|一切都在等待着您": {
    "wrong": "一切都在等待着您",
@@ -194,8 +188,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|的让步。请务": {
    "wrong": "的让步。请务",
@@ -222,8 +215,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|旧的方式现在已经远远落后于你了": {
    "wrong": "旧的方式现在已经远远落后于你了",
@@ -250,8 +242,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|提供十分之一也是很棒的": {
    "wrong": "提供十分之一也是很棒的",
@@ -278,8 +269,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|仍然缺乏冷静和优雅": {
    "wrong": "仍然缺乏冷静和优雅",
@@ -306,8 +296,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|是时候吸取教训了": {
    "wrong": "是时候吸取教训了",
@@ -334,8 +323,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|>> 哪怕提供十分之一也是": {
    "wrong": ">> 哪怕提供十分之一也是",
@@ -362,8 +350,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|>> 是时候吸取教训了": {
    "wrong": ">> 是时候吸取教训了",
@@ -390,8 +377,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|恐怕我们必须解决这个问题": {
    "wrong": "恐怕我们必须解决这个问题",
@@ -418,8 +404,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|在餐桌上，沉默": {
    "wrong": "在餐桌上，沉默",
@@ -446,8 +431,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|优雅。无论供应什么": {
    "wrong": "优雅。无论供应什么",
@@ -474,8 +458,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|末日已经来": {
    "wrong": "末日已经来",
@@ -505,8 +488,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|>> 稍后见": {
    "wrong": ">> 稍后见",
@@ -533,8 +515,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|Carta": {
    "wrong": "Carta",
@@ -563,8 +544,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:卡提希娅",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:卡提希娅"
   },
   "bi|你不过是海浪上的泡沫": {
    "wrong": "你不过是海浪上的泡沫",
@@ -591,8 +571,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|弗鲁里斯": {
    "wrong": "弗鲁里斯",
@@ -600,7 +579,7 @@
    "mode": "bi",
    "count": 3,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     1744,
     1769,
@@ -620,11 +599,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|不战而屈人之兵": {
    "wrong": "不战而屈人之兵",
@@ -651,8 +626,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|不意味着我们不能重塑": {
    "wrong": "不意味着我们不能重塑",
@@ -679,8 +653,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|>> 共振时刻": {
    "wrong": ">> 共振时刻",
@@ -708,8 +681,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|，罗弗": {
    "wrong": "，罗弗",
@@ -736,8 +708,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|检查一": {
    "wrong": "检查一",
@@ -765,8 +736,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|共鸣瞬间": {
    "wrong": "共鸣瞬间",
@@ -794,8 +764,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|守门员。": {
    "wrong": "守门员。",
@@ -824,8 +793,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:守岸人",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:守岸人"
   },
   "bi|提供什么，都必须吞下去": {
    "wrong": "提供什么，都必须吞下去",
@@ -852,8 +820,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|以前一样。我会处理的": {
    "wrong": "以前一样。我会处理的",
@@ -880,8 +847,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|抗的浪潮": {
    "wrong": "抗的浪潮",
@@ -908,8 +874,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|我来处理": {
    "wrong": "我来处理",
@@ -936,8 +901,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|仲裁者": {
    "wrong": "仲裁者",
@@ -968,8 +932,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|直至解职": {
    "wrong": "直至解职",
@@ -997,8 +960,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|泰然自若": {
    "wrong": "泰然自若",
@@ -1025,8 +987,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|>> 仲裁员,": {
    "wrong": ">> 仲裁员,",
@@ -1054,8 +1015,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|真正的幸福少女": {
    "wrong": "真正的幸福少女",
@@ -1082,8 +1042,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|>> 希望这会有所帮助": {
    "wrong": ">> 希望这会有所帮助",
@@ -1113,8 +1072,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|寻深​​渊的深处": {
    "wrong": "寻深​​渊的深处",
@@ -1141,8 +1099,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|探寻大海的心脏": {
    "wrong": "探寻大海的心脏",
@@ -1169,8 +1126,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|彻底溶解": {
    "wrong": "彻底溶解",
@@ -1197,8 +1153,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|因此，": {
    "wrong": "因此，",
@@ -1225,8 +1180,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|受祝福的少女": {
    "wrong": "受祝福的少女",
@@ -1234,7 +1188,7 @@
    "mode": "bi",
    "count": 2,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     1523,
     1550
@@ -1253,11 +1207,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|Flur Deise": {
    "wrong": "Flur Deise",
@@ -1284,8 +1234,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|从阴影中发起攻击": {
    "wrong": "从阴影中发起攻击",
@@ -1313,8 +1262,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|守望者": {
    "wrong": "守望者",
@@ -1341,8 +1289,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|拉海·罗伊": {
    "wrong": "拉海·罗伊",
@@ -1369,8 +1316,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|警官蜂拥而至": {
    "wrong": "警官蜂拥而至",
@@ -1396,8 +1342,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|>> 圆形": {
    "wrong": ">> 圆形",
@@ -1424,8 +1369,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|尤姆林": {
    "wrong": "尤姆林",
@@ -1433,7 +1377,7 @@
    "mode": "bi",
    "count": 2,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     3521,
     3522
@@ -1452,11 +1396,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|施瓦努安": {
    "wrong": "施瓦努安",
@@ -1464,7 +1404,7 @@
    "mode": "bi",
    "count": 3,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     2069,
     9876,
@@ -1484,11 +1424,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|外骨骼": {
    "wrong": "外骨骼",
@@ -1516,8 +1452,7 @@
      "last": "2026-12-01"
     }
    },
-   "needs_review": true,
-   "unc_files": {}
+   "needs_review": true
   },
   "bi|鲁斯": {
    "wrong": "鲁斯",
@@ -1546,10 +1481,7 @@
      "last": "2026-12-01"
     }
    },
-   "needs_review": true,
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table"
+   "needs_review": true
   },
   "bi|三和": {
    "wrong": "三和",
@@ -1577,10 +1509,7 @@
      "last": "2026-12-01"
     }
    },
-   "needs_review": true,
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table"
+   "needs_review": true
   },
   "bi|武阿": {
    "wrong": "武阿",
@@ -1588,7 +1517,7 @@
    "mode": "bi",
    "count": 2,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     1473,
     484
@@ -1607,11 +1536,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|慕宇": {
    "wrong": "慕宇",
@@ -1619,7 +1544,7 @@
    "mode": "bi",
    "count": 2,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     2029,
     5613
@@ -1638,11 +1563,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|光泽": {
    "wrong": "光泽",
@@ -1687,8 +1608,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|卡内雷拉": {
    "wrong": "卡内雷拉",
@@ -1696,7 +1616,7 @@
    "mode": "bi",
    "count": 4,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     1487,
     192,
@@ -1717,11 +1637,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|金龙": {
    "wrong": "金龙",
@@ -1750,8 +1666,7 @@
      "last": "2026-12-01"
     }
    },
-   "needs_review": true,
-   "unc_files": {}
+   "needs_review": true
   },
   "bi|斯特拉矩阵导航员": {
    "wrong": "斯特拉矩阵导航员",
@@ -1759,7 +1674,7 @@
    "mode": "bi",
    "count": 2,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     1304,
     1320
@@ -1778,11 +1693,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|荷鲁斯说你好": {
    "wrong": "荷鲁斯说你好",
@@ -1810,8 +1721,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|Mongjjo": {
    "wrong": "Mongjjo",
@@ -1837,8 +1747,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|程晓": {
    "wrong": "程晓",
@@ -1846,7 +1755,7 @@
    "mode": "bi",
    "count": 4,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     2551,
     2685,
@@ -1867,11 +1776,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|杨阳": {
    "wrong": "杨阳",
@@ -1879,7 +1784,7 @@
    "mode": "bi",
    "count": 9,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     388,
     402,
@@ -1905,11 +1810,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|谐振器": {
    "wrong": "谐振器",
@@ -1946,8 +1847,7 @@
      "last": "2026-12-01"
     }
    },
-   "needs_review": true,
-   "unc_files": {}
+   "needs_review": true
   },
   "bi|阿内斯": {
    "wrong": "阿内斯",
@@ -1974,8 +1874,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|漫游者": {
    "wrong": "漫游者",
@@ -2012,8 +1911,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|典范": {
    "wrong": "典范",
@@ -2046,8 +1944,7 @@
      "last": "2026-12-01"
     }
    },
-   "needs_review": true,
-   "unc_files": {}
+   "needs_review": true
   },
   "bi|钦查": {
    "wrong": "钦查",
@@ -2055,7 +1952,7 @@
    "mode": "bi",
    "count": 6,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     10,
     2366,
@@ -2078,11 +1975,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|明朝": {
    "wrong": "明朝",
@@ -2114,8 +2007,7 @@
      "last": "2026-12-01"
     }
    },
-   "needs_review": true,
-   "unc_files": {}
+   "needs_review": true
   },
   "bi|“呜哇tap o ”": {
    "wrong": "“呜哇tap o ”",
@@ -2142,8 +2034,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|Shwungfang": {
    "wrong": "Shwungfang",
@@ -2169,8 +2060,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|溪流": {
    "wrong": "溪流",
@@ -2198,8 +2088,7 @@
      "last": "2026-12-01"
     }
    },
-   "needs_review": true,
-   "unc_files": {}
+   "needs_review": true
   },
   "bi|流动站": {
    "wrong": "流动站",
@@ -2227,8 +2116,7 @@
      "last": "2026-12-01"
     }
    },
-   "needs_review": true,
-   "unc_files": {}
+   "needs_review": true
   },
   "bi|塞普蒂蒙": {
    "wrong": "塞普蒂蒙",
@@ -2236,7 +2124,7 @@
    "mode": "bi",
    "count": 2,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     967,
     3913
@@ -2255,11 +2143,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|京城": {
    "wrong": "京城",
@@ -2287,8 +2171,7 @@
      "last": "2026-12-01"
     }
    },
-   "needs_review": true,
-   "unc_files": {}
+   "needs_review": true
   },
   "bi|幻界": {
    "wrong": "幻界",
@@ -2296,7 +2179,7 @@
    "mode": "bi",
    "count": 6,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     2315,
     2325,
@@ -2319,11 +2202,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|沙百丽宫": {
    "wrong": "沙百丽宫",
@@ -2351,8 +2230,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:玄Paragon",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:清宵Paragon"
   },
   "bi|静莎": {
    "wrong": "静莎",
@@ -2360,7 +2238,7 @@
    "mode": "bi",
    "count": 4,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     2456,
     5466,
@@ -2381,11 +2259,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|法官": {
    "wrong": "法官",
@@ -2416,8 +2290,7 @@
      "last": "2026-12-01"
     }
    },
-   "needs_review": true,
-   "unc_files": {}
+   "needs_review": true
   },
   "bi|青沙": {
    "wrong": "青沙",
@@ -2425,7 +2298,7 @@
    "mode": "bi",
    "count": 27,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     1729,
     1795,
@@ -2462,11 +2335,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|Eumrim": {
    "wrong": "Eumrim",
@@ -2474,7 +2343,7 @@
    "mode": "bi",
    "count": 5,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     971,
     972,
@@ -2496,11 +2365,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|穆宇": {
    "wrong": "穆宇",
@@ -2508,7 +2373,7 @@
    "mode": "bi",
    "count": 5,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     1410,
     2440,
@@ -2530,11 +2395,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|百丽宫青沙": {
    "wrong": "百丽宫青沙",
@@ -2542,7 +2403,7 @@
    "mode": "bi",
    "count": 2,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     1617,
     5370
@@ -2561,11 +2422,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|拖车": {
    "wrong": "拖车",
@@ -2593,8 +2450,7 @@
      "last": "2026-12-01"
     }
    },
-   "needs_review": true,
-   "unc_files": {}
+   "needs_review": true
   },
   "bi|帕拉贡": {
    "wrong": "帕拉贡",
@@ -2627,10 +2483,7 @@
      "last": "2026-12-01"
     }
    },
-   "needs_review": true,
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table"
+   "needs_review": true
   },
   "bi|，至少当时的山城会是这样": {
    "wrong": "，至少当时的山城会是这样",
@@ -2656,8 +2509,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|哀叹": {
    "wrong": "哀叹",
@@ -2689,8 +2541,7 @@
      "last": "2026-12-01"
     }
    },
-   "needs_review": true,
-   "unc_files": {}
+   "needs_review": true
   },
   "bi|明祖": {
    "wrong": "明祖",
@@ -2719,10 +2570,7 @@
      "last": "2026-12-01"
     }
    },
-   "needs_review": true,
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table"
+   "needs_review": true
   },
   "bi|由纪": {
    "wrong": "由纪",
@@ -2730,7 +2578,7 @@
    "mode": "bi",
    "count": 2,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     230,
     265
@@ -2749,11 +2597,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|金熙，": {
    "wrong": "金熙，",
@@ -2782,8 +2626,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:今汐",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:今汐"
   },
   "bi|力量蔓延": {
    "wrong": "力量蔓延",
@@ -2791,7 +2634,7 @@
    "mode": "bi",
    "count": 2,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     496,
     605
@@ -2810,11 +2653,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|是Eumrim": {
    "wrong": "是Eumrim",
@@ -2844,8 +2683,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:吟霖",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:吟霖"
   },
   "bi|银杏": {
    "wrong": "银杏",
@@ -2874,8 +2712,7 @@
      "last": "2026-12-01"
     }
    },
-   "needs_review": true,
-   "unc_files": {}
+   "needs_review": true
   },
   "bi|Arc Knights": {
    "wrong": "Arc Knights",
@@ -2902,8 +2739,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|珍多": {
    "wrong": "珍多",
@@ -2929,8 +2765,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|战争部": {
    "wrong": "战争部",
@@ -2956,8 +2791,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|心照不宣的不和谐": {
    "wrong": "心照不宣的不和谐",
@@ -2986,8 +2820,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:残象的",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:残象的"
   },
   "bi|青沙罗孚": {
    "wrong": "青沙罗孚",
@@ -3015,8 +2848,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:漂泊者",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:漂泊者"
   },
   "bi|青莎": {
    "wrong": "青莎",
@@ -3024,7 +2856,7 @@
    "mode": "bi",
    "count": 4,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     3956,
     5154,
@@ -3045,11 +2877,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|哨兵圣所": {
    "wrong": "哨兵圣所",
@@ -3078,8 +2906,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:万相神宫",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:万相神宫"
   },
   "bi|蒙祖": {
    "wrong": "蒙祖",
@@ -3107,10 +2934,7 @@
      "last": "2026-12-01"
     }
    },
-   "needs_review": true,
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table"
+   "needs_review": true
   },
   "bi|阿克恩的": {
    "wrong": "阿克恩的",
@@ -3139,8 +2963,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:明日方舟式",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:明日方舟"
   },
   "bi|醒中": {
    "wrong": "醒中",
@@ -3176,8 +2999,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|Monster Siren Records": {
    "wrong": "Monster Siren Records",
@@ -3204,8 +3026,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|班车": {
    "wrong": "班车",
@@ -3251,8 +3072,7 @@
      "last": "2026-12-01"
     }
    },
-   "needs_review": true,
-   "unc_files": {}
+   "needs_review": true
   },
   "bi|Withering Waves": {
    "wrong": "Withering Waves",
@@ -3260,7 +3080,7 @@
    "mode": "bi",
    "count": 2,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     796,
     3389
@@ -3279,11 +3099,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|ingjo": {
    "wrong": "ingjo",
@@ -3291,7 +3107,7 @@
    "mode": "bi",
    "count": 2,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     968,
     3795
@@ -3310,11 +3126,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|施万夫": {
    "wrong": "施万夫",
@@ -3322,7 +3134,7 @@
    "mode": "bi",
    "count": 2,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     4364,
     7528
@@ -3341,11 +3153,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|艾姆斯": {
    "wrong": "艾姆斯",
@@ -3353,7 +3161,7 @@
    "mode": "bi",
    "count": 3,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     1644,
     1645,
@@ -3373,11 +3181,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|明植": {
    "wrong": "明植",
@@ -3415,10 +3219,7 @@
      "last": "2026-12-01"
     }
    },
-   "needs_review": true,
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table"
+   "needs_review": true
   },
   "bi|游泳管理员": {
    "wrong": "游泳管理员",
@@ -3444,8 +3245,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi| 怎么了？守望者来来去去。还": {
    "wrong": " 怎么了？守望者来来去去。还",
@@ -3471,8 +3271,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|山房控股": {
    "wrong": "山房控股",
@@ -3498,8 +3297,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|地界法师": {
    "wrong": "地界法师",
@@ -3507,7 +3305,7 @@
    "mode": "bi",
    "count": 2,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     1147,
     1162
@@ -3526,11 +3324,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|Arkn 光": {
    "wrong": "Arkn 光",
@@ -3556,8 +3350,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|航天飞机": {
    "wrong": "航天飞机",
@@ -3603,10 +3396,7 @@
      "last": "2026-12-01"
     }
    },
-   "needs_review": true,
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table"
+   "needs_review": true
   },
   "bi|单芳": {
    "wrong": "单芳",
@@ -3632,8 +3422,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|清沙典范": {
    "wrong": "清沙典范",
@@ -3641,7 +3430,7 @@
    "mode": "bi",
    "count": 3,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     2338,
     8264,
@@ -3661,11 +3450,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|天鹅芳": {
    "wrong": "天鹅芳",
@@ -3673,7 +3458,7 @@
    "mode": "bi",
    "count": 2,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     7617,
     11047
@@ -3692,11 +3477,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|卡内拉": {
    "wrong": "卡内拉",
@@ -3704,7 +3485,7 @@
    "mode": "bi",
    "count": 3,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     2151,
     2252,
@@ -3724,11 +3505,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|光辉": {
    "wrong": "光辉",
@@ -3754,8 +3531,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|卡米尔": {
    "wrong": "卡米尔",
@@ -3782,8 +3558,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|瓦阿": {
    "wrong": "瓦阿",
@@ -3810,8 +3585,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|模拟器连接": {
    "wrong": "模拟器连接",
@@ -3837,8 +3611,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|Nvidia": {
    "wrong": "Nvidia",
@@ -3865,8 +3638,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|根钦": {
    "wrong": "根钦",
@@ -3874,7 +3646,7 @@
    "mode": "bi",
    "count": 2,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     224,
     241
@@ -3893,11 +3665,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|蒙戈": {
    "wrong": "蒙戈",
@@ -3924,8 +3692,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|太恶心了": {
    "wrong": "太恶心了",
@@ -3964,8 +3731,7 @@
      "last": "2026-12-01"
     }
    },
-   "needs_review": true,
-   "unc_files": {}
+   "needs_review": true
   },
   "bi|施万芬霍尔德": {
    "wrong": "施万芬霍尔德",
@@ -3973,7 +3739,7 @@
    "mode": "bi",
    "count": 2,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     4365,
     2269
@@ -3992,11 +3758,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|秦莎": {
    "wrong": "秦莎",
@@ -4004,7 +3766,7 @@
    "mode": "bi",
    "count": 2,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     2057,
     6053
@@ -4023,11 +3785,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi| Fraidus ": {
    "wrong": " Fraidus ",
@@ -4054,8 +3812,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|Sigrika": {
    "wrong": "Sigrika",
@@ -4063,7 +3820,7 @@
    "mode": "bi",
    "count": 2,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     1134,
     3499
@@ -4082,11 +3839,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|醒中节": {
    "wrong": "醒中节",
@@ -4113,8 +3866,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|自动": {
    "wrong": "自动",
@@ -4150,8 +3902,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|枯萎之波": {
    "wrong": "枯萎之波",
@@ -4178,8 +3929,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|漫游": {
    "wrong": "漫游",
@@ -4218,8 +3968,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:能不能别再给漂泊者新属性了",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:我养漂泊者现在太"
   },
   "bi|Arkn ights": {
    "wrong": "Arkn ights",
@@ -4247,8 +3996,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|艾比": {
    "wrong": "艾比",
@@ -4275,8 +4023,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|邂逅一些与禁所实际有关的记忆": {
    "wrong": "邂逅一些与禁所实际有关的记忆",
@@ -4303,8 +4050,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|钦察": {
    "wrong": "钦察",
@@ -4312,7 +4058,7 @@
    "mode": "bi",
    "count": 2,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     1344,
     11282
@@ -4331,11 +4077,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|露西尔": {
    "wrong": "露西尔",
@@ -4362,8 +4104,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|天鹅典范": {
    "wrong": "天鹅典范",
@@ -4371,7 +4112,7 @@
    "mode": "bi",
    "count": 2,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     3022,
     4027
@@ -4390,11 +4131,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|呼啸波涛": {
    "wrong": "呼啸波涛",
@@ -4402,7 +4139,7 @@
    "mode": "bi",
    "count": 6,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     4,
     34,
@@ -4425,11 +4162,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|景沙": {
    "wrong": "景沙",
@@ -4437,7 +4170,7 @@
    "mode": "bi",
    "count": 2,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     3954,
     5997
@@ -4456,11 +4189,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|谢谢你，明乔亚": {
    "wrong": "谢谢你，明乔亚",
@@ -4486,8 +4215,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|>> 山房控股会发生什么？": {
    "wrong": ">> 山房控股会发生什么？",
@@ -4513,8 +4241,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|总统": {
    "wrong": "总统",
@@ -4541,8 +4268,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|大约。  故": {
    "wrong": "大约。  故",
@@ -4568,8 +4294,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi| 你知道这是哨兵圣所": {
    "wrong": " 你知道这是哨兵圣所",
@@ -4595,8 +4320,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|直播的时候哭了": {
    "wrong": "直播的时候哭了",
@@ -4624,8 +4348,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:直播",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:直播"
   },
   "bi|，阿比特": {
    "wrong": "，阿比特",
@@ -4654,8 +4377,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:御者",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:御者"
   },
   "bi|爱过": {
    "wrong": "爱过",
@@ -4681,8 +4403,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|阿拉斯加": {
    "wrong": "阿拉斯加",
@@ -4711,8 +4432,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|卫报，而苏": {
    "wrong": "卫报，而苏",
@@ -4738,8 +4458,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|策略不和谐": {
    "wrong": "策略不和谐",
@@ -4747,7 +4466,7 @@
    "mode": "bi",
    "count": 2,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     4133
    ],
@@ -4765,11 +4484,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|索罗诺迪安人": {
    "wrong": "索罗诺迪安人",
@@ -4797,8 +4512,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|并远离tacet不和谐": {
    "wrong": "并远离tacet不和谐",
@@ -4824,8 +4538,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|AK": {
    "wrong": "AK",
@@ -4856,8 +4569,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|们都没有见过Shin Lady的真实面目": {
    "wrong": "们都没有见过Shin Lady的真实面目",
@@ -4883,8 +4595,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|训练她和Shin": {
    "wrong": "训练她和Shin",
@@ -4910,8 +4621,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|玄邦道": {
    "wrong": "玄邦道",
@@ -4941,8 +4651,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|保持士气高昂": {
    "wrong": "保持士气高昂",
@@ -4968,8 +4677,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|for Xuan Feng, Ming Chao,": {
    "wrong": "for Xuan Feng, Ming Chao,",
@@ -4995,8 +4703,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|舒心的替身": {
    "wrong": "舒心的替身",
@@ -5022,8 +4729,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|。哦，保重，珍多": {
    "wrong": "。哦，保重，珍多",
@@ -5049,8 +4755,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|总统露西拉，": {
    "wrong": "总统露西拉，",
@@ -5077,8 +4782,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|穆耶": {
    "wrong": "穆耶",
@@ -5106,8 +4810,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|桑新公": {
    "wrong": "桑新公",
@@ -5136,8 +4839,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:万相神宫朴根亨",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:万相神宫"
   },
   "bi|醒月盛宴": {
    "wrong": "醒月盛宴",
@@ -5167,8 +4869,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:朝月会",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:朝月会"
   },
   "bi|而神风要塞和Mon": {
    "wrong": "而神风要塞和Mon",
@@ -5196,8 +4897,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:玄方城要塞",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:玄方城"
   },
   "bi|辛，你们都": {
    "wrong": "辛，你们都",
@@ -5223,8 +4923,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|试图成为像": {
    "wrong": "试图成为像",
@@ -5250,8 +4949,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|清沙百丽宫,": {
    "wrong": "清沙百丽宫,",
@@ -5279,8 +4977,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:清宵Paragon",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:清宵Paragon"
   },
   "bi|Gingjo": {
    "wrong": "Gingjo",
@@ -5288,7 +4985,7 @@
    "mode": "bi",
    "count": 3,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     3605,
     3386
@@ -5307,11 +5004,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|문명의 상자": {
    "wrong": "문명의 상자",
@@ -5354,8 +5047,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|被认为是一个梦想": {
    "wrong": "被认为是一个梦想",
@@ -5381,8 +5073,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|的斗争": {
    "wrong": "的斗争",
@@ -5410,8 +5101,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:谛天鉴的那场变故",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:谛天鉴的那场变故"
   },
   "bi|关于申的故事": {
    "wrong": "关于申的故事",
@@ -5437,8 +5127,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|玄邦道最高": {
    "wrong": "玄邦道最高",
@@ -5467,8 +5156,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:玄方城",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:玄方城"
   },
   "bi|tacet": {
    "wrong": "tacet",
@@ -5494,8 +5182,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|她说她是Mongjjo的总管": {
    "wrong": "她说她是Mongjjo的总管",
@@ -5521,8 +5208,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|汽车": {
    "wrong": "汽车",
@@ -5549,8 +5235,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|索罗诺迪亚": {
    "wrong": "索罗诺迪亚",
@@ -5577,8 +5262,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|为什么艾比艾比有令人讨厌的": {
    "wrong": "为什么艾比艾比有令人讨厌的",
@@ -5604,8 +5288,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|施万芳": {
    "wrong": "施万芳",
@@ -5633,8 +5316,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|那就更好了": {
    "wrong": "那就更好了",
@@ -5660,8 +5342,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|知道你的想法": {
    "wrong": "知道你的想法",
@@ -5687,8 +5368,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|阿比特": {
    "wrong": "阿比特",
@@ -5716,8 +5396,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|甚至Solaris": {
    "wrong": "甚至Solaris",
@@ -5743,8 +5422,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|它可以成为。  ": {
    "wrong": "它可以成为。  ",
@@ -5770,8 +5448,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|Lady Shin's": {
    "wrong": "Lady Shin's",
@@ -5798,8 +5475,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|斯瓦明": {
    "wrong": "斯瓦明",
@@ -5826,8 +5502,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|蒙乔": {
    "wrong": "蒙乔",
@@ -5854,8 +5529,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|데니아": {
    "wrong": "데니아",
@@ -5884,8 +5558,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|我们描绘的": {
    "wrong": "我们描绘的",
@@ -5911,8 +5584,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|新社的": {
    "wrong": "新社的",
@@ -5938,8 +5610,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|转身，困住了她": {
    "wrong": "转身，困住了她",
@@ -5965,8 +5636,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|天鹅坊的土地还安全": {
    "wrong": "天鹅坊的土地还安全",
@@ -5994,8 +5664,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:玄方城",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:玄方城"
   },
   "bi|Rena": {
    "wrong": "Rena",
@@ -6022,8 +5691,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|艾克索尔": {
    "wrong": "艾克索尔",
@@ -6050,8 +5718,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|山光辉。下次登山之": {
    "wrong": "山光辉。下次登山之",
@@ -6077,8 +5744,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|她对单芳没有感觉": {
    "wrong": "她对单芳没有感觉",
@@ -6106,8 +5772,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:玄方城",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:玄方城"
   },
   "bi|神灵": {
    "wrong": "神灵",
@@ -6133,8 +5798,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|制造新": {
    "wrong": "制造新",
@@ -6160,8 +5824,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|非常关心她": {
    "wrong": "非常关心她",
@@ -6187,8 +5850,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|以及相关性如何": {
    "wrong": "以及相关性如何",
@@ -6214,8 +5876,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|盛宴": {
    "wrong": "盛宴",
@@ -6243,8 +5904,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|醒着的": {
    "wrong": "醒着的",
@@ -6271,8 +5931,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|并感谢Kuro 的帮助": {
    "wrong": "并感谢Kuro 的帮助",
@@ -6298,8 +5957,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|星桥讲述时的感受": {
    "wrong": "星桥讲述时的感受",
@@ -6325,8 +5983,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|游戏造就了我们": {
    "wrong": "游戏造就了我们",
@@ -6352,8 +6009,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|我听到警官蜂拥而至[音乐]": {
    "wrong": "我听到警官蜂拥而至[音乐]",
@@ -6379,8 +6035,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|快捷方式": {
    "wrong": "快捷方式",
@@ -6408,8 +6063,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:快捷径",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:快捷径"
   },
   "bi|认为她应该是": {
    "wrong": "认为她应该是",
@@ -6435,8 +6089,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|木偶": {
    "wrong": "木偶",
@@ -6464,8 +6117,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|哨兵谐振器": {
    "wrong": "哨兵谐振器",
@@ -6473,7 +6125,7 @@
    "mode": "bi",
    "count": 3,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     5741,
     6332,
@@ -6493,11 +6145,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|她就是那个申": {
    "wrong": "她就是那个申",
@@ -6523,8 +6171,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|苏欣": {
    "wrong": "苏欣",
@@ -6551,8 +6198,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|Shin Lady": {
    "wrong": "Shin Lady",
@@ -6579,8 +6225,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|阿莎拉": {
    "wrong": "阿莎拉",
@@ -6608,8 +6253,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|Shwungfang 握住了这位": {
    "wrong": "Shwungfang 握住了这位",
@@ -6635,8 +6279,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|就像主角一样": {
    "wrong": "就像主角一样",
@@ -6662,8 +6305,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|这次？管理者": {
    "wrong": "这次？管理者",
@@ -6689,8 +6331,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|>> 青沙罗孚，谢天谢地": {
    "wrong": ">> 青沙罗孚，谢天谢地",
@@ -6716,8 +6357,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|醒着的月": {
    "wrong": "醒着的月",
@@ -6744,8 +6384,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|> 他是一名天鹅监狱守卫": {
    "wrong": "> 他是一名天鹅监狱守卫",
@@ -6771,8 +6410,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|迪娜": {
    "wrong": "迪娜",
@@ -6800,8 +6438,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|兵部将通知": {
    "wrong": "兵部将通知",
@@ -6829,8 +6466,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:军策府",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:军策府"
   },
   "bi|小蜂群的派对相当不": {
    "wrong": "小蜂群的派对相当不",
@@ -6858,8 +6494,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:锁暝的",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:锁暝的"
   },
   "bi|恶心": {
    "wrong": "恶心",
@@ -6885,8 +6520,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|神峰要塞才是更重要的": {
    "wrong": "神峰要塞才是更重要的",
@@ -6914,8 +6548,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:玄方城",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:玄方城"
   },
   "bi|芒果": {
    "wrong": "芒果",
@@ -6946,8 +6579,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|神风": {
    "wrong": "神风",
@@ -6973,8 +6605,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|蒙珠": {
    "wrong": "蒙珠",
@@ -7007,8 +6638,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|山城": {
    "wrong": "山城",
@@ -7038,8 +6668,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:怎么有残星会",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:残星会会长"
   },
   "bi|标题。  当": {
    "wrong": "标题。  当",
@@ -7065,8 +6694,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|汽车傀": {
    "wrong": "汽车傀",
@@ -7093,8 +6721,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|谢你的分享，斯瓦明": {
    "wrong": "谢你的分享，斯瓦明",
@@ -7120,8 +6747,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|关于申和什么的故事": {
    "wrong": "关于申和什么的故事",
@@ -7147,8 +6773,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|贤芳城": {
    "wrong": "贤芳城",
@@ -7175,8 +6800,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|艾比艾比": {
    "wrong": "艾比艾比",
@@ -7202,8 +6826,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|哨兵希恩": {
    "wrong": "哨兵希恩",
@@ -7230,8 +6853,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|天鹅坊的": {
    "wrong": "天鹅坊的",
@@ -7260,8 +6882,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:玄方城的最高权威",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:玄方城的朝晖"
   },
   "bi|哨兵部": {
    "wrong": "哨兵部",
@@ -7289,8 +6910,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|。苏欣": {
    "wrong": "。苏欣",
@@ -7319,8 +6939,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:溯心",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:溯心"
   },
   "bi|被策略不和谐所蹂躏，但没": {
    "wrong": "被策略不和谐所蹂躏，但没",
@@ -7346,8 +6965,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|蒙乔想要": {
    "wrong": "蒙乔想要",
@@ -7373,8 +6991,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|即使在这些之下": {
    "wrong": "即使在这些之下",
@@ -7400,8 +7017,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|同步者": {
    "wrong": "同步者",
@@ -7432,8 +7048,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|休斯": {
    "wrong": "休斯",
@@ -7461,8 +7076,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|神灵，告诉大家平": {
    "wrong": "神灵，告诉大家平",
@@ -7488,8 +7102,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|瘴气开始在芒果身上蔓延": {
    "wrong": "瘴气开始在芒果身上蔓延",
@@ -7515,8 +7128,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|我们看到了最后一个": {
    "wrong": "我们看到了最后一个",
@@ -7542,8 +7154,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|战争部的规定说你仍": {
    "wrong": "战争部的规定说你仍",
@@ -7571,8 +7182,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:军策府",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:军策府"
   },
   "bi|山城会": {
    "wrong": "山城会",
@@ -7600,8 +7210,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|使用仲裁者": {
    "wrong": "使用仲裁者",
@@ -7627,8 +7236,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|障碍。  这使得": {
    "wrong": "障碍。  这使得",
@@ -7654,8 +7262,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|善静": {
    "wrong": "善静",
@@ -7682,8 +7289,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|太空集体": {
    "wrong": "太空集体",
@@ -7712,8 +7318,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:深空联合",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:深空联合"
   },
   "bi|知道我有多少次": {
    "wrong": "知道我有多少次",
@@ -7739,8 +7344,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|Fraidus": {
    "wrong": "Fraidus",
@@ -7748,7 +7352,7 @@
    "mode": "bi",
    "count": 2,
    "uncorrected": 0,
-   "status": "candidate",
+   "status": "confirmed",
    "cues": [
     2822,
     6286
@@ -7767,11 +7371,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "already-in-builtin-table",
-   "needs_review": true
+   }
   },
   "bi|醒中月节": {
    "wrong": "醒中月节",
@@ -7805,8 +7405,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:朝月光",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:朝月光"
   },
   "bi|Mu Yu’s chaos": {
    "wrong": "Mu Yu’s chaos",
@@ -7832,8 +7431,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|我很高兴听到": {
    "wrong": "我很高兴听到",
@@ -7859,8 +7457,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|为什么它不属于任何人": {
    "wrong": "为什么它不属于任何人",
@@ -7886,8 +7483,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|Lady Shin": {
    "wrong": "Lady Shin",
@@ -7915,8 +7511,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|天鹅": {
    "wrong": "天鹅",
@@ -7942,8 +7537,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|仅有的": {
    "wrong": "仅有的",
@@ -7971,8 +7565,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:我只希望你能轻松快乐地活着。",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:我只希望你能轻松快乐地活着。"
   },
   "bi|圣殿": {
    "wrong": "圣殿",
@@ -8007,8 +7600,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|心照不宣": {
    "wrong": "心照不宣",
@@ -8034,8 +7626,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|好吧，用言语来说，": {
    "wrong": "好吧，用言语来说，",
@@ -8061,8 +7652,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|即使被心照不宣的不和逼到绝": {
    "wrong": "即使被心照不宣的不和逼到绝",
@@ -8090,8 +7680,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:残象的",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:残象的"
   },
   "bi|万桑新公": {
    "wrong": "万桑新公",
@@ -8118,8 +7707,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi| 的演讲，如": {
    "wrong": " 的演讲，如",
@@ -8145,8 +7733,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|只是采取": {
    "wrong": "只是采取",
@@ -8172,8 +7759,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|邦道": {
    "wrong": "邦道",
@@ -8205,8 +7791,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:建立玄方城之事",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:正经玄方城建设"
   },
   "bi|证明如何": {
    "wrong": "证明如何",
@@ -8232,8 +7817,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|一个。  这有点暗示": {
    "wrong": "一个。  这有点暗示",
@@ -8259,8 +7843,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|蒙朱": {
    "wrong": "蒙朱",
@@ -8287,8 +7870,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|福克斯": {
    "wrong": "福克斯",
@@ -8315,8 +7897,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|是 Fraidus ": {
    "wrong": "是 Fraidus ",
@@ -8343,8 +7924,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|明亮和": {
    "wrong": "明亮和",
@@ -8370,8 +7950,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi| 最好先看看游泳管理员": {
    "wrong": " 最好先看看游泳管理员",
@@ -8397,8 +7976,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|一切都在Lady Shin's举行": {
    "wrong": "一切都在Lady Shin's举行",
@@ -8426,8 +8004,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:心月狐女士的",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:心月狐"
   },
   "bi|自动傀": {
    "wrong": "自动傀",
@@ -8458,8 +8035,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|我以为申是": {
    "wrong": "我以为申是",
@@ -8485,8 +8061,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|神峰要塞": {
    "wrong": "神峰要塞",
@@ -8513,8 +8088,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|高罗伊": {
    "wrong": "高罗伊",
@@ -8541,8 +8115,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|兰贾": {
    "wrong": "兰贾",
@@ -8570,8 +8143,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|天鹅坊": {
    "wrong": "天鹅坊",
@@ -8598,8 +8170,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|逃避他的角色": {
    "wrong": "逃避他的角色",
@@ -8625,8 +8196,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|索罗诺迪亚人": {
    "wrong": "索罗诺迪亚人",
@@ -8654,8 +8224,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|不锈钢": {
    "wrong": "不锈钢",
@@ -8682,8 +8251,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|留下来的勇气": {
    "wrong": "留下来的勇气",
@@ -8709,8 +8277,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|在模拟器连接中。我处理": {
    "wrong": "在模拟器连接中。我处理",
@@ -8736,8 +8303,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|找出申的原因": {
    "wrong": "找出申的原因",
@@ -8763,8 +8329,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|蜂群": {
    "wrong": "蜂群",
@@ -8790,8 +8355,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|仲裁员": {
    "wrong": "仲裁员",
@@ -8818,8 +8382,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|序幕。  如果其": {
    "wrong": "序幕。  如果其",
@@ -8845,8 +8408,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|贤芳": {
    "wrong": "贤芳",
@@ -8876,8 +8438,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi| 和未来的 Gingjo。它": {
    "wrong": " 和未来的 Gingjo。它",
@@ -8903,8 +8464,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|这太恶心了": {
    "wrong": "这太恶心了",
@@ -8932,8 +8492,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:太帅了",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:太帅了"
   },
   "bi|至尊青煞可召唤无数": {
    "wrong": "至尊青煞可召唤无数",
@@ -8959,8 +8518,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|分形增殖。它们是碎片": {
    "wrong": "分形增殖。它们是碎片",
@@ -8988,8 +8546,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:锦妙锁",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:锦妙锁"
   },
   "bi|青煞": {
    "wrong": "青煞",
@@ -9015,8 +8572,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|受到损害的": {
    "wrong": "受到损害的",
@@ -9044,8 +8600,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:残象潮",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:残象潮"
   },
   "bi|光明之翼与你同在。 ": {
    "wrong": "光明之翼与你同在。 ",
@@ -9071,8 +8626,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|对的热情和热爱": {
    "wrong": "对的热情和热爱",
@@ -9098,8 +8652,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|总是想知道": {
    "wrong": "总是想知道",
@@ -9125,8 +8678,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|尽了最大的努力": {
    "wrong": "尽了最大的努力",
@@ -9152,8 +8704,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|以下。  和往常": {
    "wrong": "以下。  和往常",
@@ -9179,8 +8730,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|悲伤、悲伤和代价": {
    "wrong": "悲伤、悲伤和代价",
@@ -9206,8 +8756,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|主角类型": {
    "wrong": "主角类型",
@@ -9233,8 +8782,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|塔西佗的不和，但你": {
    "wrong": "塔西佗的不和，但你",
@@ -9260,8 +8808,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|一个片段": {
    "wrong": "一个片段",
@@ -9287,8 +8834,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|你面临的挑战": {
    "wrong": "你面临的挑战",
@@ -9314,8 +8860,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|单的选择。 那是": {
    "wrong": "单的选择。 那是",
@@ -9341,8 +8886,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|在哪些方面有一些相似之处": {
    "wrong": "在哪些方面有一些相似之处",
@@ -9368,8 +8912,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|绝望。  库罗再一次": {
    "wrong": "绝望。  库罗再一次",
@@ -9395,8 +8938,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|舒欣看起来像一个": {
    "wrong": "舒欣看起来像一个",
@@ -9422,8 +8964,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|那就更好了,": {
    "wrong": "那就更好了,",
@@ -9449,8 +8990,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|心月狐的一部分": {
    "wrong": "心月狐的一部分",
@@ -9476,8 +9016,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|以想象星桥和": {
    "wrong": "以想象星桥和",
@@ -9503,8 +9042,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|观点。  ": {
    "wrong": "观点。  ",
@@ -9530,8 +9068,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|舒欣看起来像一": {
    "wrong": "舒欣看起来像一",
@@ -9557,8 +9094,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|可以想象星桥和": {
    "wrong": "可以想象星桥和",
@@ -9584,8 +9120,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|满的": {
    "wrong": "满的",
@@ -9611,8 +9146,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|卫报的片段": {
    "wrong": "卫报的片段",
@@ -9638,8 +9172,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|哭到这为止": {
    "wrong": "哭到这为止",
@@ -9665,8 +9198,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|下。  和往常一样": {
    "wrong": "下。  和往常一样",
@@ -9692,8 +9224,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|控制所有": {
    "wrong": "控制所有",
@@ -9721,8 +9252,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:玄方城",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:玄方城"
   },
   "bi|还是相信她": {
    "wrong": "还是相信她",
@@ -9748,8 +9278,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|播送。  这只": {
    "wrong": "播送。  这只",
@@ -9775,8 +9304,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|银琳": {
    "wrong": "银琳",
@@ -9806,8 +9334,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|使强硬": {
    "wrong": "使强硬",
@@ -9833,8 +9360,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|这样做与许多": {
    "wrong": "这样做与许多",
@@ -9860,8 +9386,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|漫游者。  她做": {
    "wrong": "漫游者。  她做",
@@ -9887,8 +9412,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|更精确。 这么说": {
    "wrong": "更精确。 这么说",
@@ -9914,8 +9438,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|游者。  她做了": {
    "wrong": "游者。  她做了",
@@ -9941,8 +9464,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|一直都在那里": {
    "wrong": "一直都在那里",
@@ -9968,8 +9490,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|决任何问题，而 Shin 就是": {
    "wrong": "决任何问题，而 Shin 就是",
@@ -9995,8 +9516,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|有道理的地": {
    "wrong": "有道理的地",
@@ -10022,8 +9542,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|真正的守护者做出了决定": {
    "wrong": "真正的守护者做出了决定",
@@ -10049,8 +9568,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|他们已经设法": {
    "wrong": "他们已经设法",
@@ -10076,8 +9594,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|in Xuan Feng,": {
    "wrong": "in Xuan Feng,",
@@ -10103,8 +9620,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|爱。  那么，让我": {
    "wrong": "爱。  那么，让我",
@@ -10130,8 +9646,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|决定，类似于如何": {
    "wrong": "决定，类似于如何",
@@ -10157,8 +9672,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|与苏的道路相似": {
    "wrong": "与苏的道路相似",
@@ -10184,8 +9698,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|正如辛也不得": {
    "wrong": "正如辛也不得",
@@ -10211,8 +9724,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|懂得道德": {
    "wrong": "懂得道德",
@@ -10238,8 +9750,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|选择了一个。  这有点": {
    "wrong": "选择了一个。  这有点",
@@ -10265,8 +9776,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|对自己很严厉。  原": {
    "wrong": "对自己很严厉。  原",
@@ -10292,8 +9802,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|人们，这将打开一个": {
    "wrong": "人们，这将打开一个",
@@ -10319,8 +9828,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|困在你的": {
    "wrong": "困在你的",
@@ -10346,8 +9854,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|嘻。  但这，在": {
    "wrong": "嘻。  但这，在",
@@ -10373,8 +9880,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|较弱的副本，但这就是": {
    "wrong": "较弱的副本，但这就是",
@@ -10400,8 +9906,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|未来。 和信": {
    "wrong": "未来。 和信",
@@ -10427,8 +9932,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|从不欣赏": {
    "wrong": "从不欣赏",
@@ -10454,8 +9958,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|人民的欢乐": {
    "wrong": "人民的欢乐",
@@ -10481,8 +9984,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|这个角色赋予了她": {
    "wrong": "这个角色赋予了她",
@@ -10508,8 +10010,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|觉你正在做": {
    "wrong": "觉你正在做",
@@ -10535,8 +10036,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|至申": {
    "wrong": "至申",
@@ -10562,8 +10062,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|更好的路径": {
    "wrong": "更好的路径",
@@ -10589,8 +10088,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|我们自己的假设": {
    "wrong": "我们自己的假设",
@@ -10616,8 +10114,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|作为借口": {
    "wrong": "作为借口",
@@ -10643,8 +10140,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|守望者正在躲避我们": {
    "wrong": "守望者正在躲避我们",
@@ -10672,8 +10168,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:守望者",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:守望者"
   },
   "bi|3.7 传说揭晓": {
    "wrong": "3.7 传说揭晓",
@@ -10699,8 +10194,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|，并感谢 K": {
    "wrong": "，并感谢 K",
@@ -10726,8 +10220,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|弧线我会记得": {
    "wrong": "弧线我会记得",
@@ -10753,8 +10246,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|有道理的地区": {
    "wrong": "有道理的地区",
@@ -10780,8 +10272,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|并让我们充分": {
    "wrong": "并让我们充分",
@@ -10807,8 +10298,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|谁支持她": {
    "wrong": "谁支持她",
@@ -10834,8 +10324,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|有多种方法可以选择": {
    "wrong": "有多种方法可以选择",
@@ -10861,8 +10350,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|，用言语来说，是": {
    "wrong": "，用言语来说，是",
@@ -10888,8 +10376,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|其他人可能会经历什么感觉": {
    "wrong": "其他人可能会经历什么感觉",
@@ -10915,8 +10402,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
+   }
   },
   "bi|月狐哨兵希恩": {
    "wrong": "月狐哨兵希恩",
@@ -10945,8 +10431,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:心月狐",
-   "unc_files": {}
+   "conflict_reason": "target-collides-canonical:心月狐"
   },
   "wuwa-ko|和弦": {
    "wrong": "和弦",
@@ -11057,2958 +10542,7 @@
      "first": "2026-12-01",
      "last": "2026-12-01"
     }
-   },
-   "unc_files": {}
-  },
-  "bi|所希望": {
-   "wrong": "所希望",
-   "right": "想",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    5
-   ],
-   "samples": [
-    [
-     "正如我",
-     "的那样。为什么它会去",
-     "我",
-     "的那么弹。为什么它冲我"
-    ]
-   ],
-   "ref_tokens": {
-    "does": 1,
-    "wanted": 1,
-    "Why": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bdoes\\b|\\bwanted\\b|\\bWhy\\b"
-  },
-  "bi|会去": {
-   "wrong": "会去",
-   "right": "冲我",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    5
-   ],
-   "samples": [
-    [
-     "我所希望的那样。为什么它",
-     "",
-     "我想的那么弹。为什么它",
-     ""
-    ]
-   ],
-   "ref_tokens": {
-    "does": 1,
-    "wanted": 1,
-    "Why": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bdoes\\b|\\bwanted\\b|\\bWhy\\b"
-  },
-  "bi|怪胎": {
-   "wrong": "怪胎",
-   "right": "鬼",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    10
-   ],
-   "samples": [
-    [
-     "这是什么",
-     "？金箱。",
-     "什么",
-     "？黄金宝箱。"
-    ]
-   ],
-   "ref_tokens": {
-    "the": 1,
-    "chest": 1,
-    "Golden": 1,
-    "freak": 1,
-    "What": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bthe\\b|\\bchest\\b|\\bGolden\\b"
-  },
-  "bi|只会": {
-   "wrong": "只会",
-   "right": "就",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    11
-   ],
-   "samples": [
-    [
-     "什么鬼？他们",
-     "吃我。是什么",
-     "什么鬼？它们",
-     "吃我。那是"
-    ]
-   ],
-   "ref_tokens": {
-    "the": 1,
-    "eat": 1,
-    "just": 1,
-    "What": 1,
-    "was": 1,
-    "They": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bthe\\b|\\beat\\b|\\bjust\\b"
-  },
-  "bi|那个": {
-   "wrong": "那个",
-   "right": "什么",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 2,
-   "status": "candidate",
-   "cues": [
-    12
-   ],
-   "samples": [
-    [
-     "",
-     "？这像地雷一样吗？喜欢",
-     "",
-     "？像地雷吗？就像它"
-    ]
-   ],
-   "ref_tokens": {
-    "Like": 1,
-    "landmine": 1,
-    "that": 1,
-    "like": 1
-   },
-   "unc_ref_tokens": {
-    "real": 1,
-    "That": 1,
-    "That's": 1,
-    "one's": 1,
-    "scare": 1,
-    "jump": 1,
-    "issue": 1,
-    "and": 1,
-    "not": 1,
-    "skills": 1,
-    "It's": 1,
-    "thing": 1
-   },
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": 2
-   },
-   "conflict": true,
-   "conflict_reason": "target-collides-canonical:什么《神秘海域》式的东西。"
-  },
-  "bi|喜欢": {
-   "wrong": "喜欢",
-   "right": "就像它",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    12
-   ],
-   "samples": [
-    [
-     "那个？这像地雷一样吗？",
-     "",
-     "什么？像地雷吗？",
-     ""
-    ]
-   ],
-   "ref_tokens": {
-    "Like": 1,
-    "landmine": 1,
-    "that": 1,
-    "like": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bLike\\b|\\blandmine\\b|\\bthat\\b"
-  },
-  "bi|如果": {
-   "wrong": "如果",
-   "right": "不管",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 1,
-   "status": "candidate",
-   "cues": [
-    13
-   ],
-   "samples": [
-    [
-     "坐在地上，",
-     "我向右走，或者",
-     "放在地上，",
-     "我有没有"
-    ]
-   ],
-   "ref_tokens": {
-    "the": 1,
-    "sits": 1,
-    "right": 1,
-    "and": 1,
-    "step": 1,
-    "floor": 1
-   },
-   "unc_ref_tokens": {
-    "happens": 1,
-    "want": 1,
-    "here": 1,
-    "see": 1,
-    "what": 1
-   },
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": 1
-   },
-   "ctx_regex": "\\bthe\\b|\\bsits\\b|\\bright\\b"
-  },
-  "bi|向右走，或者": {
-   "wrong": "向右走，或者",
-   "right": "有没有",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    13
-   ],
-   "samples": [
-    [
-     "坐在地上，如果我",
-     "",
-     "放在地上，不管我",
-     ""
-    ]
-   ],
-   "ref_tokens": {
-    "the": 1,
-    "sits": 1,
-    "right": 1,
-    "and": 1,
-    "step": 1,
-    "floor": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bthe\\b|\\bsits\\b|\\bright\\b"
-  },
-  "bi|别放在上面": {
-   "wrong": "别放在上面",
-   "right": "踩到它",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    14
-   ],
-   "samples": [
-    [
-     "",
-     "，它会咬死我的。其中",
-     "",
-     "，它都会咬我。我"
-    ]
-   ],
-   "ref_tokens": {
-    "top": 1,
-    "not": 1,
-    "it'll": 1,
-    "chomp": 1,
-    "Where": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\btop\\b|\\bnot\\b|\\bit'll\\b"
-  },
-  "bi|其中": {
-   "wrong": "其中",
-   "right": "我",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    14,
-    148
-   ],
-   "samples": [
-    [
-     "放在上面，它会咬死我的。",
-     "",
-     "踩到它，它都会咬我。",
-     ""
-    ]
-   ],
-   "ref_tokens": {
-    "top": 1,
-    "not": 1,
-    "it'll": 1,
-    "chomp": 1,
-    "Where": 2,
-    "the": 1,
-    "Kill": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {
-    "我到底": 1
-   },
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 1,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "conflict": true
-  },
-  "bi|是吗": {
-   "wrong": "是吗",
-   "right": "在哪",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    15
-   ],
-   "samples": [
-    [
-     "",
-     "？什么鬼？",
-     "",
-     "？什么鬼？"
-    ]
-   ],
-   "ref_tokens": {
-    "the": 1,
-    "What": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bthe\\b|\\bWhat\\b"
-  },
-  "bi|们很喜欢": {
-   "wrong": "们很喜欢",
-   "right": "真爱",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    17
-   ],
-   "samples": [
-    [
-     "惊吓。见鬼。开发者",
-     "",
-     "吓人一跳。见鬼。开发者",
-     ""
-    ]
-   ],
-   "ref_tokens": {
-    "hell": 1,
-    "love": 1,
-    "devs": 1,
-    "The": 1,
-    "scare": 1,
-    "jump": 1,
-    "Holy": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bhell\\b|\\blove\\b|\\bdevs\\b"
-  },
-  "bi|耶稣": {
-   "wrong": "耶稣",
-   "right": "天啊",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    19
-   ],
-   "samples": [
-    [
-     ">> ",
-     " [笑声] 基督。我们可",
-     ">> ",
-     " [笑声] 老天。我们能"
-    ]
-   ],
-   "ref_tokens": {
-    "Christ": 1,
-    "Can": 1,
-    "bend": 1,
-    "Jesus": 1,
-    "laughter": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bChrist\\b|\\bCan\\b|\\bbend\\b"
-  },
-  "bi|基督": {
-   "wrong": "基督",
-   "right": "老天",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    19
-   ],
-   "samples": [
-    [
-     ">> 耶稣 [笑声] ",
-     "。我们可以弯腰吗",
-     ">> 天啊 [笑声] ",
-     "。我们能弄弯"
-    ]
-   ],
-   "ref_tokens": {
-    "Christ": 1,
-    "Can": 1,
-    "bend": 1,
-    "Jesus": 1,
-    "laughter": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bChrist\\b|\\bCan\\b|\\bbend\\b"
-  },
-  "bi|可以": {
-   "wrong": "可以",
-   "right": "能弄",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 2,
-   "status": "candidate",
-   "cues": [
-    19
-   ],
-   "samples": [
-    [
-     "稣 [笑声] 基督。我们",
-     "弯腰吗",
-     "啊 [笑声] 老天。我们",
-     "弯"
-    ]
-   ],
-   "ref_tokens": {
-    "Christ": 1,
-    "Can": 1,
-    "bend": 1,
-    "Jesus": 1,
-    "laughter": 1
-   },
-   "unc_ref_tokens": {
-    "the": 1,
-    "Lulu": 1,
-    "dispel": 1,
-    "wolves": 1,
-    "can": 2,
-    "you": 1,
-    "ground": 1
-   },
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": 2
-   },
-   "ctx_regex": "\\bChrist\\b|\\bCan\\b|\\bbend\\b"
-  },
-  "bi|一次": {
-   "wrong": "一次",
-   "right": "了",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    22
-   ],
-   "samples": [
-    [
-     ">> 再来",
-     "。带辣椒酱的华夫饼变成了",
-     ">> 又来",
-     "。加了辣椒酱的华夫饼变得"
-    ]
-   ],
-   "ref_tokens": {
-    "spalls": 1,
-    "chili": 1,
-    "with": 1,
-    "Waffles": 1,
-    "become": 1,
-    "Again": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bspalls\\b|\\bchili\\b|\\bwith\\b"
-  },
-  "bi|成了": {
-   "wrong": "成了",
-   "right": "得",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    22
-   ],
-   "samples": [
-    [
-     "一次。带辣椒酱的华夫饼变",
-     "",
-     "了。加了辣椒酱的华夫饼变",
-     ""
-    ]
-   ],
-   "ref_tokens": {
-    "spalls": 1,
-    "chili": 1,
-    "with": 1,
-    "Waffles": 1,
-    "become": 1,
-    "Again": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bspalls\\b|\\bchili\\b|\\bwith\\b"
-  },
-  "bi|谁会摇摆不定": {
-   "wrong": "谁会摇摆不定",
-   "right": "哇，华夫饼",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    23
-   ],
-   "samples": [
-    [
-     "超级清爽又酷。",
-     "",
-     "超级清爽酷炫。",
-     ""
-    ]
-   ],
-   "ref_tokens": {
-    "refreshing": 1,
-    "Who": 1,
-    "and": 1,
-    "super": 1,
-    "cool": 1,
-    "waffles": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\brefreshing\\b|\\bWho\\b|\\band\\b"
-  },
-  "bi|说出": {
-   "wrong": "说出",
-   "right": "的名字，",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    27
-   ],
-   "samples": [
-    [
-     "",
-     "从1.0开始的全部时间。",
-     "",
-     "从1.0起一直如此。不是"
-    ]
-   ],
-   "ref_tokens": {
-    "this": 1,
-    "since": 1,
-    "time": 1,
-    "name": 1,
-    "whole": 1,
-    "Wasn't": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bthis\\b|\\bsince\\b|\\btime\\b"
-  },
-  "bi|开始的全部时间": {
-   "wrong": "开始的全部时间",
-   "right": "起一直如此",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    27
-   ],
-   "samples": [
-    [
-     "说出从1.0",
-     "。不是",
-     "的名字，从1.0",
-     "。不是"
-    ]
-   ],
-   "ref_tokens": {
-    "this": 1,
-    "since": 1,
-    "time": 1,
-    "name": 1,
-    "whole": 1,
-    "Wasn't": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bthis\\b|\\bsince\\b|\\btime\\b"
-  },
-  "bi|东西": {
-   "wrong": "东西",
-   "right": "什么该",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 5,
-   "status": "candidate",
-   "cues": [
-    28
-   ],
-   "samples": [
-    [
-     "有",
-     "我得拿",
-     "这里有",
-     "我拿吗？"
-    ]
-   ],
-   "ref_tokens": {
-    "supposed": 1,
-    "grab": 1,
-    "there": 1,
-    "something": 1,
-    "I'm": 1
-   },
-   "unc_ref_tokens": {
-    "does": 1,
-    "what": 1,
-    "bounce": 1,
-    "this": 2,
-    "red": 1,
-    "front": 1,
-    "Why": 1,
-    "doing": 1,
-    "thing": 3,
-    "the": 1,
-    "you": 1,
-    "Hope": 1,
-    "fake": 1,
-    "stuff": 1,
-    "get": 1,
-    "didn't": 1,
-    "cute": 1,
-    "It's": 2,
-    "issue": 1,
-    "and": 1,
-    "not": 1,
-    "skills": 1
-   },
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": 5
-   },
-   "ctx_regex": "\\bsupposed\\b|\\bgrab\\b|\\bthere\\b"
-  },
-  "bi|干的": {
-   "wrong": "干的",
-   "right": "已经拿过了",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    29
-   ],
-   "samples": [
-    [
-     "这里还是我",
-     "？这到底是什么鬼",
-     "还是我",
-     "？京尾"
-    ]
-   ],
-   "ref_tokens": {
-    "the": 1,
-    "here": 1,
-    "hell": 1,
-    "did": 1,
-    "What": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bthe\\b|\\bhere\\b|\\bhell\\b"
-  },
-  "bi|这到底是什么鬼": {
-   "wrong": "这到底是什么鬼",
-   "right": "京尾",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    29
-   ],
-   "samples": [
-    [
-     "这里还是我干的？",
-     "",
-     "还是我已经拿过了？",
-     ""
-    ]
-   ],
-   "ref_tokens": {
-    "the": 1,
-    "here": 1,
-    "hell": 1,
-    "did": 1,
-    "What": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bthe\\b|\\bhere\\b|\\bhell\\b"
-  },
-  "bi|京尾": {
-   "wrong": "京尾",
-   "right": "到底",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 1,
-   "status": "candidate",
-   "cues": [
-    30
-   ],
-   "samples": [
-    [
-     "",
-     "在干吗？为什么Kyob就",
-     "",
-     "在干吗？为什么京尾刚才"
-    ]
-   ],
-   "ref_tokens": {
-    "Why": 1,
-    "Kyob": 1,
-    "did": 1,
-    "doing": 1,
-    "just": 1,
-    "Kyobi": 1,
-    "run": 1
-   },
-   "unc_ref_tokens": {
-    "Why": 1,
-    "Kyob": 1,
-    "did": 1,
-    "doing": 1,
-    "just": 1,
-    "Kyobi": 1,
-    "run": 1
-   },
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": 1
-   },
-   "ctx_regex": ""
-  },
-  "bi|Kyob就这么跑了": {
-   "wrong": "Kyob就这么跑了",
-   "right": "京尾刚才",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    30
-   ],
-   "samples": [
-    [
-     "京尾在干吗？为什么",
-     "",
-     "到底在干吗？为什么",
-     ""
-    ]
-   ],
-   "ref_tokens": {
-    "Why": 1,
-    "Kyob": 1,
-    "did": 1,
-    "doing": 1,
-    "just": 1,
-    "Kyobi": 1,
-    "run": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bWhy\\b|\\bKyob\\b|\\bdid\\b"
-  },
-  "bi|害怕吗？": {
-   "wrong": "害怕吗？",
-   "right": "吓到",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    32
-   ],
-   "samples": [
-    [
-     "我能说红蘑菇",
-     "",
-     "我能不能说红蘑菇",
-     ""
-    ]
-   ],
-   "ref_tokens": {
-    "say": 1,
-    "the": 1,
-    "red": 1,
-    "mushroom": 1,
-    "Can": 1,
-    "scared": 1,
-    "just": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bsay\\b|\\bthe\\b|\\bred\\b"
-  },
-  "bi|。我": {
-   "wrong": "。我",
-   "right": "，",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 12,
-   "status": "candidate",
-   "cues": [
-    33
-   ],
-   "samples": [
-    [
-     "我？我打开了门",
-     "心想，这到底是什么",
-     "我了吗？我打开门",
-     "心想，这"
-    ]
-   ],
-   "ref_tokens": {
-    "the": 1,
-    "open": 1,
-    "what": 1,
-    "door": 1,
-    "like": 1,
-    "I'm": 1
-   },
-   "unc_ref_tokens": {
-    "Christ": 1,
-    "Can": 4,
-    "bend": 1,
-    "Jesus": 2,
-    "laughter": 1,
-    "the": 5,
-    "want": 1,
-    "line": 1,
-    "see": 2,
-    "gave": 1,
-    "They": 1,
-    "face": 1,
-    "punch": 1,
-    "stand": 1,
-    "Okay": 1,
-    "sideways": 1,
-    "you": 1,
-    "can't": 1,
-    "dodge": 1,
-    "think": 2,
-    "good": 1,
-    "moves": 1,
-    "that": 2,
-    "specifically": 1,
-    "said": 2,
-    "keys": 1,
-    "for": 1,
-    "legitimately": 1,
-    "out": 1,
-    "that's": 1,
-    "Why": 1,
-    "bit": 1,
-    "much": 1,
-    "are": 1,
-    "make": 1,
-    "bro": 1,
-    "did": 1,
-    "Don't": 1,
-    "fly": 1,
-    "plane": 1,
-    "progress": 1,
-    "let's": 1,
-    "fall": 1,
-    "elevator": 1,
-    "took": 1,
-    "Where": 1,
-    "platformer": 1,
-    "play": 1,
-    "day": 1,
-    "The": 1,
-    "game": 1
-   },
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": 12
-   },
-   "ctx_regex": "\\bopen\\b|\\bwhat\\b|\\bdoor\\b"
-  },
-  "bi|真的那": {
-   "wrong": "真的那",
-   "right": "这",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    35
-   ],
-   "samples": [
-    [
-     "它",
-     "么大吗？[笑声]",
-     "它",
-     "么大？[笑声]"
-    ]
-   ],
-   "ref_tokens": {
-    "big": 1,
-    "laughter": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bbig\\b|\\blaughter\\b"
-  },
-  "bi|如何缩放": {
-   "wrong": "如何缩放",
-   "right": "怎么拉",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    52
-   ],
-   "samples": [
-    [
-     "我该",
-     "远距离？",
-     "我该",
-     "远视角？"
-    ]
-   ],
-   "ref_tokens": {
-    "How": 1,
-    "out": 1,
-    "zoom": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bHow\\b|\\bout\\b|\\bzoom\\b"
-  },
-  "bi|距离": {
-   "wrong": "距离",
-   "right": "视角",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    52
-   ],
-   "samples": [
-    [
-     "我该如何缩放远",
-     "？",
-     "我该怎么拉远",
-     "？"
-    ]
-   ],
-   "ref_tokens": {
-    "How": 1,
-    "out": 1,
-    "zoom": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "target-collides-canonical:视角有时会被暂时"
-  },
-  "bi|择您": {
-   "wrong": "择您",
-   "right": "你",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    54
-   ],
-   "samples": [
-    [
-     ">> 天哪。选",
-     "的路径类型",
-     ">> 天哪。选",
-     "的路径类型"
-    ]
-   ],
-   "ref_tokens": {
-    "god": 1,
-    "Choose": 1,
-    "your": 1,
-    "path": 1,
-    "type": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bgod\\b|\\bChoose\\b|\\byour\\b"
-  },
-  "bi|得到": {
-   "wrong": "得到",
-   "right": "被",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 1,
-   "status": "candidate",
-   "cues": [
-    63
-   ],
-   "samples": [
-    [
-     "决定，整个账户都会",
-     "",
-     "整个账户都会",
-     ""
-    ]
-   ],
-   "ref_tokens": {
-    "the": 1,
-    "account": 1,
-    "and": 1,
-    "decision": 1,
-    "whole": 1,
-    "gets": 1
-   },
-   "unc_ref_tokens": {
-    "what": 1,
-    "dialogue": 1,
-    "get": 1,
-    "I'll": 1
-   },
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": 1
-   },
-   "ctx_regex": "\\bthe\\b|\\baccount\\b|\\band\\b"
-  },
-  "bi|一拳吧": {
-   "wrong": "一拳吧",
-   "right": "脸",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    66
-   ],
-   "samples": [
-    [
-     "揍我",
-     "。好吧。我能站起来吗",
-     "打我",
-     "。好吧。我能站"
-    ]
-   ],
-   "ref_tokens": {
-    "the": 1,
-    "face": 1,
-    "Can": 1,
-    "punch": 1,
-    "stand": 1,
-    "Okay": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bthe\\b|\\bface\\b|\\bCan\\b"
-  },
-  "bi|还在": {
-   "wrong": "还在",
-   "right": "着不动吗",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    67
-   ],
-   "samples": [
-    [
-     "",
-     "？我想亲身体验那次袭击。",
-     "",
-     "？我想亲身体验那次袭击。"
-    ]
-   ],
-   "ref_tokens": {
-    "want": 1,
-    "experience": 1,
-    "that": 1,
-    "still": 1,
-    "attack": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bwant\\b|\\bexperience\\b|\\bthat\\b"
-  },
-  "bi|所以": {
-   "wrong": "所以",
-   "right": "那么",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 2,
-   "status": "candidate",
-   "cues": [
-    68
-   ],
-   "samples": [
-    [
-     "所以，他们也会生成炸弹。",
-     "，",
-     "，所以他们也会生成炸弹。",
-     "，"
-    ]
-   ],
-   "ref_tokens": {
-    "they": 1,
-    "spawn": 1,
-    "bombs": 1,
-    "also": 1
-   },
-   "unc_ref_tokens": {
-    "Kyu's": 1,
-    "that": 1,
-    "desire": 1,
-    "right": 1,
-    "would": 1,
-    "they": 1,
-    "spawn": 1,
-    "bombs": 1,
-    "also": 1
-   },
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": 2
-   },
-   "ctx_regex": ""
-  },
-  "bi|射击我": {
-   "wrong": "射击我",
-   "right": "上",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    69
-   ],
-   "samples": [
-    [
-     "那家伙用屁股",
-     "。",
-     "那家伙一枪打在我屁股",
-     "。"
-    ]
-   ],
-   "ref_tokens": {
-    "the": 1,
-    "buttshots": 1,
-    "guy": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bthe\\b|\\bbuttshots\\b|\\bguy\\b"
-  },
-  "bi|试图命": {
-   "wrong": "试图命",
-   "right": "想打",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    74
-   ],
-   "samples": [
-    [
-     "你摔倒了。于是他",
-     "中目标，但",
-     "你摔倒了。他",
-     "中，但"
-    ]
-   ],
-   "ref_tokens": {
-    "land": 1,
-    "but": 1,
-    "hits": 1,
-    "You": 1,
-    "fell": 1,
-    "tries": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bland\\b|\\bbut\\b|\\bhits\\b"
-  },
-  "bi|次击中": {
-   "wrong": "次击中",
-   "right": "下",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    75
-   ],
-   "samples": [
-    [
-     "第三",
-     "时，他直接倒在",
-     "第三",
-     "时他直接摔向"
-    ]
-   ],
-   "ref_tokens": {
-    "the": 1,
-    "hit": 1,
-    "falls": 1,
-    "just": 1,
-    "third": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bthe\\b|\\bhit\\b|\\bfalls\\b"
-  },
-  "bi|倒在": {
-   "wrong": "倒在",
-   "right": "摔向",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    75
-   ],
-   "samples": [
-    [
-     "第三次击中时，他直接",
-     "",
-     "第三下时他直接",
-     ""
-    ]
-   ],
-   "ref_tokens": {
-    "the": 1,
-    "hit": 1,
-    "falls": 1,
-    "just": 1,
-    "third": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bthe\\b|\\bhit\\b|\\bfalls\\b"
-  },
-  "bi|哥哥": {
-   "wrong": "哥哥",
-   "right": "兄弟",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    78
-   ],
-   "samples": [
-    [
-     " 那次袭击实在太吓人了。",
-     "，哥哥，",
-     ">> 那次袭击太吓人了。",
-     "，兄弟，"
-    ],
-    [
-     "袭击实在太吓人了。哥哥，",
-     "，",
-     "那次袭击太吓人了。兄弟，",
-     "，"
-    ]
-   ],
-   "ref_tokens": {
-    "Bro": 2,
-    "That": 2,
-    "just": 2,
-    "attack": 2,
-    "scary": 2
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 2,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bBro\\b|\\bThat\\b|\\bjust\\b"
-  },
-  "bi|葬给": {
-   "wrong": "葬给",
-   "right": "到",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    82
-   ],
-   "samples": [
-    [
-     ">>难。哦，他为什么要埋",
-     "",
-     "了。哦，他为什么要把人埋",
-     ""
-    ]
-   ],
-   "ref_tokens": {
-    "hard": 1,
-    "burying": 1,
-    "the": 1,
-    "why": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bhard\\b|\\bburying\\b|\\bthe\\b"
-  },
-  "bi|喜欢这条": {
-   "wrong": "喜欢这条",
-   "right": "像",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    85
-   ],
-   "samples": [
-    [
-     ">>",
-     "绳子。天哪，它们会愈合。",
-     ">>",
-     "绳子一样。天哪，它们会回"
-    ]
-   ],
-   "ref_tokens": {
-    "the": 1,
-    "heal": 1,
-    "god": 1,
-    "rope": 1,
-    "they": 1,
-    "like": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bthe\\b|\\bheal\\b|\\bgod\\b"
-  },
-  "bi|愈合": {
-   "wrong": "愈合",
-   "right": "回血",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    85,
-    87
-   ],
-   "samples": [
-    [
-     "欢这条绳子。天哪，它们会",
-     "。",
-     "像绳子一样。天哪，它们会",
-     "。"
-    ],
-    [
-     "它们在地下时会",
-     "。不",
-     "它们在地下时会",
-     "。不"
-    ]
-   ],
-   "ref_tokens": {
-    "the": 1,
-    "heal": 2,
-    "god": 1,
-    "rope": 1,
-    "they": 1,
-    "like": 1,
-    "underground": 1,
-    "when": 1,
-    "They": 1,
-    "they're": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 2,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bheal\\b|\\bthe\\b|\\bgod\\b"
-  },
-  "bi|这个敌人": {
-   "wrong": "这个敌人",
-   "right": "招式",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 1,
-   "status": "candidate",
-   "cues": [
-    89
-   ],
-   "samples": [
-    [
-     "",
-     "？",
-     "",
-     "？"
-    ]
-   ],
-   "ref_tokens": {
-    "enemy": 1,
-    "this": 1
-   },
-   "unc_ref_tokens": {
-    "enemy": 1,
-    "this": 1
-   },
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": 1
-   },
-   "ctx_regex": ""
-  },
-  "bi|Haduken": {
-   "wrong": "Haduken",
-   "right": "波动拳",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    95
-   ],
-   "samples": [
-    [
-     "",
-     "。天哪 [ __ ]",
-     "",
-     "。天哪 [ __ ]"
-    ]
-   ],
-   "ref_tokens": {
-    "Holy": 1,
-    "haduken": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bHoly\\b|\\bhaduken\\b"
-  },
-  "bi|受到": {
-   "wrong": "受到",
-   "right": "被",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    97
-   ],
-   "samples": [
-    [
-     ">> 他开始冲锋。",
-     "",
-     ">> 他开始冲锋。",
-     ""
-    ]
-   ],
-   "ref_tokens": {
-    "Being": 1,
-    "affected": 1,
-    "charges": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bBeing\\b|\\baffected\\b|\\bcharges\\b"
-  },
-  "bi|可以是": {
-   "wrong": "可以是",
-   "right": "影响，会",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    98
-   ],
-   "samples": [
-    [
-     "令人困惑的蘑菇爆炸",
-     "",
-     "令人困惑的蘑菇爆炸",
-     ""
-    ]
-   ],
-   "ref_tokens": {
-    "bewilding": 1,
-    "explosion": 1,
-    "can": 1,
-    "shroom": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bbewilding\\b|\\bexplosion\\b|\\bcan\\b"
-  },
-  "bi|离和": {
-   "wrong": "离和",
-   "right": "失方向，并",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    99
-   ],
-   "samples": [
-    [
-     "迷",
-     "反转运算符",
-     "让人迷",
-     "反转操作"
-    ]
-   ],
-   "ref_tokens": {
-    "and": 1,
-    "inverts": 1,
-    "disorienting": 1,
-    "operator": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\band\\b|\\binverts\\b|\\bdisorienting\\b"
-  },
-  "bi|运算符": {
-   "wrong": "运算符",
-   "right": "操作",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    99
-   ],
-   "samples": [
-    [
-     "迷离和反转",
-     "",
-     "让人迷失方向，并反转",
-     ""
-    ]
-   ],
-   "ref_tokens": {
-    "and": 1,
-    "inverts": 1,
-    "disorienting": 1,
-    "operator": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\band\\b|\\binverts\\b|\\bdisorienting\\b"
-  },
-  "bi|玩弄": {
-   "wrong": "玩弄",
-   "right": "搞",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    101
-   ],
-   "samples": [
-    [
-     ">> 别再",
-     "大家的脑子了。哦，",
-     ">> 别再",
-     "大家的脑子了。哦，"
-    ]
-   ],
-   "ref_tokens": {
-    "everyone's": 1,
-    "Stop": 1,
-    "with": 1,
-    "messing": 1,
-    "head": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\beveryone's\\b|\\bStop\\b|\\bwith\\b"
-  },
-  "bi|会坦率地": {
-   "wrong": "会坦率地",
-   "right": "公开",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    104
-   ],
-   "samples": [
-    [
-     "或者我第二条直播，我",
-     "说",
-     "或者我的第二场直播，我",
-     "说过"
-    ]
-   ],
-   "ref_tokens": {
-    "say": 1,
-    "stream": 1,
-    "where": 1,
-    "second": 1,
-    "openly": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "target-collides-canonical:六契公开"
-  },
-  "bi|的事": {
-   "wrong": "的事",
-   "right": "法，",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    106
-   ],
-   "samples": [
-    [
-     "Hyperbe 会做",
-     "就是颠倒",
-     "做",
-     "就是颠倒"
-    ]
-   ],
-   "ref_tokens": {
-    "that": 1,
-    "Hyperbe": 1,
-    "would": 1,
-    "invert": 1,
-    "thing": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bthat\\b|\\bHyperbe\\b|\\bwould\\b"
-  },
-  "bi|钥匙": {
-   "wrong": "钥匙",
-   "right": "按键",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "confirmed",
-   "cues": [
-    107
-   ],
-   "samples": [
-    [
-     "",
-     "。我特别说过，",
-     "",
-     "。我特别说过，"
-    ]
-   ],
-   "ref_tokens": {
-    "the": 1,
-    "that": 1,
-    "specifically": 1,
-    "said": 1,
-    "keys": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {}
-  },
-  "bi|类似的": {
-   "wrong": "类似的",
-   "right": "这种",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    112
-   ],
-   "samples": [
-    [
-     "你会说",
-     "话吗？”它",
-     "会说",
-     "话？”它"
-    ]
-   ],
-   "ref_tokens": {
-    "say": 1,
-    "you": 1,
-    "that": 1,
-    "would": 1,
-    "like": 1,
-    "something": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "target-collides-canonical:这种念头，哪怕想想也"
-  },
-  "bi|事情": {
-   "wrong": "事情",
-   "right": "真的",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "confirmed",
-   "cues": [
-    113
-   ],
-   "samples": [
-    [
-     "发生了。",
-     "发生了。这里，",
-     "发生了。",
-     "发生了。来，"
-    ]
-   ],
-   "ref_tokens": {
-    "Here": 1,
-    "happened": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {}
-  },
-  "bi|这里": {
-   "wrong": "这里",
-   "right": "来",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 2,
-   "status": "candidate",
-   "cues": [
-    113
-   ],
-   "samples": [
-    [
-     "发生了。事情发生了。",
-     "，",
-     "发生了。真的发生了。",
-     "，"
-    ]
-   ],
-   "ref_tokens": {
-    "Here": 1,
-    "happened": 1
-   },
-   "unc_ref_tokens": {
-    "happens": 1,
-    "want": 1,
-    "here": 2,
-    "see": 1,
-    "what": 1,
-    "Did": 1,
-    "walk": 1,
-    "think": 1,
-    "out": 1
-   },
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": 2
-   },
-   "ctx_regex": "\\bHere\\b|\\bhappened\\b"
-  },
-  "bi|增重": {
-   "wrong": "增重",
-   "right": "获取",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    122
-   ],
-   "samples": [
-    [
-     "我觉得她真的很擅长，呃，",
-     "",
-     "我觉得她真的很擅长，呃，",
-     ""
-    ]
-   ],
-   "ref_tokens": {
-    "she's": 1,
-    "good": 1,
-    "think": 1,
-    "gaining": 1,
-    "really": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bshe's\\b|\\bgood\\b|\\bthink\\b"
-  },
-  "bi|做到了": {
-   "wrong": "做到了",
-   "right": "干得",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    130
-   ],
-   "samples": [
-    [
-     "别逼我开飞机，兄弟。我",
-     "",
-     "别逼我开飞机，兄弟。我",
-     ""
-    ]
-   ],
-   "ref_tokens": {
-    "make": 1,
-    "bro": 1,
-    "did": 1,
-    "Don't": 1,
-    "fly": 1,
-    "plane": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bmake\\b|\\bbro\\b|\\bdid\\b"
-  },
-  "bi|率高到": {
-   "wrong": "率高到",
-   "right": "繁，",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    131
-   ],
-   "samples": [
-    [
-     "频",
-     "他们开始画一个",
-     "太频",
-     "他们开始画一条"
-    ]
-   ],
-   "ref_tokens": {
-    "that": 1,
-    "started": 1,
-    "drawing": 1,
-    "they": 1,
-    "often": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bthat\\b|\\bstarted\\b|\\bdrawing\\b"
-  },
-  "bi|就是": {
-   "wrong": "就是",
-   "right": "干得",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 3,
-   "status": "candidate",
-   "cues": [
-    132
-   ],
-   "samples": [
-    [
-     "线。你能相信吗？我",
-     "这么做的",
-     "线。你能相信吗？我",
-     "这么"
-    ]
-   ],
-   "ref_tokens": {
-    "you": 1,
-    "that": 1,
-    "Can": 1,
-    "believe": 1,
-    "did": 1,
-    "line": 1
-   },
-   "unc_ref_tokens": {
-    "that": 1,
-    "Hyperbe": 1,
-    "would": 1,
-    "invert": 1,
-    "thing": 1,
-    "the": 2,
-    "take": 1,
-    "was": 1,
-    "down": 1,
-    "meant": 1,
-    "elevator": 1,
-    "die": 1,
-    "day": 1
-   },
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": 3
-   },
-   "ctx_regex": "\\byou\\b|\\bCan\\b|\\bbelieve\\b"
-  },
-  "bi|着陆": {
-   "wrong": "着陆",
-   "right": "降落",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    134
-   ],
-   "samples": [
-    [
-     "还是失败了。",
-     "，着陆，瞄准，开火。",
-     "还是失败了。",
-     "，降落，瞄准，朝我开火。"
-    ],
-    [
-     "还是失败了。着陆，",
-     "，瞄准，开火。",
-     "还是失败了。降落，",
-     "，瞄准，朝我开火。"
-    ]
-   ],
-   "ref_tokens": {
-    "land": 2,
-    "Land": 2,
-    "failed": 2,
-    "still": 2,
-    "aim": 2,
-    "fire": 2
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 2,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bland\\b|\\bLand\\b|\\bfailed\\b"
-  },
-  "bi|就这": {
-   "wrong": "就这",
-   "right": "刚才做了什",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    151
-   ],
-   "samples": [
-    [
-     "",
-     "么做？",
-     "",
-     "么？"
-    ]
-   ],
-   "ref_tokens": {
-    "just": 1
-   },
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "The Most (Lovingly) Hated Endfield Enemy.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": "\\bjust\\b"
-  },
-  "bi|网站": {
-   "wrong": "网站",
-   "right": "体力",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    81
-   ],
-   "samples": [
-    [
-     "",
-     "似乎被抬高了20%。",
-     "",
-     "似乎膨胀了20%。"
-    ]
-   ],
-   "ref_tokens": {},
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "【鳴潮】廃虚がインフレしすぎ!？海外で賛否!？コンテンツを廃止するべき？【無課金初心者】#アンナ　#ルシェル　#星声 廃虚.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": ""
-  },
-  "bi|被抬高": {
-   "wrong": "被抬高",
-   "right": "膨胀",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    81
-   ],
-   "samples": [
-    [
-     "网站似乎",
-     "了20%。",
-     "体力似乎",
-     "了20%。"
-    ]
-   ],
-   "ref_tokens": {},
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "【鳴潮】廃虚がインフレしすぎ!？海外で賛否!？コンテンツを廃止するべき？【無課金初心者】#アンナ　#ルシェル　#星声 廃虚.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "target-collides-canonical:动画强度膨胀"
-  },
-  "bi|因为最": {
-   "wrong": "因为最",
-   "right": "它变成了无趣的",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    125
-   ],
-   "samples": [
-    [
-     "",
-     "终内容不存在。",
-     "",
-     "终局内容。"
-    ]
-   ],
-   "ref_tokens": {},
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "【鳴潮】廃虚がインフレしすぎ!？海外で賛否!？コンテンツを廃止するべき？【無課金初心者】#アンナ　#ルシェル　#星声 廃虚.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": ""
-  },
-  "bi|而且": {
-   "wrong": "而且",
-   "right": "还有",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    151,
-    192,
-    214
-   ],
-   "samples": [
-    [
-     "",
-     "，",
-     "",
-     "，"
-    ]
-   ],
-   "ref_tokens": {},
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {
-    "呀": 2
-   },
-   "files": {
-    "【鳴潮】廃虚がインフレしすぎ!？海外で賛否!？コンテンツを廃止するべき？【無課金初心者】#アンナ　#ルシェル　#星声 廃虚.zh.srt": {
-     "n": 1,
-     "alt": 2,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "conflict": true,
-   "conflict_reason": "target-collides-canonical:御者还有更多好奇的"
-  },
-  "bi|燃烧": {
-   "wrong": "燃烧",
-   "right": "砰。",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    153
-   ],
-   "samples": [
-    [
-     "这是个惊喜。",
-     "",
-     "这是个惊喜。",
-     ""
-    ]
-   ],
-   "ref_tokens": {},
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "【鳴潮】廃虚がインフレしすぎ!？海外で賛否!？コンテンツを廃止するべき？【無課金初心者】#アンナ　#ルシェル　#星声 廃虚.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": ""
-  },
-  "bi|该死": {
-   "wrong": "该死",
-   "right": "嗒",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    182
-   ],
-   "samples": [
-    [
-     "",
-     "。",
-     "",
-     "。"
-    ]
-   ],
-   "ref_tokens": {},
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "【鳴潮】廃虚がインフレしすぎ!？海外で賛否!？コンテンツを廃止するべき？【無課金初心者】#アンナ　#ルシェル　#星声 廃虚.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": ""
-  },
-  "bi|是的": {
-   "wrong": "是的",
-   "right": "嗯",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    192,
-    194
-   ],
-   "samples": [
-    [
-     "",
-     "。 而且，",
-     "",
-     "。呀，"
-    ]
-   ],
-   "ref_tokens": {},
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {
-    "嘿": 1
-   },
-   "files": {
-    "【鳴潮】廃虚がインフレしすぎ!？海外で賛否!？コンテンツを廃止するべき？【無課金初心者】#アンナ　#ルシェル　#星声 廃虚.zh.srt": {
-     "n": 1,
-     "alt": 1,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "conflict": true
-  },
-  "bi|哈哈": {
-   "wrong": "哈哈",
-   "right": "鸽子",
-   "mode": "bi",
-   "count": 1,
-   "uncorrected": 0,
-   "status": "candidate",
-   "cues": [
-    196
-   ],
-   "samples": [
-    [
-     "",
-     "。",
-     "",
-     "。"
-    ]
-   ],
-   "ref_tokens": {},
-   "unc_ref_tokens": {},
-   "first": "2026-12-01",
-   "last": "2026-12-01",
-   "alts": {},
-   "files": {
-    "【鳴潮】廃虚がインフレしすぎ!？海外で賛否!？コンテンツを廃止するべき？【無課金初心者】#アンナ　#ルシェル　#星声 廃虚.zh.srt": {
-     "n": 1,
-     "alt": 0,
-     "first": "2026-12-01",
-     "last": "2026-12-01"
-    }
-   },
-   "unc_files": {},
-   "ctx_regex": ""
+   }
   }
  }
 }
