@@ -16,13 +16,39 @@ test('运行时解析：开发用 py -3.12，打包用随包 python 且不带 -3
 
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-runtime-'))
   try {
-    fs.mkdirSync(path.join(temp, 'python-runtime'), { recursive: true })
-    fs.writeFileSync(path.join(temp, 'python-runtime', 'python.exe'), 'dummy')
-    const packaged = resolveCalibRuntime({ isPackaged: true, appPath: temp, resourcesPath: path.join(temp, '..'), cwd: ROOT, env: {} })
-    assert.equal(packaged.baseDir, temp)
-    assert.equal(packaged.pythonExe, path.join(temp, 'python-runtime', 'python.exe'))
+    const appAsar = path.join(temp, 'app.asar')
+    const unpacked = `${appAsar}.unpacked`
+    fs.mkdirSync(path.join(unpacked, 'python-runtime'), { recursive: true })
+    fs.writeFileSync(path.join(unpacked, 'python-runtime', 'python.exe'), 'dummy')
+    fs.writeFileSync(path.join(unpacked, 'runtime-manifest.json'), JSON.stringify({ files: {} }))
+    const packaged = resolveCalibRuntime({ isPackaged: true, appPath: appAsar, resourcesPath: temp, cwd: ROOT, env: {} })
+    assert.equal(packaged.baseDir, unpacked)
+    assert.equal(packaged.pythonExe, path.join(unpacked, 'python-runtime', 'python.exe'))
     assert.deepEqual(packaged.pythonArgsPrefix, [])
-    assert.equal(packaged.serverPath, path.join(temp, 'python', 'calib_mcp_server.py'))
+    assert.equal(packaged.serverPath, path.join(unpacked, 'python', 'calib_mcp_server.py'))
+    assert.equal(packaged.manifestPath, path.join(unpacked, 'runtime-manifest.json'))
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true })
+  }
+})
+
+test('ASAR 清单：app.asar 哈希不匹配拒绝，匹配放行', () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-runtime-asar-'))
+  try {
+    const resources = path.join(temp, 'resources')
+    const appAsar = path.join(resources, 'app.asar')
+    const unpacked = `${appAsar}.unpacked`
+    fs.mkdirSync(path.join(unpacked, 'python-runtime'), { recursive: true })
+    fs.writeFileSync(path.join(unpacked, 'python-runtime', 'python.exe'), 'dummy')
+    fs.writeFileSync(appAsar, 'asar-bytes')
+    const hash = createHash('sha256').update('asar-bytes').digest('hex')
+    const options = { isPackaged: true, appPath: appAsar, resourcesPath: resources, env: {} }
+    fs.writeFileSync(path.join(unpacked, 'runtime-manifest.json'), JSON.stringify({ asar: { path: '../app.asar', sha256: hash }, files: {} }))
+    assert.equal(verifyCalibRuntime(options).ok, true)
+    fs.writeFileSync(appAsar, 'tampered')
+    const bad = verifyCalibRuntime(options)
+    assert.equal(bad.ok, false)
+    assert.match(bad.errors.join(' '), /ASAR 包哈希不匹配/)
   } finally {
     fs.rmSync(temp, { recursive: true, force: true })
   }

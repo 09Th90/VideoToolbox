@@ -10,8 +10,8 @@
 | 交付物 | 路径 / 值 |
 |---|---|
 | 安装包 | `dist/installer/视频工具箱TS_Setup_v1.15.4.exe` |
-| SHA256 | `a5f0f553494e1a9b55ef1959bcf0076c4af4592fc5e900c6af3a63ebf15304fd` |
-| 安装包大小 | 153.7 MB |
+| SHA256 | `c34817d633d023463f015c41ba63dbacefde350a8323781e77202e72308cf923` |
+| 安装包大小 | 153.7 MB（161,206,445 bytes） |
 | 校验文件 | `dist/installer/SHA256SUMS.txt` |
 | 构建报告 | `dist/installer/build-report.json` |
 | 门禁结果 | `docs/gates/g0-results.json` … `g8-results.json` |
@@ -40,7 +40,7 @@
 
 1. 真实 LLM 端点/密钥未提供：P7 评测与 A/B 为 mock，不能作为模型质量结论；人工抽检待用户确认。
 2. 无 Windows Sandbox/VM：干净 OS 验收用独立安装目录 + 剥离 PATH + `/NOPYTHON` 模拟，未覆盖真实无系统 Python 的全新 Windows。
-3. 自研安装器无 ASAR；用 `runtime-manifest.json` + Host SHA256 替代 `asarUnpack` 完整性方案。
+3. ASAR 已启用：`app.asar` 承载应用代码，`app.asar.unpacked` 承载 Host/Python/运行时清单；ASAR 本体哈希纳入启动校验。
 4. 旧 `calib:run` 保留为兼容门面；旧 TS 校准引擎已在 P0 退役。
 5. v1 回滚工具在 `dist/rollback/视频工具箱TS_Setup_v1.15.4_v1.exe`（基线 `31d771a`），回滚脚本 `installer/rollback-v2.ps1`。
 

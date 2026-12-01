@@ -95,6 +95,7 @@ node node_modules/electron/install.js
 - **preload** 用 `contextBridge` 暴露 9 个冻结对象（`api` / `winControls` / `playerControls` / `pipelineControls` / `liveControls` / `livePlane` / `agentHost` / `filePath` / `vt`），业务 invoke 共 38 个（含 `calibAgent:command`）；渲染层拿不到 `ipcRenderer`、`fs` 或 `child_process`。
 - **渲染层**不直接发 IPC 字符串：所有通道参数/返回值在 `apps/desktop/src/shared/types.ts` 有类型，`ipcMain.handle` 与 `ipcRenderer.invoke` 两侧共用同一套 DTO。
 - 两个窗口（主窗口 / Live 悬浮窗）均保持 `contextIsolation: true`、`nodeIntegration: false`、`sandbox: true`；外部新窗口一律 deny，`http(s)` 交系统浏览器。
+- **发布布局**：应用代码打包进 `resources/app.asar`；Agent Host、Python MCP、Python embeddable 与引擎快照放在 `resources/app.asar.unpacked`，`runtime-manifest.json` 同时校验 ASAR 本体和外部文件哈希。
 
 
 ### 2. 事件流

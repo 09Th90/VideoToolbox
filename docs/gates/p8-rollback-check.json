@@ -1,11 +1,12 @@
 {
-  "generatedAt": "2026-12-01T10:57:02+08:00",
-  "drill": "v2(final) -> v1 -> v2(final)",
+  "generatedAt": "2026-12-01T12:46:44+08:00",
+  "drill": "v2(ASAR) -> v1 -> v2(ASAR)",
   "installDir": "D:\\VT-Clean",
   "v2Installer": {
     "path": "dist/installer/视频工具箱TS_Setup_v1.15.4.exe",
-    "sha256": "a5f0f553494e1a9b55ef1959bcf0076c4af4592fc5e900c6af3a63ebf15304fd",
-    "bytes": 161216545
+    "sha256": "c34817d633d023463f015c41ba63dbacefde350a8323781e77202e72308cf923",
+    "bytes": 161206445,
+    "layout": "resources/app.asar + resources/app.asar.unpacked"
   },
   "v1Installer": {
     "path": "dist/rollback/视频工具箱TS_Setup_v1.15.4_v1.exe",
@@ -14,25 +15,25 @@
     "baseline": "31d771a chore(v1): Electron 33 基线快照（P0 迁移前）"
   },
   "steps": [
-    "v2 静默安装到 D:\\VT-Clean（/S /DIR=... /NOPYTHON），退出码 0；剥离 PATH 中的 Node/Python 启动，CDP 页面存活，calibAgent start→done 7/7",
-    "静默卸载 v2，installDir 移除，用户数据目录保留（362 文件）",
+    "v2(ASAR) 静默安装到 D:\\VT-Clean（/S /DIR=... /NOPYTHON），退出码 0；剥离 PATH 启动，页面加载 app.asar，calibAgent start→done 7/7",
+    "静默卸载 v2，installDir 移除，用户数据目录保留（373 文件）",
     "v1 安装包静默安装到同一目录，退出码 0；剥离 PATH 启动，CDP 页面 title=视频工具箱 v1.15.4",
-    "静默卸载 v1，重装最终 v2（/NOPYTHON），退出码 0；剥离 PATH 启动，verify-install 13/13，CDP 作业 job-1796093816264-1 done 7/7"
+    "静默卸载 v1，重装最终 v2(ASAR)（/NOPYTHON），退出码 0；剥离 PATH 启动，verify-install 16/16，CDP 作业 job-1796100397878-1 done 7/7"
   ],
   "userData": {
     "path": "C:\\Users\\LENOVO\\AppData\\Roaming\\视频工具箱",
-    "filesBefore": 362,
-    "filesAfterV1": 362,
-    "filesAfterV2": 365,
-    "note": "目录始终存在；文件数差异来自新增的 calib-jobs 作业产物与 Electron 缓存刷新，安装器未主动删除设置/会话。"
+    "filesBefore": 373,
+    "filesAfterV1": 373,
+    "filesAfterV2": 373,
+    "note": "目录始终存在；安装器未主动删除设置/会话，文件数保持一致。"
   },
   "finalSmoke": {
-    "jobId": "job-1796093816264-1",
+    "jobId": "job-1796100397878-1",
     "state": "done",
     "chunks": 7,
     "commits": 7,
     "verifyOk": true,
-    "runDigest": "见 docs/gates/p8-evidence/packaged-smoke.json"
+    "runDigest": "c21c5421f7eead8695e5f1f40ffe6e29339586355a786e630642b0e7228797ac"
   },
   "result": {
     "v2Uninstall": true,
@@ -40,6 +41,7 @@
     "v1Launch": true,
     "v2Reinstall": true,
     "finalSmoke": true,
+    "asarLoaded": true,
     "oldPythonLinkAbsent": true
   }
 }

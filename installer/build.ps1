@@ -237,7 +237,7 @@ $appTarget = Join-Path $runtimeDir "resources\app"
 New-Item -ItemType Directory -Force -Path $appTarget | Out-Null
 Invoke-Robocopy (Join-Path $root "apps\desktop\out") (Join-Path $appTarget "out")
 
-# Agent Host：utilityProcess 需要真实文件路径，直放在 resources\app\agent-host（v2 无 asar）。
+# Agent Host：utilityProcess 需要真实文件路径，最终 unpack 到 app.asar.unpacked/agent-host。
 $agentHostDist = Join-Path $root "apps\agent-host\dist"
 if (-not (Test-Path (Join-Path $agentHostDist "agent-host.cjs"))) { throw "缺少 Agent Host 产物：apps\agent-host\dist\agent-host.cjs" }
 Invoke-Robocopy $agentHostDist (Join-Path $appTarget "agent-host")
@@ -298,6 +298,28 @@ $appPackageJson = $appPackage | ConvertTo-Json -Depth 4
 New-Item -ItemType Directory -Force -Path (Join-Path $appTarget "assets") | Out-Null
 Copy-Item $pngPath (Join-Path $appTarget "assets\app_icon.png") -Force
 
+# ---------------------------------------------------------------- ASAR 归档
+Step "生成 ASAR 归档"
+$asarCli = Join-Path $root "node_modules\@electron\asar\bin\asar.mjs"
+if (-not (Test-Path $asarCli)) { throw "缺少 ASAR 工具：$asarCli（先 npm install）" }
+$appAsar = Join-Path $runtimeDir "resources\app.asar"
+$appUnpacked = "$appAsar.unpacked"
+if (Test-Path $appAsar) { Remove-Item $appAsar -Force }
+if (Test-Path $appUnpacked) { Remove-Item $appUnpacked -Recurse -Force }
+& node $asarCli pack $appTarget $appAsar --unpack-dir "{agent-host,python,python-runtime,python-engine}" --unpack "runtime-manifest.json"
+if ($LASTEXITCODE -ne 0) { throw "ASAR 归档失败" }
+if (-not (Test-Path $appAsar)) { throw "ASAR 归档不存在：$appAsar" }
+if (-not (Test-Path (Join-Path $appUnpacked "python-runtime\python.exe"))) { throw "ASAR unpacked 缺少 Python 运行时" }
+
+# ASAR 本身也进清单；清单在 unpacked 根，可独立校验归档完整性。
+$asarHash = (Get-FileHash $appAsar -Algorithm SHA256).Hash.ToLowerInvariant()
+$runtimeManifest["asar"] = [ordered]@{
+    path = "../app.asar"
+    sha256 = $asarHash
+}
+$runtimeManifest | ConvertTo-Json -Depth 5 | Set-Content -Path (Join-Path $appUnpacked "runtime-manifest.json") -Encoding UTF8
+Remove-Item $appTarget -Recurse -Force
+
 # 卸载器随程序安装
 Copy-Item $uninstallerExe (Join-Path $runtimeDir $uninstallerName) -Force
 
@@ -338,8 +360,8 @@ $report = [ordered]@{
     payloadBytes = (Get-Item $payloadZip).Length
     runtimeFiles = (Get-ChildItem $runtimeDir -Recurse -File | Measure-Object).Count
     pythonRuntime = "Python 3.12.10 embeddable (win-x64)"
-    engineSnapshot = (Join-Path $appTarget "python-engine\calib_core")
-    runtimeManifest = (Join-Path $appTarget "runtime-manifest.json")
+    engineSnapshot = (Join-Path $appUnpacked "python-engine\calib_core")
+    runtimeManifest = (Join-Path $appUnpacked "runtime-manifest.json")
     sha256 = $hash
     toolchain = "Windows .NET Framework csc 14.8 + 自研 PayloadBuilder / ResourcePatcher / IconBuilder"
 }

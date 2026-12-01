@@ -7,7 +7,7 @@ import path from 'node:path'
  *
  * 优先级：
  * 1. `VT_AGENT_HOST_ENTRY`：测试 / 诊断显式覆盖；
- * 2. 打包：`<appPath>/agent-host/agent-host.cjs`，兜底 `<resources>/app/agent-host/agent-host.cjs`；
+ * 2. 打包：`<resources>/app.asar.unpacked/agent-host/agent-host.cjs`，其次 `<appPath>/agent-host/...`，兜底 `<resources>/app/agent-host/...`；
  * 3. 开发：`<appPath>/../agent-host/dist/agent-host.cjs`（apps/desktop → apps/agent-host）；
  * 4. 仓库根兜底：`<cwd>/apps/agent-host/dist/agent-host.cjs`。
  */
@@ -26,6 +26,9 @@ export function hostEntryCandidates(options: HostPathOptions): string[] {
 
   const candidates: string[] = []
   if (options.isPackaged) {
+    if (options.resourcesPath) {
+      candidates.push(path.join(options.resourcesPath, 'app.asar.unpacked', 'agent-host', 'agent-host.cjs'))
+    }
     candidates.push(path.join(options.appPath, 'agent-host', 'agent-host.cjs'))
     if (options.resourcesPath) {
       candidates.push(path.join(options.resourcesPath, 'app', 'agent-host', 'agent-host.cjs'))

@@ -42,7 +42,12 @@ const productionCspPlugin = {
 
 export default defineConfig({
   main: {
-    plugins: [externalizeDepsPlugin()]
+    plugins: [externalizeDepsPlugin()],
+    build: {
+      rollupOptions: {
+        external: ['original-fs']
+      }
+    }
   },
   preload: {
     plugins: [externalizeDepsPlugin()]

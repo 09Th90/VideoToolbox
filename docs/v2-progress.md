@@ -29,6 +29,6 @@
 
 - 真实 LLM 端点/密钥未提供：P7 评测与 A/B 为 mock，不能作为模型质量结论；G7 人工抽检待确认。
 - 无 Windows Sandbox/VM：干净机验收用独立安装目录 + 剥离 PATH + `/NOPYTHON` 模拟。
-- 自研安装器无 ASAR，使用 `runtime-manifest.json` + Host SHA256 替代。
+- 自研安装器已启用 ASAR，`app.asar.unpacked` 承载外部进程与 Python 资源；ASAR 哈希纳入运行时清单。
 - v1 安装包已放入 `dist/rollback/`，回滚脚本与证据见 `docs/gates/p8-rollback-check.json`。
 - 仓库根 `out/` 是 v1 构建残留，未纳入 v2 运行路径；如需彻底清理可单独确认。

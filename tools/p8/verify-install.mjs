@@ -9,7 +9,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const dir = path.resolve(process.argv[2] || process.env.VT_P8_INSTALL_DIR || 'D:\\VT-Clean')
-const app = path.join(dir, 'resources', 'app')
+const resources = path.join(dir, 'resources')
+const appAsar = path.join(resources, 'app.asar')
+const legacyApp = path.join(resources, 'app')
+const app = fs.existsSync(appAsar) ? `${appAsar}.unpacked` : legacyApp
 const errors = []
 const checks = []
 
@@ -22,6 +25,8 @@ check('安装目录存在', fs.existsSync(dir), dir)
 check('主程序存在', fs.existsSync(path.join(dir, '视频工具箱.exe')))
 check('卸载程序存在', fs.existsSync(path.join(dir, '卸载程序.exe')))
 check('安装回执存在', fs.existsSync(path.join(dir, 'installer-receipt.txt')))
+check('应用归档存在（app.asar 或 app 目录）', fs.existsSync(appAsar) || fs.existsSync(legacyApp))
+check('运行时解包目录存在', fs.existsSync(app), app)
 check('Python MCP Server 存在', fs.existsSync(path.join(app, 'python', 'calib_mcp_server.py')))
 check('Python embeddable 存在', fs.existsSync(path.join(app, 'python-runtime', 'python.exe')))
 check('引擎快照存在', fs.existsSync(path.join(app, 'python-engine', 'SNAPSHOT.json')))
@@ -41,6 +46,13 @@ for (const [relative, expected] of Object.entries(manifest?.files ?? {})) {
   }
   const actual = createHash('sha256').update(fs.readFileSync(file)).digest('hex')
   check(`清单哈希 ${relative}`, actual === String(expected).toLowerCase(), actual)
+}
+if (manifest?.asar?.sha256) {
+  const asarFile = path.resolve(app, manifest.asar.path ?? '../app.asar')
+  const actual = fs.existsSync(asarFile)
+    ? createHash('sha256').update(fs.readFileSync(asarFile)).digest('hex')
+    : ''
+  check('ASAR 包哈希', actual === String(manifest.asar.sha256).toLowerCase(), actual || '缺失')
 }
 
 let pythonVersion = ''

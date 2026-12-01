@@ -22,19 +22,21 @@ test('开发布局：apps/desktop → apps/agent-host/dist/agent-host.cjs', () =
   ])
 })
 
-test('打包布局：<appPath>/agent-host/agent-host.cjs 优先，resources 兜底', () => {
+test('打包布局：app.asar.unpacked 优先，app.asar 内与 resources/app 兜底', () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-host-packaged-'))
   try {
-    const appPath = path.join(temp, 'resources', 'app')
-    const entry = path.join(appPath, 'agent-host', 'agent-host.cjs')
-    fs.mkdirSync(path.dirname(entry), { recursive: true })
-    fs.writeFileSync(entry, '// packaged host\n')
-    const resolved = resolveAgentHostEntry({
-      appPath,
-      isPackaged: true,
-      resourcesPath: path.join(temp, 'resources')
-    })
-    assert.equal(resolved, entry)
+    const resources = path.join(temp, 'resources')
+    const appPath = path.join(resources, 'app.asar')
+    const unpackedEntry = path.join(resources, 'app.asar.unpacked', 'agent-host', 'agent-host.cjs')
+    fs.mkdirSync(path.dirname(unpackedEntry), { recursive: true })
+    fs.writeFileSync(unpackedEntry, '// packaged host\n')
+    const resolved = resolveAgentHostEntry({ appPath, isPackaged: true, resourcesPath: resources })
+    assert.equal(resolved, unpackedEntry)
+    assert.deepEqual(hostEntryCandidates({ appPath, isPackaged: true, resourcesPath: resources }), [
+      unpackedEntry,
+      path.join(appPath, 'agent-host', 'agent-host.cjs'),
+      path.join(resources, 'app', 'agent-host', 'agent-host.cjs')
+    ])
   } finally {
     fs.rmSync(temp, { recursive: true, force: true })
   }
