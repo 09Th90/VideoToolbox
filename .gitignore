@@ -286,3 +286,7 @@ docs/ui-redesign/*.zip
 
 # ---- 服务 daemon 在 cwd 留下的崩溃标记（运行期产物，不入库）----
 /*_daemon.crash.json
+
+# ---- 服务 daemon 锁文件与构建日志（运行期产物，不入库）----
+/*_daemon.lock
+/build/*.log
