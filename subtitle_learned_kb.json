@@ -563,7 +563,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:圣女卡提希娅",
+   "conflict_reason": "target-collides-canonical:卡提希娅篇",
    "unc_files": {}
   },
   "bi|你不过是海浪上的泡沫": {
@@ -2396,7 +2396,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:玄Paragon",
+   "conflict_reason": "target-collides-canonical:清宵Paragon",
    "unc_files": {}
   },
   "bi|静莎": {
@@ -3313,7 +3313,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:明日方舟",
+   "conflict_reason": "target-collides-canonical:明日方舟式",
    "unc_files": {}
   },
   "bi|醒中": {
@@ -5332,7 +5332,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:神宫",
+   "conflict_reason": "target-collides-canonical:万相神宫",
    "unc_files": {}
   },
   "bi|醒月盛宴": {
@@ -5392,7 +5392,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:玄方城要塞",
+   "conflict_reason": "target-collides-canonical:玄方城",
    "unc_files": {}
   },
   "bi|辛，你们都": {
@@ -7477,7 +7477,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:玄方城的最高权威",
+   "conflict_reason": "target-collides-canonical:玄方城",
    "unc_files": {}
   },
   "bi|哨兵部": {
@@ -8422,7 +8422,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:正经玄方城建设",
+   "conflict_reason": "target-collides-canonical:玄方城完工了",
    "unc_files": {}
   },
   "bi|证明如何": {
@@ -8664,7 +8664,7 @@
     }
    },
    "conflict": true,
-   "conflict_reason": "target-collides-canonical:心月狐",
+   "conflict_reason": "target-collides-canonical:心月狐女士的",
    "unc_files": {}
   },
   "bi|自动傀": {
