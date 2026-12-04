@@ -1,5 +1,11 @@
 /* 音画合并板块局部样式：类名 mg- 前缀隔离。 */
 
+.mg-page {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
 .mg-seg {
   padding: 2px 0 4px;
 }
@@ -35,20 +41,24 @@
 }
 
 .mg-outdir {
-  max-width: 320px;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: min(320px, 100%);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.mg-result-table table.grid td { font-size: 12px; }
+.mg-result-table { width: 100%; max-width: 100%; }
+.mg-result-table table.grid { width: 100%; table-layout: auto; }
+.mg-result-table table.grid td { font-size: 12px; min-width: 0; }
 .mg-result-table tbody tr.mg-row-failed { background: color-mix(in srgb, var(--state-err) 7%, transparent); }
 
 .mg-ok { color: var(--state-ok); }
 .mg-err { color: var(--state-err); }
 
 .mg-err-cell {
-  max-width: 220px;
+  max-width: min(220px, 100%);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

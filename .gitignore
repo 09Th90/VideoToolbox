@@ -4,6 +4,9 @@ dist/
 *.local.json
 *.log
 
+# 本地验收产物（截图 / summary / A-B 日志，Round15 起）
+.cache/
+
 # v2 monorepo 构建产物与本地环境
 apps/*/out/
 apps/*/dist/

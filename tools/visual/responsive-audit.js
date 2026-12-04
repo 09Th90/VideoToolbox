@@ -83,6 +83,8 @@ const OUT = path.resolve(ROOT, argOf('out', '.cache/responsive'))
 const SCREENS = [
   { id: 'home', nav: '首页' },
   { id: 'video', nav: '视频处理' },
+  { id: 'merge', nav: '视频处理', seg: '音画合并' },
+  { id: 'split', nav: '视频处理', seg: '视频切片' },
   { id: 'library', nav: '视频库', prep: 'libraryData' },
   { id: 'library-empty', nav: '视频库', prep: 'libraryEmpty' },
   { id: 'live', nav: '实时字幕' },
@@ -94,6 +96,7 @@ const SCREENS = [
   { id: 'transcribe', nav: '字幕处理', seg: '语音转录' },
   { id: 'translate', nav: '字幕处理', seg: '字幕翻译' },
   { id: 'calib', nav: '字幕处理', seg: '字幕校准' },
+  { id: 'settings-home', nav: '设置', prep: 'settingsHome' },
   { id: 'settings-ai', nav: '设置', entry: 'ai' },
   { id: 'settings-asr', nav: '设置', entry: 'asr' },
   { id: 'settings-engine', nav: '设置', entry: 'subtitle' },
@@ -106,6 +109,8 @@ const SCREENS = [
 const FORM_LIST = new Set([
   'home',
   'video',
+  'merge',
+  'split',
   'library',
   'library-empty',
   'live',
@@ -116,6 +121,7 @@ const FORM_LIST = new Set([
   'transcribe',
   'translate',
   'calib',
+  'settings-home',
   'settings-ai',
   'settings-asr',
   'settings-engine',
@@ -127,6 +133,9 @@ const FORM_LIST = new Set([
 // 每屏额外采样的关键帧
 const EXTRA = {
   home: ['.home-stack', '.home-body', '.home-create', '.home-route', '.hq-grid', '.hq-btn'],
+  video: ['.stack-host', '.dl-panel', '.log-card', '.dl-task-table'],
+  merge: ['.mg-seg', '.mg-run-row', '.mg-outdir', '.mg-result-table'],
+  split: ['.sp-spec-input', '.sp-run-row', '.sp-outdir', '.sp-result-table'],
   library: ['.lb-grid', '.lb-card', '.lb-thumb', '.lb-grow', '.lb-input'],
   'library-empty': ['.lb-grid', '.lb-grow', '.lb-empty'],
   live: ['.lv-section', '.lv-actions', '.lv-grow', '.lv-cues', '.lv-table'],
@@ -138,12 +147,39 @@ const EXTRA = {
   transcribe: ['.engine-host', '.engine-stack', '.seg-pane.active', '.engine-pivot'],
   translate: ['.engine-host', '.engine-stack', '.seg-pane.active', '.engine-pivot'],
   calib: ['.engine-host', '.engine-stack', '.seg-pane.active', '.engine-pivot'],
+  'settings-home': ['.settings-scroll', '.stg-entry-grid', '.stg-entry'],
   'settings-ai': ['.settings-scroll', '.stg-entry-grid', '.stg-card'],
   'settings-asr': ['.settings-scroll', '.stg-entry-grid', '.stg-card'],
   'settings-engine': ['.settings-scroll', '.stg-entry-grid', '.stg-card'],
   'settings-storage': ['.settings-scroll', '.stg-entry-grid', '.stg-card'],
   'settings-appearance': ['.settings-scroll', '.stg-entry-grid', '.stg-card'],
   'settings-about': ['.settings-scroll', '.stg-entry-grid', '.stg-card']
+}
+
+// 每屏「最宽内容块」探针：右边界占比按这些块算，才能抓出「容器铺满、内容仍居中/限宽」
+const PROBE = {
+  home: ['.home-create', '.home-route'],
+  video: ['.dl-panel', '.log-card', '.dl-task-table'],
+  merge: ['.dl-panel', '.mg-seg', '.mg-outdir', '.mg-run-row'],
+  split: ['.dl-panel', '.sp-spec-input', '.sp-outdir', '.sp-run-row'],
+  library: ['.lb-card', '.lb-empty'],
+  'library-empty': ['.lb-empty'],
+  live: ['.lv-section', '.lv-cues'],
+  'subtitle-edit': ['.ed-video-col', '.ed-props-panel'],
+  pipeline: ['.pp-section', '.pp-card'],
+  'pipeline-empty': ['.pp-section'],
+  harness: ['.hs-card'],
+  automation: ['.au-card'],
+  transcribe: ['.engine-stack'],
+  translate: ['.engine-stack'],
+  calib: ['.engine-stack'],
+  'settings-home': ['.stg-entry-grid'],
+  'settings-ai': ['.stg-card', '.stg-entry'],
+  'settings-asr': ['.stg-card', '.stg-entry'],
+  'settings-engine': ['.stg-card', '.stg-entry'],
+  'settings-storage': ['.stg-card', '.stg-entry'],
+  'settings-appearance': ['.stg-card', '.stg-entry'],
+  'settings-about': ['.stg-card', '.stg-entry']
 }
 
 // 允许越出窗口的浮层/弹层
@@ -161,8 +197,9 @@ const SKIP_OVERFLOW = [
 ].join(',')
 
 // ---------------------------------------------------------------- 量测脚本
-const MEASURE = (extra, formList) => `(() => {
+const MEASURE = (extra, formList, probe) => `(() => {
   const extraSel = ${JSON.stringify(extra)};
+  const probeSel = ${JSON.stringify(probe)};
   const formList = ${JSON.stringify(formList)};
   const vw = innerWidth, vh = innerHeight;
   const page = document.querySelector('.page.active');
@@ -205,6 +242,16 @@ const MEASURE = (extra, formList) => `(() => {
     if (r.width < 1 || r.height < 1) return;
     if (r.right > maxRight) maxRight = r.right;
   });
+  // 探针：最宽内容块
+  probeSel.forEach((sel) => {
+    page.querySelectorAll(sel).forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) return;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || cs.display === 'none') return;
+      if (r.right > maxRight) maxRight = r.right;
+    });
+  });
   if (!maxRight) {
     const c = page.querySelector('.page-scroll, .lb-scroll, .pp-scroll, .au-scroll, .hs-scroll, .lv-scroll, .tab-scroll, .engine-host');
     if (c) maxRight = c.getBoundingClientRect().right;
@@ -212,6 +259,25 @@ const MEASURE = (extra, formList) => `(() => {
   out.contentRight = +maxRight.toFixed(1);
   out.cards = page.querySelectorAll('.card, .lb-card, .au-card, .hs-card, .pp-card').length;
   out.buttons = page.querySelectorAll('button').length;
+  // 网格列数（流式验收用）：computed grid-template-columns 对 auto-fit 会原样返回
+  // "repeat(auto-fit,minmax(...))"，无法直接数轨道。改用「容器宽 / 子项宽」反算轨道数，
+  // 这样卡片数少于轨道数（视频库只有 3 条种子）时也不会误判。
+  const gridCols = (gridSel, childSel) => {
+    const grid = page.querySelector(gridSel);
+    if (!grid) return 0;
+    const child = grid.querySelector(childSel);
+    if (!child) return 0;
+    const gw = grid.getBoundingClientRect().width;
+    const cw = child.getBoundingClientRect().width;
+    const gap = parseFloat(getComputedStyle(grid).columnGap || '0') || 0;
+    if (cw < 1) return 0;
+    return Math.max(1, Math.round((gw + gap) / (cw + gap)));
+  };
+  out.cols = {
+    hqGrid: gridCols('.hq-grid', '.hq-btn'),
+    lbGrid: gridCols('.lb-grid', '.lb-card'),
+    stgEntryGrid: gridCols('.stg-entry-grid', '.stg-entry')
+  };
 
   // 关键帧
   for (const sel of extraSel) {
@@ -341,6 +407,19 @@ async function runPrep(win, prep) {
     await sleep(700)
     return
   }
+  if (prep === 'settingsHome') {
+    // 设置页会记住上次的二级页（React state），回到入口网格必须先点返回
+    await js(
+      win,
+      `(() => {
+        const back = document.querySelector('.stg-back');
+        if (back) { back.click(); return true; }
+        return false;
+      })()`
+    )
+    await sleep(400)
+    return
+  }
   if (prep === 'pipelineEmpty') {
     await js(
       win,
@@ -355,15 +434,37 @@ async function runPrep(win, prep) {
 }
 
 // ---------------------------------------------------------------- 窗口尺寸
-function placeWindow(win, w, h) {
-  const displays = screen.getAllDisplays()
-  const fits = displays
-    .filter((d) => d.workArea.width >= w && d.workArea.height >= h)
-    .sort((a, b) => b.workArea.width * b.workArea.height - a.workArea.width * a.workArea.height)
-  const area = (fits[0] || screen.getPrimaryDisplay()).workArea
-  const x = area.x + Math.max(0, Math.round((area.width - w) / 2))
-  const y = area.y + Math.max(0, Math.round((area.height - h) / 2))
-  win.setBounds({ x, y, width: w, height: h })
+// 只改内容区大小、不搬窗口：跨显示器搬运会被 DPI 换算改尺寸（本机主屏 200%、
+// 副屏 150%），setContentSize 在小数缩放屏上等同 CSS 像素，四档实测 1:1。
+async function fitViewport(win, w, h) {
+  let vp = { w: 0, h: 0 }
+  for (let round = 0; round < 3; round++) {
+    win.setContentSize(w, h)
+    await sleep(550)
+    for (let i = 0; i < 3; i++) {
+      try {
+        vp = await js(win, '({ w: innerWidth, h: innerHeight })')
+      } catch {
+        vp = { w: 0, h: 0 }
+      }
+      if (Math.abs(vp.w - w) <= 1 && Math.abs(vp.h - h) <= 1) {
+        // 再确认一次，避开「渲染帧释放 / 尺寸回落」竞态
+        await sleep(180)
+        try {
+          const again = await js(win, '({ w: innerWidth, h: innerHeight })')
+          if (Math.abs(again.w - w) <= 1 && Math.abs(again.h - h) <= 1) return again
+          vp = again
+        } catch {
+          /* 重试 */
+        }
+      }
+      const nextW = Math.max(880, Math.round((w * w) / Math.max(1, vp.w || w)))
+      const nextH = Math.max(620, Math.round((h * h) / Math.max(1, vp.h || h)))
+      win.setContentSize(nextW, nextH)
+      await sleep(450)
+    }
+  }
+  return vp
 }
 
 // ---------------------------------------------------------------- 断言
@@ -421,6 +522,16 @@ function evaluate(screen, size, m) {
     const route = f['.home-route']
     if (route && route.w <= 292) warns.push(`宽屏首页右栏未放大：${route.w}`)
   }
+  // 1180 基线列数
+  if (w === 1180 && m.cols) {
+    if (screen.id === 'home' && m.cols.hqGrid !== 4) fails.push(`首页常用入口 ${m.cols.hqGrid} 列，应 4`)
+    if (screen.id === 'library' && m.cols.lbGrid !== 3) fails.push(`视频库 ${m.cols.lbGrid} 列，应 3`)
+    if (screen.id === 'settings-home' && m.cols.stgEntryGrid !== 3) fails.push(`设置入口 ${m.cols.stgEntryGrid} 列，应 3`)
+  }
+  if (w > 1180 && m.cols) {
+    if (screen.id === 'library' && m.cols.lbGrid <= 3) warns.push(`宽屏视频库列数未增加：${m.cols.lbGrid}`)
+    if (screen.id === 'settings-home' && w >= 1680 && m.cols.stgEntryGrid <= 3) warns.push(`宽屏设置入口列数未增加：${m.cols.stgEntryGrid}`)
+  }
   return { fails, warns }
 }
 
@@ -452,9 +563,8 @@ app.whenReady().then(async () => {
   for (const [w, h] of TARGET_SIZES) {
     const dir = path.join(OUT, `${w}x${h}`)
     fs.mkdirSync(dir, { recursive: true })
-    placeWindow(win, w, h)
-    await sleep(700)
-    const vp = await js(win, '({ w: innerWidth, h: innerHeight })')
+    const vp = await fitViewport(win, w, h)
+    await sleep(450)
     if (Math.abs(vp.w - w) > 1 || Math.abs(vp.h - h) > 1) {
       console.log(`[size] 请求 ${w}x${h} 实际 ${vp.w}x${vp.h}（系统限制，按实际值判定）`)
     }
@@ -482,9 +592,22 @@ app.whenReady().then(async () => {
       await sleep(420)
       await js(win, 'new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))')
 
+      // 尺寸守卫：导航/滚动可能触发窗口状态抖动，尺寸不对就重新拟合一次
+      try {
+        const now = await js(win, '({ w: innerWidth, h: innerHeight })')
+        if (Math.abs(now.w - vp.w) > 1 || Math.abs(now.h - vp.h) > 1) {
+          const refit = await fitViewport(win, w, h)
+          if (Math.abs(refit.w - vp.w) > 1 || Math.abs(refit.h - vp.h) > 1) {
+            console.log(`[size] ${screen.id} 视口 ${refit.w}x${refit.h} 与目标 ${vp.w}x${vp.h} 不一致`)
+          }
+        }
+      } catch {
+        /* 尺寸校验失败不阻断，交给下面量测兜底 */
+      }
+
       let m
       try {
-        m = await js(win, MEASURE(EXTRA[screen.id] || [], FORM_LIST.has(screen.id)))
+        m = await js(win, MEASURE(EXTRA[screen.id] || [], FORM_LIST.has(screen.id), PROBE[screen.id] || []))
       } catch (error) {
         results.push({ size: `${w}x${h}`, id: screen.id, status: 'ERROR', fails: ['量测失败：' + error.message], warns: [] })
         failed += 1
@@ -498,8 +621,10 @@ app.whenReady().then(async () => {
       else if (warns.length) warned += 1
       results.push({ size: `${w}x${h}`, id: screen.id, status, fails, warns, metrics: m })
       const tag = status === 'PASS' ? '  ok' : status === 'WARN' ? 'warn' : 'FAIL'
+      const cols = m.cols ? m.cols.hqGrid || m.cols.lbGrid || m.cols.stgEntryGrid : 0
       console.log(
         `${w}x${h} ${screen.id.padEnd(18)} ${tag} right=${m.contentRight} ratio=${m.ratio}` +
+          (cols ? ` cols=${cols}` : '') +
           (fails.length ? ' | ' + fails.join('; ') : '') +
           (warns.length ? ' | ' + warns.join('; ') : '')
       )
@@ -521,7 +646,15 @@ app.whenReady().then(async () => {
       warns: r.warns,
       ratio: r.metrics ? r.metrics.ratio : null,
       contentRight: r.metrics ? r.metrics.contentRight : null,
+      cols: r.metrics ? r.metrics.cols : null,
       doc: r.metrics ? r.metrics.doc : null,
+      shell: r.metrics
+        ? {
+            nav: r.metrics.nav,
+            titlebar: r.metrics.titlebar,
+            statusbar: r.metrics.statusbar
+          }
+        : null,
       frames: r.metrics
         ? Object.fromEntries(Object.entries(r.metrics.frames).map(([k, v]) => [k, { x: v.x, y: v.y, w: v.w, h: v.h }]))
         : null,

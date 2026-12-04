@@ -233,7 +233,6 @@
 /* ---------------- 说明 ---------------- */
 .vc-note {
   margin: 30px 0 0 10px;
-  max-width: 1080px;
   font-size: 12px;
   line-height: 20px;
   color: var(--text-dim);

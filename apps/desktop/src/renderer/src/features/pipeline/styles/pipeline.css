@@ -458,3 +458,9 @@
 
 .pp-progress-head .pp-section-title { margin-bottom: 0; }
 
+/* 高屏（视口高 ≥900px）：日志区沿纵向吃掉剩余空间；按钮组保持固定宽、不拉伸。 */
+@media (min-height: 900px) {
+  .pp-log { flex: 1 1 auto; min-height: 0; }
+  .pp-log-box { flex: 1 1 auto; min-height: 155px; }
+}
+

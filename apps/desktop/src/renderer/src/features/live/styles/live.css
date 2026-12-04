@@ -52,7 +52,8 @@
 
 /* 基线区块固定高度（refs/live.json visible 控件）：62/268/389/727，
    块高 194/109/326/134，宽 908；内容超量在块内滚动，不许由内容撑高把后续块下压。 */
-.lv-section { flex: none; width: 908px; overflow: auto; padding: 0; }
+/* 宽屏吃满滚动体；908px 为 1180 基线冻结下限（窄于基线时不缩回，避免与内部 908 排版错位）。 */
+.lv-section { flex: none; width: max(100%, 908px); overflow: auto; padding: 0; }
 .lv-section-1 { height: 194px; }
 .lv-section-2 { height: 109px; }
 .lv-section-3 { height: 326px; }
@@ -73,8 +74,8 @@
 
 .lv-actions { margin-top: 0; }
 
-/* 基线操作行：四个按钮各宽 221；开始为亮绿 #73ffa8 + 深色字，次级 #272a2e。 */
-.lv-actions .btn { width: 221px; flex: none; }
+/* 基线操作行：窄屏四按钮各宽 221；宽屏等比伸展（上限 280）。开始为亮绿 #73ffa8 + 深色字，次级 #272a2e。 */
+.lv-actions .btn { flex: 1 1 0; min-width: 221px; max-width: 280px; }
 .lv-actions .btn-primary {
   background: #73ffa8;
   border-color: #73ffa8;
@@ -95,7 +96,7 @@
 .lv-combo-298 .combo { width: 100%; }
 .lv-btn-221 { width: 221px; flex: none; }
 .lv-btn-88 { width: 88px; flex: none; }
-.lv-row .lv-grow { flex: 0 0 775px; }
+.lv-row .lv-grow { flex: 1 1 auto; min-width: 0; }
 
 .lv-label {
   font-size: 13px;

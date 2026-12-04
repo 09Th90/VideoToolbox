@@ -26,7 +26,7 @@
 }
 .stg-fields.stg-cols-2 > .field-row { margin: 0; }
 .stg-fields.stg-cols-2 .field-label { width: 120px; }
-.stg-fields.stg-cols-2 .input { max-width: 220px; }
+.stg-fields.stg-cols-2 .input { max-width: min(320px, 100%); }
 .stg-fields.stg-cols-2 .switch { margin-left: 0; }
 .stg-test-action .field-note { display: none; }
 @media (max-width: 1080px) {
@@ -396,6 +396,12 @@
   gap: 10px;
   height: 234px;
 }
+@media (min-width: 1680px) {
+  .stg-entry-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 2240px) {
+  .stg-entry-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
 .stg-entry {
   display: flex;
   align-items: flex-start;
@@ -535,7 +541,7 @@
 #page-settings .stg-field-body,
 #page-settings .stg-inline { height: 22px; }
 #page-settings .stg-field-body { gap: 0; }
-#page-settings .stg-card { margin-left: 4px; }
+#page-settings .stg-card { margin-left: 4px; width: 100%; max-width: 100%; }
 
 /* 带快捷档（chips）的数字行：上面一行数字框、下面一行档位按钮，
  * 行高必须自适应，否则 26px 的 chip 会被 22px 的固定行高挤到下一行造成重叠。 */

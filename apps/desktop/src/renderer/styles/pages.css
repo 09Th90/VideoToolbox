@@ -4,7 +4,7 @@
 
 /* ---------- 视频处理：顶部分段 + 堆叠 ---------- */
 .page.active.dl-page, .page.active.sub-page { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.seg-top { padding: 10px 22px 0; flex-shrink: 0; }
+.seg-top { padding: 10px var(--page-pad-x) 0; flex-shrink: 0; }
 .stack-host { flex: 1; min-height: 0; position: relative; }
 .stack-host > .seg-pane { position: absolute; inset: 0; }
 
@@ -25,10 +25,10 @@ table.grid col.col-status { width: 84px; }
 /* ============================================================
  * 字幕处理：内嵌引擎工作台
  * ============================================================ */
-.engine-pivot { padding: 8px 24px 0; flex-shrink: 0; }
+.engine-pivot { padding: 8px var(--page-pad-x) 0; flex-shrink: 0; }
 .engine-host { flex: 1; min-height: 0; position: relative; }
-.engine-host > .seg-pane { position: absolute; inset: 0; overflow-y: auto; padding: 14px 30px 24px; }
-.engine-stack { display: flex; flex-direction: column; gap: 12px; max-width: 980px; }
+.engine-host > .seg-pane { position: absolute; inset: 0; overflow-y: auto; padding: 14px var(--page-pad-x) 24px; }
+.engine-stack { display: flex; flex-direction: column; gap: 12px; max-width: none; }
 
 /* 任务创建：拖放区 */
 .drop-zone {

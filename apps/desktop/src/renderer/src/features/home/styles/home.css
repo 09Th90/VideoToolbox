@@ -3,13 +3,13 @@
  * 冻结：内容底 #1a1d21；主卡透明底 + 1px #31353b 边界；强调按钮 #2f8d63。
  * ============================================================ */
 
-.home-page .page-scroll { padding: 16px 22px 14px; }
+.home-page .page-scroll { padding: 16px var(--page-pad-x) 14px; }
 
 .home-stack {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-width: 1240px;
+  max-width: none;
   min-height: 100%;
 }
 
@@ -60,7 +60,7 @@
 /* ---------------- 主体：左 634 / 右 292，间距 10 ---------------- */
 .home-body {
   display: grid;
-  grid-template-columns: 634px 292px;
+  grid-template-columns: minmax(0, 1fr) clamp(292px, 21vw, 360px);
   gap: 10px;
   align-items: start;
 }
@@ -202,7 +202,7 @@
 
 /* ---------------- 右卡：分派说明 ---------------- */
 .home-route {
-  width: 292px;
+  width: 100%;
   min-height: 267px;
   padding: 14px;
   gap: 3px;
@@ -298,7 +298,7 @@
 }
 .hq-grid {
   display: grid;
-  grid-template-columns: repeat(4, 220px);
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 8px;
 }
 .hq-btn {

@@ -1,5 +1,11 @@
 /* 视频切片板块局部样式：类名 sp- 前缀隔离。 */
 
+.sp-page {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
 .sp-spec-input {
   min-height: 84px;
   max-height: 120px;
@@ -8,6 +14,7 @@
   font-size: 12.5px;
   line-height: 1.6;
   width: 100%;
+  max-width: 100%;
 }
 
 .sp-run-row {
@@ -41,13 +48,17 @@
 }
 
 .sp-outdir {
-  max-width: 320px;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: min(320px, 100%);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.sp-result-table table.grid td { font-size: 12px; }
+.sp-result-table { width: 100%; max-width: 100%; }
+.sp-result-table table.grid { width: 100%; table-layout: auto; }
+.sp-result-table table.grid td { font-size: 12px; min-width: 0; }
 .sp-result-table table.grid td:first-child { width: 48px; }
 
 .sp-ok { color: var(--state-ok); }

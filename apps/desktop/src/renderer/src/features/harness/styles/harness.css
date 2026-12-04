@@ -1,5 +1,6 @@
-/* AI 托管页：几何照 docs/round14/refs/harness.json 硬对齐。
-   卡片相对定位，子项按 ref 坐标绝对放置；卡片 / 按钮宽高写死，新增信息进固定高滚动区。 */
+/* AI 托管页：Round15 响应式。
+   卡片宽度 100% 随面板拉伸；内部行改 flex 文档流，用 padding / margin / min-height
+   复现原 ref 坐标间距，不再用 position:absolute 定位。字号 / 颜色 / 圆角沿用原令牌。 */
 
 .hs-scroll {
   padding: 14px 22px 14px;
@@ -14,20 +15,17 @@
 
 .hs-card {
   position: relative;
-  width: 924px;
+  width: 100%;
+  max-width: 100%;
   background: #1a1d21;
   border: 1px solid #131619;
   border-radius: var(--radius-card);
-  padding: 0;
+  padding: 16px;
   gap: 0;
   overflow: hidden;
 }
 
 .hs-card-title {
-  position: absolute;
-  left: 16px;
-  top: 16px;
-  width: 892px;
   height: 19px;
   font-size: 14px;
   font-weight: 600;
@@ -35,18 +33,16 @@
   line-height: 19px;
 }
 
-/* ---- Card1: ref x222 y62 w924 h174 ---- */
+/* ---- Card1: ref h174 ---- */
 .hs-card-1 {
   height: 174px;
   min-height: 174px;
   max-height: 174px;
 }
 
-/* 状态行 ref y107 h19（相对卡顶 45） */
+/* 状态行（原 ref 相对卡顶 45） */
 .hs-status-line {
-  position: absolute;
-  left: 16px;
-  top: 45px;
+  margin-top: 10px;
   height: 19px;
   display: flex;
   align-items: center;
@@ -71,11 +67,9 @@
 .hs-state-ok { color: var(--state-ok); }
 .hs-state-err { color: var(--state-err); }
 
-/* 元信息 caption ref y136 h16（相对卡顶 74） */
+/* 元信息 caption（原 ref 相对卡顶 74） */
 .hs-status-meta {
-  position: absolute;
-  left: 16px;
-  top: 74px;
+  margin-top: 10px;
   height: 16px;
   display: flex;
   flex-wrap: nowrap;
@@ -102,11 +96,9 @@
   text-overflow: ellipsis;
 }
 
-/* 操作行 ref y162 h32（相对卡顶 100） */
+/* 操作行（原 ref 相对卡顶 100）：按钮定宽不拉伸 */
 .hs-actions {
-  position: absolute;
-  left: 16px;
-  top: 100px;
+  margin-top: 10px;
   height: 32px;
   display: flex;
   align-items: center;
@@ -133,13 +125,11 @@
 .hs-btn-restart{ width: 106px; flex: 0 0 106px; }
 .hs-btn-extra  { flex: 0 0 auto; }
 
-/* 固定高滚动区：能力 chips / 自检结果，不许撑高卡片 */
+/* 能力 chips / 自检结果：吃卡片剩余高度，内部滚动，不撑高卡片 */
 .hs-side {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  top: 132px;
-  bottom: 16px;
+  flex: 1 1 auto;
+  min-height: 26px;
+  margin-top: 0;
   overflow: auto;
   display: flex;
   flex-direction: column;
@@ -177,7 +167,7 @@
 .hs-probe-ok { color: var(--state-ok); }
 .hs-probe-err { color: var(--state-err); }
 
-/* ---- Card2: ref x222 y246 w924 h255 ---- */
+/* ---- Card2: ref h255 ---- */
 .hs-card-2 {
   height: 255px;
   min-height: 255px;
@@ -185,12 +175,10 @@
 }
 
 .hs-note {
-  position: absolute;
-  left: 16px;
-  top: 45px;
-  width: 892px;
+  margin-top: 10px;
+  width: 100%;
   height: 32px;
-  margin: 0;
+  margin-bottom: 0;
   overflow: hidden;
   font-size: 12px;
   line-height: 16px;
@@ -198,10 +186,8 @@
 }
 
 .hs-card textarea.hs-textarea {
-  position: absolute;
-  left: 16px;
-  top: 87px;
-  width: 892px;
+  margin-top: 10px;
+  width: 100%;
   height: 110px;
   min-height: 110px;
   max-height: 110px;
@@ -226,9 +212,7 @@
 }
 
 .hs-submit-row {
-  position: absolute;
-  left: 16px;
-  top: 207px;
+  margin-top: 10px;
   height: 32px;
   display: flex;
   align-items: center;
@@ -260,7 +244,7 @@
   text-overflow: ellipsis;
 }
 
-/* ---- Card3: ref x222 y511 w924 h321 ---- */
+/* ---- Card3: ref h321 ---- */
 .hs-output {
   height: 321px;
   min-height: 321px;
@@ -268,12 +252,10 @@
 }
 
 .hs-log {
-  position: absolute;
-  left: 16px;
-  top: 45px;
-  width: 892px;
-  height: 260px;
+  flex: 1 1 auto;
   min-height: 260px;
+  width: 100%;
+  margin-top: 10px;
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-ctl);

@@ -1,5 +1,7 @@
-/* 自动化页：几何照 docs/round14/refs/automation.json 硬对齐。
-   卡片相对定位，行 / 控件按 ref 坐标绝对放置；骨架行数与位宽照 ref，新能力填入同槽位。 */
+/* 自动化页：Round15 响应式。
+   卡片宽度 100% 随面板拉伸；行 / 控件改 flex 文档流，用 padding / margin / min-height
+   复现原 ref 坐标间距，不再用 position:absolute 定位。输入框 flex 收缩，按钮 clamp 定宽
+   并保留最小宽；控件顺序不变。字号 / 颜色 / 圆角沿用原令牌。 */
 
 .au-scroll {
   padding: 16px 26px 14px;
@@ -14,20 +16,19 @@
 
 .au-card {
   position: relative;
-  width: 908px;
+  width: 100%;
+  max-width: 100%;
   background: #1a1d21;
   border: 1px solid #131619;
   border-radius: var(--radius-card);
-  padding: 0;
+  padding: 12px 14px 14px;
   gap: 0;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .au-card-title {
-  position: absolute;
-  left: 14px;
-  top: 12px;
-  width: 880px;
   height: 19px;
   font-size: 14px;
   font-weight: 600;
@@ -36,11 +37,10 @@
 }
 
 .au-note {
-  position: absolute;
-  left: 14px;
-  width: 880px;
+  margin-top: 8px;
+  width: 100%;
   height: 16px;
-  margin: 0;
+  margin-bottom: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -50,9 +50,8 @@
 }
 
 .au-row {
-  position: absolute;
-  left: 14px;
-  width: 880px;
+  width: 100%;
+  margin-top: 8px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -64,6 +63,7 @@
   font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
+  flex: 0 1 auto;
 }
 
 .au-row .btn:not(.btn-primary),
@@ -77,23 +77,19 @@
   height: 32px;
   font-size: 12px;
   background: #272a2e;
+  min-width: 0;
 }
 
-/* ============ Card1: ref x226 y64 w908 h565 ============ */
+/* ============ Card1: ref h565 ============ */
 .au-card-1 {
   height: 565px;
   min-height: 565px;
   max-height: 565px;
 }
 
-.au-note-1 { top: 39px; }
-
-/* row1 ref y127 h32 */
-.au-row-1 { top: 63px; height: 32px; }
-
-.au-source { width: 497px; flex: 0 0 497px; }
-.au-btn-browse { width: 106px; flex: 0 0 106px; }
-.au-btn-vision { width: 78px; flex: 0 0 78px; }
+.au-source { flex: 1 1 auto; min-width: 0; width: auto; }
+.au-btn-browse { width: clamp(96px, 9vw, 106px); min-width: 96px; }
+.au-btn-vision { width: clamp(72px, 7vw, 78px); min-width: 72px; }
 
 .au-shot-label {
   width: 55px;
@@ -111,26 +107,22 @@
   background: #272a2e;
 }
 
-.au-btn-probe { width: 112px; flex: 0 0 112px; }
+.au-btn-probe { width: clamp(100px, 10vw, 112px); min-width: 100px; }
 
-/* hint ref y167 h16 */
+/* hint */
 .au-hint-1 {
-  position: absolute;
-  left: 14px;
-  top: 103px;
-  width: 880px;
+  margin-top: 8px;
+  width: 100%;
   height: 16px;
   font-size: 12px;
   line-height: 16px;
   color: var(--text-dim);
 }
 
-/* 预览 ref y191 w880 h320 */
+/* 预览 */
 .au-preview {
-  position: absolute;
-  left: 14px;
-  top: 127px;
-  width: 880px;
+  margin-top: 8px;
+  width: 100%;
   height: 320px;
   overflow: auto;
   display: flex;
@@ -175,12 +167,10 @@
   border-radius: var(--radius-ctl);
 }
 
-/* 摘要 ref y519 h16 */
+/* 摘要 */
 .au-shots-summary {
-  position: absolute;
-  left: 14px;
-  top: 455px;
-  width: 880px;
+  margin-top: 8px;
+  width: 100%;
   height: 16px;
   font-size: 12px;
   line-height: 16px;
@@ -190,9 +180,6 @@
   text-overflow: ellipsis;
 }
 
-/* row2 ref y543 h32 */
-.au-row-2 { top: 479px; height: 32px; }
-
 .au-row-label {
   width: 202px;
   flex: 0 0 202px;
@@ -201,16 +188,14 @@
   white-space: nowrap;
 }
 
-.au-material { width: 250px; flex: 0 0 250px; }
-.au-btn-material { width: 202px; flex: 0 0 202px; }
-.au-btn-cover { width: 202px; flex: 0 0 202px; }
+.au-material { flex: 1 1 auto; min-width: 0; width: auto; }
+.au-btn-material { width: clamp(168px, 18vw, 202px); min-width: 168px; }
+.au-btn-cover { width: clamp(168px, 18vw, 202px); min-width: 168px; }
 
-/* 自检说明 ref y583 h32 */
+/* 自检说明 */
 .au-probe {
-  position: absolute;
-  left: 14px;
-  top: 519px;
-  width: 880px;
+  margin-top: 8px;
+  width: 100%;
   height: 32px;
   overflow: hidden;
   font-size: 12px;
@@ -220,14 +205,12 @@
 .au-probe-ok { color: var(--state-ok); }
 .au-probe-err { color: var(--state-err); }
 
-/* ============ Card2: ref x226 y641 w908 h626 ============ */
+/* ============ Card2: ref h626 ============ */
 .au-card-2 {
   height: 626px;
   min-height: 626px;
   max-height: 626px;
 }
-
-.au-note-2 { top: 39px; }
 
 .au-label {
   width: 24px;
@@ -236,22 +219,22 @@
   color: var(--text);
 }
 
-/* 视频行 ref y704 h32 */
-.au-row-video { top: 63px; height: 32px; }
-.au-video { width: 569px; flex: 0 0 569px; }
-.au-btn-video { width: 88px; flex: 0 0 88px; }
-.au-btn-matdir { width: 175px; flex: 0 0 175px; }
+/* 视频行 */
+.au-video { flex: 1 1 auto; min-width: 0; width: auto; }
+.au-btn-video { width: clamp(80px, 8vw, 88px); min-width: 80px; }
+.au-btn-matdir { width: clamp(150px, 16vw, 175px); min-width: 150px; }
 
-/* 标题行 ref y744 h23 */
-.au-row-title { top: 103px; height: 23px; }
-.au-title { width: 848px; flex: 0 0 848px; height: 23px !important; }
+/* 标题行 */
+.au-row-title { height: 23px; }
+.au-title { flex: 1 1 auto; min-width: 0; width: auto; height: 23px !important; }
 
-/* 简介行 ref y775 h60 */
-.au-row-desc { top: 134px; height: 60px; align-items: flex-start; }
+/* 简介行 */
+.au-row-desc { height: 60px; align-items: flex-start; }
 .au-label-desc { height: 60px; }
 .au-desc {
-  width: 848px;
-  flex: 0 0 848px;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
   height: 60px !important;
   min-height: 60px;
   max-height: 60px;
@@ -263,30 +246,30 @@
   overflow: auto;
 }
 
-/* 标签行 ref y843 h23 */
-.au-row-tags { top: 202px; height: 23px; }
-.au-tags { width: 848px; flex: 0 0 848px; height: 23px !important; }
+/* 标签行 */
+.au-row-tags { height: 23px; }
+.au-tags { flex: 1 1 auto; min-width: 0; width: auto; height: 23px !important; }
 
-/* 分区行 ref y874 h32 */
-.au-row-tid { top: 233px; height: 32px; }
-.au-tid { width: 442px; flex: 0 0 442px; }
-.au-cover-status { width: 170px; flex: 0 0 170px; }
-.au-btn-cover2 { width: 106px; flex: 0 0 106px; }
-.au-btn-clear-form { width: 106px; flex: 0 0 106px; }
+/* 分区行 */
+.au-row-tid { height: 32px; }
+.au-tid { flex: 1 1 auto; min-width: 0; width: auto; }
+.au-cover-status { flex: 0 1 170px; min-width: 120px; width: auto; }
+.au-btn-cover2 { width: clamp(96px, 10vw, 106px); min-width: 96px; }
+.au-btn-clear-form { width: clamp(96px, 10vw, 106px); min-width: 96px; }
 
-/* 话题行 ref y914 h23 */
-.au-row-topic { top: 273px; height: 23px; }
-.au-topic { width: 848px; flex: 0 0 848px; height: 23px !important; }
+/* 话题行 */
+.au-row-topic { height: 23px; }
+.au-topic { flex: 1 1 auto; min-width: 0; width: auto; height: 23px !important; }
 
-/* 操作行 ref y945 h32 */
-.au-row-actions { top: 304px; height: 32px; }
-.au-btn-dry { width: 170px; flex: 0 0 170px; }
-.au-btn-clear { width: 169px; flex: 0 0 169px; }
-.au-btn-submit { width: 170px; flex: 0 0 170px; }
+/* 操作行 */
+.au-row-actions { height: 32px; }
+.au-btn-dry { width: clamp(150px, 16vw, 170px); min-width: 150px; }
+.au-btn-clear { width: clamp(150px, 16vw, 169px); min-width: 150px; }
+.au-btn-submit { width: clamp(150px, 16vw, 170px); min-width: 150px; }
 
 .au-mode-caption {
-  width: 169px;
-  flex: 0 0 169px;
+  flex: 0 1 169px;
+  min-width: 0;
   font-size: 12px;
   color: var(--text-dim);
   white-space: nowrap;
@@ -294,8 +277,8 @@
 }
 
 .au-switch {
-  width: 170px;
   flex: 0 0 170px;
+  width: 170px;
   height: 22px;
   display: inline-flex;
   align-items: center;
@@ -312,12 +295,10 @@
   border: 1px solid var(--seg-border);
 }
 
-/* 进度条 ref y985 h4 */
+/* 进度条 */
 .au-progress {
-  position: absolute;
-  left: 14px;
-  top: 344px;
-  width: 880px;
+  margin-top: 8px;
+  width: 100%;
   height: 4px;
   border-radius: 2px;
   background: #272a2e;
@@ -330,14 +311,12 @@
   background: #73ffa8;
 }
 
-/* 状态行 ref y997 h16 */
+/* 状态行 */
 .au-status {
-  position: absolute;
-  left: 14px;
-  top: 356px;
-  width: 880px;
+  margin-top: 8px;
+  width: 100%;
   height: 16px;
-  margin: 0;
+  margin-bottom: 0;
   font-size: 12px;
   line-height: 16px;
   color: var(--text);
@@ -346,13 +325,12 @@
   text-overflow: ellipsis;
 }
 
-/* 日志 ref y1021 h192 */
+/* 日志：吃卡片剩余高度，内部滚动 */
 .au-log {
-  position: absolute;
-  left: 14px;
-  top: 380px;
-  width: 880px;
-  height: 192px;
+  flex: 1 1 auto;
+  min-height: 192px;
+  width: 100%;
+  margin-top: 8px;
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-ctl);
@@ -367,12 +345,10 @@
   gap: 2px;
 }
 
-/* 清空日志 ref y1221 w880 h32 */
+/* 清空日志 */
 .au-btn-clearlog2 {
-  position: absolute;
-  left: 14px;
-  top: 580px;
-  width: 880px;
+  margin-top: 8px;
+  width: 100%;
   height: 32px;
   font-size: 12px;
   white-space: nowrap;
