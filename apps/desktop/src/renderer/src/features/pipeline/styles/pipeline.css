@@ -40,13 +40,13 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 6px 24px 20px;
+  padding: 12px 22px 14px;
 }
 
 .pp-stack {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   min-height: 100%;
 }
 
@@ -62,6 +62,21 @@
 .pp-actions { margin-top: 4px; }
 
 .pp-grow { flex: 1; min-width: 0; }
+
+.pp-input.pp-link-input { width: 220px; flex: none; }
+
+/* 基线主按钮：亮绿 #73ffa8 + 深色字；次级按钮 #272a2e。 */
+.pp-section .btn-primary {
+  background: #73ffa8;
+  border-color: #73ffa8;
+  color: #000000;
+}
+.pp-section .btn-primary:hover { background: #73ffa8; border-color: #73ffa8; }
+.pp-section .btn:not(.btn-primary) { background: #272a2e; }
+.pp-buttons .btn:nth-child(1) { width: 106px; }
+.pp-buttons .btn:nth-child(2) { width: 120px; }
+.pp-buttons .btn:nth-child(3) { width: 134px; }
+.pp-inline .spin { width: 150px; }
 
 .pp-input {
   height: 32px;
@@ -216,6 +231,7 @@
 }
 
 .pp-stage-wrap {
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -323,3 +339,122 @@
 }
 
 .pp-confirm-text strong { color: var(--text, #e8eaed); }
+
+/* ---------------- 执行流程（原版 阶段顺序 卡） ---------------- */
+.pp-order-track {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+.pp-order-step {
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 9px 0 5px;
+  border: 1px solid var(--card-border);
+  border-radius: 5px;
+  background: var(--card);
+  font-size: 11px;
+  color: var(--text);
+}
+.pp-order-step:hover { background: var(--card-hover); border-color: var(--card-border-hover); }
+.pp-order-num {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.pp-order-arrow { color: var(--text-faint); font-size: 12px; }
+/* ---------------- v3.3.1 平铺版流水线 ---------------- */
+#page-pipeline .pp-scroll { padding: 10px 22px 14px; }
+#page-pipeline .pp-stack { gap: 0; }
+
+.pp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  border-bottom: none;
+  margin-bottom: 18px;
+}
+.pp-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 19px;
+  margin-bottom: 10px;
+}
+.pp-section-title::after {
+  content: '';
+  display: block;
+  height: 1px;
+  margin-top: 8px;
+  background: var(--card-border, #31353b);
+}
+.pp-section-caption {
+  font-size: 12px;
+  color: var(--text-dim);
+  line-height: 16px;
+  margin-top: 8px;
+}
+.pp-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.pp-inline + .pp-inline { margin-top: 6px; }
+.pp-inline .pp-input { flex: 1; }
+.pp-inline .pp-input.pp-link-input { flex: none; width: 220px; }
+.pp-label { font-size: 12px; color: var(--text); white-space: nowrap; }
+.pp-state { font-size: 12px; color: var(--text-dim); }
+.pp-buttons { margin-top: 5px; }
+.pp-buttons .btn { min-width: 0; }
+.pp-inline .btn-primary { width: 106px; }
+.pp-progress-head .btn-sm { width: 134px; }
+
+.pp-flow {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--text);
+}
+.pp-flow-arrow { color: var(--text-dim); margin: 0 6px; }
+.pp-flow-stage { white-space: nowrap; }
+
+.pp-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 2px 0 6px;
+}
+.pp-empty-line {
+  padding: 26px 0 18px;
+  font-size: 10.5px;
+  color: var(--text-dim);
+}
+.pp-job-list { display: flex; flex-direction: column; gap: 8px; }
+
+.pp-log { margin-top: 20px; display: flex; flex-direction: column; gap: 8px; }
+.pp-log-box {
+  min-height: 155px;
+  padding: 6px;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  background: #14171a;
+}
+.pp-log-box .log-card { border: none; background: transparent; padding: 0; margin: 0; }
+
+.pp-flow { margin-top: 14px; }
+
+
+.pp-progress-head .pp-section-title { margin-bottom: 0; }
+

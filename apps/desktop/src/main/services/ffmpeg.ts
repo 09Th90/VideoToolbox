@@ -1,8 +1,9 @@
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import * as electron from 'electron'
+import { appTempDir } from './portable-paths'
+import { resolveDependencyPaths, resolveTool } from './dependency-resolver'
 
 const EXE = process.platform === 'win32' ? '.exe' : ''
 
@@ -60,6 +61,21 @@ function bundledCandidates(name: 'ffmpeg' | 'ffprobe'): string[] {
 let cachedFfmpeg: string | undefined
 let cachedFfprobe: string | undefined
 
+/** 统一依赖定位器给出的工具路径（打包态 resources/tools、开发态 <引擎>/tools）。 */
+function resolverTool(name: 'ffmpeg' | 'ffprobe'): string | null {
+  try {
+    const appPath = electronApp()?.getAppPath() ?? process.cwd()
+    const paths = resolveDependencyPaths({
+      appPath,
+      resourcesPath: process.resourcesPath,
+      isPackaged: appPath.toLowerCase().endsWith('.asar')
+    })
+    return resolveTool(paths, name, exists)
+  } catch {
+    return null
+  }
+}
+
 export function resolveFfmpeg(): string {
   if (cachedFfmpeg) return cachedFfmpeg
   const envPath = process.env.FFMPEG_PATH
@@ -67,7 +83,7 @@ export function resolveFfmpeg(): string {
     cachedFfmpeg = envPath
     return cachedFfmpeg
   }
-  cachedFfmpeg = bundledCandidates('ffmpeg').find(exists) || 'ffmpeg'
+  cachedFfmpeg = resolverTool('ffmpeg') || bundledCandidates('ffmpeg').find(exists) || 'ffmpeg'
   return cachedFfmpeg
 }
 
@@ -78,7 +94,7 @@ export function resolveFfprobe(): string {
     cachedFfprobe = envPath
     return cachedFfprobe
   }
-  const bundled = bundledCandidates('ffprobe').find(exists)
+  const bundled = resolverTool('ffprobe') ?? bundledCandidates('ffprobe').find(exists)
   if (bundled) {
     cachedFfprobe = bundled
     return cachedFfprobe
@@ -161,7 +177,7 @@ export async function extractAudio(
   onProgress?: (seconds: number, totalSeconds: number) => void
 ): Promise<{ file: string; duration: number }> {
   const target = path.join(
-    os.tmpdir(),
+    appTempDir(),
     `vt_asr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.mp3`
   )
   let total = await probeDuration(videoFile)

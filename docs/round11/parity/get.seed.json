@@ -1,0 +1,49 @@
+{
+  "ai": {
+    "enabled": true,
+    "baseUrl": "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+    "textModel": "deepseek-v4.1-flash-1017",
+    "visionModel": "deepseek-v4.1-flash-1017",
+    "secretConfigured": true,
+    "configured": true
+  },
+  "asr": {
+    "mode": "local",
+    "baseUrl": "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+    "model": "qwen-audio-3.0-asr-flash",
+    "prompt": "",
+    "protocol": "auto",
+    "language": "中文",
+    "diarize": true,
+    "separate": false,
+    "localModel": "large-v3",
+    "localModelDir": "",
+    "secretConfigured": true,
+    "ready": true,
+    "configured": true
+  },
+  "dirs": {
+    "download": "D:\\原片",
+    "downloadConfigured": true,
+    "downloadDefault": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\downloads",
+    "downloadExists": true,
+    "downloadWritable": true
+  },
+  "calib": {
+    "chunkCues": 400,
+    "maxChars": 60000,
+    "style": "term-locked",
+    "thinking": true,
+    "webEnabled": false,
+    "reasoningEffort": "high"
+  },
+  "dataRoot": {
+    "current": "D:\\Agent Work\\软件开发\\视频工具箱",
+    "pending": "",
+    "isDefault": true,
+    "source": "默认（程序目录）",
+    "apply": "restart",
+    "restartRequired": false,
+    "writable": true
+  }
+}

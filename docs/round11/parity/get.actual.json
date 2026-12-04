@@ -1,0 +1,37 @@
+{
+  "ai": {
+    "enabled": true,
+    "baseUrl": "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+    "textModel": "deepseek-v4.1-flash-1017",
+    "visionModel": "deepseek-v4.1-flash-1017",
+    "keyConfigured": true
+  },
+  "asr": {
+    "mode": "local",
+    "baseUrl": "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+    "model": "qwen-audio-3.0-asr-flash",
+    "prompt": "",
+    "protocol": "auto",
+    "language": "中文",
+    "diarize": true,
+    "separate": false,
+    "localModel": "large-v3",
+    "localModelDir": "",
+    "keyConfigured": true
+  },
+  "calib": {
+    "chunkCues": 400,
+    "maxChars": 60000,
+    "style": "term-locked",
+    "thinking": true,
+    "webEnabled": false,
+    "reasoningEffort": "high"
+  },
+  "dirs": {
+    "downloadConfigured": true
+  },
+  "dataRoot": {
+    "isDefault": true,
+    "apply": "restart"
+  }
+}

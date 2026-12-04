@@ -1,8 +1,8 @@
 {
   "mode": "running",
   "fixture": {
-    "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-running-jL3vOU",
-    "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-running-jL3vOU\\data-root",
+    "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-running-j8H2JZ",
+    "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-running-j8H2JZ\\data-root",
     "pythonRoot": "D:\\Agent Work\\软件开发\\视频工具箱",
     "stubDaemon": null,
     "fixtureLabel": "FIXTURE 夹具测试数据 · 非真实 ASR"
@@ -10,16 +10,16 @@
   "file": "docs\\round9\\shots\\c-4-live-running.png",
   "width": 2720,
   "height": 1800,
-  "bytes": 129171,
-  "sha256": "CDFD2600E4E09B9FE24A6AF31EFEAD3D92E8524FD083CDD11196614283777705",
+  "bytes": 191899,
+  "sha256": "4DFC01B058D5B628197E0CB6FE443D4023685D3F3C7DFD1FD0267E829EDCB1A7",
   "consoleErrors": [],
   "observed": {
     "present": true,
-    "text": "实时字幕\n系统内录 / 麦克风 / WAV 回归三音源实时双语字幕；默认本地优先、离线可转写， 云端百炼仅作可选增强（需 Key），同步增量输出 SRT。\n正在连接实时字幕…\n首次拉取状态快照，请稍候。\n【夹具】这是一条回归用示例字幕（非真实转写）",
+    "text": "采集与识别\n音源\n系统内录（WASAPI）\n（无可用设备）\n刷新设备\nWAV\n浏览…\n校准\n中英双语（bi）\n同步输出 SRT\n开始\n停止\n显示悬浮窗\n打开输出目录\n运行状态\n未开始\nASR：未检测 · 本地引擎：未检测\nSRT：—\n悬浮窗\n隐藏 · 字号 主 32 / 副 25 · 穿透 关闭\n字幕流\n最近 300 条；悬浮层只显示最新 2 条\n时间\t译文\t原文\t后端\n暂无字幕\n日志\n等待实时字幕输出…\n折叠\n【夹具】这是一条回归用示例字幕（非真实转写）",
     "mockTextHits": []
   },
   "coverage": "fixture-injected",
   "problems": [],
-  "startedAt": "2026-11-30T13:57:08.206Z",
-  "finishedAt": "2026-11-30T13:57:10.383Z"
+  "startedAt": "2026-12-02T12:57:23.960Z",
+  "finishedAt": "2026-12-02T12:57:26.105Z"
 }

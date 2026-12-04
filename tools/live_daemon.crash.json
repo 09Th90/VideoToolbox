@@ -1,0 +1,7 @@
+{
+  "pid": 59124,
+  "ts": "2026-12-04T13:44:22+08:00",
+  "type": "OSError",
+  "message": "[Errno 22] Invalid argument",
+  "trace": "Traceback (most recent call last):\n  File \"D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_live_daemon.py\", line 878, in main\n    return daemon.run()\n           ^^^^^^^^^^^^\n  File \"D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_live_daemon.py\", line 793, in run\n    self._shutdown(clean=clean)\n  File \"D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_live_daemon.py\", line 807, in _shutdown\n    self._emit({\"event\": \"bye\", \"clean\": bool(clean)})\n  File \"D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_live_daemon.py\", line 304, in _emit\n    sys.stdout.write(line + \"\\n\")\nOSError: [Errno 22] Invalid argument\n"
+}

@@ -6,10 +6,16 @@
   "type": "module",
   "main": "./dist/agent-host.cjs",
   "scripts": {
-    "build": "esbuild src/main.ts --bundle --platform=node --format=cjs --target=node24 --outfile=dist/agent-host.cjs --external:electron && node scripts/write-sha256.mjs",
+    "build": "tsc --noEmit -p tsconfig.json && esbuild src/main.ts --bundle --platform=node --format=cjs --target=node24 --outfile=dist/agent-host.cjs --external:electron && node scripts/write-sha256.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@vt/agent-core": "0.1.0",
+    "@vt/calib-memory": "0.1.0",
+    "@vt/calib-registry": "0.1.0",
+    "@vt/calib-rounds": "0.1.0",
+    "@vt/calib-context": "0.1.0",
+    "@vt/calib-workflow": "0.1.0",
     "@vt/shared": "*"
   },
   "devDependencies": {

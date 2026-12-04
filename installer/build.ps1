@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 <#
     视频工具箱 TypeScript 版 —— 自研安装程序构建脚本
 
@@ -14,13 +14,21 @@
 param(
     [switch]$SkipAppBuild,
     [string]$OutputDir = "",
-    [string]$EngineRoot = "D:\Agent Work\软件开发\视频工具箱"
+    [string]$EngineRoot = "",
+    [switch]$WithoutEngine
 )
 
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
 $root = Split-Path -Parent $PSScriptRoot
+# 引擎根：默认取与 TS 仓同级的旧工程；可用 -EngineRoot 显式指定（含 src\agent_cli.py）。
+if ($EngineRoot -eq "") { $EngineRoot = Join-Path (Split-Path -Parent $root) "视频工具箱" }
+$EngineRoot = [IO.Path]::GetFullPath($EngineRoot)
+$bundleEngine = -not $WithoutEngine
+if ($bundleEngine -and -not (Test-Path (Join-Path $EngineRoot "src\agent_cli.py"))) {
+    throw "找不到 Python 引擎根：$EngineRoot（需含 src\agent_cli.py；或加 -WithoutEngine 退回目录联接模式）"
+}
 $installerDir = $PSScriptRoot
 $buildDir = Join-Path $installerDir "build"
 $genDir = Join-Path $buildDir "gen"
@@ -36,7 +44,7 @@ if ($OutputDir -eq "") { $OutputDir = Join-Path $root "dist\installer" }
 
 $packageJson = Get-Content (Join-Path $root "package.json") -Raw -Encoding UTF8 | ConvertFrom-Json
 $productName = "视频工具箱"
-$edition = "TypeScript 客户端"
+$edition = "TypeScript 客户端 · 开发版"
 $displayName = "视频工具箱（TypeScript 版）"
 $version = [string]$packageJson.version
 $description = "视频工具箱：字幕 · 媒体 · 编辑 · 直播工作台"
@@ -60,8 +68,9 @@ function Invoke-Csc([string[]]$arguments, [string]$what) {
     if ($LASTEXITCODE -ne 0) { throw "$what 编译失败（csc 退出码 $LASTEXITCODE）" }
 }
 
-function Invoke-Robocopy([string]$source, [string]$target) {
-    & $robocopy $source $target /E /NFL /NDL /NJH /NJS /NP /R:2 /W:1 | Out-Null
+function Invoke-Robocopy([string]$source, [string]$target, [Parameter(ValueFromRemainingArguments = $true)][string[]]$extra) {
+    $arguments = @($source, $target, "/E", "/NFL", "/NDL", "/NJH", "/NJS", "/NP", "/R:2", "/W:1") + ($extra | Where-Object { $_ })
+    & $robocopy @arguments | Out-Null
     $code = $LASTEXITCODE
     if ($code -ge 8) { throw "robocopy 失败：$source -> $target（退出码 $code）" }
 }
@@ -81,7 +90,16 @@ Step "准备构建目录"
 foreach ($dir in @($buildDir, $genDir, $toolsDir, $assetsDir, $OutputDir)) {
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
 }
-if (Test-Path $stageDir) { Remove-Item $stageDir -Recurse -Force }
+if (Test-Path $stageDir) {
+    # 直接 Remove-Item 会被 PySide6 QML obj 目录的超长路径挡住（>260 字符），
+    # 先用 robocopy 空目录 /MIR 清空，再删空壳。
+    $__empty = Join-Path $buildDir ".empty"
+    New-Item -ItemType Directory -Force -Path $__empty | Out-Null
+    & robocopy $__empty $stageDir /MIR /NFL /NDL /NJH /NJS /NC /NS /R:1 /W:1 | Out-Null
+    Remove-Item $stageDir -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item $__empty -Recurse -Force -ErrorAction SilentlyContinue
+}
+if (Test-Path $stageDir) { throw "无法清空旧暂存目录（可能存在超长路径）：$stageDir" }
 New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
 
 # ---------------------------------------------------------------- 生成 BuildInfo
@@ -242,37 +260,118 @@ $agentHostDist = Join-Path $root "apps\agent-host\dist"
 if (-not (Test-Path (Join-Path $agentHostDist "agent-host.cjs"))) { throw "缺少 Agent Host 产物：apps\agent-host\dist\agent-host.cjs" }
 Invoke-Robocopy $agentHostDist (Join-Path $appTarget "agent-host")
 
-# Python MCP：embeddable 3.12 + 独立 server + 引擎核心快照，干净机无需系统 Python。
-$pythonServer = Join-Path $root "python\calib_mcp_server.py"
+# Python MCP + 同步桥：embeddable 3.12 + 独立 server + 引擎核心快照，干净机无需系统 Python。
+$pythonDir = Join-Path $root "python"
+$pythonServer = Join-Path $pythonDir "calib_mcp_server.py"
 if (-not (Test-Path $pythonServer)) { throw "缺少 Python MCP Server：$pythonServer" }
+$syncBridge = Join-Path $pythonDir "sync_bridge.py"
+if (-not (Test-Path $syncBridge)) { throw "缺少同步桥：$syncBridge" }
 New-Item -ItemType Directory -Force -Path (Join-Path $appTarget "python") | Out-Null
-Copy-Item $pythonServer (Join-Path $appTarget "python\calib_mcp_server.py") -Force
+# 整个 python/ 目录的 .py 一起入包（mcp server / engine adapter / sync bridge 缺一不可）。
+Get-ChildItem $pythonDir -Filter *.py | Copy-Item -Destination (Join-Path $appTarget "python") -Force
 
-$pythonRuntime = Join-Path $root ".tools\python-3.12.10-embed-amd64"
-if (-not (Test-Path (Join-Path $pythonRuntime "python.exe"))) { throw "缺少 Python embeddable：$pythonRuntime" }
-Invoke-Robocopy $pythonRuntime (Join-Path $appTarget "python-runtime")
+$vpSyncBundled = $false
+if ($bundleEngine) {
+    # 全量随包：引擎根 = <安装>\resources\python-engine（src + 根级脚本 + tools 运行时）。
+    # 引擎按 APP_DIR\tools\python 找解释器，所以 Python 必须留在引擎根的 tools 下，
+    # 不能另放 python-runtime，否则同一份 2.45 GB 运行时会被复制两遍。
+    $engineTarget = Join-Path $runtimeDir "resources\python-engine"
+    Invoke-Robocopy (Join-Path $EngineRoot "src") (Join-Path $engineTarget "src") /XD "__pycache__"
+    Get-ChildItem $EngineRoot -Filter *.py -File | Copy-Item -Destination $engineTarget -Force
+    # 运行期二进制；模型权重（asr_model / live_model）不随包，首次启动引导下载；
+    # playright / mihomo 属旧 GUI 残留，TS 版不用。
+    Invoke-Robocopy (Join-Path $EngineRoot "tools") (Join-Path $engineTarget "tools") `
+        /XD "asr_model" "live_model" "ms-playwright" "mihomo" "__pycache__"
+    foreach ($required in @("tools\python\python.exe", "tools\ffmpeg.exe", "tools\ffprobe.exe", "tools\yt-dlp.exe")) {
+        if (-not (Test-Path (Join-Path $engineTarget $required))) {
+            throw "随包引擎缺少 $required：$engineTarget"
+        }
+    }
 
-$engineCore = Join-Path $EngineRoot "src\calib_core"
-$engineTarget = Join-Path $appTarget "python-engine\calib_core"
-if (-not (Test-Path $engineCore)) { throw "缺少 Python 引擎快照：$engineCore" }
-Invoke-Robocopy $engineCore $engineTarget /XD "__pycache__"
+    # VC++ 2015-2022 运行库（app-local）：干净 Windows 的 System32 不含 msvcp140/vcruntime140/vcomp140，
+    # 缺了会导致 ctranslate2.dll（faster-whisper 的推理后端）在目标机上 "Could not find module ... or one of its dependencies"。
+    # 运行库必须紧挨 python.exe 放置，随包分发，不能依赖目标机预装 VC++ redist。
+    $vcRuntimeDlls = @("msvcp140.dll", "msvcp140_1.dll", "msvcp140_2.dll",
+                       "vcruntime140.dll", "vcruntime140_1.dll", "concrt140.dll", "vcomp140.dll")
+    $vcTarget = Join-Path $engineTarget "tools\python"
+    foreach ($dll in $vcRuntimeDlls) {
+        $dest = Join-Path $vcTarget $dll
+        if (-not (Test-Path $dest)) {
+            $src = Join-Path $env:WINDIR "System32\$dll"
+            if (-not (Test-Path $src)) { throw "构建机缺少 VC++ 运行库 $dll（$src），无法随包分发" }
+            Copy-Item $src $dest -Force
+        }
+    }
+    foreach ($dll in $vcRuntimeDlls) {
+        if (-not (Test-Path (Join-Path $vcTarget $dll))) {
+            throw "随包引擎缺少 VC++ 运行库 $dll：$vcTarget"
+        }
+    }
+    Write-Host "  VC++ 2015-2022 运行库已随包（tools\python，7 个 DLL）"
+    $engineSnapshot = Join-Path $engineTarget "src"
+    $pythonVersionText = (& (Join-Path $engineTarget "tools\python\python.exe") --version)
+    $vpSyncBundled = Test-Path (Join-Path $engineTarget "src\features\voiceprint\voiceprint_sync.py")
+    $engineBundle = "bundled"
+} else {
+    # 旧模式：小型 embeddable + 只带 calib_core 快照，安装时靠目录联接指向外部引擎。
+    $pythonRuntime = Join-Path $root ".tools\python-3.12.10-embed-amd64"
+    if (-not (Test-Path (Join-Path $pythonRuntime "python.exe"))) { throw "缺少 Python embeddable：$pythonRuntime" }
+    Invoke-Robocopy $pythonRuntime (Join-Path $appTarget "python-runtime")
+
+    $engineCore = Join-Path $EngineRoot "src\calib_core"
+    $engineTarget = Join-Path $appTarget "python-engine\calib_core"
+    if (-not (Test-Path $engineCore)) { throw "缺少 Python 引擎快照：$engineCore" }
+    Invoke-Robocopy $engineCore $engineTarget /XD "__pycache__"
+
+    # 声纹同步模块：纯 stdlib，独立于 features 其它模块；引擎有才随包，缺失不阻断构建。
+    $vpSyncSource = Join-Path $EngineRoot "src\features\voiceprint\voiceprint_sync.py"
+    if (Test-Path $vpSyncSource) {
+        New-Item -ItemType Directory -Force -Path (Join-Path $appTarget "python-engine\voiceprint") | Out-Null
+        Copy-Item $vpSyncSource (Join-Path $appTarget "python-engine\voiceprint\voiceprint_sync.py") -Force
+        $vpSyncBundled = $true
+        Write-Host "  声纹同步模块已随包：python-engine\voiceprint\voiceprint_sync.py"
+    } else {
+        Write-Host "  [跳过] 引擎无 voiceprint_sync.py，安装版声纹同步如实报不可用：$vpSyncSource"
+    }
+    $engineSnapshot = Join-Path $appTarget "python-engine\calib_core"
+    $pythonVersionText = (& (Join-Path $pythonRuntime "python.exe") --version)
+    $engineBundle = "linked"
+}
+
 $snapshot = [ordered]@{
     version = $version
     generatedAt = (Get-Date -Format "yyyy-MM-ddTHH:mm:sszzz")
-    source = $engineCore
-    python = (& (Join-Path $pythonRuntime "python.exe") --version)
+    source = $engineSnapshot
+    python = $pythonVersionText
+    bundle = $engineBundle
+    voiceprintSync = $vpSyncBundled
 }
-$snapshot | ConvertTo-Json -Depth 4 | Set-Content -Path (Join-Path $appTarget "python-engine\SNAPSHOT.json") -Encoding UTF8
+$snapshotDir = if ($bundleEngine) { Join-Path $runtimeDir "resources\python-engine" } else { Join-Path $appTarget "python-engine" }
+New-Item -ItemType Directory -Force -Path $snapshotDir | Out-Null
+$snapshot | ConvertTo-Json -Depth 4 | Set-Content -Path (Join-Path $snapshotDir "SNAPSHOT.json") -Encoding UTF8
+
+$manifestFiles = [ordered]@{
+    "agent-host/agent-host.cjs" = (Get-FileHash (Join-Path $appTarget "agent-host\agent-host.cjs") -Algorithm SHA256).Hash.ToLowerInvariant()
+    "python/calib_mcp_server.py" = (Get-FileHash (Join-Path $appTarget "python\calib_mcp_server.py") -Algorithm SHA256).Hash.ToLowerInvariant()
+    "python/sync_bridge.py" = (Get-FileHash (Join-Path $appTarget "python\sync_bridge.py") -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+if ($bundleEngine) {
+    # 引擎在 asar 之外：清单用 ../ 相对 unpacked 目录定位，只钉两个启动关键文件。
+    $manifestFiles["../python-engine/SNAPSHOT.json"] = (Get-FileHash (Join-Path $runtimeDir "resources\python-engine\SNAPSHOT.json") -Algorithm SHA256).Hash.ToLowerInvariant()
+    $manifestFiles["../python-engine/src/agent_cli.py"] = (Get-FileHash (Join-Path $runtimeDir "resources\python-engine\src\agent_cli.py") -Algorithm SHA256).Hash.ToLowerInvariant()
+    $manifestFiles["../python-engine/tools/python/python.exe"] = (Get-FileHash (Join-Path $runtimeDir "resources\python-engine\tools\python\python.exe") -Algorithm SHA256).Hash.ToLowerInvariant()
+} else {
+    $manifestFiles["python-runtime/python.exe"] = (Get-FileHash (Join-Path $appTarget "python-runtime\python.exe") -Algorithm SHA256).Hash.ToLowerInvariant()
+    $manifestFiles["python-engine/SNAPSHOT.json"] = (Get-FileHash (Join-Path $appTarget "python-engine\SNAPSHOT.json") -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($vpSyncBundled) {
+        $manifestFiles["python-engine/voiceprint/voiceprint_sync.py"] = (Get-FileHash (Join-Path $appTarget "python-engine\voiceprint\voiceprint_sync.py") -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+}
 
 $runtimeManifest = [ordered]@{
     version = $version
     generatedAt = (Get-Date -Format "yyyy-MM-ddTHH:mm:sszzz")
-    files = [ordered]@{
-        "agent-host/agent-host.cjs" = (Get-FileHash (Join-Path $appTarget "agent-host\agent-host.cjs") -Algorithm SHA256).Hash.ToLowerInvariant()
-        "python/calib_mcp_server.py" = (Get-FileHash (Join-Path $appTarget "python\calib_mcp_server.py") -Algorithm SHA256).Hash.ToLowerInvariant()
-        "python-runtime/python.exe" = (Get-FileHash (Join-Path $appTarget "python-runtime\python.exe") -Algorithm SHA256).Hash.ToLowerInvariant()
-        "python-engine/SNAPSHOT.json" = (Get-FileHash (Join-Path $appTarget "python-engine\SNAPSHOT.json") -Algorithm SHA256).Hash.ToLowerInvariant()
-    }
+    files = $manifestFiles
 }
 $runtimeManifest | ConvertTo-Json -Depth 5 | Set-Content -Path (Join-Path $appTarget "runtime-manifest.json") -Encoding UTF8
 
@@ -298,6 +397,13 @@ $appPackageJson = $appPackage | ConvertTo-Json -Depth 4
 New-Item -ItemType Directory -Force -Path (Join-Path $appTarget "assets") | Out-Null
 Copy-Item $pngPath (Join-Path $appTarget "assets\app_icon.png") -Force
 
+# 首启数据模板：只放中性配置，不含任何本机路径；程序首次启动 seed 到数据根。
+$templateSource = Join-Path $installerDir "data-templates"
+if (-not (Test-Path $templateSource)) { throw "缺少数据模板目录：$templateSource" }
+$templateTarget = Join-Path $runtimeDir "resources\data-templates"
+New-Item -ItemType Directory -Force -Path $templateTarget | Out-Null
+Copy-Item (Join-Path $templateSource "*.json") $templateTarget -Force
+
 # ---------------------------------------------------------------- ASAR 归档
 Step "生成 ASAR 归档"
 $asarCli = Join-Path $root "node_modules\@electron\asar\bin\asar.mjs"
@@ -309,7 +415,13 @@ if (Test-Path $appUnpacked) { Remove-Item $appUnpacked -Recurse -Force }
 & node $asarCli pack $appTarget $appAsar --unpack-dir "{agent-host,python,python-runtime,python-engine}" --unpack "runtime-manifest.json"
 if ($LASTEXITCODE -ne 0) { throw "ASAR 归档失败" }
 if (-not (Test-Path $appAsar)) { throw "ASAR 归档不存在：$appAsar" }
-if (-not (Test-Path (Join-Path $appUnpacked "python-runtime\python.exe"))) { throw "ASAR unpacked 缺少 Python 运行时" }
+if ($bundleEngine) {
+    if (-not (Test-Path (Join-Path $runtimeDir "resources\python-engine\tools\python\python.exe"))) {
+        throw "随包引擎缺少解释器：resources\python-engine\tools\python\python.exe"
+    }
+} elseif (-not (Test-Path (Join-Path $appUnpacked "python-runtime\python.exe"))) {
+    throw "ASAR unpacked 缺少 Python 运行时"
+}
 
 # ASAR 本身也进清单；清单在 unpacked 根，可独立校验归档完整性。
 $asarHash = (Get-FileHash $appAsar -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -359,8 +471,10 @@ $report = [ordered]@{
     installerBytes = (Get-Item $outputExe).Length
     payloadBytes = (Get-Item $payloadZip).Length
     runtimeFiles = (Get-ChildItem $runtimeDir -Recurse -File | Measure-Object).Count
-    pythonRuntime = "Python 3.12.10 embeddable (win-x64)"
-    engineSnapshot = (Join-Path $appUnpacked "python-engine\calib_core")
+    pythonRuntime = $pythonVersionText
+    engineBundle = $engineBundle
+    engineRoot = $EngineRoot
+    engineSnapshot = $engineSnapshot
     runtimeManifest = (Join-Path $appUnpacked "runtime-manifest.json")
     sha256 = $hash
     toolchain = "Windows .NET Framework csc 14.8 + 自研 PayloadBuilder / ResourcePatcher / IconBuilder"

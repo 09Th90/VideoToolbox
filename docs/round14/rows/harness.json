@@ -1,0 +1,381 @@
+{
+  "id": "harness",
+  "page": {
+    "x": 200,
+    "y": 48,
+    "w": 980,
+    "h": 655
+  },
+  "cards": [
+    {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    {
+      "x": 200,
+      "y": 48,
+      "w": 968,
+      "h": 643
+    },
+    {
+      "x": 200,
+      "y": 48,
+      "w": 968,
+      "h": 798
+    },
+    {
+      "x": 222,
+      "y": 62,
+      "w": 924,
+      "h": 174
+    },
+    {
+      "x": 222,
+      "y": 246,
+      "w": 924,
+      "h": 255
+    },
+    {
+      "x": 238,
+      "y": 333,
+      "w": 892,
+      "h": 110
+    },
+    {
+      "x": 247,
+      "y": 336,
+      "w": 879,
+      "h": 104
+    },
+    {
+      "x": 222,
+      "y": 511,
+      "w": 924,
+      "h": 321
+    },
+    {
+      "x": 238,
+      "y": 556,
+      "w": 892,
+      "h": 260
+    },
+    {
+      "x": 247,
+      "y": 560,
+      "w": 874,
+      "h": 252
+    }
+  ],
+  "grid": {
+    "labelX": 238,
+    "rightEdge": 1130,
+    "pageBox": {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    "cardBoxes": [
+      {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      {
+        "x": 200,
+        "y": 48,
+        "w": 968,
+        "h": 643
+      },
+      {
+        "x": 200,
+        "y": 48,
+        "w": 968,
+        "h": 798
+      },
+      {
+        "x": 222,
+        "y": 62,
+        "w": 924,
+        "h": 174
+      },
+      {
+        "x": 222,
+        "y": 246,
+        "w": 924,
+        "h": 255
+      },
+      {
+        "x": 238,
+        "y": 333,
+        "w": 892,
+        "h": 110
+      },
+      {
+        "x": 247,
+        "y": 336,
+        "w": 879,
+        "h": 104
+      },
+      {
+        "x": 222,
+        "y": 511,
+        "w": 924,
+        "h": 321
+      },
+      {
+        "x": 238,
+        "y": 556,
+        "w": 892,
+        "h": 260
+      },
+      {
+        "x": 247,
+        "y": 560,
+        "w": 874,
+        "h": 252
+      }
+    ]
+  },
+  "rows": [
+    {
+      "y": 78,
+      "top": 78,
+      "bottom": 97,
+      "items": [
+        {
+          "class": "StrongBodyLabel",
+          "objectName": "",
+          "text": "AI 托管 · 状态",
+          "x": 238,
+          "y": 78,
+          "w": 892,
+          "h": 19,
+          "right": 1130,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1130
+    },
+    {
+      "y": 107,
+      "top": 107,
+      "bottom": 126,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "检测中 …",
+          "x": 238,
+          "y": 107,
+          "w": 892,
+          "h": 19,
+          "right": 1130,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1130
+    },
+    {
+      "y": 162,
+      "top": 162,
+      "bottom": 194,
+      "items": [
+        {
+          "class": "PrimaryPushButton",
+          "objectName": "",
+          "text": "打开交互控制台",
+          "x": 238,
+          "y": 162,
+          "w": 148,
+          "h": 32,
+          "right": 386,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#000000",
+          "bg": "#73ffa8"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "停止控制台",
+          "x": 396,
+          "y": 162,
+          "w": 120,
+          "h": 32,
+          "right": 516,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "重新检测",
+          "x": 526,
+          "y": 162,
+          "w": 106,
+          "h": 32,
+          "right": 632,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 632
+    },
+    {
+      "y": 262,
+      "top": 262,
+      "bottom": 281,
+      "items": [
+        {
+          "class": "StrongBodyLabel",
+          "objectName": "",
+          "text": "任务（与首页任务框同一个入口）",
+          "x": 238,
+          "y": 262,
+          "w": 892,
+          "h": 19,
+          "right": 1130,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1130
+    },
+    {
+      "y": 291,
+      "top": 291,
+      "bottom": 323,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "在首页任务框输入纯文本（不是文件、也不是链接）并回车，会自动跳到本页执行；也可以直接在这里输入。AI 的模型 / 密钥 ",
+          "x": 238,
+          "y": 291,
+          "w": 892,
+          "h": 32,
+          "right": 1130,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1130
+    },
+    {
+      "y": 453,
+      "top": 453,
+      "bottom": 485,
+      "items": [
+        {
+          "class": "PrimaryPushButton",
+          "objectName": "",
+          "text": "交给 AI 托管",
+          "x": 238,
+          "y": 453,
+          "w": 127,
+          "h": 32,
+          "right": 365,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#000000",
+          "bg": "#73ffa8"
+        }
+      ],
+      "rightEdge": 365
+    },
+    {
+      "y": 527,
+      "top": 527,
+      "bottom": 546,
+      "items": [
+        {
+          "class": "StrongBodyLabel",
+          "objectName": "",
+          "text": "运行输出",
+          "x": 238,
+          "y": 527,
+          "w": 892,
+          "h": 19,
+          "right": 1130,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1130
+    }
+  ]
+}

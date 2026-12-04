@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -98,7 +99,8 @@ test('CalibJobService：取消后无残留，resume 从检查点继续并完成'
     assert.equal(done.state, 'done')
     assert.ok(done.report)
     assert.ok(events.some((event) => event.type === 'resumed'))
-    assert.ok(fs.existsSync(path.join(temp, 'run', 'mode_pgr.calib.srt')))
+    // 产物落在源字幕同目录（作业目录只放中间件）；以状态里的落点为准。
+    assert.ok(fs.existsSync(done.outputPath as string))
     const seqs = events.map((event) => event.seq)
     assert.deepEqual(seqs, Array.from({ length: seqs.length }, (_, index) => index + 1))
   } finally {
@@ -106,15 +108,99 @@ test('CalibJobService：取消后无残留，resume 从检查点继续并完成'
   }
 })
 
-test('Cockpit UI 与作业服务不携带密钥，关闭 flag 时旧入口仍在', () => {
-  const page = fs.readFileSync(path.join(ROOT, 'apps/desktop/src/renderer/src/features/cockpit/page.tsx'), 'utf8')
+test('CalibJobService：start 接受用户输出路径并写入状态/报告', async () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-g6-out-'))
+  try {
+    const jobs = service(temp)
+    const outPath = path.join(temp, 'custom', 'picked.calib.srt')
+    const started = jobs.start({ sourcePath: SOURCE, mode: 'cockpit', outPath })
+    assert.equal(started.outputPath, outPath)
+    const done = await waitFor(() => {
+      const status = jobs.status(started.jobId)
+      return !Array.isArray(status) && status.state === 'done' ? status : undefined
+    })
+    assert.equal(done.outputPath, outPath)
+    assert.ok(fs.existsSync(outPath))
+    assert.equal((done.report as { outputPath?: string }).outputPath, outPath)
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true })
+  }
+})
+
+test('二校：一校产物再丢进来 → 第 2 轮、从一校稿起步、产物 .calib2、一校稿不被覆盖', async () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-g6-second-'))
+  try {
+    const source = path.join(temp, 'ep01.zh.srt')
+    fs.copyFileSync(SOURCE, source)
+    const jobs = service(path.join(temp, 'jobs'))
+
+    const first = jobs.start({ sourcePath: source, mode: 'cockpit', workDir: path.join(temp, 'r1') })
+    assert.equal(first.roundNo, 1)
+    assert.match(first.outputPath ?? '', /ep01\.zh\.calib\.srt$/)
+    const firstDone = await waitFor(() => {
+      const status = jobs.status(first.jobId)
+      return !Array.isArray(status) && status.state === 'done' ? status : undefined
+    })
+    const firstPath = firstDone.outputPath as string
+    const firstHash = createHash('sha256').update(fs.readFileSync(firstPath)).digest('hex')
+
+    // 二校同目录自动发现官方中文参考（文件名不带 .calib），并注入 R2。
+    const official = path.join(temp, 'ep01.official.zh.srt')
+    fs.copyFileSync(SOURCE, official)
+
+    // 用户把一校产物当输入再跑一次：必须是二校，不是重复一校。
+    const second = jobs.start({ sourcePath: firstPath, mode: 'cockpit', workDir: path.join(temp, 'r2') })
+    assert.equal(second.roundNo, 2)
+    assert.match(second.outputPath ?? '', /ep01\.zh\.calib2\.srt$/, '不得再叠出 .calib.calib')
+    const secondDone = await waitFor(() => {
+      const status = jobs.status(second.jobId)
+      return !Array.isArray(status) && status.state === 'done' ? status : undefined
+    })
+
+    assert.equal(
+      createHash('sha256').update(fs.readFileSync(firstPath)).digest('hex'),
+      firstHash,
+      '二校不得改写一校稿'
+    )
+    assert.ok(fs.existsSync(secondDone.outputPath as string))
+    const firstReport = firstDone.report as { cueCount: number }
+    const secondReport = secondDone.report as { cueCount: number; sourcePath: string; official?: { total: number; matched: number } }
+    assert.equal(secondReport.cueCount, firstReport.cueCount)
+    assert.equal(secondReport.sourcePath, firstPath)
+    assert.ok(secondReport.official && secondReport.official.total > 0, '二校应读取官方中文参考')
+    assert.ok(secondReport.official && secondReport.official.matched > 0, '官方中文参考应对齐到源 cue')
+
+    // Python 会话确实按第 2 轮打开（round 一路带到了引擎侧）。
+    const events = fs
+      .readFileSync(path.join(temp, 'r2', 'run.events.jsonl'), 'utf8')
+      .trim()
+      .split(/\r?\n/)
+      .map((line) => JSON.parse(line) as { type: string; state?: string; data?: { round?: number } })
+    const opened = events.find((event) => event.type === 'step.finished' && event.state === 'OPEN')
+    assert.equal(opened?.data?.round, 2)
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true })
+  }
+})
+
+test('字幕校准页走 CalibAgent，作业服务与页面不携带密钥', () => {
+  const pane = fs.readFileSync(
+    path.join(ROOT, 'apps/desktop/src/renderer/src/features/subtitle/components/CalibPane.tsx'),
+    'utf8'
+  )
+  const hook = fs.readFileSync(
+    path.join(ROOT, 'apps/desktop/src/renderer/src/features/subtitle/hooks/useSubtitleWorkspace.ts'),
+    'utf8'
+  )
   const job = fs.readFileSync(path.join(ROOT, 'apps/desktop/src/main/services/calib-job.ts'), 'utf8')
-  for (const text of [page, job]) {
+  for (const text of [pane, hook, job]) {
     assert.doesNotMatch(text, /api[_-]?key|authorization|bearer\s|sk-[a-z0-9]/i)
   }
-  const feature = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps/desktop/src/renderer/src/features/cockpit/feature.json'), 'utf8'))
-  assert.equal(feature.order, 50)
-  assert.match(page, /vt\.cockpit\.enabled/)
+  assert.match(hook, /window\.vt\?\.calibAgent/)
+  assert.match(hook, /calibAgent/)
+  assert.match(hook, /\.start\(/)
+  assert.match(pane, /开始校准/)
+  assert.match(pane, /取消/)
   const calib = fs.readFileSync(path.join(ROOT, 'apps/desktop/src/main/ipc/features/calib.ts'), 'utf8')
   assert.match(calib, /calib:run|calibRun/)
 })

@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import type { WorkflowState } from './state-machine'
+import type { WorkflowState } from './state-machine.js'
 
 export type WorkflowEventType =
   | 'run.started'

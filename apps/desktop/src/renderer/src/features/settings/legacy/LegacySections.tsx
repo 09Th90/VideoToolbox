@@ -1,45 +1,27 @@
 /**
- * 未迁分组与历史快照的聚合。
+ * 未迁卡片的聚合入口。
  *
- * 这一层是「兼容实现」的明确边界：只有这里会直接写具体字段的 JSX。
- * 分组迁成声明式时，从这里删掉对应组件、把字段搬进 groups/*.json 即可；
- * CalibSection 已迁走写回，只保留只读历史快照。
+ * 现在只剩三张：Calib 只读历史快照、Sync 同步状态、About 静态信息。
+ * 界面组已迁到 groups/ui.json（config.save 真配置），界面美化卡因没有真实背景渲染链路已移除。
+ * 这里也是契约测试统计「legacy 卡片数」的静态清单来源。
  */
 import type { FeatureConfigApi } from '../../../app/feature-types'
-import type { SettingsShellContext } from '../runtime/shell'
+import type { SettingsApi } from '../api'
 import { AboutSection } from './AboutSection'
-import { AppearanceSection } from './AppearanceSection'
 import { CalibSection } from './CalibSection'
-import { InterfaceSection } from './InterfaceSection'
 import { SyncSection } from './SyncSection'
-import { TranslateSection } from './TranslateSection'
 
-export function LegacySections({
-  config,
-  shell
-}: {
-  config: FeatureConfigApi
-  shell: SettingsShellContext | null
-}) {
+export function LegacySections({ config, service }: { config: FeatureConfigApi; service?: SettingsApi }) {
   return (
     <>
-      <div className="engine-section-title">兼容实现与历史快照</div>
+      <div className="engine-section-title">历史快照与说明项</div>
       <div className="field-note" style={{ padding: '0 2px' }}>
-        以下卡片仍由本积木的 legacy 组件直接渲染；未迁卡片保留原有写回口径，Calib 卡只读展示旧 config 值。
+        以下卡片只读展示旧 config 值；同步与关于卡展示当前真实状态。
       </div>
 
       <CalibSection config={config} />
-
-      <div className="engine-section-title">字幕引擎：翻译参数</div>
-      <div className="field-note" style={{ padding: '0 2px' }}>
-        转录 / 校准 / 合成已由字幕积木与设置服务的 AI 校准组持有，这里只保留翻译引擎运行参数
-      </div>
-
-      <TranslateSection config={config} />
-      <SyncSection />
-      <AppearanceSection />
-      <InterfaceSection shell={shell} />
-      <AboutSection />
+      <SyncSection config={config} service={service} />
+      <AboutSection service={service} />
     </>
   )
 }

@@ -15,7 +15,10 @@
   },
   "files": ["dist"],
   "dependencies": {
-    "@vt/calib-memory": "0.1.0"
+    "@vt/agent-core": "0.1.0",
+    "@vt/calib-memory": "0.1.0",
+    "@vt/calib-context": "0.1.0",
+    "@vt/calib-learning": "0.1.0"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

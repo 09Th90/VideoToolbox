@@ -9,7 +9,7 @@
  * - 参数列表（args tuple）与返回值必须与迁移前逐个对齐；
  * - 事件通道（`IpcEventContract`）只增不改。
  *
- * 当前共 37 个通道 = 旧 12 个 + 设置服务 4 个（settings:get / patch / test / pickDirectory）
+ * 当前共 40 个通道 = 旧 12 个 + 设置服务 4 个（settings:get / patch / test / pickDirectory）
  * + 跨功能服务 3 个（status:get / info:probe / dialog:pickMedia）+ 内嵌字幕 1 个（compose:run）
  * + 媒体服务 5 个（download:probe / download:start / download:cancel / merge:run / split:run）
  * + 编辑服务 4 个（edit:load / edit:save / edit:transform / edit:waveform，Round7）
@@ -17,7 +17,9 @@
  * + 视频库 2 个（library:scan / library:thumbs，Round8 A-2）+ shell 1 个（shell:open，Round8 A-2）
  * + 流水线命令 1 个（pipeline:command，Round8 B-2，归 pipeline 功能持有）
  * + 实时字幕命令 1 个（live:command，Round9 I7，归 live 功能持有）
- * + Agent Host 2 个（agentHost:ping / status，P1，归 agentHost 功能持有）。
+ * + Agent Host 2 个（agentHost:ping / status，P1，归 agentHost 功能持有）
+ * + Round14 三个单入口动作通道：settings:action（设置页一次性动作）、
+ *   agentHost:control（Host 生命周期 + 只读 RPC 透传）、automation:command（投稿演练 / 视觉计划）。
  *
  * player:rect（send）/ player:state（event）与 pipeline:state / pipeline:log 是独立平面
  *（同 win: 口径），分别定义在 player-contract.ts / pipeline-contract.ts，
@@ -25,8 +27,14 @@
  */
 import type {
   AgentHostApi,
+  AgentHostControlRequest,
+  AgentHostControlResult,
   AgentHostPingResult,
   AgentHostStatus,
+  AutomationApi,
+  AutomationRequest,
+  AutomationResult,
+  AppearanceImageResult,
   AppConfig,
   CalibAgentCommand,
   CalibAgentCommandResult,
@@ -79,6 +87,13 @@ import type {
   PipelineCommandResult,
   ProgressPayload,
   SaveSrtOptions,
+  VoiceprintAction,
+  VoiceprintCallResult,
+  SettingsActionApi,
+  AiDiscoverOptions,
+  AiDiscoverResult,
+  SettingsActionRequest,
+  SettingsActionResult,
   SettingsGetResult,
   SettingsPatch,
   SettingsPatchResult,
@@ -88,6 +103,8 @@ import type {
   SplitRunResult,
   StatusGetResult,
   SubtitleApi,
+  SubtitleSummaryRunOptions,
+  SubtitleSummaryRunResult,
   TranscribeRunOptions,
   TranscribeRunResult,
   TranslateRunOptions,
@@ -110,16 +127,20 @@ export interface IpcContract {
     result: { ok: boolean; canceled?: boolean; path?: string }
   }
   'subtitle:writeSrt': { args: [options: WriteSrtOptions]; result: WriteSrtResult }
+  'summary:run': { args: [options: SubtitleSummaryRunOptions]; result: SubtitleSummaryRunResult }
   'calib:run': { args: [options: CalibRunOptions]; result: CalibRunResult }
   'calibAgent:command': { args: [command: CalibAgentCommand]; result: CalibAgentCommandResult }
   'translate:run': { args: [options: TranslateRunOptions]; result: TranslateRunResult }
   'transcribe:run': { args: [options: TranscribeRunOptions]; result: TranscribeRunResult }
   'compose:run': { args: [options: ComposeRunOptions]; result: ComposeRunResult }
+  'voiceprint:call': { args: [request: VoiceprintAction]; result: VoiceprintCallResult }
 
   'settings:get': { args: []; result: SettingsGetResult }
   'settings:patch': { args: [patch: SettingsPatch]; result: SettingsPatchResult }
   'settings:test': { args: [options: SettingsTestOptions]; result: SettingsTestResult }
   'settings:pickDirectory': { args: [options?: PickDirectoryOptions]; result: PickDirectoryResult }
+  'settings:action': { args: [request: SettingsActionRequest]; result: SettingsActionResult }
+  'ai:discover': { args: [options?: AiDiscoverOptions]; result: AiDiscoverResult }
 
   'status:get': { args: []; result: StatusGetResult }
   'info:probe': { args: [path: string]; result: MediaProbeResult }
@@ -148,6 +169,9 @@ export interface IpcContract {
 
   'agentHost:ping': { args: []; result: AgentHostPingResult }
   'agentHost:status': { args: []; result: AgentHostStatus }
+  'agentHost:control': { args: [request: AgentHostControlRequest]; result: AgentHostControlResult }
+  'automation:command': { args: [request: AutomationRequest]; result: AutomationResult }
+  'appearance:image': { args: [file: string]; result: AppearanceImageResult }
 }
 
 export type IpcChannel = keyof IpcContract
@@ -175,15 +199,19 @@ export const IPC_CHANNELS = {
   pickSrt: 'subtitle:pickSrt',
   saveSrt: 'subtitle:saveSrt',
   writeSrt: 'subtitle:writeSrt',
+  summaryRun: 'summary:run',
   calibRun: 'calib:run',
   calibAgentCommand: 'calibAgent:command',
   translateRun: 'translate:run',
   transcribeRun: 'transcribe:run',
   composeRun: 'compose:run',
+  voiceprintCall: 'voiceprint:call',
   settingsGet: 'settings:get',
   settingsPatch: 'settings:patch',
   settingsTest: 'settings:test',
   settingsPickDirectory: 'settings:pickDirectory',
+  settingsAction: 'settings:action',
+  aiDiscover: 'ai:discover',
   statusGet: 'status:get',
   infoProbe: 'info:probe',
   pickMedia: 'dialog:pickMedia',
@@ -203,7 +231,10 @@ export const IPC_CHANNELS = {
   pipelineCommand: 'pipeline:command',
   liveCommand: 'live:command',
   agentHostPing: 'agentHost:ping',
-  agentHostStatus: 'agentHost:status'
+  agentHostStatus: 'agentHost:status',
+  agentHostControl: 'agentHost:control',
+  automationCommand: 'automation:command',
+  appearanceImage: 'appearance:image'
 } as const satisfies Record<string, IpcChannel>
 
 /** 事件名常量。 */
@@ -230,9 +261,9 @@ export const FEATURE_IPC_CHANNELS = {
   calib: ['calib:modes', 'calib:run'],
   calibAgent: ['calibAgent:command'],
   translate: ['translate:run'],
-  transcribe: ['transcribe:run'],
+  transcribe: ['transcribe:run', 'voiceprint:call'],
   compose: ['compose:run'],
-  settings: ['settings:get', 'settings:patch', 'settings:test', 'settings:pickDirectory'],
+  settings: ['settings:get', 'settings:patch', 'settings:test', 'settings:pickDirectory', 'settings:action', 'ai:discover'],
   status: ['status:get'],
   info: ['info:probe'],
   dialog: ['dialog:pickMedia'],
@@ -244,7 +275,10 @@ export const FEATURE_IPC_CHANNELS = {
   shell: ['shell:open'],
   pipeline: ['pipeline:command'],
   live: ['live:command'],
-  agentHost: ['agentHost:ping', 'agentHost:status']
+  agentHost: ['agentHost:ping', 'agentHost:status', 'agentHost:control'],
+  automation: ['automation:command'],
+  appearance: ['appearance:image'],
+  summary: ['summary:run']
 } as const satisfies Record<string, readonly IpcChannel[]>
 
 export type FeatureId = keyof typeof FEATURE_IPC_CHANNELS
@@ -258,14 +292,16 @@ export type SubtitleInvokeMethod = Exclude<
     LibraryApi &
     PipelineApi &
     LiveApi &
-    AgentHostApi),
+    AgentHostApi &
+    SettingsActionApi &
+    AutomationApi),
   'onLog' | 'onProgress' | 'onStatus'
 >
 
 /**
  * preload 白名单：方法名 → 通道名。
  * 这里的键必须与 `SubtitleApi & MediaApi & EditorApi & PlayerApi & LibraryApi & PipelineApi & LiveApi` 的 invoke 方法完全一致（编译期约束），
- * 渲染层因此只可能触达契约里声明的 37 个通道。
+ * 渲染层因此只可能触达契约里声明的 40 个通道。
  */
 export const PRELOAD_INVOKE_CHANNELS = {
   configGet: IPC_CHANNELS.configGet,
@@ -277,14 +313,18 @@ export const PRELOAD_INVOKE_CHANNELS = {
   pickSrt: IPC_CHANNELS.pickSrt,
   saveSrt: IPC_CHANNELS.saveSrt,
   writeSrt: IPC_CHANNELS.writeSrt,
+  summaryRun: IPC_CHANNELS.summaryRun,
   calibRun: IPC_CHANNELS.calibRun,
   translateRun: IPC_CHANNELS.translateRun,
   transcribeRun: IPC_CHANNELS.transcribeRun,
   composeRun: IPC_CHANNELS.composeRun,
+  voiceprintCall: IPC_CHANNELS.voiceprintCall,
   settingsGet: IPC_CHANNELS.settingsGet,
   settingsPatch: IPC_CHANNELS.settingsPatch,
   settingsTest: IPC_CHANNELS.settingsTest,
   pickDirectory: IPC_CHANNELS.settingsPickDirectory,
+  action: IPC_CHANNELS.settingsAction,
+  aiDiscover: IPC_CHANNELS.aiDiscover,
   statusGet: IPC_CHANNELS.statusGet,
   infoProbe: IPC_CHANNELS.infoProbe,
   pickMedia: IPC_CHANNELS.pickMedia,
@@ -305,8 +345,14 @@ export const PRELOAD_INVOKE_CHANNELS = {
   liveCommand: IPC_CHANNELS.liveCommand,
   ping: IPC_CHANNELS.agentHostPing,
   status: IPC_CHANNELS.agentHostStatus,
-  calibAgentCommand: IPC_CHANNELS.calibAgentCommand
-} as const satisfies Record<SubtitleInvokeMethod, IpcChannel> & { calibAgentCommand: IpcChannel }
+  control: IPC_CHANNELS.agentHostControl,
+  run: IPC_CHANNELS.automationCommand,
+  calibAgentCommand: IPC_CHANNELS.calibAgentCommand,
+  appearanceImage: IPC_CHANNELS.appearanceImage
+} as const satisfies Record<SubtitleInvokeMethod, IpcChannel> & {
+  calibAgentCommand: IpcChannel
+  appearanceImage: IpcChannel
+}
 
 /** preload 可订阅的事件方法 → 事件通道。 */
 export const PRELOAD_EVENT_CHANNELS = {

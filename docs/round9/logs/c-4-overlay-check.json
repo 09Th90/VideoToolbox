@@ -1,10 +1,10 @@
 {
   "tag": "c-4-overlay-check",
-  "startedAt": "2026-12-01T01:53:45.266Z",
+  "startedAt": "2026-12-02T12:55:25.790Z",
   "phase": "phase1",
   "env": {
-    "sharedRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-ov-shared-9Oua3E",
-    "stateFile": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-ov-shared-9Oua3E\\live_overlay.json",
+    "sharedRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-ov-shared-meMeMO",
+    "stateFile": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-ov-shared-meMeMO\\live_overlay.json",
     "holdMs": 60000,
     "electron": "45.5.0",
     "chrome": "156.0.8078.109",
@@ -625,31 +625,36 @@
       }
     },
     "no-residual-business-process": {
-      "status": "pass",
+      "status": "fail",
       "detail": {
         "residual": {
-          "electron": 7,
-          "python": 0,
+          "electron": 10,
+          "python": 1,
           "pythonw": 0,
           "ffmpeg": 0,
           "mpv": 0
         },
-        "rogue": []
+        "rogue": [
+          [
+            "python",
+            1
+          ]
+        ]
       }
     }
   },
   "observations": [
     {
-      "at": "2026-12-01T01:53:46.959Z",
+      "at": "2026-12-02T12:55:27.922Z",
       "message": "置顶回读异常",
       "error": "TypeError: overlayWin.getAlwaysOnTopLevel is not a function"
     },
     {
-      "at": "2026-12-01T01:54:58.980Z",
+      "at": "2026-12-02T12:56:40.740Z",
       "message": "phase2 exit",
       "status": 0,
-      "stdout": "] [pass] restart-bounds-restored-state {\"expected\":{\"x\":120,\"y\":90,\"w\":1536,\"h\":80},\"actual\":{\"x\":120,\"y\":90,\"w\":1536,\"h\":80}}\n[2026-12-01T01:54:58.074Z] [pass] restart-bounds-applied-window {\"expected\":{\"x\":120,\"y\":90,\"w\":1536,\"h\":80},\"actual\":{\"x\":120,\"y\":90,\"width\":1536,\"height\":80}}\n\n=== OVERLAY CHECK PASS ===\n{\n  \"checks\": 3,\n  \"pass\": 3,\n  \"fail\": 0,\n  \"skipped\": 0\n}\n[流水线] daemon 已终止（应用退出）。\n",
-      "stderr": "actNamedPipe: 有更多数据可用。 (0xEA)\n[agent-host] [vt-agent-host] started pid=51212 node=24.22.3 transport=parent-port\n[64824:1201/095457.150:ERROR:net\\disk_cache\\cache_util_win.cc:25] Unable to move the cache: 拒绝访问。 (0x5)\r\n[64824:1201/095457.150:ERROR:net\\disk_cache\\disk_cache.cc:293] Unable to create cache\r\n[64824:1201/095457.150:ERROR:gpu\\ipc\\host\\gpu_disk_cache.cc:737] Gpu Cache Creation failed: -2\r\n"
+      "stdout": "2026-12-02T12:56:39.796Z] [pass] restart-bounds-restored-state {\"expected\":{\"x\":120,\"y\":90,\"w\":1536,\"h\":80},\"actual\":{\"x\":120,\"y\":90,\"w\":1536,\"h\":80}}\n[2026-12-02T12:56:39.796Z] [pass] restart-bounds-applied-window {\"expected\":{\"x\":120,\"y\":90,\"w\":1536,\"h\":80},\"actual\":{\"x\":120,\"y\":90,\"width\":1536,\"height\":80}}\n\n=== OVERLAY CHECK PASS ===\n{\n  \"checks\": 3,\n  \"pass\": 3,\n  \"fail\": 0,\n  \"skipped\": 0\n}\n",
+      "stderr": "o create cache\r\n[62160:1202/205638.652:ERROR:gpu\\ipc\\host\\gpu_disk_cache.cc:737] Gpu Cache Creation failed: -2\r\n[62160:1202/205639.050:ERROR:net\\disk_cache\\cache_util_win.cc:25] Unable to move the cache: 拒绝访问。 (0x5)\r\n[62160:1202/205639.050:ERROR:net\\disk_cache\\disk_cache.cc:293] Unable to create cache\r\n[62160:1202/205639.050:ERROR:gpu\\ipc\\host\\gpu_disk_cache.cc:737] Gpu Cache Creation failed: -2\r\n"
     }
   ],
   "evidence": {
@@ -1009,19 +1014,21 @@
       }
     },
     "residual": {
-      "electron": 7,
-      "python": 0,
+      "electron": 10,
+      "python": 1,
       "pythonw": 0,
       "ffmpeg": 0,
       "mpv": 0
     }
   },
-  "finishedAt": "2026-12-01T01:54:59.662Z",
-  "problems": [],
+  "finishedAt": "2026-12-02T12:56:42.900Z",
+  "problems": [
+    "no-residual-business-process: {\"residual\":{\"electron\":10,\"python\":1,\"pythonw\":0,\"ffmpeg\":0,\"mpv\":0},\"rogue\":[[\"python\",1]]}"
+  ],
   "summary": {
     "checks": 34,
-    "pass": 34,
-    "fail": 0,
+    "pass": 33,
+    "fail": 1,
     "skipped": 0
   }
 }

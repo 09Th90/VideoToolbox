@@ -6,7 +6,7 @@
  *   sibling-page-import   页面入口不得 import 另一个页面入口（app/ 注册表除外）
  *   renderer-node-electron 渲染层不得 import Electron / Node 内置模块
  *   bare-ipc              主进程 / preload / 渲染层不得使用契约外的裸 IPC 通道名
- *   window-contract       窗口控制通道必须与 WinControlsApi 契约一致（四个通道 / 四个方法）
+ *   window-contract       窗口控制通道必须与 WinControlsApi 契约一致
  *   missing-feature-json  每个启用中的 features/<id>/ 必须有 feature.json
  *   invalid-feature-json  feature.json 必填字段与类型必须符合 contracts/feature.schema.json 的运行时子集
  *                         （含 panel 子校验与 panel host/slot 的注册表级跨清单校验）
@@ -49,8 +49,15 @@ const MAX_PAGE_LINES = 600
  * 这是规则级契约，不是文件豁免：只放行这四个已声明的窗口通道。
  */
 const WINDOW_CONTRACT = {
-  methods: ['minimize', 'toggleMaximize', 'close', 'onMaximizedChange'],
-  channels: ['win:minimize', 'win:toggle-maximize', 'win:close', 'win:maximized']
+  methods: ['minimize', 'toggleMaximize', 'close', 'startSystemMove', 'snapTo', 'onMaximizedChange'],
+  channels: [
+    'win:minimize',
+    'win:toggle-maximize',
+    'win:close',
+    'win:start-system-move',
+    'win:snap-to',
+    'win:maximized'
+  ]
 }
 
 const RULES = [
@@ -464,7 +471,7 @@ function isServiceEntry(item) {
   }
   if (
     item.channel !== undefined &&
-    (typeof item.channel !== 'string' || !/^[a-z][a-z0-9-]*:[a-z][A-Za-z0-9-]*$/.test(item.channel))
+    (typeof item.channel !== 'string' || !/^[a-z][A-Za-z0-9-]*:[a-z][A-Za-z0-9-]*$/.test(item.channel))
   ) {
     return false
   }

@@ -1,7 +1,9 @@
 export const WINDOW_SEND_CHANNELS = {
   minimize: 'win:minimize',
   toggleMaximize: 'win:toggle-maximize',
-  close: 'win:close'
+  close: 'win:close',
+  startSystemMove: 'win:start-system-move',
+  snapTo: 'win:snap-to'
 } as const
 
 export const WINDOW_EVENT_CHANNELS = {

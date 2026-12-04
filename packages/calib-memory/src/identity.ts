@@ -21,3 +21,21 @@ export function cueKey(subtitleId: string, cueIndex: number, text: string): stri
 export function chunkBindingKey(runId: string, chunkId: string): string {
   return `${runId}:${chunkId}`
 }
+
+/** 解析 SRT 时间轴行（`start --> end`）；非法格式返回 undefined。 */
+export function parseTiming(timing: string): { start: string; end: string } | undefined {
+  const parts = timing.split('-->')
+  if (parts.length !== 2) return undefined
+  const start = parts[0].trim()
+  const end = parts[1].trim()
+  if (!start || !end) return undefined
+  return { start, end }
+}
+
+/**
+ * cue 锚（v3）：谱系 + 序号 + 时间轴。文本改动不失效，跨轮稳定。
+ * 与 cueKey（含文本哈希）双键并存：cueKey 只做新鲜度校验，跨轮匹配一律用 cueAnchor。
+ */
+export function cueAnchor(lineageId: string, cueIndex: number, start: string, end: string): string {
+  return sha256Hex(`${lineageId}:${cueIndex}:${start}:${end}`).slice(0, 16)
+}

@@ -1,7 +1,8 @@
 /**
  * 功能：视频库（library:scan / library:thumbs，Round8 A-2）。
  *
- * 扫描 / 抽帧全部在无 Qt Python library-service（A-1 落地），handler 只转发参数与事件；
+ * Round13 起默认走进程内原生执行器（library-native.ts，照 Python library-service 口径）；
+ * `VT_LIBRARY_ENGINE=python` 可回退到无 Qt Python library-service。
  * 事件复用 subtitle:log / subtitle:progress（scope=library），不新增事件通道。
  */
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'

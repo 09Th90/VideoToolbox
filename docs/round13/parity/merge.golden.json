@@ -1,0 +1,579 @@
+{
+  "ffmpeg": "D:/tools/ffmpeg.exe",
+  "cases": {
+    "scan": {
+      "videos": [
+        "ass.mp4",
+        "bad.mp4",
+        "dur_v.mp4",
+        "force.mp4",
+        "name_only.mp4",
+        "perfect.mp4",
+        "prio.mp4",
+        "sel.mp4",
+        "sub.mp4"
+      ],
+      "m4as": [
+        "ass.m4a",
+        "ass.m4a",
+        "bad.m4a",
+        "bad.m4a",
+        "dur_a.m4a",
+        "dur_a.m4a",
+        "force.m4a",
+        "force.m4a",
+        "name_only.m4a",
+        "name_only.m4a",
+        "perfect.m4a",
+        "perfect.m4a",
+        "prio.m4a",
+        "prio.m4a",
+        "sel.m4a",
+        "sel.m4a",
+        "sub.m4a",
+        "sub.m4a"
+      ],
+      "webas": [
+        "prio.weba",
+        "prio.weba"
+      ],
+      "srts": [
+        "perfect.srt",
+        "perfect.srt"
+      ],
+      "asss": [
+        "ass.ass",
+        "ass.ass"
+      ]
+    },
+    "pair": {
+      "pairs": [
+        {
+          "video": "ass.mp4",
+          "audio": "ass.m4a",
+          "audioType": "m4a",
+          "matchType": "perfect",
+          "diff": 0,
+          "sub": "ass.ass",
+          "subType": "ass"
+        },
+        {
+          "video": "bad.mp4",
+          "audio": "bad.m4a",
+          "audioType": "m4a",
+          "matchType": "perfect",
+          "diff": 0,
+          "sub": null,
+          "subType": null
+        },
+        {
+          "video": "perfect.mp4",
+          "audio": "perfect.m4a",
+          "audioType": "m4a",
+          "matchType": "perfect",
+          "diff": 0,
+          "sub": "perfect.srt",
+          "subType": "srt"
+        },
+        {
+          "video": "prio.mp4",
+          "audio": "prio.m4a",
+          "audioType": "m4a",
+          "matchType": "perfect",
+          "diff": 0,
+          "sub": null,
+          "subType": null
+        },
+        {
+          "video": "sel.mp4",
+          "audio": "sel.m4a",
+          "audioType": "m4a",
+          "matchType": "perfect",
+          "diff": 0,
+          "sub": null,
+          "subType": null
+        },
+        {
+          "video": "sub.mp4",
+          "audio": "sub.m4a",
+          "audioType": "m4a",
+          "matchType": "perfect",
+          "diff": 0,
+          "sub": null,
+          "subType": null
+        },
+        {
+          "video": "dur_v.mp4",
+          "audio": "dur_a.m4a",
+          "audioType": "m4a",
+          "matchType": "duration",
+          "diff": 0.1,
+          "sub": null,
+          "subType": null
+        },
+        {
+          "video": "force.mp4",
+          "audio": "force.m4a",
+          "audioType": "m4a",
+          "matchType": "name_only",
+          "diff": 6,
+          "sub": null,
+          "subType": null
+        },
+        {
+          "video": "name_only.mp4",
+          "audio": "name_only.m4a",
+          "audioType": "m4a",
+          "matchType": "name_only",
+          "diff": 5,
+          "sub": null,
+          "subType": null
+        }
+      ],
+      "remainingVideo": [
+        "dur_v.mp4"
+      ],
+      "remainingM4a": [
+        "dur_a.m4a"
+      ],
+      "remainingWeba": [
+        "prio.weba",
+        "prio.weba"
+      ]
+    },
+    "selection": {
+      "hit": [],
+      "miss": []
+    },
+    "filter": {
+      "force": [
+        {
+          "video": "ass.mp4",
+          "audio": "ass.m4a",
+          "audioType": "m4a",
+          "matchType": "perfect",
+          "diff": 0,
+          "sub": "ass.ass",
+          "subType": "ass"
+        },
+        {
+          "video": "bad.mp4",
+          "audio": "bad.m4a",
+          "audioType": "m4a",
+          "matchType": "perfect",
+          "diff": 0,
+          "sub": null,
+          "subType": null
+        },
+        {
+          "video": "perfect.mp4",
+          "audio": "perfect.m4a",
+          "audioType": "m4a",
+          "matchType": "perfect",
+          "diff": 0,
+          "sub": "perfect.srt",
+          "subType": "srt"
+        },
+        {
+          "video": "prio.mp4",
+          "audio": "prio.m4a",
+          "audioType": "m4a",
+          "matchType": "perfect",
+          "diff": 0,
+          "sub": null,
+          "subType": null
+        },
+        {
+          "video": "sel.mp4",
+          "audio": "sel.m4a",
+          "audioType": "m4a",
+          "matchType": "perfect",
+          "diff": 0,
+          "sub": null,
+          "subType": null
+        },
+        {
+          "video": "sub.mp4",
+          "audio": "sub.m4a",
+          "audioType": "m4a",
+          "matchType": "perfect",
+          "diff": 0,
+          "sub": null,
+          "subType": null
+        },
+        {
+          "video": "dur_v.mp4",
+          "audio": "dur_a.m4a",
+          "audioType": "m4a",
+          "matchType": "duration",
+          "diff": 0.1,
+          "sub": null,
+          "subType": null
+        },
+        {
+          "video": "force.mp4",
+          "audio": "force.m4a",
+          "audioType": "m4a",
+          "matchType": "name_only",
+          "diff": 6,
+          "sub": null,
+          "subType": null
+        },
+        {
+          "video": "name_only.mp4",
+          "audio": "name_only.m4a",
+          "audioType": "m4a",
+          "matchType": "name_only",
+          "diff": 5,
+          "sub": null,
+          "subType": null
+        }
+      ],
+      "default": [
+        {
+          "video": "ass.mp4",
+          "audio": "ass.m4a",
+          "audioType": "m4a",
+          "matchType": "perfect",
+          "diff": 0,
+          "sub": "ass.ass",
+          "subType": "ass"
+        },
+        {
+          "video": "bad.mp4",
+          "audio": "bad.m4a",
+          "audioType": "m4a",
+          "matchType": "perfect",
+          "diff": 0,
+          "sub": null,
+          "subType": null
+        },
+        {
+          "video": "perfect.mp4",
+          "audio": "perfect.m4a",
+          "audioType": "m4a",
+          "matchType": "perfect",
+          "diff": 0,
+          "sub": "perfect.srt",
+          "subType": "srt"
+        },
+        {
+          "video": "prio.mp4",
+          "audio": "prio.m4a",
+          "audioType": "m4a",
+          "matchType": "perfect",
+          "diff": 0,
+          "sub": null,
+          "subType": null
+        },
+        {
+          "video": "sel.mp4",
+          "audio": "sel.m4a",
+          "audioType": "m4a",
+          "matchType": "perfect",
+          "diff": 0,
+          "sub": null,
+          "subType": null
+        },
+        {
+          "video": "sub.mp4",
+          "audio": "sub.m4a",
+          "audioType": "m4a",
+          "matchType": "perfect",
+          "diff": 0,
+          "sub": null,
+          "subType": null
+        },
+        {
+          "video": "dur_v.mp4",
+          "audio": "dur_a.m4a",
+          "audioType": "m4a",
+          "matchType": "duration",
+          "diff": 0.1,
+          "sub": null,
+          "subType": null
+        }
+      ]
+    },
+    "resolveSub": {
+      "ssa_to_ass": {
+        "sub": "sub.ssa",
+        "subType": "ass",
+        "warnings": []
+      },
+      "vtt_illegal": {
+        "sub": null,
+        "subType": null,
+        "warnings": [
+          "bad: 字幕 bad.vtt 格式不受支持，已忽略（仅支持 srt/ass）"
+        ]
+      },
+      "ass_ignore": {
+        "sub": null,
+        "subType": null,
+        "warnings": [
+          "ass: ASS 字幕已按 assMode=ignore 丢弃"
+        ]
+      },
+      "srt_plain": {
+        "sub": "perfect.srt",
+        "subType": "srt",
+        "warnings": []
+      },
+      "ass_burn": {
+        "sub": "ass.ass",
+        "subType": "ass",
+        "warnings": []
+      }
+    },
+    "naming": {
+      "next": "xxx_merged_2.mp4"
+    },
+    "argv": {
+      "no_sub_m4a": {
+        "ok": true,
+        "argv": [
+          "D:/tools/ffmpeg.exe",
+          "-y",
+          "-fflags",
+          "+genpts",
+          "-i",
+          "D:\\素材\\视频 1.mp4",
+          "-i",
+          "D:\\素材\\音轨 1.m4a",
+          "-c:v",
+          "copy",
+          "-c:a",
+          "copy",
+          "-map",
+          "0:v:0",
+          "-map",
+          "1:a:0",
+          "-movflags",
+          "+faststart",
+          "-avoid_negative_ts",
+          "make_zero",
+          "-shortest",
+          "D:\\输出\\结果.mp4"
+        ],
+        "output": "D:\\输出\\结果.mp4"
+      },
+      "no_sub_weba": {
+        "ok": true,
+        "argv": [
+          "D:/tools/ffmpeg.exe",
+          "-y",
+          "-fflags",
+          "+genpts",
+          "-i",
+          "D:\\素材\\视频 1.mp4",
+          "-i",
+          "D:\\素材\\audio.weba",
+          "-c:v",
+          "copy",
+          "-c:a",
+          "aac",
+          "-b:a",
+          "192k",
+          "-map",
+          "0:v:0",
+          "-map",
+          "1:a:0",
+          "-movflags",
+          "+faststart",
+          "-avoid_negative_ts",
+          "make_zero",
+          "-shortest",
+          "D:\\输出\\结果.mp4"
+        ],
+        "output": "D:\\输出\\结果.mp4"
+      },
+      "srt_m4a": {
+        "ok": true,
+        "argv": [
+          "D:/tools/ffmpeg.exe",
+          "-y",
+          "-fflags",
+          "+genpts",
+          "-i",
+          "D:\\素材\\视频 1.mp4",
+          "-i",
+          "D:\\素材\\音轨 1.m4a",
+          "-i",
+          "D:\\素材\\字幕 old.srt",
+          "-c:v",
+          "copy",
+          "-c:a",
+          "copy",
+          "-c:s",
+          "mov_text",
+          "-map",
+          "0:v:0",
+          "-map",
+          "1:a:0",
+          "-map",
+          "2:s:0",
+          "-metadata:s:s:0",
+          "language=chi",
+          "-movflags",
+          "+faststart",
+          "-avoid_negative_ts",
+          "make_zero",
+          "-shortest",
+          "D:\\输出\\结果.mp4"
+        ],
+        "output": "D:\\输出\\结果.mp4"
+      },
+      "srt_weba": {
+        "ok": true,
+        "argv": [
+          "D:/tools/ffmpeg.exe",
+          "-y",
+          "-fflags",
+          "+genpts",
+          "-i",
+          "D:\\素材\\视频 1.mp4",
+          "-i",
+          "D:\\素材\\audio.weba",
+          "-i",
+          "D:\\素材\\字幕 old.srt",
+          "-c:v",
+          "copy",
+          "-c:a",
+          "aac",
+          "-b:a",
+          "192k",
+          "-c:s",
+          "mov_text",
+          "-map",
+          "0:v:0",
+          "-map",
+          "1:a:0",
+          "-map",
+          "2:s:0",
+          "-metadata:s:s:0",
+          "language=chi",
+          "-movflags",
+          "+faststart",
+          "-avoid_negative_ts",
+          "make_zero",
+          "-shortest",
+          "D:\\输出\\结果.mp4"
+        ],
+        "output": "D:\\输出\\结果.mp4"
+      },
+      "ass_burn": {
+        "ok": true,
+        "argv": [
+          "D:/tools/ffmpeg.exe",
+          "-y",
+          "-i",
+          "D:\\素材\\视频 1.mp4",
+          "-i",
+          "D:\\素材\\音轨 1.m4a",
+          "-vf",
+          "subtitles='D:/素材/字幕 O\\'clock.ass'",
+          "-c:v",
+          "libx264",
+          "-crf",
+          "18",
+          "-preset",
+          "fast",
+          "-c:a",
+          "copy",
+          "-movflags",
+          "+faststart",
+          "-shortest",
+          "D:\\输出\\结果.mp4"
+        ],
+        "output": "D:\\输出\\结果.mp4"
+      },
+      "ass_mkv": {
+        "ok": true,
+        "argv": [
+          "D:/tools/ffmpeg.exe",
+          "-y",
+          "-fflags",
+          "+genpts",
+          "-i",
+          "D:\\素材\\视频 1.mp4",
+          "-i",
+          "D:\\素材\\audio.weba",
+          "-i",
+          "D:\\素材\\字幕 O'clock.ass",
+          "-c:v",
+          "copy",
+          "-c:a",
+          "aac",
+          "-b:a",
+          "192k",
+          "-map",
+          "0:v:0",
+          "-map",
+          "1:a:0",
+          "-map",
+          "2:s:0",
+          "-metadata:s:s:0",
+          "language=chi",
+          "-shortest",
+          "D:\\输出\\结果.mkv"
+        ],
+        "output": "D:\\输出\\结果.mkv"
+      },
+      "ass_ignore": {
+        "ok": false,
+        "argv": null,
+        "output": "D:\\输出\\结果.mp4"
+      },
+      "reencode_m4a": {
+        "ok": true,
+        "argv": [
+          "D:/tools/ffmpeg.exe",
+          "-y",
+          "-fflags",
+          "+genpts",
+          "-i",
+          "D:\\素材\\视频 1.mp4",
+          "-i",
+          "D:\\素材\\音轨 1.m4a",
+          "-c:v",
+          "libx264",
+          "-crf",
+          "18",
+          "-preset",
+          "fast",
+          "-c:a",
+          "copy",
+          "-map",
+          "0:v:0",
+          "-map",
+          "1:a:0",
+          "-movflags",
+          "+faststart",
+          "-avoid_negative_ts",
+          "make_zero",
+          "-shortest",
+          "D:\\输出\\结果.mp4"
+        ],
+        "output": "D:\\输出\\结果.mp4"
+      }
+    },
+    "codecAuto": {
+      "aac": {
+        "codec": "aac",
+        "audioType": "m4a",
+        "label": "直接封装"
+      },
+      "opus": {
+        "codec": "opus",
+        "audioType": "weba",
+        "label": "转 AAC 192k"
+      },
+      "empty": {
+        "codec": "",
+        "audioType": "weba",
+        "label": "转 AAC 192k"
+      }
+    }
+  }
+}

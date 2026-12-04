@@ -1,7 +1,7 @@
 {
   "name": "@vt/desktop",
   "productName": "视频工具箱",
-  "version": "1.15.4",
+  "version": "4.20.5",
   "private": true,
   "description": "视频工具箱桌面端：Electron Main / Preload / Renderer（React 19）",
   "main": "./out/main/index.js",
@@ -12,6 +12,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json"
   },
   "dependencies": {
+    "@vt/calib-workflow": "0.1.0",
+    "@vt/shared": "0.1.0",
     "iconv-lite": "^0.7.3",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

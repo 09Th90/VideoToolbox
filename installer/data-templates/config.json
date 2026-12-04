@@ -1,0 +1,13 @@
+{
+  "download_dir": "",
+  "calib_sync_enabled": false,
+  "proxy_yaml": "",
+  "use_builtin_proxy": false,
+  "pipeline_auto": true,
+  "pipeline_workers": 5,
+  "ytdlp_cookie_mode": "auto",
+  "ytdlp_cookie_file": "",
+  "ytdlp_cookie_browser": "edge",
+  "download_max_concurrent": 4,
+  "mihomo_controller": ""
+}

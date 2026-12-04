@@ -12,6 +12,7 @@
 import { useCallback, useState } from 'react'
 import type { FeaturePageProps } from '../../app/feature-types'
 import type { PipelineStageKey } from '../../../../shared/types'
+import { Btn } from '../../ui/primitives'
 import { usePipelineWorkspace } from './hooks/usePipelineWorkspace'
 import { PipelineToolbar } from './components/PipelineToolbar'
 import { TaskCard } from './components/TaskCard'
@@ -51,18 +52,10 @@ export function PipelineFeaturePage({ active, api, config, events, shell = null 
     setConfirmClear(false)
   }, [workspace])
 
-  const loading = workspace.conn === 'idle' || workspace.conn === 'starting'
   const failed = workspace.conn === 'failed'
 
   return (
     <section className={`page pp-page${active ? ' active' : ''}`} id="page-pipeline" data-feature="pipeline">
-      <div className="pp-head">
-        <div className="pp-title">流水线</div>
-        <div className="pp-caption">
-          链接 / 目录任务自动编排：下载 → 转录或合并 → 翻译 → 校准 → 发布素材 → 成品输出
-        </div>
-      </div>
-
       <div className="pp-scroll">
         <div className="pp-stack">
           {!workspace.streamAvailable ? (
@@ -71,58 +64,58 @@ export function PipelineFeaturePage({ active, api, config, events, shell = null 
             </div>
           ) : null}
 
+          {failed ? (
+            <div className="pp-banner" role="status">
+              流水线守护不可用：{workspace.connReason || '未能连上本地流水线进程'}；可点「立即扫描」重试。
+            </div>
+          ) : null}
+
           <PageNotice notice={workspace.notice} />
 
-          {loading ? (
-            <EmptyState variant="loading" />
-          ) : failed ? (
-            <EmptyState
-              variant="failed"
-              message={workspace.connReason}
-              busy={busy}
-              onRetry={() => void workspace.refresh()}
-            />
+          <PipelineToolbar
+            link={link}
+            onLinkChange={setLink}
+            auto={auto}
+            onAutoChange={(flag) => void workspace.setAuto(flag)}
+            workers={workers}
+            onWorkersChange={(value) => void workspace.setWorkers(value)}
+            busy={busy}
+            failedCount={failedCount}
+            onAddLink={() => void addLink()}
+            onScan={() => void workspace.scan()}
+            onRetryFailed={() => void workspace.retryFailed()}
+            onOpenDir={() => void workspace.openDownloadDir()}
+          />
+
+          <div className="pp-progress-head">
+            <span className="pp-section-title">任务进度</span>
+            <Btn
+              small
+              icon="trash"
+              disabled={busy || jobs.length === 0}
+              onClick={() => setConfirmClear(true)}
+            >
+              清空任务进度
+            </Btn>
+          </div>
+
+          {jobs.length === 0 ? (
+            <EmptyState variant="empty" />
           ) : (
-            <>
-              <PipelineToolbar
-                link={link}
-                onLinkChange={setLink}
-                auto={auto}
-                onAutoChange={(flag) => void workspace.setAuto(flag)}
-                workers={workers}
-                onWorkersChange={(value) => void workspace.setWorkers(value)}
-                busy={busy}
-                jobCount={jobs.length}
-                failedCount={failedCount}
-                downloadDir={workspace.downloadDir}
-                onAddLink={() => void addLink()}
-                onStart={() => void workspace.start()}
-                onScan={() => void workspace.scan()}
-                onRetryFailed={() => void workspace.retryFailed()}
-                onClear={() => setConfirmClear(true)}
-                onOpenDir={() => void workspace.openDownloadDir()}
-                onBrowseDir={() => void workspace.browseDownloadDir()}
-              />
-
-              {jobs.length === 0 ? (
-                <EmptyState variant="empty" />
-              ) : (
-                <div className="pp-job-list">
-                  {jobs.map((job) => (
-                    <TaskCard
-                      key={job.id}
-                      job={job}
-                      busy={busy}
-                      onRetry={(jobId) => void workspace.retryJob(jobId)}
-                      onJump={jump}
-                    />
-                  ))}
-                </div>
-              )}
-
-              <LogPanel entries={workspace.logs} />
-            </>
+            <div className="pp-job-list">
+              {jobs.map((job) => (
+                <TaskCard
+                  key={job.id}
+                  job={job}
+                  busy={busy}
+                  onRetry={(jobId) => void workspace.retryJob(jobId)}
+                  onJump={jump}
+                />
+              ))}
+            </div>
           )}
+
+          <LogPanel entries={workspace.logs} />
         </div>
       </div>
 

@@ -6,6 +6,11 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'
 import { parseCues, serializeCues } from '../../services/srt'
+import {
+  saveFormatFilter,
+  serializeSubtitle,
+  toPlatformEol
+} from '../../../shared/subtitle-export'
 import type { CueDto, FileMeta } from '../../../shared/types'
 import type { FeatureIpcHandlers } from '../registry'
 import { fileMeta, showOpen, showSave, toDto, VIDEO_EXTS } from '../runtime'
@@ -45,17 +50,27 @@ export const subtitleHandlers = {
   },
 
   [IPC_CHANNELS.pickSrt]: async (_event, options = {}) => {
-    const result = await showOpen({
-      title: options.title || '选择字幕文件',
-      defaultPath: options.defaultPath || undefined,
-      properties: ['openFile'],
-      filters: [
-        { name: '字幕文件', extensions: ['srt'] },
-        { name: '所有文件', extensions: ['*'] }
-      ]
-    })
-    if (result.canceled || !result.filePaths[0]) return { ok: true, canceled: true }
-    const file = result.filePaths[0]
+    // 已知路径（拖拽 / 首页带入）直接读，不弹框；只有没给路径时才走系统对话框。
+    const known = (options.path || '').trim()
+    let file = ''
+    if (known) {
+      if (!fs.existsSync(known)) {
+        return { ok: false, canceled: false, error: '文件不存在：' + known }
+      }
+      file = known
+    } else {
+      const result = await showOpen({
+        title: options.title || '选择字幕文件',
+        defaultPath: options.defaultPath || undefined,
+        properties: ['openFile'],
+        filters: [
+          { name: '字幕文件', extensions: ['srt'] },
+          { name: '所有文件', extensions: ['*'] }
+        ]
+      })
+      if (result.canceled || !result.filePaths[0]) return { ok: true, canceled: true }
+      file = result.filePaths[0]
+    }
     let cues: CueDto[] | undefined
     if (options.withCues) {
       try {
@@ -68,18 +83,27 @@ export const subtitleHandlers = {
   },
 
   [IPC_CHANNELS.saveSrt]: async (_event, options = {}) => {
+    const format = options.format || 'srt'
+    const defaultName =
+      options.suggestedName && !options.format
+        ? options.suggestedName
+        : `${(options.suggestedName || 'subtitle').replace(/\.[^.]+$/, '')}.${format}`
     const result = await showSave({
       title: options.title || '保存字幕',
-      defaultPath: options.suggestedName || 'subtitle.srt',
-      filters: [{ name: 'SRT 字幕', extensions: ['srt'] }]
+      defaultPath: defaultName,
+      filters: [saveFormatFilter(format)]
     })
     if (result.canceled || !result.filePath) return { ok: true, canceled: true }
     if (options.cues) {
-      fs.writeFileSync(
-        result.filePath,
-        serializeCues(options.cues, { mode: options.mode || 'translated' }),
-        'utf8'
-      )
+      try {
+        const text = options.format
+          ? serializeSubtitle(options.cues, { format, layout: options.layout })
+          : serializeCues(options.cues, { mode: options.mode || 'translated' })
+        fs.writeFileSync(result.filePath, toPlatformEol(text), 'utf8')
+      } catch (error) {
+        // 与 Python on_save_format_clicked 的 InfoBar 文案同形：保存字幕文件失败: <原因>
+        return { ok: false, error: '保存字幕文件失败: ' + (error as Error).message }
+      }
     }
     return { ok: true, path: result.filePath }
   },

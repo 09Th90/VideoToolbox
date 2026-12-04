@@ -1,0 +1,252 @@
+
+[agent-host] [1201/123031.970:ERROR:third_party\crashpad\crashpad\util\win\registration_protocol_win.cc:136] TransactNamedPipe: 有更多数据可用。 (0xEA)
+[agent-host] [vt-agent-host] started pid=46620 node=24.22.3 transport=parent-port
+{
+  "viewport": [
+    1440,
+    900,
+    2
+  ],
+  "frame": {
+    "rect": [
+      0,
+      0,
+      1440,
+      900
+    ],
+    "font": "12px/normal 400",
+    "color": "rgb(231, 233, 236)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "0px rgb(231, 233, 236)",
+    "radius": "0px",
+    "padding": "0px",
+    "gap": "normal"
+  },
+  "top": {
+    "rect": [
+      0,
+      0,
+      1440,
+      48
+    ],
+    "font": "12px/normal 400",
+    "color": "rgb(231, 233, 236)",
+    "bg": "rgb(26, 29, 33)",
+    "border": "0px rgb(231, 233, 236)",
+    "radius": "0px",
+    "padding": "0px",
+    "gap": "normal"
+  },
+  "topLeft": {
+    "rect": [
+      0,
+      0,
+      200,
+      47
+    ],
+    "font": "12px/normal 400",
+    "color": "rgb(231, 233, 236)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "0px rgb(231, 233, 236)",
+    "radius": "0px",
+    "padding": "0px 0px 0px 4px",
+    "gap": "8px"
+  },
+  "topbar": {
+    "rect": [
+      200,
+      0,
+      1102,
+      47
+    ],
+    "font": "12px/normal 400",
+    "color": "rgb(231, 233, 236)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "0px rgb(231, 233, 236)",
+    "radius": "0px",
+    "padding": "0px 12px 0px 18px",
+    "gap": "12px"
+  },
+  "crumb": {
+    "rect": [
+      218,
+      16,
+      1024,
+      15
+    ],
+    "font": "11.5px/normal 500",
+    "color": "rgb(231, 233, 236)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "0px rgb(231, 233, 236)",
+    "radius": "0px",
+    "padding": "0px",
+    "gap": "normal"
+  },
+  "nav": {
+    "rect": [
+      0,
+      48,
+      200,
+      852
+    ],
+    "font": "12px/normal 400",
+    "color": "rgb(231, 233, 236)",
+    "bg": "rgb(26, 29, 33)",
+    "border": "0px rgb(231, 233, 236)",
+    "radius": "0px",
+    "padding": "8px 4px 10px",
+    "gap": "normal"
+  },
+  "navItem": {
+    "rect": [
+      4,
+      56,
+      191,
+      36
+    ],
+    "font": "12px/normal 400",
+    "color": "rgb(231, 233, 236)",
+    "bg": "rgba(255, 255, 255, 0.09)",
+    "border": "0px rgb(231, 233, 236)",
+    "radius": "5px",
+    "padding": "0px 12px",
+    "gap": "16px"
+  },
+  "navActive": {
+    "rect": [
+      4,
+      56,
+      191,
+      36
+    ],
+    "font": "12px/normal 400",
+    "color": "rgb(231, 233, 236)",
+    "bg": "rgba(255, 255, 255, 0.09)",
+    "border": "0px rgb(231, 233, 236)",
+    "radius": "5px",
+    "padding": "0px 12px",
+    "gap": "16px"
+  },
+  "status": {
+    "rect": [
+      200,
+      874,
+      1240,
+      26
+    ],
+    "font": "9.5px/normal 400",
+    "color": "rgb(155, 160, 168)",
+    "bg": "rgb(20, 23, 26)",
+    "border": "0px rgb(155, 160, 168)",
+    "radius": "0px",
+    "padding": "0px 18px 0px 22px",
+    "gap": "14px"
+  },
+  "pageHead": null,
+  "pageTitle": {
+    "rect": [
+      224,
+      64,
+      310,
+      25
+    ],
+    "font": "20px/25px 600",
+    "color": "rgb(231, 233, 236)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "0px rgb(231, 233, 236)",
+    "radius": "0px",
+    "padding": "0px",
+    "gap": "normal"
+  },
+  "caption": {
+    "rect": [
+      224,
+      92,
+      310,
+      15
+    ],
+    "font": "10px/15px 400",
+    "color": "rgb(155, 160, 168)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "0px rgb(155, 160, 168)",
+    "radius": "0px",
+    "padding": "0px",
+    "gap": "normal"
+  },
+  "create": {
+    "rect": [
+      222,
+      119,
+      894,
+      277
+    ],
+    "font": "12px/normal 400",
+    "color": "rgb(231, 233, 236)",
+    "bg": "rgb(32, 35, 40)",
+    "border": "1px rgb(49, 53, 59)",
+    "radius": "10px",
+    "padding": "26px 26px 18px",
+    "gap": "0px"
+  },
+  "route": {
+    "rect": [
+      1126,
+      119,
+      292,
+      342
+    ],
+    "font": "12px/normal 400",
+    "color": "rgb(231, 233, 236)",
+    "bg": "rgb(32, 35, 40)",
+    "border": "1px rgb(49, 53, 59)",
+    "radius": "10px",
+    "padding": "14px 14px 12px",
+    "gap": "3px"
+  },
+  "quick": {
+    "rect": [
+      222,
+      471,
+      1196,
+      82
+    ],
+    "font": "12px/normal 400",
+    "color": "rgb(231, 233, 236)",
+    "bg": "rgb(32, 35, 40)",
+    "border": "1px rgb(49, 53, 59)",
+    "radius": "10px",
+    "padding": "10px 16px 12px",
+    "gap": "8px"
+  },
+  "hero": {
+    "rect": [
+      249,
+      146,
+      840,
+      19
+    ],
+    "font": "13.5px/18.9px 600",
+    "color": "rgb(231, 233, 236)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "0px rgb(231, 233, 236)",
+    "radius": "0px",
+    "padding": "0px",
+    "gap": "normal"
+  },
+  "input": {
+    "rect": [
+      249,
+      217,
+      840,
+      42
+    ],
+    "font": "12px/normal 400",
+    "color": "rgb(231, 233, 236)",
+    "bg": "rgb(26, 29, 33)",
+    "border": "1px rgb(49, 53, 59)",
+    "radius": "10px",
+    "padding": "0px",
+    "gap": "normal"
+  },
+  "entry": null
+}

@@ -1,8 +1,8 @@
 /**
- * 流水线工具条：链接入队、自动开关、并发槽与批量动作。
+ * 流水线工具条：新建任务、自动流水线、阶段顺序。
  * 所有动作由页面转交 workspace hook，组件本身不接触 IPC。
  */
-import { Btn, Card, Spin, Switch } from '../../../ui/primitives'
+import { Btn, Spin, Switch } from '../../../ui/primitives'
 import { PIPELINE_WORKERS_MAX, PIPELINE_WORKERS_MIN } from '../types'
 
 interface PipelineToolbarProps {
@@ -13,17 +13,23 @@ interface PipelineToolbarProps {
   workers: number
   onWorkersChange: (value: number) => void
   busy: boolean
-  jobCount: number
   failedCount: number
-  downloadDir: string
   onAddLink: () => void
-  onStart: () => void
   onScan: () => void
   onRetryFailed: () => void
-  onClear: () => void
   onOpenDir: () => void
-  onBrowseDir: () => void
 }
+
+const FLOW = [
+  '下载完成',
+  '智能合并',
+  '语音转录',
+  '字幕翻译',
+  '字幕校准',
+  '二次校准',
+  '发布素材',
+  '成品输出'
+]
 
 export function PipelineToolbar({
   link,
@@ -33,23 +39,19 @@ export function PipelineToolbar({
   workers,
   onWorkersChange,
   busy,
-  jobCount,
   failedCount,
-  downloadDir,
   onAddLink,
-  onStart,
   onScan,
   onRetryFailed,
-  onClear,
-  onOpenDir,
-  onBrowseDir
+  onOpenDir
 }: PipelineToolbarProps) {
   return (
     <>
-      <Card title="新建任务" caption="粘贴视频链接后回车或点「添加任务」；下载目录里新出现的视频会由扫描自动接管。">
-        <div className="pp-row">
+      <section className="pp-section">
+        <div className="pp-section-title">新建任务</div>
+        <div className="pp-inline">
           <input
-            className="pp-input pp-grow"
+            className="pp-input pp-link-input"
             value={link}
             placeholder="粘贴视频链接（YouTube / B 站等）"
             spellCheck={false}
@@ -62,16 +64,17 @@ export function PipelineToolbar({
             添加任务
           </Btn>
         </div>
-      </Card>
+      </section>
 
-      <Card title="流水线控制" caption={`当前 ${jobCount} 个任务${failedCount ? `，${failedCount} 个失败` : ''}`}>
-        <div className="pp-row">
-          <span className="pp-grow">自动执行后续阶段</span>
+      <section className="pp-section">
+        <div className="pp-section-title">自动流水线</div>
+        <div className="pp-inline">
+          <span className="pp-label">自动执行后续阶段</span>
           <Switch checked={auto} disabled={busy} onChange={onAutoChange} title="自动开关持久化到全局配置" />
+          <span className="pp-state">{auto ? 'On' : 'Off'}</span>
         </div>
-
-        <div className="pp-row">
-          <span className="pp-grow">并发槽（{PIPELINE_WORKERS_MIN}–{PIPELINE_WORKERS_MAX}）</span>
+        <div className="pp-inline">
+          <span className="pp-label">并发任务数</span>
           <Spin
             value={workers}
             min={PIPELINE_WORKERS_MIN}
@@ -80,35 +83,31 @@ export function PipelineToolbar({
             onChange={onWorkersChange}
           />
         </div>
-
-        <div className="pp-row pp-actions">
-          <Btn icon="playCircle" disabled={busy} onClick={onStart}>
-            手动点火
-          </Btn>
+        <div className="pp-inline pp-buttons">
           <Btn icon="sync" disabled={busy} onClick={onScan}>
             立即扫描
           </Btn>
           <Btn icon="redo" disabled={busy || failedCount === 0} onClick={onRetryFailed}>
-            重试失败项{failedCount ? `（${failedCount}）` : ''}
+            重试失败项
           </Btn>
-          <Btn icon="trash" disabled={busy || jobCount === 0} onClick={onClear}>
-            清空进度
-          </Btn>
-        </div>
-
-        <div className="pp-row pp-actions">
-          <Btn icon="folder" disabled={!downloadDir} onClick={onOpenDir}>
+          <Btn icon="folder" disabled={busy} onClick={onOpenDir}>
             打开下载目录
           </Btn>
-          <Btn icon="folderAdd" onClick={onBrowseDir}>
-            浏览目录…
-          </Btn>
         </div>
+      </section>
 
-        <div className="pp-note">
-          AI 校准为只读状态，跟随全局配置，本页不提供切换；清空进度只移除任务记录，不会删除已下载的文件。
+      <section className="pp-section">
+        <div className="pp-section-title">阶段顺序</div>
+        <div className="pp-section-caption">单个任务按下列顺序推进；跳过项会标灰显示</div>
+        <div className="pp-flow">
+          {FLOW.map((stage, index) => (
+            <span key={stage}>
+              {index > 0 ? <span className="pp-flow-arrow">→</span> : null}
+              <span className="pp-flow-stage">{stage}</span>
+            </span>
+          ))}
         </div>
-      </Card>
+      </section>
     </>
   )
 }

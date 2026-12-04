@@ -1,0 +1,309 @@
+{
+  "baseline": {
+    "version": "3.4.0",
+    "window": {
+      "w": 1180,
+      "h": 729
+    },
+    "generatedAt": "2026-12-02T15:56:55",
+    "runtime": {
+      "interpreter": "tools/python/python.exe（源仓内嵌 Python 3.12.10，只读调用）",
+      "pyside6": "6.12.0（内嵌运行时自带）",
+      "platform": "offscreen；QT_SCALE_FACTOR=1；QT_OPENGL=software",
+      "dataIsolation": "VT_DATA_ROOT / APPDATA / LOCALAPPDATA 均重定向到 .cache/round14/qtdata",
+      "note": "引擎后端 videocaptioner 与原生依赖（ctranslate2/onnxruntime 等）仅存在于内嵌运行时，故基线抓取使用源仓自带内嵌解释器；未向系统 Python 或源仓安装/写入任何内容。"
+    },
+    "pixelBasis": "widget.grab() 整窗离屏截图；控件树来自真实导航对象切页后的遍历"
+  },
+  "screens": [
+    {
+      "id": "home",
+      "title": "首页",
+      "refPng": "refs/home.png",
+      "refSize": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 48,
+      "gaps": [],
+      "notes": "首页任务创建框直载 TaskCreationInterface；占位文案不参与对照。"
+    },
+    {
+      "id": "video",
+      "title": "视频处理",
+      "refPng": "refs/video.png",
+      "refSize": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 308,
+      "gaps": [],
+      "notes": "默认「视频下载」分段；同页另有「音画合并 / 视频切片」分段未单独出图。"
+    },
+    {
+      "id": "library",
+      "title": "视频库",
+      "refPng": "refs/library.png",
+      "refSize": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 36,
+      "gaps": [],
+      "notes": "数据态：临时样本目录 3 个 2 秒样片；空态见 library-empty。"
+    },
+    {
+      "id": "live",
+      "title": "实时字幕",
+      "refPng": "refs/live.png",
+      "refSize": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 73,
+      "gaps": [],
+      "notes": "「设备枚举失败」为离屏无音频采集设备的真实状态，非渲染缺陷。"
+    },
+    {
+      "id": "subtitle-edit",
+      "title": "字幕编辑",
+      "refPng": "refs/subtitle-edit.png",
+      "refSize": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 175,
+      "gaps": [],
+      "notes": "未打开视频/字幕，预览区与波形为空态。"
+    },
+    {
+      "id": "pipeline",
+      "title": "流水线",
+      "refPng": "refs/pipeline.png",
+      "refSize": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 100,
+      "gaps": [],
+      "notes": "数据态：3 条脚本内打桩任务（仅本脚本注入，未写源仓）；空态见 pipeline-empty。"
+    },
+    {
+      "id": "harness",
+      "title": "AI 托管",
+      "refPng": "refs/harness.png",
+      "refSize": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 48,
+      "gaps": [],
+      "notes": "状态「检测中 …」为离屏未连后端的真实状态。"
+    },
+    {
+      "id": "automation",
+      "title": "自动化",
+      "refPng": "refs/automation.png",
+      "refSize": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 86,
+      "gaps": [],
+      "notes": "预览区无抓帧；窗口下拉项来自隔离缓存目录。"
+    },
+    {
+      "id": "transcribe",
+      "title": "语音转录",
+      "refPng": "refs/transcribe.png",
+      "refSize": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 240,
+      "gaps": [],
+      "notes": "字幕处理工作台内部分段；首段构建引擎约 18s，后续分段复用同一 HomeInterface。"
+    },
+    {
+      "id": "translate",
+      "title": "字幕翻译",
+      "refPng": "refs/translate.png",
+      "refSize": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 240,
+      "gaps": [],
+      "notes": "字幕处理工作台内部分段「字幕翻译」。"
+    },
+    {
+      "id": "calib",
+      "title": "字幕校准",
+      "refPng": "refs/calib.png",
+      "refSize": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 240,
+      "gaps": [],
+      "notes": "字幕处理工作台内部分段「字幕校准」。"
+    },
+    {
+      "id": "settings-ai",
+      "title": "全局 AI",
+      "refPng": "refs/settings-ai.png",
+      "refSize": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 85,
+      "gaps": [],
+      "notes": "设置页二级页「全局 AI」。"
+    },
+    {
+      "id": "settings-asr",
+      "title": "ASR 语音识别",
+      "refPng": "refs/settings-asr.png",
+      "refSize": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 71,
+      "gaps": [],
+      "notes": "设置页二级页「ASR 语音识别」。"
+    },
+    {
+      "id": "settings-engine",
+      "title": "字幕引擎与校准",
+      "refPng": "refs/settings-engine.png",
+      "refSize": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 503,
+      "gaps": [],
+      "notes": "设置页二级页「字幕引擎与校准」；引擎设置按需惰性构建。"
+    },
+    {
+      "id": "settings-storage",
+      "title": "下载与存储",
+      "refPng": "refs/settings-storage.png",
+      "refSize": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 60,
+      "gaps": [],
+      "notes": "设置页二级页「下载与存储」；路径已重定向到隔离缓存目录。"
+    },
+    {
+      "id": "settings-appearance",
+      "title": "界面与外观",
+      "refPng": "refs/settings-appearance.png",
+      "refSize": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 106,
+      "gaps": [],
+      "notes": "设置页二级页「界面与外观」。"
+    },
+    {
+      "id": "settings-about",
+      "title": "更新与关于",
+      "refPng": "refs/settings-about.png",
+      "refSize": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 32,
+      "gaps": [],
+      "notes": "设置页二级页「更新与关于」；版本 v3.4.0。"
+    }
+  ],
+  "variants": [
+    {
+      "id": "library",
+      "title": "视频库（有数据）",
+      "refPng": "refs/library.png",
+      "refSize": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "controlCount": 36,
+      "notes": "样本卡片数=3"
+    },
+    {
+      "id": "library-empty",
+      "title": "视频库（空态）",
+      "refPng": "refs/library-empty.png",
+      "refSize": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "controlCount": 24,
+      "notes": "样本卡片数=0"
+    },
+    {
+      "id": "pipeline",
+      "title": "流水线（有数据）",
+      "refPng": "refs/pipeline.png",
+      "refSize": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "controlCount": 100,
+      "notes": "任务卡片数=3"
+    },
+    {
+      "id": "pipeline-empty",
+      "title": "流水线（空态）",
+      "refPng": "refs/pipeline-empty.png",
+      "refSize": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "controlCount": 58,
+      "notes": "任务卡片数=0"
+    }
+  ],
+  "unavailable": []
+}

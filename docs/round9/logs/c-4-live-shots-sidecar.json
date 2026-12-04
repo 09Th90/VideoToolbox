@@ -1,11 +1,11 @@
 {
-  "startedAt": "2026-11-30T13:57:07.895Z",
+  "startedAt": "2026-12-02T12:57:23.631Z",
   "shots": [
     {
       "mode": "running",
       "fixture": {
-        "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-running-jL3vOU",
-        "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-running-jL3vOU\\data-root",
+        "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-running-j8H2JZ",
+        "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-running-j8H2JZ\\data-root",
         "pythonRoot": "D:\\Agent Work\\软件开发\\视频工具箱",
         "stubDaemon": null,
         "fixtureLabel": "FIXTURE 夹具测试数据 · 非真实 ASR"
@@ -13,41 +13,41 @@
       "file": "docs\\round9\\shots\\c-4-live-running.png",
       "width": 2720,
       "height": 1800,
-      "bytes": 129171,
-      "sha256": "CDFD2600E4E09B9FE24A6AF31EFEAD3D92E8524FD083CDD11196614283777705",
+      "bytes": 191899,
+      "sha256": "4DFC01B058D5B628197E0CB6FE443D4023685D3F3C7DFD1FD0267E829EDCB1A7",
       "consoleErrors": [],
       "observed": {
         "present": true,
-        "text": "实时字幕\n系统内录 / 麦克风 / WAV 回归三音源实时双语字幕；默认本地优先、离线可转写， 云端百炼仅作可选增强（需 Key），同步增量输出 SRT。\n正在连接实时字幕…\n首次拉取状态快照，请稍候。\n【夹具】这是一条回归用示例字幕（非真实转写）",
+        "text": "采集与识别\n音源\n系统内录（WASAPI）\n（无可用设备）\n刷新设备\nWAV\n浏览…\n校准\n中英双语（bi）\n同步输出 SRT\n开始\n停止\n显示悬浮窗\n打开输出目录\n运行状态\n未开始\nASR：未检测 · 本地引擎：未检测\nSRT：—\n悬浮窗\n隐藏 · 字号 主 32 / 副 25 · 穿透 关闭\n字幕流\n最近 300 条；悬浮层只显示最新 2 条\n时间\t译文\t原文\t后端\n暂无字幕\n日志\n等待实时字幕输出…\n折叠\n【夹具】这是一条回归用示例字幕（非真实转写）",
         "mockTextHits": []
       },
       "coverage": "fixture-injected",
       "problems": [],
-      "startedAt": "2026-11-30T13:57:08.206Z",
-      "finishedAt": "2026-11-30T13:57:10.383Z"
+      "startedAt": "2026-12-02T12:57:23.960Z",
+      "finishedAt": "2026-12-02T12:57:26.105Z"
     },
     {
       "mode": "overlay-cue",
       "fixture": {
-        "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-overlay-cue-4qU27E",
-        "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-overlay-cue-4qU27E\\data-root",
+        "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-overlay-cue-9CJOKF",
+        "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-overlay-cue-9CJOKF\\data-root",
         "pythonRoot": "D:\\Agent Work\\软件开发\\视频工具箱",
         "stubDaemon": null,
         "fixtureLabel": "FIXTURE 夹具测试数据 · 非真实 ASR"
       },
       "file": "docs\\round9\\shots\\c-4-overlay-cue.png",
-      "width": 2560,
-      "height": 262,
-      "bytes": 55629,
-      "sha256": "DA347F7EFA3AAABB6CDB599FF7F49D1AF79DBCAC683663CA0E4A30180E04C3C1",
+      "width": 3072,
+      "height": 198,
+      "bytes": 40160,
+      "sha256": "1ED4C93B54E729EA40AF9551BF5517F4703C121A156F3CCCDC632899B5B3F1EB",
       "consoleErrors": [],
       "observed": {
-        "overlayUrl": "file:///D:/Agent%20Work/%E8%BD%AF%E4%BB%B6%E5%BC%80%E5%8F%91/%E8%A7%86%E9%A2%91%E5%B7%A5%E5%85%B7%E7%AE%B1-TypeScript/out/renderer/overlay.html",
+        "overlayUrl": "file:///D:/Agent%20Work/%E8%BD%AF%E4%BB%B6%E5%BC%80%E5%8F%91/%E8%A7%86%E9%A2%91%E5%B7%A5%E5%85%B7%E7%AE%B1-TypeScript/apps/desktop/out/renderer/overlay.html",
         "bounds": {
-          "x": 160,
-          "y": 829,
-          "width": 1280,
-          "height": 131
+          "x": -2304,
+          "y": 1269,
+          "width": 2048,
+          "height": 132
         },
         "overlayText": {
           "main": "【夹具】悬浮窗示例字幕（非真实 ASR）",
@@ -62,42 +62,42 @@
           "fontMain": 32,
           "fontSub": 25,
           "bounds": {
-            "x": 160,
-            "y": 829,
-            "w": 1280,
-            "h": 131
+            "x": -2304,
+            "y": 1269,
+            "w": 2048,
+            "h": 132
           }
         },
         "mockTextHits": []
       },
       "coverage": "fixture-injected",
       "problems": [],
-      "startedAt": "2026-11-30T13:57:11.132Z",
-      "finishedAt": "2026-11-30T13:57:14.013Z",
+      "startedAt": "2026-12-02T12:57:27.273Z",
+      "finishedAt": "2026-12-02T12:57:30.231Z",
       "note": "悬浮窗为独立条状窗，截图尺寸随其 bounds（非主窗 1360×900 → 2720×1800）；主窗 shots 才是 2720×1800。"
     },
     {
       "mode": "clickthrough",
       "fixture": {
-        "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-clickthrough-LyYvSy",
-        "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-clickthrough-LyYvSy\\data-root",
+        "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-clickthrough-7Gdve5",
+        "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-clickthrough-7Gdve5\\data-root",
         "pythonRoot": "D:\\Agent Work\\软件开发\\视频工具箱",
         "stubDaemon": null,
         "fixtureLabel": "FIXTURE 夹具测试数据 · 非真实 ASR"
       },
       "file": "docs\\round9\\shots\\c-4-overlay-clickthrough.png",
-      "width": 2560,
-      "height": 262,
-      "bytes": 59272,
-      "sha256": "5A5EA1593276453C560381C5ADF29804582AF59DA8449D62C6E987277DA3BF90",
+      "width": 3072,
+      "height": 198,
+      "bytes": 42785,
+      "sha256": "25B900536446949BD944B7765FFC0EC00681AE238AC7441140369EEC338CF45E",
       "consoleErrors": [],
       "observed": {
-        "overlayUrl": "file:///D:/Agent%20Work/%E8%BD%AF%E4%BB%B6%E5%BC%80%E5%8F%91/%E8%A7%86%E9%A2%91%E5%B7%A5%E5%85%B7%E7%AE%B1-TypeScript/out/renderer/overlay.html",
+        "overlayUrl": "file:///D:/Agent%20Work/%E8%BD%AF%E4%BB%B6%E5%BC%80%E5%8F%91/%E8%A7%86%E9%A2%91%E5%B7%A5%E5%85%B7%E7%AE%B1-TypeScript/apps/desktop/out/renderer/overlay.html",
         "bounds": {
-          "x": 160,
-          "y": 829,
-          "width": 1280,
-          "height": 131
+          "x": -2304,
+          "y": 1269,
+          "width": 2048,
+          "height": 132
         },
         "overlayText": {
           "main": "【夹具】悬浮窗示例字幕（非真实 ASR）",
@@ -112,28 +112,28 @@
           "fontMain": 32,
           "fontSub": 25,
           "bounds": {
-            "x": 160,
-            "y": 829,
-            "w": 1280,
-            "h": 131
+            "x": -2304,
+            "y": 1269,
+            "w": 2048,
+            "h": 132
           }
         },
         "mockTextHits": []
       },
       "coverage": "fixture-injected",
       "problems": [],
-      "startedAt": "2026-11-30T13:57:14.731Z",
-      "finishedAt": "2026-11-30T13:57:17.830Z",
+      "startedAt": "2026-12-02T12:57:31.083Z",
+      "finishedAt": "2026-12-02T12:57:34.193Z",
       "note": "穿透状态位经 preload getState() 回读（overlayState.clickThrough=true）；字幕为夹具数据；角标自证穿透中（滚轮与拖动不可用）。条状窗尺寸随 bounds，非主窗 2720×1800。"
     },
     {
       "mode": "empty",
       "fixture": {
-        "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-empty-0OihU2",
-        "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-empty-0OihU2\\data-root",
+        "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-empty-3zGv2i",
+        "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-empty-3zGv2i\\data-root",
         "pythonRoot": "D:\\Agent Work\\软件开发\\视频工具箱",
         "stubDaemon": {
-          "entry": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-empty-0OihU2\\stub_live_daemon.py",
+          "entry": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-empty-3zGv2i\\stub_live_daemon.py",
           "mode": "idle"
         },
         "fixtureLabel": "桩 daemon（真实 stdio 行协议，非真实 Python 引擎 / 非真实 ASR）"
@@ -141,30 +141,30 @@
       "file": "docs\\round9\\shots\\c-4-live-empty.png",
       "width": 2720,
       "height": 1800,
-      "bytes": 344804,
-      "sha256": "585245A71291D7C629A57C2518646873CB1C4C89453370FE5B1E6A36ABF4AFD5",
+      "bytes": 315714,
+      "sha256": "F5B9A0A3DDF7E0DB3953FAF37174F7747E986A4FEAC5C76AB36FF5907CE15DC8",
       "consoleErrors": [],
       "observed": {
         "ok": true,
         "present": true,
         "active": true,
-        "text": "实时字幕\n系统内录 / 麦克风 / WAV 回归三音源实时双语字幕；默认本地优先、离线可转写， 云端百炼仅作可选增强（需 Key），同步增量输出 SRT。\n本地优先与组件\n本地离线可转写；译文走 Edge 需要网络。云端百炼仅作可选增强，需在「设置 → ASR 语音识别」配置 Key。\n本地优先\n云端增强\n系统内录\n未安装 soundcard（首次启动可一键补装）\n补装内录\n本地 ASR\nIndex-Echo 与 faster-whisper 均未就绪\n缺少：crispasr.exe、LICENSE/LIVE_DEPS_NOTICE.txt、index-echo-2b-q8_0.gguf、index-echo-2b-decoder-q8_0.gguf\n补装 Index-Echo（约 2.54 GB）\n云端百炼（可选）\n未配置 key（可选增强）\n可选\n一键补齐缺失组件\n下载约 2.54 G",
+        "text": "采集与识别\n音源\n系统内录（WASAPI）\n（无可用设备）\n刷新设备\nWAV\n浏览…\n校准\n中英双语（bi）\n同步输出 SRT\n开始\n停止\n显示悬浮窗\n打开输出目录\n运行状态\n未开始\nASR：未检测 · 本地引擎：未检测\nSRT：—\n悬浮窗\n隐藏 · 字号 主 32 / 副 25 · 穿透 关闭\n字幕流\n最近 300 条；悬浮层只显示最新 2 条\n时间\t译文\t原文\t后端\n暂无字幕\n日志\n等待实时字幕输出…\n折叠",
         "mockTextHits": []
       },
       "coverage": "hard",
       "problems": [],
-      "startedAt": "2026-11-30T13:57:18.658Z",
-      "finishedAt": "2026-11-30T13:57:20.789Z",
+      "startedAt": "2026-12-02T12:57:36.098Z",
+      "finishedAt": "2026-12-02T12:57:38.122Z",
       "note": "桩 daemon 回健康 idle 快照（running=false，零字幕）；页面为服务可用、未开始的正常空态，非夹具字幕。"
     },
     {
       "mode": "failed",
       "fixture": {
-        "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-failed-SAltwv",
-        "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-failed-SAltwv\\data-root",
+        "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-failed-tZj0Tf",
+        "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-failed-tZj0Tf\\data-root",
         "pythonRoot": "D:\\Agent Work\\软件开发\\视频工具箱",
         "stubDaemon": {
-          "entry": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-failed-SAltwv\\stub_live_daemon.py",
+          "entry": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-failed-tZj0Tf\\stub_live_daemon.py",
           "mode": "asr-unavailable"
         },
         "fixtureLabel": "桩 daemon（真实 stdio 行协议，非真实 Python 引擎 / 非真实 ASR）"
@@ -172,14 +172,14 @@
       "file": "docs\\round9\\shots\\c-4-live-failed.png",
       "width": 2720,
       "height": 1800,
-      "bytes": 117211,
-      "sha256": "0A051B8046FF5B98E7A5626BCD09DE173BE7109DABC20069CF3D7CF65CFE5BDF",
+      "bytes": 192702,
+      "sha256": "6A0D40889A82E109281BA17416AE66D7BAF7434F322F4AEB80C0D7663922010B",
       "consoleErrors": [],
       "observed": {
         "ok": true,
         "present": true,
         "active": true,
-        "text": "实时字幕\n系统内录 / 麦克风 / WAV 回归三音源实时双语字幕；默认本地优先、离线可转写， 云端百炼仅作可选增强（需 Key），同步增量输出 SRT。\n实时字幕服务不可用\n本机未安装实时引擎（ASR 不可用）\n重试连接",
+        "text": "实时字幕服务未连接：本机未安装实时引擎（ASR 不可用）；可点「刷新设备」重试。\n采集与识别\n音源\n系统内录（WASAPI）\n（无可用设备）\n刷新设备\nWAV\n浏览…\n校准\n中英双语（bi）\n同步输出 SRT\n开始\n停止\n显示悬浮窗\n打开输出目录\n运行状态\n未开始\nASR：未检测 · 本地引擎：未检测\nSRT：—\n悬浮窗\n隐藏 · 字号 主 32 / 副 25 · 穿透 关闭\n字幕流\n最近 300 条；悬浮层只显示最新 2 条\n时间\t译文\t原文\t后端\n暂无字幕\n日志\n1 条错误记录\n共 1 条，最新在底部\n折叠\n[20:57:40] 状态拉取失败：本机未安装实时引擎（ASR 不可用）",
         "envelope": {
           "code": "asr-unavailable",
           "message": "本机未安装实时引擎 → asr_unavailable",
@@ -189,11 +189,11 @@
       },
       "coverage": "hard",
       "problems": [],
-      "startedAt": "2026-11-30T13:57:21.511Z",
-      "finishedAt": "2026-11-30T13:57:23.618Z",
+      "startedAt": "2026-12-02T12:57:38.980Z",
+      "finishedAt": "2026-12-02T12:57:41.270Z",
       "note": "桩 daemon 对 live.status 回 asr-unavailable 失败信封；页面经 errorCopy 呈现真实原因，非 daemon-down / 内部错误。"
     }
   ],
   "problems": [],
-  "finishedAt": "2026-11-30T13:57:24.008Z"
+  "finishedAt": "2026-12-02T12:57:41.755Z"
 }

@@ -1,0 +1,66 @@
+{
+  "gate": "W8",
+  "generatedAt": "2026-12-03T08:00:42.150Z",
+  "node": "v24.22.3",
+  "plan": "VT-CalibAgent v3 plan v2 §8.5",
+  "suites": [
+    {
+      "script": "test:calib:learning",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 2204,
+      "tail": "> node --import tsx --test tools/calib-learning/learning.test.ts\n\n✔ W8.1 diffSegment：最小改动段、纯插入退回首缀后整段、相同返回 null (2.7835ms)\n✔ W8.1 sediment：游标只处理新 cue、canonical 必须 literally 命中、批内计数合并 (0.987ms)\n✔ W8.1 mergeCandidates：跨轮计数累加、置信取高 (0.4423ms)\n✔ W8.1 selectPromotable：0.85 闸（high 过 / medium 拒）、去重、空词拒 (0.4107ms)\n✔ W8.1 dream：节流、拒绝聚类、案例合并、衰减下限与增强上限 (0.8153ms)\n✔ W8.1 acquireDreamLock：目录原子锁互斥，释放后可再获取 (7.4382ms)\nℹ tests 6\nℹ suites 0\nℹ pass 6\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 482.3652"
+    },
+    {
+      "script": "test:calib:promote",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 5454,
+      "tail": "\n> video-toolbox@3.4.0 test:calib:promote\n> node --import tsx --test tools/calib-mcp/promote.test.ts\n\n✔ W8.1 MCP promote：过闸入库、medium 拒、重复 confirmed 跳过、其它键不变 (1681.3556ms)\n✔ W8.1 MCP promote：写入失败回滚，旧库逐字节不变 (1568.1743ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 3791.1928"
+    },
+    {
+      "script": "test:host:kb",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 8620,
+      "tail": "\n> video-toolbox@3.4.0 test:host:kb\n> node --import tsx --test tools/agent-host/calib-kb.test.ts\n\n✔ W8.1 Host：轮尾沉淀不入库 + 显式 promote 过闸 + dream 节流 (6452.3458ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 6895.7538"
+    },
+    {
+      "script": "test:eval:v3",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 61161,
+      "tail": "\n> video-toolbox@3.4.0 test:eval:v3\n> node --import tsx --test tools/eval/eval-v3.test.ts\n\n✔ W8.2 评测：20 片源回归铁律全绿，输出 hash 可复现 (45596.7884ms)\n✔ W8.2 评测：两轮+总结黄金端到端（只读/防幻觉/连续分段/沉淀） (13217.7057ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 59603.4259"
+    },
+    {
+      "script": "test:security:v3",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 7946,
+      "tail": "\n> video-toolbox@3.4.0 test:security:v3\n> node --import tsx --test tools/security/w83.test.ts\n\n✔ W8.3 SSRF：域白名单 enforcement，白名单不豁免内网/本机 (883.1634ms)\n✔ W8.3 注入：外部 MCP/工具输出只作 role:tool 数据，不提升为指令 (2.273ms)\n✔ W8.3 密钥 redaction：gateway 错误 / Host 事件 / 落盘 dump 全链路不含明文 (4876.5214ms)\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 6355.396"
+    },
+    {
+      "script": "test:host:chaos",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 33799,
+      "tail": "\n> video-toolbox@3.4.0 test:host:chaos\n> node --import tsx --test tools/agent-host/chaos.test.ts\n\n✔ W8.3 混沌：轮中取消竞态 → 不复活，显式 resume 续跑且铁律/额度不破 (14560.3972ms)\n✔ W8.3 混沌：A/B 交错零污染——并发谱系产物与单跑逐字节一致 (17321.2695ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 32266.8308"
+    },
+    {
+      "script": "test:perf:v3",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 20157,
+      "tail": "\n> video-toolbox@3.4.0 test:perf:v3\n> node --import tsx --test tools/perf/perf-v3.test.ts\n\n[perf4h] cues=4800 chunks=124 peakRss=193.0MB\n✔ W8.3 性能：4h 语料 Host 常驻 RSS < 500MB，分块粒度与用量报表核对 (18149.2819ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 18568.4062"
+    },
+    {
+      "script": "test:host:calib:electron",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 90791,
+      "tail": "[calib-e2e] resolve dbg= {\"ok\":true,\"lineage\":{\"lineageId\":\"a835ab058d9b4910\",\"state\":\"NEW\",\"revision\":0,\"mode\":\"bi\",\"rounds\":[],\"recoverable\":[],\"driving\":false}}\n[calib-e2e] v3 面板：badge=未校准 · rev 0 · 产物：源文件 tags=2 segments=10 sidecar=summary.json rounds=3\n[calib-e2e] 回滚演练：flag 关 → v2 链路可用，v3 产物与源零改动\n\n=== CALIB ELECTRON E2E [mode=rollback] PASS ===\n\n=== CALIB ELECTRON E2E WRAPPER [mode=rollback] PASS === exit=0\n\n[paths] 用户数据目录： C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-calib-e2e-nFJvkW\\userData\n(electron) 'console-message' arguments are deprecated and will be removed. Please use Event<WebContentsConsoleMessageEventParams> object instead.\n[calib-e2e] jobId=job-1796284839582-1 chunks=2 commits=2 events=22\n[calib-e2e] flag 关：v3 区块不渲染，v2 按钮与回退提示 intact\n\n=== CALIB ELECTRON E2E [mode=0] PASS ===\n\n=== CALIB ELECTRON E2E WRAPPER [mode=0] PASS === exit=0"
+    }
+  ],
+  "passed": 8,
+  "failed": 0
+}

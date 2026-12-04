@@ -46,7 +46,8 @@ export function LibraryToolbar({
           打开文件夹
         </Btn>
       </div>
-      <div className="lb-note">{summary}</div>
+      <div className="lb-summary">{summary}</div>
+      <div className="lb-empty-caption">该文件夹下没有找到视频文件</div>
     </Card>
   )
 }

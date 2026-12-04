@@ -1,0 +1,135 @@
+{
+  "feature": "settings",
+  "groups": [
+    {
+      "id": "appearance",
+      "title": "界面美化",
+      "caption": "为每个页面设置背景图；遮罩与卡片不透明度 0% 均为全透明，百分比越大越实。",
+      "order": 59,
+      "columns": 1,
+      "fields": [
+        {
+          "key": "appearance.bgGlobal",
+          "label": "全局背景",
+          "type": "path",
+          "default": "",
+          "apply": "hot",
+          "group": "appearance",
+          "placeholder": "未设置：使用内置壁纸",
+          "note": "没有单独设置背景的页面沿用这张图。",
+          "browse": true,
+          "browseKind": "image",
+          "clearable": true
+        },
+        {
+          "key": "appearance.bgVideo",
+          "label": "视频处理背景",
+          "type": "path",
+          "default": "",
+          "apply": "hot",
+          "group": "appearance",
+          "placeholder": "未设置：沿用全局背景",
+          "browse": true,
+          "browseKind": "image",
+          "clearable": true
+        },
+        {
+          "key": "appearance.bgLibrary",
+          "label": "视频库背景",
+          "type": "path",
+          "default": "",
+          "apply": "hot",
+          "group": "appearance",
+          "placeholder": "未设置：沿用全局背景",
+          "browse": true,
+          "browseKind": "image",
+          "clearable": true
+        },
+        {
+          "key": "appearance.bgSubtitle",
+          "label": "字幕处理背景",
+          "type": "path",
+          "default": "",
+          "apply": "hot",
+          "group": "appearance",
+          "placeholder": "未设置：使用内置壁纸",
+          "browse": true,
+          "browseKind": "image",
+          "clearable": true
+        },
+        {
+          "key": "appearance.bgEdit",
+          "label": "字幕编辑背景",
+          "type": "path",
+          "default": "",
+          "apply": "hot",
+          "group": "appearance",
+          "placeholder": "未设置：沿用全局背景",
+          "browse": true,
+          "browseKind": "image",
+          "clearable": true
+        },
+        {
+          "key": "appearance.bgPipeline",
+          "label": "流水线背景",
+          "type": "path",
+          "default": "",
+          "apply": "hot",
+          "group": "appearance",
+          "placeholder": "未设置：沿用全局背景",
+          "browse": true,
+          "browseKind": "image",
+          "clearable": true
+        },
+        {
+          "key": "appearance.bgSettings",
+          "label": "设置背景",
+          "type": "path",
+          "default": "",
+          "apply": "hot",
+          "group": "appearance",
+          "placeholder": "未设置：使用内置壁纸",
+          "browse": true,
+          "browseKind": "image",
+          "clearable": true
+        },
+        {
+          "key": "appearance.bgMask",
+          "label": "背景遮罩",
+          "type": "number",
+          "default": 55,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "widget": "slider",
+          "apply": "hot",
+          "group": "appearance",
+          "note": "0% 时背景图完全可见；越大越接近纯底色。"
+        },
+        {
+          "key": "appearance.cardOpacity",
+          "label": "卡片不透明度",
+          "type": "number",
+          "default": 50,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "widget": "slider",
+          "apply": "hot",
+          "group": "appearance",
+          "note": "0% 为全透明卡片，100% 为实色。"
+        },
+        {
+          "key": "appearance.bgBlur",
+          "label": "背景模糊",
+          "type": "boolean",
+          "default": false,
+          "apply": "hot",
+          "group": "appearance",
+          "note": "只模糊背景图，不影响文字与控件。"
+        }
+      ]
+    }
+  ]
+}
+

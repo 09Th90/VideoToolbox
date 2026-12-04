@@ -1,0 +1,829 @@
+{
+  "id": "home",
+  "page": {
+    "x": 200,
+    "y": 48,
+    "w": 980,
+    "h": 655
+  },
+  "cards": [
+    {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    {
+      "x": 222,
+      "y": 132,
+      "w": 634,
+      "h": 331
+    },
+    {
+      "x": 238,
+      "y": 211,
+      "w": 602,
+      "h": 240
+    },
+    {
+      "x": 238,
+      "y": 211,
+      "w": 602,
+      "h": 240
+    },
+    {
+      "x": 238,
+      "y": 363,
+      "w": 602,
+      "h": 88
+    },
+    {
+      "x": 222,
+      "y": 473,
+      "w": 936,
+      "h": 97
+    }
+  ],
+  "grid": {
+    "labelX": 222,
+    "rightEdge": 1158,
+    "pageBox": {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    "cardBoxes": [
+      {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      {
+        "x": 222,
+        "y": 132,
+        "w": 634,
+        "h": 331
+      },
+      {
+        "x": 238,
+        "y": 211,
+        "w": 602,
+        "h": 240
+      },
+      {
+        "x": 238,
+        "y": 211,
+        "w": 602,
+        "h": 240
+      },
+      {
+        "x": 238,
+        "y": 363,
+        "w": 602,
+        "h": 88
+      },
+      {
+        "x": 222,
+        "y": 473,
+        "w": 936,
+        "h": 97
+      }
+    ]
+  },
+  "rows": [
+    {
+      "y": 64,
+      "top": 64,
+      "bottom": 101,
+      "items": [
+        {
+          "class": "QLabel",
+          "objectName": "HomeTitle",
+          "text": "任务创建",
+          "x": 222,
+          "y": 64,
+          "w": 854,
+          "h": 28,
+          "right": 1076,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 20,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "HomeBadge",
+          "text": "单任务入口",
+          "x": 1086,
+          "y": 85,
+          "w": 72,
+          "h": 16,
+          "right": 1158,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 10,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#9ba0a8",
+          "bg": "#262a30"
+        }
+      ],
+      "rightEdge": 1158
+    },
+    {
+      "y": 94,
+      "top": 94,
+      "bottom": 122,
+      "items": [
+        {
+          "class": "QLabel",
+          "objectName": "HomeSub",
+          "text": "一个输入框承接链接、文件路径或一句话；不预置任务列表与虚构队列",
+          "x": 222,
+          "y": 94,
+          "w": 854,
+          "h": 28,
+          "right": 1076,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 10,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#9ba0a8",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1076
+    },
+    {
+      "y": 144,
+      "top": 144,
+      "bottom": 161,
+      "items": [
+        {
+          "class": "QLabel",
+          "objectName": "HomeHero",
+          "text": "把链接、文件或一句话交给我",
+          "x": 238,
+          "y": 146,
+          "w": 602,
+          "h": 14,
+          "right": 840,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#000000"
+        },
+        {
+          "class": "StrongBodyLabel",
+          "objectName": "HomeRouteTitle",
+          "text": "输入后会发生什么",
+          "x": 880,
+          "y": 144,
+          "w": 264,
+          "h": 17,
+          "right": 1144,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 13,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1144
+    },
+    {
+      "y": 169,
+      "top": 169,
+      "bottom": 183,
+      "items": [
+        {
+          "class": "QLabel",
+          "objectName": "HomeHint",
+          "text": "输入框内有内容时按钮变为开始处理；为空时保持文件入口。",
+          "x": 238,
+          "y": 170,
+          "w": 602,
+          "h": 10,
+          "right": 840,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 10,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#9ba0a8",
+          "bg": "#000000"
+        },
+        {
+          "class": "CaptionLabel",
+          "objectName": "HomeRouteCap",
+          "text": "按内容类型分派 · 不在这里展开队列",
+          "x": 880,
+          "y": 169,
+          "w": 264,
+          "h": 14,
+          "right": 1144,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 10,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1144
+    },
+    {
+      "y": 190,
+      "top": 190,
+      "bottom": 208,
+      "items": [
+        {
+          "class": "QLabel",
+          "objectName": "HomeChips",
+          "text": "MP4  MKV  MOV  MP3  SRT    ·    整段分享文案自动识别    ·    支持拖放",
+          "x": 238,
+          "y": 190,
+          "w": 602,
+          "h": 11,
+          "right": 840,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 10,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#9ba0a8",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "HomeRouteRowTitle",
+          "text": "视频链接",
+          "x": 909,
+          "y": 196,
+          "w": 235,
+          "h": 12,
+          "right": 1144,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 11,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1144
+    },
+    {
+      "y": 196,
+      "top": 196,
+      "bottom": 219,
+      "items": [
+        {
+          "class": "QLabel",
+          "objectName": "HomeRouteNum",
+          "text": "1",
+          "x": 880,
+          "y": 196,
+          "w": 20,
+          "h": 20,
+          "right": 900,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 10,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#45c877",
+          "bg": "#45c877"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "HomeRouteRowDesc",
+          "text": "分派到视频处理 / 下载，先检查画质",
+          "x": 909,
+          "y": 209,
+          "w": 235,
+          "h": 10,
+          "right": 1144,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 10,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#9ba0a8",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1144
+    },
+    {
+      "y": 211,
+      "top": 211,
+      "bottom": 260,
+      "items": [
+        {
+          "class": "LineEdit",
+          "objectName": "",
+          "text": "",
+          "x": 238,
+          "y": 211,
+          "w": 552,
+          "h": 40,
+          "right": 790,
+          "kind": "input",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "ToolButton",
+          "objectName": "",
+          "text": "",
+          "x": 800,
+          "y": 211,
+          "w": 40,
+          "h": 40,
+          "right": 840,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#2f8d63"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "HomeRouteNum",
+          "text": "2",
+          "x": 880,
+          "y": 237,
+          "w": 20,
+          "h": 20,
+          "right": 900,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 10,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#45c877",
+          "bg": "#45c877"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "HomeRouteRowTitle",
+          "text": "本地视频 / 音频",
+          "x": 909,
+          "y": 237,
+          "w": 235,
+          "h": 12,
+          "right": 1144,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 11,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "HomeRouteRowDesc",
+          "text": "分派到字幕处理 / 语音转录",
+          "x": 909,
+          "y": 250,
+          "w": 235,
+          "h": 10,
+          "right": 1144,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 10,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#9ba0a8",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1144
+    },
+    {
+      "y": 278,
+      "top": 278,
+      "bottom": 303,
+      "items": [
+        {
+          "class": "QLabel",
+          "objectName": "HomeRouteNum",
+          "text": "3",
+          "x": 880,
+          "y": 278,
+          "w": 20,
+          "h": 20,
+          "right": 900,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 10,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#45c877",
+          "bg": "#45c877"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "HomeRouteRowTitle",
+          "text": "SRT 字幕",
+          "x": 909,
+          "y": 278,
+          "w": 235,
+          "h": 14,
+          "right": 1144,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 11,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "HomeRouteRowDesc",
+          "text": "分派到字幕编辑；不在本页翻译或校准",
+          "x": 909,
+          "y": 293,
+          "w": 235,
+          "h": 10,
+          "right": 1144,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 10,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#9ba0a8",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1144
+    },
+    {
+      "y": 321,
+      "top": 321,
+      "bottom": 351,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "空闲 · 等待输入",
+          "x": 502,
+          "y": 336,
+          "w": 74,
+          "h": 15,
+          "right": 576,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 11,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#8a9097",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "HomeRouteNum",
+          "text": "4",
+          "x": 880,
+          "y": 321,
+          "w": 20,
+          "h": 20,
+          "right": 900,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 10,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#45c877",
+          "bg": "#45c877"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "HomeRouteRowTitle",
+          "text": "一句话指令",
+          "x": 909,
+          "y": 321,
+          "w": 235,
+          "h": 12,
+          "right": 1144,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 11,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "HomeRouteRowDesc",
+          "text": "交给 AI 托管；在 AI 托管页执行",
+          "x": 909,
+          "y": 334,
+          "w": 235,
+          "h": 11,
+          "right": 1144,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 10,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#9ba0a8",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1144
+    },
+    {
+      "y": 358,
+      "top": 358,
+      "bottom": 385,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "HomeNote",
+          "text": "任务创建页不提供批量队列、运行环境或统计；那些属于流水线、设置与视频库。",
+          "x": 880,
+          "y": 358,
+          "w": 264,
+          "h": 27,
+          "right": 1144,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 10,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1144
+    },
+    {
+      "y": 393,
+      "top": 393,
+      "bottom": 420,
+      "items": [
+        {
+          "class": "HyperlinkButton",
+          "objectName": "",
+          "text": "查看日志",
+          "x": 503,
+          "y": 393,
+          "w": 72,
+          "h": 27,
+          "right": 575,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#2f8d63",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 575
+    },
+    {
+      "y": 483,
+      "top": 483,
+      "bottom": 498,
+      "items": [
+        {
+          "class": "StrongBodyLabel",
+          "objectName": "HomeQuickTitle",
+          "text": "常用入口",
+          "x": 238,
+          "y": 483,
+          "w": 904,
+          "h": 15,
+          "right": 1142,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 11,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1142
+    },
+    {
+      "y": 506,
+      "top": 506,
+      "bottom": 520,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "HomeQuickCap",
+          "text": "首页只创建单个任务；批量队列、运行状态与历史都在对应页",
+          "x": 238,
+          "y": 506,
+          "w": 904,
+          "h": 14,
+          "right": 1142,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 10,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1142
+    },
+    {
+      "y": 528,
+      "top": 528,
+      "bottom": 560,
+      "items": [
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "视频下载",
+          "x": 238,
+          "y": 528,
+          "w": 220,
+          "h": 32,
+          "right": 458,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "字幕处理",
+          "x": 466,
+          "y": 528,
+          "w": 220,
+          "h": 32,
+          "right": 686,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "流水线",
+          "x": 694,
+          "y": 528,
+          "w": 220,
+          "h": 32,
+          "right": 914,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "视频库",
+          "x": 922,
+          "y": 528,
+          "w": 220,
+          "h": 32,
+          "right": 1142,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1142
+    }
+  ]
+}

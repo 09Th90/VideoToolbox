@@ -231,14 +231,29 @@ namespace VideoToolbox.Setup
             return full;
         }
 
+        /// <summary>
+        /// 长路径前缀：.NET Framework 的 IO 默认受 260 字符限制，而 Python 运行时的
+        /// site-packages 里有更深的目录，解包/删除必须走 \\?\ 形式。
+        /// </summary>
+        public static string LongPath(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return path;
+            if (path.StartsWith(@"\\?\", StringComparison.Ordinal)) return path;
+            string full = Path.GetFullPath(path);
+            if (full.StartsWith(@"\\", StringComparison.Ordinal))
+                return @"\\?\UNC\" + full.Substring(2);
+            return @"\\?\" + full;
+        }
+
         public static void DeleteFileQuiet(string path)
         {
             try
             {
-                if (File.Exists(path))
+                string longPath = LongPath(path);
+                if (File.Exists(longPath))
                 {
-                    File.SetAttributes(path, FileAttributes.Normal);
-                    File.Delete(path);
+                    File.SetAttributes(longPath, FileAttributes.Normal);
+                    File.Delete(longPath);
                 }
             }
             catch (Exception ex)
@@ -249,10 +264,11 @@ namespace VideoToolbox.Setup
 
         public static void DeleteEmptyDirectories(string root)
         {
-            if (!Directory.Exists(root)) return;
+            string longRoot = LongPath(root);
+            if (!Directory.Exists(longRoot)) return;
             try
             {
-                string[] dirs = Directory.GetDirectories(root, "*", SearchOption.AllDirectories);
+                string[] dirs = Directory.GetDirectories(longRoot, "*", SearchOption.AllDirectories);
                 Array.Sort(dirs, delegate(string a, string b)
                 {
                     return b.Length.CompareTo(a.Length);

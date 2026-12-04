@@ -1,0 +1,40 @@
+{
+  "languages": [
+    "自动检测",
+    "中文",
+    "英语",
+    "日本語",
+    "韩语",
+    "粤语",
+    "法语",
+    "德语",
+    "西班牙语",
+    "俄语",
+    "葡萄牙语",
+    "土耳其语",
+    "Italian",
+    "Polish",
+    "Dutch",
+    "Arabic",
+    "Indonesian",
+    "Thai",
+    "Vietnamese"
+  ],
+  "formats": [
+    "SRT",
+    "ASS",
+    "VTT",
+    "TXT",
+    "All"
+  ],
+  "engineModes": [
+    {
+      "value": "local",
+      "label": "本地"
+    },
+    {
+      "value": "service",
+      "label": "云端"
+    }
+  ]
+}

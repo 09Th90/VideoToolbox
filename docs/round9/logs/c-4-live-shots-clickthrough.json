@@ -1,25 +1,25 @@
 {
   "mode": "clickthrough",
   "fixture": {
-    "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-clickthrough-LyYvSy",
-    "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-clickthrough-LyYvSy\\data-root",
+    "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-clickthrough-7Gdve5",
+    "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-clickthrough-7Gdve5\\data-root",
     "pythonRoot": "D:\\Agent Work\\软件开发\\视频工具箱",
     "stubDaemon": null,
     "fixtureLabel": "FIXTURE 夹具测试数据 · 非真实 ASR"
   },
   "file": "docs\\round9\\shots\\c-4-overlay-clickthrough.png",
-  "width": 2560,
-  "height": 262,
-  "bytes": 59272,
-  "sha256": "5A5EA1593276453C560381C5ADF29804582AF59DA8449D62C6E987277DA3BF90",
+  "width": 3072,
+  "height": 198,
+  "bytes": 42785,
+  "sha256": "25B900536446949BD944B7765FFC0EC00681AE238AC7441140369EEC338CF45E",
   "consoleErrors": [],
   "observed": {
-    "overlayUrl": "file:///D:/Agent%20Work/%E8%BD%AF%E4%BB%B6%E5%BC%80%E5%8F%91/%E8%A7%86%E9%A2%91%E5%B7%A5%E5%85%B7%E7%AE%B1-TypeScript/out/renderer/overlay.html",
+    "overlayUrl": "file:///D:/Agent%20Work/%E8%BD%AF%E4%BB%B6%E5%BC%80%E5%8F%91/%E8%A7%86%E9%A2%91%E5%B7%A5%E5%85%B7%E7%AE%B1-TypeScript/apps/desktop/out/renderer/overlay.html",
     "bounds": {
-      "x": 160,
-      "y": 829,
-      "width": 1280,
-      "height": 131
+      "x": -2304,
+      "y": 1269,
+      "width": 2048,
+      "height": 132
     },
     "overlayText": {
       "main": "【夹具】悬浮窗示例字幕（非真实 ASR）",
@@ -34,17 +34,17 @@
       "fontMain": 32,
       "fontSub": 25,
       "bounds": {
-        "x": 160,
-        "y": 829,
-        "w": 1280,
-        "h": 131
+        "x": -2304,
+        "y": 1269,
+        "w": 2048,
+        "h": 132
       }
     },
     "mockTextHits": []
   },
   "coverage": "fixture-injected",
   "problems": [],
-  "startedAt": "2026-11-30T13:57:14.731Z",
-  "finishedAt": "2026-11-30T13:57:17.830Z",
+  "startedAt": "2026-12-02T12:57:31.083Z",
+  "finishedAt": "2026-12-02T12:57:34.193Z",
   "note": "穿透状态位经 preload getState() 回读（overlayState.clickThrough=true）；字幕为夹具数据；角标自证穿透中（滚轮与拖动不可用）。条状窗尺寸随 bounds，非主窗 2720×1800。"
 }

@@ -1,0 +1,453 @@
+{
+  "id": "settings-about",
+  "page": {
+    "x": 200,
+    "y": 48,
+    "w": 980,
+    "h": 655
+  },
+  "cards": [
+    {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    {
+      "x": 222,
+      "y": 121,
+      "w": 936,
+      "h": 570
+    },
+    {
+      "x": 222,
+      "y": 121,
+      "w": 924,
+      "h": 570
+    },
+    {
+      "x": 222,
+      "y": 121,
+      "w": 936,
+      "h": 570
+    },
+    {
+      "x": 226,
+      "y": 167,
+      "w": 920,
+      "h": 149
+    },
+    {
+      "x": 226,
+      "y": 326,
+      "w": 920,
+      "h": 125
+    }
+  ],
+  "grid": {
+    "labelX": 222,
+    "rightEdge": 1158,
+    "pageBox": {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    "cardBoxes": [
+      {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      {
+        "x": 222,
+        "y": 121,
+        "w": 936,
+        "h": 570
+      },
+      {
+        "x": 222,
+        "y": 121,
+        "w": 924,
+        "h": 570
+      },
+      {
+        "x": 222,
+        "y": 121,
+        "w": 936,
+        "h": 570
+      },
+      {
+        "x": 226,
+        "y": 167,
+        "w": 920,
+        "h": 149
+      },
+      {
+        "x": 226,
+        "y": 326,
+        "w": 920,
+        "h": 125
+      }
+    ]
+  },
+  "rows": [
+    {
+      "y": 62,
+      "top": 62,
+      "bottom": 89,
+      "items": [
+        {
+          "class": "SubtitleLabel",
+          "objectName": "PageTitle",
+          "text": "更新与关于",
+          "x": 222,
+          "y": 62,
+          "w": 936,
+          "h": 27,
+          "right": 1158,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 20,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1158
+    },
+    {
+      "y": 97,
+      "top": 97,
+      "bottom": 113,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "版本检查、更新日志与项目信息；不改变当前配置",
+          "x": 222,
+          "y": 97,
+          "w": 936,
+          "h": 16,
+          "right": 1158,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1158
+    },
+    {
+      "y": 123,
+      "top": 123,
+      "bottom": 153,
+      "items": [
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "←  返回设置",
+          "x": 226,
+          "y": 123,
+          "w": 102,
+          "h": 30,
+          "right": 328,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 328
+    },
+    {
+      "y": 167,
+      "top": 167,
+      "bottom": 186,
+      "items": [
+        {
+          "class": "StrongBodyLabel",
+          "objectName": "",
+          "text": "程序更新",
+          "x": 226,
+          "y": 167,
+          "w": 920,
+          "h": 19,
+          "right": 1146,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 194,
+      "top": 194,
+      "bottom": 210,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "检查并安装新版本；任意版本可升可降，源码模式不自动安装，启动时仅在有新版本时提示",
+          "x": 226,
+          "y": 194,
+          "w": 920,
+          "h": 16,
+          "right": 1146,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 227,
+      "top": 227,
+      "bottom": 246,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "当前版本 v3.4.0",
+          "x": 226,
+          "y": 227,
+          "w": 97,
+          "h": 19,
+          "right": 323,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 323
+    },
+    {
+      "y": 254,
+      "top": 254,
+      "bottom": 286,
+      "items": [
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "检查更新",
+          "x": 226,
+          "y": 254,
+          "w": 106,
+          "h": 32,
+          "right": 332,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 332
+    },
+    {
+      "y": 294,
+      "top": 294,
+      "bottom": 310,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "更新会下载新版本并在你确认后替换程序文件，完成后自动重新打开；更新前请先关闭正在进行的下载或字幕处理任务",
+          "x": 226,
+          "y": 294,
+          "w": 920,
+          "h": 16,
+          "right": 1146,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#9a9a9a",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 326,
+      "top": 326,
+      "bottom": 345,
+      "items": [
+        {
+          "class": "StrongBodyLabel",
+          "objectName": "",
+          "text": "关于",
+          "x": 226,
+          "y": 326,
+          "w": 920,
+          "h": 19,
+          "right": 1146,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 353,
+      "top": 353,
+      "bottom": 369,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "视频工具箱 v3.4.0",
+          "x": 226,
+          "y": 353,
+          "w": 920,
+          "h": 16,
+          "right": 1146,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 386,
+      "top": 386,
+      "bottom": 405,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "内置第三方字幕引擎，许可与来源见 docs\\ 下声明文件",
+          "x": 226,
+          "y": 386,
+          "w": 335,
+          "h": 19,
+          "right": 561,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 561
+    },
+    {
+      "y": 413,
+      "top": 413,
+      "bottom": 445,
+      "items": [
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "打开许可全文",
+          "x": 226,
+          "y": 413,
+          "w": 134,
+          "h": 32,
+          "right": 360,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "查看组件来源",
+          "x": 368,
+          "y": 413,
+          "w": 134,
+          "h": 32,
+          "right": 502,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 502
+    }
+  ]
+}

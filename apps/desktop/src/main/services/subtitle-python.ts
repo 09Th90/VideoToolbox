@@ -35,8 +35,19 @@ import type {
   TranslateRunResult
 } from '../../shared/types'
 import { getConfig } from './config'
+import { readCalibContextTokens } from './calib-ai-config'
+import { runComposeNative } from './compose-native'
 import { msToTimecode, parseCues } from './srt'
 import { siblingOutput, uniquePath } from './file-paths'
+import { voiceprintDir } from './voiceprint'
+import { syncAsrToEngine } from './asr-engine-sync'
+import { readSettingsStore } from './settings-store'
+import {
+  resolveFilterDecision,
+  runVoiceprintFilter,
+  type VoiceprintFilterRequest,
+  type VoiceprintFilterResult
+} from './voiceprint-filter'
 import {
   PYTHON_ROOT_ENV,
   PythonCliError,
@@ -260,6 +271,13 @@ export interface SubtitleAdapterDeps {
   onProgress?: (scope: LogScope, label: string, pct: number) => void
   now?: () => Date
   requestId?: () => string
+  /**
+   * 声纹筛选执行器（Round13）：缺省走 `voiceprint-filter.ts` 的真实 Python 链路；
+   * 单测注入 fake，避免在测试里起真实解释器。
+   */
+  voiceprintFilter?: (request: VoiceprintFilterRequest) => Promise<VoiceprintFilterResult>
+  /** 覆盖声纹目录（测试用）；缺省 `voiceprintDir()`。 */
+  voiceprintDir?: string
 }
 
 /** 密钥脱敏：最长优先替换，避免短串先替换破坏长串匹配。 */
@@ -636,6 +654,103 @@ function reportFailure(
  * calib（机械校准）
  * ------------------------------------------------------------------ */
 
+/**
+ * AI 校准 style 归一：旧 'term' 别名 → Python 规范 'term-locked'；空 / auto 回落 null。
+ * 取值必须落在 Python `STYLES`（auto/term/rewrite/term-locked）内，否则不进 params。
+ */
+function canonicalAiStyle(value: unknown): string | null {
+  const raw = String(value || '').trim()
+  if (!raw || raw === 'auto') return null
+  if (raw === 'term') return 'term-locked'
+  if (raw === 'term-locked' || raw === 'rewrite') return raw
+  return null
+}
+
+/** 已保存校准高级项快照；设置服务未就绪时返回 null（不伪造默认值）。 */
+function calibSnapshot(deps: SubtitleAdapterDeps): CalibConfigSnapshot | null {
+  let appConfig: AppConfig | null = null
+  try {
+    appConfig = deps.getConfig ? deps.getConfig() : getConfig()
+  } catch {
+    appConfig = null
+  }
+  if (!appConfig) return null
+  const calib = appConfig.calib || ({} as AppConfig['calib'])
+  const advanced = appConfig.calibAdvanced || ({} as AppConfig['calibAdvanced'])
+  const subtitle = appConfig.subtitle || ({} as AppConfig['subtitle'])
+  return {
+    style: asString(calib.style),
+    thinking: asBoolean(calib.thinking),
+    webEnabled: asBoolean(calib.webEnabled),
+    effort: asString(calib.effort),
+    blockSize: asInteger(calib.blockSize),
+    blockChars: asInteger(calib.blockChars),
+    // 输入预算统一由「全局 AI → 上下文窗口」决定：旧配置里的超大值按窗口夹取，
+    // 避免设置页出现「窗口 128K / 预算 1M」两套数字。
+    contextTokens: (() => {
+      const window = readCalibContextTokens({ env: process.env })
+      const stored = asInteger(advanced.contextTokens)
+      return stored > 0 ? Math.min(stored, window) : window
+    })(),
+    maxTokens: asInteger(advanced.maxTokens),
+    mediaEnabled: asBoolean(advanced.mediaEnabled),
+    thinkRounds: asInteger(advanced.thinkRounds),
+    clusterEnabled: asBoolean(advanced.clusterEnabled),
+    clusterMembers: asString(advanced.clusterMembers),
+    clusterRounds: asInteger(advanced.clusterRounds),
+    customPrompt: asString(subtitle.customPrompt)
+  }
+}
+
+interface CalibConfigSnapshot {
+  style: string
+  thinking: boolean
+  webEnabled: boolean
+  effort: string
+  blockSize: number
+  blockChars: number
+  contextTokens: number
+  maxTokens: number
+  mediaEnabled: boolean
+  thinkRounds: number
+  clusterEnabled: boolean
+  clusterMembers: string
+  clusterRounds: number
+  customPrompt: string
+}
+
+/**
+ * 不在校准 CLI 参数白名单内的高级项：逐条说明当前引擎为何不消费。
+ * 键名与 settings/groups/calib.json、calib-advanced.json 一一对应。
+ */
+const CALIB_UNSUPPORTED_REASONS: ReadonlyArray<{ key: string; reason: string }> = [
+  { key: 'thinking', reason: '思考开关由引擎自身设置仓库读取，单次 CLI 作业不接受覆盖' },
+  { key: 'webEnabled', reason: '联网检索由引擎自身设置仓库读取，单次 CLI 作业不接受覆盖' },
+  { key: 'effort', reason: '推理强度由引擎自身设置仓库读取，单次 CLI 作业不接受覆盖' },
+  { key: 'blockSize', reason: '分块条数由引擎设置仓库持有，校准 CLI 参数白名单未开放该覆盖' },
+  { key: 'blockChars', reason: '分块字符预算由引擎设置仓库持有，校准 CLI 参数白名单未开放该覆盖' },
+  { key: 'contextTokens', reason: '输入上下文预算由引擎设置仓库持有，校准 CLI 不随作业下发' },
+  { key: 'maxTokens', reason: '输出 token 上限由引擎设置仓库持有，校准 CLI 不随作业下发' },
+  { key: 'thinkRounds', reason: '思考轮次由引擎内部兜底与设置仓库控制，CLI 不随作业下发' },
+  { key: 'clusterEnabled', reason: '集群评审是 Agent 托管模式能力，单次 CLI 进程不支持多模型协作' },
+  { key: 'clusterMembers', reason: '集群成员名单仅 Agent 托管模式生效，单次 CLI 进程不读取' },
+  { key: 'clusterRounds', reason: '评审-整改轮次仅 Agent 托管模式生效，单次 CLI 进程不读取' },
+  { key: 'mediaEnabled', reason: '音画证据需在页面选择证据媒体文件；开关本身不是路径，CLI mediaPath 无法据此取值' }
+]
+
+/** 把未被当前引擎消费的高级项逐条写进日志（键 + 原因），不伪造对应参数。 */
+function logUnsupportedCalibItems(
+  deps: SubtitleAdapterDeps,
+  scope: LogScope,
+  active: ReadonlyArray<keyof CalibConfigSnapshot>
+): void {
+  const activeSet = new Set(active)
+  for (const item of CALIB_UNSUPPORTED_REASONS) {
+    if (!activeSet.has(item.key as keyof CalibConfigSnapshot)) continue
+    deps.onLog?.(scope, `[高级项·当前引擎不覆盖] ${item.key}：${item.reason}`, 'dim')
+  }
+}
+
 export async function calibrateSubtitle(
   options: CalibRunOptions,
   deps: SubtitleAdapterDeps = {}
@@ -671,6 +786,27 @@ export async function calibrateSubtitle(
     outputPolicy: 'unique',
     report,
     timeoutMs: SUBTITLE_OP_TIMEOUT_MS.calibrate
+  }
+
+  // 机械校准（calibrate）白名单只认 src/mode/fixEn/statsOnly/out/report；
+  // 风格 / 思考 / 联网 / 强度 / 分块 / token / 集群等高级项均不进入本次参数。
+  const snap = calibSnapshot(deps)
+  if (snap) {
+    logUnsupportedCalibItems(deps, scope, [
+      'style',
+      'thinking',
+      'webEnabled',
+      'effort',
+      'blockSize',
+      'blockChars',
+      'contextTokens',
+      'maxTokens',
+      'thinkRounds',
+      'clusterEnabled',
+      'clusterMembers',
+      'clusterRounds',
+      'mediaEnabled'
+    ])
   }
 
   deps.onLog?.(scope, `[校准] 模式: ${mode}${options.fixEn ? ' + 英文行修正(--fix-en)' : ''}`, 'dim')
@@ -759,6 +895,14 @@ export async function calibrateAiSubtitle(
       ? null
       : out.slice(0, out.length - path.extname(out).length) + '.md'
 
+  // 已保存高级项 → calibrate-ai 参数白名单映射：
+  //   style          ← calib.style（term 归一为 term-locked；空/auto 回落 null）
+  //   taskInstruction← subtitle.customPrompt（文稿提示，空串回落 null）
+  // 其余高级项不在白名单，逐条记录原因，不伪造参数。
+  const snap = calibSnapshot(deps)
+  const style = snap ? canonicalAiStyle(snap.style) : null
+  const taskInstruction = snap && snap.customPrompt.trim() ? snap.customPrompt.trim() : null
+
   const params: Record<string, unknown> = {
     src,
     mode,
@@ -768,16 +912,37 @@ export async function calibrateAiSubtitle(
     fixEn: Boolean(options.fixEn),
     round,
     resumeFrom,
-    style: null,
+    style,
     prevChanges: [],
     title: null,
     mediaPath: null,
-    taskInstruction: null,
+    taskInstruction,
     timeoutMs: SUBTITLE_OP_TIMEOUT_MS['calibrate-ai']
   }
 
   deps.onLog?.(scope, `[AI 校准] 第 ${round} 轮，输入: ${path.basename(src)}`, 'dim')
   deps.onLog?.(scope, `[AI 校准] 输出: ${out}`, 'dim')
+  deps.onLog?.(
+    scope,
+    `[AI 校准] 风格: ${style || '自动'}；文稿提示: ${taskInstruction ? '已带入' : '未设置'}`,
+    'dim'
+  )
+  if (snap) {
+    logUnsupportedCalibItems(deps, scope, [
+      'thinking',
+      'webEnabled',
+      'effort',
+      'blockSize',
+      'blockChars',
+      'contextTokens',
+      'maxTokens',
+      'thinkRounds',
+      'clusterEnabled',
+      'clusterMembers',
+      'clusterRounds',
+      'mediaEnabled'
+    ])
+  }
 
   const { envelope } = await invokeSubtitleService('calibrate-ai', params, deps, {
     expectedOutput: out
@@ -976,6 +1141,100 @@ const IGNORED_ASR_OVERRIDES = [
   'localModelDir'
 ] as const
 
+/* ------------------------------------------------------------------ *
+ * 声纹筛选执行链（Round13 / W2 补齐）
+ * ------------------------------------------------------------------ */
+
+/**
+ * 转录完成后的声纹筛选。
+ *
+ * 触发条件（缺一不跑，且**根本不起进程**）：
+ * 1. `VT_VOICEPRINT_FILTER` 不为 `off`；
+ * 2. `selection.json.auto_filter === true`；
+ * 3. `selection.json.enabled` 归一后非空。
+ *
+ * 失败 / 熔断只落日志：绝不删除或改写已产出的 SRT（处置权在 Python `filter_srt`，
+ * 熔断时它自己把候选写到 `_疑似误杀.srt`）。
+ */
+async function applyVoiceprintFilter(
+  files: string[],
+  jobs: TranscribeJob[],
+  deps: SubtitleAdapterDeps
+): Promise<void> {
+  const scope: LogScope = 'transcribe'
+  const env = process.env
+  if ((env.VT_VOICEPRINT_FILTER || '').trim().toLowerCase() === 'off') {
+    deps.onLog?.(scope, '[声纹] 执行链已关闭（VT_VOICEPRINT_FILTER=off）', 'dim')
+    return
+  }
+
+  let dir: string
+  try {
+    dir = deps.voiceprintDir || voiceprintDir()
+  } catch (error) {
+    deps.onLog?.(scope, `[声纹] 跳过：声纹目录不可用（${(error as Error).message}）`, 'dim')
+    return
+  }
+
+  const decision = resolveFilterDecision(dir, env)
+  if (!decision.run) {
+    deps.onLog?.(scope, `[声纹] 跳过：${decision.reason}`, 'dim')
+    return
+  }
+
+  const byName = new Map<string, string>()
+  for (const file of files) byName.set(path.basename(file), file)
+
+  for (const job of jobs) {
+    if (job.error || !job.out) continue
+    const src = byName.get(job.name)
+    if (!src) {
+      deps.onLog?.(scope, `[声纹] 跳过 ${job.name}：找不到对应的转录源文件`, 'warn')
+      continue
+    }
+
+    deps.onLog?.(
+      scope,
+      `[声纹] 开始筛选 ${job.name}（模板 ${decision.templates.length} 个 / ${decision.mode}）`,
+      'dim'
+    )
+    const request: VoiceprintFilterRequest = {
+      src,
+      srtPath: job.out,
+      templates: decision.templates,
+      mode: decision.mode
+    }
+    const result = deps.voiceprintFilter
+      ? await deps.voiceprintFilter(request)
+      : await runVoiceprintFilter(request)
+
+    if (!result.ok) {
+      deps.onLog?.(scope, `[声纹] 筛选失败（${result.code}）：${result.error}；原字幕保留未改动。`, 'warn')
+      if (result.detail) deps.onLog?.(scope, result.detail, 'dim')
+      continue
+    }
+
+    const stats = result.stats
+    if (stats.aborted) {
+      deps.onLog?.(
+        scope,
+        `[声纹] 疑似误杀：保留率 ${(stats.keepRatio * 100).toFixed(1)}% 低于熔断线 ` +
+          `${(stats.minKeepRatio * 100).toFixed(1)}%，成品未改动` +
+          (stats.keptPath ? `；候选另存 ${path.basename(stats.keptPath)}` : ''),
+        'warn'
+      )
+      continue
+    }
+    deps.onLog?.(
+      scope,
+      `[声纹] 完成：保留 ${stats.keep} / 存疑 ${stats.review} / 丢弃 ${stats.drop}` +
+        `（共 ${stats.total}），产物 ${stats.out ? path.basename(stats.out) : '无'}` +
+        (stats.reviewPath ? `；待复核 ${path.basename(stats.reviewPath)}` : ''),
+      'ok'
+    )
+  }
+}
+
 export async function transcribeSubtitles(
   options: TranscribeRunOptions,
   deps: SubtitleAdapterDeps = {}
@@ -1022,6 +1281,15 @@ export async function transcribeSubtitles(
   }
 
   deps.onLog?.(scope, `[转写] ${files.length} 个文件 / 语言: ${language || '自动检测'}`, 'dim')
+
+  // 转录前把当前「云端 / 本地」重新钉到引擎配置：用户可能没再点保存，
+  // 或引擎配置被旧版 GUI 改过；这里兜底保证「界面显示什么就跑什么」。
+  const asrSync = await syncAsrToEngine(readSettingsStore().asr, { env: process.env })
+  if (asrSync.ok && asrSync.changed) {
+    deps.onLog?.(scope, `[ASR 同步] ${asrSync.detail || '已同步到转录引擎'}`, 'dim')
+  } else if (!asrSync.ok) {
+    deps.onLog?.(scope, `[ASR 同步] 跳过：${asrSync.error || '未知原因'}`, 'warn')
+  }
 
   const expectedOutput =
     files.length === 1
@@ -1103,6 +1371,10 @@ export async function transcribeSubtitles(
       'warn'
     )
   }
+
+  // 声纹筛选执行链（Round13）：开关关闭 / 名单为空时零进程、零改动。
+  await applyVoiceprintFilter(files, jobs, deps)
+
   return result
 }
 
@@ -1173,44 +1445,37 @@ export async function composeSubtitles(
     }
   }
 
-  const params: Record<string, unknown> = {
-    video,
-    sub,
-    audio: audio || null,
-    mode,
-    out,
-    outputPolicy: 'unique',
-    timeoutMs: SUBTITLE_OP_TIMEOUT_MS.compose
-  }
-
   deps.onLog?.(scope, `[内嵌] ${mode} / ${targetContainer} / 视频: ${path.basename(video)}`, 'dim')
   if (out) deps.onLog?.(scope, `[内嵌] 输出: ${out}`, 'dim')
 
-  const { envelope } = await invokeSubtitleService('compose', params, deps, {
-    expectedOutput: out
-  })
+  // 合成已原生化（W2-3）：不再 spawn Python，行为照 _op_compose / compose.py。
+  const native = await runComposeNative(
+    { video, sub, audio: audio || null, mode, out, outputPolicy: 'unique' },
+    {
+      onProgress: (pct) => deps.onProgress?.(scope, '合成', pct)
+    }
+  )
 
-  if (!envelope.ok || !envelope.result) {
-    const result: ComposeRunResult = { ok: false, code: envelope.error?.code }
-    reportFailure(result, envelope, scope, deps)
-    if (envelope.error?.partialOutput) {
+  if (!native.ok) {
+    const result: ComposeRunResult = { ok: false, code: native.code, error: native.error }
+    deps.onLog?.(scope, `[失败] ${native.error}`, 'err')
+    if (native.partialOutput) {
       result.partialOutput = true
       if (out) result.out = out
+      deps.onLog?.(
+        scope,
+        `[半成品] 失败时可能已留下输出文件（${native.code}）；不会视为成功，请检查后重试。`,
+        'warn'
+      )
     }
     return result
   }
 
-  const data = envelope.result
-  const finalOut = asNullableString(data.output) || out || undefined
-  const finalContainer: 'mp4' | 'mkv' =
-    data.container === 'mkv' || (typeof finalOut === 'string' && /\.mkv$/i.test(finalOut))
-      ? 'mkv'
-      : 'mp4'
   const result: ComposeRunResult = {
     ok: true,
-    out: finalOut,
-    mode: asString(data.mode) || (audio ? 'merge' : mode),
-    container: finalContainer
+    out: native.output,
+    mode: native.mode,
+    container: native.container
   }
   deps.onLog?.(scope, `[完成] 已生成：${result.out}`, 'ok')
   return result

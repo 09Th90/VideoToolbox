@@ -42,9 +42,16 @@ export class StdioCalibToolPort implements CalibToolPort {
 
   async start(): Promise<void> {
     if (this.child) return
+    // Python 默认按系统 ANSI 码页写 stderr（中文路径会变成乱码），统一强制 UTF-8。
+    const baseEnv = this.options.env ?? process.env
+    const env: NodeJS.ProcessEnv = {
+      ...baseEnv,
+      PYTHONUTF8: baseEnv.PYTHONUTF8 ?? '1',
+      PYTHONIOENCODING: baseEnv.PYTHONIOENCODING ?? 'utf-8'
+    }
     const child = spawn(this.options.command, this.options.args, {
       cwd: this.options.cwd,
-      env: this.options.env ?? process.env,
+      env,
       stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true
     })
@@ -53,7 +60,8 @@ export class StdioCalibToolPort implements CalibToolPort {
       this.stderr = (this.stderr + chunk.toString('utf8')).slice(-4000)
     })
     child.on('exit', (code) => {
-      this.rejectAll(new Error(`MCP 进程退出（code=${code}）：${this.stderr.trim()}`))
+      const argv = [this.options.command, ...this.options.args].join(' ')
+      this.rejectAll(new Error(`MCP 进程退出（code=${code}）：${argv}\n${this.stderr.trim()}`))
     })
     createInterface({ input: child.stdout, crlfDelay: Infinity }).on('line', (line) => this.onLine(line))
     await new Promise<void>((resolve, reject) => {

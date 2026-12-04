@@ -11,7 +11,8 @@ export const DEFAULT_CONFIG: AppConfig = {
     key: '',
     baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
     textModel: 'glm-4.7-flash',
-    visionModel: 'glm-4.6v-flash'
+    visionModel: 'glm-4.6v-flash',
+    contextTokens: 0
   },
   asr: {
     mode: 'service',
@@ -20,11 +21,13 @@ export const DEFAULT_CONFIG: AppConfig = {
     model: 'FunAudioLLM/SenseVoiceSmall',
     prompt: '',
     protocol: 'auto',
-    language: 'auto',
+    language: '自动检测',
     smartSplit: true,
     wordTimestamps: false,
     localModel: '',
-    localModelDir: ''
+    localModelDir: '',
+    diarize: false,
+    separate: false
   },
   translate: {
     service: 'bing',
@@ -35,6 +38,24 @@ export const DEFAULT_CONFIG: AppConfig = {
     deeplKey: '',
     deeplPro: false
   },
+  ui: {
+    // 出厂外观与 v3.4.0 一致：深色 + 默认亮绿主题色（ui_theme.DEFAULT_ACCENT）。
+    themeMode: 'dark',
+    accent: '#45c877',
+    scale: 'auto'
+  },
+  appearance: {
+    bgGlobal: '',
+    bgVideo: '',
+    bgLibrary: '',
+    bgSubtitle: '',
+    bgEdit: '',
+    bgPipeline: '',
+    bgSettings: '',
+    bgMask: 55,
+    cardOpacity: 50,
+    bgBlur: false
+  },
   calib: {
     blockSize: 400,
     blockChars: 60000,
@@ -42,6 +63,47 @@ export const DEFAULT_CONFIG: AppConfig = {
     webEnabled: false,
     thinking: true,
     effort: '高'
+  },
+  decision: {
+    // 与 Python 出厂一致：总闸关闭，模式影子，端点回落全局 AI。
+    enabled: false,
+    mode: 'shadow',
+    baseUrl: '',
+    secret: '',
+    secondVoice: false
+  },
+  downloads: {
+    // Python DownloadPage._load_max_concurrent 缺省 2，范围 1–6。
+    maxConcurrent: 2,
+    cookieMode: 'auto',
+    cookieBrowser: 'chrome',
+    cookieFile: ''
+  },
+  calibAdvanced: {
+    // v3.4.0 出厂值：输入 1M、输出 64K、音画证据关、不限轮次、集群关。
+    contextTokens: 1000000,
+    maxTokens: 65536,
+    mediaEnabled: false,
+    thinkRounds: 0,
+    clusterEnabled: false,
+    clusterMembers: '',
+    clusterRounds: 1
+  },
+  update: {
+    checkAtStartup: true,
+    mica: true,
+    autoSync: true,
+    engineWorkdir: ''
+  },
+  transcribe: {
+    // Python 引擎出厂值：OutputFormat = SRT；声纹筛选开关默认关。
+    outputFormat: 'SRT',
+    voiceprintAutoFilter: false
+  },
+  subtitle: {
+    // Python：subtitle_layout 出厂 TRANSLATE_ON_TOP（译文在上）；自定义 Prompt 默认空。
+    layout: '译文在上',
+    customPrompt: ''
   }
 }
 
@@ -49,3 +111,4 @@ export const DEFAULT_CONFIG: AppConfig = {
 export function cloneDefaultConfig(): AppConfig {
   return JSON.parse(JSON.stringify(DEFAULT_CONFIG)) as AppConfig
 }
+

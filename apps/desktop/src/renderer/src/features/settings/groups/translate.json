@@ -1,0 +1,79 @@
+{
+  "$schema": "../../../../../../contracts/settings.schema.json",
+  "feature": "settings",
+  "groups": [
+    {
+      "id": "translate",
+      "title": "字幕翻译",
+      "caption": "字幕校准完成后按目标语言翻译；走 TS 配置（config.save）。翻译服务是联合类型，写回前按 options 收窄，非法值不会落盘",
+      "order": 50,
+      "layout": "rows",
+      "fields": [
+        {
+          "key": "translate.service",
+          "label": "翻译服务",
+          "type": "enum",
+          "default": "bing",
+          "icon": "sync",
+          "description": "选择翻译服务",
+          "options": [
+            { "value": "bing", "label": "微软翻译" },
+            { "value": "deepl", "label": "DeepL" },
+            { "value": "deeplx", "label": "DeepLx" },
+            { "value": "google", "label": "谷歌翻译" }
+          ],
+          "apply": "hot",
+          "group": "translate",
+          "note": "写入值是 TranslateService 联合类型（bing / deepl / deeplx / google），保存前逐个比对 options，不接受其它字符串。"
+        },
+        {
+          "key": "translate.enabled",
+          "label": "字幕翻译",
+          "type": "boolean",
+          "default": false,
+          "icon": "document",
+          "description": "字幕处理过程是否对生成的字幕进行翻译",
+          "options": [],
+          "apply": "hot",
+          "group": "translate",
+          "note": "关闭后校准只出源语言字幕，不发起任何翻译请求。"
+        },
+        {
+          "key": "translate.target",
+          "label": "目标语言",
+          "type": "enum",
+          "default": "简体中文",
+          "icon": "font",
+          "description": "选择翻译字幕的目标语言",
+          "options": [
+            { "value": "简体中文", "label": "简体中文" },
+            { "value": "繁体中文", "label": "繁体中文" },
+            { "value": "英语", "label": "英语" },
+            { "value": "日语", "label": "日语" },
+            { "value": "韩语", "label": "韩语" }
+          ],
+          "apply": "hot",
+          "group": "translate",
+          "note": "写入的是引擎实际使用的中文语言名，不做二次映射。"
+        },
+        {
+          "key": "translate.threads",
+          "label": "线程数",
+          "type": "number",
+          "default": 4,
+          "icon": "list",
+          "description": "请求并行处理的数量，免费机翻端点已内置全局限速保护，设置过大不会更快",
+          "options": [],
+          "min": 1,
+          "max": 16,
+          "step": 1,
+          "widget": "slider",
+          "apply": "hot",
+          "group": "translate",
+          "placeholder": "1–16",
+          "note": "请求并行数；免费机翻端点已内置全局限速，数值过大不会更快，超过 16 会被本地校验拦下。"
+        }
+      ]
+    }
+  ]
+}

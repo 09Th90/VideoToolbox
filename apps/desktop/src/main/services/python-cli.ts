@@ -22,6 +22,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawn, type ChildProcess } from 'node:child_process'
 
+import { programRoot } from './portable-paths'
+
 export const PYTHON_ROOT_ENV = 'VT_PYTHON_ROOT'
 export const PYTHON_EXE_ENV = 'VT_PYTHON_EXE'
 export const PYTHON_ENTRY_ENV = 'VT_PYTHON_ENTRY'
@@ -336,7 +338,9 @@ function spawnPythonCli(
         env: {
           ...process.env,
           ...config.env,
-          // 中文输出统一 UTF-8，避免 Windows 控制台默认 GBK 造成乱码
+          // 数据根必须由主进程显式给到引擎：Python 侧口径是 VT_DATA_ROOT >
+          // data_dir.txt > 引擎根，缺了这个变量它会往只读的安装目录里 mkdir。
+          VT_DATA_ROOT: (config.env?.VT_DATA_ROOT ?? process.env.VT_DATA_ROOT ?? '').trim() || programRoot(),
           PYTHONIOENCODING: 'utf-8',
           PYTHONUTF8: '1'
         }

@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "patch": "{}",
+      "code": "invalid_request",
+      "field": null
+    },
+    {
+      "patch": "{\"nope\":{\"x\":1}}",
+      "code": "unknown_field",
+      "field": "nope"
+    },
+    {
+      "patch": "{\"ai\":{\"nope\":1}}",
+      "code": "unknown_field",
+      "field": "ai.nope"
+    },
+    {
+      "patch": "{\"ai\":{\"enabled\":\"yes\"}}",
+      "code": "invalid_value",
+      "field": "ai.enabled"
+    },
+    {
+      "patch": "{\"asr\":{\"mode\":\"x\"}}",
+      "code": "invalid_value",
+      "field": "asr.mode"
+    },
+    {
+      "patch": "{\"asr\":{\"protocol\":3}}",
+      "code": "invalid_value",
+      "field": "asr.protocol"
+    },
+    {
+      "patch": "{\"calib\":{\"chunkCues\":10}}",
+      "code": "invalid_value",
+      "field": "calib.chunkCues"
+    },
+    {
+      "patch": "{\"calib\":{\"style\":\"x\"}}",
+      "code": "invalid_value",
+      "field": "calib.style"
+    },
+    {
+      "patch": "{\"dataRoot\":{\"path\":\"D:/x\",\"reset\":true}}",
+      "code": "invalid_value",
+      "field": "dataRoot.path"
+    }
+  ]
+}

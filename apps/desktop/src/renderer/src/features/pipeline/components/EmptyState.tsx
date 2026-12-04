@@ -35,6 +35,14 @@ export function EmptyState({ variant, message, onRetry, busy }: EmptyStateProps)
     )
   }
 
+  if (variant === 'empty') {
+    return (
+      <div className="pp-empty-line">
+        暂无任务：下载目录里出现视频后会自动建卡
+      </div>
+    )
+  }
+
   const copy = COPY[variant]
   return (
     <div className="pp-empty">

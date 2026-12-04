@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** G6（P6 Cockpit）门禁：作业服务/事件桥、IPC 契约、桌面构建、密钥扫描。 */
+/** G6（P6 校准作业）：作业服务/事件桥、IPC 契约、桌面构建、密钥扫描。 */
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -51,7 +51,7 @@ const payload = {
   gate: 'G6',
   generatedAt: new Date().toISOString(),
   node: process.version,
-  package: '@vt/desktop/cockpit',
+  package: '@vt/desktop/calib-agent',
   suites: results,
   passed: results.filter((item) => item.ok).length,
   failed: results.filter((item) => !item.ok).length

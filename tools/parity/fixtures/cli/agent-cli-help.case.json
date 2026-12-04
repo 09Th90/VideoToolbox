@@ -1,0 +1,7 @@
+{
+  "title": "CLI 面：agent_cli 全部子命令与参数（移植清单基线）",
+  "verdict": "informational",
+  "cwd": "src",
+  "argv": ["agent_cli.py", "--help"],
+  "timeoutMs": 60000
+}

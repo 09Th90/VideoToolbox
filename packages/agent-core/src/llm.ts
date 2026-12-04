@@ -1,4 +1,4 @@
-import type { AgentMessage, ToolCall } from './types'
+import type { AgentMessage, ToolCall } from './types.js'
 
 export interface LlmToolSpec {
   name: string
@@ -11,6 +11,13 @@ export interface LlmRequest {
   tools?: LlmToolSpec[]
   signal?: AbortSignal
   temperature?: number
+  /** v3 W2：输出预算（防截断）。 */
+  maxTokens?: number
+  /** v3 W2：结构化输出；能力不足时由网关降级。 */
+  responseFormat?: 'text' | 'json_object' | 'json_schema'
+  jsonSchema?: { name: string; schema: unknown; strict?: boolean }
+  parallelToolCalls?: boolean
+  timeoutMs?: number
 }
 
 export interface LlmUsage {
@@ -42,6 +49,69 @@ export class LlmError extends Error {
   }
 }
 
+/** v3 W2：细粒度错误分类（dsh llm-retry / ZCode model-errors 模式）。 */
+export type LlmErrorKind =
+  | 'rate_limit'
+  | 'quota_exhausted'
+  | 'context_overflow'
+  | 'content_inspection'
+  | 'truncated'
+  | 'invalid_json'
+  | 'cancelled'
+  | 'timeout'
+  | 'http'
+  | 'invalid_response'
+
+export class LlmGatewayError extends LlmError {
+  readonly kind: LlmErrorKind
+  readonly status?: number
+  readonly retryAfterMs?: number
+
+  constructor(kind: LlmErrorKind, message: string, status?: number, retryAfterMs?: number) {
+    super(
+      kind === 'cancelled' ? 'aborted' : kind === 'invalid_response' || kind === 'invalid_json' ? 'invalid_response' : 'http',
+      message
+    )
+    this.name = 'LlmGatewayError'
+    this.kind = kind
+    this.status = status
+    this.retryAfterMs = retryAfterMs
+  }
+
+  /** 网关层可自动重试的类别；其余交由工作流决策（裁剪/二分/跳过）。 */
+  get retryable(): boolean {
+    if (this.kind === 'rate_limit' || this.kind === 'timeout') return true
+    return this.kind === 'http' && this.status !== undefined && this.status >= 500
+  }
+}
+
+export function parseRetryAfter(header: string | null): number | undefined {
+  if (!header) return undefined
+  const seconds = Number(header)
+  if (Number.isFinite(seconds) && seconds >= 0) return Math.round(seconds * 1000)
+  const date = Date.parse(header)
+  if (Number.isFinite(date)) return Math.max(0, date - Date.now())
+  return undefined
+}
+
+export function classifyLlmFailure(status: number, body: string, retryAfterMs?: number): LlmGatewayError {
+  const text = body.toLowerCase()
+  const brief = body.slice(0, 200)
+  if (status === 429) {
+    return new LlmGatewayError('rate_limit', `LLM HTTP 429：${brief}`, status, retryAfterMs)
+  }
+  if (status === 402 || /quota|insufficient|余额|额度|arrearage|billing|exceeded your current/.test(text)) {
+    return new LlmGatewayError('quota_exhausted', `LLM HTTP ${status}：${brief}`, status, retryAfterMs)
+  }
+  if (/context.{0,20}(length|window|limit)|token.{0,20}(limit|exceed|maximum)|maximum.{0,20}token|too long|上下文|超长/.test(text)) {
+    return new LlmGatewayError('context_overflow', `LLM HTTP ${status}：${brief}`, status, retryAfterMs)
+  }
+  if (/content.{0,20}(inspection|filter|policy|moderation)|sensitive|风控|敏感|内容安全|data_inspection/.test(text)) {
+    return new LlmGatewayError('content_inspection', `LLM HTTP ${status}：${brief}`, status, retryAfterMs)
+  }
+  return new LlmGatewayError('http', `LLM HTTP ${status}：${brief}`, status, retryAfterMs)
+}
+
 function toOpenAiMessages(messages: AgentMessage[]): unknown[] {
   return messages.map((message) => {
     if (message.role === 'assistant' && message.toolCalls?.length) {
@@ -62,52 +132,119 @@ function toOpenAiMessages(messages: AgentMessage[]): unknown[] {
   })
 }
 
-/** OpenAI-compatible `/chat/completions` 适配器（无 SDK 依赖）。 */
+/** OpenAI-compatible `/chat/completions` 适配器（无 SDK 依赖）。v3 W2 增加流式/输出预算/结构化输出/错误分类。 */
 export class OpenAiCompatibleProvider implements LlmProvider {
   readonly name: string
   private readonly baseUrl: string
   private readonly apiKey: string
   private readonly model: string
   private readonly fetchImpl: typeof fetch
+  private readonly defaults: { maxTokens?: number; timeoutMs?: number }
 
-  constructor(options: { baseUrl: string; apiKey: string; model: string; name?: string; fetchImpl?: typeof fetch }) {
+  constructor(options: {
+    baseUrl: string
+    apiKey: string
+    model: string
+    name?: string
+    fetchImpl?: typeof fetch
+    maxTokens?: number
+    timeoutMs?: number
+  }) {
     this.baseUrl = options.baseUrl.replace(/\/+$/, '')
     this.apiKey = options.apiKey
     this.model = options.model
     this.name = options.name ?? 'openai-compatible'
     this.fetchImpl = options.fetchImpl ?? fetch
+    this.defaults = { maxTokens: options.maxTokens, timeoutMs: options.timeoutMs }
+  }
+
+  private body(request: LlmRequest, stream: boolean): string {
+    const responseFormat =
+      request.responseFormat === 'json_schema' && request.jsonSchema
+        ? {
+            type: 'json_schema',
+            json_schema: {
+              name: request.jsonSchema.name,
+              schema: request.jsonSchema.schema,
+              ...(request.jsonSchema.strict === undefined ? {} : { strict: request.jsonSchema.strict })
+            }
+          }
+        : request.responseFormat === 'json_object'
+          ? { type: 'json_object' }
+          : undefined
+    return JSON.stringify({
+      model: this.model,
+      messages: toOpenAiMessages(request.messages),
+      ...(request.tools?.length
+        ? {
+            tools: request.tools.map((tool) => ({
+              type: 'function',
+              function: { name: tool.name, description: tool.description, parameters: tool.parameters }
+            }))
+          }
+        : {}),
+      ...(request.temperature === undefined ? {} : { temperature: request.temperature }),
+      ...((request.maxTokens ?? this.defaults.maxTokens) === undefined
+        ? {}
+        : { max_tokens: request.maxTokens ?? this.defaults.maxTokens }),
+      ...(request.parallelToolCalls === undefined ? {} : { parallel_tool_calls: request.parallelToolCalls }),
+      ...(responseFormat ? { response_format: responseFormat } : {}),
+      ...(stream ? { stream: true, stream_options: { include_usage: true } } : {})
+    })
+  }
+
+  private signal(request: LlmRequest): AbortSignal | undefined {
+    const timeoutMs = request.timeoutMs ?? this.defaults.timeoutMs
+    const timeout = timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined
+    if (request.signal && timeout) return AbortSignal.any([request.signal, timeout])
+    return request.signal ?? timeout
+  }
+
+  private async post(request: LlmRequest, stream: boolean): Promise<Response> {
+    let response: Response
+    try {
+      response = await this.fetchImpl(`${this.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${this.apiKey}` },
+        body: this.body(request, stream),
+        signal: this.signal(request)
+      })
+    } catch (error) {
+      if (request.signal?.aborted) throw new LlmGatewayError('cancelled', 'LLM 请求已取消')
+      const name = (error as Error)?.name
+      if (name === 'TimeoutError' || name === 'AbortError') {
+        throw new LlmGatewayError('timeout', `LLM 请求超时：${(error as Error).message}`)
+      }
+      throw new LlmGatewayError('http', `LLM 网络错误：${(error as Error).message}`)
+    }
+    if (!response.ok) {
+      const text = await response.text().catch(() => '')
+      const retryAfter = response.headers?.get?.('retry-after') ?? null
+      throw classifyLlmFailure(response.status, text, parseRetryAfter(retryAfter))
+    }
+    return response
   }
 
   async complete(request: LlmRequest): Promise<LlmResponse> {
-    const response = await this.fetchImpl(`${this.baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${this.apiKey}` },
-      body: JSON.stringify({
-        model: this.model,
-        messages: toOpenAiMessages(request.messages),
-        ...(request.tools?.length
-          ? {
-              tools: request.tools.map((tool) => ({
-                type: 'function',
-                function: { name: tool.name, description: tool.description, parameters: tool.parameters }
-              }))
-            }
-          : {}),
-        ...(request.temperature === undefined ? {} : { temperature: request.temperature })
-      }),
-      signal: request.signal
-    })
-    if (!response.ok) {
-      throw new LlmError('http', `LLM HTTP ${response.status}：${(await response.text()).slice(0, 200)}`)
-    }
-    const payload = (await response.json()) as {
+    const response = await this.post(request, false)
+    let payload: {
       choices?: Array<{
+        finish_reason?: string | null
         message?: { content?: string | null; tool_calls?: Array<{ id: string; function: { name: string; arguments: string } }> }
       }>
       usage?: { prompt_tokens?: number; completion_tokens?: number }
     }
-    const message = payload.choices?.[0]?.message
-    if (!message) throw new LlmError('invalid_response', 'LLM 响应缺少 choices[0].message')
+    try {
+      payload = (await response.json()) as typeof payload
+    } catch {
+      throw new LlmGatewayError('invalid_json', 'LLM 响应不是合法 JSON')
+    }
+    const choice = payload.choices?.[0]
+    const message = choice?.message
+    if (!message) throw new LlmGatewayError('invalid_response', 'LLM 响应缺少 choices[0].message')
+    if (choice?.finish_reason === 'length') {
+      throw new LlmGatewayError('truncated', 'LLM 输出被截断（finish_reason=length）')
+    }
     const toolCalls: ToolCall[] = (message.tool_calls ?? []).map((call) => {
       let args: unknown = {}
       try {
@@ -129,6 +266,95 @@ export class OpenAiCompatibleProvider implements LlmProvider {
           }
         : {})
     }
+  }
+
+  async *stream(request: LlmRequest): AsyncIterable<LlmStreamChunk> {
+    const response = await this.post(request, true)
+    if (!response.body) {
+      const full = await this.complete(request)
+      for (const char of full.content) yield { type: 'text', text: char }
+      for (const call of full.toolCalls) yield { type: 'tool_call', call }
+      yield { type: 'done', response: full }
+      return
+    }
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    let content = ''
+    let usage: LlmUsage | undefined
+    const partial = new Map<number, { id: string; name: string; arguments: string }>()
+    let finishReason: string | null | undefined
+    try {
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+        let newline = buffer.indexOf('\n')
+        while (newline >= 0) {
+          const line = buffer.slice(0, newline).trim()
+          buffer = buffer.slice(newline + 1)
+          newline = buffer.indexOf('\n')
+          if (!line.startsWith('data:')) continue
+          const data = line.slice(5).trim()
+          if (data === '[DONE]') continue
+          let event: {
+            choices?: Array<{
+              finish_reason?: string | null
+              delta?: {
+                content?: string | null
+                tool_calls?: Array<{ index: number; id?: string; function?: { name?: string; arguments?: string } }>
+              }
+            }>
+            usage?: { prompt_tokens?: number; completion_tokens?: number }
+          }
+          try {
+            event = JSON.parse(data) as typeof event
+          } catch {
+            continue
+          }
+          if (event.usage) {
+            usage = {
+              promptTokens: event.usage.prompt_tokens ?? 0,
+              completionTokens: event.usage.completion_tokens ?? 0
+            }
+          }
+          const choice = event.choices?.[0]
+          if (!choice) continue
+          if (choice.finish_reason) finishReason = choice.finish_reason
+          const delta = choice.delta
+          if (delta?.content) {
+            content += delta.content
+            yield { type: 'text', text: delta.content }
+          }
+          for (const call of delta?.tool_calls ?? []) {
+            const existing = partial.get(call.index) ?? { id: '', name: '', arguments: '' }
+            if (call.id) existing.id = call.id
+            if (call.function?.name) existing.name += call.function.name
+            if (call.function?.arguments) existing.arguments += call.function.arguments
+            partial.set(call.index, existing)
+          }
+        }
+      }
+    } finally {
+      reader.releaseLock()
+    }
+    if (finishReason === 'length') {
+      throw new LlmGatewayError('truncated', 'LLM 流式输出被截断（finish_reason=length）')
+    }
+    const toolCalls: ToolCall[] = [...partial.entries()]
+      .sort(([a], [b]) => a - b)
+      .map(([, call]) => {
+        let args: unknown = {}
+        try {
+          args = call.arguments ? JSON.parse(call.arguments) : {}
+        } catch {
+          args = {}
+        }
+        return { id: call.id, name: call.name, arguments: args }
+      })
+    const full: LlmResponse = { content, toolCalls, ...(usage ? { usage } : {}) }
+    for (const call of toolCalls) yield { type: 'tool_call', call }
+    yield { type: 'done', response: full }
   }
 }
 

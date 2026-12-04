@@ -1,13 +1,14 @@
 /**
- * 视频处理宿主页（下载本体 + merge / split panel 板块纵向装配）。
+ * 视频处理宿主页（对齐原版 v3 的三段式）：
+ *   视频下载 / 音画合并 / 视频切片，页内分段三等分，各自独立滚动。
  *
  * - 页面只组合，不直接调用任何 IPC；宿主能力全部经 api.ts / hooks；
  * - merge / split 经 shell.listPanels('download') + shell.mountPanel 装配，
- *   不 import 兄弟积木（ADR §8.4 / 门禁第 14 条）；
- * - 本页不再渲染一级分段：下载本体在上，板块按 order 在下纵向堆叠。
+ *   不 import 兄弟积木（ADR §8.4 / 门禁第 14 条）。
  */
+import { useMemo, useState } from 'react'
 import type { FeaturePageProps } from '../../app/feature-types'
-import { LogView } from '../../ui/primitives'
+import { LogView, Segmented } from '../../ui/primitives'
 import { mediaHostIssue } from './api'
 import { useDownloadWorkspace } from './hooks/useDownloadWorkspace'
 import { DownloadForm } from './components/DownloadForm'
@@ -18,11 +19,21 @@ export function DownloadFeaturePage({
   active,
   api,
   events,
+  config,
   shell = null
 }: FeaturePageProps) {
-  const workspace = useDownloadWorkspace({ api, events })
+  const workspace = useDownloadWorkspace({ api, events, config })
   const panels = shell?.listPanels('download') ?? []
   const hostIssue = mediaHostIssue(api)
+  const [tab, setTab] = useState('download')
+
+  const segments = useMemo(
+    () => [
+      { value: 'download', label: '视频下载' },
+      ...panels.map((panel) => ({ value: panel.slot, label: panel.label }))
+    ],
+    [panels]
+  )
 
   return (
     <section
@@ -30,29 +41,43 @@ export function DownloadFeaturePage({
       id="page-download"
       data-feature="download"
     >
-      <div className="page-scroll">
-        <div className="page-stack">
-          {hostIssue ? (
-            <div className="dl-host-banner">
-              {hostIssue}（请确认 preload 为 P2 及以上版本）
+      <div className="seg-top">
+        <Segmented value={tab} items={segments} onChange={setTab} />
+      </div>
+
+      <div className="stack-host">
+        <div className={`seg-pane${tab === 'download' ? ' active' : ''}`} id="pane-download">
+          <div className="tab-scroll">
+            <div className="tab-stack">
+              {hostIssue ? (
+                <div className="dl-host-banner">
+                  {hostIssue}（请确认 preload 为 P2 及以上版本）
+                </div>
+              ) : null}
+
+              <DownloadForm workspace={workspace} api={api} />
+              <TaskTableCard workspace={workspace} />
+
+              <div className="card log-card">
+                <div className="card-title">下载日志</div>
+                <LogView entries={workspace.logs} height={104} />
+              </div>
             </div>
-          ) : null}
-
-          <DownloadForm workspace={workspace} api={api} />
-          <TaskTableCard workspace={workspace} />
-
-          <div className="card log-card">
-            <div className="card-title">下载日志</div>
-            <LogView entries={workspace.logs} height={160} />
           </div>
-
-          {panels.map((panel) => (
-            <section key={panel.slot} className="dl-panel" data-panel-slot={panel.slot}>
-              <h2 className="dl-panel-title">{panel.label}</h2>
-              {shell?.mountPanel('download', panel.slot)}
-            </section>
-          ))}
         </div>
+
+        {panels.map((panel) => (
+          <div
+            key={panel.slot}
+            className={`seg-pane${tab === panel.slot ? ' active' : ''}`}
+            id={`pane-${panel.slot}`}
+            data-panel-slot={panel.slot}
+          >
+            <div className="tab-scroll">
+              <div className="tab-stack">{shell?.mountPanel('download', panel.slot)}</div>
+            </div>
+          </div>
+        ))}
       </div>
     </section>
   )

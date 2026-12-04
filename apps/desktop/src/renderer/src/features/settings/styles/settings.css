@@ -2,10 +2,35 @@
  * 只补 schema 渲染需要的标记（声明式标签、重启标记、来源行、兼容说明、校验问题），
  * 复用全局的卡片 / 表单行 / 按钮样式，不重写设计令牌。 */
 
+#page-settings {
+  background-color: transparent;
+}
+
+/* 界面美化：滑杆样式统一走 components.css 的 .slider-shell（填充与圆点同一几何基准），
+ * 这里只保留声明式卡片自己的标记样式。 */
+
 .stg-card .card-title {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.stg-fields { display: flex; flex-direction: column; gap: 10px; }
+.stg-fields .field-note { display: none; }
+.stg-fields .stg-migrate { display: none; }
+.stg-fields.stg-cols-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 20px;
+  row-gap: 10px;
+}
+.stg-fields.stg-cols-2 > .field-row { margin: 0; }
+.stg-fields.stg-cols-2 .field-label { width: 120px; }
+.stg-fields.stg-cols-2 .input { max-width: 220px; }
+.stg-fields.stg-cols-2 .switch { margin-left: 0; }
+.stg-test-action .field-note { display: none; }
+@media (max-width: 1080px) {
+  .stg-fields.stg-cols-2 { grid-template-columns: minmax(0, 1fr); }
 }
 
 .stg-tag {
@@ -345,4 +370,390 @@
   background: rgba(192, 57, 43, 0.1);
   color: #c0392b;
 }
+
+
+/* ============================================================
+ * v3 设置首页：六入口卡（对齐原版 SettingsEntryCard：白底 / 12 圆角 /
+ * 38 图标盒 / 13.5 标题 / 10.5 说明 / 右侧箭头）
+ * ============================================================ */
+.settings-scroll { padding: 14px 22px 18px; }
+.settings-scroll .page-stack { gap: 10px; }
+
+.stg-intro {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 2px 2px;
+}
+.stg-intro-title { font-size: 13px; font-weight: 600; color: var(--text); }
+.stg-intro-caption { font-size: 11px; color: var(--text-dim); }
+
+.stg-entry-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 112px;
+  gap: 10px;
+  height: 234px;
+}
+.stg-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  height: 112px;
+  padding: 17px 15px;
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  color: var(--text);
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.stg-entry:hover { background: var(--card-hover); border-color: var(--card-border-hover); }
+.stg-entry-icon {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  margin-top: 1px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.stg-entry-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding-top: 1px; }
+.stg-entry-title { font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+.stg-entry-caption { font-size: 10.5px; color: var(--text-dim); line-height: 1.4; }
+.stg-entry-go { flex-shrink: 0; align-self: center; color: var(--text-faint); display: inline-flex; }
+.stg-entry:hover .stg-entry-go { color: var(--text-dim); }
+
+.stg-foot {
+  min-height: 38px;
+  padding-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 10.5px;
+  color: var(--text-dim);
+}
+.stg-foot-meta { white-space: nowrap; }
+
+/* 详情页头：返回 + 大标题 */
+.stg-detail-head {
+  padding: 16px 22px 0;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stg-back {
+  align-self: flex-start;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 14px;
+  font-size: 11px;
+  color: var(--text-dim);
+  border-radius: 4px;
+  padding: 0 6px 0 2px;
+}
+.stg-back:hover { color: var(--text); background: var(--nav-item-hover); }
+.stg-detail-head .page-title { font-size: 20px; font-weight: 600; line-height: 1.25; }
+.stg-detail-head .page-caption { font-size: 10px; color: var(--text-dim); }
+
+@media (max-width: 1080px) {
+  .stg-entry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* 兼容实现的分区小标题对齐 Qt 13px */
+.engine-section-title { font-size: 13px; font-weight: 600; margin-top: 4px; }
+
+/* 快捷预算档 */
+.stg-chips { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.stg-chip {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--card-border);
+  background: var(--bg-soft, rgba(128, 128, 128, 0.08));
+  color: var(--text-dim);
+  font-size: 11px;
+  cursor: pointer;
+}
+.stg-chip:hover { color: var(--text); border-color: var(--card-border-hover); }
+.stg-chip.is-on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.stg-chip:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* 子段说明 */
+.stg-sub-note {
+  margin: 2px 0 8px;
+  font-size: 10px;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+
+/* ============================================================
+ * 对齐 refs/<id>.json：控件底 #323539、正文 12 / 卡片标题 14/600、
+ * 说明 10、控件高 30、返回按钮 30 高 14px。仅作用于 settings 积木。
+ * ============================================================ */
+#page-settings .stg-card .card-title { font-size: 14px; font-weight: 600; }
+#page-settings .stg-card .card-caption { font-size: 12px; color: var(--text-dim); }
+#page-settings .stg-card .field-label { font-size: 12px; }
+#page-settings .stg-card .field-note { font-size: 10px; }
+
+#page-settings .input,
+#page-settings .combo-trigger,
+#page-settings .spin input,
+#page-settings .btn {
+  background: #272a2e;
+  border-color: #3a3e44;
+  font-size: 13px;
+}
+#page-settings .input { height: 22px; }
+#page-settings .combo,
+#page-settings .btn { height: 32px; }
+#page-settings .stg-fields { gap: 8px; }
+
+/* 行骨架对齐 refs：行高 22、行距 30、标签列自适应宽、卡片左让 4px */
+#page-settings .stg-card .field-row {
+  height: 22px;
+  min-height: 22px;
+  margin: 0;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+#page-settings .stg-card .field-label {
+  width: auto;
+  min-width: 0;
+  padding-top: 0;
+  line-height: 22px;
+}
+#page-settings .stg-card .ctl,
+#page-settings .stg-field-body,
+#page-settings .stg-inline { height: 22px; }
+#page-settings .stg-field-body { gap: 0; }
+#page-settings .stg-card { margin-left: 4px; }
+
+/* 带快捷档（chips）的数字行：上面一行数字框、下面一行档位按钮，
+ * 行高必须自适应，否则 26px 的 chip 会被 22px 的固定行高挤到下一行造成重叠。 */
+#page-settings .stg-card .field-row.has-chips {
+  height: auto;
+  min-height: 22px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  row-gap: 6px;
+}
+#page-settings .stg-card .field-row.has-chips .field-label {
+  padding-top: 0;
+  line-height: 22px;
+  align-self: flex-start;
+}
+#page-settings .stg-card .field-row.has-chips .ctl {
+  height: auto;
+  align-items: flex-start;
+}
+#page-settings .stg-card .field-row.has-chips .stg-field-body {
+  height: auto;
+  gap: 6px;
+}
+#page-settings .stg-card .field-row.has-chips .stg-inline {
+  height: 22px;
+  flex: 0 1 auto;
+}
+#page-settings .stg-card .field-row.has-chips .stg-chips {
+  row-gap: 6px;
+}
+
+/* 数字框与 22px 行骨架对齐（默认 32px 会上下溢出压住相邻行） */
+#page-settings .stg-card .spin { height: 22px; }
+#page-settings .stg-card .spin input { height: 100%; }
+
+#page-settings .stg-back {
+  height: 30px;
+  min-width: 102px;
+  padding: 0 12px 0 6px;
+  font-size: 14px;
+}
+
+#page-settings .body-text { font-size: 13px; }
+
+/* 卡片固定高度对齐 refs 行表 cards[]，内部超出走卡内滚动，不把后续卡片推下去 */
+#page-settings .grp-appearance { height: 456px; overflow-y: auto; }
+#page-settings .grp-ui { height: 200px; overflow-y: auto; }
+/* 界面卡：控件行 h32、行距 8 → pitch40，对齐行表 693/733/773/803 */
+#page-settings .grp-ui .field-row { height: 32px; min-height: 32px; }
+#page-settings .grp-ui .field-row .ctl,
+#page-settings .grp-ui .field-row .stg-inline { height: 32px; }
+
+/* 下载与存储：卡1 167..398 h231，卡2 408..610 h202（行表 cards[]） */
+#page-settings .stg-storage-1 { height: 231px; overflow-y: auto; }
+#page-settings .stg-storage-2 { height: 202px; overflow-y: auto; }
+
+/* ai 三等分操作行：测试接口 / 自动匹配(禁用占位) / 保存并应用，repeat(3,1fr) */
+#page-settings .stg-actions-triple {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  column-gap: 8px;
+}
+#page-settings .stg-actions-triple .btn { width: 100%; }
+#page-settings .stg-placeholder-btn { opacity: 0.45; }
+
+/* 界面美化：背景路径行 h32、行距 8 → pitch40，对齐行表 227/267/307… */
+#page-settings .grp-appearance .field-row { height: 32px; min-height: 32px; }
+#page-settings .grp-appearance .field-row .ctl,
+#page-settings .grp-appearance .field-row .stg-inline { height: 32px; }
+
+/* About 行表：固定卡高 149 / 125，行高对齐 y 表，两个按钮并排同一行 */
+.ab-card-1 { height: 149px; overflow-y: auto; }
+.ab-card-2 { height: 125px; overflow-y: auto; }
+.ab-row { display: flex; align-items: center; gap: 8px; min-height: 22px; height: auto; }
+.ab-card .ab-label { font-size: 12px; color: var(--text); width: fit-content !important; }
+.ab-card .ab-desc { height: 27px; width: fit-content !important; }
+.ab-btn-row { gap: 8px; height: 32px; }
+
+/* ============================================================
+ * 行卡片母版（refs/settings-engine：「字幕翻译」那一段）
+ * 区块标题直接排在页面上，每条字段一张行卡：
+ * 图标 + 名称 + 一行说明 + 右侧控件贴右缘（线程数为「16 ▬▬▬」滑杆）。
+ * ============================================================ */
+.stg-rows-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.stg-section-title {
+  margin: 8px 0 2px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text);
+}
+.stg-section-caption {
+  margin-bottom: 8px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.stg-row-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.stg-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 9px 16px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+}
+.stg-row.is-disabled { opacity: 0.6; }
+.stg-row-icon {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-dim);
+}
+.stg-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.stg-row-label {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text);
+}
+.stg-row-desc {
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-faint);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.stg-row-ctl {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 56%;
+  margin-left: auto;
+}
+.stg-row-ctl .stg-inline { height: auto; }
+.stg-row-ctl .combo { min-width: 148px; }
+.stg-row-ctl .slider-shell {
+  flex: 0 0 320px;
+  width: 320px;
+}
+.stg-row-ctl .slider-val {
+  min-width: 28px;
+  width: 28px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--text);
+}
+.stg-rows-group .stg-actions { margin-top: 12px; }
+
+/* ZCode 化：模型服务卡 + 模型反馈思考强度拉条。
+ * 模型卡用自包含 ms-row 骨架：不复用设置组 22px 行高 / field-note 隐藏规则，
+ * 下拉不溢出、数字框不塌缩、行内说明不被吞。 */
+.ms-card {
+  border: 0;
+  padding: 0;
+  margin: 0 0 14px;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ms-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.ms-label {
+  flex: 0 0 108px;
+  font-size: 12px;
+  line-height: 32px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.ms-ctl {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ms-ctl .combo {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 100%;
+}
+.ms-ctl .combo-trigger { width: 100%; min-width: 0; }
+.ms-ctl .ms-input { flex: 1 1 160px; width: auto; min-width: 0; }
+.ms-ctl .ms-num { flex: 0 0 120px; width: 120px; }
+.ms-note-line {
+  flex-basis: 100%;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+.ms-foot { margin-top: 2px; }
+
+
 

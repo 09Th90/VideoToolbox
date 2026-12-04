@@ -1,0 +1,137 @@
+{
+  "layouts": [
+    "译文在上",
+    "原文在上",
+    "仅译文",
+    "仅原文"
+  ],
+  "formats": [
+    "srt",
+    "ass",
+    "vtt",
+    "json",
+    "txt"
+  ],
+  "cases": {
+    "译文在上": {
+      "srt": "1\n00:00:00,000 --> 00:00:01,500\n你好，世界\nHello world\n\n2\n00:00:02,000 --> 00:00:04,200\n第二行\n带换行\nSecond line\nwith break\n\n3\n00:00:05,000 --> 00:00:06,000\nOriginal only\n",
+      "txt": "你好，世界\nHello world\n第二行\n带换行\nSecond line\nwith break\nOriginal only",
+      "ass": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1280\nPlayResY: 720\n\n[V4+ Styles]\nFormat: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding\nStyle: Default,MicrosoftYaHei-Bold,40,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,2,0,2,10,10,15,1\nStyle: Secondary,MicrosoftYaHei-Bold,30,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,2,0,2,10,10,15,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:00.00,0:00:01.50,Secondary,,0,0,0,,Hello world\nDialogue: 0,0:00:00.00,0:00:01.50,Default,,0,0,0,,你好，世界\nDialogue: 0,0:00:02.00,0:00:04.20,Secondary,,0,0,0,,Second line\\Nwith break\nDialogue: 0,0:00:02.00,0:00:04.20,Default,,0,0,0,,第二行\\N带换行\nDialogue: 0,0:00:05.00,0:00:06.00,Default,,0,0,0,,Original only\n",
+      "json": {
+        "1": {
+          "start_time": 0,
+          "end_time": 1500,
+          "original_subtitle": "Hello world",
+          "translated_subtitle": "你好，世界"
+        },
+        "2": {
+          "start_time": 2000,
+          "end_time": 4200,
+          "original_subtitle": "Second line\nwith break",
+          "translated_subtitle": "第二行\n带换行"
+        },
+        "3": {
+          "start_time": 5000,
+          "end_time": 6000,
+          "original_subtitle": "Original only",
+          "translated_subtitle": ""
+        }
+      },
+      "vtt": {
+        "ok": false,
+        "reason": "unsupported-extension"
+      }
+    },
+    "原文在上": {
+      "srt": "1\n00:00:00,000 --> 00:00:01,500\nHello world\n你好，世界\n\n2\n00:00:02,000 --> 00:00:04,200\nSecond line\nwith break\n第二行\n带换行\n\n3\n00:00:05,000 --> 00:00:06,000\nOriginal only\n",
+      "txt": "Hello world\n你好，世界\nSecond line\nwith break\n第二行\n带换行\nOriginal only",
+      "ass": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1280\nPlayResY: 720\n\n[V4+ Styles]\nFormat: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding\nStyle: Default,MicrosoftYaHei-Bold,40,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,2,0,2,10,10,15,1\nStyle: Secondary,MicrosoftYaHei-Bold,30,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,2,0,2,10,10,15,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:00.00,0:00:01.50,Secondary,,0,0,0,,你好，世界\nDialogue: 0,0:00:00.00,0:00:01.50,Default,,0,0,0,,Hello world\nDialogue: 0,0:00:02.00,0:00:04.20,Secondary,,0,0,0,,第二行\\N带换行\nDialogue: 0,0:00:02.00,0:00:04.20,Default,,0,0,0,,Second line\\Nwith break\nDialogue: 0,0:00:05.00,0:00:06.00,Default,,0,0,0,,Original only\n",
+      "json": {
+        "1": {
+          "start_time": 0,
+          "end_time": 1500,
+          "original_subtitle": "Hello world",
+          "translated_subtitle": "你好，世界"
+        },
+        "2": {
+          "start_time": 2000,
+          "end_time": 4200,
+          "original_subtitle": "Second line\nwith break",
+          "translated_subtitle": "第二行\n带换行"
+        },
+        "3": {
+          "start_time": 5000,
+          "end_time": 6000,
+          "original_subtitle": "Original only",
+          "translated_subtitle": ""
+        }
+      },
+      "vtt": {
+        "ok": false,
+        "reason": "unsupported-extension"
+      }
+    },
+    "仅译文": {
+      "srt": "1\n00:00:00,000 --> 00:00:01,500\n你好，世界\n\n2\n00:00:02,000 --> 00:00:04,200\n第二行\n带换行\n\n3\n00:00:05,000 --> 00:00:06,000\nOriginal only\n",
+      "txt": "你好，世界\n第二行\n带换行\nOriginal only",
+      "ass": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1280\nPlayResY: 720\n\n[V4+ Styles]\nFormat: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding\nStyle: Default,MicrosoftYaHei-Bold,40,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,2,0,2,10,10,15,1\nStyle: Secondary,MicrosoftYaHei-Bold,30,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,2,0,2,10,10,15,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:00.00,0:00:01.50,Default,,0,0,0,,你好，世界\nDialogue: 0,0:00:02.00,0:00:04.20,Default,,0,0,0,,第二行\\N带换行\nDialogue: 0,0:00:05.00,0:00:06.00,Default,,0,0,0,,Original only\n",
+      "json": {
+        "1": {
+          "start_time": 0,
+          "end_time": 1500,
+          "original_subtitle": "Hello world",
+          "translated_subtitle": "你好，世界"
+        },
+        "2": {
+          "start_time": 2000,
+          "end_time": 4200,
+          "original_subtitle": "Second line\nwith break",
+          "translated_subtitle": "第二行\n带换行"
+        },
+        "3": {
+          "start_time": 5000,
+          "end_time": 6000,
+          "original_subtitle": "Original only",
+          "translated_subtitle": ""
+        }
+      },
+      "vtt": {
+        "ok": false,
+        "reason": "unsupported-extension"
+      }
+    },
+    "仅原文": {
+      "srt": "1\n00:00:00,000 --> 00:00:01,500\nHello world\n\n2\n00:00:02,000 --> 00:00:04,200\nSecond line\nwith break\n\n3\n00:00:05,000 --> 00:00:06,000\nOriginal only\n",
+      "txt": "Hello world\nSecond line\nwith break\nOriginal only",
+      "ass": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1280\nPlayResY: 720\n\n[V4+ Styles]\nFormat: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding\nStyle: Default,MicrosoftYaHei-Bold,40,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,2,0,2,10,10,15,1\nStyle: Secondary,MicrosoftYaHei-Bold,30,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,2,0,2,10,10,15,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:00.00,0:00:01.50,Default,,0,0,0,,Hello world\nDialogue: 0,0:00:02.00,0:00:04.20,Default,,0,0,0,,Second line\\Nwith break\nDialogue: 0,0:00:05.00,0:00:06.00,Default,,0,0,0,,Original only\n",
+      "json": {
+        "1": {
+          "start_time": 0,
+          "end_time": 1500,
+          "original_subtitle": "Hello world",
+          "translated_subtitle": "你好，世界"
+        },
+        "2": {
+          "start_time": 2000,
+          "end_time": 4200,
+          "original_subtitle": "Second line\nwith break",
+          "translated_subtitle": "第二行\n带换行"
+        },
+        "3": {
+          "start_time": 5000,
+          "end_time": 6000,
+          "original_subtitle": "Original only",
+          "translated_subtitle": ""
+        }
+      },
+      "vtt": {
+        "ok": false,
+        "reason": "unsupported-extension"
+      }
+    }
+  },
+  "probe": {
+    "segment_count": 3,
+    "ass_default_style_lines": 4
+  }
+}

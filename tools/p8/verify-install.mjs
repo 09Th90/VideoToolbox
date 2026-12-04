@@ -28,8 +28,18 @@ check('安装回执存在', fs.existsSync(path.join(dir, 'installer-receipt.txt'
 check('应用归档存在（app.asar 或 app 目录）', fs.existsSync(appAsar) || fs.existsSync(legacyApp))
 check('运行时解包目录存在', fs.existsSync(app), app)
 check('Python MCP Server 存在', fs.existsSync(path.join(app, 'python', 'calib_mcp_server.py')))
-check('Python embeddable 存在', fs.existsSync(path.join(app, 'python-runtime', 'python.exe')))
-check('引擎快照存在', fs.existsSync(path.join(app, 'python-engine', 'SNAPSHOT.json')))
+const engineRoot = [path.join(resources, 'python-engine'), path.join(app, 'python-engine')].find((dir) =>
+  fs.existsSync(path.join(dir, 'src', 'agent_cli.py'))
+)
+check('随包 Python 引擎存在（src/agent_cli.py）', Boolean(engineRoot), engineRoot ?? '缺失')
+const enginePython = engineRoot
+  ? path.join(engineRoot, 'tools', 'python', 'python.exe')
+  : path.join(app, 'python-runtime', 'python.exe')
+check('随包 Python 解释器存在', fs.existsSync(enginePython), enginePython)
+check('随包 ffmpeg 存在', Boolean(engineRoot && fs.existsSync(path.join(engineRoot, 'tools', 'ffmpeg.exe'))))
+check('随包 ffprobe 存在', Boolean(engineRoot && fs.existsSync(path.join(engineRoot, 'tools', 'ffprobe.exe'))))
+check('数据模板存在', fs.existsSync(path.join(resources, 'data-templates', 'config.json')))
+check('引擎快照存在', Boolean(engineRoot && fs.existsSync(path.join(engineRoot, 'SNAPSHOT.json'))))
 check('运行时清单存在', fs.existsSync(path.join(app, 'runtime-manifest.json')))
 
 let manifest
@@ -57,7 +67,7 @@ if (manifest?.asar?.sha256) {
 
 let pythonVersion = ''
 try {
-  pythonVersion = execFileSync(path.join(app, 'python-runtime', 'python.exe'), ['--version'], {
+  pythonVersion = execFileSync(enginePython, ['--version'], {
     encoding: 'utf8',
     env: { PATH: 'C:\\Windows\\System32;C:\\Windows', SystemRoot: 'C:\\Windows' }
   }).trim()

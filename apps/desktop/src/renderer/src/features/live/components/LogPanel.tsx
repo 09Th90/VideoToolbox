@@ -8,14 +8,15 @@ import type { LiveLogLine } from '../live-types'
 
 interface LogPanelProps {
   entries: LiveLogLine[]
+  className?: string
 }
 
-export function LogPanel({ entries }: LogPanelProps) {
+export function LogPanel({ entries, className = '' }: LogPanelProps) {
   const [collapsed, setCollapsed] = useState(false)
   const failed = entries.filter((entry) => entry.tone === 'err').length
 
   return (
-    <Card title="日志" caption={failed ? `${failed} 条错误记录` : undefined}>
+    <Card title="日志" caption={failed ? `${failed} 条错误记录` : undefined} className={className}>
       <div className="lv-row">
         <span className="lv-grow lv-note">
           {entries.length ? `共 ${entries.length} 条，最新在底部` : '等待实时字幕输出…'}
@@ -24,7 +25,7 @@ export function LogPanel({ entries }: LogPanelProps) {
           {collapsed ? '展开' : '折叠'}
         </Btn>
       </div>
-      {collapsed ? null : <LogView entries={entries} height={140} />}
+      {collapsed ? null : <LogView entries={entries} height={92} />}
     </Card>
   )
 }

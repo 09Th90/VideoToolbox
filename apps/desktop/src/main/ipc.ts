@@ -27,6 +27,8 @@
  */
 import { FEATURE_IPC_CHANNELS, IPC_CHANNEL_LIST, type FeatureId } from '../shared/ipc-contract'
 import { agentHostHandlers } from './ipc/features/agent-host'
+import { appearanceHandlers } from './ipc/features/appearance'
+import { automationHandlers } from './ipc/features/automation'
 import { calibHandlers } from './ipc/features/calib'
 import { calibAgentHandlers } from './ipc/features/calib-agent'
 import { composeHandlers } from './ipc/features/compose'
@@ -41,12 +43,15 @@ import { liveHandlers, registerOverlayIpc } from './ipc/features/live'
 import { mergeHandlers } from './ipc/features/merge'
 import { pipelineHandlers } from './ipc/features/pipeline'
 import { settingsHandlers } from './ipc/features/settings'
+import { settingsActionHandlers } from './ipc/features/settings-actions'
 import { shellHandlers } from './ipc/features/shell'
 import { statusHandlers } from './ipc/features/status'
 import { splitHandlers } from './ipc/features/split'
 import { subtitleHandlers } from './ipc/features/subtitle'
+import { summaryHandlers } from './ipc/features/summary'
 import { transcribeHandlers } from './ipc/features/transcribe'
 import { translateHandlers } from './ipc/features/translate'
+import { voiceprintHandlers } from './ipc/features/voiceprint'
 import { ipcRegistry, registerFeatureIpc, unregisterFeatureIpc } from './ipc/host'
 import type { FeatureIpcHandlers } from './ipc/registry'
 
@@ -68,9 +73,9 @@ const FEATURE_MOUNTS: readonly FeatureMount[] = [
   { id: 'calib', handlers: calibHandlers },
   { id: 'calibAgent', handlers: calibAgentHandlers },
   { id: 'translate', handlers: translateHandlers },
-  { id: 'transcribe', handlers: transcribeHandlers },
+  { id: 'transcribe', handlers: { ...transcribeHandlers, ...voiceprintHandlers } },
   { id: 'compose', handlers: composeHandlers },
-  { id: 'settings', handlers: settingsHandlers },
+  { id: 'settings', handlers: { ...settingsHandlers, ...settingsActionHandlers } },
   { id: 'status', handlers: statusHandlers },
   { id: 'info', handlers: infoHandlers },
   { id: 'dialog', handlers: dialogHandlers },
@@ -82,7 +87,10 @@ const FEATURE_MOUNTS: readonly FeatureMount[] = [
   { id: 'shell', handlers: shellHandlers },
   { id: 'pipeline', handlers: pipelineHandlers },
   { id: 'live', handlers: liveHandlers },
-  { id: 'agentHost', handlers: agentHostHandlers }
+  { id: 'agentHost', handlers: agentHostHandlers },
+  { id: 'automation', handlers: automationHandlers },
+  { id: 'appearance', handlers: appearanceHandlers },
+  { id: 'summary', handlers: summaryHandlers }
 ]
 
 /** 注册全部 IPC。须在 app ready 前调用。 */

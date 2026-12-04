@@ -4,7 +4,7 @@
  *
  * 覆盖验收点：
  * A. 契约 37 通道 = 旧 12 逐字保留 + 设置 4 + 跨功能服务 3 + compose 1 + 媒体服务 5 + 编辑服务 4 + 播放器命令 1 + 视频库 2 + shell 1 + 流水线 1 + 实时字幕 1；归属唯一；
- * B. preload 37 个 invoke 方法，旧 12 方法名与通道映射不变；
+ * B. preload 39 个 invoke 方法，旧 12 方法名与通道映射不变；
  * C. 20 个功能挂载后恰好 37 通道；settings / status / info / dialog 均可独立注销；
  * D. 设置服务：fake runner 验证 stdin 补丁、secret 不入 argv / 不回传、非零退出码、超时；
  * E. settings:pickDirectory 取消与选中都不写配置（目录选择只回传路径）；
@@ -41,6 +41,7 @@ import { calibHandlers } from './features/calib'
 import { composeHandlers } from './features/compose'
 import { translateHandlers } from './features/translate'
 import { transcribeHandlers } from './features/transcribe'
+import { voiceprintHandlers } from './features/voiceprint'
 import { createSettingsHandlers, settingsHandlers } from './features/settings'
 import { createStatusHandlers, statusHandlers } from './features/status'
 import { createInfoHandlers, infoHandlers } from './features/info'
@@ -54,7 +55,10 @@ import { pipelineHandlers } from './features/pipeline'
 import { liveHandlers } from './features/live'
 import { shellHandlers } from './features/shell'
 import { agentHostHandlers } from './features/agent-host'
+import { createAppearanceHandlers } from './features/appearance'
+import { calibAgentHandlers } from './features/calib-agent'
 import { SECRET_MASK, getSettings, patchSettings, testSettings } from '../services/settings'
+import { invalidateSettingsStore } from '../services/settings-store'
 import { composeSubtitles } from '../services/subtitle-python'
 import { STATUS_PROBE, getStatus } from '../services/status'
 import { probeMedia, validateMediaPath } from '../services/info'
@@ -101,6 +105,9 @@ const SERVICE_CHANNELS = ['status:get', 'info:probe', 'dialog:pickMedia'] as con
 /** 新增的内嵌字幕通道。 */
 const COMPOSE_CHANNELS = ['compose:run'] as const
 
+/** 声纹（主播声纹）通道：一个通道承载 status / select / autoFilter / enroll / delete。 */
+const VOICEPRINT_CHANNELS = ['voiceprint:call'] as const
+
 /** Round5 媒体服务 5 个通道（download 3 + merge 1 + split 1）。 */
 const MEDIA_CHANNELS = [
   'download:probe',
@@ -125,6 +132,15 @@ const SHELL_CHANNELS = ['shell:open'] as const
 /** Round8 B-2 流水线 1 个通道（常驻 Python daemon 门面；state / log 为独立平面，不计入）。 */
 const PIPELINE_CHANNELS = ['pipeline:command'] as const
 
+/** 界面背景图 1 个通道（外观设置读取本地图片）。 */
+const APPEARANCE_CHANNELS = ['appearance:image'] as const
+
+/** 校准 Agent 1 个通道（多模态校准编排）。 */
+const CALIB_AGENT_CHANNELS = ['calibAgent:command'] as const
+
+/** AI 托管 2 个通道（事件通道 + 状态通道）。 */
+const AGENT_HOST_CHANNELS = ['agentHost:ping', 'agentHost:status'] as const
+
 /** Round9 I7 实时字幕 1 个通道（常驻 Python daemon 门面；state / cues / log 为独立平面，不计入）。 */
 const LIVE_CHANNELS = ['live:command'] as const
 
@@ -132,6 +148,7 @@ const ALL_CHANNELS = [
   ...LEGACY_CHANNELS,
   ...SETTINGS_CHANNELS,
   ...COMPOSE_CHANNELS,
+  ...VOICEPRINT_CHANNELS,
   ...SERVICE_CHANNELS,
   ...MEDIA_CHANNELS,
   ...EDIT_CHANNELS,
@@ -139,7 +156,10 @@ const ALL_CHANNELS = [
   ...LIBRARY_CHANNELS,
   ...SHELL_CHANNELS,
   ...PIPELINE_CHANNELS,
-  ...LIVE_CHANNELS
+  ...LIVE_CHANNELS,
+  ...APPEARANCE_CHANNELS,
+  ...CALIB_AGENT_CHANNELS,
+  ...AGENT_HOST_CHANNELS
 ]
 
 /** 旧 6 个功能的通道清单（迁移前原样），用于逐项兼容断言。 */
@@ -149,7 +169,8 @@ const LEGACY_FEATURE_CHANNELS = [
   ['subtitle', ['subtitle:pickVideos', 'subtitle:probe', 'subtitle:pickSrt', 'subtitle:saveSrt', 'subtitle:writeSrt']],
   ['calib', ['calib:modes', 'calib:run']],
   ['translate', ['translate:run']],
-  ['transcribe', ['transcribe:run']]
+  // 声纹沿用 transcribe 功能：旧通道在前，追加项不得挤占或改名。
+  ['transcribe', ['transcribe:run', 'voiceprint:call']]
 ] as const
 
 /** 新增 3 个跨功能服务的通道清单（各 1 个，独立归属）。 */
@@ -181,7 +202,7 @@ const REAL_FEATURES: ReadonlyArray<readonly [FeatureId, FeatureIpcHandlers]> = [
   ['subtitle', subtitleHandlers],
   ['calib', calibHandlers],
   ['translate', translateHandlers],
-  ['transcribe', transcribeHandlers],
+  ['transcribe', { ...transcribeHandlers, ...voiceprintHandlers }],
   ['compose', composeHandlers],
   ['settings', settingsHandlers],
   ['status', statusHandlers],
@@ -195,7 +216,9 @@ const REAL_FEATURES: ReadonlyArray<readonly [FeatureId, FeatureIpcHandlers]> = [
   ['shell', shellHandlers],
   ['pipeline', pipelineHandlers],
   ['live', liveHandlers],
-  ['agentHost', agentHostHandlers]
+  ['agentHost', agentHostHandlers],
+  ['calibAgent', calibAgentHandlers],
+  ['appearance', createAppearanceHandlers()]
 ]
 
 /** 假 ipcMain：记录通道 → 监听器，可模拟挂载失败。 */
@@ -241,9 +264,9 @@ function stubs(featureId: FeatureId): FeatureIpcHandlers {
 // A. 契约与归属
 // ============================================================
 
-test('契约：37 通道 = 旧 12 逐字保留 + 设置 4 + compose 1 + 跨功能服务 3 + 媒体服务 5 + 编辑服务 4 + 播放器命令 1 + 视频库 2 + shell 1 + 流水线 1 + 实时字幕 1，归属唯一', () => {
+test('契约：40 通道 = 旧 12 逐字保留 + 设置 4 + compose 1 + 声纹 1 + 跨功能服务 3 + 媒体服务 5 + 编辑服务 4 + 播放器命令 1 + 视频库 2 + shell 1 + 流水线 1 + 实时字幕 1，归属唯一', () => {
   assert.deepEqual(sorted(IPC_CHANNEL_LIST), sorted(ALL_CHANNELS))
-  assert.equal(IPC_CHANNEL_LIST.length, 37)
+  assert.equal(IPC_CHANNEL_LIST.length, 40)
 
   for (const channel of LEGACY_CHANNELS) {
     assert.ok(
@@ -277,8 +300,8 @@ test('契约：37 通道 = 旧 12 逐字保留 + 设置 4 + compose 1 + 跨功�
   }
 
   const owned = Object.values(FEATURE_IPC_CHANNELS).flat() as readonly string[]
-  assert.equal(owned.length, 37, '归属表通道总数应为 37')
-  assert.equal(new Set(owned).size, 37, '同一通道不得归属两个功能')
+  assert.equal(owned.length, 40, '归属表通道总数应为 40')
+  assert.equal(new Set(owned).size, 40, '同一通道不得归属两个功能')
   assert.deepEqual(sorted(owned), sorted(ALL_CHANNELS), '归属表必须覆盖全部契约通道')
 })
 
@@ -327,9 +350,9 @@ test('旧 12 通道逐项兼容：功能归属与声明顺序均未变', () => {
   }
 })
 
-test('preload 白名单：37 个 invoke 方法；旧 12 方法名与映射逐项不变', () => {
+test('preload 白名单：40 个 invoke 方法；旧 12 方法名与映射逐项不变', () => {
   assert.deepEqual(sorted(Object.values(PRELOAD_INVOKE_CHANNELS)), sorted(ALL_CHANNELS))
-  assert.equal(Object.keys(PRELOAD_INVOKE_CHANNELS).length, 37)
+  assert.equal(Object.keys(PRELOAD_INVOKE_CHANNELS).length, 40)
 
   for (const method of LEGACY_PRELOAD_METHODS) {
     assert.ok(method in PRELOAD_INVOKE_CHANNELS, `旧 preload 方法「${method}」不得删除或改名`)
@@ -348,12 +371,18 @@ test('preload 白名单：37 个 invoke 方法；旧 12 方法名与映射逐项
   assert.equal(PRELOAD_INVOKE_CHANNELS.infoProbe, 'info:probe')
   assert.equal(PRELOAD_INVOKE_CHANNELS.pickMedia, 'dialog:pickMedia')
   assert.equal(PRELOAD_INVOKE_CHANNELS.composeRun, 'compose:run')
+  assert.equal(PRELOAD_INVOKE_CHANNELS.voiceprintCall, 'voiceprint:call')
   assert.equal(PRELOAD_INVOKE_CHANNELS.downloadProbe, 'download:probe')
   assert.equal(PRELOAD_INVOKE_CHANNELS.downloadStart, 'download:start')
   assert.equal(PRELOAD_INVOKE_CHANNELS.downloadCancel, 'download:cancel')
   assert.equal(PRELOAD_INVOKE_CHANNELS.mergeRun, 'merge:run')
   assert.equal(PRELOAD_INVOKE_CHANNELS.splitRun, 'split:run')
-  assert.deepEqual(Object.values(PRELOAD_EVENT_CHANNELS), ['subtitle:log', 'subtitle:progress'])
+  assert.deepEqual(Object.values(PRELOAD_EVENT_CHANNELS), [
+    'subtitle:log',
+    'subtitle:progress',
+    'agentHost:status',
+    'calibAgent:event'
+  ])
 })
 
 test('真实功能处理器表与归属表逐项一致（无遗漏、无改名）', () => {
@@ -574,7 +603,7 @@ test('compose：超时信封只回 ok=false，不把半成品当成功', async (
 // B. 注册器行为
 // ============================================================
 
-test('20 个功能挂载后恰好注册 37 个通道', () => {
+test('21 个功能挂载后恰好注册 40 个通道', () => {
   const bus = new FakeIpcMain()
   const registry = new IpcFeatureRegistry(bus)
 
@@ -582,7 +611,7 @@ test('20 个功能挂载后恰好注册 37 个通道', () => {
     registry.registerFeatureIpc(featureId, handlers)
   }
 
-  assert.equal(bus.handlers.size, 37)
+  assert.equal(bus.handlers.size, 40)
   assert.deepEqual(sorted(registry.registeredChannels()), sorted(ALL_CHANNELS))
   for (const [featureId] of REAL_FEATURES) {
     assert.equal(registry.hasFeature(featureId), true, `功能「${featureId}」应处于挂载状态`)
@@ -761,9 +790,10 @@ test('挂载中途失败会回滚，不留半注册状态', () => {
 })
 
 // ============================================================
-// C. 设置服务（fake runner）
+// C. 设置服务（原生 settings-store，不启动 Python）
 // ============================================================
 
+/** 旧 Python 时代的假 runner 工具，仍被 D/E/compose 等段落使用。 */
 interface RunnerCall {
   readonly args: readonly string[]
   readonly stdin?: string
@@ -799,481 +829,131 @@ function jsonOutcome(payload: unknown): PythonCliOutcome {
   return outcome({ stdout: JSON.stringify(payload) })
 }
 
-type PatchFixture = ReturnType<typeof snapshotPayload> & {
-  changed?: string[]
-  secretActions?: Record<string, string>
-  dataRootOperation?: Record<string, unknown>
-}
-
-/** Python 侧 settings-service 契约 v1 的成功信封；可注入明文 key 验证被丢弃。 */
-function snapshotPayload(plaintext = '') {
-  return {
-    ok: true,
-    command: 'get',
-    service: { name: 'settings', version: '1.0.0', python: 'C:/python/python.exe' },
-    settings: {
-      dirs: {
-        download: 'D:/downloads',
-        downloadConfigured: true,
-        downloadDefault: 'D:/default-downloads',
-        downloadExists: true,
-        downloadWritable: true
-      },
-      ai: {
-        enabled: true,
-        baseUrl: 'https://example.test/v1',
-        textModel: 'glm-4.7-flash',
-        visionModel: 'glm-4.6v-flash',
-        secretConfigured: true,
-        configured: true,
-        ...(plaintext ? { key: plaintext } : {})
-      },
-      asr: {
-        mode: 'service',
-        baseUrl: 'https://asr.test/v1',
-        model: 'whisper-1',
-        prompt: '',
-        protocol: 'openai',
-        language: '日本語',
-        diarize: false,
-        separate: false,
-        localModel: '',
-        localModelDir: '',
-        secretConfigured: true,
-        ready: true,
-        configured: true,
-        ...(plaintext ? { key: plaintext + '-asr' } : {})
-      },
-      dataRoot: {
-        current: 'D:/data-root',
-        pending: '',
-        isDefault: false,
-        source: '用户自定义（data_dir.txt）',
-        apply: 'restart',
-        restartRequired: false,
-        writable: true
-      }
-    },
-    capabilities: {
-      ai: { configured: true, enabled: true },
-      asr: { configured: true, ready: true },
-      downloadDir: { exists: true, writable: true },
-      dataRoot: { writable: true }
-    }
-  }
-}
-
-test('设置 get：成功时丢弃明文密钥，只给 configured + 固定掩码', async () => {
-  const secret = 'sk-fixture-secret-1234'
-  const { runner, calls } = recordingRunner(() => jsonOutcome(snapshotPayload(secret)))
-  const result = await getSettings({ runner })
-
-  assert.equal(result.ok, true)
-  assert.equal(calls.length, 1)
-  assert.deepEqual([...calls[0].args], ['settings', 'get', '--json'])
-  assert.equal(calls[0].stdin, undefined)
-  assert.equal(result.snapshot?.ai.key.configured, true)
-  assert.equal(result.snapshot?.ai.key.masked, SECRET_MASK)
-  assert.equal(result.snapshot?.ai.secretConfigured, true)
-  assert.equal(result.snapshot?.asr.key.configured, true)
-  assert.equal(result.snapshot?.asr.key.masked, SECRET_MASK)
-  assert.equal(result.snapshot?.dirs.download, 'D:/downloads')
-  assert.equal(result.snapshot?.dirs.dataRoot, 'D:/data-root')
-  assert.equal(result.snapshot?.asr.protocol, 'OpenAI Whisper 兼容')
-  assert.equal(result.snapshot?.dataRoot?.current, 'D:/data-root')
-  assert.equal(result.snapshot?.service?.version, '1.0.0')
-  assert.equal(
-    JSON.stringify(result).includes(secret),
-    false,
-    '明文密钥不得出现在 IPC 返回值'
-  )
-})
-
-test('设置 get：Python 失败信封是 error 对象 → 保留可读原因，不抛出', async () => {
-  const { runner } = recordingRunner(() =>
-    outcome({
-      code: 1,
-      stdout: JSON.stringify({
-        ok: false,
-        command: 'get',
-        error: { code: 'unavailable', message: '读取设置失败：设置文件损坏', field: 'settings' }
-      })
-    })
-  )
-  const result = await getSettings({ runner })
-
-  assert.equal(result.ok, false)
-  assert.equal(result.code, 'python-rejected')
-  assert.equal(result.pythonCode, 'unavailable')
-  assert.equal(result.field, 'settings')
-  assert.match(result.error || '', /设置文件损坏/)
-  assert.equal(result.error?.includes('退出码'), false, '结构化失败不应退化成退出码提示')
-})
-
-test('设置 get：缺少 dirs / ai / asr 分区 → python-contract', async () => {
-  const { runner } = recordingRunner(() => jsonOutcome({ ok: true, settings: { ai: {}, asr: {} } }))
-  const result = await getSettings({ runner })
-
-  assert.equal(result.ok, false)
-  assert.equal(result.code, 'python-contract')
-  assert.match(result.error || '', /dirs \/ ai \/ asr/)
-})
-
-test('设置 get：stdout 不是 JSON → python-bad-json', async () => {
-  const { runner } = recordingRunner(() => outcome({ stdout: 'this is not json' }))
-  const result = await getSettings({ runner })
-
-  assert.equal(result.ok, false)
-  assert.equal(result.code, 'python-bad-json')
-})
-
-test('设置 patch：密钥只写 stdin，argv 不含密钥，返回值不回显明文', async () => {
-  const secret = 'sk-patch-only-stdin-9876'
-  const payload = { ...snapshotPayload(), changed: ['ai.textModel'] }
-  const { runner, calls } = recordingRunner(() => jsonOutcome(payload))
-  const result = await patchSettings({ ai: { key: secret, textModel: 'glm-x' } }, { runner })
-
-  assert.equal(result.ok, true)
-  assert.deepEqual(result.changed, ['ai.textModel', 'ai.key'])
-  assert.equal(calls.length, 1)
-  assert.deepEqual([...calls[0].args], ['settings', 'patch', '--stdin', '--json'])
-  assert.equal(calls[0].args.some((arg) => arg.includes(secret)), false, '密钥不得出现在 argv')
-
-  const stdin = JSON.parse(calls[0].stdin || '{}') as {
-    ai?: { secret?: string; textModel?: string; key?: string }
-  }
-  assert.equal(stdin.ai?.secret, secret, '设置页的 key 应翻译成 Python 的 secret，经 stdin 传递')
-  assert.equal(stdin.ai?.key, undefined, '不得把 key 字段名直接发给 Python')
-  assert.equal(stdin.ai?.textModel, 'glm-x')
-  assert.equal(JSON.stringify(result).includes(secret), false, '返回值不得回显明文密钥')
-})
-
-test('设置 patch：空 secret=保留；刚写入的非空密钥补正 configured 状态', async () => {
-  const payload = snapshotPayload()
-  payload.settings.ai.secretConfigured = false
-  payload.settings.asr.secretConfigured = true
-  const { runner } = recordingRunner(() => jsonOutcome(payload))
-  const result = await patchSettings(
-    { ai: { key: 'sk-new-secret-777' }, asr: { key: '' } },
-    { runner }
-  )
-
-  assert.equal(result.ok, true)
-  assert.equal(result.snapshot?.ai.key.configured, true, '刚写入的非空密钥应显示为已配置')
-  assert.equal(result.snapshot?.ai.key.masked, SECRET_MASK)
-  assert.equal(
-    result.snapshot?.asr.key.configured,
-    true,
-    '空字符串表示保留原密钥，不得误判为清除'
-  )
-  assert.equal(result.snapshot?.asr.key.masked, SECRET_MASK)
-  assert.deepEqual(result.secretActions, undefined, '夹具没有 secretActions 时不应臆造')
-  assert.equal(JSON.stringify(result).includes('sk-new-secret-777'), false)
-})
-
-test('设置 patch：clearSecret=true 才清除，changed 带 asr.key 但不含密钥值', async () => {
-  const payload: PatchFixture = snapshotPayload()
-  payload.settings.asr.secretConfigured = false
-  payload.secretActions = { asr: 'cleared' }
-  payload.changed = []
-  const { runner, calls } = recordingRunner(() => jsonOutcome(payload))
-  const result = await patchSettings({ asr: { clearSecret: true } }, { runner })
-
-  assert.equal(result.ok, true)
-  assert.deepEqual(result.changed, ['asr.key'])
-  assert.equal(result.snapshot?.asr.key.configured, false)
-  assert.equal(result.snapshot?.asr.key.masked, '')
-  assert.deepEqual(result.secretActions, { asr: 'cleared' })
-  assert.equal(JSON.stringify(result).includes('clearSecret'), false, '返回值不得回显密钥请求体')
-  const stdin = JSON.parse(calls[0].stdin || '{}') as { asr?: { clearSecret?: boolean } }
-  assert.equal(stdin.asr?.clearSecret, true)
-})
-
-test('设置 patch：设置页协议标签归一为 Python 规范值，快照再翻译回标签', async () => {
-  const payload = snapshotPayload()
-  payload.settings.asr.protocol = 'openai'
-  const { runner, calls } = recordingRunner(() => jsonOutcome(payload))
-  const result = await patchSettings(
-    { asr: { protocol: 'OpenAI Whisper 兼容', baseUrl: 'https://asr.test/v1' } },
-    { runner }
-  )
-
-  assert.equal(result.ok, true)
-  const stdin = JSON.parse(calls[0].stdin || '{}') as { asr?: { protocol?: string } }
-  assert.equal(stdin.asr?.protocol, 'openai', '界面标签必须翻译成规范值')
-  assert.equal(result.snapshot?.asr.protocol, 'OpenAI Whisper 兼容', '快照应回填界面标签')
-})
-
-test('设置 patch：dirs.dataRoot 为空表示「不修改数据根」，不误发 reset', async () => {
-  const { runner, calls } = recordingRunner(() => jsonOutcome(snapshotPayload()))
-  const result = await patchSettings({ dirs: { download: '', dataRoot: '' } }, { runner })
-
-  assert.equal(result.ok, false)
-  assert.equal(result.code, 'empty-patch', '空字段不应触发 Python 写入')
-  assert.equal(calls.length, 0)
-
-  const downloadOnly = await patchSettings(
-    { dirs: { download: 'D:/downloads', dataRoot: '' } },
-    { runner }
-  )
-  assert.equal(downloadOnly.ok, true)
-  const stdin = JSON.parse(calls[0].stdin || '{}') as {
-    dirs?: { download?: string; dataRoot?: string }
-    dataRoot?: { reset?: boolean; path?: string }
-  }
-  assert.equal(stdin.dirs?.download, 'D:/downloads')
-  assert.equal(stdin.dataRoot, undefined, '空 dataRoot 不得变成 reset=true')
-})
-
-test('设置 patch：dataRoot.reset 走独立字段，不误带 path', async () => {
-  const payload: PatchFixture = snapshotPayload()
-  payload.changed = ['dataRoot.path']
-  payload.dataRootOperation = {
-    path: 'D:/program-root',
-    reset: true,
-    migrate: false,
-    detail: '已切回程序目录'
-  }
-  const { runner, calls } = recordingRunner(() => jsonOutcome(payload))
-  const result = await patchSettings({ dataRoot: { reset: true } }, { runner })
-
-  assert.equal(result.ok, true)
-  assert.deepEqual(result.changed, ['dirs.dataRoot'])
-  assert.deepEqual(result.dataRootOperation, {
-    path: 'D:/program-root',
-    reset: true,
-    migrate: false,
-    detail: '已切回程序目录'
-  })
-  const stdin = JSON.parse(calls[0].stdin || '{}') as { dataRoot?: { reset?: boolean; path?: string } }
-  assert.equal(stdin.dataRoot?.reset, true)
-  assert.equal(stdin.dataRoot?.path, undefined)
-})
-
-test('设置 patch：dirs.dataRoot 翻译为 dataRoot.path；changed 映射回设置页字段', async () => {
-  const payload: PatchFixture = snapshotPayload()
-  payload.settings.dataRoot.current = 'D:/new-root'
-  payload.settings.dataRoot.isDefault = false
-  payload.changed = ['dirs.download', 'dataRoot.path']
-  const { runner, calls } = recordingRunner(() => jsonOutcome(payload))
-  const result = await patchSettings(
-    { dirs: { download: 'D:/new-downloads', dataRoot: 'D:/new-root' } },
-    { runner }
-  )
-
-  assert.equal(result.ok, true)
-  assert.deepEqual(result.changed, ['dirs.download', 'dirs.dataRoot'])
-  const stdin = JSON.parse(calls[0].stdin || '{}') as {
-    dirs?: { download?: string; dataRoot?: string }
-    dataRoot?: { path?: string }
-  }
-  assert.equal(stdin.dirs?.download, 'D:/new-downloads')
-  assert.equal(stdin.dirs?.dataRoot, undefined, 'Python 的 dirs 分区没有 dataRoot')
-  assert.equal(stdin.dataRoot?.path, 'D:/new-root')
-})
-
-test('设置 test：草稿只允许与 target 同名的分区，避免把目录/数据根写进测试', async () => {
-  const { runner, calls } = recordingRunner(() => jsonOutcome({ ok: true, passed: true }))
-  const result = await testSettings(
-    { target: 'ai', draft: { ai: { textModel: 'glm-x' }, dirs: { download: 'D:/x' } } },
-    { runner }
-  )
-
-  assert.equal(result.ok, false)
-  assert.equal(result.code, 'invalid-patch')
-  assert.equal(calls.length, 0, '非法测试草稿不得启动 Python')
-})
-
-test('设置 patch：非零退出码 → python-exit，即使 stdout 写了 ok=true 也不认', async () => {
-  const secret = 'sk-failing-secret-0001'
-  const { runner } = recordingRunner(() =>
-    outcome({
-      code: 3,
-      stdout: JSON.stringify(snapshotPayload()),
-      stderr: 'trace: write failed for key=' + secret
-    })
-  )
-  const result = await patchSettings({ ai: { key: secret } }, { runner })
-
-  assert.equal(result.ok, false)
-  assert.equal(result.code, 'python-exit')
-  assert.match(result.error || '', /退出码 3/)
-  assert.equal(result.error?.includes(secret), false, '异常文本必须脱敏')
-  assert.equal(result.snapshot, undefined, '失败时不得返回快照')
-})
-
-test('设置 patch：非零退出但有 ok=false 信封 → python-rejected，保留 code / field', async () => {
-  const { runner } = recordingRunner(() =>
-    outcome({
-      code: 1,
-      stdout: JSON.stringify({
-        ok: false,
-        command: 'patch',
-        error: { code: 'unknown_field', message: '不支持的字段：ai.notAMigratedField', field: 'ai.notAMigratedField' }
-      })
-    })
-  )
-  const result = await patchSettings({ ai: { textModel: 'glm-x' } }, { runner })
-
-  assert.equal(result.ok, false)
-  assert.equal(result.code, 'python-rejected')
-  assert.equal(result.pythonCode, 'unknown_field')
-  assert.equal(result.field, 'ai.notAMigratedField')
-  assert.match(result.error || '', /不支持的字段/)
-  assert.equal(result.error?.includes('退出码'), false)
-})
-
-test('设置 patch：超时 → python-timeout，且不返回快照', async () => {
-  const { runner } = recordingRunner(() =>
-    outcome({ code: null, timedOut: true, stderr: 'still running' })
-  )
-  const result = await patchSettings({ dirs: { download: 'D:/x' } }, { runner, timeoutMs: 7000 })
-
-  assert.equal(result.ok, false)
-  assert.equal(result.code, 'python-timeout')
-  assert.match(result.error || '', /7000 ms/)
-  assert.equal(result.snapshot, undefined)
-})
-
-test('设置 patch：空补丁 / 未知字段 → 本地拒绝，不启动 Python', async () => {
-  const { runner, calls } = recordingRunner(() => jsonOutcome(snapshotPayload()))
-
-  const empty = await patchSettings({ ai: {} }, { runner })
-  assert.equal(empty.ok, false)
-  assert.equal(empty.code, 'empty-patch')
-
-  const unknown = await patchSettings(
-    { ai: { notAMigratedField: 'x' } } as unknown as Parameters<typeof patchSettings>[0],
-    { runner }
-  )
-  assert.equal(unknown.ok, false)
-  assert.equal(unknown.code, 'invalid-patch')
-  assert.match(unknown.error || '', /ai\.notAMigratedField/)
-  assert.equal(calls.length, 0, '本地校验失败不得调用 Python')
-})
-
-test('设置 patch：保存成功但无快照 → 自动回读一次，仍失败则 ok=true + warning', async () => {
-  let call = 0
-  const { runner, calls } = recordingRunner(() => {
-    call += 1
-    return call === 1 ? jsonOutcome({ ok: true }) : outcome({ code: 1, stderr: 'read failed' })
-  })
-  const result = await patchSettings({ dirs: { download: 'D:/new' } }, { runner })
-
-  assert.equal(result.ok, true, 'Python 已确认保存成功')
-  assert.equal(calls.length, 2, '缺少快照时应回读一次')
-  assert.deepEqual([...calls[1].args], ['settings', 'get', '--json'])
-  assert.match(result.warning || '', /重新读取失败/)
-})
-
-test('设置 test：--target + 草稿 stdin，只有 passed=true 才算通过', async () => {
-  const secret = 'sk-test-draft-abc-123'
-  const { runner, calls } = recordingRunner(() =>
-    jsonOutcome({
-      ok: true,
-      command: 'test',
-      target: 'ai',
-      passed: true,
-      detail: '收到请只回复两个字：正常',
-      secret: 'provided',
-      fields: ['ai.baseUrl', 'ai.textModel'],
-      restartRequired: false
-    })
-  )
-  const result = await testSettings({ target: 'ai', draft: { ai: { key: secret } } }, { runner })
-
-  assert.equal(result.ok, true)
-  assert.equal(result.target, 'ai')
-  assert.equal(result.message, '收到请只回复两个字：正常')
-  assert.equal(result.secretState, 'provided')
-  assert.deepEqual(result.fields, ['ai.baseUrl', 'ai.textModel'])
-  assert.deepEqual([...calls[0].args], ['settings', 'test', '--target', 'ai', '--stdin', '--json'])
-  assert.equal(calls[0].args.some((arg) => arg.includes(secret)), false, '测试草稿密钥不得进 argv')
-  const stdin = JSON.parse(calls[0].stdin || '{}') as { ai?: { secret?: string; key?: string } }
-  assert.equal(stdin.ai?.secret, secret, '设置页 key 应翻译为 Python secret')
-  assert.equal(stdin.ai?.key, undefined)
-})
-
-test('设置 test：ok=true 但 passed=false → 不伪报成功，code=test-failed', async () => {
-  const secret = 'sk-probe-failed-secret-99'
-  const payload = {
-    ok: true,
-    command: 'test',
-    target: 'asr',
-    passed: false,
-    detail: `鉴权失败：${secret}`,
-    secret: 'provided',
-    fields: ['asr.baseUrl', 'asr.model'],
-    restartRequired: false
-  }
-  const { runner } = recordingRunner(() => jsonOutcome(payload))
-  const result = await testSettings({ target: 'asr', draft: { asr: { key: secret } } }, { runner })
-
-  assert.equal(result.ok, false, 'passed=false 时不得返回成功')
-  assert.equal(result.code, 'test-failed')
-  assert.match(result.message, /鉴权失败/)
-  assert.equal(result.message.includes(secret), false, '失败详情必须脱敏')
-  assert.equal(result.detail?.includes(secret), false)
-  assert.equal(result.error, result.message)
-})
-
-test('设置 test：ok=false → python-rejected，message 与 detail 不带明文', async () => {
-  const secret = 'sk-rejected-test-5566'
-  const { runner } = recordingRunner(() =>
-    jsonOutcome({
-      ok: false,
-      command: 'test',
-      error: { code: 'invalid_value', message: `鉴权失败：${secret}`, field: 'asr.baseUrl' }
-    })
-  )
-  const result = await testSettings({ target: 'asr', draft: { asr: { key: secret } } }, { runner })
-
-  assert.equal(result.ok, false)
-  assert.equal(result.code, 'python-rejected')
-  assert.equal(result.pythonCode, 'invalid_value')
-  assert.equal(result.field, 'asr.baseUrl')
-  assert.equal(result.message.includes(secret), false)
-  assert.equal(result.detail?.includes(secret), false)
-})
-
-test('设置 test：非法 target → 本地拒绝，不启动 Python', async () => {
-  const { runner, calls } = recordingRunner(() => jsonOutcome({ ok: true }))
-  const result = await testSettings({ target: 'tts' as never }, { runner })
-
-  assert.equal(result.ok, false)
-  assert.equal(result.code, 'invalid-target')
-  assert.equal(calls.length, 0)
-})
-
-test('Python 调用器：真实子进程超时会杀进程并返回 timedOut', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-python-cli-'))
+/** 每个用例在临时 cwd 下跑，settings.local.json 不碰真实配置。 */
+async function withSettingsStore<T>(fn: () => Promise<T>): Promise<T> {
+  const cwd = process.cwd()
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-ipc-settings-'))
+  process.chdir(root)
+  invalidateSettingsStore()
   try {
-    const entry = path.join(dir, 'sleep-cli.cjs')
-    fs.writeFileSync(
-      entry,
-      'setTimeout(() => { process.stdout.write(JSON.stringify({ ok: true })) }, 4000)\n',
-      'utf8'
-    )
-    const runner = createPythonCliRunner({
-      root: dir,
-      executable: process.execPath,
-      entry,
-      timeoutMs: 250
+    return await fn()
+  } finally {
+    process.chdir(cwd)
+    invalidateSettingsStore()
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+}
+
+function settingsStoreFile(): string {
+  return path.join(process.cwd(), 'settings.local.json')
+}
+
+test('设置 get：默认快照齐备，密钥未配置且不含任何明文', async () => {
+  await withSettingsStore(async () => {
+    const result = await getSettings()
+    assert.equal(result.ok, true)
+    assert.equal(result.snapshot?.ai.key.configured, false)
+    assert.equal(result.snapshot?.ai.key.masked, '')
+    assert.equal(result.snapshot?.asr.key.configured, false)
+    assert.equal(result.snapshot?.dirs.download, '')
+    assert.equal(result.snapshot?.calib?.chunkCues, 400)
+    assert.equal(result.snapshot?.source, 'python', '快照来源字段保持旧契约值，渲染层无需分支')
+  })
+})
+
+test('设置 patch：AI / ASR / dirs 一次写入，changed 与快照同步，明文密钥不外泄', async () => {
+  await withSettingsStore(async () => {
+    const secret = 'sk-ipc-secret-1234'
+    const result = await patchSettings({
+      ai: { secret, textModel: 'glm-x' },
+      asr: { mode: 'local' },
+      dirs: { download: 'D:/downloads' }
     })
 
-    const started = Date.now()
-    const result = await runner({ args: ['settings', 'get', '--json'] })
-    const elapsed = Date.now() - started
+    assert.equal(result.ok, true)
+    assert.deepEqual([...(result.changed ?? [])].sort(), [
+      'ai.key',
+      'ai.textModel',
+      'asr.mode',
+      'dirs.download'
+    ])
+    assert.equal(result.snapshot?.ai.key.configured, true)
+    assert.equal(result.snapshot?.ai.key.masked, SECRET_MASK)
+    assert.equal(result.snapshot?.dirs.download, 'D:/downloads')
+    assert.equal(JSON.stringify(result).includes(secret), false, '明文密钥不得出现在返回值')
+    assert.equal(JSON.parse(fs.readFileSync(settingsStoreFile(), 'utf8')).ai.textModel, 'glm-x')
+  })
+})
 
-    assert.equal(result.timedOut, true)
-    assert.ok(elapsed < 3000, `超时应在 250ms 左右返回，实际 ${elapsed}ms`)
-  } finally {
+test('设置 patch：未知字段 / 空补丁在写盘前拒绝', async () => {
+  await withSettingsStore(async () => {
+    const empty = await patchSettings({})
+    assert.equal(empty.ok, false)
+    assert.equal(empty.code, 'empty-patch')
+
+    const unknown = await patchSettings({ asr: { notAField: 1 } } as never)
+    assert.equal(unknown.ok, false)
+    assert.equal(unknown.code, 'invalid-patch')
+    assert.equal(fs.existsSync(settingsStoreFile()), false, '非法补丁不得落盘')
+  })
+})
+
+test('设置 patch：数据根 reset 要求重启，operation 明确 reset=true', async () => {
+  await withSettingsStore(async () => {
+    const result = await patchSettings({ dataRoot: { reset: true } })
+    assert.equal(result.ok, true)
+    assert.equal(result.restartRequired, true)
+    assert.equal(result.dataRootOperation?.reset, true)
+    assert.equal(result.snapshot?.dirs.dataRoot, '')
+  })
+})
+
+test('设置 test：非法 target 直接拒绝；网络探测失败报 test-failed 而不是服务异常', async () => {
+  await withSettingsStore(async () => {
+    const badTarget = await testSettings({ target: 'tts' as never })
+    assert.equal(badTarget.ok, false)
+    assert.equal(badTarget.code, 'invalid-target')
+    assert.equal(badTarget.target, null)
+
+    const originalFetch = globalThis.fetch
+    globalThis.fetch = (async () => new Response('unauthorized', { status: 401 })) as typeof fetch
     try {
-      fs.rmSync(dir, { recursive: true, force: true })
-    } catch {
-      /* Windows 上子进程刚退出时可能短暂占用目录，忽略清理失败 */
+      const failed = await testSettings({
+        target: 'asr',
+        draft: { asr: { baseUrl: 'https://probe.local/v1' } }
+      })
+      assert.equal(failed.ok, false)
+      assert.equal(failed.code, 'test-failed')
+      assert.match(failed.message, /401/)
+    } finally {
+      globalThis.fetch = originalFetch
     }
-  }
+  })
+})
+
+test('设置 test：探测成功时返回 passed + 延迟，密钥只用于请求头', async () => {
+  await withSettingsStore(async () => {
+    const secret = 'sk-probe-secret-5678'
+    const originalFetch = globalThis.fetch
+    let seenAuth = ''
+    globalThis.fetch = (async (_url: any, init?: any) => {
+      seenAuth = String(init?.headers?.authorization ?? '')
+      return new Response('{"ok":true}', { status: 200 })
+    }) as typeof fetch
+    try {
+      const result = await testSettings({
+        target: 'ai',
+        draft: { ai: { secret, baseUrl: 'https://probe.local/v1' } }
+      })
+      assert.equal(result.ok, true)
+      assert.equal(result.secretState, 'provided')
+      assert.equal(seenAuth, `Bearer ${secret}`)
+      assert.equal(JSON.stringify(result).includes(secret), false)
+      assert.equal(typeof result.latencyMs, 'number')
+    } finally {
+      globalThis.fetch = originalFetch
+    }
+  })
 })
 
 // ============================================================
@@ -1732,4 +1412,7 @@ test('status / info / dialog 处理器只绑定各自通道，并原样透出服
     { ok: true, canceled: true }
   )
 })
+
+
+
 

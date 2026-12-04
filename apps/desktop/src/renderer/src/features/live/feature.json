@@ -9,8 +9,8 @@
     "section": "top",
     "label": "实时字幕"
   },
-  "order": 47,
-  "icon": "video",
+  "order": 25,
+  "icon": "microphone",
   "services": [
     {
       "id": "live.command",

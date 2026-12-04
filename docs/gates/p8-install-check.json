@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-01T04:47:30.080Z",
-  "installDir": "D:\\VT-Clean",
+  "generatedAt": "2026-12-03T14:47:57.073Z",
+  "installDir": "D:\\VT-Full2",
   "pythonVersion": "Python 3.12.10",
   "checks": [
     {
       "name": "安装目录存在",
       "ok": true,
-      "detail": "D:\\VT-Clean"
+      "detail": "D:\\VT-Full2"
     },
     {
       "name": "主程序存在",
@@ -31,7 +31,7 @@
     {
       "name": "运行时解包目录存在",
       "ok": true,
-      "detail": "D:\\VT-Clean\\resources\\app.asar.unpacked"
+      "detail": "D:\\VT-Full2\\resources\\app.asar.unpacked"
     },
     {
       "name": "Python MCP Server 存在",
@@ -39,7 +39,27 @@
       "detail": ""
     },
     {
-      "name": "Python embeddable 存在",
+      "name": "随包 Python 引擎存在（src/agent_cli.py）",
+      "ok": true,
+      "detail": "D:\\VT-Full2\\resources\\python-engine"
+    },
+    {
+      "name": "随包 Python 解释器存在",
+      "ok": true,
+      "detail": "D:\\VT-Full2\\resources\\python-engine\\tools\\python\\python.exe"
+    },
+    {
+      "name": "随包 ffmpeg 存在",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "随包 ffprobe 存在",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "数据模板存在",
       "ok": true,
       "detail": ""
     },
@@ -56,27 +76,37 @@
     {
       "name": "清单哈希 agent-host/agent-host.cjs",
       "ok": true,
-      "detail": "47c1aa858f77783f3c1e9381693d61f2829b91855958ed6eee019c672b3e3cbc"
+      "detail": "92151b9b40ca025d0b67a941a76380aa919d24038268329788378dc335307642"
     },
     {
       "name": "清单哈希 python/calib_mcp_server.py",
       "ok": true,
-      "detail": "b5b0832deb021f43fa285f620a7bb936ca731b5445d76ffcdc6b08a2b31c343d"
+      "detail": "0a57fd15079c7563af2924a00fee7ee042b01e14aea1ee4286fef4e4be58d72a"
     },
     {
-      "name": "清单哈希 python-runtime/python.exe",
+      "name": "清单哈希 python/sync_bridge.py",
+      "ok": true,
+      "detail": "23e326852bbda2ee4da3282dce6784cb9d80fc0a7674f487025456a219fd3111"
+    },
+    {
+      "name": "清单哈希 ../python-engine/SNAPSHOT.json",
+      "ok": true,
+      "detail": "aa2ca427cee548ec1c712ee1527e910d92e767bd01f67ca8080bd8152591cb0e"
+    },
+    {
+      "name": "清单哈希 ../python-engine/src/agent_cli.py",
+      "ok": true,
+      "detail": "5325e4d76357b9380cb42ce686fc5d6ce6878e4906f1390cd3d5980a93664b84"
+    },
+    {
+      "name": "清单哈希 ../python-engine/tools/python/python.exe",
       "ok": true,
       "detail": "4d6f5f81a4bca11191c4c7c6b43632694d0a4ce74e068619d8fdc161d469859a"
     },
     {
-      "name": "清单哈希 python-engine/SNAPSHOT.json",
-      "ok": true,
-      "detail": "a27133e7a58884fa341da6648767d7830707dfef662b588d0834214bb16e2183"
-    },
-    {
       "name": "ASAR 包哈希",
       "ok": true,
-      "detail": "bb9516d4f527303172103765e6f034f59e0c2af233bcd9ea7458f6295739716e"
+      "detail": "a5c5659f7301a0d7e6cab7304d90531cc2d5bbee4d8793659c0d6ee37a461e12"
     },
     {
       "name": "随包 Python 可执行（PATH 无 Node/Python）",

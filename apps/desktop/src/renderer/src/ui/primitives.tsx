@@ -61,14 +61,17 @@ export function Btn({ primary, small, icon, children, className = '', ...rest }:
 export function FieldRow({
   label,
   children,
-  note
+  note,
+  className
 }: {
   label: ReactNode
   children: ReactNode
   note?: ReactNode
+  /** 额外类名：用于让个别行（如带快捷档位的数字行）改走自适应高度。 */
+  className?: string
 }) {
   return (
-    <div className="field-row">
+    <div className={className ? `field-row ${className}` : 'field-row'}>
       <span className="field-label">{label}</span>
       <div className="ctl">
         {children}
@@ -119,13 +122,16 @@ export function Combo({
   options,
   onChange,
   className = '',
-  title
+  title,
+  displayText
 }: {
   value: string
   options: ComboOption[]
   onChange: (value: string) => void
   className?: string
   title?: string
+  /** 触发器文案覆盖：当前值不在选项里时用它显示（菜单里不因此多出一条重复项）。 */
+  displayText?: string
 }) {
   const [open, setOpen] = useState(false)
   const selected = options.find((option) => option.value === value) || options[0]
@@ -149,7 +155,7 @@ export function Combo({
           setOpen((previous) => !previous)
         }}
       >
-        <span className="combo-text">{selected?.label ?? ''}</span>
+        <span className="combo-text">{displayText ?? selected?.label ?? ''}</span>
         <Icon name="chevronDown" size={14} />
       </button>
       <div className="combo-menu" role="listbox">
@@ -162,6 +168,70 @@ export function Combo({
             onClick={(event) => {
               event.stopPropagation()
               onChange(option.value)
+              setOpen(false)
+            }}
+          >
+            {option.label}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * 动作型下拉（菜单式按钮）：触发器文案固定，选中某项只回调、不记选中值。
+ * 用于「保存▾」「译文在上▾」这类点一下执行一次动作的按钮。
+ */
+export function MenuBtn({
+  label,
+  options,
+  onPick,
+  disabled,
+  className = '',
+  title
+}: {
+  label: ReactNode
+  options: ComboOption[]
+  onPick: (value: string) => void
+  disabled?: boolean
+  className?: string
+  title?: string
+}) {
+  const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    if (!open) return
+    const close = (): void => setOpen(false)
+    document.addEventListener('click', close)
+    return () => document.removeEventListener('click', close)
+  }, [open])
+
+  return (
+    <div className={`combo menu-btn${open ? ' open' : ''} ${className}`} title={title}>
+      <button
+        type="button"
+        className="combo-trigger"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        disabled={disabled}
+        onClick={(event) => {
+          event.stopPropagation()
+          setOpen((previous) => !previous)
+        }}
+      >
+        <span className="combo-text">{label}</span>
+        <Icon name="chevronDown" size={14} />
+      </button>
+      <div className="combo-menu" role="menu">
+        {options.map((option) => (
+          <div
+            key={option.value}
+            className="combo-item"
+            role="menuitem"
+            onClick={(event) => {
+              event.stopPropagation()
+              onPick(option.value)
               setOpen(false)
             }}
           >
@@ -215,8 +285,29 @@ export function Spin({
     onChange(Number.isInteger(step) ? next : Math.round(next * 100) / 100)
   }
 
+  const boxRef = useRef<HTMLDivElement>(null)
+  // 滚轮回调要拿最新的 value / 边界，监听只挂一次，用 ref 透传。
+  const nudgeRef = useRef(nudge)
+  nudgeRef.current = nudge
+
+  /**
+   * 滚轮调节数值（Qt QSpinBox 手感：指针悬停即可上下滚）。
+   * wheel 必须用非被动原生监听，React 的合成 wheel 是 passive，拦不住页面滚动。
+   */
+  useEffect(() => {
+    const box = boxRef.current
+    if (!box) return
+    const onWheel = (event: WheelEvent): void => {
+      if (event.deltaY === 0) return
+      event.preventDefault()
+      nudgeRef.current(event.deltaY < 0 ? 1 : -1)
+    }
+    box.addEventListener('wheel', onWheel, { passive: false })
+    return () => box.removeEventListener('wheel', onWheel)
+  }, [])
+
   return (
-    <div className="spin">
+    <div className="spin" ref={boxRef} title="滚轮可调节数值">
       <input
         type="number"
         value={draft}
@@ -237,35 +328,69 @@ export function Spin({
   )
 }
 
+/**
+ * 滑杆：槽（groove）+ 填充（rail/fill）+ 原生 range（只保留拖动 / 键盘 / 无障碍）。
+ *
+ * 填充不交给 `::-webkit-slider-runnable-track` 的百分比渐变：那条渐变的 100% 是轨道盒
+ * 宽度，圆点的可走区间却是「宽度 − 圆点直径」，两者基准不同，绿条永远顶不到圆心。
+ * 这里用 `--r`（0–1 的比例）自己算填充宽度 = 半圆点 + (100% − 圆点直径) × 比例，
+ * 任意取值下填充右端都正好落在圆心。
+ */
 export function Slider({
   value,
   min = 0,
   max = 100,
+  step = 1,
   onChange,
   showValue,
+  valueText,
+  valueFirst = false,
+  disabled = false,
+  ariaLabel,
   className = ''
 }: {
   value: number
   min?: number
   max?: number
+  step?: number
   onChange: (value: number) => void
   showValue?: boolean
+  /** 数值标签文案；缺省为「{数值}%」。线程数这类非百分比量必须自己给。 */
+  valueText?: string
+  /** 数值标签放在滑轨左侧（refs 的线程数就是「16 ▬▬▬▬」）。 */
+  valueFirst?: boolean
+  disabled?: boolean
+  ariaLabel?: string
   className?: string
 }) {
-  const pct = max > min ? ((value - min) / (max - min)) * 100 : 0
-  const style = { '--fill': `${pct}%` } as CSSProperties
+  const span = max - min
+  const ratio = span > 0 ? Math.min(1, Math.max(0, (value - min) / span)) : 0
+  const style = { '--r': String(ratio) } as CSSProperties
   return (
     <>
-      <input
-        className={`slider ${className}`}
-        type="range"
-        min={min}
-        max={max}
-        value={value}
-        style={style}
-        onChange={(event) => onChange(parseFloat(event.target.value))}
-      />
-      {showValue ? <span className="slider-val">{value}%</span> : null}
+      {showValue && valueFirst ? (
+        <span className="slider-val">{valueText ?? `${Math.round(value)}%`}</span>
+      ) : null}
+      <span className={`slider-shell ${className}`.trim()} style={style}>
+        <span className="slider-groove" aria-hidden="true" />
+        <span className="slider-rail" aria-hidden="true">
+          <span className="slider-fill" />
+        </span>
+        <input
+          className="slider-native"
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          disabled={disabled}
+          aria-label={ariaLabel}
+          onChange={(event) => onChange(parseFloat(event.target.value))}
+        />
+      </span>
+      {showValue && !valueFirst ? (
+        <span className="slider-val">{valueText ?? `${Math.round(value)}%`}</span>
+      ) : null}
     </>
   )
 }

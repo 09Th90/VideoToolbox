@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../../../contracts/feature.schema.json",
+  "id": "harness",
+  "title": "AI 托管",
+  "version": "1.0.0",
+  "description": "AI 托管入口：Host 状态订阅、生命周期控制、能力查询、ping 延迟、RPC 任务透传与环境自检。",
+  "nav": {
+    "show": true,
+    "section": "bottom",
+    "label": "AI 托管"
+  },
+  "order": 50,
+  "icon": "robot",
+  "services": [],
+  "settings": [],
+  "ui": {
+    "entry": "./page.tsx",
+    "minWidth": 960,
+    "description": "AI 托管状态、任务输入与运行输出。"
+  }
+}

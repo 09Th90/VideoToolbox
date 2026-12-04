@@ -25,7 +25,8 @@
 | settings.pickDirectory | settings:pickDirectory | 浏览保存位置 |
 
 > 前 3 项按 ADR §8.3 冻结表声明；后 3 项是本页真实使用的宿主服务，按门禁第 7 条
-> （manifest-service-undeclared）必须显式声明，故一并列入。settings 键：`dirs.download`。
+> （manifest-service-undeclared）必须显式声明，故一并列入。settings 键：`dirs.download`；
+> 并发上限走 config 键 `downloads.maxConcurrent`（`config:set` 同源热更新队列）。
 
 ## 事件约定
 
@@ -39,7 +40,7 @@
 | 裁剪 | 原因 |
 |---|---|
 | 无「暂停 / 继续」按钮与「暂停中/已暂停」状态 | 冻结 op 集没有暂停 op；状态只有 排队中/下载中/取消中/已取消/完成/失败 |
-| 「下载并发上限」只读展示（并行上限 2） | 冻结通道无队列配置 op（D5：默认 2，硬范围 1–6 归主进程） |
+| 「下载并发上限」可调（1–6），config 的 `downloads.maxConcurrent` 为真源 | 旧 D5 的「只读 2」实测无效：界面数字改了、队列仍按 2 跑；现由 `config:set` 热更新队列，下载页与设置页共用同一值 |
 | 任务表「速度 / 剩余」两列恒显示「—」 | `ProgressPayload`（scope/label/pct）没有速度 / ETA 字段，DTO 冻结后无法还原 |
 | 完成不自动打开文件夹；保存位置列提供「复制路径」 | R5 裁剪 6：navigator.clipboard.writeText，失败降级 toast |
 | 无 NPE 第二引擎相关 UI | TS 只走冻结的 download 三通道 |

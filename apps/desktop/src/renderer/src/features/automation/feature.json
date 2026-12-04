@@ -1,0 +1,32 @@
+{
+  "$schema": "../../../../../contracts/feature.schema.json",
+  "id": "automation",
+  "title": "自动化",
+  "version": "1.0.0",
+  "description": "环境自检、视觉拆镜、投稿演练与本机假服务投稿；素材经系统对话框选择。",
+  "nav": {
+    "show": true,
+    "section": "bottom",
+    "label": "自动化"
+  },
+  "order": 55,
+  "icon": "sync",
+  "services": [
+    {
+      "id": "dialog.pickMedia",
+      "channel": "dialog:pickMedia",
+      "purpose": "选择待演练的视频 / 图片素材"
+    },
+    {
+      "id": "settings.pickDirectory",
+      "channel": "settings:pickDirectory",
+      "purpose": "选择素材目录"
+    }
+  ],
+  "settings": [],
+  "ui": {
+    "entry": "./page.tsx",
+    "minWidth": 960,
+    "description": "目标窗口抓帧、模板采集与投稿任务表单。"
+  }
+}

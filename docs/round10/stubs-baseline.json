@@ -1,0 +1,48 @@
+{
+  "capturedAt": "2026-12-01T13:18:34.150Z",
+  "count": 8,
+  "hits": [
+    {
+      "file": "apps/desktop/src/renderer/src/features/harness/page.tsx",
+      "line": 19,
+      "marker": "未接入",
+      "text": "<span>运行时未接入（本版本只还原界面）</span>"
+    },
+    {
+      "file": "apps/desktop/src/renderer/src/features/harness/page.tsx",
+      "line": 54,
+      "marker": "未接入",
+      "text": "<div className=\"hs-log-line\">[harness] 运行时未接入，暂无输出。</div>"
+    },
+    {
+      "file": "apps/desktop/src/renderer/src/features/settings/legacy/AboutSection.tsx",
+      "line": 14,
+      "marker": "尚未随包",
+      "text": "<Btn icon=\"certificate\" disabled title=\"许可全文尚未随包提供\">"
+    },
+    {
+      "file": "apps/desktop/src/renderer/src/features/settings/legacy/AboutSection.tsx",
+      "line": 17,
+      "marker": "尚未随包",
+      "text": "<Btn icon=\"document\" disabled title=\"组件来源清单尚未随包提供\">"
+    },
+    {
+      "file": "apps/desktop/src/renderer/src/features/settings/legacy/LegacySections.tsx",
+      "line": 16,
+      "marker": "未接入",
+      "text": "<div className=\"engine-section-title\">只读快照与未接入项</div>"
+    },
+    {
+      "file": "apps/desktop/src/renderer/src/features/settings/legacy/SyncSection.tsx",
+      "line": 14,
+      "marker": "未接入",
+      "text": "「更新」会从共享仓库拉取全体使用者沉淀的校准知识并在本地合并，退出程序时把新学到的内容后台上传。当前版本尚未接入同步服务，以下操作不可用。"
+    },
+    {
+      "file": "apps/desktop/src/renderer/src/features/settings/legacy/SyncSection.tsx",
+      "line": 18,
+      "marker": "未接入",
+      "text": "<span className=\"chip\">未接入</span>"
+    }
+  ]
+}

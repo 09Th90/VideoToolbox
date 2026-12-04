@@ -1,0 +1,109 @@
+{
+  "scan": {
+    "videos": [
+      {
+        "path": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round13\\library\\parity-fixture\\media\\a 视频(1).mp4",
+        "name": "a 视频(1).mp4",
+        "size": 100,
+        "durationSec": 0,
+        "thumbPath": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round13\\library\\parity-dataroot\\data\\thumb_cache\\a_视频_1___48f89121__1700000000.jpg",
+        "thumbFile": "a_视频_1___48f89121__1700000000.jpg",
+        "thumbExists": false
+      },
+      {
+        "path": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round13\\library\\parity-fixture\\media\\B 片段.MKV",
+        "name": "B 片段.MKV",
+        "size": 200,
+        "durationSec": 0,
+        "thumbPath": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round13\\library\\parity-dataroot\\data\\thumb_cache\\B_片段__929aba9b__1700000000.jpg",
+        "thumbFile": "B_片段__929aba9b__1700000000.jpg",
+        "thumbExists": false
+      },
+      {
+        "path": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round13\\library\\parity-fixture\\media\\子目录\\c 镜头.mov",
+        "name": "子目录\\c 镜头.mov",
+        "size": 400,
+        "durationSec": 0,
+        "thumbPath": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round13\\library\\parity-dataroot\\data\\thumb_cache\\c_镜头__52b0475f__1700000000.jpg",
+        "thumbFile": "c_镜头__52b0475f__1700000000.jpg",
+        "thumbExists": false
+      },
+      {
+        "path": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round13\\library\\parity-fixture\\media\\子目录\\深层\\d 镜头.flv",
+        "name": "子目录\\深层\\d 镜头.flv",
+        "size": 500,
+        "durationSec": 0,
+        "thumbPath": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round13\\library\\parity-dataroot\\data\\thumb_cache\\d_镜头__c1099fda__1700000000.jpg",
+        "thumbFile": "d_镜头__c1099fda__1700000000.jpg",
+        "thumbExists": false
+      },
+      {
+        "path": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round13\\library\\parity-fixture\\media\\real 短片.mp4",
+        "name": "real 短片.mp4",
+        "size": 26450,
+        "durationSec": 3,
+        "thumbPath": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round13\\library\\parity-dataroot\\data\\thumb_cache\\real_短片__8ca3de32__1700000000.jpg",
+        "thumbFile": "real_短片__8ca3de32__1700000000.jpg",
+        "thumbExists": false
+      },
+      {
+        "path": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round13\\library\\parity-fixture\\media\\中文 名称.avi",
+        "name": "中文 名称.avi",
+        "size": 300,
+        "durationSec": 0,
+        "thumbPath": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round13\\library\\parity-dataroot\\data\\thumb_cache\\中文_名称__b3805b44__1700000000.jpg",
+        "thumbFile": "中文_名称__b3805b44__1700000000.jpg",
+        "thumbExists": false
+      },
+      {
+        "path": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round13\\library\\parity-fixture\\media\\超长文件名测试_这是一个非常长的视频文件名用来验证截取六十字符上限_结尾.webm",
+        "name": "超长文件名测试_这是一个非常长的视频文件名用来验证截取六十字符上限_结尾.webm",
+        "size": 600,
+        "durationSec": 0,
+        "thumbPath": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round13\\library\\parity-dataroot\\data\\thumb_cache\\超长文件名测试_这是一个非常长的视频文件名用来验证截取六十字符上限_结尾__33b0a190__1700000000.jpg",
+        "thumbFile": "超长文件名测试_这是一个非常长的视频文件名用来验证截取六十字符上限_结尾__33b0a190__1700000000.jpg",
+        "thumbExists": false
+      }
+    ],
+    "count": 7,
+    "totalBytes": 28550
+  },
+  "thumbNames": [
+    {
+      "file": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round13\\library\\parity-fixture\\media\\a 视频(1).mp4",
+      "name": "a_视频_1___48f89121__1700000000.jpg"
+    },
+    {
+      "file": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round13\\library\\parity-fixture\\media\\B 片段.MKV",
+      "name": "B_片段__929aba9b__1700000000.jpg"
+    },
+    {
+      "file": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round13\\library\\parity-fixture\\media\\中文 名称.avi",
+      "name": "中文_名称__b3805b44__1700000000.jpg"
+    },
+    {
+      "file": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round13\\library\\parity-fixture\\media\\子目录\\c 镜头.mov",
+      "name": "c_镜头__52b0475f__1700000000.jpg"
+    },
+    {
+      "file": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round13\\library\\parity-fixture\\media\\超长文件名测试_这是一个非常长的视频文件名用来验证截取六十字符上限_结尾.webm",
+      "name": "超长文件名测试_这是一个非常长的视频文件名用来验证截取六十字符上限_结尾__33b0a190__1700000000.jpg"
+    },
+    {
+      "file": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round13\\library\\parity-fixture\\media\\dash-dot.name.mkv",
+      "name": "dash-dot.name__acb77e20__0.jpg"
+    },
+    {
+      "file": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round13\\library\\parity-fixture\\media\\under_score_01.avi",
+      "name": "under_score_01__04b462b4__0.jpg"
+    },
+    {
+      "file": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round13\\library\\parity-fixture\\media\\空格 与 括号 (副本).mp4",
+      "name": "空格_与_括号__副本___ffccb9cb__0.jpg"
+    },
+    {
+      "file": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round13\\library\\parity-fixture\\media\\emoji 配乐★.flv",
+      "name": "emoji_配乐___bf9b3bed__0.jpg"
+    }
+  ]
+}

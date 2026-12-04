@@ -4,7 +4,7 @@
 
 /* ---------- 视频处理：顶部分段 + 堆叠 ---------- */
 .page.active.dl-page, .page.active.sub-page { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.seg-top { padding: 10px 24px 0; flex-shrink: 0; }
+.seg-top { padding: 10px 22px 0; flex-shrink: 0; }
 .stack-host { flex: 1; min-height: 0; position: relative; }
 .stack-host > .seg-pane { position: absolute; inset: 0; }
 

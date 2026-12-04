@@ -1,36 +1,36 @@
 {
   "gate": "G6",
-  "generatedAt": "2026-12-01T02:57:54.231Z",
-  "node": "v24.22.3",
-  "package": "@vt/desktop/cockpit",
+  "generatedAt": "2026-12-01T06:44:03.294Z",
+  "node": "v22.23.2",
+  "package": "@vt/desktop/calib-agent",
   "suites": [
     {
       "script": "typecheck:desktop",
       "ok": true,
       "exitCode": 0,
-      "durationMs": 4162,
-      "tail": "\n> @vt/desktop@1.15.4 typecheck\n> tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json"
+      "durationMs": 9906,
+      "tail": "\n> @vt/desktop@1.15.6 typecheck\n> tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json"
     },
     {
       "script": "build:desktop",
       "ok": true,
       "exitCode": 0,
-      "durationMs": 5649,
-      "tail": "out/renderer/assets/page-D9n7dAyx.js       13.08 kB\nout/renderer/assets/page-B2Fva_gP.js       20.11 kB\nout/renderer/assets/page-DMz7hW0h.js       22.49 kB\nout/renderer/assets/page-BRJ3nyDU.js       23.44 kB\nout/renderer/assets/page-B-MpypH0.js       29.49 kB\nout/renderer/assets/page-Cgw41amR.js       29.93 kB\nout/renderer/assets/page-dTGt9zpD.js       39.82 kB\nout/renderer/assets/page-BxJjk3xh.js       47.81 kB\nout/renderer/assets/page-BbXT12rQ.js       71.72 kB\nout/renderer/assets/page-91JH3hZw.js      101.11 kB\nout/renderer/assets/page-BJe1VF_O.js      139.18 kB\nout/renderer/assets/main-DTlMjUvZ.js      636.23 kB\n\n\u001b[32m✓ built in 266ms\u001b[39m"
+      "durationMs": 12391,
+      "tail": "out/renderer/assets/page-rI1zIyzX.js            6.59 kB\nout/renderer/assets/page-BZ72x9cM.js           20.11 kB\nout/renderer/assets/page-T2FWSawk.js           22.15 kB\nout/renderer/assets/page-D_sdBcWr.js           23.44 kB\nout/renderer/assets/page-U27X7rAy.js           25.23 kB\nout/renderer/assets/page-CCXwqyf7.js           29.72 kB\nout/renderer/assets/page-lddTOacV.js           31.88 kB\nout/renderer/assets/page-Bf7zNyzJ.js           47.31 kB\nout/renderer/assets/page-CKhsHJpy.js           66.41 kB\nout/renderer/assets/page-BNhJQVk7.js          103.93 kB\nout/renderer/assets/page-BdVuVa9X.js          138.69 kB\nout/renderer/assets/main-Bw3cqKm3.js          638.84 kB\n\n\u001b[32m✓ built in 506ms\u001b[39m"
     },
     {
       "script": "test:ipc",
       "ok": true,
       "exitCode": 0,
-      "durationMs": 942,
-      "tail": "✔ 12 / settings 4 / compose 1 / 服务 3 / 媒体 5 / 编辑 4 / 视频库 2 / shell 1 / 流水线 1 是九套断言：归属、通道名、preload 方法均不互相替代 (0.3363ms)\n✔ 窗口 4 通道仍是契约外平面：不混入 38 通道、不归属任何功能 (1.6211ms)\n✔ preload 38 个 invoke 全部走白名单常量，不手写 settings / 服务 / 媒体 / 编辑 / 视频库 / shell / 流水线 / 实时字幕 / 旧业务通道字符串 (1.0311ms)\n✔ 主进程 ipc.ts 以 21 个功能注册，旧 7 项顺序不变、compose 紧随 transcribe、服务 / 媒体 / 编辑 / 视频库 / shell / pipeline / live / calibAgent 排在末尾 (1.0535ms)\n✔ 新增 status / info / dialog 3 通道：契约、归属、preload 独立且不挤占旧 16 (0.1241ms)\n✔ 新增 3 服务功能可独立挂载：先注册服务 3 个通道，settings 再挂载不受影响 (0.1442ms)\nℹ tests 12\nℹ suites 0\nℹ pass 12\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 263.0732"
+      "durationMs": 1965,
+      "tail": "ok 12 - 新增 3 服务功能可独立挂载：先注册服务 3 个通道，settings 再挂载不受影响\n  ---\n  duration_ms: 0.2146\n  type: 'test'\n  ...\n1..12\n# tests 12\n# suites 0\n# pass 12\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 485.7274"
     },
     {
       "script": "test:cockpit",
       "ok": true,
       "exitCode": 0,
-      "durationMs": 2283,
-      "tail": "\n✔ AgentEventBridge：seq 连续、重复事件被丢弃、批量冲刷保序 (1.4326ms)\n✔ CalibJobService：真实片源 start→done，状态/阶段/报告可查询 (491.0049ms)\n✔ CalibJobService：取消后无残留，resume 从检查点继续并完成 (893.3013ms)\n✔ Cockpit UI 与作业服务不携带密钥，关闭 flag 时旧入口仍在 (2.1941ms)\n✔ AgentRpcClient：只暴露窄 RPC，ping 校验 pong (0.2306ms)\nℹ tests 5\nℹ suites 0\nℹ pass 5\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 1601.4794"
+      "durationMs": 5959,
+      "tail": "ok 6 - AgentRpcClient：只暴露窄 RPC，ping 校验 pong\n  ---\n  duration_ms: 0.4357\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 6\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 4365.6487"
     }
   ],
   "passed": 4,

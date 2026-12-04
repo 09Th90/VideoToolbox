@@ -5,7 +5,7 @@
     {
       "id": "ai",
       "title": "全局 AI",
-      "caption": "一套配置全程序共用（OpenAI 兼容：工具箱、字幕引擎、AI 校准）；保存后立即写入字幕引擎",
+      "caption": "接口 A（工具箱自身）/ 接口 B（字幕引擎与校准）；密钥独立存放",
       "order": 20,
       "test": {
         "label": "测试接口",
@@ -62,6 +62,19 @@
           "apply": "hot",
           "group": "ai",
           "placeholder": "视觉模型，如 glm-4.6v-flash（屏幕识别用）"
+        },
+        {
+          "key": "ai.contextTokens",
+          "label": "上下文窗口手动覆盖",
+          "type": "number",
+          "default": 0,
+          "min": 0,
+          "max": 2000000,
+          "step": 1000,
+          "options": [],
+          "apply": "hot",
+          "group": "ai",
+          "note": "0 = 自动识别（端点 metadata 优先，启发兜底）；>0 手动覆盖（tokens）。由模型服务卡渲染。"
         }
       ]
     }

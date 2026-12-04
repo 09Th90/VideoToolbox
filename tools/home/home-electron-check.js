@@ -7,12 +7,12 @@
  * - 使用临时 userData + 假 Python CLI，不读写真实配置、不发起真实模型请求。
  *
  * 检查：
- * 1. 导航项数量与顺序（home 在位 7 / 移出 6）；
+ * 1. 导航项数量与顺序（home 在位 8 / 移出 7）；
  * 2. 默认页有效（home 在位 = #page-home；移出 = #page-download）；
  * 3. 每个导航项都能激活非空页面；
- * 4. home 在位：4 张 home 卡 + 快捷入口数量 = 其余导航页数量，逐项点击可跳转；
+ * 4. home 在位：3 张 home 卡 + 4 个常用入口，逐项点击可跳转；
  * 5. home 移出：#page-home 与 .home-launch 均不存在；
- * 6. 字幕页始终 5 个分段，设置页始终 10 卡 / 2 密码框且无服务错误态；
+ * 6. 字幕页始终 3 个分段；设置首页 6 个入口，进入分区后至少 1 卡 / 1 密码框且无服务错误态；
  * 7. 渲染层 console.error 为 0。
  *
  * 可选 panel 断言（R5 媒体拔插用，缺省关闭、不影响 home / subtitle 既有口径）：
@@ -113,7 +113,9 @@ const expectedNav = navDefs.map((definition) => definition.label)
 const expectedDefaultId = defaultPageOf(
   EXPECT_HOME ? allDefs : allDefs.filter((definition) => definition.id !== 'home')
 )
-const expectedQuick = expectedPages.filter((page) => page.id !== 'home')
+// 原版首页只有四个常用入口；按导航标题从注册表取。
+const QUICK_LABELS = ['视频处理', '字幕处理', '流水线', '视频库']
+const expectedQuick = QUICK_LABELS.map((label) => expectedPages.find((page) => page.label === label)).filter(Boolean)
 
 /* ------------------------------------------------------------------ */
 /* 可选 panel 断言（R5 媒体拔插；缺省关闭，不改动 home/subtitle 口径）  */
@@ -348,9 +350,9 @@ app.whenReady().then(async () => {
       if (expectHome && homePresent) {
         const homeCards = await waitFor(() => {
           const node = document.querySelector('#page-home.active');
-          return node && node.querySelectorAll('.home-card').length >= 4 ? node : null;
+          return node && node.querySelectorAll('.home-card').length >= 3 ? node : null;
         }, 8000);
-        if (!homeCards) throw new Error('首页 4 张卡片未在 8s 内就绪');
+        if (!homeCards) throw new Error('首页 3 张卡片未在 8s 内就绪');
       }
 
       if (expectHome) {
@@ -415,20 +417,29 @@ app.whenReady().then(async () => {
       let settingsCards = 0;
       let settingsPasswords = 0;
       let settingsError = '';
+      let settingsEntries = 0;
       const settingsNav = findNav('设置');
       if (settingsNav) {
         settingsNav.click();
-        const page = await waitFor(() => {
-          const node = document.querySelector('#page-settings.active');
-          if (!node) return null;
-          if (node.querySelector('.stg-card') || node.querySelector('.stg-service-error')) return node;
-          return null;
+        const homeNode = await waitFor(() => {
+          const node = document.querySelector('#page-settings.active .stg-entry-grid');
+          return node || null;
         }, 8000);
-        if (page) {
-          settingsCards = page.querySelectorAll('.stg-card').length;
-          settingsPasswords = page.querySelectorAll('input[type="password"]').length;
-          const error = page.querySelector('.stg-service-error');
-          settingsError = error ? error.textContent.trim() : '';
+        if (homeNode) {
+          settingsEntries = homeNode.querySelectorAll('.stg-entry').length;
+          homeNode.querySelector('.stg-entry')?.click();
+          const page = await waitFor(() => {
+            const node = document.querySelector('#page-settings.active');
+            if (!node) return null;
+            if (node.querySelector('.stg-card') || node.querySelector('.stg-service-error')) return node;
+            return null;
+          }, 8000);
+          if (page) {
+            settingsCards = page.querySelectorAll('.stg-card').length;
+            settingsPasswords = page.querySelectorAll('input[type="password"]').length;
+            const error = page.querySelector('.stg-service-error');
+            settingsError = error ? error.textContent.trim() : '';
+          }
         }
       }
 
@@ -468,6 +479,7 @@ app.whenReady().then(async () => {
         visited,
         subtitlePanes,
         subtitlePagePresent,
+        settingsEntries,
         settingsCards,
         settingsPasswords,
         settingsError,
@@ -509,13 +521,14 @@ app.whenReady().then(async () => {
     }
     if (result.expectSubtitle) {
       if (!result.subtitlePagePresent) failures.push('字幕功能在位但 #page-subtitle 不存在')
-      if (result.subtitlePanes !== 5) failures.push('字幕页分段=' + result.subtitlePanes + '，期望 5')
+      if (result.subtitlePanes !== 3) failures.push('字幕页分段=' + result.subtitlePanes + '，期望 3')
     } else {
       if (result.subtitlePagePresent) failures.push('字幕功能移出但 #page-subtitle 仍存在')
       if (result.subtitlePanes !== 0) failures.push('字幕功能移出但仍有 ' + result.subtitlePanes + ' 个分段')
     }
-    if (result.settingsCards !== 10) failures.push('设置卡片=' + result.settingsCards + '，期望 10')
-    if (result.settingsPasswords < 2) failures.push('设置密码框少于 2：' + result.settingsPasswords)
+    if (result.settingsEntries !== 6) failures.push('设置入口=' + result.settingsEntries + '，期望 6')
+    if (result.settingsCards < 1) failures.push('设置详情分组卡=' + result.settingsCards + '，期望至少 1')
+    if (result.settingsPasswords < 1) failures.push('设置密码框少于 1：' + result.settingsPasswords)
     if (result.settingsError) failures.push('设置服务错误态：' + result.settingsError.slice(0, 160))
 
     // panel 断言（缺省 PANEL_HOST 为空时整段跳过，不影响既有口径）

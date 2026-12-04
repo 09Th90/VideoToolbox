@@ -4,6 +4,15 @@
  */
 const iconPaths: Record<string, string> = {
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  home: '<path d="M3.5 10.4L12 3.6l8.5 6.8"/><path d="M5.6 9.3V20h12.8V9.3"/><path d="M9.6 20v-5.4h4.8V20"/>',
+  microphone:
+    '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.8 11.2a6.2 6.2 0 0 0 12.4 0M12 17.4V21M8.6 21h6.8"/>',
+  robot:
+    '<rect x="4" y="7.5" width="16" height="12" rx="3"/><path d="M12 3v4.5M2.6 12.2v3.6M21.4 12.2v3.6"/><circle cx="9" cy="12.4" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="12.4" r="1" fill="currentColor" stroke="none"/><path d="M9.2 16h5.6"/>',
+  palette:
+    '<path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.9 2-2 0-1.6 1-2.5 2.5-2.5H19a2.8 2.8 0 0 0 2-4.8A9 9 0 0 0 12 3z"/><circle cx="7.6" cy="10.2" r="1" fill="currentColor" stroke="none"/><circle cx="10.4" cy="7.2" r="1" fill="currentColor" stroke="none"/><circle cx="14.8" cy="7.6" r="1" fill="currentColor" stroke="none"/>',
+  update:
+    '<path d="M20 11a8 8 0 0 0-14-5.3L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5.3L20 16M20 20v-4h-4"/>',
   download: '<path d="M12 3v11M7.5 9.5L12 14l4.5-4.5M5 19h14"/>',
   video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.2l5-3.1v9.8l-5-3.1"/>',
   font: '<path d="M4.5 7V5h7v2M8 5v14M5.5 19h5"/><path d="M14.5 19l3.1-9 3.4 9M15.6 16h4.3"/>',
@@ -47,6 +56,7 @@ const iconPaths: Record<string, string> = {
   export: '<path d="M12 15.5V4M7.5 8.5L12 4l4.5 4.5M5 19.5h14"/>',
   logo: '<rect x="2" y="2" width="20" height="20" rx="6" fill="var(--accent)" stroke="none"/><path fill="#fff" stroke="none" d="M10 7.6v8.8L17 12z"/>',
   winMin: '<path d="M5 12h14" stroke-width="1.4"/>',
+  snapLayouts: '<rect x="4.5" y="4.5" width="15" height="15" rx="2.5" stroke-width="1.4"/><path d="M9.5 4.5v5.5H4.5" stroke-width="1.4"/>',
   winMax: '<rect x="5.5" y="5.5" width="13" height="13" rx="1.5" stroke-width="1.4"/>',
   winRestore: '<path d="M8.5 8.5h10v10h-10z M5.5 15.5v-10h10" stroke-width="1.4"/>',
   winClose: '<path d="M6 6l12 12M18 6L6 18" stroke-width="1.5"/>',

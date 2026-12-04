@@ -1,0 +1,24 @@
+{
+  "name": "@vt/calib-context",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VT 校准上下文组装：预算公式（D3）、裁剪顺序、工具结果 spill（D4）、TTL 复用与 microcompact 接缝",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "dependencies": {
+    "@vt/calib-memory": "0.1.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}

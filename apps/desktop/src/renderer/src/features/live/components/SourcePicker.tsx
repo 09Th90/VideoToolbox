@@ -54,15 +54,15 @@ export function SourcePicker({
   return (
     <>
       <div className="lv-row">
-        <span className="lv-label">音源</span>
-        <div className={`lv-grow${sourceDisabled ? ' lv-disabled' : ''}`}>
+        <span className="lv-label lv-label-221">音源</span>
+        <div className={`lv-combo-221${sourceDisabled ? ' lv-disabled' : ''}`}>
           <Combo
             value={sourceKind}
             options={SOURCE_OPTIONS.map((item) => ({ value: item.value, label: item.label }))}
             onChange={(value) => onSourceChange(value as LiveSourceKind)}
           />
         </div>
-        <div className={`lv-grow${deviceDisabled ? ' lv-disabled' : ''}`}>
+        <div className={`lv-combo-221${deviceDisabled ? ' lv-disabled' : ''}`}>
           <Combo
             value={device}
             options={deviceOptions}
@@ -70,13 +70,13 @@ export function SourcePicker({
             title={deviceNote === 'failed' ? '设备枚举失败，请查看日志' : undefined}
           />
         </div>
-        <Btn icon="sync" disabled={deviceDisabled || busy} onClick={onRefresh}>
+        <Btn icon="sync" className="lv-btn-221" disabled={deviceDisabled || busy} onClick={onRefresh}>
           刷新设备
         </Btn>
       </div>
 
       <div className="lv-row">
-        <span className="lv-label">WAV</span>
+        <span className="lv-label lv-label-29">WAV</span>
         <input
           className="lv-input lv-grow"
           value={wavPath}
@@ -85,7 +85,7 @@ export function SourcePicker({
           disabled={running || !isWav}
           onChange={(event) => onWavChange(event.target.value)}
         />
-        <Btn icon="folder" disabled={running || !isWav} onClick={onBrowseWav}>
+        <Btn icon="folder" className="lv-btn-88" disabled={running || !isWav} onClick={onBrowseWav}>
           浏览…
         </Btn>
       </div>

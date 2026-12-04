@@ -11,7 +11,7 @@
   },
   "default": true,
   "order": 5,
-  "icon": "logo",
+  "icon": "home",
   "services": [
     {
       "id": "status.get",

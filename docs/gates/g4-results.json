@@ -1,6 +1,6 @@
 {
   "gate": "G4",
-  "generatedAt": "2026-12-01T02:06:56.342Z",
+  "generatedAt": "2026-12-03T14:01:54.609Z",
   "node": "v24.22.3",
   "package": "@vt/calib-workflow",
   "sources": [
@@ -13,15 +13,15 @@
       "script": "typecheck:calib-workflow",
       "ok": true,
       "exitCode": 0,
-      "durationMs": 1304,
+      "durationMs": 2829,
       "tail": "\n> @vt/calib-workflow@0.1.0 typecheck\n> tsc -p tsconfig.json --noEmit"
     },
     {
       "script": "test:calib:workflow",
       "ok": true,
       "exitCode": 0,
-      "durationMs": 5447,
-      "tail": "> node --import tsx --test tools/calib-workflow/workflow.test.ts\n\n✔ 状态机：合法链路通过，非法迁移拒绝 (0.8483ms)\n✔ 端到端 3 个黄金片源：状态完整、不变量 100%、输出 hash 可复核 (1328.9759ms)\n✔ 硬杀后恢复：从最后 commit 检查点续跑，输出 hash 与不中断一致 (1408.0835ms)\n✔ 串行/并发结果一致：每个 run 独立 MCP 进程、输出 hash 相同 (1757.2852ms)\nℹ tests 4\nℹ suites 0\nℹ pass 4\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 4693.612"
+      "durationMs": 12213,
+      "tail": "✔ 不属于本块的 cue 被拒绝，避免越界写入 (0.9426ms)\n✔ extractJsonArray 支持代码围栏和前后说明 (0.1805ms)\n✔ 状态机：合法链路通过，非法迁移拒绝 (1.2184ms)\n✔ 端到端 3 个黄金片源：状态完整、不变量 100%、输出 hash 可复核 (2554.3684ms)\n✔ 硬杀后恢复：从最后 commit 检查点续跑，输出 hash 与不中断一致 (3279.8613ms)\n✔ 串行/并发结果一致：每个 run 独立 MCP 进程、输出 hash 相同 (4395.5037ms)\nℹ tests 10\nℹ suites 0\nℹ pass 10\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 10867.2341"
     }
   ],
   "passed": 2,

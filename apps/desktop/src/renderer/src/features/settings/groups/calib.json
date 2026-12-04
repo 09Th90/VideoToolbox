@@ -4,9 +4,10 @@
   "groups": [
     {
       "id": "calib",
-      "title": "AI 校准（Python）",
-      "caption": "六项参数由 Python 设置服务持有；旧 config.calib 只作一次性迁移源与只读历史快照，本组保存只走 settings:patch，不写 config.save。",
+      "title": "AI 校准（Agent级）",
+      "caption": "字幕校准页开启后生效：先跑术语基线，再由 AI 逐块复校（只改文字）；走上方「全局 AI」同一套配置",
       "order": 40,
+      "columns": 2,
       "fields": [
         {
           "key": "calib.chunkCues",
@@ -56,7 +57,7 @@
         },
         {
           "key": "calib.webEnabled",
-          "label": "联网补充术语",
+          "label": "联网查证",
           "type": "boolean",
           "default": true,
           "options": [],
@@ -79,6 +80,16 @@
           "apply": "hot",
           "group": "calib",
           "note": "只在思考模式开启时由 Python 使用；写入英文键值，不写旧的中文标签。"
+        },
+        {
+          "key": "calib.agentV3",
+          "label": "v3 Agent 链路（谱系三轮）",
+          "type": "boolean",
+          "default": false,
+          "options": [],
+          "apply": "hot",
+          "group": "calib",
+          "note": "开启后 AI 校准走 Agent Host 谱系链路（一校/二校/总结三轮 + 内联总结卡）；关闭时行为与旧版逐字一致。Host 不可用自动回退旧链路。"
         }
       ]
     }

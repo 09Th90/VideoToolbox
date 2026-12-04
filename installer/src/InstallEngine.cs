@@ -233,7 +233,7 @@ namespace VideoToolbox.Setup
                     if (name.EndsWith("\\", StringComparison.Ordinal))
                     {
                         string dir = SafeCombine(installDir, name.TrimEnd('\\'));
-                        if (dir != null) Directory.CreateDirectory(dir);
+                        if (dir != null) Directory.CreateDirectory(FileOps.LongPath(dir));
                         continue;
                     }
 
@@ -241,17 +241,18 @@ namespace VideoToolbox.Setup
                     if (destination == null)
                         throw new InvalidDataException("安装包包含非法路径：" + name);
 
+                    string longDestination = FileOps.LongPath(destination);
                     string parent = Path.GetDirectoryName(destination);
-                    if (!string.IsNullOrEmpty(parent)) Directory.CreateDirectory(parent);
+                    if (!string.IsNullOrEmpty(parent)) Directory.CreateDirectory(FileOps.LongPath(parent));
 
-                    if (File.Exists(destination))
+                    if (File.Exists(longDestination))
                     {
-                        try { File.SetAttributes(destination, FileAttributes.Normal); }
+                        try { File.SetAttributes(longDestination, FileAttributes.Normal); }
                         catch { }
                     }
 
                     using (Stream source = entry.Open())
-                    using (FileStream target = new FileStream(destination, FileMode.Create, FileAccess.Write, FileShare.None))
+                    using (FileStream target = new FileStream(longDestination, FileMode.Create, FileAccess.Write, FileShare.None))
                     {
                         int read;
                         while ((read = source.Read(buffer, 0, buffer.Length)) > 0)
@@ -274,7 +275,7 @@ namespace VideoToolbox.Setup
                     try
                     {
                         if (entry.LastWriteTime.Year > 1980)
-                            File.SetLastWriteTime(destination, entry.LastWriteTime.LocalDateTime);
+                            File.SetLastWriteTime(longDestination, entry.LastWriteTime.LocalDateTime);
                     }
                     catch { }
 

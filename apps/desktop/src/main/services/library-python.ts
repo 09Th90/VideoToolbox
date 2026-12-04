@@ -39,6 +39,25 @@ import {
   getPythonCliOverrides,
   type PythonCliOutcome
 } from './python-cli'
+import { runLibraryScan, runLibraryThumbs } from './library-native'
+
+/**
+ * library 引擎开关（Round13）：
+ * - `native`（默认）：进程内直调 `library-native.ts`，不再起 Python sidecar；
+ * - `python`：回到 `_library_cli.py` 旧链路，用于一键回退 / 对照。
+ *
+ * 优先级：显式 deps.engine > 注入 deps.runner（等价 Python wire 路径，保住既有单测语义）
+ * > 环境变量 `VT_LIBRARY_ENGINE` > 默认 native。
+ */
+export const LIBRARY_ENGINE_ENV = 'VT_LIBRARY_ENGINE'
+export type LibraryEngine = 'native' | 'python'
+
+export function resolveLibraryEngine(deps: LibraryAdapterDeps = {}): LibraryEngine {
+  if (deps.engine === 'native' || deps.engine === 'python') return deps.engine
+  if (deps.runner) return 'python'
+  const raw = (process.env[LIBRARY_ENGINE_ENV] || '').trim().toLowerCase()
+  return raw === 'python' ? 'python' : 'native'
+}
 
 /** library 服务入口（默认 <Python root>/src/features/library/_library_cli.py）。 */
 export const LIBRARY_SERVICE_ENTRY_ENV = 'VT_LIBRARY_SERVICE_ENTRY'
@@ -113,6 +132,12 @@ export interface LibraryAdapterDeps {
   onProgress?: (scope: LogScope, label: string, pct: number) => void
   now?: () => Date
   requestId?: () => string
+  /** 引擎选择（缺省按 `resolveLibraryEngine` 解析） */
+  engine?: LibraryEngine
+  /** native 引擎的 ffmpeg / ffprobe / 数据根注入（测试用） */
+  ffmpeg?: string | null
+  ffprobe?: string | null
+  dataRoot?: string
 }
 
 function firstNonEmpty(values: Array<string | undefined>): string {
@@ -598,6 +623,17 @@ export async function libraryScan(
     }
   }
 
+  // 原生引擎：进程内直调，不再起 Python sidecar（Round13）。
+  if (resolveLibraryEngine(deps) === 'native') {
+    return runLibraryScan(trimmed, {
+      onLog: deps.onLog,
+      onProgress: deps.onProgress,
+      ffmpeg: deps.ffmpeg,
+      ffprobe: deps.ffprobe,
+      dataRoot: deps.dataRoot
+    })
+  }
+
   deps.onLog?.(LIBRARY_SCOPE, `[扫描] ${trimmed}`, 'dim')
 
   const { envelope } = await invokeLibraryService('library.scan', { folder: trimmed }, deps)
@@ -653,6 +689,17 @@ export async function libraryThumbs(
         retryable: false
       }
     }
+  }
+
+  // 原生引擎：进程内直调（Round13）。
+  if (resolveLibraryEngine(deps) === 'native') {
+    return runLibraryThumbs(clean, {
+      onLog: deps.onLog,
+      onProgress: deps.onProgress,
+      ffmpeg: deps.ffmpeg,
+      ffprobe: deps.ffprobe,
+      dataRoot: deps.dataRoot
+    })
   }
 
   deps.onLog?.(LIBRARY_SCOPE, `[缩略图] ${clean.length} 个条目`, 'dim')

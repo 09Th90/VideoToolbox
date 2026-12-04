@@ -55,6 +55,16 @@
           "maximum": 9999,
           "description": "卡片排序，越小越靠前。"
         },
+        "columns": {
+          "type": "integer",
+          "enum": [1, 2],
+          "description": "字段排版列数；2 表示桌面宽度下两列并排，窄屏自动回退单列。"
+        },
+        "layout": {
+          "type": "string",
+          "enum": ["rows"],
+          "description": "排版母版：rows 表示区块标题直接排在页面上、每条字段各占一张行卡片（图标 + 名称 + 说明 + 右侧控件，对齐 refs 的字幕翻译卡）；不写则是一张卡片里的紧凑表单行。"
+        },
         "fields": {
           "type": "array",
           "minItems": 1,
@@ -88,12 +98,25 @@
         },
         "type": {
           "type": "string",
-          "enum": ["string", "boolean", "enum", "path", "secret"],
-          "description": "string 单行文本；boolean 开关；enum 下拉；path 目录/路径（可带浏览按钮）；secret 密钥（默认掩码）。"
+          "enum": ["string", "boolean", "enum", "path", "secret", "number"],
+          "description": "string 单行文本；boolean 开关；enum 下拉（写回必须命中 options，用于联合类型枚举收窄）；path 目录/路径（可带浏览按钮）；secret 密钥（默认掩码）；number 数值（可声明 min / max / step）。"
         },
         "default": {
-          "description": "默认值；boolean 字段必须是布尔，其余类型必须是字符串（enum 的默认值必须命中 options.value）。",
-          "type": ["string", "boolean"]
+          "description": "默认值；boolean 字段必须是布尔，number 字段必须是有限数字，其余类型必须是字符串（enum 的默认值必须命中 options.value）。",
+          "type": ["string", "boolean", "number"]
+        },
+        "min": {
+          "type": "number",
+          "description": "仅 number 使用：允许的最小值，可选。"
+        },
+        "max": {
+          "type": "number",
+          "description": "仅 number 使用：允许的最大值，可选；必须不小于 min。"
+        },
+        "step": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "仅 number 使用：步长，可选，必须大于 0；省略时按 1。"
         },
         "options": {
           "type": "array",
@@ -119,6 +142,24 @@
           "type": "string",
           "maxLength": 200,
           "description": "字段下方说明，可选；不得写入密钥值。"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "layout=rows 时标题下方那行小字（如「选择翻译服务」），面向使用者，可选；不写时回落到 note。"
+        },
+        "icon": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[A-Za-z][A-Za-z0-9]{1,31}$",
+          "description": "layout=rows 时行卡片左侧图标名（Icon 组件的键，如 sync / document / font / list），可选；不写时按字段类型取默认图标。"
+        },
+        "widget": {
+          "type": "string",
+          "enum": ["slider"],
+          "description": "仅 number 使用：slider 表示滑杆（配合 min / max），缺省是数字步进器；非百分比量程的滑杆把数值显示在滑轨左侧。"
         },
         "browse": {
           "type": "boolean",
@@ -161,6 +202,18 @@
             "required": ["type"]
           },
           "then": { "properties": { "default": { "type": "string" } } }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "number" } },
+            "required": ["type"]
+          },
+          "then": {
+            "properties": {
+              "default": { "type": "number" },
+              "options": { "maxItems": 0 }
+            }
+          }
         },
         {
           "if": {

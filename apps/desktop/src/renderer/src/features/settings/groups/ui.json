@@ -1,0 +1,119 @@
+{
+  "$schema": "../../../../../../contracts/settings.schema.json",
+  "feature": "settings",
+  "groups": [
+    {
+      "id": "ui",
+      "title": "界面",
+      "caption": "主题、主题色与界面缩放；三项都落 config.json，重启后保留",
+      "order": 60,
+      "fields": [
+        {
+          "key": "ui.themeMode",
+          "label": "主题",
+          "type": "enum",
+          "default": "dark",
+          "options": [
+            {
+              "value": "light",
+              "label": "浅色"
+            },
+            {
+              "value": "dark",
+              "label": "深色"
+            },
+            {
+              "value": "system",
+              "label": "跟随系统"
+            }
+          ],
+          "apply": "hot",
+          "group": "ui",
+          "note": "写入成功即由壳层应用；跟随系统时按 Windows 深色模式实时切换。"
+        },
+        {
+          "key": "ui.scale",
+          "label": "界面缩放",
+          "type": "enum",
+          "default": "auto",
+          "options": [
+            {
+              "value": "auto",
+              "label": "自动（跟随系统）"
+            },
+            {
+              "value": "100",
+              "label": "100%"
+            },
+            {
+              "value": "125",
+              "label": "125%"
+            },
+            {
+              "value": "150",
+              "label": "150%"
+            },
+            {
+              "value": "175",
+              "label": "175%"
+            },
+            {
+              "value": "200",
+              "label": "200%"
+            }
+          ],
+          "apply": "hot",
+          "group": "ui",
+          "note": "作用于根节点缩放，立即生效；「自动」表示沿用系统 DPI，不额外放大。"
+        },
+        {
+          "key": "ui.accent",
+          "label": "主题色",
+          "type": "enum",
+          "default": "#45c877",
+          "options": [
+            {
+              "value": "#009FAA",
+              "label": "青色（默认）"
+            },
+            {
+              "value": "#45c877",
+              "label": "草绿"
+            },
+            {
+              "value": "#2f8d63",
+              "label": "墨绿"
+            },
+            {
+              "value": "#3b82f6",
+              "label": "蓝"
+            },
+            {
+              "value": "#06b6d4",
+              "label": "天青"
+            },
+            {
+              "value": "#8b5cf6",
+              "label": "紫"
+            },
+            {
+              "value": "#ec4899",
+              "label": "玫红"
+            },
+            {
+              "value": "#f59e0b",
+              "label": "琥珀"
+            },
+            {
+              "value": "#ef4444",
+              "label": "红"
+            }
+          ],
+          "apply": "hot",
+          "group": "ui",
+          "note": "色板与 data/mock 的 ACCENTS 对齐；写回前按 options 收窄，非法色值不会落盘。"
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,86 @@
-/* 下载积木局部样式：类名 dl- 前缀隔离，不覆盖全局组件。 */
+/* 下载积木局部样式：类名 dl- 前缀隔离，不覆盖全局组件。对齐 refs/video.json。 */
+
+#page-download .seg-top { padding-top: 4px; }
+#page-download .tab-scroll { padding-top: 12px; }
+#page-download .tab-stack { gap: 8px; }
+
+/* 原版：任务输入 / 并行任务直接铺在背景上，不套白卡。 */
+#page-download .dl-form,
+#page-download .dl-tasks {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+}
+#page-download .dl-form .card-title { font-size: 14px; line-height: 19px; }
+#page-download .dl-form .card-caption { font-size: 12px; margin-top: 6px; }
+#page-download .dl-form .form-divider {
+  height: 1px;
+  margin-top: 4px;
+  background: var(--card-border);
+}
+#page-download .dl-form .field-row { margin-top: 8px; gap: 8px; }
+#page-download .dl-form .field-label {
+  width: 56px;
+  font-size: 14px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  overflow: hidden;
+}
+/* 探测到的视频标题：单行省略，不能挤进 56px 标签里换行溢出。 */
+#page-download .dl-form .dl-probe-title {
+  min-width: 0;
+  max-width: 560px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+#page-download .dl-form .field-row .field-note { display: none; }
+#page-download .dl-form .hrow .field-note { display: inline; }
+
+#page-download .dl-form .input {
+  height: 32px;
+  background: #272a2e;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+#page-download .dl-quality-list {
+  margin-top: 8px;
+  min-height: 84px;
+  background: #1a1d21;
+}
+#page-download .dl-form .hrow { margin-top: 8px; }
+
+#page-download .dl-tasks { margin-top: 4px; }
+#page-download .dl-tasks strong { font-size: 14px; }
+#page-download .dl-tasks .field-note { display: inline; font-size: 12px; }
+#page-download .dl-task-table { margin-top: 12px; }
+
+/* 并发上限：标签右对齐，数字框靠右 */
+.dl-concurrency {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.dl-concurrency .spin { width: 150px; height: 24px; }
+.dl-concurrency .spin input { flex: 1; width: auto; font-size: 14px; }
+#page-download .dl-task-table table.grid { background: #1a1d21; }
+#page-download .dl-task-table thead th { background: #1a1d21; }
+
+#page-download .log-card {
+  background: transparent;
+  border-color: transparent;
+  padding: 14px 20px 0;
+}
+#page-download .log-card .card-title { width: 884px; }
+#page-download .log-card .log-body { background: #14171a; }
 
 .dl-host-banner {
   padding: 8px 12px;
@@ -23,10 +105,8 @@
 .dl-quality-list {
   border: 1px solid var(--card-border);
   border-radius: var(--radius-ctl);
-  background: var(--input-bg);
   padding: 4px;
   max-height: 132px;
-  min-height: 44px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -60,6 +140,11 @@
 }
 
 /* —— 任务表 —— */
+/* 用 flex 只为撑满宽高；align-items:flex-start 防止 table 被拉伸，
+   否则单条任务会被撑成一整块「通栏」高行。 */
+.dl-task-table { min-height: 190px; display: flex; align-items: flex-start; }
+.dl-task-table table { width: 100%; }
+.dl-task-table tbody tr { height: 32px; }
 .dl-task-table table.grid td:first-child { font-family: var(--font-mono); font-size: 12px; }
 .dl-task-table tbody tr { cursor: pointer; }
 .dl-task-table tbody tr.selected { background: var(--accent-soft); }
@@ -91,7 +176,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  max-width: 100%;
+  max-width: 260px;
 }
 
 .dl-dir-text {
@@ -115,3 +200,30 @@
   font-weight: 600;
   color: var(--text);
 }
+
+#page-download .dl-form { gap: 0; }
+
+/* 基线按钮固定宽度（refs/video.json）：右缘对齐容器右缘 1146。 */
+#page-download .dl-btn-paste { width: 78px; flex: none; }
+#page-download .dir-field .btn { width: 88px; flex: none; }
+#page-download .dl-btn-detect { width: 106px; flex: none; }
+#page-download .dl-btn-add { width: 134px; flex: none; }
+#page-download .dl-btn-pause { width: 78px; flex: none; }
+#page-download .dl-btn-cancel { width: 134px; flex: none; }
+/* 基线按钮统一 32 高（btn-sm 的 26 高会让 h 差 6）。 */
+#page-download .btn { height: 32px; }
+#page-download .log-card .log-body { height: 104px; }
+
+/* 冻结 PrimaryPushButton：ref #73ffa8 底 + 深色字 */
+#page-download .btn-primary {
+  background: #73ffa8;
+  color: #14171a;
+}
+#page-download .btn-primary:hover { background: #66f09c; }
+
+/* 开关：ref 42×22，选中指示 #73ffa8，右侧 On/Off 文案 */
+#page-download .switch { width: 42px; height: 22px; }
+#page-download .switch .track { border-radius: 22px; }
+#page-download .switch .thumb { width: 16px; height: 16px; top: 3px; left: 3px; }
+#page-download .switch input:checked + .track { background: #73ffa8; }
+#page-download .switch-state { font-size: 14px; color: var(--text); min-width: 19px; }

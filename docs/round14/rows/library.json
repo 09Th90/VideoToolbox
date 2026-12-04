@@ -1,0 +1,469 @@
+{
+  "id": "library",
+  "page": {
+    "x": 200,
+    "y": 48,
+    "w": 980,
+    "h": 655
+  },
+  "cards": [
+    {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    {
+      "x": 222,
+      "y": 60,
+      "w": 936,
+      "h": 629
+    },
+    {
+      "x": 222,
+      "y": 60,
+      "w": 936,
+      "h": 98
+    },
+    {
+      "x": 222,
+      "y": 198,
+      "w": 936,
+      "h": 491
+    },
+    {
+      "x": 222,
+      "y": 198,
+      "w": 936,
+      "h": 491
+    },
+    {
+      "x": 222,
+      "y": 198,
+      "w": 936,
+      "h": 712
+    }
+  ],
+  "grid": {
+    "labelX": 222,
+    "rightEdge": 1158,
+    "pageBox": {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    "cardBoxes": [
+      {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      {
+        "x": 222,
+        "y": 60,
+        "w": 936,
+        "h": 629
+      },
+      {
+        "x": 222,
+        "y": 60,
+        "w": 936,
+        "h": 98
+      },
+      {
+        "x": 222,
+        "y": 198,
+        "w": 936,
+        "h": 491
+      },
+      {
+        "x": 222,
+        "y": 198,
+        "w": 936,
+        "h": 491
+      },
+      {
+        "x": 222,
+        "y": 198,
+        "w": 936,
+        "h": 712
+      }
+    ]
+  },
+  "rows": [
+    {
+      "y": 60,
+      "top": 60,
+      "bottom": 79,
+      "items": [
+        {
+          "class": "StrongBodyLabel",
+          "objectName": "",
+          "text": "视频库文件夹",
+          "x": 222,
+          "y": 60,
+          "w": 936,
+          "h": 19,
+          "right": 1158,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1158
+    },
+    {
+      "y": 96,
+      "top": 96,
+      "bottom": 128,
+      "items": [
+        {
+          "class": "LineEdit",
+          "objectName": "",
+          "text": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round14\\qtdata\\sa",
+          "x": 222,
+          "y": 96,
+          "w": 484,
+          "h": 32,
+          "right": 706,
+          "kind": "input",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "浏览…",
+          "x": 714,
+          "y": 96,
+          "w": 88,
+          "h": 32,
+          "right": 802,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "同步下载目录",
+          "x": 810,
+          "y": 96,
+          "w": 134,
+          "h": 32,
+          "right": 944,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "刷新",
+          "x": 952,
+          "y": 96,
+          "w": 78,
+          "h": 32,
+          "right": 1030,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "打开文件夹",
+          "x": 1038,
+          "y": 96,
+          "w": 120,
+          "h": 32,
+          "right": 1158,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1158
+    },
+    {
+      "y": 136,
+      "top": 136,
+      "bottom": 152,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "共 3 个视频 · 44.94 KB",
+          "x": 222,
+          "y": 136,
+          "w": 936,
+          "h": 16,
+          "right": 1158,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1158
+    },
+    {
+      "y": 170,
+      "top": 170,
+      "bottom": 186,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "该文件夹下没有找到视频文件",
+          "x": 222,
+          "y": 170,
+          "w": 936,
+          "h": 16,
+          "right": 1158,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1158
+    },
+    {
+      "y": 362,
+      "top": 362,
+      "bottom": 396,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "sample_1.mp4",
+          "x": 557,
+          "y": 362,
+          "w": 266,
+          "h": 34,
+          "right": 823,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 823
+    },
+    {
+      "y": 402,
+      "top": 402,
+      "bottom": 418,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "14.99 KB · 00:02",
+          "x": 557,
+          "y": 402,
+          "w": 266,
+          "h": 16,
+          "right": 823,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 823
+    },
+    {
+      "y": 602,
+      "top": 602,
+      "bottom": 636,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "sample_2.mp4",
+          "x": 557,
+          "y": 602,
+          "w": 266,
+          "h": 34,
+          "right": 823,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 823
+    },
+    {
+      "y": 642,
+      "top": 642,
+      "bottom": 658,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "14.76 KB · 00:02",
+          "x": 557,
+          "y": 642,
+          "w": 266,
+          "h": 16,
+          "right": 823,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 823
+    },
+    {
+      "y": 842,
+      "top": 842,
+      "bottom": 876,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "sample_3.mp4",
+          "x": 557,
+          "y": 842,
+          "w": 266,
+          "h": 34,
+          "right": 823,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 823
+    },
+    {
+      "y": 882,
+      "top": 882,
+      "bottom": 898,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "15.19 KB · 00:02",
+          "x": 557,
+          "y": 882,
+          "w": 266,
+          "h": 16,
+          "right": 823,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 823
+    }
+  ]
+}

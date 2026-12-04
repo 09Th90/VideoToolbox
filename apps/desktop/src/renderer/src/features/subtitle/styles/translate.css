@@ -1,0 +1,311 @@
+/* 字幕翻译：原版引擎字幕页的命令栏 + 四列表格 + 底部进度。 */
+
+#pane-translate { min-height: 0; }
+
+.tl-editor {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0;
+}
+.tl-cmdbar {
+  display: flex;
+  align-items: center;
+  /* 宽窗口下把控件摊开，末位「开始」贴右缘，避免整条命令栏挤在左侧。 */
+  justify-content: space-between;
+  gap: 0;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+  min-height: 34px;
+}
+.tl-cmdbar .btn,
+.tl-cmdbar .combo { flex: 0 0 auto; }
+.tl-cmdbar .combo-trigger { height: 34px; font-size: 14px; }
+.tl-cmdbar .spin { height: 34px; }
+
+/* 单行工具条控件宽度（对齐 refs/translate.json geometry，行 y130 h34）。 */
+.tl-cmdbar .tl-btn-save { width: 97px; }
+.tl-cmdbar .tl-btn-layout { width: 125px; margin-left: -3px; }
+.tl-translate-toggle {
+  width: 95px;
+  height: 34px;
+  margin-left: 11px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tl-translate-toggle.is-on {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--card-border));
+}
+.tl-cmdbar .tl-combo-target { width: 125px; margin-left: -2px; }
+.tl-btn-prompt { width: 85px; height: 34px; margin-left: 11px; font-size: 12px; }
+.tl-icon-btn {
+  width: 48px;
+  height: 34px;
+  margin-left: -2px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.tl-icon-btn:hover { background: var(--btn-bg); color: var(--text); }
+.tl-icon-btn:disabled { opacity: 0.5; cursor: default; }
+.tl-more { position: relative; flex: 0 0 auto; margin-left: 11px; }
+.tl-more .tl-icon-btn { margin-left: 0; }
+.tl-more-panel {
+  position: absolute;
+  top: 38px;
+  right: 0;
+  z-index: 40;
+  min-width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: var(--shadow-lg, 0 18px 48px rgba(0, 0, 0, 0.35));
+}
+.tl-more-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.tl-more-field > span { width: 76px; flex: 0 0 auto; white-space: nowrap; }
+.tl-more-field .combo { width: 150px; }
+.tl-more-field .spin { width: 90px; }
+.tl-btn-start {
+  width: 78px;
+  height: 34px;
+  margin-left: 12px;
+  background: #73ffa8;
+  border-color: #73ffa8;
+  color: #000000;
+}
+.tl-btn-start:hover { background: #73ffa8; border-color: #73ffa8; }
+.tl-btn-start:disabled { background: #343434; border-color: #343434; color: rgba(255, 255, 255, 0.45); }
+
+.tl-file-name {
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--text);
+}
+.tl-file-name.is-empty { color: var(--text-faint); }
+.tl-badge {
+  height: 18px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent-strong, var(--accent));
+  font-size: 10px;
+  font-weight: 600;
+}
+.tl-meta { font-size: 10.5px; color: var(--text-faint); white-space: nowrap; }
+
+.tl-table-wrap {
+  position: relative;
+  flex: 0 0 437px;
+  min-height: 160px;
+  overflow: auto;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.tl-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.tl-table .tl-col-time { width: 104px; }
+.tl-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 34px;
+  padding: 0 12px;
+  text-align: left;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-dim);
+  background: color-mix(in srgb, var(--page-bg) 72%, var(--card));
+  border-bottom: 1px solid var(--card-border);
+  white-space: nowrap;
+}
+.tl-table thead th.num { text-align: center; }
+/* 原文 / 译文分栏：两列同底色会连成一片，中间补一条竖线，边界一眼可见。 */
+.tl-table thead th:nth-child(3),
+.tl-table tbody td:nth-child(3) {
+  border-right: 1px solid color-mix(in srgb, var(--card-border) 75%, transparent);
+}
+.tl-table tbody td {
+  height: 42px;
+  padding: 7px 12px;
+  font-size: 12px;
+  color: var(--text);
+  border-bottom: 1px solid color-mix(in srgb, var(--card-border) 60%, transparent);
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tl-table tbody tr:hover td { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.tl-table tbody tr:last-child td { border-bottom: none; }
+.tl-table td.num { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); text-align: center; }
+
+/* 原文 / 译文单元格：多行字幕按行显示（不再把双语挤成一行），点开即改。 */
+.tl-table tbody td.tl-text-cell {
+  height: auto;
+  padding: 7px 12px;
+  vertical-align: top;
+  white-space: normal;
+  text-overflow: clip;
+  cursor: text;
+}
+.tl-table tbody td.tl-text-cell:hover {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.tl-cell {
+  display: block;
+  max-height: 4.4em;
+  overflow: hidden;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.tl-cell.is-empty { color: var(--text-faint); }
+.tl-cell-input {
+  display: block;
+  width: 100%;
+  min-height: 58px;
+  max-height: 200px;
+  padding: 5px 7px;
+  font: inherit;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--card-border));
+  border-radius: 6px;
+  outline: none;
+  resize: vertical;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.tl-drop-empty {
+  position: absolute;
+  inset: 34px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  pointer-events: none;
+  color: var(--text-faint);
+}
+.tl-drop-empty span { font-size: 12.5px; }
+.tl-drop-empty small { font-size: 10.5px; color: var(--text-faint); }
+
+/* 空表可点击打开；拖拽经过整页时给表格描边，落点一目了然。 */
+.tl-table-wrap.is-empty { cursor: pointer; }
+#page-subtitle.is-drop .tl-table-wrap {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--card-border));
+  background: color-mix(in srgb, var(--accent) 6%, var(--card));
+}
+#page-subtitle.is-drop .tl-table-wrap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 65%, transparent);
+  pointer-events: none;
+}
+
+.tl-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  min-height: 20px;
+}
+.tl-status {
+  min-width: 82px;
+  text-align: right;
+  font-size: 10.5px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.tl-log { flex-shrink: 0; font-size: 11px; color: var(--text-dim); }
+.tl-log summary { cursor: pointer; padding: 2px 0; }
+.tl-log .log-body { margin-top: 6px; max-height: 110px; overflow: auto; }
+
+@media (max-width: 1180px) {
+  .tl-file-name { max-width: 140px; }
+}
+
+
+/* Prompt（文稿提示）按钮与弹窗 */
+.tl-prompt-btn.is-set {
+  color: #2fbf7f;
+  border-color: color-mix(in srgb, #2fbf7f 45%, var(--card-border));
+}
+.tl-prompt-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(12, 16, 24, 0.42);
+}
+.tl-prompt-dialog {
+  width: min(560px, 88vw);
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px 14px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--shadow-lg, 0 18px 48px rgba(0, 0, 0, 0.35));
+}
+.tl-prompt-title { font-size: 13px; font-weight: 600; }
+.tl-prompt-text {
+  flex: 1;
+  min-height: 320px;
+  resize: vertical;
+  padding: 10px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--bg-input, var(--card));
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+}
+.tl-prompt-actions { display: flex; justify-content: flex-end; gap: 8px; }

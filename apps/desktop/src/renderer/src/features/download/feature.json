@@ -49,7 +49,7 @@
       "purpose": "浏览选择保存位置"
     }
   ],
-  "settings": ["dirs.download"],
+  "settings": ["dirs.download", "downloads.maxConcurrent"],
   "ui": {
     "entry": "./page.tsx",
     "minWidth": 1080,

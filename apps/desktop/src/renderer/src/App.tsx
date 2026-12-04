@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ComponentProps, ReactElement, ReactNode } from 'react'
+import type { ComponentProps, ReactElement } from 'react'
 import { ConfigProvider } from './store/config'
 import { ToastProvider } from './ui/primitives'
 import { Icon } from './ui/Icon'
@@ -16,10 +16,28 @@ import {
   useFeatureConfig
 } from './app/index'
 import type { FeatureNavItem, FeatureShellContext, PageDefinition } from './app/index'
-import type { ThemeMode } from '../../shared/types'
+import type { ThemeMode, UiConfig } from '../../shared/types'
+import { SnapLayouts } from './ui/SnapLayouts'
+import appIcon from './assets/app-icon.png'
 
 /** FeaturePageHost 的 props；panel 元素按同一签名注入。 */
 type PanelHostProps = ComponentProps<typeof FeaturePageHost>
+
+/** 与 package.json 同步的应用版本（顶栏与状态栏同源）。 */
+const APP_VERSION = '4.20.5'
+
+/** 页面 → 背景配置字段（未单独设置时回落到全局背景）。 */
+const PAGE_BG_KEY = {
+  download: 'bgVideo',
+  library: 'bgLibrary',
+  subtitle: 'bgSubtitle',
+  edit: 'bgEdit',
+  pipeline: 'bgPipeline',
+  settings: 'bgSettings'
+} as const
+
+/** 顶部导航里的分组分隔线（基线：实时字幕与字幕处理之间有一条 1px 分隔线）。 */
+const NAV_SEPARATOR_BEFORE: ReadonlySet<string> = new Set(['subtitle'])
 
 export default function App() {
   return (
@@ -37,15 +55,27 @@ function Shell() {
   const [mountedPages, setMountedPages] = useState<string[]>(() =>
     findPageDefinition(initialPageId) ? [initialPageId] : []
   )
-  const [collapsed, setCollapsed] = useState(false)
-  const [themeMode, setThemeMode] = useState<ThemeMode | 'system'>('dark')
-  const [resolvedTheme, setResolvedTheme] = useState<ThemeMode>('dark')
-  const [accent, setAccent] = useState('#45c877')
+  const [resolvedTheme, setResolvedTheme] = useState<ThemeMode>('light')
   const [maximized, setMaximized] = useState(false)
+  const [snapOpen, setSnapOpen] = useState(false)
+  const snapTimer = useRef<number | null>(null)
 
   const featureConfig = useFeatureConfig()
   const featureEvents = useMemo(() => createFeatureEvents(), [])
   const navigation = useMemo(() => buildNavigation(), [])
+  // 主题 / 主题色 / 缩放现在以 config.json 的 ui 分区为唯一真源：
+  // 设置页写回后这里自动跟随，重启后仍保留；本地不再另存一份 state。
+  const uiConfig = featureConfig.values.ui
+  const appearance = featureConfig.values.appearance
+  const themeMode = uiConfig.themeMode
+  const accent = uiConfig.accent
+  const scale = uiConfig.scale
+  const saveUi = useCallback(
+    (patch: Partial<typeof uiConfig>): void => {
+      void featureConfig.save({ ui: patch })
+    },
+    [featureConfig]
+  )
   // 页面跳转只接受注册表里存在的 id；积木经 shell.navigate 使用，不直接 setPage。
   const navigate = useCallback((id: string): boolean => {
     if (!findPageDefinition(id)) return false
@@ -59,18 +89,15 @@ function Shell() {
     return fromBridge || fallback
   }, [])
   // 主题 / 主题色属于壳层运行态；统一打包后同时给旧页面与积木页注入。
-  // listPages 只暴露注册表元数据，避免首页 import 兄弟页面。
-  // listPanels / mountPanel 服务宿主页的 panel 装配；mountPanel 需要当前页判断宿主激活状态，
-  // 因此 page / featureConfig / featureEvents 也进入依赖。
   const panelElements = useRef(
     new Map<string, { element: ReactElement; props: PanelHostProps }>()
   )
   const shellContext = useMemo<FeatureShellContext>(() => {
     const context: FeatureShellContext = {
       themeMode,
-      onThemeMode: setThemeMode,
+      onThemeMode: (mode) => saveUi({ themeMode: mode }),
       accent,
-      onAccent: setAccent,
+      onAccent: (color) => saveUi({ accent: color }),
       listPages: () => listRegisteredPages(),
       navigate,
       listPanels: (host) => listPanels(host),
@@ -128,6 +155,63 @@ function Shell() {
     document.documentElement.style.setProperty('--accent', accent)
   }, [accent])
 
+  // 界面缩放：auto 表示沿用系统 DPI（不额外缩放），其余按百分比放大根节点。
+  // Round15：缩放改由 #root 的 --user-scale 承担（宽高先折算再 zoom），
+  // 不能再把 zoom 挂在 <html> 上，否则 100vw/100vh 会随缩放溢出窗口。
+  useEffect(() => {
+    const percent = scale === 'auto' ? 100 : Number(scale)
+    const factor = Number.isFinite(percent) && percent > 0 ? Math.min(2, Math.max(0.5, percent / 100)) : 1
+    document.documentElement.style.setProperty('--user-scale', String(factor))
+  }, [scale])
+
+  // 界面美化：当前页背景图（专属优先，回落全局）+ 遮罩 + 卡片不透明度 + 模糊。
+  const bgPath = useMemo(() => {
+    const key = PAGE_BG_KEY[page as keyof typeof PAGE_BG_KEY]
+    const specific = key ? String(appearance[key] ?? '') : ''
+    return (specific || appearance.bgGlobal || '').trim()
+  }, [page, appearance])
+  const [bgUrl, setBgUrl] = useState('')
+
+  useEffect(() => {
+    let alive = true
+    if (!bgPath) {
+      setBgUrl('')
+      return () => {
+        alive = false
+      }
+    }
+    const bridge = window.appearance
+    if (!bridge) {
+      setBgUrl('')
+      return () => {
+        alive = false
+      }
+    }
+    void bridge
+      .readImage(bgPath)
+      .then((result) => {
+        if (!alive) return
+        setBgUrl(result.ok && result.dataUrl ? result.dataUrl : '')
+      })
+      .catch(() => {
+        if (alive) setBgUrl('')
+      })
+    return () => {
+      alive = false
+    }
+  }, [bgPath])
+
+  useEffect(() => {
+    const root = document.documentElement
+    const alpha = Math.min(100, Math.max(0, appearance.cardOpacity)) / 100
+    const base = resolvedTheme === 'dark' ? '32, 35, 40' : '255, 255, 255'
+    const hover = resolvedTheme === 'dark' ? '38, 42, 48' : '247, 249, 250'
+    const pressed = resolvedTheme === 'dark' ? '27, 30, 34' : '239, 242, 244'
+    root.style.setProperty('--card', `rgba(${base}, ${alpha})`)
+    root.style.setProperty('--card-hover', `rgba(${hover}, ${alpha})`)
+    root.style.setProperty('--card-pressed', `rgba(${pressed}, ${alpha})`)
+  }, [appearance.cardOpacity, resolvedTheme])
+
   useEffect(() => {
     const controls = window.winControls
     if (!controls) return
@@ -158,80 +242,128 @@ function Shell() {
     )
   }
 
+  const currentLabel = findPageDefinition(page)?.navLabel ?? '首页'
+  const themeLabel = resolvedTheme === 'dark' ? '深色' : '浅色'
+
+  const clearSnapTimer = (): void => {
+    if (snapTimer.current !== null) {
+      window.clearTimeout(snapTimer.current)
+      snapTimer.current = null
+    }
+  }
+  const openSnapLater = (): void => {
+    clearSnapTimer()
+    snapTimer.current = window.setTimeout(() => setSnapOpen(true), 450)
+  }
+  const closeSnap = (): void => {
+    clearSnapTimer()
+    setSnapOpen(false)
+  }
+
+  useEffect(() => clearSnapTimer, [])
+
   return (
-    <div className={`app-frame${collapsed ? ' collapsed' : ''}`}>
-      <nav className="nav">
-        <div className="nav-top">
+    <div className="app-frame">
+      <div className="shell-top">
+        <div className="top-left">
           <button
             type="button"
-            className="nav-hamburger"
-            aria-label={collapsed ? '展开导航' : '收起导航'}
-            onClick={() => setCollapsed((value) => !value)}
+            className="nav-home"
+            title="回到首页"
+            aria-label="回到首页"
+            onClick={() => setPage('home')}
           >
-            <Icon name="menu" size={18} />
+            <Icon name="home" size={16} />
           </button>
+          <img className="app-logo" src={appIcon} alt="视频工具箱" />
         </div>
 
+        <header className="shell-topbar">
+          <div className="shell-crumb">视频工具箱 / {currentLabel}</div>
+        </header>
+
+        <div className="win-buttons" onMouseLeave={closeSnap}>
+          <button
+            type="button"
+            className="win-btn"
+            title="最小化"
+            aria-label="最小化"
+            onClick={() => {
+              closeSnap()
+              window.winControls?.minimize()
+            }}
+          >
+            <Icon name="winMin" size={12} />
+          </button>
+          <button
+            type="button"
+            className="win-btn"
+            title={maximized ? '还原' : '最大化'}
+            aria-label={maximized ? '还原' : '最大化'}
+            onMouseEnter={openSnapLater}
+            onClick={() => {
+              closeSnap()
+              window.winControls?.toggleMaximize()
+            }}
+          >
+            <Icon name={maximized ? 'winRestore' : 'winMax'} size={12} />
+          </button>
+          <button
+            type="button"
+            className="win-btn win-close"
+            title="关闭"
+            onClick={() => window.winControls?.close()}
+          >
+            <Icon name="winClose" size={12} />
+          </button>
+          {snapOpen ? (
+            <SnapLayouts
+              onPick={(zone) => {
+                closeSnap()
+                window.winControls?.snapTo(zone)
+              }}
+            />
+          ) : null}
+        </div>
+      </div>
+
+      <nav className="nav">
         <div className="nav-list">
           {navigation.top.map((item) => (
-            <NavButton
-              key={item.id}
-              item={item}
-              active={page === item.id}
-              onSelect={setPage}
-            />
+            <Fragment key={item.id}>
+              {NAV_SEPARATOR_BEFORE.has(item.id) ? <div className="nav-sep" /> : null}
+              <NavButton item={item} active={page === item.id} onSelect={setPage} />
+            </Fragment>
           ))}
         </div>
 
         {navigation.bottom.length > 0 ? (
-          <>
-            <div className="nav-sep" />
-            <div className="nav-list nav-bottom">
-              {navigation.bottom.map((item) => (
-                <NavButton
-                  key={item.id}
-                  item={item}
-                  active={page === item.id}
-                  onSelect={setPage}
-                />
-              ))}
-            </div>
-          </>
+          <div className="nav-list nav-bottom">
+            {navigation.bottom.map((item) => (
+              <NavButton
+                key={item.id}
+                item={item}
+                active={page === item.id}
+                onSelect={setPage}
+              />
+            ))}
+          </div>
         ) : null}
       </nav>
 
       <div className="main-col">
-        <header className="titlebar">
-          <div className="tb-title">视频工具箱 v1.15.4</div>
-          <div className="win-buttons">
-            <button
-              type="button"
-              className="win-btn"
-              title="最小化"
-              onClick={() => window.winControls?.minimize()}
-            >
-              <Icon name="winMin" size={12} />
-            </button>
-            <button
-              type="button"
-              className="win-btn"
-              title={maximized ? '还原' : '最大化'}
-              onClick={() => window.winControls?.toggleMaximize()}
-            >
-              <Icon name={maximized ? 'winRestore' : 'winMax'} size={12} />
-            </button>
-            <button
-              type="button"
-              className="win-btn win-close"
-              title="关闭"
-              onClick={() => window.winControls?.close()}
-            >
-              <Icon name="winClose" size={12} />
-            </button>
-          </div>
-        </header>
-
         <main className="content-host">
+          <div
+            className={`page-backdrop${appearance.bgBlur ? ' is-blur' : ''}`}
+            data-page={page}
+            style={bgUrl ? { backgroundImage: `url("${bgUrl}")` } : undefined}
+            aria-hidden
+          />
+          <div
+            className="page-mask"
+            style={{ opacity: Math.min(100, Math.max(0, appearance.bgMask)) / 100 }}
+            aria-hidden
+          />
           {PAGE_DEFINITIONS.length === 0 ? (
             <section className="page active">
               <div className="page-head">
@@ -248,6 +380,16 @@ function Shell() {
           )}
         </main>
       </div>
+
+      <footer className="statusbar">
+        <span>本地模式</span>
+        <span>主题 {themeLabel}</span>
+        <span>配置 本机</span>
+        <span className="sb-grow" />
+        <span>
+          v{APP_VERSION} · 本地模式
+        </span>
+      </footer>
     </div>
   )
 }
@@ -268,7 +410,7 @@ function NavButton({
       onClick={() => onSelect(item.id)}
       title={item.label}
     >
-      <span className="ni-icon"><Icon name={item.icon} size={20} /></span>
+      <span className="ni-icon"><Icon name={item.icon} size={16} /></span>
       <span className="ni-label">{item.label}</span>
     </button>
   )

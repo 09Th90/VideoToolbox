@@ -196,6 +196,11 @@ app.whenReady().then(async () => {
 
       const page = document.querySelector('#page-settings');
       if (!page) throw new Error('找不到 #page-settings');
+      const entries = page.querySelectorAll('.stg-entry');
+      const aiEntry = page.querySelector('.stg-entry[data-entry="ai"]');
+      if (!aiEntry) throw new Error('找不到「全局 AI」设置入口');
+      aiEntry.click();
+      await sleep(350);
       const cards = page.querySelectorAll('.stg-card');
       const passwordInputs = page.querySelectorAll('input[type="password"]');
       const serviceError = page.querySelector('.stg-service-error');
@@ -214,6 +219,7 @@ app.whenReady().then(async () => {
       const configAfter = await window.api.configGet();
 
       return {
+        entries: entries.length,
         cards: cards.length,
         passwordInputs: passwordInputs.length,
         serviceError: serviceError ? serviceError.textContent : '',
@@ -235,8 +241,9 @@ app.whenReady().then(async () => {
     })()`)
 
     const failures = []
-    if (result.cards < 10) failures.push('设置卡片少于 10 个：' + result.cards)
-    if (result.passwordInputs < 2) failures.push('密码框少于 2 个：' + result.passwordInputs)
+    if (result.entries < 6) failures.push('设置入口少于 6 个：' + result.entries)
+    if (result.cards < 1) failures.push('设置详情卡少于 1 个：' + result.cards)
+    if (result.passwordInputs < 1) failures.push('密码框少于 1 个：' + result.passwordInputs)
     if (!result.hasSettingsApi) failures.push('preload 缺少 settings 4 方法')
     if (!result.hasConfigApi) failures.push('preload 缺少 config:get/set 方法')
     if (result.serviceError) failures.push('设置服务错误态：' + result.serviceError.slice(0, 120))
@@ -264,7 +271,7 @@ app.whenReady().then(async () => {
     }
     finish(
       0,
-      'cards=' + result.cards + ' passwords=' + result.passwordInputs +
+      'entries=' + result.entries + ' cards=' + result.cards + ' passwords=' + result.passwordInputs +
         ' settings:get=ok patch=ok test=ok config:get/set=ok'
     )
   } catch (error) {

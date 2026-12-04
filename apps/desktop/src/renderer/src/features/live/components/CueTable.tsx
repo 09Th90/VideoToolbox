@@ -9,9 +9,10 @@ import { backendLabel, fmtMs } from '../live-types'
 
 interface CueTableProps {
   cues: LiveCue[]
+  className?: string
 }
 
-export function CueTable({ cues }: CueTableProps) {
+export function CueTable({ cues, className = '' }: CueTableProps) {
   const boxRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -20,7 +21,7 @@ export function CueTable({ cues }: CueTableProps) {
   }, [cues])
 
   return (
-    <Card title="字幕流" caption="最近 300 条；悬浮层只显示最新 2 条">
+    <Card title="字幕流" caption="最近 300 条；悬浮层只显示最新 2 条" className={className}>
       <div className="lv-table" ref={boxRef}>
         <table className="lv-cues">
           <thead>

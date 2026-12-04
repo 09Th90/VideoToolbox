@@ -1,0 +1,21 @@
+{
+  "font": "微软雅黑",
+  "size": 48,
+  "color": "#FFFFFF",
+  "outline_color": "#000000",
+  "outline": 2,
+  "shadow": 0,
+  "bold": false,
+  "italic": false,
+  "underline": false,
+  "strikeout": false,
+  "alignment": 2,
+  "margin_v": 40,
+  "margin_l": 60,
+  "margin_r": 60,
+  "scale_x": 100,
+  "scale_y": 100,
+  "spacing": 0,
+  "border_style": 1,
+  "back_color": "#000000"
+}

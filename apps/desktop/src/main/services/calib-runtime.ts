@@ -40,20 +40,54 @@ function readArchiveFile(file: string): Buffer {
   return fs.readFileSync(file)
 }
 
+/**
+ * 开发态定位仓库根：`process.cwd()` 常是 `apps/desktop`（electron-vite 启动目录），
+ * 直接拼 `python/calib_mcp_server.py` 会落到不存在的 `apps/desktop/python/`，
+ * 于是 MCP 进程 code=2 起不来。这里从 cwd / appPath 逐级向上找带 python 运行时的目录。
+ */
+function findRuntimeBase(start: string | undefined): string | null {
+  if (!start) return null
+  let dir = path.resolve(start)
+  for (let depth = 0; depth < 6; depth += 1) {
+    if (fs.existsSync(path.join(dir, 'python', 'calib_mcp_server.py'))) return dir
+    const parent = path.dirname(dir)
+    if (parent === dir) break
+    dir = parent
+  }
+  return null
+}
+
+/** 打包后引擎根：随包布局 `<resources>\python-engine`，旧布局在 unpacked 内。 */
+function resolvePackagedEngineRoot(baseDir: string): string {
+  const candidates = [
+    path.join(baseDir, 'python-engine'),
+    path.join(path.dirname(baseDir), 'python-engine')
+  ]
+  return candidates.find((candidate) => fs.existsSync(candidate)) ?? candidates[0]
+}
+
 export function resolveCalibRuntime(options: CalibRuntimeOptions): CalibRuntimePaths {
   const env = options.env ?? process.env
-  const baseDir = options.isPackaged ? packagedBaseDir(options.appPath) : options.cwd ?? process.cwd()
+  const cwd = options.cwd ?? process.cwd()
+  const baseDir = options.isPackaged
+    ? packagedBaseDir(options.appPath)
+    : findRuntimeBase(cwd) ?? findRuntimeBase(options.appPath) ?? cwd
   const envPython = (env.VT_PYTHON_EXE || '').trim()
   const serverPath = (env.VT_CALIB_MCP_SERVER || '').trim() || path.join(baseDir, 'python', 'calib_mcp_server.py')
-  const bundledPython = path.join(baseDir, 'python-runtime', 'python.exe')
-  const pythonExe = envPython || (options.isPackaged && fs.existsSync(bundledPython) ? bundledPython : 'py')
+  const engineRoot = options.isPackaged ? resolvePackagedEngineRoot(baseDir) : path.join(baseDir, 'python-engine')
+  // 解释器随引擎走：<引擎>\tools\python\python.exe；旧布局仍有 python-runtime 兜底。
+  const bundledPython = [
+    path.join(engineRoot, 'tools', 'python', 'python.exe'),
+    path.join(baseDir, 'python-runtime', 'python.exe')
+  ].find((candidate) => fs.existsSync(candidate))
+  const pythonExe = envPython || (options.isPackaged && bundledPython ? bundledPython : 'py')
   const pythonArgsPrefix = envPython || options.isPackaged ? [] : ['-3.12']
   return {
     baseDir,
     serverPath,
     pythonExe,
     pythonArgsPrefix,
-    engineRoot: path.join(baseDir, 'python-engine'),
+    engineRoot,
     manifestPath: path.join(baseDir, 'runtime-manifest.json')
   }
 }

@@ -1,0 +1,489 @@
+{
+  "id": "translate",
+  "page": {
+    "x": 200,
+    "y": 48,
+    "w": 980,
+    "h": 655
+  },
+  "cards": [
+    {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    {
+      "x": 222,
+      "y": 62,
+      "w": 936,
+      "h": 627
+    },
+    {
+      "x": 222,
+      "y": 62,
+      "w": 936,
+      "h": 627
+    },
+    {
+      "x": 222,
+      "y": 62,
+      "w": 936,
+      "h": 627
+    },
+    {
+      "x": 234,
+      "y": 72,
+      "w": 912,
+      "h": 607
+    },
+    {
+      "x": 234,
+      "y": 72,
+      "w": 912,
+      "h": 607
+    },
+    {
+      "x": 264,
+      "y": 121,
+      "w": 852,
+      "h": 528
+    },
+    {
+      "x": 264,
+      "y": 121,
+      "w": 852,
+      "h": 528
+    },
+    {
+      "x": 273,
+      "y": 174,
+      "w": 834,
+      "h": 437
+    },
+    {
+      "x": 294,
+      "y": 209,
+      "w": 812,
+      "h": 401
+    }
+  ],
+  "grid": {
+    "labelX": null,
+    "rightEdge": 1116,
+    "pageBox": {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    "cardBoxes": [
+      {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      {
+        "x": 222,
+        "y": 62,
+        "w": 936,
+        "h": 627
+      },
+      {
+        "x": 222,
+        "y": 62,
+        "w": 936,
+        "h": 627
+      },
+      {
+        "x": 222,
+        "y": 62,
+        "w": 936,
+        "h": 627
+      },
+      {
+        "x": 234,
+        "y": 72,
+        "w": 912,
+        "h": 607
+      },
+      {
+        "x": 234,
+        "y": 72,
+        "w": 912,
+        "h": 607
+      },
+      {
+        "x": 264,
+        "y": 121,
+        "w": 852,
+        "h": 528
+      },
+      {
+        "x": 264,
+        "y": 121,
+        "w": 852,
+        "h": 528
+      },
+      {
+        "x": 273,
+        "y": 174,
+        "w": 834,
+        "h": 437
+      },
+      {
+        "x": 294,
+        "y": 209,
+        "w": 812,
+        "h": 401
+      }
+    ]
+  },
+  "rows": [
+    {
+      "y": 82,
+      "top": 82,
+      "bottom": 115,
+      "items": [
+        {
+          "class": "SegmentedItem",
+          "objectName": "",
+          "text": "语音转录",
+          "x": 264,
+          "y": 83,
+          "w": 284,
+          "h": 31,
+          "right": 548,
+          "kind": "other",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "SegmentedItem",
+          "objectName": "",
+          "text": "字幕翻译",
+          "x": 548,
+          "y": 82,
+          "w": 284,
+          "h": 33,
+          "right": 832,
+          "kind": "other",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "SegmentedItem",
+          "objectName": "",
+          "text": "字幕校准",
+          "x": 832,
+          "y": 83,
+          "w": 284,
+          "h": 31,
+          "right": 1116,
+          "kind": "other",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1116
+    },
+    {
+      "y": 130,
+      "top": 130,
+      "bottom": 164,
+      "items": [
+        {
+          "class": "TransparentDropDownPushButton",
+          "objectName": "",
+          "text": "保存",
+          "x": 273,
+          "y": 130,
+          "w": 97,
+          "h": 34,
+          "right": 370,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "TransparentDropDownPushButton",
+          "objectName": "",
+          "text": "译文在上",
+          "x": 374,
+          "y": 130,
+          "w": 125,
+          "h": 34,
+          "right": 499,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "CommandButton",
+          "objectName": "",
+          "text": "字幕翻译",
+          "x": 516,
+          "y": 130,
+          "w": 95,
+          "h": 34,
+          "right": 611,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "TransparentDropDownPushButton",
+          "objectName": "",
+          "text": "简体中文",
+          "x": 615,
+          "y": 130,
+          "w": 125,
+          "h": 34,
+          "right": 740,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "CommandButton",
+          "objectName": "",
+          "text": "Prompt",
+          "x": 757,
+          "y": 130,
+          "w": 85,
+          "h": 34,
+          "right": 842,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "CommandButton",
+          "objectName": "",
+          "text": "",
+          "x": 846,
+          "y": 130,
+          "w": 48,
+          "h": 34,
+          "right": 894,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "CommandButton",
+          "objectName": "",
+          "text": "",
+          "x": 898,
+          "y": 130,
+          "w": 48,
+          "h": 34,
+          "right": 946,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "MoreActionsButton",
+          "objectName": "",
+          "text": "",
+          "x": 963,
+          "y": 130,
+          "w": 48,
+          "h": 34,
+          "right": 1011,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PrimaryPushButton",
+          "objectName": "",
+          "text": "开始",
+          "x": 1029,
+          "y": 130,
+          "w": 78,
+          "h": 34,
+          "right": 1107,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#000000",
+          "bg": "#73ffa8"
+        }
+      ],
+      "rightEdge": 1107
+    },
+    {
+      "y": 175,
+      "top": 175,
+      "bottom": 209,
+      "items": [
+        {
+          "class": "QAbstractButton",
+          "objectName": "qt_tableview_cornerbutton",
+          "text": "",
+          "x": 274,
+          "y": 175,
+          "w": 20,
+          "h": 34,
+          "right": 294,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#bebebe",
+          "bg": "#efefef"
+        }
+      ],
+      "rightEdge": 294
+    },
+    {
+      "y": 621,
+      "top": 621,
+      "bottom": 640,
+      "items": [
+        {
+          "class": "ProgressBar",
+          "objectName": "",
+          "text": "0%",
+          "x": 273,
+          "y": 628,
+          "w": 724,
+          "h": 4,
+          "right": 997,
+          "kind": "other",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "请拖入字幕文件",
+          "x": 1007,
+          "y": 621,
+          "w": 100,
+          "h": 19,
+          "right": 1107,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1107
+    }
+  ]
+}

@@ -1,18 +1,22 @@
 import {
   AGENT_PROTOCOL_VERSION,
+  CALIB_HOST_EVENT,
   isRpcRequest,
+  type CalibHostStartParams,
+  type CalibHostLineageStartParams,
   type HostCapabilities,
   type RpcMessage
 } from '@vt/shared'
-import { RpcDispatcher } from './rpc/dispatcher'
+import { RpcDispatcher, RpcHandlerError } from './rpc/dispatcher'
 import { registerDiagnostics } from './diagnostics'
+import { CalibHostService } from './calib/service'
 import { StdioTransport } from './transport/stdio'
 import { ElectronParentPortTransport } from './transport/electron-parent-port'
 import type { HostTransport } from './transport/types'
 
-/** v2 首个可运行 Host：只提供 ping / capabilities / shutdown，业务能力在 P1+ 接入。 */
+/** v3 W3：Host 承载校准作业（calib.*）；ping / capabilities / shutdown 保留。 */
 const HOST_NAME = 'vt-agent-host'
-const HOST_VERSION = '0.1.0'
+const HOST_VERSION = '0.4.0'
 
 const startedAt = Date.now()
 let stopping = false
@@ -43,6 +47,63 @@ dispatcher.register('host.shutdown', () => {
   return { ok: true }
 })
 
+const calibService = new CalibHostService({
+  workRoot: process.env.VT_CALIB_WORK_ROOT,
+  onEvent: (event) => send({ method: CALIB_HOST_EVENT, params: event })
+})
+
+function requireParams<T>(params: unknown): T {
+  if (!params || typeof params !== 'object') {
+    throw new RpcHandlerError('invalid_params', 'params 必须是对象')
+  }
+  return params as T
+}
+
+dispatcher.register('calib.start', (params) => calibService.start(requireParams<CalibHostStartParams>(params)))
+dispatcher.register('calib.cancel', (params) => {
+  const { jobId } = requireParams<{ jobId: string }>(params)
+  if (!jobId) throw new RpcHandlerError('invalid_params', '缺少 jobId')
+  return calibService.cancel(jobId)
+})
+dispatcher.register('calib.resume', (params) => {
+  const { jobId } = requireParams<{ jobId: string }>(params)
+  if (!jobId) throw new RpcHandlerError('invalid_params', '缺少 jobId')
+  return calibService.resume(jobId)
+})
+dispatcher.register('calib.status', (params) => {
+  const { jobId } = (params ?? {}) as { jobId?: string }
+  return calibService.status(jobId)
+})
+dispatcher.register('calib.lineage.resolve', (params) =>
+  calibService.lineageResolve(requireParams<{ sourcePath: string; mode: string; workRoot?: string }>(params))
+)
+dispatcher.register('calib.lineage.start', (params) =>
+  calibService.lineageStart(requireParams<CalibHostLineageStartParams>(params))
+)
+dispatcher.register('calib.lineage.status', (params) => {
+  const { lineageId } = requireParams<{ lineageId: string }>(params)
+  if (!lineageId) throw new RpcHandlerError('invalid_params', '缺少 lineageId')
+  return calibService.lineageStatus(lineageId)
+})
+dispatcher.register('calib.lineage.resume', (params) => {
+  const { lineageId } = requireParams<{ lineageId: string }>(params)
+  if (!lineageId) throw new RpcHandlerError('invalid_params', '缺少 lineageId')
+  return calibService.lineageResume(lineageId)
+})
+dispatcher.register('calib.lineage.cancel', (params) => {
+  const { lineageId } = requireParams<{ lineageId: string }>(params)
+  if (!lineageId) throw new RpcHandlerError('invalid_params', '缺少 lineageId')
+  return calibService.lineageCancel(lineageId)
+})
+dispatcher.register('calib.kb.promote', (params) =>
+  calibService.kbPromote(requireParams<{ lineageId: string; kbPath: string; minConfidence?: number }>(params))
+)
+dispatcher.register('calib.dream.run', (params) => {
+  const { workRoot } = (params ?? {}) as { workRoot?: string }
+  return calibService.runDream(workRoot)
+})
+calibService.startDream()
+
 async function handleMessage(message: unknown): Promise<void> {
   if (!isRpcRequest(message)) {
     log('忽略非请求消息（P0 仅支持 request/response）')
@@ -64,6 +125,7 @@ function send(message: RpcMessage): void {
 async function shutdown(code: number): Promise<void> {
   if (stopping) return
   stopping = true
+  calibService.dispose()
   dispatcher.close()
   await transport?.close().catch((error: unknown) => log(`关闭传输失败：${String(error)}`))
   transport = null

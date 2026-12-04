@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import type { AgentEvent, AgentEventType } from './types'
+import type { AgentEvent, AgentEventType } from './types.js'
 
 export interface EventInput {
   runId: string

@@ -13,6 +13,9 @@ namespace VideoToolbox.Setup
         [STAThread]
         private static int Main(string[] args)
         {
+            // 随包 Python 运行时含超过 260 字符的深层目录：任何 IO 之前关掉 legacy 路径校验。
+            AppContext.SetSwitch("Switch.System.IO.UseLegacyPathHandling", false);
+            AppContext.SetSwitch("Switch.System.IO.BlockLongPaths", false);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
@@ -93,20 +96,18 @@ namespace VideoToolbox.Setup
             options.DesktopShortcut = !cli.Has("NODESKTOP");
             options.StartMenuShortcut = !cli.Has("NOSTARTMENU");
             options.Elevated = ProcessGuard.IsElevated;
-            options.LinkEngine = !cli.Has("NOPYTHON");
-
-            if (options.LinkEngine)
+            // 载荷已随包完整引擎时不再建目录联接；/PYTHONROOT 显式给出才覆盖（外置引擎）。
+            string engine = cli.Get("PYTHONROOT", string.Empty);
+            bool bundledEngine = false;
+            try { bundledEngine = Payload.Read(Application.ExecutablePath).HasBundledEngine; }
+            catch { }
+            if (string.IsNullOrEmpty(engine) && !bundledEngine && !cli.Has("NOPYTHON"))
             {
-                string engine = cli.Get("PYTHONROOT", string.Empty);
-                if (string.IsNullOrEmpty(engine))
-                {
-                    var candidates = EngineLink.Detect(AppDomain.CurrentDomain.BaseDirectory);
-                    if (candidates.Count > 0) engine = candidates[0].Path;
-                }
-                options.EngineRoot = engine;
-                if (string.IsNullOrEmpty(engine) || !EngineLink.IsEngineRoot(engine))
-                    options.LinkEngine = false;
+                var candidates = EngineLink.Detect(AppDomain.CurrentDomain.BaseDirectory);
+                if (candidates.Count > 0) engine = candidates[0].Path;
             }
+            options.EngineRoot = engine;
+            options.LinkEngine = !cli.Has("NOPYTHON") && !string.IsNullOrEmpty(engine) && EngineLink.IsEngineRoot(engine);
 
             SetupLog.Write("静默安装目录：" + options.InstallDir);
             SilentInstallProgress progress = new SilentInstallProgress();

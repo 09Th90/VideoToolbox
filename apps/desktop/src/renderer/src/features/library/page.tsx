@@ -37,7 +37,7 @@ export function LibraryPage({ active, api, config, events }: FeaturePageProps) {
   const [folder, setFolder] = useState(blockConfig.folder)
   const [status, setStatus] = useState<LibraryStatus>('idle')
   const [entries, setEntries] = useState<LibraryEntry[]>([])
-  const [summary, setSummary] = useState('尚未扫描')
+  const [summary, setSummary] = useState('共 0 个视频')
   const [notice, setNotice] = useState<LibraryNotice | null>(null)
   const [busy, setBusy] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -105,7 +105,7 @@ export function LibraryPage({ active, api, config, events }: FeaturePageProps) {
     setEntries(nextEntries)
     if (videos.length === 0) {
       setStatus('empty')
-      setSummary('该文件夹下没有找到视频文件')
+      setSummary('共 0 个视频')
     } else {
       setStatus('success')
       setSummary(`共 ${videos.length} 个视频 · ${formatSize(result.result.totalBytes)}`)
@@ -225,11 +225,6 @@ export function LibraryPage({ active, api, config, events }: FeaturePageProps) {
 
   return (
     <section className={`page lb-page${active ? ' active' : ''}`} id="page-library" data-feature="library">
-      <div className="lb-head">
-        <div className="lb-title">{blockConfig.title}</div>
-        <div className="lb-caption">{blockConfig.caption}</div>
-      </div>
-
       <div className="lb-scroll">
         <div className="lb-stack">
           <LibraryToolbar

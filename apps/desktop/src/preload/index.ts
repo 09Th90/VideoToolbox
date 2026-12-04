@@ -37,6 +37,7 @@ import { WINDOW_EVENT_CHANNELS, WINDOW_SEND_CHANNELS } from '../shared/window-co
 import type {
   AgentHostApi,
   AgentHostStatus,
+  AutomationApi,
   CalibAgentApi,
   CalibAgentCommand,
   CalibAgentEvent,
@@ -57,6 +58,7 @@ import type {
   PipelineStateEvent,
   PlayerApi,
   PlayerControlsApi,
+  SettingsActionApi,
   SubtitleApi,
   WinControlsApi
 } from '../shared/types'
@@ -94,6 +96,8 @@ const winControls: WinControlsApi = {
   minimize: () => ipcRenderer.send(WINDOW_SEND_CHANNELS.minimize),
   toggleMaximize: () => ipcRenderer.send(WINDOW_SEND_CHANNELS.toggleMaximize),
   close: () => ipcRenderer.send(WINDOW_SEND_CHANNELS.close),
+  startSystemMove: () => ipcRenderer.send(WINDOW_SEND_CHANNELS.startSystemMove),
+  snapTo: (zone) => ipcRenderer.send(WINDOW_SEND_CHANNELS.snapTo, zone),
   onMaximizedChange: (callback) =>
     subscribeRaw<boolean>(WINDOW_EVENT_CHANNELS.maximized, callback)
 }
@@ -181,7 +185,14 @@ const livePlane: LivePlaneControlsApi = {
     subscribeRaw<LiveLogEvent>(LIVE_EVENT_CHANNELS.log, callback)
 }
 
-const apiImpl: SubtitleApi & MediaApi & EditorApi & PlayerApi & LibraryApi & PipelineApi = {
+const apiImpl: SubtitleApi &
+  MediaApi &
+  EditorApi &
+  PlayerApi &
+  LibraryApi &
+  PipelineApi &
+  SettingsActionApi &
+  AutomationApi = {
   configGet: () => invoke(PRELOAD_INVOKE_CHANNELS.configGet),
   configSet: (patch) => invoke(PRELOAD_INVOKE_CHANNELS.configSet, patch),
 
@@ -189,6 +200,8 @@ const apiImpl: SubtitleApi & MediaApi & EditorApi & PlayerApi & LibraryApi & Pip
   settingsPatch: (patch) => invoke(PRELOAD_INVOKE_CHANNELS.settingsPatch, patch),
   settingsTest: (options) => invoke(PRELOAD_INVOKE_CHANNELS.settingsTest, options),
   pickDirectory: (options) => invoke(PRELOAD_INVOKE_CHANNELS.pickDirectory, options),
+  action: (request) => invoke(PRELOAD_INVOKE_CHANNELS.action, request),
+  aiDiscover: (options) => invoke(PRELOAD_INVOKE_CHANNELS.aiDiscover, options),
 
   statusGet: () => invoke(PRELOAD_INVOKE_CHANNELS.statusGet),
   infoProbe: (path) => invoke(PRELOAD_INVOKE_CHANNELS.infoProbe, path),
@@ -202,11 +215,13 @@ const apiImpl: SubtitleApi & MediaApi & EditorApi & PlayerApi & LibraryApi & Pip
   pickSrt: (opts) => invoke(PRELOAD_INVOKE_CHANNELS.pickSrt, opts),
   saveSrt: (opts) => invoke(PRELOAD_INVOKE_CHANNELS.saveSrt, opts),
   writeSrt: (opts) => invoke(PRELOAD_INVOKE_CHANNELS.writeSrt, opts),
+  summaryRun: (opts) => invoke(PRELOAD_INVOKE_CHANNELS.summaryRun, opts),
 
   calibRun: (opts) => invoke(PRELOAD_INVOKE_CHANNELS.calibRun, opts),
   translateRun: (opts) => invoke(PRELOAD_INVOKE_CHANNELS.translateRun, opts),
   transcribeRun: (opts) => invoke(PRELOAD_INVOKE_CHANNELS.transcribeRun, opts),
   composeRun: (opts) => invoke(PRELOAD_INVOKE_CHANNELS.composeRun, opts),
+  voiceprintCall: (request) => invoke(PRELOAD_INVOKE_CHANNELS.voiceprintCall, request),
 
   downloadProbe: (url) => invoke(PRELOAD_INVOKE_CHANNELS.downloadProbe, url),
   downloadStart: (options) => invoke(PRELOAD_INVOKE_CHANNELS.downloadStart, options),
@@ -226,6 +241,7 @@ const apiImpl: SubtitleApi & MediaApi & EditorApi & PlayerApi & LibraryApi & Pip
   shellOpen: (request) => invoke(PRELOAD_INVOKE_CHANNELS.shellOpen, request),
 
   pipelineCommand: (action) => invoke(PRELOAD_INVOKE_CHANNELS.pipelineCommand, action),
+  run: (request) => invoke(PRELOAD_INVOKE_CHANNELS.run, request),
 
   onLog: (cb) => subscribe(PRELOAD_EVENT_CHANNELS.onLog, cb),
   onProgress: (cb) => subscribe(PRELOAD_EVENT_CHANNELS.onProgress, cb)
@@ -239,6 +255,7 @@ const liveApi: LiveApi = {
 const agentHost: AgentHostApi = {
   ping: () => invoke(PRELOAD_INVOKE_CHANNELS.ping),
   status: () => invoke(PRELOAD_INVOKE_CHANNELS.status),
+  control: (request) => invoke(PRELOAD_INVOKE_CHANNELS.control, request),
   onStatus: (callback) =>
     subscribe(PRELOAD_EVENT_CHANNELS.onAgentHostStatus, (status: AgentHostStatus) => callback(status))
 }
@@ -251,6 +268,13 @@ const calibAgent: CalibAgentApi = {
   cancel: (jobId) => invokeCalibAgent({ action: 'cancel', jobId }),
   resume: (jobId) => invokeCalibAgent({ action: 'resume', jobId }),
   status: (jobId) => invokeCalibAgent({ action: 'status', jobId }),
+  resolve: (sourcePath, mode) => invokeCalibAgent({ action: 'resolve', sourcePath, mode }),
+  lineage: (options) => invokeCalibAgent({ action: 'lineage', ...options }),
+  lineageStatus: (lineageId) => invokeCalibAgent({ action: 'lineageStatus', lineageId }),
+  lineageResume: (lineageId) => invokeCalibAgent({ action: 'lineageResume', lineageId }),
+  lineageCancel: (lineageId) => invokeCalibAgent({ action: 'lineageCancel', lineageId }),
+  summary: (lineageId) => invokeCalibAgent({ action: 'summary', lineageId }),
+  forceRerun: (sourcePath, mode, round) => invokeCalibAgent({ action: 'forceRerun', sourcePath, mode, round }),
   onEvent: (callback) =>
     subscribe(PRELOAD_EVENT_CHANNELS.onCalibAgentEvent, (event: CalibAgentEvent) => callback(event))
 }
@@ -261,6 +285,13 @@ function invokeCalibAgent(command: CalibAgentCommand) {
 
 contextBridge.exposeInMainWorld('agentHost', Object.freeze(agentHost))
 contextBridge.exposeInMainWorld('vt', Object.freeze({ calibAgent: Object.freeze(calibAgent) }))
+/** 界面背景图读取（只读 data URL，不写配置）。 */
+contextBridge.exposeInMainWorld(
+  'appearance',
+  Object.freeze({
+    readImage: (file: string) => invoke(PRELOAD_INVOKE_CHANNELS.appearanceImage, file)
+  })
+)
 
 contextBridge.exposeInMainWorld('winControls', Object.freeze(winControls))
 contextBridge.exposeInMainWorld('playerControls', Object.freeze(playerControls))

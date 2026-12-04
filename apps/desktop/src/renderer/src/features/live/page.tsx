@@ -19,7 +19,6 @@ import { DepsCard } from './components/DepsCard'
 import { StatusCard } from './components/StatusCard'
 import { CueTable } from './components/CueTable'
 import { LogPanel } from './components/LogPanel'
-import { EmptyState } from './components/EmptyState'
 import { sourceLabel } from './live-types'
 import './styles/live.css'
 
@@ -27,7 +26,6 @@ export function LiveFeaturePage({ active, api, config, events, shell = null }: F
   const workspace = useLiveWorkspace({ api, config, events, shell })
 
   const busy = workspace.busyOp !== null || workspace.installing !== null
-  const loading = workspace.conn === 'idle' || workspace.conn === 'starting'
   const failed = workspace.conn === 'failed'
   const overlayVisible = workspace.overlay?.visible ?? false
   const outDirAvailable = Boolean(workspace.srtPath || workspace.textDir)
@@ -41,14 +39,6 @@ export function LiveFeaturePage({ active, api, config, events, shell = null }: F
 
   return (
     <section className={`page lv-page${active ? ' active' : ''}`} id="page-live" data-feature="live">
-      <div className="lv-head">
-        <div className="lv-title">实时字幕</div>
-        <div className="lv-caption">
-          系统内录 / 麦克风 / WAV 回归三音源实时双语字幕；默认本地优先、离线可转写，
-          云端百炼仅作可选增强（需 Key），同步增量输出 SRT。
-        </div>
-      </div>
-
       <div className="lv-scroll">
         <div className="lv-stack">
           {!workspace.streamAvailable ? (
@@ -66,28 +56,25 @@ export function LiveFeaturePage({ active, api, config, events, shell = null }: F
             </div>
           ) : null}
 
-          {loading ? (
-            <EmptyState variant="loading" />
-          ) : failed ? (
-            <EmptyState
-              variant="failed"
-              message={workspace.connReason}
-              busy={busy}
-              onRetry={() => void workspace.refresh()}
-            />
-          ) : (
-            <>
-              <DepsCard
-                deps={workspace.deps}
-                mode={workspace.backendMode}
-                progress={workspace.depsProgress}
-                installing={workspace.installing}
-                running={workspace.running}
-                onModeChange={(mode) => void workspace.selectBackendMode(mode)}
-                onInstall={(component) => void workspace.installDeps(component)}
-              />
+          {failed ? (
+            <div className="lv-banner lv-banner-error" role="status">
+              实时字幕服务未连接：{workspace.connReason || '未知原因'}；可点「刷新设备」重试。
+            </div>
+          ) : null}
 
-              <Card title="采集与识别">
+          {workspace.deps && (!workspace.deps.capture.ok || !workspace.deps.local_asr.ok || workspace.installing) ? (
+            <DepsCard
+              deps={workspace.deps}
+              mode={workspace.backendMode}
+              progress={workspace.depsProgress}
+              installing={workspace.installing}
+              running={workspace.running}
+              onModeChange={(mode) => void workspace.selectBackendMode(mode)}
+              onInstall={(component) => void workspace.installDeps(component)}
+            />
+          ) : null}
+
+          <Card title="采集与识别" className="lv-section lv-section-1">
                 <SourcePicker
                   sourceKind={workspace.sourceKind}
                   device={workspace.device}
@@ -126,13 +113,12 @@ export function LiveFeaturePage({ active, api, config, events, shell = null }: F
                 statusText={statusText}
                 srtPath={workspace.srtPath}
                 overlay={workspace.overlay}
+                className="lv-section lv-section-2"
               />
 
-              <CueTable cues={workspace.cues} />
+              <CueTable cues={workspace.cues} className="lv-section lv-section-3" />
 
-              <LogPanel entries={workspace.logs} />
-            </>
-          )}
+              <LogPanel entries={workspace.logs} className="lv-section lv-section-4" />
         </div>
       </div>
     </section>

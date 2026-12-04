@@ -1,17 +1,18 @@
 {
   "gate": "G3",
-  "generatedAt": "2026-12-01T02:03:05.928Z",
+  "generatedAt": "2026-12-03T14:01:38.144Z",
   "node": "v24.22.3",
   "python": "Python 3.12.10",
   "server": {
     "file": "python/calib_mcp_server.py",
-    "bytes": 28101,
-    "sha256": "69097857af816bf9c93c9d97d52047ea3fcfd6e786c26c8ce72eec67688f743c",
+    "bytes": 63329,
+    "sha256": "0a57fd15079c7563af2924a00fee7ee042b01e14aea1ee4286fef4e4be58d72a",
     "tools": 15
   },
   "fixtures": {
-    "count": 15,
+    "count": 17,
     "names": [
+      "calib-real-small.srt",
       "fixture_bi.srt",
       "fixture_bi_crlf.srt",
       "fixture_endo.srt",
@@ -21,6 +22,7 @@
       "mode_ja.srt",
       "mode_jpe.srt",
       "mode_ko.srt",
+      "mode_pgr.calib.srt",
       "mode_pgr.srt",
       "mode_pgren.srt",
       "mode_react.srt",
@@ -34,29 +36,29 @@
       "script": "test:calib:mcp",
       "ok": true,
       "exitCode": 0,
-      "durationMs": 2431,
-      "tail": "✔ MCP：初始化、工具清单 15 个、ping (378.2168ms)\n✔ MCP 校准工作流：plan → context → validate → commit → finalize → verify (405.1263ms)\n✔ MCP：过期 token、英文行改动、越界 cue 均被拒绝 (367.9688ms)\n✔ MCP：web_fetch 拒绝本机/内网地址；kb_lookup 无库时不伪造 (377.9518ms)\nℹ tests 4\nℹ suites 0\nℹ pass 4\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 1709.0359"
+      "durationMs": 9584,
+      "tail": "✔ MCP：初始化、工具清单 21 个、ping (2879.238ms)\n✔ MCP 校准工作流：plan → context → validate → commit → finalize → verify (1000.5047ms)\n✔ MCP：过期 token、英文行改动、越界 cue 均被拒绝 (898.1159ms)\n✔ MCP：web_fetch 拒绝本机/内网地址；kb_lookup 无库时不伪造 (2709.4921ms)\nℹ tests 4\nℹ suites 0\nℹ pass 4\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 7933.4193"
     },
     {
       "script": "test:calib:schema",
       "ok": true,
       "exitCode": 0,
-      "durationMs": 1255,
-      "tail": "> video-toolbox@1.15.4 test:calib:schema\n> node --import tsx --test tools/calib-mcp/schema-parity.test.ts\n\n✔ schema parity：TS 清单 == Python tools/list 的名称与必填参数 (392.4246ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 586.4091"
+      "durationMs": 2595,
+      "tail": "> video-toolbox@3.4.0 test:calib:schema\n> node --import tsx --test tools/calib-mcp/schema-parity.test.ts\n\n✔ schema parity：TS 清单 == Python tools/list 的名称与必填参数 (739.1311ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 1152.98"
     },
     {
       "script": "test:calib:host",
       "ok": true,
       "exitCode": 0,
-      "durationMs": 1392,
-      "tail": "> video-toolbox@1.15.4 test:calib:host\n> node --import tsx --test tools/calib-mcp/host-mcp.test.ts\n\n✔ Host → Python MCP：mcpProbe 列出 15 个工具并调用 calib_ping (552.3032ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 732.5618"
+      "durationMs": 3259,
+      "tail": "> video-toolbox@3.4.0 test:calib:host\n> node --import tsx --test tools/calib-mcp/host-mcp.test.ts\n\n✔ Host → Python MCP：mcpProbe 列出 21 个工具并调用 calib_ping (1564.3301ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 1922.4936"
     },
     {
       "script": "test:calib:parity",
       "ok": true,
       "exitCode": 0,
-      "durationMs": 1399,
-      "tail": "> node --import tsx --test tools/calib-mcp/parity.test.ts\n\n[parity] fixtures=15 cues=1010\n✔ 黄金语料 15 个：无改动 finalize 结构等价、verify 全过、英文行 0 改动 (503.0525ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 683.7989"
+      "durationMs": 3208,
+      "tail": "> node --import tsx --test tools/calib-mcp/parity.test.ts\n\n[parity] fixtures=17 cues=1266\n✔ 黄金语料 15 个：无改动 finalize 结构等价、verify 全过、英文行 0 改动 (1212.1195ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 1780.3799"
     }
   ],
   "passed": 4,

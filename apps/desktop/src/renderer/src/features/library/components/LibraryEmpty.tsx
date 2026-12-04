@@ -1,14 +1,15 @@
 import type { LibraryStatus } from '../types'
 import { Btn, Icon } from './ui'
 
-const EMPTY_COPY: Record<Exclude<LibraryStatus, 'success' | 'scanning'>, { title: string; text: string }> = {
-  idle: { title: '尚未扫描', text: '选择视频文件夹后点击「刷新」，这里会展示磁盘上的真实视频。' },
+const ERROR_COPY: Record<'invalid' | 'failed', { title: string; text: string }> = {
   invalid: { title: '文件夹不存在', text: '请检查目录路径，或通过「浏览…」选择一个有效文件夹。' },
-  empty: { title: '该文件夹下没有找到视频文件', text: '支持常见视频格式；子目录会递归扫描，点目录与缩略图缓存目录已自动排除。' },
   failed: { title: '扫描失败', text: '请根据下方提示排查；工具缺失或扫描错误不会自动联网下载依赖。' }
 }
 
-/** 空态 / 失败态：按状态机变体展示文案，不渲染任何伪造条目。 */
+/**
+ * 空态 / 失败态：对齐 refs/library-empty——扫描成功但无条目时不渲染占位面板，
+ * 仅保留工具条摘要与提示文案；只有目录无效 / 扫描失败才展示降级面板。
+ */
 export function LibraryEmpty({
   status,
   message,
@@ -21,15 +22,14 @@ export function LibraryEmpty({
   onScan: () => void
 }) {
   if (status === 'scanning') {
-    return (
-      <div className="lb-empty">
-        <Icon name="media" size={44} />
-        <div className="lb-empty-title">正在扫描…</div>
-      </div>
-    )
+    return <div className="lb-empty-line">正在扫描…</div>
   }
 
-  const copy = EMPTY_COPY[status as keyof typeof EMPTY_COPY] ?? EMPTY_COPY.idle
+  if (status === 'empty' || status === 'idle' || status === 'success') {
+    return null
+  }
+
+  const copy = ERROR_COPY[status] ?? ERROR_COPY.failed
   return (
     <div className="lb-empty">
       <Icon name="media" size={44} />

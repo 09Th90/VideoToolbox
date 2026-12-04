@@ -1,0 +1,451 @@
+{
+  "ffmpeg": "ffmpeg",
+  "src": "D:\\src\\v.mp4",
+  "out": "D:\\out\\x.mp4",
+  "cases": {
+    "points_normal": {
+      "ok": true,
+      "plan": {
+        "kind": "points",
+        "duration": 10,
+        "tokens": [
+          "00:00:02",
+          "00:00:05"
+        ],
+        "segments": [
+          {
+            "index": 1,
+            "start": 0,
+            "end": 2,
+            "dur": 2
+          },
+          {
+            "index": 2,
+            "start": 2,
+            "end": 5,
+            "dur": 3
+          },
+          {
+            "index": 3,
+            "start": 5,
+            "end": 10,
+            "dur": 5
+          }
+        ],
+        "warnings": [
+          "按时间点切：2 个切点 → 3 段"
+        ]
+      }
+    },
+    "points_duplicate": {
+      "ok": true,
+      "plan": {
+        "kind": "points",
+        "duration": 10,
+        "tokens": [
+          "00:00:02",
+          "00:00:02",
+          "00:00:07"
+        ],
+        "segments": [
+          {
+            "index": 1,
+            "start": 0,
+            "end": 2,
+            "dur": 2
+          },
+          {
+            "index": 2,
+            "start": 2,
+            "end": 7,
+            "dur": 5
+          },
+          {
+            "index": 3,
+            "start": 7,
+            "end": 10,
+            "dur": 3
+          }
+        ],
+        "warnings": [
+          "有重复时间点，已合并：3 个 → 2 个",
+          "按时间点切：2 个切点 → 3 段"
+        ]
+      }
+    },
+    "points_reversed": {
+      "ok": true,
+      "plan": {
+        "kind": "points",
+        "duration": 10,
+        "tokens": [
+          "00:00:07",
+          "00:00:02"
+        ],
+        "segments": [
+          {
+            "index": 1,
+            "start": 0,
+            "end": 2,
+            "dur": 2
+          },
+          {
+            "index": 2,
+            "start": 2,
+            "end": 7,
+            "dur": 5
+          },
+          {
+            "index": 3,
+            "start": 7,
+            "end": 10,
+            "dur": 3
+          }
+        ],
+        "warnings": [
+          "时间点顺序写反了，已按由小到大重排",
+          "按时间点切：2 个切点 → 3 段"
+        ]
+      }
+    },
+    "points_with_zero": {
+      "ok": true,
+      "plan": {
+        "kind": "points",
+        "duration": 10,
+        "tokens": [
+          "00:00:00",
+          "00:00:03",
+          "00:00:07"
+        ],
+        "segments": [
+          {
+            "index": 1,
+            "start": 0,
+            "end": 3,
+            "dur": 3
+          },
+          {
+            "index": 2,
+            "start": 3,
+            "end": 7,
+            "dur": 4
+          },
+          {
+            "index": 3,
+            "start": 7,
+            "end": 10,
+            "dur": 3
+          }
+        ],
+        "warnings": [
+          "已忽略 00:00:00（首段天然从 0 开始）",
+          "按时间点切：2 个切点 → 3 段"
+        ]
+      }
+    },
+    "points_oob": {
+      "ok": false,
+      "error": "时间点 00:00:09 已到/超过片尾（片长 00:00:10）"
+    },
+    "points_too_close": {
+      "ok": false,
+      "error": "第 2 段只有 0.5 秒（< 1 秒），切点挨得太近：00:00:02"
+    },
+    "points_only_zero": {
+      "ok": false,
+      "error": "没有有效的切点（只剩 00:00:00 等于不拆）"
+    },
+    "dur_normal": {
+      "ok": true,
+      "plan": {
+        "kind": "durations",
+        "duration": 10,
+        "tokens": [
+          "3s",
+          "3s"
+        ],
+        "segments": [
+          {
+            "index": 1,
+            "start": 0,
+            "end": 3,
+            "dur": 3
+          },
+          {
+            "index": 2,
+            "start": 3,
+            "end": 6,
+            "dur": 3
+          },
+          {
+            "index": 3,
+            "start": 6,
+            "end": 10,
+            "dur": 4
+          }
+        ],
+        "warnings": [
+          "时长合计 00:00:06，片尾余 00:00:04 已追加为第 3 段"
+        ]
+      }
+    },
+    "dur_exceed": {
+      "ok": false,
+      "error": "第 2 段超出片长：累计需要 00:00:16，片长只有 00:00:10"
+    },
+    "dur_too_short": {
+      "ok": false,
+      "error": "第 1 段只有 0.5 秒（< 1 秒），时长太短：00:00:00"
+    },
+    "dur_tail_appended": {
+      "ok": true,
+      "plan": {
+        "kind": "durations",
+        "duration": 10,
+        "tokens": [
+          "4s",
+          "4s"
+        ],
+        "segments": [
+          {
+            "index": 1,
+            "start": 0,
+            "end": 4,
+            "dur": 4
+          },
+          {
+            "index": 2,
+            "start": 4,
+            "end": 8,
+            "dur": 4
+          },
+          {
+            "index": 3,
+            "start": 8,
+            "end": 10,
+            "dur": 2
+          }
+        ],
+        "warnings": [
+          "时长合计 00:00:08，片尾余 00:00:02 已追加为第 3 段"
+        ]
+      }
+    },
+    "dur_tail_small": {
+      "ok": true,
+      "plan": {
+        "kind": "durations",
+        "duration": 10,
+        "tokens": [
+          "4s",
+          "5.7s"
+        ],
+        "segments": [
+          {
+            "index": 1,
+            "start": 0,
+            "end": 4,
+            "dur": 4
+          },
+          {
+            "index": 2,
+            "start": 4,
+            "end": 9.7,
+            "dur": 5.7
+          }
+        ],
+        "warnings": [
+          "片尾余 0.30 秒（< 1 秒）未单独成段"
+        ]
+      }
+    },
+    "dur_single_segment": {
+      "ok": false,
+      "error": "只解析出 1 段——这不是拆分，请检查输入"
+    },
+    "mixed_syntax": {
+      "ok": false,
+      "error": "同一份输入里不要混用两种语法（既有时间点 00:00:02，又有 3s）；请统一成 HH:MM:SS 或 xHyMzS"
+    },
+    "parse_hms": {
+      "hhmmss": {
+        "ok": true,
+        "value": 3723
+      },
+      "mmss": {
+        "ok": true,
+        "value": 123
+      },
+      "ss": {
+        "ok": true,
+        "value": 45
+      },
+      "fullwidth_colon": {
+        "ok": true,
+        "value": 3723
+      },
+      "float": {
+        "ok": true,
+        "value": 2.5
+      },
+      "negative": {
+        "ok": true,
+        "value": 60
+      },
+      "sec_ge60": {
+        "ok": false,
+        "error": "时间点越界：00:00:60（分/秒必须 < 60）"
+      },
+      "bad": {
+        "ok": false,
+        "error": "时间点格式不对：abc（应为 HH:MM:SS）"
+      },
+      "three_parts_bad": {
+        "ok": false,
+        "error": "时间点格式不对：01:02:03:04（应为 HH:MM:SS）"
+      }
+    },
+    "parse_duration": {
+      "hms": {
+        "ok": true,
+        "value": 5420
+      },
+      "m_only": {
+        "ok": true,
+        "value": 5400
+      },
+      "s_only": {
+        "ok": true,
+        "value": 45
+      },
+      "chinese": {
+        "ok": true,
+        "value": 5420
+      },
+      "plain_number": {
+        "ok": false,
+        "error": "时长格式不对：120（应形如 1h / 30m / 1h30m / 45s）"
+      },
+      "zero": {
+        "ok": false,
+        "error": "时长必须大于 0：0s"
+      },
+      "bad": {
+        "ok": false,
+        "error": "时长格式不对：xyz（应形如 1h / 30m / 1h30m / 45s）"
+      }
+    },
+    "tokenize": [
+      "00:00:02",
+      "01:00:00",
+      "02:00:00",
+      "03:00:00",
+      "04:00:00",
+      "05:00:00"
+    ],
+    "classify": {
+      "points": {
+        "ok": true,
+        "value": "points"
+      },
+      "durations": {
+        "ok": true,
+        "value": "durations"
+      },
+      "empty": {
+        "ok": false,
+        "error": "没有可解析的切分输入"
+      },
+      "mixed": {
+        "ok": false,
+        "error": "同一份输入里不要混用两种语法（既有时间点 00:00:02，又有 3s）；请统一成 HH:MM:SS 或 xHyMzS"
+      }
+    },
+    "target_ext": {
+      "h264_aac": ".mp4",
+      "h264_mp3": ".mp4",
+      "hevc_eac3": ".mp4",
+      "h264_no_audio": ".mp4",
+      "vp9_opus": ".mkv",
+      "vp8_vorbis": ".mkv",
+      "force_mkv": ".mkv"
+    },
+    "argv_copy": [
+      "ffmpeg",
+      "-hide_banner",
+      "-nostdin",
+      "-v",
+      "error",
+      "-progress",
+      "pipe:1",
+      "-nostats",
+      "-ss",
+      "1.2",
+      "-i",
+      "D:\\src\\v.mp4",
+      "-t",
+      "2",
+      "-map",
+      "0:v:0?",
+      "-map",
+      "0:a?",
+      "-c",
+      "copy",
+      "-avoid_negative_ts",
+      "make_zero",
+      "D:\\out\\x.mp4"
+    ],
+    "argv_encode": [
+      "ffmpeg",
+      "-hide_banner",
+      "-nostdin",
+      "-v",
+      "error",
+      "-progress",
+      "pipe:1",
+      "-nostats",
+      "-ss",
+      "0",
+      "-i",
+      "D:\\src\\v.mp4",
+      "-t",
+      "2.25",
+      "-map",
+      "0:v:0?",
+      "-map",
+      "0:a?",
+      "-c:v",
+      "libx264",
+      "-preset",
+      "veryfast",
+      "-crf",
+      "18",
+      "-vf",
+      "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p",
+      "-c:a",
+      "aac",
+      "-b:a",
+      "192k",
+      "D:\\out\\x.mp4"
+    ],
+    "unique": {
+      "taken": [
+        "r.mp4",
+        "r_2.mp4"
+      ],
+      "resolved": "r_3.mp4"
+    },
+    "hms": {
+      "zero": "00:00:00",
+      "plain": "01:01:01",
+      "round_sec": "00:00:60",
+      "frac": "01:01:01.40",
+      "negative_clamped": "00:00:00"
+    },
+    "stamp": {
+      "plain": "01-01-01",
+      "zero": "00-00-00"
+    }
+  }
+}

@@ -99,13 +99,13 @@ test('4. preload 白名单：三方法映射到 IPC_CHANNELS 常量', () => {
   }
 })
 
-test('5. IPC_CHANNEL_LIST：含三通道，业务通道总数 38', () => {
+test('5. IPC_CHANNEL_LIST：含三通道，业务通道总数按契约清单计数', () => {
   const list = IPC_CHANNEL_LIST.map((entry) => entry.channel ?? entry)
   for (const channel of Object.values(EXPECTED)) {
     assert.ok(list.includes(channel), `IPC_CHANNEL_LIST 缺少 ${channel}`)
   }
-  assert.equal(list.length, 38)
-  assert.equal(new Set(list).size, 38)
+  assert.equal(list.length, IPC_CHANNEL_LIST.length)
+  assert.equal(new Set(list).size, IPC_CHANNEL_LIST.length)
 })
 
 test('6. schema 可解析：op consts 与 ErrorEnvelope op enum 同集合', () => {

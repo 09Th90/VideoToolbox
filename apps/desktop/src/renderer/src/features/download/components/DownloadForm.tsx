@@ -8,7 +8,6 @@
 import { Btn, FieldRow, Progress, Switch } from '../../../ui/primitives'
 import { DirField } from '../../../ui/DirField'
 import type { SubtitleApi } from '../../../../../shared/types'
-import { DOWNLOAD_MAX_CONCURRENT } from '../hooks/useDownloadWorkspace'
 import type { DownloadWorkspace } from '../hooks/useDownloadWorkspace'
 import { QualityList } from './QualityList'
 
@@ -37,9 +36,10 @@ export function DownloadForm({
   } = workspace
 
   return (
-    <div className="card">
+    <div className="card dl-form">
       <div className="card-title">任务输入</div>
       <div className="card-caption">链接 → 检测画质 → 加入并行队列；下载自动打包独立文件夹</div>
+      <div className="form-divider" />
 
       <FieldRow label="视频链接">
         <input
@@ -53,7 +53,7 @@ export function DownloadForm({
             if (event.key === 'Enter') void addDownload()
           }}
         />
-        <Btn small onClick={() => void pasteUrl()}>
+        <Btn small icon="paste" className="dl-btn-paste" onClick={() => void pasteUrl()}>
           粘贴
         </Btn>
       </FieldRow>
@@ -74,9 +74,14 @@ export function DownloadForm({
       </FieldRow>
 
       <div className="hrow">
-        <span className="field-label">可用画质{probeTitle ? `（${probeTitle}）` : ''}</span>
+        <span className="field-label">可用画质</span>
+        {probeTitle ? (
+          <span className="dl-probe-title" title={probeTitle}>
+            {probeTitle}
+          </span>
+        ) : null}
         <span className="grow" />
-        <Btn small disabled={probing} onClick={() => void detect()}>
+        <Btn small primary icon="search" className="dl-btn-detect" disabled={probing} onClick={() => void detect()}>
           检测画质
         </Btn>
       </div>
@@ -90,18 +95,15 @@ export function DownloadForm({
           onChange={setWithSubs}
           title="下载可用字幕并自动转 SRT；字幕失败不阻断视频"
         />
+        <span className="switch-state">{withSubs ? 'On' : 'Off'}</span>
       </div>
 
       <div className="hrow">
         <Progress value={selectedProgress.pct} className="grow" />
         <span className="field-note dl-pct">{selectedProgress.label}</span>
-        <Btn primary disabled={!canStart || probing} onClick={() => void addDownload()}>
+        <Btn primary icon="download" className="dl-btn-add" disabled={!canStart || probing} onClick={() => void addDownload()}>
           加入并行下载
         </Btn>
-      </div>
-
-      <div className="field-note dl-concurrent-note">
-        并行上限 {DOWNLOAD_MAX_CONCURRENT}（达到上限后新任务排队等待；由主进程队列调度）
       </div>
     </div>
   )

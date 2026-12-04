@@ -1,139 +1,111 @@
 /* ============================================================
- * 窗口外壳：自定义标题栏 + 左侧 Fluent 导航栏 + 内容区
+ * 窗口外壳：48px 顶行（home + 标识 + 面包屑 + 窗口按钮）、
+ * 200px 左侧 Fluent 导航（直通窗口底部）、26px 内容区状态栏。
+ * 结构与尺寸按 docs/round14/refs 逐像素冻结：
+ * 导航项 36 高 / 间距 4 / 内边距 0 16 / 图标 16；标题栏无下边框；
+ * 状态栏只占内容列（x ≥ 200），底色比内容区更深（#14171a）。
  * ============================================================ */
 
 .app-frame {
   display: grid;
-  grid-template-columns: var(--nav-w, 224px) 1fr;
-  height: 100vh;
-  width: 100vw;
-  transition: grid-template-columns 0.16s ease;
+  grid-template-columns: var(--nav-w) minmax(0, 1fr);
+  grid-template-rows: var(--titlebar-h) minmax(0, 1fr) var(--statusbar-h);
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
 }
-.app-frame.collapsed { --nav-w: 52px; }
 
-/* ---------------- 左侧导航 ---------------- */
-.nav {
-  background: var(--nav-bg);
+/* ---------------- 顶行：48px，横跨整窗 ---------------- */
+.shell-top {
+  grid-column: 1 / 3;
+  grid-row: 1;
   display: flex;
-  flex-direction: column;
-  padding-bottom: 6px;
-  border-right: 1px solid var(--border);
-  min-height: 0;
+  align-items: stretch;
+  background: var(--nav-bg);
+  border-bottom: 1px solid var(--card-border);
+  min-width: 0;
+  -webkit-app-region: drag;
+  user-select: none;
+  cursor: default;
 }
 
-.nav-top {
-  height: 40px;
+.top-left {
+  width: var(--nav-w);
+  flex-shrink: 0;
   display: flex;
   align-items: center;
-  padding: 0 10px;
-  -webkit-app-region: drag;
+  padding-left: 8px;
 }
-.nav-hamburger {
+.app-logo {
+  width: 16px;
+  height: 16px;
+  margin-left: 19px;
+  object-fit: contain;
+  -webkit-app-region: no-drag;
+  pointer-events: none;
+}
+
+.nav-home {
   -webkit-app-region: no-drag;
   width: 32px;
   height: 32px;
-  border-radius: var(--radius-ctl);
-  display: flex;
+  border-radius: 6px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   color: var(--text);
 }
-.nav-hamburger:hover { background: var(--nav-item-hover); }
+.nav-home:hover { background: var(--nav-item-hover); }
+.nav-home svg { width: 16px; height: 16px; }
 
-.nav-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 6px 8px;
-  overflow-y: auto;
-  overflow-x: hidden;
-}
-.nav-list.nav-bottom { margin-top: auto; }
-
-.nav-sep {
-  height: 1px;
-  background: var(--border);
-  margin: 6px 12px;
-}
-
-.nav-item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  height: 40px;
-  border-radius: var(--radius-ctl);
-  color: var(--text);
-  padding: 0 10px;
-  gap: 14px;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-.nav-item .ni-icon {
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-  display: flex;
+.app-mark {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  margin-left: 12px;
+  color: var(--accent);
 }
-.nav-item .ni-label {
-  font-size: 13px;
+.app-mark svg { width: 24px; height: 24px; }
+
+.shell-topbar {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px 0 20px;
+}
+
+.shell-crumb {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.nav-item:hover { background: var(--nav-item-hover); }
-.nav-item.active {
-  background: var(--nav-item-sel);
-  font-weight: 600;
-}
-.nav-item.active::after {
-  content: '';
-  position: absolute;
-  right: 2px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 3px;
-  height: 18px;
-  border-radius: 3px;
-  background: var(--accent);
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text);
 }
 
-/* 收起态：隐藏文字、图标居中 */
-.app-frame.collapsed .nav-item { justify-content: center; padding: 0; gap: 0; }
-.app-frame.collapsed .nav-item .ni-label { display: none; }
-.app-frame.collapsed .nav-item.active::after { right: 0; }
-.app-frame.collapsed .nav-list { padding: 6px 6px; }
-
-/* ---------------- 右列：标题栏 + 内容 ---------------- */
-.main-col {
-  display: grid;
-  grid-template-rows: 40px 1fr;
-  min-width: 0;
-  min-height: 0;
-}
-
-.titlebar {
-  -webkit-app-region: drag;
-  background: var(--titlebar-bg);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-left: 16px;
-  border-bottom: 1px solid var(--border);
-}
-.titlebar .tb-title {
-  font-size: 12.5px;
+.shell-version {
+  flex-shrink: 0;
+  font-size: 9.5px;
   color: var(--text-dim);
-  letter-spacing: 0.2px;
+  padding-right: 4px;
 }
+
 .win-buttons {
   -webkit-app-region: no-drag;
   display: flex;
-  height: 40px;
+  height: var(--titlebar-h);
+  flex-shrink: 0;
 }
+
 .win-btn {
   width: 46px;
-  height: 40px;
+  height: var(--titlebar-h);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -144,16 +116,193 @@
 .win-btn.win-close:hover { background: #c42b1c; color: #fff; }
 .win-btn svg { width: 12px; height: 12px; }
 
+/* ---------------- Win11 贴靠布局浮层（自绘） ---------------- */
+.snap-flyout {
+  position: absolute;
+  top: calc(var(--titlebar-h) - 4px);
+  right: 8px;
+  z-index: 400;
+  width: 294px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: rgba(249, 250, 251, 0.94);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(22px) saturate(1.2);
+  -webkit-app-region: no-drag;
+}
+
+.snap-row {
+  display: flex;
+  gap: 8px;
+}
+
+.snap-cell {
+  height: 54px;
+  flex: 1;
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 6px;
+  border: 1px solid #d7dadd;
+  background: #f1f2f3;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+.snap-cell span {
+  flex: 1;
+  border-radius: 3px;
+  background: #c3c8cd;
+  transition: background 0.12s ease;
+}
+.snap-cell.two span:first-child { flex: 1; }
+.snap-cell.wide span:first-child { flex: 2; }
+.snap-cell.wide span:last-child { flex: 1; }
+.snap-cell.narrow span:first-child { flex: 1; }
+.snap-cell.narrow span:last-child { flex: 2; }
+.snap-cell:hover {
+  border-color: var(--accent);
+  background: #e6f5f6;
+}
+.snap-cell:hover span { background: var(--accent); }
+
+/* ---------------- 左侧导航：从 48px 直通窗口底部 ---------------- */
+.nav {
+  grid-column: 1;
+  grid-row: 2 / 4;
+  background: var(--nav-bg);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: clamp(8px, 0.6vw, 10px) 4px clamp(35px, 2.6vw, 42px);
+  overflow: hidden;
+}
+
+.nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+}
+.nav-list.nav-bottom { margin-top: auto; padding-top: 0; }
+
+.nav-sep {
+  height: 1px;
+  flex-shrink: 0;
+  background: var(--card-border);
+  margin: 1px 10px 2px;
+  opacity: 0.7;
+}
+
+.nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: clamp(36px, 2.4vw, 40px);
+  flex-shrink: 0;
+  border-radius: 6px;
+  color: var(--text);
+  padding: 0 16px;
+  gap: 12px;
+  white-space: nowrap;
+  text-align: left;
+}
+.nav-item .ni-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+}
+.nav-item .ni-label {
+  /* 基线实测：导航文字 ink 28×13px（「首页」x48..75、y69..81），14px 才对得上；12px 时只有 24×11。
+   * 基线里文字中心比项中心低 1px（项 56..92，文字 69..81），补 1px 下移。 */
+  font-size: clamp(14px, 0.9vw, 15px);
+  position: relative;
+  top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nav-item:hover { background: var(--nav-item-hover); }
+.nav-item.active { background: var(--nav-item-sel); }
+
+/* ---------------- 右列：内容 + 状态栏 ---------------- */
+.main-col {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.statusbar {
+  grid-column: 2;
+  grid-row: 3;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: var(--statusbar-h);
+  padding: 0 clamp(19px, 1.4vw, 26px) 0 var(--page-pad-x);
+  font-size: clamp(10px, 0.62vw, 11px);
+  color: var(--text-dim);
+  background: var(--window-bg);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.statusbar .sb-grow { flex: 1; }
+
 /* ---------------- 页面容器 ---------------- */
 .content-host {
   position: relative;
+  flex: 1;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  /* P6-2：content-host 与 body 同为透明祖先链；不透明底色只由 .page 承担。
-   * 祖先链约束：mpv 原生子窗挂在父窗口下，视频区所在的祖先链必须保持透明，
-   * 子窗才能正确透出；本层不得再压一层不透明底色。 */
+  /* P6-2：content-host 与 body 同为透明祖先链；不透明底色只由 .page / 背景层承担。 */
   background: transparent;
+}
+
+/* Round10 界面美化：背景层（图）+ 遮罩层，页面上浮一层，卡片透出壁纸。 */
+.page-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-color: var(--page-bg);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  transition: filter 160ms ease;
+}
+/* 基线（v3.4.0）没有任何内置壁纸：默认一律纯底色，图片只来自用户自选。 */
+/* 内置壁纸自带一层底色遮蔽（参考图的壁纸都是淡的）；用户遮罩滑杆叠在它上面。 */
+.page-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--page-bg);
+  opacity: var(--bg-veil, 0);
+  pointer-events: none;
+}
+.page-backdrop.is-blur {
+  filter: blur(12px);
+  transform: scale(1.04);
+}
+.page-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--page-bg);
+  pointer-events: none;
 }
 .page {
   position: absolute;
@@ -162,49 +311,61 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  /* 页面级不透明 + 编辑页 shield（ADR-0003 §10.2 / P6-2）：主窗口 transparent 后，
-   * 不透明像素由活动 .page 显式承担；body / content-host 保持透明祖先链。
-   * 编辑页视频区的 shield 全覆盖断言（hole=host）由 P6-4 增补，本包不改 edit.css。 */
-  background: var(--page-bg);
+  background: transparent;
+  z-index: 1;
 }
 .page.active { display: flex; }
 
-/* 透明窗口防回归：面板 / 页面级 section 的显式背景（防任何页面局部透桌面）。
- * .dl-panel / .mg-page / .sp-page 的样式本体在各自 feature CSS（本文件是唯一
- * 允许集中补背景的位置——features/ 内样式由对应积木维护）。 */
+/* 透明窗口防回归：面板 / 页面级 section 的显式背景。 */
 .dl-panel,
 .mg-page,
 .sp-page {
   background: var(--page-bg);
 }
 
-/* 页面头部（大标题 + 副标题） */
+/* 页面头部（大标题 + 副标题）：Qt ScrollPage show_header=True */
 .page-head {
-  padding: 14px 24px 6px;
+  padding: clamp(16px, 1.3vw, 22px) var(--page-pad-x) 0;
   flex-shrink: 0;
 }
-.page-head .page-title { margin-bottom: 2px; }
+.page-head .page-title {
+  font-size: var(--fs-title);
+  font-weight: 600;
+  line-height: 1.4;
+  margin-bottom: 2px;
+}
+.page-head .page-caption {
+  font-size: 10px;
+  color: var(--text-dim);
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
-/* 页面滚动体 */
+/* 页面滚动体：Qt ScrollPage outer 22/12/22/14 + 内容 22/12/22/14 */
 .page-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 6px 24px 20px;
+  padding: var(--page-pad-y) var(--page-pad-x) clamp(14px, 1.05vw, 18px);
 }
 .page-stack {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--gap-card);
   min-height: 100%;
 }
-/* 无大标题的页内分段（TabPage） */
 .tab-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 0 24px 18px;
+  padding: clamp(12px, 0.9vw, 16px) var(--page-pad-x) clamp(14px, 1.05vw, 18px);
 }
-.tab-stack { display: flex; flex-direction: column; gap: 12px; min-height: 100%; }
+.tab-stack { display: flex; flex-direction: column; gap: var(--gap-card); min-height: 100%; }
+
+/* 页面级壁纸只来自设置里用户自选的图片（appearance.bgXxx / bgGlobal），
+ * 基线 v3.4.0 没有内置底图，这里不再挂任何默认图片。 */
+

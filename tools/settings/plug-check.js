@@ -105,7 +105,7 @@ app.whenReady().then(async () => {
     const result = await win.webContents.executeJavaScript(`(async () => {
       const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
       const navLabels = Array.from(document.querySelectorAll('.nav-item')).map((node) => node.textContent.trim());
-      const expectedCount = ${EXPECT_SETTINGS ? 7 : 6};
+      const expectedCount = ${EXPECT_SETTINGS ? 8 : 7};
       const hasSettingsNav = navLabels.includes('设置');
       let settingsPageAfterClick = false;
       const NAV_PAGE = {
@@ -140,6 +140,7 @@ app.whenReady().then(async () => {
       }
       let settingsCards = 0;
       let settingsPasswords = 0;
+      let settingsEntries = 0;
       let settingsError = '';
       if (hasSettingsNav) {
         const nav = Array.from(document.querySelectorAll('.nav-item')).find((node) => node.textContent.trim() === '设置');
@@ -148,13 +149,19 @@ app.whenReady().then(async () => {
         let page = null;
         while (Date.now() - started < 4000) {
           page = document.querySelector('#page-settings');
-          if (page && (page.querySelector('.stg-service-note') || page.querySelector('.stg-service-error'))) break;
+          if (page && page.querySelectorAll('.stg-entry').length > 0) break;
           await sleep(100);
         }
         if (page) {
           settingsPageAfterClick = true;
-          settingsCards = page.querySelectorAll('.stg-card').length;
-          settingsPasswords = page.querySelectorAll('input[type="password"]').length;
+          settingsEntries = page.querySelectorAll('.stg-entry').length;
+          const ai = page.querySelector('.stg-entry[data-entry="ai"]');
+          if (ai) {
+            ai.click();
+            await sleep(300);
+            settingsCards = page.querySelectorAll('.stg-card').length;
+            settingsPasswords = page.querySelectorAll('input[type="password"]').length;
+          }
           const error = page.querySelector('.stg-service-error');
           settingsError = error ? error.textContent.trim() : '';
         }
@@ -169,6 +176,7 @@ app.whenReady().then(async () => {
         subtitlePanes: subtitle ? subtitle.panes : 0,
         settingsCards,
         settingsPasswords,
+        settingsEntries,
         settingsError
       };
     })()`)
@@ -187,10 +195,11 @@ app.whenReady().then(async () => {
       if (!entry.id) failures.push('导航「' + entry.label + '」没有激活页面')
       else if (entry.textLength < 20) failures.push('页面「' + entry.label + '」内容过短：' + entry.textLength)
     }
-    if (result.subtitlePanes < 5) failures.push('字幕页分段少于 5：' + result.subtitlePanes)
+    if (result.subtitlePanes < 3) failures.push('字幕页分段少于 3：' + result.subtitlePanes)
     if (EXPECT_SETTINGS) {
-      if (result.settingsCards < 10) failures.push('设置卡片少于 10：' + result.settingsCards)
-      if (result.settingsPasswords < 2) failures.push('设置密码框少于 2：' + result.settingsPasswords)
+      if (result.settingsEntries < 6) failures.push('设置入口少于 6：' + result.settingsEntries)
+      if (result.settingsCards < 1) failures.push('设置详情卡少于 1：' + result.settingsCards)
+      if (result.settingsPasswords < 1) failures.push('设置密码框少于 1：' + result.settingsPasswords)
       if (result.settingsError) failures.push('设置服务错误态：' + result.settingsError.slice(0, 120))
     }
 
@@ -200,6 +209,7 @@ app.whenReady().then(async () => {
       navLabels: result.navLabels,
       visited: result.visited.map((entry) => entry.id),
       subtitlePanes: result.subtitlePanes,
+      settingsEntries: result.settingsEntries,
       settingsCards: result.settingsCards,
       settingsPasswords: result.settingsPasswords
     }

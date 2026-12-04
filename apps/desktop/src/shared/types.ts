@@ -3,6 +3,28 @@
  * 只放纯类型与常量，不引入任何 Electron、Node 或 DOM 依赖。
  */
 import type { PlayerRectPayload, PlayerStatePayload } from './player-contract'
+import type {
+  CalibAdvancedSection,
+  DecisionSection,
+  DownloadsSection,
+  UpdateSection
+} from './settings-v2'
+import type { TranscribeSection } from './transcribe-prefs'
+
+/** 设置 v2 四个新分区的类型与常量统一从 settings-v2 暴露。 */
+export type {
+  CalibAdvancedSection,
+  CookieBrowser,
+  CookieMode,
+  DecisionMode,
+  DecisionModeValue,
+  DecisionSection,
+  DownloadsSection,
+  UpdateSection
+} from './settings-v2'
+
+/** 转录页偏好类型从 transcribe-prefs 暴露（与上面的设置 v2 分区并列）。 */
+export type { TranscribeSection } from './transcribe-prefs'
 
 /** 播放器独立平面的载荷类型一并从这里暴露（定义本体在 player-contract.ts）。 */
 export type { PlayerRectPayload, PlayerStatePayload } from './player-contract'
@@ -14,7 +36,7 @@ export type LogScope = 'calib' | 'translate' | 'transcribe' | 'compose' | 'downl
 
 export type TranslateService = 'bing' | 'deepl' | 'deeplx' | 'google'
 export type AsrMode = 'service' | 'local'
-export type CalibStyle = 'term' | 'rewrite'
+export type CalibStyle = 'term' | 'rewrite' | 'smart'
 
 export interface DirConfig {
   download: string
@@ -27,6 +49,8 @@ export interface AiConfig {
   baseUrl: string
   textModel: string
   visionModel: string
+  /** 上下文窗口手动覆盖（tokens）；0 = 自动识别（ZCode 化 M1）。 */
+  contextTokens: number
 }
 
 export interface AsrConfig {
@@ -41,6 +65,9 @@ export interface AsrConfig {
   wordTimestamps: boolean
   localModel: string
   localModelDir: string
+  /** Python 契约字段：说话人分离 / 人声伴奏分离，v3.4.0 起由设置服务持有。 */
+  diarize: boolean
+  separate: boolean
 }
 
 export interface TranslateConfig {
@@ -73,16 +100,84 @@ export interface CalibSettingsView {
   thinking: boolean
   webEnabled: boolean
   reasoningEffort: 'low' | 'medium' | 'high' | 'xhigh' | 'max'
+  /** v3 W7：v3 Agent 链路开关（缺省关；关闭时 v2 行为逐字不变）。 */
+  agentV3?: boolean
 }
 
 export type CalibSettingsPatch = Partial<CalibSettingsView>
+
+/**
+ * 界面偏好：主题 / 主题色 / 缩放。
+ *
+ * 这三项从前只是 App 的 React 运行态（不落盘），现在进 AppConfig 由 config:get/set 持有，
+ * 目标只有一个：设置页里改完、重启后还在。
+ */
+export interface UiConfig {
+  /** 深色 / 浅色 / 跟随系统。 */
+  themeMode: 'dark' | 'light' | 'system'
+  /** 主题色，取值必须是 data/mock ACCENTS 里的十六进制色（与设置分片 enum 对齐）。 */
+  accent: string
+  /** 界面缩放；auto 表示跟随系统 DPI，其余为百分比字面量。 */
+  scale: 'auto' | '100' | '125' | '150' | '175' | '200'
+}
+
+/** 背景图读取结果：主进程把图片缩放后以 data URL 回传（CSP 只允许 self/data/blob）。 */
+export interface AppearanceImageResult {
+  ok: boolean
+  dataUrl?: string
+  width?: number
+  height?: number
+  error?: string
+}
+
+/** `window.appearance`：只做背景图读取，不写配置、不碰文件系统以外的东西。 */
+export interface AppearanceApi {
+  readImage: (file: string) => Promise<AppearanceImageResult>
+}
+
+export interface AppearanceConfig {
+  /** 每页背景图（绝对路径；空串 = 沿用全局背景 / 内置壁纸）。 */
+  bgGlobal: string
+  bgVideo: string
+  bgLibrary: string
+  bgSubtitle: string
+  bgEdit: string
+  bgPipeline: string
+  bgSettings: string
+  /** 遮罩 0–100：越大越实。 */
+  bgMask: number
+  /** 卡片不透明度 0–100：越大越实。 */
+  cardOpacity: number
+  /** 背景模糊开关。 */
+  bgBlur: boolean
+}
 
 export interface AppConfig {
   dirs: DirConfig
   ai: AiConfig
   asr: AsrConfig
   translate: TranslateConfig
+  ui: UiConfig
+  appearance: AppearanceConfig
   calib: CalibConfig
+  /** 决策模型（Jev）：总闸 + 模式 + 区域端点。 */
+  decision: DecisionSection
+  /** 下载并发与 Cookie 三来源。 */
+  downloads: DownloadsSection
+  /** 校准高级项（token 预算 / 音画证据 / 思考轮次 / Agent 集群）。 */
+  calibAdvanced: CalibAdvancedSection
+  /** 更新检查。 */
+  update: UpdateSection
+  /** 转录页偏好：输出格式 + 声纹筛选开关（语言与引擎档位仍走 asr 分区）。 */
+  transcribe: TranscribeSection
+  /** 字幕页导出偏好：排布（译文/原文在上）+ 自定义 Prompt。 */
+  subtitle: SubtitleSection
+}
+
+/** 字幕页偏好（保存▾ 用 layout，Prompt 用 customPrompt），与 Python SubtitleStyle.Layout / Subtitle.CustomPromptText 对齐。 */
+export interface SubtitleSection {
+  layout: '译文在上' | '原文在上' | '仅译文' | '仅原文'
+  customPrompt: string
 }
 
 export type ConfigPatch = {
@@ -104,11 +199,48 @@ export interface SecretState {
   masked: string
 }
 
+/** /models 单条目收窄视图：context / efforts 缺省 = 端点未反馈该维度。 */
+export interface AiDiscoveredModel {
+  id: string
+  contextWindow?: number
+  efforts?: string[]
+}
+
+/**
+ * 模型发现持久化快照（只读键 ai.discovered）：仅由主进程 ai:discover 写入，
+ * settings:patch 不接受该键；source 明示能力来源（endpoint metadata / 内置启发兜底）。
+ */
+export interface AiDiscoveredRecord {
+  model: string
+  contextTokens: number
+  efforts: string[]
+  source: 'endpoint' | 'fallback'
+  at: string
+  models: AiDiscoveredModel[]
+}
+
+export interface AiDiscoverOptions {
+  baseUrl?: string
+  model?: string
+}
+
+export interface AiDiscoverResult {
+  ok: boolean
+  source: 'endpoint' | 'fallback'
+  models: AiDiscoveredModel[]
+  discovered?: AiDiscoveredRecord
+  error?: string
+}
+
 /** AI 视图：密钥只给状态；secretConfigured / configured 为 Python 契约的附加只读位。 */
 export type AiSettingsView = Omit<AiConfig, 'key'> & {
   key: SecretState
   secretConfigured?: boolean
   configured?: boolean
+  /** 上下文窗口手动覆盖（tokens）；0 = 自动识别。 */
+  contextTokens: number
+  /** 最近一次模型发现快照；从未发现时为 null。 */
+  discovered?: AiDiscoveredRecord | null
 }
 
 /**
@@ -178,6 +310,8 @@ export interface SettingsSnapshot {
 export type AiSettingsPatch = Partial<AiConfig> & {
   secret?: string
   clearSecret?: boolean
+  /** 上下文窗口手动覆盖（tokens）；0 = 自动识别。ai.discovered 只读，不可补丁。 */
+  contextTokens?: number
 }
 
 /** ASR 补丁：protocol 同时接受界面标签与 Python 规范值，由主进程归一。 */
@@ -303,6 +437,8 @@ export type MediaFileKind = 'video' | 'audio' | 'subtitle'
 export interface PickMediaOptions {
   title?: string
   defaultPath?: string
+  /** media（默认）= 视频/音频/字幕；image = 仅图片（界面背景用）。 */
+  kind?: 'media' | 'image'
 }
 
 /**
@@ -493,9 +629,12 @@ export interface CalibRow {
   ref: string
 }
 
-export type CalibMode =
-  | 'bi' | 'ja' | 'jpe' | 'ko' | 'ak' | 'akko'
-  | 'endo' | 'zho' | 'pgr' | 'pgren' | 'wwoc' | 'react' | 'zel'
+/**
+ * 校准片源模式键：就是引擎 `MODE_REGISTRY` 的键（`bi` / `wuwa-ko` / `endo-bi` …），
+ * 执行时原样下发，由 Python 侧 `normalize_mode` 归一。可选目录见
+ * `shared/calib-modes.ts`；这里不再写死联合类型，避免引擎加了模式而 TS 卡住。
+ */
+export type CalibMode = string
 
 export interface CalibRunOptions {
   src: string
@@ -921,6 +1060,11 @@ export interface PickSrtOptions {
   withCues?: boolean
   /** 对话框默认文件名 / 路径；旧渲染层已按此调用。 */
   defaultPath?: string
+  /**
+   * 已知路径（拖拽 / 首页带入）：直接读取该文件，不弹选择框。
+   * 省略时才走系统对话框；路径不存在按失败返回，不静默改成弹框。
+   */
+  path?: string
 }
 
 export interface PickSrtResult {
@@ -937,6 +1081,10 @@ export interface SaveSrtOptions {
   suggestedName?: string
   cues?: CueDto[]
   mode?: 'source' | 'translated' | 'bilingual'
+  /** 导出格式（保存▾）：srt / ass / vtt / json / txt；缺省 srt。 */
+  format?: 'srt' | 'ass' | 'vtt' | 'json' | 'txt'
+  /** 排布（译文在上 / 原文在上 / 仅译文 / 仅原文）；缺省「译文在上」。 */
+  layout?: '译文在上' | '原文在上' | '仅译文' | '仅原文'
 }
 
 export interface SaveSrtResult {
@@ -961,6 +1109,68 @@ export interface WriteSrtResult {
   error?: string
 }
 
+/** 字幕发布总结：10 段时间轴 + 10 个标签 + 中文标题（B 站投稿物料）。 */
+export interface SubtitleSummaryChapterView {
+  /** 起点，HH:MM:SS */
+  start: string
+  /** 分段标题，≤16 字 */
+  label: string
+}
+
+export interface SubtitleSummaryView {
+  /** 中文标题（【游戏名】…【主播名】） */
+  title: string
+  tags: string[]
+  chapters: SubtitleSummaryChapterView[]
+  sourcePath: string
+  cueCount: number
+  durationSec: number
+  /** 落盘的 Markdown 路径（与源字幕同目录：<原名>.总结.md） */
+  path: string
+  generatedAt: string
+  /** 规则未完全满足时的如实提示（不阻断展示） */
+  warnings: string[]
+}
+
+export interface SubtitleSummaryRunOptions {
+  /** 源字幕 .srt 路径 */
+  path: string
+}
+
+export interface SubtitleSummaryRunResult {
+  ok: boolean
+  summary?: SubtitleSummaryView
+  error?: string
+}
+
+/** 声纹（主播声纹）面板状态：模板名 / 启用名单 / 筛选开关与策略 / 数据目录。 */
+export interface VoiceprintStatus {
+  templates: string[]
+  selection: string[]
+  autoFilter: boolean
+  filterMode: 'precision' | 'recall'
+  dir: string
+}
+
+/**
+ * 声纹操作（transcribe 功能持有）：查询 / 改启用名单 / 改筛选开关 /
+ * 录入（复用 Python 声纹引擎，向量推理不重写）/ 删除。
+ */
+export type VoiceprintAction =
+  | { action: 'status' }
+  | { action: 'select'; names: string[] }
+  | { action: 'autoFilter'; enabled: boolean }
+  | { action: 'enroll'; src: string; auto?: boolean; start?: number; duration?: number; name?: string; append?: boolean }
+  | { action: 'delete'; name: string }
+
+export interface VoiceprintCallResult {
+  ok: boolean
+  status?: VoiceprintStatus
+  enrolledName?: string
+  error?: string
+  detail?: string
+}
+
 /** preload 通过 contextBridge 暴露给渲染层的白名单能力。 */
 export interface SubtitleApi {
   configGet(): Promise<AppConfig>
@@ -970,6 +1180,8 @@ export interface SubtitleApi {
   settingsPatch(patch: SettingsPatch): Promise<SettingsPatchResult>
   settingsTest(options: SettingsTestOptions): Promise<SettingsTestResult>
   pickDirectory(options?: PickDirectoryOptions): Promise<PickDirectoryResult>
+  /** ZCode 化：模型列表 / 上下文 / 思考档位自动识别（主进程出网，密钥不回流）。 */
+  aiDiscover(options?: AiDiscoverOptions): Promise<AiDiscoverResult>
 
   /** 跨功能只读 / 壳层服务：不绑定首页，也不触碰设置。 */
   statusGet(): Promise<StatusGetResult>
@@ -983,10 +1195,14 @@ export interface SubtitleApi {
   pickSrt(opts?: PickSrtOptions): Promise<PickSrtResult>
   saveSrt(opts?: SaveSrtOptions): Promise<SaveSrtResult>
   writeSrt(opts: WriteSrtOptions): Promise<WriteSrtResult>
+  /** 发布总结：读源字幕 → AI 生成 10 段时间轴 / 10 个标签 / 中文标题，并落盘 .总结.md。 */
+  summaryRun(opts: SubtitleSummaryRunOptions): Promise<SubtitleSummaryRunResult>
   calibRun(opts: CalibRunOptions): Promise<CalibRunResult>
   translateRun(opts: TranslateRunOptions): Promise<TranslateRunResult>
   transcribeRun(opts: TranscribeRunOptions): Promise<TranscribeRunResult>
   composeRun(opts: ComposeRunOptions): Promise<ComposeRunResult>
+  /** 声纹面板：查询 / 名单 / 开关 / 录入 / 删除（录入复用 Python 声纹引擎）。 */
+  voiceprintCall(request: VoiceprintAction): Promise<VoiceprintCallResult>
   onLog(cb: (payload: LogPayload) => void): () => void
   onProgress(cb: (payload: ProgressPayload) => void): () => void
 }
@@ -1015,10 +1231,23 @@ export interface EditorApi {
   editWaveform(options: EditorWaveformOptions): Promise<EditorWaveformResult>
 }
 
+export type SnapZone =
+  | 'left'
+  | 'right'
+  | 'left-wide'
+  | 'right-wide'
+  | 'third-left'
+  | 'third-center'
+  | 'third-right'
+
 export interface WinControlsApi {
   minimize(): void
   toggleMaximize(): void
   close(): void
+  /** Windows：把当前拖动交给系统移动循环（保留 Aero Snap / 贴边毛玻璃预览）。 */
+  startSystemMove(): void
+  /** 按贴靠区域把窗口贴到当前屏幕的工作区。 */
+  snapTo(zone: SnapZone): void
   onMaximizedChange(cb: (maximized: boolean) => void): () => void
 }
 
@@ -1832,6 +2061,8 @@ export interface AgentHostPingResult {
 export interface AgentHostApi {
   ping(): Promise<AgentHostPingResult>
   status(): Promise<AgentHostStatus>
+  /** Round14：启动 / 停止 / 重启 Host，或透传只读 RPC（capabilities / rpc）。 */
+  control(request: AgentHostControlRequest): Promise<AgentHostControlResult>
   onStatus(cb: (status: AgentHostStatus) => void): () => void
 }
 
@@ -1841,10 +2072,22 @@ export interface CalibAgentStartOptions {
   sourcePath: string
   mode: string
   workDir?: string
+  /** 用户选择的成品路径；缺省写入作业工作目录。 */
+  outPath?: string
   maxCues?: number
   maxChars?: number
   parentRunId?: string
   runId?: string
+  /** v3：谱系身份（跨轮稳定）；由 resolve 解析或调用方显式指定。 */
+  lineageId?: string
+  /** v3 W4：MCP 领域层委托权威引擎（缺省 legacy，v2 行为不变）。 */
+  engine?: 'legacy' | 'delegate'
+  /** v3 W4：证据校验口径（term 名词级 / rewrite 整句重写 / smart 自动改派）。 */
+  style?: 'term' | 'rewrite' | 'smart'
+  /** v3 W4/W5：轮次号（1=一校，2=二校）。 */
+  roundNo?: number
+  /** v3 W4/W5：二校起点（一校产物路径）。 */
+  resumeFrom?: string
 }
 
 export type CalibAgentCommand =
@@ -1852,6 +2095,106 @@ export type CalibAgentCommand =
   | { action: 'cancel'; jobId: string }
   | { action: 'resume'; jobId: string }
   | { action: 'status'; jobId?: string }
+  | { action: 'resolve'; sourcePath: string; mode: string }
+  | {
+      action: 'lineage'
+      sourcePath: string
+      mode: string
+      forced?: boolean
+      round?: 'R1' | 'R2' | 'SUMMARY'
+      resume?: boolean
+      stopAfter?: 'R1' | 'R2' | 'SUMMARY'
+    }
+  | { action: 'lineageStatus'; lineageId: string }
+  | { action: 'lineageResume'; lineageId: string }
+  | { action: 'lineageCancel'; lineageId: string }
+  | { action: 'summary'; lineageId: string }
+  | { action: 'forceRerun'; sourcePath: string; mode: string; round: 'R1' | 'R2' | 'SUMMARY' }
+
+/** v3 W7：谱系视图（Host lineageStatus 同构，渲染层只读）。 */
+export interface CalibLineageRoundView {
+  round: 'R1' | 'R2' | 'SUMMARY'
+  status: string
+  runId?: string
+  outPath?: string
+  blockerCode?: string
+  forced?: boolean
+  presetVersion?: string
+}
+
+export interface CalibLineageView {
+  lineageId: string
+  state: string
+  revision: number
+  mode: string
+  rounds: CalibLineageRoundView[]
+  recoverable: CalibLineageRoundView[]
+  activeRun?: string
+  driving: boolean
+  digest?: { chunksDone: number; chunksTotal: number; confirmed: number; unresolved: number }
+}
+
+/** v3 W7：内联总结卡视图（summary.json 侧车 + 路径）。 */
+export interface CalibSummaryView {
+  schemaVersion: 1
+  title: string
+  tags: string[]
+  synopsis: string
+  chapters: Array<{
+    chapter_title: string
+    chapter_digest: string
+    key_terms: string[]
+    boundary_confidence: number
+    degraded?: boolean
+  }>
+  segments10: Array<{ startCue: number; endCue: number; label: string }>
+  termSuggestions: Array<{ wrong: string; canonical: string; tier: string }>
+  blockers: string[]
+  path: string
+}
+
+export interface CalibJobReport {
+  runId?: string
+  runDigest?: string
+  subtitleId?: string
+  sourcePath?: string
+  outputPath?: string
+  outputSha256?: string
+  changedCues?: number
+  cueCount?: number
+  chunkCount?: number
+  committedChunks?: number
+  invariants?: unknown
+  reviews?: unknown
+  resumed?: boolean
+  replayedCommits?: number
+  durationMs?: number
+  consistency?: unknown
+  evidence?: unknown
+  usage?: unknown
+  coverage?: { checkedChunks?: number; checkedCues?: number; totalChunks?: number; totalCues?: number }
+  official?: { path?: string; total?: number; matched?: number; warning?: string }
+  audit?: {
+    termsFindings?: number
+    omissionFindings?: number
+    repairedChunks?: number
+    repairedCues?: number
+    unresolved?: number
+    skipped?: string
+  }
+  scriptSync?: {
+    ok?: boolean
+    added?: number
+    skipped?: number
+    conflicts?: number
+    backup?: string
+    error?: string
+  }
+  sediment?: {
+    candidates?: Array<{ term: string; official: string; confidence: 'high' | 'medium'; cue?: number; evidence?: string }>
+  }
+  verify?: { ok?: boolean; errors?: string[] }
+}
 
 export interface CalibJobStatus {
   jobId: string
@@ -1862,12 +2205,15 @@ export interface CalibJobStatus {
   runId: string
   parentRunId?: string
   workDir: string
+  outputPath?: string
+  /** 本轮校准轮次：1 = 一校，2 = 二校（输入是一校产物时自动判定）。 */
+  roundNo?: number
   startedAt: number
   updatedAt: number
   chunks: number
   commits: number
   error?: string
-  report?: unknown
+  report?: CalibJobReport
 }
 
 export interface CalibAgentCommandResult {
@@ -1875,14 +2221,19 @@ export interface CalibAgentCommandResult {
   job?: CalibJobStatus
   jobs?: CalibJobStatus[]
   error?: string
+  lineage?: CalibLineageView
+  summary?: CalibSummaryView
 }
 
 export type CalibAgentEventType =
   | 'job.started'
   | 'stage'
   | 'step'
+  | 'propose'
+  | 'reasoning'
   | 'commit'
   | 'validation'
+  | 'consistency'
   | 'resumed'
   | 'job.done'
   | 'job.failed'
@@ -1898,11 +2249,248 @@ export interface CalibAgentEvent {
   data?: Record<string, unknown>
 }
 
-/** window.vt.calibAgent：Cockpit 作业 API；只暴露白名单命令与事件订阅。 */
+/** window.vt.calibAgent：字幕校准作业 API；只暴露白名单命令与事件订阅。 */
 export interface CalibAgentApi {
   start(options: CalibAgentStartOptions): Promise<CalibAgentCommandResult>
   cancel(jobId: string): Promise<CalibAgentCommandResult>
   resume(jobId: string): Promise<CalibAgentCommandResult>
   status(jobId?: string): Promise<CalibAgentCommandResult>
+  resolve(sourcePath: string, mode: string): Promise<CalibAgentCommandResult>
+  lineage(options: {
+    sourcePath: string
+    mode: string
+    forced?: boolean
+    round?: 'R1' | 'R2' | 'SUMMARY'
+    resume?: boolean
+    stopAfter?: 'R1' | 'R2' | 'SUMMARY'
+  }): Promise<CalibAgentCommandResult>
+  lineageStatus(lineageId: string): Promise<CalibAgentCommandResult>
+  lineageResume(lineageId: string): Promise<CalibAgentCommandResult>
+  lineageCancel(lineageId: string): Promise<CalibAgentCommandResult>
+  summary(lineageId: string): Promise<CalibAgentCommandResult>
+  forceRerun(sourcePath: string, mode: string, round: 'R1' | 'R2' | 'SUMMARY'): Promise<CalibAgentCommandResult>
   onEvent(cb: (event: CalibAgentEvent) => void): () => void
+}
+
+
+/* ============================================================
+ * Round14 新增：设置动作 / Agent Host 控制 / 自动化命令
+ * 三个通道都走「单入口 + 判别字段」的形状，避免为每个按钮新增通道。
+ * ============================================================ */
+
+/** 设置页可执行的动作（全部落到主进程真实副作用）。 */
+export type SettingsActionOp =
+  | 'cookieDetect'
+  | 'cookieImport'
+  | 'cookiesOpen'
+  | 'cookiesTemplate'
+  | 'engineWorkdirPick'
+  | 'dataRootPick'
+  | 'dataRootApply'
+  | 'checkUpdate'
+  | 'syncStatus'
+  | 'syncPull'
+  | 'envProbe'
+
+/** 单项外部依赖的体检结果（引擎 / 解释器 / 工具 / 数据根）。 */
+export interface DependencyItem {
+  id: string
+  label: string
+  required: boolean
+  found: boolean
+  /** 实际使用的绝对路径（命令名也算）。 */
+  path?: string
+  /** 版本字符串（能拿到时）。 */
+  version?: string
+  /** 面向用户的补充说明或修复建议。 */
+  detail?: string
+}
+
+/** 一次体检的完整结果：`ok=false` 时 `missing` 列出缺的必需项。 */
+export interface DependencyReport {
+  ok: boolean
+  checkedAt: string
+  items: DependencyItem[]
+  missing: string[]
+}
+
+/** 校准知识 / 声纹模板两条同步通道（互不干涉，只有远端哑存储根共用）。 */
+export type SyncChannel = 'calib' | 'voiceprint'
+
+/** 校准知识通道状态（引擎只读摘要，字段缺失表示该通道不可用）。 */
+export interface SyncCalibStatus {
+  available: boolean
+  enabled?: boolean
+  mode?: string
+  disabledByEnv?: boolean
+  clientId?: string
+  lastSeq?: string
+  syncRoot?: string
+  remoteOk?: boolean
+  inboxFiles?: number
+  baselineSeq?: number
+  baselineEntries?: number
+  appliedEntries?: number
+  conflicts?: number
+  kbPath?: string
+  kbConfirmed?: number
+  pushedLedger?: number
+  reason?: string
+  code?: string
+}
+
+/** 声纹模板通道状态（字段口径直接来自 voiceprint_sync.status()）。 */
+export interface SyncVoiceprintStatus {
+  available: boolean
+  templates?: number
+  synced?: number
+  local_only?: number
+  pending?: number
+  remote_files?: number
+  remote_root?: string
+  client_id?: string
+  last_pull_ts?: string
+  last_push_ts?: string
+  conflicts?: number
+  disabledByEnv?: boolean
+  modulePath?: string
+  reason?: string
+  code?: string
+}
+
+/** 设置页同步卡的数据快照。 */
+export interface SyncStatusSnapshot {
+  engineRoot?: string
+  dataRoot?: string
+  calib: SyncCalibStatus
+  voiceprint: SyncVoiceprintStatus
+}
+
+export interface SettingsActionRequest {
+  op: SettingsActionOp
+  /** 引擎工作目录 / 数据根 / cookies.txt 的候选路径。 */
+  path?: string
+  /** cookie 探测来源浏览器。 */
+  browser?: 'edge' | 'chrome' | 'firefox'
+  /** 同步动作作用范围；缺省 all。 */
+  channel?: SyncChannel | 'all'
+}
+
+export interface SettingsUpdateInfo {
+  current: string
+  latest: string
+  hasUpdate: boolean
+  url: string
+  publishedAt?: string
+  notes?: string
+}
+
+export interface SettingsActionResult {
+  ok: boolean
+  op: SettingsActionOp
+  /** 面向用户的一句话结果（成功/失败同口径）。 */
+  message: string
+  /** 动作产出或确认的绝对路径。 */
+  path?: string
+  /** cookie 条数等计数。 */
+  count?: number
+  /** 失败或附加说明（已脱敏）。 */
+  detail?: string
+  update?: SettingsUpdateInfo
+  /** 同步类动作的状态快照（syncStatus / syncPull 返回）。 */
+  sync?: SyncStatusSnapshot
+  /** 环境体检结果（envProbe 返回）。 */
+  dependencies?: DependencyReport
+}
+
+/** Agent Host 控制动作：生命周期 + 只读 RPC 透传。 */
+export type AgentHostControlAction = 'start' | 'stop' | 'restart' | 'status' | 'capabilities' | 'rpc'
+
+export interface AgentHostControlRequest {
+  action: AgentHostControlAction
+  /** action='rpc' 时的 Host 方法名。 */
+  method?: string
+  params?: unknown
+}
+
+export interface AgentHostControlResult {
+  ok: boolean
+  status: AgentHostStatus
+  /** action='rpc' / 'capabilities' 的返回值。 */
+  result?: unknown
+  /** Host 已注册的方法名（capabilities 可获得时填充）。 */
+  methods?: string[]
+  error?: string
+}
+
+/** 自动化命令：投稿演练 / 本地假服务投稿 / 视觉任务计划。 */
+export type AutomationAction = 'biliDryRun' | 'biliFakeSubmit' | 'visionPlan' | 'harnessProbe'
+
+export interface AutomationBiliPayload {
+  /** 发布素材目录（bili-submit --material 的入参，优先使用）。 */
+  materialDir?: string
+  videoPath?: string
+  title?: string
+  desc?: string
+  tags?: string[]
+  tid?: number
+  cover?: string
+}
+
+export interface AutomationBiliPlan {
+  materialDir: string
+  videoPath: string
+  title: string
+  desc: string
+  tags: string[]
+  tid: number
+  cover: string
+  /** 投稿前的硬校验结论（缺一不可）。 */
+  checks: { id: string; ok: boolean; label: string }[]
+  ready: boolean
+  /** Python 演练的真实退出码与输出（materialDir 路径下）。 */
+  exitCode?: number
+  stdout?: string
+}
+
+export interface AutomationVisionShot {
+  index: number
+  startSec: number
+  endSec: number
+  label: string
+}
+
+export interface AutomationVisionPlan {
+  sourcePath: string
+  durationSec: number
+  shots: AutomationVisionShot[]
+}
+
+export interface AutomationRequest {
+  action: AutomationAction
+  payload?: AutomationBiliPayload
+  /** visionPlan 的素材路径。 */
+  sourcePath?: string
+  /** 镜头切分粒度（秒），默认 3。 */
+  shotSec?: number
+}
+
+export interface AutomationResult {
+  ok: boolean
+  action: AutomationAction
+  message: string
+  plan?: AutomationBiliPlan
+  vision?: AutomationVisionPlan
+  /** 假服务返回体 / 探针结果（结构化，便于页面展示）。 */
+  response?: unknown
+  error?: string
+}
+
+/** window.api 上的三组新入口（preload 白名单）。 */
+export interface SettingsActionApi {
+  action(request: SettingsActionRequest): Promise<SettingsActionResult>
+}
+
+export interface AutomationApi {
+  run(request: AutomationRequest): Promise<AutomationResult>
 }

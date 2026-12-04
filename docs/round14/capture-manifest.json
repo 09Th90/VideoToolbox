@@ -1,0 +1,358 @@
+{
+  "window": {
+    "w": 1180,
+    "h": 729
+  },
+  "samples": {
+    "ffmpeg": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\ffmpeg.EXE",
+    "samples": [
+      "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round14\\qtdata\\samples\\sample_1.mp4",
+      "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round14\\qtdata\\samples\\sample_2.mp4",
+      "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round14\\qtdata\\samples\\sample_3.mp4"
+    ]
+  },
+  "screens": [
+    {
+      "id": "home",
+      "title": "首页",
+      "navPath": "导航 · 首页",
+      "png": "refs/home.png",
+      "treeJson": "refs/home.json",
+      "size": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 48,
+      "elapsedSec": 1.057,
+      "extra": false,
+      "error": null,
+      "notes": ""
+    },
+    {
+      "id": "video",
+      "title": "视频处理",
+      "navPath": "导航 · 视频处理（默认「视频下载」分段）",
+      "png": "refs/video.png",
+      "treeJson": "refs/video.json",
+      "size": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 308,
+      "elapsedSec": 2.108,
+      "extra": false,
+      "error": null,
+      "notes": ""
+    },
+    {
+      "id": "library",
+      "title": "视频库（有数据）",
+      "navPath": "导航 · 视频库",
+      "png": "refs/library.png",
+      "treeJson": "refs/library.json",
+      "size": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 36,
+      "elapsedSec": 1.992,
+      "extra": true,
+      "error": null,
+      "notes": "样本卡片数=3"
+    },
+    {
+      "id": "library-empty",
+      "title": "视频库（空态）",
+      "navPath": "导航 · 视频库 · 空目录",
+      "png": "refs/library-empty.png",
+      "treeJson": "refs/library-empty.json",
+      "size": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 24,
+      "elapsedSec": 1.434,
+      "extra": true,
+      "error": null,
+      "notes": "样本卡片数=0"
+    },
+    {
+      "id": "live",
+      "title": "实时字幕",
+      "navPath": "导航 · 实时字幕",
+      "png": "refs/live.png",
+      "treeJson": "refs/live.json",
+      "size": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 73,
+      "elapsedSec": 2.112,
+      "extra": false,
+      "error": null,
+      "notes": ""
+    },
+    {
+      "id": "subtitle-edit",
+      "title": "字幕编辑",
+      "navPath": "导航 · 字幕编辑",
+      "png": "refs/subtitle-edit.png",
+      "treeJson": "refs/subtitle-edit.json",
+      "size": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 175,
+      "elapsedSec": 2.157,
+      "extra": false,
+      "error": null,
+      "notes": ""
+    },
+    {
+      "id": "pipeline",
+      "title": "流水线（有数据）",
+      "navPath": "导航 · 流水线",
+      "png": "refs/pipeline.png",
+      "treeJson": "refs/pipeline.json",
+      "size": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 100,
+      "elapsedSec": 2.19,
+      "extra": true,
+      "error": null,
+      "notes": "任务卡片数=3"
+    },
+    {
+      "id": "pipeline-empty",
+      "title": "流水线（空态）",
+      "navPath": "导航 · 流水线 · 空任务",
+      "png": "refs/pipeline-empty.png",
+      "treeJson": "refs/pipeline-empty.json",
+      "size": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 58,
+      "elapsedSec": 1.472,
+      "extra": true,
+      "error": null,
+      "notes": "任务卡片数=0"
+    },
+    {
+      "id": "harness",
+      "title": "AI 托管",
+      "navPath": "导航 · AI 托管（底部导航）",
+      "png": "refs/harness.png",
+      "treeJson": "refs/harness.json",
+      "size": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 48,
+      "elapsedSec": 1.17,
+      "extra": false,
+      "error": null,
+      "notes": ""
+    },
+    {
+      "id": "automation",
+      "title": "自动化",
+      "navPath": "导航 · 自动化（底部导航）",
+      "png": "refs/automation.png",
+      "treeJson": "refs/automation.json",
+      "size": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 86,
+      "elapsedSec": 1.721,
+      "extra": false,
+      "error": null,
+      "notes": ""
+    },
+    {
+      "id": "transcribe",
+      "title": "语音转录",
+      "navPath": "导航 · 字幕处理 · 语音转录",
+      "png": "refs/transcribe.png",
+      "treeJson": "refs/transcribe.json",
+      "size": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 240,
+      "elapsedSec": 19.382,
+      "extra": false,
+      "error": null,
+      "notes": ""
+    },
+    {
+      "id": "translate",
+      "title": "字幕翻译",
+      "navPath": "导航 · 字幕处理 · 字幕翻译",
+      "png": "refs/translate.png",
+      "treeJson": "refs/translate.json",
+      "size": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 240,
+      "elapsedSec": 1.464,
+      "extra": false,
+      "error": null,
+      "notes": ""
+    },
+    {
+      "id": "calib",
+      "title": "字幕校准",
+      "navPath": "导航 · 字幕处理 · 字幕校准",
+      "png": "refs/calib.png",
+      "treeJson": "refs/calib.json",
+      "size": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 240,
+      "elapsedSec": 1.484,
+      "extra": false,
+      "error": null,
+      "notes": ""
+    },
+    {
+      "id": "settings-ai",
+      "title": "全局 AI",
+      "navPath": "设置 · 全局 AI",
+      "png": "refs/settings-ai.png",
+      "treeJson": "refs/settings-ai.json",
+      "size": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 85,
+      "elapsedSec": 3.377,
+      "extra": false,
+      "error": null,
+      "notes": ""
+    },
+    {
+      "id": "settings-asr",
+      "title": "ASR 语音识别",
+      "navPath": "设置 · ASR 语音识别",
+      "png": "refs/settings-asr.png",
+      "treeJson": "refs/settings-asr.json",
+      "size": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 71,
+      "elapsedSec": 1.794,
+      "extra": false,
+      "error": null,
+      "notes": ""
+    },
+    {
+      "id": "settings-engine",
+      "title": "字幕引擎与校准",
+      "navPath": "设置 · 字幕引擎与校准",
+      "png": "refs/settings-engine.png",
+      "treeJson": "refs/settings-engine.json",
+      "size": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 503,
+      "elapsedSec": 2.752,
+      "extra": false,
+      "error": null,
+      "notes": ""
+    },
+    {
+      "id": "settings-storage",
+      "title": "下载与存储",
+      "navPath": "设置 · 下载与存储",
+      "png": "refs/settings-storage.png",
+      "treeJson": "refs/settings-storage.json",
+      "size": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 60,
+      "elapsedSec": 1.799,
+      "extra": false,
+      "error": null,
+      "notes": ""
+    },
+    {
+      "id": "settings-appearance",
+      "title": "界面与外观",
+      "navPath": "设置 · 界面与外观",
+      "png": "refs/settings-appearance.png",
+      "treeJson": "refs/settings-appearance.json",
+      "size": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 106,
+      "elapsedSec": 1.827,
+      "extra": false,
+      "error": null,
+      "notes": ""
+    },
+    {
+      "id": "settings-about",
+      "title": "更新与关于",
+      "navPath": "设置 · 更新与关于",
+      "png": "refs/settings-about.png",
+      "treeJson": "refs/settings-about.json",
+      "size": {
+        "w": 1180,
+        "h": 729
+      },
+      "captured": true,
+      "source": "widget-grab",
+      "controlCount": 32,
+      "elapsedSec": 1.83,
+      "extra": false,
+      "error": null,
+      "notes": ""
+    }
+  ]
+}

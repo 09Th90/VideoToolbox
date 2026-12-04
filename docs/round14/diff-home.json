@@ -1,0 +1,153 @@
+{
+  "id": "",
+  "ref": "docs\\round14\\refs\\home.png",
+  "actual": "docs\\round14\\shots\\home.png",
+  "refSize": {
+    "w": 1180,
+    "h": 729
+  },
+  "actualSize": {
+    "w": 1180,
+    "h": 729
+  },
+  "sizeDiff": {
+    "width": 0,
+    "height": 0,
+    "match": true,
+    "alignedByResize": false
+  },
+  "ssim": {
+    "value": 0.8045,
+    "algorithm": "grayscale 0.299/0.587/0.114; 11x11 uniform box window; C1=(0.01*255)^2 C2=(0.03*255)^2; mean over valid pixels",
+    "window": 11
+  },
+  "pixelDiff": {
+    "threshold": 18,
+    "count": 47452,
+    "total": 860220,
+    "ratio": 0.0552
+  },
+  "gridHotspots": [
+    {
+      "cell": [
+        25,
+        7
+      ],
+      "x": 800,
+      "y": 224,
+      "w": 32,
+      "h": 32,
+      "diffRatio": 0.8623,
+      "diffPixels": 883
+    },
+    {
+      "cell": [
+        29,
+        6
+      ],
+      "x": 928,
+      "y": 192,
+      "w": 32,
+      "h": 32,
+      "diffRatio": 0.5732,
+      "diffPixels": 587
+    },
+    {
+      "cell": [
+        29,
+        7
+      ],
+      "x": 928,
+      "y": 224,
+      "w": 32,
+      "h": 32,
+      "diffRatio": 0.4834,
+      "diffPixels": 495
+    },
+    {
+      "cell": [
+        29,
+        10
+      ],
+      "x": 928,
+      "y": 320,
+      "w": 32,
+      "h": 32,
+      "diffRatio": 0.4775,
+      "diffPixels": 489
+    },
+    {
+      "cell": [
+        8,
+        2
+      ],
+      "x": 256,
+      "y": 64,
+      "w": 32,
+      "h": 32,
+      "diffRatio": 0.4336,
+      "diffPixels": 444
+    },
+    {
+      "cell": [
+        30,
+        7
+      ],
+      "x": 960,
+      "y": 224,
+      "w": 32,
+      "h": 32,
+      "diffRatio": 0.4043,
+      "diffPixels": 414
+    },
+    {
+      "cell": [
+        28,
+        5
+      ],
+      "x": 896,
+      "y": 160,
+      "w": 32,
+      "h": 32,
+      "diffRatio": 0.3867,
+      "diffPixels": 396
+    },
+    {
+      "cell": [
+        7,
+        2
+      ],
+      "x": 224,
+      "y": 64,
+      "w": 32,
+      "h": 32,
+      "diffRatio": 0.3857,
+      "diffPixels": 395
+    },
+    {
+      "cell": [
+        28,
+        6
+      ],
+      "x": 896,
+      "y": 192,
+      "w": 32,
+      "h": 32,
+      "diffRatio": 0.377,
+      "diffPixels": 386
+    },
+    {
+      "cell": [
+        13,
+        3
+      ],
+      "x": 416,
+      "y": 96,
+      "w": 32,
+      "h": 32,
+      "diffRatio": 0.3545,
+      "diffPixels": 363
+    }
+  ],
+  "diffHeatmap": "docs\\round14\\diff-home-diff.png"
+}

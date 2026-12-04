@@ -1,0 +1,1153 @@
+{
+  "id": "automation",
+  "page": {
+    "x": 200,
+    "y": 48,
+    "w": 980,
+    "h": 655
+  },
+  "cards": [
+    {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    {
+      "x": 222,
+      "y": 62,
+      "w": 936,
+      "h": 627
+    },
+    {
+      "x": 222,
+      "y": 62,
+      "w": 924,
+      "h": 627
+    },
+    {
+      "x": 226,
+      "y": 64,
+      "w": 908,
+      "h": 565
+    },
+    {
+      "x": 226,
+      "y": 641,
+      "w": 908,
+      "h": 626
+    },
+    {
+      "x": 240,
+      "y": 775,
+      "w": 880,
+      "h": 60
+    },
+    {
+      "x": 272,
+      "y": 775,
+      "w": 848,
+      "h": 60
+    },
+    {
+      "x": 240,
+      "y": 1021,
+      "w": 880,
+      "h": 192
+    },
+    {
+      "x": 249,
+      "y": 1025,
+      "w": 862,
+      "h": 184
+    }
+  ],
+  "grid": {
+    "labelX": 240,
+    "rightEdge": 1120,
+    "pageBox": {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    "cardBoxes": [
+      {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      {
+        "x": 222,
+        "y": 62,
+        "w": 936,
+        "h": 627
+      },
+      {
+        "x": 222,
+        "y": 62,
+        "w": 924,
+        "h": 627
+      },
+      {
+        "x": 226,
+        "y": 64,
+        "w": 908,
+        "h": 565
+      },
+      {
+        "x": 226,
+        "y": 641,
+        "w": 908,
+        "h": 626
+      },
+      {
+        "x": 240,
+        "y": 775,
+        "w": 880,
+        "h": 60
+      },
+      {
+        "x": 272,
+        "y": 775,
+        "w": 848,
+        "h": 60
+      },
+      {
+        "x": 240,
+        "y": 1021,
+        "w": 880,
+        "h": 192
+      },
+      {
+        "x": 249,
+        "y": 1025,
+        "w": 862,
+        "h": 184
+      }
+    ]
+  },
+  "rows": [
+    {
+      "y": 76,
+      "top": 76,
+      "bottom": 95,
+      "items": [
+        {
+          "class": "StrongBodyLabel",
+          "objectName": "",
+          "text": "目标窗口 · 模板采集",
+          "x": 240,
+          "y": 76,
+          "w": 880,
+          "h": 19,
+          "right": 1120,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1120
+    },
+    {
+      "y": 103,
+      "top": 103,
+      "bottom": 119,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "先在浏览器里打开 B 站投稿页并登录，再在这里选中该窗口、抓帧；在预览上按住左键框选目标元素，存成投稿管线要用的模板。",
+          "x": 240,
+          "y": 103,
+          "w": 880,
+          "h": 16,
+          "right": 1120,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1120
+    },
+    {
+      "y": 127,
+      "top": 127,
+      "bottom": 159,
+      "items": [
+        {
+          "class": "ComboBox",
+          "objectName": "",
+          "text": "[RPG/AI汉化+动态] 破坏者 R/Busters R[3.01G] - 萌玩ACG 和  [1277×718]",
+          "x": 240,
+          "y": 127,
+          "w": 497,
+          "h": 32,
+          "right": 737,
+          "kind": "combo",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "刷新窗口",
+          "x": 745,
+          "y": 127,
+          "w": 106,
+          "h": 32,
+          "right": 851,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PrimaryPushButton",
+          "objectName": "",
+          "text": "抓帧",
+          "x": 859,
+          "y": 127,
+          "w": 78,
+          "h": 32,
+          "right": 937,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#000000",
+          "bg": "#73ffa8"
+        },
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "屏幕抓取",
+          "x": 945,
+          "y": 127,
+          "w": 55,
+          "h": 32,
+          "right": 1000,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "SwitchButton",
+          "objectName": "",
+          "text": "",
+          "x": 1008,
+          "y": 132,
+          "w": 112,
+          "h": 22,
+          "right": 1120,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "屏幕抓取",
+          "x": 1064,
+          "y": 132,
+          "w": 56,
+          "h": 22,
+          "right": 1120,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1120
+    },
+    {
+      "y": 167,
+      "top": 167,
+      "bottom": 183,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "提示：抓帧默认走 PrintWindow，窗口被遮挡也能抓完整画面；仅当画面全黑时，再打开「屏幕抓取」。",
+          "x": 240,
+          "y": 167,
+          "w": 880,
+          "h": 16,
+          "right": 1120,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1120
+    },
+    {
+      "y": 191,
+      "top": 191,
+      "bottom": 511,
+      "items": [
+        {
+          "class": "ShotView",
+          "objectName": "",
+          "text": "还没有画面 —— 先选一个窗口，点「抓帧」",
+          "x": 240,
+          "y": 191,
+          "w": 880,
+          "h": 320,
+          "right": 1120,
+          "kind": "other",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#8a94a6",
+          "bg": "#1e2228"
+        }
+      ],
+      "rightEdge": 1120
+    },
+    {
+      "y": 519,
+      "top": 519,
+      "bottom": 535,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "采集要点：投稿页中部的「上传视频」大按钮 / 拖拽区（点它才弹文件对话框）",
+          "x": 240,
+          "y": 519,
+          "w": 880,
+          "h": 16,
+          "right": 1120,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1120
+    },
+    {
+      "y": 543,
+      "top": 543,
+      "bottom": 575,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "采集模板",
+          "x": 240,
+          "y": 543,
+          "w": 202,
+          "h": 32,
+          "right": 442,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "ComboBox",
+          "objectName": "",
+          "text": "✗ 上传视频入口",
+          "x": 450,
+          "y": 543,
+          "w": 250,
+          "h": 32,
+          "right": 700,
+          "kind": "combo",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "把框选存为该模板",
+          "x": 708,
+          "y": 543,
+          "w": 202,
+          "h": 32,
+          "right": 910,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "模板目录",
+          "x": 918,
+          "y": 543,
+          "w": 202,
+          "h": 32,
+          "right": 1120,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1120
+    },
+    {
+      "y": 583,
+      "top": 583,
+      "bottom": 615,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "模板目录：D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round14\\qtda",
+          "x": 240,
+          "y": 583,
+          "w": 880,
+          "h": 32,
+          "right": 1120,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1120
+    },
+    {
+      "y": 653,
+      "top": 653,
+      "bottom": 672,
+      "items": [
+        {
+          "class": "StrongBodyLabel",
+          "objectName": "",
+          "text": "B 站投稿任务",
+          "x": 240,
+          "y": 653,
+          "w": 880,
+          "h": 19,
+          "right": 1120,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1120
+    },
+    {
+      "y": 680,
+      "top": 680,
+      "bottom": 696,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "填任务（或点「从 视频信息.txt 读取」一键带入视频所在目录里的物料）→ 开始投稿。默认演练模式（只识别不真点），确认",
+          "x": 240,
+          "y": 680,
+          "w": 880,
+          "h": 16,
+          "right": 1120,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1120
+    },
+    {
+      "y": 704,
+      "top": 704,
+      "bottom": 736,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "视频",
+          "x": 240,
+          "y": 704,
+          "w": 24,
+          "h": 32,
+          "right": 264,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "LineEdit",
+          "objectName": "",
+          "text": "",
+          "x": 272,
+          "y": 704,
+          "w": 569,
+          "h": 32,
+          "right": 841,
+          "kind": "input",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "浏览…",
+          "x": 849,
+          "y": 704,
+          "w": 88,
+          "h": 32,
+          "right": 937,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "从 视频信息.txt 读取",
+          "x": 945,
+          "y": 704,
+          "w": 175,
+          "h": 32,
+          "right": 1120,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1120
+    },
+    {
+      "y": 744,
+      "top": 744,
+      "bottom": 767,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "标题",
+          "x": 240,
+          "y": 744,
+          "w": 24,
+          "h": 23,
+          "right": 264,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "LineEdit",
+          "objectName": "",
+          "text": "",
+          "x": 272,
+          "y": 744,
+          "w": 848,
+          "h": 23,
+          "right": 1120,
+          "kind": "input",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1120
+    },
+    {
+      "y": 775,
+      "top": 775,
+      "bottom": 835,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "简介",
+          "x": 240,
+          "y": 775,
+          "w": 24,
+          "h": 60,
+          "right": 264,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 264
+    },
+    {
+      "y": 843,
+      "top": 843,
+      "bottom": 866,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "标签",
+          "x": 240,
+          "y": 843,
+          "w": 24,
+          "h": 23,
+          "right": 264,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "LineEdit",
+          "objectName": "",
+          "text": "",
+          "x": 272,
+          "y": 843,
+          "w": 848,
+          "h": 23,
+          "right": 1120,
+          "kind": "input",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1120
+    },
+    {
+      "y": 874,
+      "top": 874,
+      "bottom": 906,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "分区",
+          "x": 240,
+          "y": 874,
+          "w": 24,
+          "h": 32,
+          "right": 264,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "LineEdit",
+          "objectName": "",
+          "text": "",
+          "x": 272,
+          "y": 874,
+          "w": 442,
+          "h": 32,
+          "right": 714,
+          "kind": "input",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "ComboBox",
+          "objectName": "",
+          "text": "（未检测）",
+          "x": 722,
+          "y": 874,
+          "w": 170,
+          "h": 32,
+          "right": 892,
+          "kind": "combo",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "检测分区",
+          "x": 900,
+          "y": 874,
+          "w": 106,
+          "h": 32,
+          "right": 1006,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "检测话题",
+          "x": 1014,
+          "y": 874,
+          "w": 106,
+          "h": 32,
+          "right": 1120,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1120
+    },
+    {
+      "y": 914,
+      "top": 914,
+      "bottom": 937,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "话题",
+          "x": 240,
+          "y": 914,
+          "w": 24,
+          "h": 23,
+          "right": 264,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "LineEdit",
+          "objectName": "",
+          "text": "",
+          "x": 272,
+          "y": 914,
+          "w": 848,
+          "h": 23,
+          "right": 1120,
+          "kind": "input",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1120
+    },
+    {
+      "y": 945,
+      "top": 945,
+      "bottom": 977,
+      "items": [
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "打开投稿页",
+          "x": 240,
+          "y": 945,
+          "w": 170,
+          "h": 32,
+          "right": 410,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "失败截图目录",
+          "x": 418,
+          "y": 945,
+          "w": 169,
+          "h": 32,
+          "right": 587,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PrimaryPushButton",
+          "objectName": "",
+          "text": "开始投稿",
+          "x": 595,
+          "y": 945,
+          "w": 170,
+          "h": 32,
+          "right": 765,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#000000",
+          "bg": "#73ffa8"
+        },
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "演练模式（只识别不真点）",
+          "x": 773,
+          "y": 945,
+          "w": 169,
+          "h": 32,
+          "right": 942,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "SwitchButton",
+          "objectName": "",
+          "text": "",
+          "x": 950,
+          "y": 950,
+          "w": 170,
+          "h": 22,
+          "right": 1120,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "演练",
+          "x": 1006,
+          "y": 950,
+          "w": 28,
+          "h": 22,
+          "right": 1034,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1120
+    },
+    {
+      "y": 985,
+      "top": 985,
+      "bottom": 989,
+      "items": [
+        {
+          "class": "ProgressBar",
+          "objectName": "",
+          "text": "0%",
+          "x": 240,
+          "y": 985,
+          "w": 880,
+          "h": 4,
+          "right": 1120,
+          "kind": "other",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1120
+    },
+    {
+      "y": 997,
+      "top": 997,
+      "bottom": 1013,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "尚未开始",
+          "x": 240,
+          "y": 997,
+          "w": 880,
+          "h": 16,
+          "right": 1120,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1120
+    },
+    {
+      "y": 1221,
+      "top": 1221,
+      "bottom": 1253,
+      "items": [
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "清空日志",
+          "x": 240,
+          "y": 1221,
+          "w": 880,
+          "h": 32,
+          "right": 1120,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1120
+    }
+  ]
+}

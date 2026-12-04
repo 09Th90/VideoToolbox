@@ -1,11 +1,11 @@
 {
   "mode": "empty",
   "fixture": {
-    "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-empty-0OihU2",
-    "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-empty-0OihU2\\data-root",
+    "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-empty-3zGv2i",
+    "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-empty-3zGv2i\\data-root",
     "pythonRoot": "D:\\Agent Work\\软件开发\\视频工具箱",
     "stubDaemon": {
-      "entry": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-empty-0OihU2\\stub_live_daemon.py",
+      "entry": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-empty-3zGv2i\\stub_live_daemon.py",
       "mode": "idle"
     },
     "fixtureLabel": "桩 daemon（真实 stdio 行协议，非真实 Python 引擎 / 非真实 ASR）"
@@ -13,19 +13,19 @@
   "file": "docs\\round9\\shots\\c-4-live-empty.png",
   "width": 2720,
   "height": 1800,
-  "bytes": 344804,
-  "sha256": "585245A71291D7C629A57C2518646873CB1C4C89453370FE5B1E6A36ABF4AFD5",
+  "bytes": 315714,
+  "sha256": "F5B9A0A3DDF7E0DB3953FAF37174F7747E986A4FEAC5C76AB36FF5907CE15DC8",
   "consoleErrors": [],
   "observed": {
     "ok": true,
     "present": true,
     "active": true,
-    "text": "实时字幕\n系统内录 / 麦克风 / WAV 回归三音源实时双语字幕；默认本地优先、离线可转写， 云端百炼仅作可选增强（需 Key），同步增量输出 SRT。\n本地优先与组件\n本地离线可转写；译文走 Edge 需要网络。云端百炼仅作可选增强，需在「设置 → ASR 语音识别」配置 Key。\n本地优先\n云端增强\n系统内录\n未安装 soundcard（首次启动可一键补装）\n补装内录\n本地 ASR\nIndex-Echo 与 faster-whisper 均未就绪\n缺少：crispasr.exe、LICENSE/LIVE_DEPS_NOTICE.txt、index-echo-2b-q8_0.gguf、index-echo-2b-decoder-q8_0.gguf\n补装 Index-Echo（约 2.54 GB）\n云端百炼（可选）\n未配置 key（可选增强）\n可选\n一键补齐缺失组件\n下载约 2.54 G",
+    "text": "采集与识别\n音源\n系统内录（WASAPI）\n（无可用设备）\n刷新设备\nWAV\n浏览…\n校准\n中英双语（bi）\n同步输出 SRT\n开始\n停止\n显示悬浮窗\n打开输出目录\n运行状态\n未开始\nASR：未检测 · 本地引擎：未检测\nSRT：—\n悬浮窗\n隐藏 · 字号 主 32 / 副 25 · 穿透 关闭\n字幕流\n最近 300 条；悬浮层只显示最新 2 条\n时间\t译文\t原文\t后端\n暂无字幕\n日志\n等待实时字幕输出…\n折叠",
     "mockTextHits": []
   },
   "coverage": "hard",
   "problems": [],
-  "startedAt": "2026-11-30T13:57:18.658Z",
-  "finishedAt": "2026-11-30T13:57:20.789Z",
+  "startedAt": "2026-12-02T12:57:36.098Z",
+  "finishedAt": "2026-12-02T12:57:38.122Z",
   "note": "桩 daemon 回健康 idle 快照（running=false，零字幕）；页面为服务可用、未开始的正常空态，非夹具字幕。"
 }

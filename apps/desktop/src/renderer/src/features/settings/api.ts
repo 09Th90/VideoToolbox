@@ -11,9 +11,13 @@
  * 本文件不打印任何设置值；密钥只作为补丁入参单向传给 preload。
  */
 import type {
+  AiDiscoverOptions,
+  AiDiscoverResult,
   AppConfig,
   PickDirectoryOptions,
   PickDirectoryResult,
+  SettingsActionRequest,
+  SettingsActionResult,
   SettingsErrorCode,
   SettingsGetResult,
   SettingsPatch,
@@ -25,7 +29,7 @@ import type {
 } from '../../../../shared/types'
 import type { FeatureConfigApi } from '../../app/feature-types'
 import type { SettingsGroup, SettingsValue } from './schema/types'
-import { buildConfigPatch, buildSettingsPatch, validateSettingsFields } from './runtime/config'
+import { buildConfigPatch, buildSettingsPatch, validateConfigFields, validateSettingsFields } from './runtime/config'
 import { fieldsOfRoute, routeOfGroup } from './runtime/routes'
 import type { SettingsRoute } from './runtime/routes'
 
@@ -69,6 +73,10 @@ export interface SettingsApi {
   patch(patch: SettingsPatch): Promise<SettingsPatchResult>
   test(target: SettingsTarget, draft?: SettingsPatch): Promise<SettingsTestResult>
   pickDirectory(options?: PickDirectoryOptions): Promise<PickDirectoryResult>
+  /** 一次性副作用动作（Cookie 检测/导入/模板、目录选择、数据根应用、检查更新）。 */
+  action(request: SettingsActionRequest): Promise<SettingsActionResult>
+  /** ZCode 化：模型列表 / 上下文 / 思考档位自动识别（主进程出网）。 */
+  discover(options?: AiDiscoverOptions): Promise<AiDiscoverResult>
 }
 
 const BRIDGE_MISSING_MESSAGE =
@@ -119,7 +127,7 @@ export function hintForSettingsError(code: SettingsFailureCode | undefined): str
     case 'bridge-missing':
       return '宿主未暴露设置服务方法；请用当前 preload 启动应用。'
     case 'config-failed':
-      return '未迁分组的 TS 配置写入失败；该组仍走 config.save，与 Python 无关。'
+      return '本地配置写入失败；该组走 config.save，与 Python 设置服务无关。'
     default:
       return '设置服务返回未知错误；可重试或查看应用日志。'
   }
@@ -199,6 +207,50 @@ export function createSettingsApi(bridge: SubtitleApi | undefined): SettingsApi 
         return {
           ok: false,
           error: '目录选择失败：' + (error instanceof Error ? error.message : String(error))
+        }
+      }
+    },
+
+    async discover(options?: AiDiscoverOptions): Promise<AiDiscoverResult> {
+      const candidate = bridge as Partial<SubtitleApi> | undefined
+      if (!available || !candidate?.aiDiscover) {
+        return {
+          ok: false,
+          source: 'fallback',
+          models: [],
+          error: '当前宿主未暴露模型发现通道（aiDiscover），请用当前版本 preload 启动。'
+        }
+      }
+      try {
+        return await candidate.aiDiscover(options)
+      } catch (error) {
+        return {
+          ok: false,
+          source: 'fallback',
+          models: [],
+          error: '模型发现失败：' + (error instanceof Error ? error.message : String(error))
+        }
+      }
+    },
+
+    async action(request: SettingsActionRequest): Promise<SettingsActionResult> {
+      const candidate = bridge as Partial<SubtitleApi> & {
+        action?: (req: SettingsActionRequest) => Promise<SettingsActionResult>
+      }
+      if (!candidate.action) {
+        return {
+          ok: false,
+          op: request.op,
+          message: '当前宿主未暴露设置动作通道（action），请用当前版本 preload 启动。'
+        }
+      }
+      try {
+        return await candidate.action(request)
+      } catch (error) {
+        return {
+          ok: false,
+          op: request.op,
+          message: '动作执行失败：' + (error instanceof Error ? error.message : String(error))
         }
       }
     }
@@ -291,6 +343,19 @@ export async function saveSettingsGroup(
   }
 
   if (configFields.length > 0) {
+    // 联合类型枚举 / 数字范围在本地收窄：非法值不写进 TS 配置。
+    const configIssue = validateConfigFields(configFields, draft)
+    if (configIssue) {
+      return {
+        ok: false,
+        route,
+        changed,
+        snapshot,
+        code: 'invalid-value',
+        error: configIssue
+      }
+    }
+
     const patch = buildConfigPatch(configFields, draft, effective)
     if (patch) {
       try {

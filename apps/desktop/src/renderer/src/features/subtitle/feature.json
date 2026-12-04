@@ -55,10 +55,22 @@
       "purpose": "导出转录字幕 / 选择校准输出"
     },
     {
-      "id": "calib.run",
-      "channel": "calib:run",
+      "id": "settings.get",
+      "channel": "settings:get",
       "optional": false,
-      "purpose": "机械校准与 AI 复校"
+      "purpose": "读取 ASR 设置（引擎档位 / 识别语言 / 协议）供转录页回显"
+    },
+    {
+      "id": "settings.patch",
+      "channel": "settings:patch",
+      "optional": false,
+      "purpose": "转录页偏好写回 asr 设置（引擎档位 / 识别语言）"
+    },
+    {
+      "id": "calib.agent",
+      "channel": "calibAgent:command",
+      "optional": true,
+      "purpose": "字幕校准作业（CalibAgent，start/cancel/resume/status）"
     },
     {
       "id": "translate.run",
@@ -71,6 +83,12 @@
       "channel": "transcribe:run",
       "optional": false,
       "purpose": "语音转录"
+    },
+    {
+      "id": "voiceprint.call",
+      "channel": "voiceprint:call",
+      "optional": true,
+      "purpose": "主播声纹：名单 / 筛选开关原生读写，录入复用 Python 声纹引擎；宿主缺失时按钮禁用并如实提示"
     },
     {
       "id": "compose.run",

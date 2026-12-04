@@ -1,27 +1,19 @@
 {
   "mode": "failed",
   "fixture": {
-    "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-shots-failed-sdgoIH",
-    "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-shots-failed-sdgoIH\\data-root",
-    "pythonRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-shots-failed-sdgoIH\\no-such-python-root"
+    "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-shots-failed-xFy7r5",
+    "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-shots-failed-xFy7r5\\data-root",
+    "pythonRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-shots-failed-xFy7r5\\no-such-python-root"
   },
-  "file": "docs\\round8\\spike-shots\\b-3-pipeline-failed.png",
-  "width": 2720,
-  "height": 1800,
-  "bytes": 116601,
+  "file": null,
+  "width": null,
+  "height": null,
+  "bytes": null,
   "consoleErrors": [],
-  "observed": {
-    "present": true,
-    "active": true,
-    "cards": 0,
-    "emptyTitle": "流水线守护不可用",
-    "emptyText": "Python 根目录不存在：C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-shots-failed-sdgoIH\\no-such-python-root。",
-    "dots": 0,
-    "doneDots": 0,
-    "retry": true,
-    "mockTextHits": []
-  },
-  "problems": [],
-  "startedAt": "2026-11-30T01:31:07.662Z",
-  "finishedAt": "2026-11-30T01:31:09.668Z"
+  "observed": null,
+  "problems": [
+    "Error: 等待超时：失败态原因 + 重试按钮（最后状态：{\"present\":true,\"active\":true,\"cards\":0,\"emptyTitle\":null,\"emptyText\":null,\"dots\":0,\"doneDots\":0,\"retry\":false}）\n    at waitFor (D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\tools\\pipeline\\electron-pipeline-shots.js:241:9)\n    at async D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\tools\\pipeline\\electron-pipeline-shots.js:303:26"
+  ],
+  "startedAt": "2026-12-02T12:58:44.425Z",
+  "finishedAt": "2026-12-02T12:59:05.607Z"
 }

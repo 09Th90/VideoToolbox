@@ -19,9 +19,11 @@ import type {
   SaveSrtOptions,
   SaveSrtResult,
   SubtitleApi,
+  SubtitleSummaryRunResult,
   TranscribeRunResult,
   TranslateConfig,
-  TranslateRunResult
+  TranslateRunResult,
+  VoiceprintCallResult
 } from '../../../../shared/types'
 import type { FeatureConfigApi } from '../../app/feature-types'
 import type {
@@ -72,13 +74,36 @@ export async function probeFiles(api: SubtitleApi, paths: string[]): Promise<Pic
 
 export async function pickSubtitleFile(
   api: SubtitleApi,
-  options: { title?: string; withCues?: boolean; defaultPath?: string } = {}
+  options: { title?: string; withCues?: boolean; defaultPath?: string; path?: string } = {}
 ): Promise<PickSrtResult> {
   try {
     return await api.pickSrt(options)
   } catch (error) {
     return { ok: false, canceled: false, error: '选择字幕失败：' + errorText(error) }
   }
+}
+
+/**
+ * 已知路径直接读取（拖拽 / 首页带入）：不下发 defaultPath，宿主因此不弹框。
+ * 路径解析仍由调用方经壳层注入的 filePathForDroppedFile 完成。
+ */
+export async function readSubtitlePath(
+  api: SubtitleApi,
+  path: string,
+  withCues = true
+): Promise<PickSrtResult> {
+  return pickSubtitleFile(api, { path: path.trim(), withCues })
+}
+
+/** 拖拽字幕只认 SRT：.ass 解析器尚未接入，不能让用户以为已经读进来了。 */
+export function subtitleDropIssue(path: string): string | null {
+  const value = path.trim()
+  if (!value) return '没有取到文件路径'
+  if (/\.ass$/i.test(value) || /\.ssa$/i.test(value)) {
+    return '.ass / .ssa 字幕请先转成 .srt 再拖入'
+  }
+  if (!/\.srt$/i.test(value)) return '只能拖入 .srt 字幕文件'
+  return null
 }
 
 export async function saveSubtitleFile(
@@ -94,6 +119,21 @@ export async function saveSubtitleFile(
 
 export async function loadCalibModes(api: SubtitleApi): Promise<CalibModeInfo[]> {
   return api.calibModes()
+}
+
+/** 发布总结：桥缺失时如实报错，不让界面以为已经生成。 */
+export async function runSubtitleSummary(
+  api: SubtitleApi,
+  sourcePath: string
+): Promise<SubtitleSummaryRunResult> {
+  if (typeof api.summaryRun !== 'function') {
+    return { ok: false, error: '宿主未提供 summaryRun：无法生成总结' }
+  }
+  try {
+    return await api.summaryRun({ path: sourcePath.trim() })
+  } catch (error) {
+    return { ok: false, error: '生成总结失败：' + errorText(error) }
+  }
 }
 
 export async function checkFfmpeg(api: SubtitleApi): Promise<FfmpegSelfCheck> {
@@ -367,4 +407,90 @@ export function normalizeComposeResult(raw: unknown): ComposeOutcome {
     result.partialOutput = true
   }
   return result
+}
+
+/* ------------------------------------------------------------------ *
+ * 声纹（主播声纹）：文件层原生，录入复用 Python 引擎。
+ * ------------------------------------------------------------------ */
+
+export interface VoiceprintEnrollInput {
+  src: string
+  auto: boolean
+  start: number
+  duration: number
+  name: string
+  append: boolean
+}
+
+function voiceprintFallback(error: unknown): VoiceprintCallResult {
+  return { ok: false, error: '声纹服务不可用：' + errorText(error) }
+}
+
+export async function voiceprintStatus(api: SubtitleApi): Promise<VoiceprintCallResult> {
+  if (typeof api.voiceprintCall !== 'function') {
+    return { ok: false, error: '宿主未提供 voiceprint:call' }
+  }
+  try {
+    return await api.voiceprintCall({ action: 'status' })
+  } catch (error) {
+    return voiceprintFallback(error)
+  }
+}
+
+export async function voiceprintSelect(api: SubtitleApi, names: string[]): Promise<VoiceprintCallResult> {
+  if (typeof api.voiceprintCall !== 'function') {
+    return { ok: false, error: '宿主未提供 voiceprint:call' }
+  }
+  try {
+    return await api.voiceprintCall({ action: 'select', names })
+  } catch (error) {
+    return voiceprintFallback(error)
+  }
+}
+
+export async function voiceprintSetAutoFilter(
+  api: SubtitleApi,
+  enabled: boolean
+): Promise<VoiceprintCallResult> {
+  if (typeof api.voiceprintCall !== 'function') {
+    return { ok: false, error: '宿主未提供 voiceprint:call' }
+  }
+  try {
+    return await api.voiceprintCall({ action: 'autoFilter', enabled })
+  } catch (error) {
+    return voiceprintFallback(error)
+  }
+}
+
+export async function voiceprintEnroll(
+  api: SubtitleApi,
+  input: VoiceprintEnrollInput
+): Promise<VoiceprintCallResult> {
+  if (typeof api.voiceprintCall !== 'function') {
+    return { ok: false, error: '宿主未提供 voiceprint:call' }
+  }
+  try {
+    return await api.voiceprintCall({
+      action: 'enroll',
+      src: input.src,
+      auto: input.auto,
+      start: input.auto ? undefined : input.start,
+      duration: input.auto ? undefined : input.duration,
+      name: input.name || undefined,
+      append: input.append
+    })
+  } catch (error) {
+    return voiceprintFallback(error)
+  }
+}
+
+export async function voiceprintDelete(api: SubtitleApi, name: string): Promise<VoiceprintCallResult> {
+  if (typeof api.voiceprintCall !== 'function') {
+    return { ok: false, error: '宿主未提供 voiceprint:call' }
+  }
+  try {
+    return await api.voiceprintCall({ action: 'delete', name })
+  } catch (error) {
+    return voiceprintFallback(error)
+  }
 }

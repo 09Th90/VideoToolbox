@@ -1,96 +1,118 @@
 /* ============================================================
- * 设计令牌（对齐原 PyQt 版 ui_theme.py 的 TOKENS_DARK / TOKENS_LIGHT）
+ * 设计令牌（逐值对齐原 PyQt 版 src/ui_theme.py 的 TOKENS_DARK / TOKENS_LIGHT）
  * 默认深色；<html data-theme="light"> 切换浅色；--accent 可换主题色。
+ * 尺寸同样取自 Qt 版：标题栏 48 / 导航 200 / 状态栏 26 / 控件 30 / 卡片 10。
+ * 取值口径（Round14 实测，见 docs/round14/refs/*.png 逐像素采样）：
+ * - 内容区底色 = #1a1d21（Qt ScrollPage 实际填充色，14/17 屏主导色为该值）；
+ * - --window-bg #14171a 只用于状态栏与下沉面板（Qt t["bg"]）；
+ * - 导航选中 4% 白（叠在 #1a1d21 上 = #23262a，实测一致）。
  * ============================================================ */
 
 :root,
 :root[data-theme='dark'] {
-  --page-bg: #17181b;              /* page_base (23,24,27) */
-  --nav-bg: #1c1e21;
-  --titlebar-bg: #1c1e21;
+  --page-bg: #1a1d21;              /* 内容区底色（Qt nav 色，实测主导） */
+  --window-bg: #14171a;            /* 状态栏 / 下沉面板（Qt bg 色） */
+  --nav-bg: #1a1d21;               /* nav / 标题栏 */
+  --titlebar-bg: #1a1d21;
 
-  --card: #26292e;
-  --card-hover: #2c3037;
-  --card-pressed: #23262b;
-  --card-border: #3a3e45;
-  --card-border-hover: #4a5058;
+  --card: #202328;
+  --card-hover: #262a30;
+  --card-pressed: #1b1e22;
+  --card-border: #31353b;
+  --card-border-hover: #40464e;
 
-  --input-bg: #2b2e33;
-  --input-bg-focus: #2e3237;
-  --input-disabled: #26292e;
-  --border: #3a3e45;
-  --border-hover: #4a5058;
+  --input-bg: #1a1d21;
+  --input-bg-focus: #23272c;
+  --input-disabled: #202328;
+  --border: #31353b;
+  --border-hover: #40464e;
 
-  --text: #e8eaed;
+  --text: #e7e9ec;
   --text-dim: #9ba0a8;
-  --text-faint: #82898f;
+  --text-faint: #858b93;
   --check-text: #c9cdd3;
 
-  --menu-bg: #26292e;
-  --menu-item-sel: #34383f;
-  --menu-border: #3a3e45;
+  --menu-bg: #202328;
+  --menu-item-sel: #2d3238;
+  --menu-border: #31353b;
 
-  --log-bg: #1b1b1b;
-  --log-text: #d6d6d6;
-  --log-dim: #8a8a8a;
+  --log-bg: #14171a;
+  --log-text: #d6d9dd;
+  --log-dim: #858b93;
 
   /* 按钮中性底（qfluent PushButton 半透明浅色态） */
-  --btn-bg: rgba(255, 255, 255, 0.07);
-  --btn-bg-hover: rgba(255, 255, 255, 0.11);
-  --btn-bg-pressed: rgba(255, 255, 255, 0.05);
-  --btn-border: rgba(255, 255, 255, 0.04);
+  --btn-bg: rgba(255, 255, 255, 0.06);
+  --btn-bg-hover: rgba(255, 255, 255, 0.1);
+  --btn-bg-pressed: rgba(255, 255, 255, 0.045);
+  --btn-border: rgba(255, 255, 255, 0.07);
+  --btn-border-hover: rgba(255, 255, 255, 0.12);
 
-  /* 导航 */
-  --nav-item-hover: rgba(255, 255, 255, 0.06);
-  --nav-item-sel: rgba(255, 255, 255, 0.09);
+  /* 导航（选中 4% 白 → #23262a、hover 2.5% 白） */
+  --nav-item-hover: rgba(255, 255, 255, 0.025);
+  --nav-item-sel: rgba(255, 255, 255, 0.04);
+  --nav-indicator: var(--accent);
+
+  /* 分段控件容器 */
+  --seg-bg: rgba(255, 255, 255, 0.024);
+  --seg-border: rgba(255, 255, 255, 0.058);
+  --seg-active-bg: rgba(255, 255, 255, 0.09);
+  --seg-active-border: rgba(255, 255, 255, 0.08);
 
   /* 编辑器媒体栏 */
   --media-bar-bg: #1b1b1b;
-  --media-divider: #3a3e45;
+  --media-divider: #31353b;
 
-  --track-bg: #3a3e45;            /* 开关/滑杆未选轨道 */
+  --track-bg: #31353b;
   --shadow: rgba(0, 0, 0, 0.45);
 
   color-scheme: dark;
 }
 
 :root[data-theme='light'] {
-  --page-bg: #f4f5f7;
-  --nav-bg: #eef0f3;
-  --titlebar-bg: #eef0f3;
+  --page-bg: #fbfcfd;
+  --window-bg: #f2f4f6;
+  --nav-bg: #fbfcfd;
+  --titlebar-bg: #fbfcfd;
 
   --card: #ffffff;
   --card-hover: #f7f9fa;
   --card-pressed: #eff2f4;
-  --card-border: #e1e4e8;
+  --card-border: #e2e6ea;
   --card-border-hover: #c7cdd4;
 
   --input-bg: #f6f8fa;
   --input-bg-focus: #ffffff;
   --input-disabled: #f1f3f5;
-  --border: #dee1e6;
+  --border: #e2e6ea;
   --border-hover: #c4cad2;
 
-  --text: #1f2226;
+  --text: #1f2329;
   --text-dim: #697077;
   --text-faint: #82898f;
   --check-text: #3f444b;
 
   --menu-bg: #ffffff;
   --menu-item-sel: #edf0f4;
-  --menu-border: #dee1e6;
+  --menu-border: #e2e6ea;
 
   --log-bg: #f4f6f8;
   --log-text: #33383e;
   --log-dim: #82898f;
 
-  --btn-bg: rgba(0, 0, 0, 0.035);
-  --btn-bg-hover: rgba(0, 0, 0, 0.07);
-  --btn-bg-pressed: rgba(0, 0, 0, 0.05);
-  --btn-border: #dee1e6;
+  --btn-bg: rgba(0, 0, 0, 0.03);
+  --btn-bg-hover: rgba(0, 0, 0, 0.06);
+  --btn-bg-pressed: rgba(0, 0, 0, 0.045);
+  --btn-border: rgba(0, 0, 0, 0.075);
+  --btn-border-hover: rgba(0, 0, 0, 0.12);
 
-  --nav-item-hover: rgba(0, 0, 0, 0.05);
-  --nav-item-sel: rgba(0, 0, 0, 0.075);
+  --nav-item-hover: rgba(0, 0, 0, 0.04);
+  --nav-item-sel: rgba(0, 0, 0, 0.06);
+  --nav-indicator: var(--accent);
+
+  --seg-bg: rgba(0, 0, 0, 0.0241);
+  --seg-border: rgba(0, 0, 0, 0.0578);
+  --seg-active-bg: #ffffff;
+  --seg-active-border: rgba(0, 0, 0, 0.08);
 
   --media-bar-bg: #f4f6f8;
   --media-divider: #c4cad2;
@@ -107,13 +129,33 @@
   --accent-fg: #ffffff;
   --accent-hover: color-mix(in srgb, var(--accent) 88%, black);
   --accent-pressed: color-mix(in srgb, var(--accent) 76%, black);
-  --accent-soft: color-mix(in srgb, var(--accent) 18%, transparent);
-  --accent-soft-2: color-mix(in srgb, var(--accent) 30%, transparent);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-soft-2: color-mix(in srgb, var(--accent) 26%, transparent);
   --accent-ring: color-mix(in srgb, var(--accent) 45%, transparent);
+
+  /* 尺寸（Round14 基线：标题栏 48 / 导航 200 / 状态栏 26）。
+   * Round15 响应式：下限锁定基线，窗口变宽时外壳与控件轻微放大（上限 +15% 左右），
+   * 正文 12px 不跟涨，只放大标题 / 控件高 / 页边距。 */
+  --titlebar-h: clamp(48px, 3.2vw, 56px);
+  --statusbar-h: clamp(26px, 1.7vw, 30px);
+  --nav-w: clamp(200px, 13.6vw, 248px);
+  --ctl-h: clamp(30px, 2.1vw, 34px);
+  --page-pad-x: clamp(22px, 1.7vw, 32px);
+  --page-pad-y: clamp(10px, 0.8vw, 14px);
+  --gap-card: clamp(10px, 0.8vw, 14px);
+  --fs-card-title: clamp(13px, 0.95vw, 15px);
 
   --radius-card: 10px;
   --radius-ctl: 6px;
-  --radius-pill: 5px;
+  --radius-pill: 6px;
+  --radius-seg: 7px;
+
+  /* 字号（12px 基线 = Qt 9pt；标题 20px） */
+  --fs-title: clamp(20px, 1.35vw, 24px);
+  --fs-section: clamp(13px, 0.95vw, 15px);
+  --fs-body: 12px;
+  --fs-caption: 10px;
+  --fs-tiny: 9.5px;
 
   --state-ok: #2e9e5b;
   --state-err: #d64545;

@@ -33,7 +33,7 @@ export function EditFeaturePage({
 }: FeaturePageProps) {
   const workspace = useEditorWorkspace({ api, events, shell })
   const onKeyDown = useEditorShortcuts(workspace)
-  const [drawerOpen, setDrawerOpen] = useState(true)
+  const [drawerOpen, setDrawerOpen] = useState(false)
   const [composeOpen, setComposeOpen] = useState(false)
   const hostRef = useRef<HTMLDivElement>(null)
   usePlayerRect({
@@ -94,14 +94,6 @@ export function EditFeaturePage({
         <i className="ed-shield-l" />
         <i className="ed-shield-r" />
       </div>
-      <div className="page-head">
-        <div className="page-title">字幕编辑</div>
-        <div className="page-caption">
-          拖波形改起止时间，双击切分，[ ] 取起止点，空格播放暂停；
-          视频预览 Phase 3 接入（当前占位，编辑 / 打轴能力完整）
-        </div>
-      </div>
-
       {!workspace.editorReady ? (
         <div className="ed-host-banner" data-testid="edit-host-waiting">
           宿主未提供 edit 服务（等待 preload / main 白名单）；文件读写与权威变换不可用，
@@ -127,10 +119,6 @@ export function EditFeaturePage({
                   {!workspace.videoPath ? (
                     <div className="ed-video-empty">
                       <span className="dim">尚未打开视频</span>
-                      <Btn icon="video" onClick={() => void workspace.openVideo()}>
-                        打开视频（Ctrl+O）
-                      </Btn>
-                      <span className="field-note">也可以把视频或字幕文件直接拖进本页</span>
                     </div>
                   ) : (
                     <>
@@ -212,7 +200,8 @@ export function EditFeaturePage({
             onWidthChange={workspace.setViewportWidth}
           />
 
-          <div className={`ed-cue-drawer${drawerOpen ? ' open' : ''}`} id="cueDrawer">
+          {drawerOpen && workspace.cues.length > 0 ? (
+          <div className={`ed-cue-drawer open`} id="cueDrawer">
             <CueTable
               cues={workspace.cues}
               selection={workspace.selection}
@@ -224,6 +213,7 @@ export function EditFeaturePage({
               onSetText={workspace.setCueText}
             />
           </div>
+          ) : null}
         </div>
 
         <StatusBar workspace={workspace} />

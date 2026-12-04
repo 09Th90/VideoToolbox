@@ -99,3 +99,200 @@
 .sub-warn {
   color: var(--state-err);
 }
+
+/* 拖入反馈：拖拽经过字幕页时给当前页的落点加可见边框，避免“拖了没反应”。 */
+#page-subtitle.is-drop .calib-input-row {
+  border-radius: var(--radius-ctl);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/* ---------------- 字幕校准（calib）工作台 ---------------- */
+
+#pane-calib .tab-caption {
+  margin: 3px 0 0;
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--text-dim);
+}
+.calib-section {
+  margin: 15px 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.calib-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  height: 32px;
+}
+.calib-row .input {
+  height: 32px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.calib-row .btn { width: 88px; flex: 0 0 auto; }
+
+.calib-mode-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  height: 32px;
+}
+.calib-mode-row .field-label { width: 56px; flex: 0 0 auto; }
+.calib-mode-row .combo { flex: 0 0 287px; width: 287px; }
+.calib-mode-row .combo-trigger { height: 32px; }
+
+.calib-switch-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  height: 22px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text);
+}
+.calib-switch-text { flex: 0 1 auto; min-width: 0; font-weight: 400; }
+.calib-switch-state {
+  width: 34px;
+  flex: 0 0 auto;
+  font-size: 14px;
+  color: var(--text-dim);
+}
+.calib-agent-hint {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--text-dim);
+}
+/* v3 W7：谱系徽章 / 轮次动作 / 内联总结卡（flag 关时整段不渲染）。 */
+.calib-v3 {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.calib-fold {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.calib-fold > summary {
+  cursor: pointer;
+  user-select: none;
+}
+.calib-fold ul,
+.calib-fold ol {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  line-height: 18px;
+}
+.calib-summary-card {
+  padding: 8px 10px;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  background: var(--card-pressed);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.calib-summary-card .calib-section {
+  margin: 0;
+}
+.calib-advanced-note {
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--text-faint);
+  /* 这条说明指向两个设置页，单行省略会把后半句裁掉，改成最多两行换行。 */
+  white-space: normal;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.calib-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+}
+.calib-style-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+.calib-style-row span:first-child { flex: 0 0 auto; }
+.calib-style-row span:last-child { flex: 0 0 auto; margin-left: auto; text-align: right; }
+.calib-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+.calib-actions .btn { height: 32px; }
+.calib-actions .btn:nth-child(1) { width: 78px; flex: 0 0 auto; }
+.calib-actions .btn:nth-child(2) { width: 106px; flex: 0 0 auto; }
+.calib-actions .btn-primary { width: 106px; flex: 0 0 auto; }
+.calib-actions .btn-primary {
+  background: #73ffa8;
+  border-color: #73ffa8;
+  color: #000000;
+}
+.calib-actions .btn-primary:hover { background: #73ffa8; border-color: #73ffa8; }
+.calib-actions .btn-summary { min-width: 78px; flex: 0 0 auto; }
+/* 发布总结的时间轴：时间列等宽，标签跟内容走，一眼能抄进投稿简介。 */
+.calib-summary-timeline {
+  margin: 2px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 2px;
+  font-size: 11.5px;
+  line-height: 17px;
+  color: var(--text-dim);
+}
+.calib-summary-timeline .t {
+  display: inline-block;
+  min-width: 62px;
+  margin-right: 8px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.calib-log-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 18px 0 8px;
+}
+.calib-log-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text);
+}
+/* 无日志时不留 170px 空盒子（那会在页面底部撑出一大片空白），只留一行提示。 */
+.calib-log-empty {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--text-faint);
+}
+.calib-actions .log-card,
+.calib-log-title + .log-body {
+  background: #14171a;
+  color: #d6d9dd;
+}
+.calib-summary { margin: 6px 0; font-size: 11.5px; }
+

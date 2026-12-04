@@ -1,0 +1,885 @@
+{
+  "id": "settings-storage",
+  "page": {
+    "x": 200,
+    "y": 48,
+    "w": 980,
+    "h": 655
+  },
+  "cards": [
+    {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    {
+      "x": 222,
+      "y": 121,
+      "w": 936,
+      "h": 570
+    },
+    {
+      "x": 222,
+      "y": 121,
+      "w": 924,
+      "h": 570
+    },
+    {
+      "x": 222,
+      "y": 121,
+      "w": 936,
+      "h": 570
+    },
+    {
+      "x": 226,
+      "y": 167,
+      "w": 920,
+      "h": 231
+    },
+    {
+      "x": 226,
+      "y": 408,
+      "w": 920,
+      "h": 202
+    }
+  ],
+  "grid": {
+    "labelX": 222,
+    "rightEdge": 1158,
+    "pageBox": {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    "cardBoxes": [
+      {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      {
+        "x": 222,
+        "y": 121,
+        "w": 936,
+        "h": 570
+      },
+      {
+        "x": 222,
+        "y": 121,
+        "w": 924,
+        "h": 570
+      },
+      {
+        "x": 222,
+        "y": 121,
+        "w": 936,
+        "h": 570
+      },
+      {
+        "x": 226,
+        "y": 167,
+        "w": 920,
+        "h": 231
+      },
+      {
+        "x": 226,
+        "y": 408,
+        "w": 920,
+        "h": 202
+      }
+    ]
+  },
+  "rows": [
+    {
+      "y": 62,
+      "top": 62,
+      "bottom": 89,
+      "items": [
+        {
+          "class": "SubtitleLabel",
+          "objectName": "PageTitle",
+          "text": "下载与存储",
+          "x": 222,
+          "y": 62,
+          "w": 936,
+          "h": 27,
+          "right": 1158,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 20,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1158
+    },
+    {
+      "y": 97,
+      "top": 97,
+      "bottom": 113,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "默认目录、数据根目录、下载 Cookie 与并发；不写系统盘",
+          "x": 222,
+          "y": 97,
+          "w": 936,
+          "h": 16,
+          "right": 1158,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1158
+    },
+    {
+      "y": 123,
+      "top": 123,
+      "bottom": 153,
+      "items": [
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "←  返回设置",
+          "x": 226,
+          "y": 123,
+          "w": 102,
+          "h": 30,
+          "right": 328,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 328
+    },
+    {
+      "y": 167,
+      "top": 167,
+      "bottom": 186,
+      "items": [
+        {
+          "class": "StrongBodyLabel",
+          "objectName": "",
+          "text": "目录",
+          "x": 226,
+          "y": 167,
+          "w": 920,
+          "h": 19,
+          "right": 1146,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 194,
+      "top": 194,
+      "bottom": 210,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "所有默认位置都落在软件文件夹，不写系统盘（C 盘）",
+          "x": 226,
+          "y": 194,
+          "w": 920,
+          "h": 16,
+          "right": 1146,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 227,
+      "top": 227,
+      "bottom": 259,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "下载目录",
+          "x": 226,
+          "y": 227,
+          "w": 56,
+          "h": 32,
+          "right": 282,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "LineEdit",
+          "objectName": "",
+          "text": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round14\\qtdata\\da",
+          "x": 290,
+          "y": 227,
+          "w": 760,
+          "h": 32,
+          "right": 1050,
+          "kind": "input",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "浏览…",
+          "x": 1058,
+          "y": 227,
+          "w": 88,
+          "h": 32,
+          "right": 1146,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 267,
+      "top": 267,
+      "bottom": 297,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "下载并发上限",
+          "x": 226,
+          "y": 267,
+          "w": 84,
+          "h": 30,
+          "right": 310,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "SpinBox",
+          "objectName": "",
+          "text": "2",
+          "x": 318,
+          "y": 267,
+          "w": 828,
+          "h": 30,
+          "right": 1146,
+          "kind": "spin",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "QLineEdit",
+          "objectName": "qt_spinbox_lineedit",
+          "text": "2",
+          "x": 329,
+          "y": 268,
+          "w": 806,
+          "h": 28,
+          "right": 1135,
+          "kind": "input",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "SpinButton",
+          "objectName": "",
+          "text": "",
+          "x": 1075,
+          "y": 271,
+          "w": 31,
+          "h": 23,
+          "right": 1106,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        },
+        {
+          "class": "SpinButton",
+          "objectName": "",
+          "text": "",
+          "x": 1111,
+          "y": 271,
+          "w": 31,
+          "h": 23,
+          "right": 1142,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 305,
+      "top": 305,
+      "bottom": 337,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "数据根目录",
+          "x": 226,
+          "y": 305,
+          "w": 70,
+          "h": 32,
+          "right": 296,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "LineEdit",
+          "objectName": "",
+          "text": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round14\\qtdata",
+          "x": 304,
+          "y": 305,
+          "w": 642,
+          "h": 32,
+          "right": 946,
+          "kind": "input",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "应用",
+          "x": 954,
+          "y": 305,
+          "w": 78,
+          "h": 32,
+          "right": 1032,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "还原默认",
+          "x": 1040,
+          "y": 305,
+          "w": 106,
+          "h": 32,
+          "right": 1146,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 345,
+      "top": 345,
+      "bottom": 361,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "当前：环境变量 VT_DATA_ROOT　·　D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.",
+          "x": 226,
+          "y": 345,
+          "w": 920,
+          "h": 16,
+          "right": 1146,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#9a9a9a",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 369,
+      "top": 369,
+      "bottom": 392,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "引擎工作目录",
+          "x": 226,
+          "y": 369,
+          "w": 84,
+          "h": 23,
+          "right": 310,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "LineEdit",
+          "objectName": "",
+          "text": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round14\\qtdata\\da",
+          "x": 318,
+          "y": 369,
+          "w": 828,
+          "h": 23,
+          "right": 1146,
+          "kind": "input",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 408,
+      "top": 408,
+      "bottom": 427,
+      "items": [
+        {
+          "class": "StrongBodyLabel",
+          "objectName": "",
+          "text": "下载 Cookie（反风控）",
+          "x": 226,
+          "y": 408,
+          "w": 920,
+          "h": 19,
+          "right": 1146,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 435,
+      "top": 435,
+      "bottom": 451,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "YouTube 已不再放行游客 cookie —— 需要登录态：从浏览器读取，或导入浏览器扩展导出的 cookies.t",
+          "x": 226,
+          "y": 435,
+          "w": 920,
+          "h": 16,
+          "right": 1146,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 468,
+      "top": 468,
+      "bottom": 500,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "Cookie 来源",
+          "x": 226,
+          "y": 468,
+          "w": 74,
+          "h": 32,
+          "right": 300,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "ComboBox",
+          "objectName": "",
+          "text": "自动（自备文件 → 游客 cookie）",
+          "x": 308,
+          "y": 468,
+          "w": 247,
+          "h": 32,
+          "right": 555,
+          "kind": "combo",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 555
+    },
+    {
+      "y": 508,
+      "top": 508,
+      "bottom": 540,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "浏览器",
+          "x": 226,
+          "y": 508,
+          "w": 42,
+          "h": 32,
+          "right": 268,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "ComboBox",
+          "objectName": "",
+          "text": "edge",
+          "x": 276,
+          "y": 508,
+          "w": 614,
+          "h": 32,
+          "right": 890,
+          "kind": "combo",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "检测",
+          "x": 898,
+          "y": 508,
+          "w": 78,
+          "h": 32,
+          "right": 976,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "导入浏览器登录态",
+          "x": 984,
+          "y": 508,
+          "w": 162,
+          "h": 32,
+          "right": 1146,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 548,
+      "top": 548,
+      "bottom": 580,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "cookies.txt",
+          "x": 226,
+          "y": 548,
+          "w": 64,
+          "h": 32,
+          "right": 290,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "LineEdit",
+          "objectName": "",
+          "text": "",
+          "x": 298,
+          "y": 548,
+          "w": 666,
+          "h": 32,
+          "right": 964,
+          "kind": "input",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "选择…",
+          "x": 972,
+          "y": 548,
+          "w": 88,
+          "h": 32,
+          "right": 1060,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "检测",
+          "x": 1068,
+          "y": 548,
+          "w": 78,
+          "h": 32,
+          "right": 1146,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 588,
+      "top": 588,
+      "bottom": 604,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "⚠️ cookies.txt 不可用（文件不存在）→ 将回退自动游客 cookie；点「检测」实测浏览器登录态",
+          "x": 226,
+          "y": 588,
+          "w": 920,
+          "h": 16,
+          "right": 1146,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#9a9a9a",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1146
+    }
+  ]
+}

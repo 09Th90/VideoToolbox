@@ -2,6 +2,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 import * as electron from 'electron'
 import { DEFAULT_CONFIG } from '../../shared/defaults'
+import { normalizeV2Patch, validateV2Patch, type FieldIssue } from '../../shared/settings-v2'
+import {
+  TRANSCRIBE_OUTPUT_FORMATS,
+  isTranscribeOutputFormat
+} from '../../shared/transcribe-prefs'
+import { SUBTITLE_LAYOUTS } from '../../shared/subtitle-export'
 import type { AppConfig, ConfigPatch } from '../../shared/types'
 
 /** 在 Electron 外（单元测试 / tsx）被引用时，app 不存在，需退回本地文件。 */
@@ -153,9 +159,129 @@ function stripEmptyDeepLKey(patch: ConfigPatch): ConfigPatch {
 export function updateConfig(patch: ConfigPatch): AppConfig {
   assertSettingsOwnedSections(patch)
   const safePatch = stripEmptyDeepLKey(patch)
-  cache = deepMerge(load(), safePatch)
+  const checked = guardTranscribeSection(safePatch)
+  const guarded = guardV2Sections(guardSubtitleSection(checked))
+  cache = deepMerge(load(), guarded)
   save()
   return getConfig()
+}
+
+const V2_SECTIONS = ['decision', 'downloads', 'calibAdvanced', 'update'] as const
+
+/**
+ * 转录页分区校验：只认 outputFormat / voiceprintAutoFilter 两个键。
+ * 输出格式是闭集（SRT / ASS / VTT / TXT / All），非法值直接拒而不是静默回落，
+ * 否则界面显示一个值、引擎用另一个值，属于最难查的分叉。
+ */
+function guardTranscribeSection(patch: ConfigPatch): ConfigPatch {
+  const raw = (patch as Record<string, unknown>).transcribe
+  if (raw === undefined || raw === null) return patch
+  if (typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new ConfigValidationError({
+      field: 'transcribe',
+      code: 'invalid-type',
+      message: '转录偏好必须是对象。'
+    })
+  }
+  const entry = raw as Record<string, unknown>
+  const unknown = Object.keys(entry).filter(
+    (key) => key !== 'outputFormat' && key !== 'voiceprintAutoFilter'
+  )
+  if (unknown.length > 0) {
+    throw new ConfigValidationError({
+      field: `transcribe.${unknown[0]}`,
+      code: 'unknown-field',
+      message: `未知的转录偏好键：transcribe.${unknown[0]}`
+    })
+  }
+  if ('outputFormat' in entry && !isTranscribeOutputFormat(entry.outputFormat)) {
+    throw new ConfigValidationError({
+      field: 'transcribe.outputFormat',
+      code: 'invalid-enum',
+      message: `转录输出格式必须是 ${TRANSCRIBE_OUTPUT_FORMATS.join(' / ')}。`
+    })
+  }
+  if ('voiceprintAutoFilter' in entry && typeof entry.voiceprintAutoFilter !== 'boolean') {
+    throw new ConfigValidationError({
+      field: 'transcribe.voiceprintAutoFilter',
+      code: 'invalid-type',
+      message: '声纹筛选开关必须是布尔值。'
+    })
+  }
+  return patch
+}
+
+/**
+ * 字幕页分区校验：只认 layout / customPrompt。
+ * layout 是闭集（与 Python SubtitleLayoutEnum 四值一致），customPrompt 只做类型与长度约束
+ * （Python 侧是自由文本 ConfigItem，没有长度上限；这里也不设上限，只拒非字符串）。
+ */
+function guardSubtitleSection(patch: ConfigPatch): ConfigPatch {
+  const raw = (patch as Record<string, unknown>).subtitle
+  if (raw === undefined || raw === null) return patch
+  if (typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new ConfigValidationError({
+      field: 'subtitle',
+      code: 'invalid-type',
+      message: '字幕偏好必须是对象。'
+    })
+  }
+  const entry = raw as Record<string, unknown>
+  const unknown = Object.keys(entry).filter((key) => key !== 'layout' && key !== 'customPrompt')
+  if (unknown.length > 0) {
+    throw new ConfigValidationError({
+      field: `subtitle.${unknown[0]}`,
+      code: 'unknown-field',
+      message: `未知的字幕偏好键：subtitle.${unknown[0]}`
+    })
+  }
+  if ('layout' in entry && !(SUBTITLE_LAYOUTS as readonly unknown[]).includes(entry.layout)) {
+    throw new ConfigValidationError({
+      field: 'subtitle.layout',
+      code: 'invalid-enum',
+      message: `字幕排布必须是 ${SUBTITLE_LAYOUTS.join(' / ')}。`
+    })
+  }
+  if ('customPrompt' in entry && typeof entry.customPrompt !== 'string') {
+    throw new ConfigValidationError({
+      field: 'subtitle.customPrompt',
+      code: 'invalid-type',
+      message: '字幕 Prompt 必须是字符串。'
+    })
+  }
+  return patch
+}
+
+/** 未知键 / 类型错 / 枚举越界一律拒绝（不静默丢弃），数值越界按 Python 口径夹取。 */export class ConfigValidationError extends Error {
+  readonly code = 'invalid-config'
+  readonly field: string
+  readonly issues: FieldIssue[]
+
+  constructor(issue: FieldIssue) {
+    super(issue.message)
+    this.name = 'ConfigValidationError'
+    this.field = issue.field
+    this.issues = [issue]
+  }
+}
+
+function guardV2Sections(patch: ConfigPatch): ConfigPatch {
+  const picked: Record<string, unknown> = {}
+  for (const section of V2_SECTIONS) {
+    const value = (patch as Record<string, unknown>)[section]
+    if (value !== undefined) picked[section] = value
+  }
+  if (Object.keys(picked).length === 0) return patch
+
+  const issues = validateV2Patch(picked)
+  if (issues.length > 0) throw new ConfigValidationError(issues[0])
+
+  const current = load()
+  const normalized = normalizeV2Patch(picked, {
+    downloads: current.downloads,
+    calibAdvanced: current.calibAdvanced
+  })
+  return { ...patch, ...normalized }
 }
 
 export function resetConfig(): AppConfig {
@@ -165,3 +291,4 @@ export function resetConfig(): AppConfig {
 }
 
 export { DEFAULT_CONFIG }
+

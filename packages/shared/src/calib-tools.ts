@@ -26,7 +26,14 @@ export const CALIB_MCP_TOOLS: readonly CalibMcpToolSpec[] = [
   { name: 'web_search', requiredArgs: ['query'], mutating: false },
   { name: 'web_fetch', requiredArgs: ['url'], mutating: false },
   { name: 'media_audio_evidence', requiredArgs: ['path'], mutating: false },
-  { name: 'media_frame_evidence', requiredArgs: ['path'], mutating: false }
+  { name: 'media_frame_evidence', requiredArgs: ['path'], mutating: false },
+  { name: 'calib_consistency', requiredArgs: ['sessionId'], mutating: false },
+  { name: 'calib_audit', requiredArgs: ['sessionId'], mutating: false },
+  { name: 'calib_meta', requiredArgs: ['sessionId', 'action'], mutating: false },
+  { name: 'calib_kb_candidates', requiredArgs: ['sessionId'], mutating: false },
+  { name: 'calib_kb_promote', requiredArgs: ['kbPath', 'entries'], mutating: true },
+  { name: 'srt_context', requiredArgs: ['sessionId', 'cueIndex'], mutating: false },
+  { name: 'calib_check_candidate', requiredArgs: ['sessionId', 'cueIndex', 'text'], mutating: false }
 ] as const
 
 export const CALIB_MCP_TOOL_NAMES = CALIB_MCP_TOOLS.map((tool) => tool.name)

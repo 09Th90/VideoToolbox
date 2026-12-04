@@ -1,10 +1,10 @@
-import type { EventStore } from './event-store'
-import type { LlmProvider } from './llm'
-import type { PolicyGuard } from './policy'
-import { ToolScheduler } from './scheduler'
-import type { Telemetry } from './telemetry'
-import type { ToolRegistry } from './tools'
-import type { AgentEvent, AgentEventType, AgentMessage, RunResult, RunStatus, ToolCall, ToolResult } from './types'
+import type { EventStore } from './event-store.js'
+import type { LlmProvider } from './llm.js'
+import type { PolicyGuard } from './policy.js'
+import { ToolScheduler } from './scheduler.js'
+import type { Telemetry } from './telemetry.js'
+import type { ToolRegistry } from './tools.js'
+import type { AgentEvent, AgentEventType, AgentMessage, RunResult, RunStatus, ToolCall, ToolResult } from './types.js'
 
 export interface AgentRuntimeOptions {
   provider: LlmProvider

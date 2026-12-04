@@ -1,5 +1,5 @@
 import path from 'node:path'
-import { app, BrowserWindow, ipcMain, Menu, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, Menu, screen, shell } from 'electron'
 import { WINDOW_EVENT_CHANNELS, WINDOW_SEND_CHANNELS } from '../shared/window-contract'
 import {
   PLAYER_EVENT_CHANNELS,
@@ -17,9 +17,12 @@ import type {
   PipelineStateEvent
 } from '../shared/types'
 import { registerIpc } from './ipc'
-import { configureAgentHost, stopAgentHost } from './agent'
+import { stopAgentHost } from './agent'
 import { runCalibSettingsMigration } from './services/calib-migration'
 import { configurePythonRuntimeFromApp } from './services/python-runtime'
+import { resolveDependencyPaths } from './services/dependency-resolver'
+import { probeDependencies, summarizeDependencyReport } from './services/dependency-probe'
+import { pushAllOnQuit } from './services/sync-runtime'
 import { verifyCalibRuntime } from './services/calib-runtime'
 import { configurePlayerDaemon, getPlayerDaemon, terminatePlayerDaemon } from './services/player-daemon'
 import {
@@ -37,8 +40,28 @@ import {
   getLiveOverlay,
   terminateLiveOverlay
 } from './services/live-overlay'
+import { attachEditContextMenu } from './services/edit-context-menu'
 import { cancelAllDownloads, cleanupMediaJobDirs } from './ipc/features/download'
 import { emitToFocusedPlayer, log } from './ipc/runtime'
+import { installSafeConsole } from './safe-console'
+import { applyPortablePaths, programRoot, type PortablePaths } from './services/portable-paths'
+import { cleanupTempResidue } from './services/temp-cleanup'
+
+// 必须在任何 console.* 之前装上：控制台 / 管道断开后写日志会抛 EPIPE 并弹主进程崩溃窗。
+installSafeConsole()
+
+// 运行期路径收口：userData / sessionData / temp 全部落程序目录，必须在
+// app ready 与首个 session 之前完成。失败时保留 Electron 默认路径继续启动。
+let portablePaths: PortablePaths | null = null
+try {
+  portablePaths = applyPortablePaths(app)
+  console.info('[paths] 用户数据目录：', portablePaths.userData)
+  if (portablePaths.migrated.length > 0) {
+    console.info('[paths] 已从旧目录迁移：', portablePaths.migrated.join('、'))
+  }
+} catch (error) {
+  console.warn('[paths] 迁移用户数据失败，回退系统默认路径：', (error as Error).message)
+}
 
 let mainWindow: BrowserWindow | null = null
 
@@ -52,6 +75,54 @@ function parentHwndProvider(): string | null {
   }
 }
 
+/**
+ * 窗口行为：自绘标题栏 + Windows 原生厚边框。
+ * `frame: false` 保留原版视觉，`enableThickFrame` 把 WS_THICKFRAME 补回去，
+ * 之后 Aero Snap、贴边毛玻璃预览、四边缩放都回到系统处理。
+ */
+
+/**
+ * 透明窗口会被 Electron 去掉 WS_THICKFRAME，导致四边不能缩放、也不参与 Aero Snap。
+ * 这里只补窗口样式位，不接管窗口过程，避免原生消息回调带来的稳定性问题。
+ */
+function enableThickFrame(win: BrowserWindow): void {
+  if (process.platform !== 'win32' || win.isDestroyed()) return
+  try {
+    const koffi = require('koffi') as typeof import('koffi')
+    const user32 = koffi.load('user32.dll')
+    const getWindowLong = user32.func(
+      'intptr_t __stdcall GetWindowLongPtrW(intptr_t hWnd, int nIndex)'
+    )
+    const setWindowLong = user32.func(
+      'intptr_t __stdcall SetWindowLongPtrW(intptr_t hWnd, int nIndex, intptr_t value)'
+    )
+    const setWindowPos = user32.func(
+      'bool __stdcall SetWindowPos(intptr_t hWnd, intptr_t after, int x, int y, int cx, int cy, uint32_t flags)'
+    )
+    const hwnd = win.getNativeWindowHandle().readBigUInt64LE(0)
+    const WS_THICKFRAME = 0x00040000
+    // Electron 对 transparent 窗口会主动摘掉 WS_MAXIMIZEBOX（官方限制：透明窗口不能用
+    // 系统菜单 / 双击标题栏最大化，见 PR #28207）。实测只补样式位时 DefWindowProc
+    // 仍不接管 WM_NCLBUTTONDBLCLK，因此最大化切换改由 createWindow 的消息钩子处理；
+    // 这里只保留 WS_THICKFRAME，恢复四边缩放 / Aero Snap。
+    const style = Number(getWindowLong(hwnd, -16))
+    if ((style & WS_THICKFRAME) === 0) {
+      setWindowLong(hwnd, -16, style | WS_THICKFRAME)
+      // SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_FRAMECHANGED
+      setWindowPos(hwnd, 0, 0, 0, 0, 0, 0x0027)
+    }
+
+    // 去掉 Win11 给厚边框画的 1px DWM 外框，保持自绘界面像素干净。
+    const dwmapi = koffi.load('dwmapi.dll')
+    const setDwmAttribute = dwmapi.func(
+      'int __stdcall DwmSetWindowAttribute(intptr_t hWnd, uint32_t attribute, uint32_t *value, uint32_t size)'
+    )
+    setDwmAttribute(hwnd, 34, [0xfffffffe], 4) // DWMWA_BORDER_COLOR = NONE
+  } catch (error) {
+    console.warn('[window] 补厚边框失败:', error)
+  }
+}
+
 function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1180,
@@ -59,6 +130,7 @@ function createWindow(): void {
     minWidth: 880,
     minHeight: 620,
     frame: false,
+    resizable: true,
     // ADR-0003 §10.2：主窗口透明是播放器子窗口方案的横切生产变更——
     // 不透明 HTML 像素压住 mpv 子窗口、透明像素透出视频；删除 backgroundColor。
     // 所有页面必须自绘不透明背景（body + content-host + 页面级显式背景）。
@@ -74,7 +146,30 @@ function createWindow(): void {
     }
   })
 
-  const devUrl = process.env['ELECTRON_RENDERER_URL']
+  enableThickFrame(mainWindow)
+
+  // 透明窗口拿不到系统默认的标题栏双击最大化（Electron 摘掉 WS_MAXIMIZEBOX），
+  // 这里在窗口过程里接管 WM_NCLBUTTONDBLCLK：只有命中 HTCAPTION 时才切换最大化，
+  // 拖动、四边缩放、Aero Snap、窗口按钮都不受影响。
+  if (process.platform === 'win32') {
+    mainWindow.hookWindowMessage(0x00a3 /* WM_NCLBUTTONDBLCLK */, (wParam) => {
+      if (!mainWindow || mainWindow.isDestroyed()) return
+      const hit = wParam.length >= 4 ? wParam.readUInt32LE(0) : 0
+      if (hit !== 2 /* HTCAPTION */) return
+      if (mainWindow.isMaximized()) mainWindow.unmaximize()
+      else mainWindow.maximize()
+    })
+  }
+
+  // 可编辑区域（输入框 / textarea / contenteditable）的右键菜单：
+  // 渲染层没有默认菜单，统一在主进程用原生 role 兜底。
+  attachEditContextMenu(mainWindow)
+
+  const rawDevUrl = process.env['ELECTRON_RENDERER_URL']
+  // electron-vite 下发的 URL 主机名是 localhost；本机 hosts 注释了 localhost 条目、
+  // DNS 优先返回 ::1，而 dev server 只绑 127.0.0.1，会 ERR_CONNECTION_REFUSED 白屏。
+  // 统一改走 IPv4 回环字面量，绕开 DNS 解析，保证与监听地址一致。
+  const devUrl = rawDevUrl ? rawDevUrl.replace('//localhost:', '//127.0.0.1:') : rawDevUrl
   if (devUrl) {
     // dev server 可能比窗口晚一步就绪：主框架加载失败时短重试，避免停在白屏。
     const win = mainWindow
@@ -116,7 +211,7 @@ function createWindow(): void {
 
   // 渲染层不允许整页导航到外部内容：开发服务器与打包后的 file:// 例外
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    const devServer = process.env['ELECTRON_RENDERER_URL']
+    const devServer = devUrl
     const allowed = devServer ? url.startsWith(devServer) : url.startsWith('file://')
     if (!allowed) {
       event.preventDefault()
@@ -139,6 +234,51 @@ ipcMain.on(WINDOW_SEND_CHANNELS.toggleMaximize, () => {
   else mainWindow.maximize()
 })
 ipcMain.on(WINDOW_SEND_CHANNELS.close, () => mainWindow?.close())
+
+/**
+ * 系统级拖动通道的兜底处理。
+ *
+ * Electron 没有跨平台的 startSystemMove（Windows 下窗口拖动由渲染层的
+ * `-webkit-app-region: drag` 接管），所以这里不做人工位移，只在收到请求时
+ * 把主窗口拉到前台，避免透明无边框窗口在拖拽竞争里失去焦点后「拖不动」。
+ * 声明、preload 发送与主进程监听三方必须一一对应，缺一个就是契约缺口。
+ */
+ipcMain.on(WINDOW_SEND_CHANNELS.startSystemMove, () => {
+  if (!mainWindow || mainWindow.isDestroyed()) return
+  mainWindow.focus()
+})
+
+/**
+ * 自绘贴靠布局浮层选中后，把窗口落到当前显示器工作区的对应区域。
+ * 不依赖 HTMAXBUTTON / WndProc，透明窗口也能稳定工作。
+ */
+ipcMain.on(WINDOW_SEND_CHANNELS.snapTo, (_event, zone: unknown) => {
+  if (!mainWindow || mainWindow.isDestroyed()) return
+  const value = String(zone)
+  const area = screen.getDisplayMatching(mainWindow.getBounds()).workArea
+  const { x, y, width, height } = area
+  const half = Math.round(width / 2)
+  const third = Math.round(width / 3)
+  const rect =
+    value === 'left'
+      ? { x, y, width: half, height }
+      : value === 'right'
+        ? { x: x + half, y, width: width - half, height }
+        : value === 'left-wide'
+          ? { x, y, width: width - third, height }
+          : value === 'right-wide'
+            ? { x: x + width - third, y, width: third, height }
+            : value === 'third-left'
+              ? { x, y, width: third, height }
+              : value === 'third-center'
+                ? { x: x + third, y, width: third, height }
+                : value === 'third-right'
+                  ? { x: x + third * 2, y, width: width - third * 2, height }
+                  : null
+  if (!rect) return
+  if (mainWindow.isMaximized()) mainWindow.unmaximize()
+  mainWindow.setBounds(rect)
+})
 
 // player:rect 独立平面（单向 send，同 win: 口径；ADR-0003 §10.5）：
 // 渲染层送 CSS 像素 + dpr，这里换算成物理像素后交给 daemon（daemon 未就绪时静默丢弃）。
@@ -267,6 +407,23 @@ function ensureLiveOverlay() {
 }
 
 app.whenReady().then(() => {
+  // 启动即异步清理 24h 前的临时残留：旧系统 Temp 与新数据目录都扫一遍，
+  // 只删 vt- / vt_ 前缀，不阻塞首屏（失败只留主进程日志）。
+  const resolvedPaths = portablePaths
+  if (resolvedPaths) {
+    void cleanupTempResidue({
+      dirs: [resolvedPaths.temp, resolvedPaths.legacyTemp],
+      minAgeMs: 24 * 60 * 60 * 1000
+    })
+      .then((result) => {
+        if (result.deleted > 0 || result.failed > 0) {
+          console.info('[temp] 清理临时残留：', JSON.stringify(result))
+        }
+      })
+      .catch((error) => {
+        console.warn('[temp] 清理临时残留失败：', (error as Error).message)
+      })
+  }
   const runtimeCheck = verifyCalibRuntime({
     isPackaged: app.isPackaged,
     appPath: app.getAppPath(),
@@ -281,6 +438,22 @@ app.whenReady().then(() => {
   // 优先读 VT_PYTHON_ROOT；未设置时按应用同级 / 打包资源里的 Python 工程自动发现。
   // 找不到就保持未配置，设置页会如实显示 python-not-configured，不退回 mock。
   configurePythonRuntimeFromApp(app.getAppPath())
+  // 启动体检：只跑 --version 一类只读命令，异步执行，不阻塞首屏。
+  void probeDependencies({
+    paths: resolveDependencyPaths({
+      appPath: app.getAppPath(),
+      resourcesPath: process.resourcesPath,
+      isPackaged: app.isPackaged,
+      explicit: { dataRoot: programRoot() }
+    })
+  })
+    .then((report) => {
+      console.info(`[deps] ${summarizeDependencyReport(report)}`)
+      if (!report.ok) console.warn('[deps] 缺少必需依赖：', report.missing.join('、'))
+    })
+    .catch((error) => {
+      console.warn('[deps] 体检失败：', (error as Error).message)
+    })
   ensurePlayerDaemon()
   // 启动即异步清理 24h 前的媒体任务目录（<数据根>/data/media_jobs）；
   // 不阻塞首屏，失败只留主进程日志（ADR §7.1）。
@@ -298,10 +471,11 @@ app.whenReady().then(() => {
   })
   Menu.setApplicationMenu(null)
   registerIpc()
-  configureAgentHost()
+  // Agent Host 不再随应用自启（用户要求去除开机自启）；退出收口仍保留 stopAgentHost。
   createWindow()
-  // 流水线 daemon：首屏后懒启动（start 幂等；启动失败降级为 failed，不阻塞窗口）。
-  ensurePipelineDaemon().start()
+  // 流水线 daemon：仅配置依赖，不在启动时 spawn（用户要求去除开机自启）；
+  // 首次 pipeline:command 经 ensureStarted() 懒启动；失败降级为 failed，不阻塞窗口。
+  ensurePipelineDaemon()
   // live daemon 只配置依赖（首次 live:command 懒启动）；悬浮窗懒创建，仅订阅状态广播。
   ensureLiveDaemon()
   ensureLiveOverlay()
@@ -321,7 +495,9 @@ app.on('window-all-closed', () => {
       terminatePipelineDaemon('应用退出'),
       terminateLiveDaemon('应用退出'),
       Promise.resolve().then(() => terminateLiveOverlay()),
-      stopAgentHost()
+      stopAgentHost(),
+      // 退出收口：两条同步通道各给 3s，超时即放弃，留待下次动作补传。
+      pushAllOnQuit()
     ]).finally(() => app.quit())
   }
 })

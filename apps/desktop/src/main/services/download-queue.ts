@@ -2,7 +2,8 @@
  * 主进程下载队列（单例，按应用生命周期；ADR §7.1）。
  *
  * 页面只调用通道，不自己起 Python；队列负责：
- * 1. 并发上限：默认 2，硬范围 1–6；`VT_DL_MAX_CONCURRENT` 可覆盖，越界钳制；
+ * 1. 并发上限：`downloads.maxConcurrent`（默认 2，硬范围 1–6）为主源，
+ *    `VT_DL_MAX_CONCURRENT` 可覆盖；设置页改动经 config:set 热更新，
  *    调低不打断运行中的任务，空出的槽位按 FIFO 立即补位；
  * 2. 重复判定键 `url + '\0' + (formatId ?? '') + '\0' + (height ?? 0)`：
  *    在 queued / running 中存在即拒 `duplicate-queue`，不占槽；
@@ -61,6 +62,22 @@ export function resolveMaxConcurrent(env: NodeJS.ProcessEnv = process.env): numb
   return clampConcurrency(parsed)
 }
 
+/**
+ * 初始并发上限：`VT_DL_MAX_CONCURRENT`（测试 / 显式覆盖）优先，
+ * 其次 config.json 的 `downloads.maxConcurrent`，最后默认 2。
+ *
+ * 设置页把并发写进 config 后，必须让运行中的队列也吃这份值；
+ * 否则界面显示 4、实际仍按 2 个槽位跑（本轮修复的根因）。
+ */
+export function resolveInitialMaxConcurrent(
+  env: NodeJS.ProcessEnv = process.env,
+  configured?: number
+): number {
+  if ((env[DOWNLOAD_MAX_CONCURRENT_ENV] || '').trim()) return resolveMaxConcurrent(env)
+  if (configured !== undefined) return clampConcurrency(configured)
+  return DOWNLOAD_MAX_CONCURRENT_DEFAULT
+}
+
 /** 重复判定键（ADR §7.1 逐字口径）。 */
 export function duplicateKeyOf(
   options: Pick<DownloadStartOptions, 'url' | 'formatId' | 'height'>
@@ -117,6 +134,8 @@ export interface DownloadQueueDeps {
   onProgress?: (scope: LogScope, label: string, pct: number) => void
   /** 并发上限来源；缺省读 process.env 的 VT_DL_MAX_CONCURRENT。 */
   env?: NodeJS.ProcessEnv
+  /** config.json 的 downloads.maxConcurrent（env 未设置时生效）。 */
+  configuredConcurrency?: number
   /** 数据根 provider（清理任务目录用）；缺省走 VT_DATA_ROOT / settings 快照。 */
   dataRoot?: () => string | null
   now?: () => number
@@ -150,7 +169,10 @@ export class DownloadQueueService {
 
   constructor(deps: DownloadQueueDeps = {}) {
     this.deps = deps
-    this.maxConcurrent = resolveMaxConcurrent(deps.env ?? process.env)
+    this.maxConcurrent = resolveInitialMaxConcurrent(
+      deps.env ?? process.env,
+      deps.configuredConcurrency
+    )
   }
 
   /** 当前并发上限（1–6）。 */

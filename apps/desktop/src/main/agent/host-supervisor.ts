@@ -6,6 +6,8 @@ export interface HostSupervisorOptions {
   entry: string
   onStatus?: (status: AgentHostStatus) => void
   onLog?: (scope: 'stdout' | 'stderr', text: string) => void
+  /** v3 W3：Host → Main 的 RpcEvent（无 id 的 method 消息），如 calib.event。 */
+  onEvent?: (method: string, params: unknown) => void
   pingTimeoutMs?: number
   maxRestarts?: number
   restartBaseMs?: number
@@ -34,6 +36,7 @@ export class AgentHostSupervisor {
   private readonly entry: string
   private readonly onStatus: (status: AgentHostStatus) => void
   private readonly onLog: (scope: 'stdout' | 'stderr', text: string) => void
+  private readonly onEvent: (method: string, params: unknown) => void
   private readonly pingTimeoutMs: number
   private readonly maxRestarts: number
   private readonly restartBaseMs: number
@@ -59,6 +62,7 @@ export class AgentHostSupervisor {
     this.entry = options.entry
     this.onStatus = options.onStatus ?? (() => undefined)
     this.onLog = options.onLog ?? (() => undefined)
+    this.onEvent = options.onEvent ?? (() => undefined)
     this.pingTimeoutMs = options.pingTimeoutMs ?? 3000
     this.maxRestarts = options.maxRestarts ?? 3
     this.restartBaseMs = options.restartBaseMs ?? 500
@@ -148,8 +152,13 @@ export class AgentHostSupervisor {
   }
 
   private handlePortMessage(raw: unknown): void {
-    const message = raw as { id?: unknown; result?: unknown; error?: { message?: string; code?: string } } | null
-    if (!message || typeof message.id !== 'string') return
+    const message = raw as { id?: unknown; method?: unknown; params?: unknown; result?: unknown; error?: { message?: string; code?: string } } | null
+    if (!message) return
+    if (typeof message.method === 'string' && typeof message.id !== 'string') {
+      this.onEvent(message.method, message.params)
+      return
+    }
+    if (typeof message.id !== 'string') return
     const pending = this.pending.get(message.id)
     if (!pending) return
     this.pending.delete(message.id)

@@ -36,6 +36,7 @@ import {
   DownloadQueueService,
   clampConcurrency,
   duplicateKeyOf,
+  resolveInitialMaxConcurrent,
   resolveMaxConcurrent
 } from '../../apps/desktop/src/main/services/download-queue'
 import type {
@@ -787,6 +788,19 @@ test('队列常量：默认 2、硬范围 1–6、VT_DL_MAX_CONCURRENT 越界钳
     duplicateKeyOf({ url: 'https://a', formatId: null, height: 720 }),
     'https://a\u0000\u0000720'
   )
+})
+
+test('队列并发来源：config 的 maxConcurrent 生效，VT_DL_MAX_CONCURRENT 优先', () => {
+  // 设置页改并发后必须真的影响队列，而不只是界面数字（本轮回归锁定）。
+  assert.equal(resolveInitialMaxConcurrent({}, 4), 4)
+  assert.equal(resolveInitialMaxConcurrent({}, 99), 6)
+  assert.equal(resolveInitialMaxConcurrent({}, 0), 1)
+  assert.equal(resolveInitialMaxConcurrent({}, Number.NaN), 2)
+  assert.equal(resolveInitialMaxConcurrent({ VT_DL_MAX_CONCURRENT: '3' }, 5), 3)
+  assert.equal(resolveInitialMaxConcurrent({}, undefined), 2)
+
+  const queue = new DownloadQueueService({ configuredConcurrency: 4 })
+  assert.equal(queue.concurrency, 4)
 })
 
 test('队列：并发按上限运行、FIFO 空槽补位', async () => {

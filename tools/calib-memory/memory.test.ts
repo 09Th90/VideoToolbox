@@ -106,6 +106,21 @@ test('prev_changes：第二轮不得回退已采纳文本', () => {
   assert.equal(filtered.rejected[0].reason, 'PREV_CHANGE_CONFLICT')
 })
 
+test('prev_changes：全新一轮校准不受历史定稿约束', () => {
+  const store = new CalibMemoryStore()
+  const first = memory(store, SOURCE_A, 'run-fresh-1')
+  first.begin()
+  const binding = seedChunk(first)
+  const key = binding.cueKeys[1]
+  first.recordCommit({ chunkId: binding.chunkId, textHash: binding.textHash, changes: [{ cueIndex: 1, text: '旧定稿' }] })
+
+  const fresh = memory(store, SOURCE_A, 'run-fresh-2')
+  fresh.begin()
+  const filtered = fresh.filterPreviousChanges([{ cueKey: key, text: '新译法' }])
+  assert.equal(filtered.allowed.length, 1)
+  assert.equal(filtered.rejected.length, 0)
+})
+
 test('隔离：交错 A/B 零串扰，跨 run/旧 text_hash/旧 chunk_id 全部拒绝', () => {
   const store = new CalibMemoryStore()
   const a = memory(store, SOURCE_A, 'run-a')

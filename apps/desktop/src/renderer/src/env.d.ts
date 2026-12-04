@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import type {
   AgentHostApi,
+  AppearanceApi,
   CalibAgentApi,
   LiveApi,
   LivePlaneControlsApi,
@@ -41,7 +42,9 @@ declare global {
     livePlane: LivePlaneControlsApi
     /** Agent Host 健康检查（ping / status / onStatus）；P1 只读，不承载业务 RPC。 */
     agentHost: AgentHostApi
-    /** P6 Cockpit 作业 API（window.vt.calibAgent）。 */
+    /** 界面背景图读取：主进程缩放后回 data URL。 */
+    appearance: AppearanceApi
+    /** 字幕校准作业 API（window.vt.calibAgent）。 */
     vt: { calibAgent: CalibAgentApi }
     filePath?: { forFile(file: File): string }
     /** P6-4 读取的关闭旁路标记：closeWindowNow() 置位后，beforeunload 确认逻辑放行关闭。 */

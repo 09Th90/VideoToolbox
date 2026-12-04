@@ -1,0 +1,50 @@
+{
+  "$schema": "../../../../../../contracts/settings.schema.json",
+  "feature": "settings",
+  "groups": [
+    {
+      "id": "decision",
+      "title": "决策模型（Jev）",
+      "caption": "字幕校准前的分诊决策：默认关闭，关闭时零决策请求，完全回落到本地规则",
+      "order": 30,
+      "fields": [
+        {
+          "key": "decision.enabled",
+          "label": "决策模型启用",
+          "type": "boolean",
+          "default": false,
+          "options": [],
+          "apply": "hot",
+          "group": "decision",
+          "note": "总闸。关闭时 decision_mode 落 off，不发起任何决策请求。"
+        },
+        {
+          "key": "decision.mode",
+          "label": "决策模式",
+          "type": "enum",
+          "default": "shadow",
+          "options": [
+            { "value": "shadow", "label": "影子模式（只留证据，不改字幕）" },
+            { "value": "assist", "label": "辅助模式（需门禁验证）" },
+            { "value": "auto", "label": "自动模式（需门禁验证）" }
+          ],
+          "apply": "hot",
+          "group": "decision",
+          "visibleWhen": { "key": "decision.enabled", "equals": "true" },
+          "note": "影子模式只记录决策证据，不改字幕；辅助/自动需门禁放开。"
+        },
+        {
+          "key": "decision.baseUrl",
+          "label": "区域端点",
+          "type": "string",
+          "default": "",
+          "options": [],
+          "apply": "hot",
+          "group": "decision",
+          "placeholder": "留空 = 回落全局 AI 接口地址",
+          "note": "只接受空串或百炼 Token Plan 的北京 / 新加坡端点，其它值会被拒绝。"
+        }
+      ]
+    }
+  ]
+}

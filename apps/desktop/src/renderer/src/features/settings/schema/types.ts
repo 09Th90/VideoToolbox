@@ -5,7 +5,7 @@
  * 契约文件是 contracts/settings.schema.json；这里的常量与它一一对应。
  */
 
-export const SETTINGS_TYPES = ['string', 'boolean', 'enum', 'path', 'secret'] as const
+export const SETTINGS_TYPES = ['string', 'boolean', 'enum', 'path', 'secret', 'number'] as const
 export type SettingsType = (typeof SETTINGS_TYPES)[number]
 
 export const SETTINGS_APPLY_MODES = ['hot', 'restart'] as const
@@ -16,6 +16,12 @@ export interface SettingsOption {
   /** 写回配置的真实值（沿用现有字段取值，不改含义）。 */
   value: string
   label: string
+}
+
+/** number 字段的预算快捷档：点击直接写入对应数值并保存。 */
+export interface SettingsChip {
+  label: string
+  value: number
 }
 
 export interface SettingsVisibleWhen {
@@ -31,7 +37,17 @@ export interface SettingsField {
   label: string
   type: SettingsType
   /** 已在 config 为 undefined 时使用的兜底值（来自分片 default）。 */
-  defaultValue: string | boolean
+  defaultValue: SettingsValue
+  /** 仅 number 使用：允许的最小值 / 最大值 / 步长。 */
+  min?: number
+  max?: number
+  step?: number
+  /** 控件形态：slider = 0–100 滑杆（配合 min/max）；缺省 = 数字步进器。 */
+  widget?: 'slider'
+  /** path 类型是否显示「清除」按钮（背景图这类可空路径用）。 */
+  clearable?: boolean
+  /** path 类型浏览目标：dir=选择目录（默认）；image=选择图片文件。 */
+  browseKind?: 'dir' | 'image'
   /** enum 必有；其余类型固定为空数组。 */
   options: SettingsOption[]
   apply: SettingsApply
@@ -39,6 +55,13 @@ export interface SettingsField {
   group: string
   placeholder?: string
   note?: string
+  /**
+   * 行卡片模式下标题下方那行小字（对齐 refs：字幕翻译卡的「选择翻译服务」）。
+   * 不写时回落到 note；两者都不写就不显示第二行。
+   */
+  description?: string
+  /** 行卡片左侧图标（Icon.tsx 的键）；不写时按字段类型取默认图标。 */
+  icon?: string
   /** path 类型是否显示「浏览…」按钮。 */
   browse: boolean
   visibleWhen?: SettingsVisibleWhen
@@ -54,6 +77,8 @@ export interface SettingsField {
   migrateLabel?: string
   /** 迁移开关旁的说明；不得暗示默认会迁移。 */
   migrateNote?: string
+  /** number 字段的快捷预算档，点击直接写入并保存。 */
+  chips?: SettingsChip[]
 }
 
 export interface SettingsGroupTest {
@@ -80,6 +105,13 @@ export interface SettingsGroup {
   title: string
   caption?: string
   order: number
+  /**
+   * 排版：缺省是「一张卡片里若干紧凑行」；rows 是 refs 的另一种母版——
+   * 区块标题直接排在页面上，每条字段各占一张行卡片（图标 + 名称 + 说明 + 右侧控件）。
+   */
+  layout?: 'rows'
+  /** 桌面宽度下的字段排版列数；2 与原版 Agent 校准卡一致。 */
+  columns?: 1 | 2
   fields: SettingsField[]
   /** 可选的测试动作，渲染层只负责渲染成按钮。 */
   test?: SettingsGroupTest
@@ -103,5 +135,10 @@ export interface SettingsIssue {
   message: string
 }
 
-/** 设置项的值只有文本与布尔两类（本契约不含数字型设置）。 */
-export type SettingsValue = string | boolean
+/**
+ * 设置项的值：文本 / 布尔 / 数字三类。
+ *
+ * number 只用于真正的数值型设置（例如翻译线程数）；工整的单行数字如果语义是
+ * 「字符串型配置」（如 calib 的块大小走 Python 字符串契约），仍按 string 处理。
+ */
+export type SettingsValue = string | boolean | number

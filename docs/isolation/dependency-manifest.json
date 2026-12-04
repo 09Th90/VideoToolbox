@@ -1,0 +1,235 @@
+{
+  "schema": "vt-isolation-dependency-manifest/1",
+  "generatedAt": "2026-12-03",
+  "subject": {
+    "repo": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript",
+    "pythonRoot": "D:\\Agent Work\\软件开发\\视频工具箱",
+    "isolationRun": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.isolation\\20261203-1"
+  },
+  "summary": {
+    "suitesSelected": 128,
+    "suitesRun": 125,
+    "pass": 97,
+    "fail": 28,
+    "plugSkipped": 7,
+    "networkAttempts": 3,
+    "networkAllowed": 0,
+    "outsideWritesDenied": 8,
+    "outsideWritesSucceeded": 0
+  },
+  "isolationModel": {
+    "node": "NODE_OPTIONS --require guards/netguard-node.cjs --require guards/fsguard-node.cjs",
+    "chromium": "electron-entry.cjs + --host-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1 + dead proxy",
+    "python": "PYTHONPATH guards/pysite (sys.addaudithook)",
+    "notApplied": ["Windows Firewall", "AppContainer", "container/VM"],
+    "evidenceType": "runtime zero-attempt logs, not kernel enforcement"
+  },
+  "externalDependencies": [
+    {
+      "id": "python-root",
+      "type": "directory",
+      "level": "hard",
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱",
+      "why": "9 个 Python 入口 + src 运行期包 + tools 二进制 + data 知识库，全部被生产代码直接调用",
+      "refs": [
+        "apps/desktop/src/main/services/python-cli.ts:191",
+        "apps/desktop/src/main/services/editor-python.ts:56",
+        "apps/desktop/src/main/services/media-python.ts:78",
+        "apps/desktop/src/main/services/library-python.ts:64",
+        "apps/desktop/src/main/services/pipeline-daemon.ts:361",
+        "apps/desktop/src/main/services/live-daemon.ts:342",
+        "apps/desktop/src/main/services/player-daemon.ts:257"
+      ],
+      "evidence": {
+        "spawnPythonWithEntry": {
+          "agent_cli.py": 94,
+          "features/_subtitle_cli.py": 64,
+          "features/_media_cli.py": 61,
+          "features/_editor_cli.py": 58,
+          "features/library/_library_cli.py": 24,
+          "features/_pipeline_daemon.py": 21
+        },
+        "pythonExeBareSpawns": 134
+      }
+    },
+    {
+      "id": "python-exe-bundled",
+      "type": "binary",
+      "level": "hard",
+      "path": "<pythonRoot>\\tools\\python\\python.exe",
+      "version": "3.12.10",
+      "note": "site-packages 2.45 GB；系统 3.12 缺 soundcard 等轮子，3.13 缺 PySide6",
+      "evidence": "C/D 消融：换系统 Python 后 library/subtitle 链路报 ModuleNotFoundError"
+    },
+    {
+      "id": "ffmpeg",
+      "type": "binary",
+      "level": "hard",
+      "path": "<pythonRoot>\\tools\\ffmpeg.exe",
+      "refs": ["apps/desktop/src/main/services/ffmpeg.ts:49-55,65-95"],
+      "evidence": "外表 spawn 86 次；C/D 消融直接报『缺少 media 测试依赖：…\\tools\\ffmpeg.exe』"
+    },
+    {
+      "id": "ffprobe",
+      "type": "binary",
+      "level": "hard",
+      "path": "<pythonRoot>\\tools\\ffprobe.exe"
+    },
+    {
+      "id": "libmpv",
+      "type": "binary",
+      "level": "hard",
+      "path": "<pythonRoot>\\tools\\mpv\\libmpv-2.dll",
+      "refs": ["apps/desktop/src/main/services/player-daemon.ts:290"]
+    },
+    {
+      "id": "yt-dlp",
+      "type": "binary",
+      "level": "soft",
+      "path": "<pythonRoot>\\tools\\yt-dlp.exe",
+      "note": "下载链路专用，缺失不影响主流程"
+    },
+    {
+      "id": "deno",
+      "type": "binary",
+      "level": "soft",
+      "path": "<pythonRoot>\\tools\\deno.exe"
+    },
+    {
+      "id": "crispasr-runtime",
+      "type": "archive",
+      "level": "hard",
+      "path": "<pythonRoot>\\tools\\_crispasr_runtime.zip",
+      "note": "ASR 运行时，首次使用需展开"
+    },
+    {
+      "id": "python-data",
+      "type": "directory",
+      "level": "hard",
+      "path": "<pythonRoot>\\data",
+      "sizeBytes": 2400000000,
+      "writable": true,
+      "refs": ["apps/desktop/src/main/services/settings-actions.ts:198"],
+      "evidence": {
+        "reads": {
+          "data/calib_sync_kb_base.json": 211
+        },
+        "deniedMkdir": [
+          "data", "data/downloads", "data/thumb_cache", "data/tmp",
+          "data/calib_sync", "data/calib_sync_remote", "logs", ".cache"
+        ]
+      }
+    },
+    {
+      "id": "learned-kb",
+      "type": "file",
+      "level": "hard",
+      "path": "<pythonRoot>\\subtitle_learned_kb.json",
+      "writable": true,
+      "evidence": { "reads": 211 }
+    },
+    {
+      "id": "root-level-scripts",
+      "type": "file",
+      "level": "hard",
+      "path": "<pythonRoot>\\subtitle_calib_merged.py",
+      "note": "PY 根根目录下的运行期脚本，不在 src 包内；『只搬 src』会漏",
+      "evidence": { "reads": 68 }
+    },
+    {
+      "id": "data-dir-pointer",
+      "type": "file",
+      "level": "hard",
+      "path": "<pythonRoot>\\data_dir.txt",
+      "writable": true,
+      "refs": ["apps/desktop/src/main/services/settings-actions.ts:198", "apps/desktop/src/main/services/calib-migration.ts:372"]
+    },
+    {
+      "id": "node-toolchain",
+      "type": "toolchain",
+      "level": "dev",
+      "path": "<repo>\\.tools\\node-v24.22.3-win-x64",
+      "evidence": { "spawns": 254 },
+      "note": "engines 要求 Node 24；PATH 上的 22.x 会让 npm 直接拒绝"
+    },
+    {
+      "id": "electron-binary",
+      "type": "toolchain",
+      "level": "dev",
+      "path": "<repo>\\node_modules\\electron\\dist\\electron.exe",
+      "evidence": { "spawns": 29 }
+    },
+    {
+      "id": "esbuild-binary",
+      "type": "toolchain",
+      "level": "dev",
+      "path": "<repo>\\node_modules\\@esbuild\\win32-x64\\esbuild.exe",
+      "evidence": { "spawns": 24 }
+    },
+    {
+      "id": "cmd-shell",
+      "type": "system",
+      "level": "dev",
+      "path": "C:\\WINDOWS\\system32\\cmd.exe",
+      "evidence": { "spawns": 518 },
+      "note": "全部来自 npm scripts 外壳；生产运行不经过"
+    },
+    {
+      "id": "legacy-install",
+      "type": "directory",
+      "level": "test-only",
+      "path": "D:\\VT-Clean",
+      "refs": ["tools/p8/verify-install.mjs:11", "tools/gates/g8-gate.mjs:57"],
+      "evidence": "verify:install 16/16 通过，靠的是 12-01 装在那里的旧版本；干净机器上必红"
+    },
+    {
+      "id": "legacy-root-out",
+      "type": "directory",
+      "level": "test-only",
+      "path": "<repo>\\out",
+      "refs": ["tools/editor/electron-editor-check.js"],
+      "evidence": "该脚本 require('../../out/main/index.js')，指向仓库根 12-01 旧产物；沙箱未带 out 时弹窗崩溃"
+    },
+    {
+      "id": "ai-provider",
+      "type": "network",
+      "level": "runtime",
+      "endpoint": "open.bigmodel.cn",
+      "evidence": { "blockedAttempts": 2 },
+      "note": "配置了智谱 provider 就会探测；离线环境下 AI 链路不可用但主流程可跑"
+    }
+  ],
+  "pythonRootAblation": {
+    "suites": [
+      "test:smoke", "test:subtitle:python", "test:editor:python", "test:library:python",
+      "test:media:python", "test:settings:python", "test:pipeline:python", "test:live:python",
+      "test:voiceprint:filter", "test:status-info", "test:host:calib"
+    ],
+    "A_full": { "pass": 8, "fail": 3, "note": "3 个红项均为隔离台自身缺陷" },
+    "B_empty": { "pass": 2, "fail": 9 },
+    "C_src_only_systemPython": { "pass": 2, "fail": 9 },
+    "D_src_plus_bundledPython": { "pass": 2, "fail": 9 },
+    "conclusion": "src = 能启动；tools\\ffmpeg = 第二道门槛；data\\*.json = 第三道门槛，且比解释器更硬"
+  },
+  "failureBreakdown": {
+    "repoPreexisting": [
+      "gate:g6", "test:cockpit", "gate:g7", "golden:check", "gate:g8", "test:settings",
+      "test:workspace:graph", "test:editor:electron"
+    ],
+    "sandboxRelocation": {
+      "absolutePathLayout": ["test:parity:decision", "test:parity:settings", "test:parity:transcribe", "test:parity:export", "test:parity:merge", "test:parity:split", "test:parity:compose"],
+      "absoluteBaselineFingerprint": ["test:live:python", "test:live:fingerprint", "test:live:regression"],
+      "electronUiState": ["test:home:electron", "test:status-info:electron", "test:pipeline:shots", "test:transparent"]
+    },
+    "harnessArtifacts": {
+      "pathPrefixBug": ["test:editor:python"],
+      "envInjection": ["test:pipeline:daemon", "test:settings:electron", "test:settings:python", "test:settings:real"]
+    }
+  },
+  "openRisks": [
+    "非内核级隔离：原生程序（ffmpeg 等）拿到网络 URL 时不受 Node/Python 钩子约束",
+    "Chromium host-rules 只对经 electron-entry.cjs 启动的进程生效",
+    "7 个 *:plug 套件未跑（复制整仓 + npm build，需要网络）",
+    "真实交互路径（拖拽、播放、下载）未逐一点测"
+  ]
+}

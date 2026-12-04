@@ -3,8 +3,8 @@
  *
  * 流程：
  * 1. 把工程复制到系统临时目录（排除 node_modules / out / docs / data，node_modules 用 junction）；
- * 2. 基线：有 settings 目录 → build + Electron 检查（7 导航、设置 10 卡）；
- * 3. 移出 src/renderer/src/features/settings → build + 检查（6 导航、设置导航消失、其余页可用）；
+ * 2. 基线：有 settings 目录 → build + Electron 检查（8 导航、设置 6 入口）；
+ * 3. 移出 src/renderer/src/features/settings → build + 检查（7 导航、设置导航消失、其余页可用）；
  * 4. finally 恢复目录 → build + 检查（设置页完整可用）。
  *
  * 失败时 finally 仍会恢复并重建正常版本；真实工程目录不会被移动。
@@ -169,5 +169,5 @@ if (mainError) {
   process.exit(1)
 }
 log('\n=== SETTINGS PLUG TEST PASS ===')
-log('有 settings：7 导航 / 10 卡；移出：6 导航且设置消失；恢复：7 导航 / 10 卡。')
+log('有 settings：8 导航 / 6 入口；移出：7 导航且设置消失；恢复：8 导航 / 6 入口。')
 process.exit(0)

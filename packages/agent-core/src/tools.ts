@@ -1,4 +1,4 @@
-import type { JsonSchema, ToolContext, ToolDefinition, ToolResult } from './types'
+import type { JsonSchema, ToolContext, ToolDefinition, ToolResult } from './types.js'
 
 export class ToolError extends Error {
   constructor(readonly code: 'unknown_tool' | 'invalid_params' | 'tool_failed' | 'duplicate_tool', message: string) {

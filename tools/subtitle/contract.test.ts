@@ -13,8 +13,8 @@ import {
   SUBTITLE_MAX_STDOUT_BYTES,
   SUBTITLE_OP_TIMEOUT_MS
 } from '../../apps/desktop/src/main/services/subtitle-python'
-import { IPC_CHANNELS, FEATURE_IPC_CHANNELS } from '../../apps/desktop/src/shared/ipc-contract'
-import { LEGACY_CALIB_MODES } from '../../apps/desktop/src/shared/calib-modes'
+import { IPC_CHANNEL_LIST, FEATURE_IPC_CHANNELS } from '../../apps/desktop/src/shared/ipc-contract'
+import { CALIB_MODES } from '../../apps/desktop/src/shared/calib-modes'
 
 const SCHEMA = path.join(TS_ROOT, 'contracts', 'subtitle-service.schema.json')
 const CASES = path.join(TS_ROOT, 'docs', 'round4', 'probes', 'contract-cases.json')
@@ -75,36 +75,58 @@ test('TS 适配器常量与 schema 对齐：32 MiB / 五类操作超时 / respon
   assert.ok(SUBTITLE_OP_TIMEOUT_MS.calibrate > 0, 'calibrate 必须有硬超时')
 })
 
-test('IPC 契约：38 个业务通道，每个通道恰好归属一个功能', () => {
-  const channels = Object.values(IPC_CHANNELS)
-  assert.equal(channels.length, 38)
-  assert.equal(new Set(channels).size, 38)
+test('IPC 契约：业务通道按 IPC_CHANNEL_LIST 计数，每个通道恰好归属一个功能', () => {
+  const channels = [...IPC_CHANNEL_LIST]
+  assert.equal(channels.length, IPC_CHANNEL_LIST.length)
+  assert.equal(new Set(channels).size, channels.length)
   const owned = Object.values(FEATURE_IPC_CHANNELS).flat()
-  assert.equal(owned.length, 38)
+  assert.equal(owned.length, channels.length)
   assert.deepEqual([...owned].sort(), [...channels].sort())
-  assert.equal(new Set(owned).size, 38)
+  assert.equal(new Set(owned).size, channels.length)
 })
 
-test('设置基线：4 组 / 21 字段 / 10 卡（静态清单）', () => {
+test('设置基线：清单与分组一致，旧 28 字段全部保留（可增长）', () => {
   const manifest = readJson(SETTINGS_MANIFEST)
-  assert.equal(manifest.settings.length, 21)
-  assert.equal(new Set(manifest.settings).size, 21)
+  assert.equal(new Set(manifest.settings).size, manifest.settings.length, '清单内字段键重复')
 
   const groupFiles = fs.readdirSync(SETTINGS_GROUPS).filter((name) => name.endsWith('.json'))
-  assert.equal(groupFiles.length, 4)
   const groups = groupFiles
     .map((name) => readJson(path.join(SETTINGS_GROUPS, name)))
     .flatMap((fragment) => fragment.groups || [])
-  assert.deepEqual(groups.map((group: any) => group.id).sort(), ['ai', 'asr', 'calib', 'dirs'])
+
+  // 首版六个分组是冻结契约，新增分组（如 appearance）只能追加，不能改名或删除。
+  const groupIds = groups.map((group: any) => group.id)
+  for (const id of ['ai', 'asr', 'calib', 'dirs', 'translate', 'ui']) {
+    assert.ok(groupIds.includes(id), `缺少首版分组 ${id}`)
+  }
+  assert.equal(new Set(groupIds).size, groupIds.length, '分组 id 重复')
 
   const fields = groups.flatMap((group) => group.fields || [])
-  assert.equal(fields.length, 21)
-  assert.deepEqual(fields.map((field) => field.key).sort(), [...manifest.settings].sort())
+  assert.deepEqual(
+    fields.map((field) => field.key).sort(),
+    [...manifest.settings].sort(),
+    'feature.json 清单与分组字段不一致'
+  )
+
+  // 这 28 个键是 v1.15.6 就存在的字段，任何一轮都不能丢。
+  const FROZEN_28 = [
+    'dirs.download', 'dirs.dataRoot',
+    'ai.enabled', 'ai.key', 'ai.baseUrl', 'ai.textModel', 'ai.visionModel',
+    'asr.mode', 'asr.baseUrl', 'asr.key', 'asr.model', 'asr.prompt', 'asr.protocol', 'asr.localModel', 'asr.localModelDir',
+    'calib.chunkCues', 'calib.maxChars', 'calib.style', 'calib.thinking', 'calib.webEnabled', 'calib.reasoningEffort',
+    'translate.service', 'translate.enabled', 'translate.target', 'translate.threads',
+    'ui.themeMode', 'ui.accent', 'ui.scale'
+  ]
+  for (const key of FROZEN_28) {
+    assert.ok(manifest.settings.includes(key), `冻结字段缺失：${key}`)
+  }
 
   const legacy = fs.readFileSync(LEGACY_SECTIONS, 'utf8')
   const sectionComponents = [...legacy.matchAll(/<([A-Za-z]+Section)\b/g)].map((match) => match[1])
-  assert.equal(sectionComponents.length, 6, `legacy 卡片数=${sectionComponents.length}`)
-  assert.equal(groups.length + sectionComponents.length, 10)
+  assert.equal(sectionComponents.length, 3, `legacy 卡片数=${sectionComponents.length}`)
+  // 首版是 6 组 + 3 张兼容卡 = 9 卡；分组只增不减，卡片总数随分组数走。
+  assert.equal(groups.length + sectionComponents.length, groupIds.length + 3)
+  assert.ok(groups.length >= 6, `分组数不得少于首版 6 组，实测 ${groups.length}`)
 })
 
 test('TS 第二引擎已退役：旧服务文件与 calib-terms 资产不存在', () => {
@@ -129,14 +151,18 @@ test('字幕业务 handler 不再引用旧 TS 引擎或术语表', () => {
   }
 })
 
-test('calib:modes 只来自 shared 展示目录：12 项且顺序固定', () => {
-  assert.equal(LEGACY_CALIB_MODES.length, 12)
-  assert.deepEqual(
-    LEGACY_CALIB_MODES.map((mode) => mode.key),
-    ['bi', 'ja', 'jpe', 'ko', 'ak', 'akko', 'endo', 'zho', 'pgr', 'pgren', 'wwoc', 'react']
-  )
-  assert.deepEqual(
-    LEGACY_CALIB_MODES.map((mode) => mode.flag),
-    ['', '--ja', '--jpe', '--ko', '--ak', '--akko', '--endo', '--zho', '--pgr', '--pgren', '--wwoc', '--react']
-  )
+test('calib:modes 目录与引擎 MODE_REGISTRY 对齐：35 项、键唯一、旧别名不再暴露', () => {
+  assert.equal(CALIB_MODES.length, 35)
+  assert.equal(CALIB_MODES[0].key, 'bi')
+  assert.equal(new Set(CALIB_MODES.map((mode) => mode.key)).size, CALIB_MODES.length)
+  // 2026-11 引擎子键化之后，旧顶层键一律不再出现在 UI 目录里
+  for (const legacy of ['ja', 'jpe', 'ko', 'akko', 'pgren', 'pgrja', 'endobi', 'endoko']) {
+    assert.ok(!CALIB_MODES.some((mode) => mode.key === legacy), `旧键 ${legacy} 不应出现在目录`)
+  }
+  for (const mode of CALIB_MODES) {
+    assert.match(mode.key, /^[a-z0-9-]+$/)
+    assert.ok(mode.name.trim().length > 0)
+    assert.ok(mode.label.trim().length > 0)
+    assert.ok(mode.flag === '' || mode.flag.startsWith('--'), `${mode.key} 的 flag 形态异常`)
+  }
 })

@@ -1,0 +1,398 @@
+/* 自动化页：几何照 docs/round14/refs/automation.json 硬对齐。
+   卡片相对定位，行 / 控件按 ref 坐标绝对放置；骨架行数与位宽照 ref，新能力填入同槽位。 */
+
+.au-scroll {
+  padding: 16px 26px 14px;
+  background: #14171a;
+}
+
+.au-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.au-card {
+  position: relative;
+  width: 908px;
+  background: #1a1d21;
+  border: 1px solid #131619;
+  border-radius: var(--radius-card);
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.au-card-title {
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  width: 880px;
+  height: 19px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 19px;
+}
+
+.au-note {
+  position: absolute;
+  left: 14px;
+  width: 880px;
+  height: 16px;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-dim);
+}
+
+.au-row {
+  position: absolute;
+  left: 14px;
+  width: 880px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.au-row .btn {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.au-row .btn:not(.btn-primary),
+.au-btn-clearlog2 {
+  background: #272a2e;
+  border-color: #31353b;
+  color: var(--text);
+}
+
+.au-row .input {
+  height: 32px;
+  font-size: 12px;
+  background: #272a2e;
+}
+
+/* ============ Card1: ref x226 y64 w908 h565 ============ */
+.au-card-1 {
+  height: 565px;
+  min-height: 565px;
+  max-height: 565px;
+}
+
+.au-note-1 { top: 39px; }
+
+/* row1 ref y127 h32 */
+.au-row-1 { top: 63px; height: 32px; }
+
+.au-source { width: 497px; flex: 0 0 497px; }
+.au-btn-browse { width: 106px; flex: 0 0 106px; }
+.au-btn-vision { width: 78px; flex: 0 0 78px; }
+
+.au-shot-label {
+  width: 55px;
+  flex: 0 0 55px;
+  font-size: 12px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.au-shot-sec {
+  width: 44px;
+  flex: 0 0 44px;
+  height: 32px;
+  font-size: 12px;
+  background: #272a2e;
+}
+
+.au-btn-probe { width: 112px; flex: 0 0 112px; }
+
+/* hint ref y167 h16 */
+.au-hint-1 {
+  position: absolute;
+  left: 14px;
+  top: 103px;
+  width: 880px;
+  height: 16px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-dim);
+}
+
+/* 预览 ref y191 w880 h320 */
+.au-preview {
+  position: absolute;
+  left: 14px;
+  top: 127px;
+  width: 880px;
+  height: 320px;
+  overflow: auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-ctl);
+  background: #1e2228;
+  padding: 12px;
+}
+
+.au-preview-empty {
+  font-size: 12px;
+  color: #8a94a6;
+  margin-top: 120px;
+}
+
+.au-shots {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.au-shots-head,
+.au-shot-row {
+  display: grid;
+  grid-template-columns: 64px 96px 96px 1fr;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text);
+  padding: 6px 8px;
+}
+
+.au-shots-head {
+  color: var(--text-dim);
+  font-size: 10px;
+}
+
+.au-shot-row {
+  background: var(--seg-bg);
+  border-radius: var(--radius-ctl);
+}
+
+/* 摘要 ref y519 h16 */
+.au-shots-summary {
+  position: absolute;
+  left: 14px;
+  top: 455px;
+  width: 880px;
+  height: 16px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* row2 ref y543 h32 */
+.au-row-2 { top: 479px; height: 32px; }
+
+.au-row-label {
+  width: 202px;
+  flex: 0 0 202px;
+  font-size: 12px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.au-material { width: 250px; flex: 0 0 250px; }
+.au-btn-material { width: 202px; flex: 0 0 202px; }
+.au-btn-cover { width: 202px; flex: 0 0 202px; }
+
+/* 自检说明 ref y583 h32 */
+.au-probe {
+  position: absolute;
+  left: 14px;
+  top: 519px;
+  width: 880px;
+  height: 32px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.au-probe-ok { color: var(--state-ok); }
+.au-probe-err { color: var(--state-err); }
+
+/* ============ Card2: ref x226 y641 w908 h626 ============ */
+.au-card-2 {
+  height: 626px;
+  min-height: 626px;
+  max-height: 626px;
+}
+
+.au-note-2 { top: 39px; }
+
+.au-label {
+  width: 24px;
+  flex: 0 0 24px;
+  font-size: 12px;
+  color: var(--text);
+}
+
+/* 视频行 ref y704 h32 */
+.au-row-video { top: 63px; height: 32px; }
+.au-video { width: 569px; flex: 0 0 569px; }
+.au-btn-video { width: 88px; flex: 0 0 88px; }
+.au-btn-matdir { width: 175px; flex: 0 0 175px; }
+
+/* 标题行 ref y744 h23 */
+.au-row-title { top: 103px; height: 23px; }
+.au-title { width: 848px; flex: 0 0 848px; height: 23px !important; }
+
+/* 简介行 ref y775 h60 */
+.au-row-desc { top: 134px; height: 60px; align-items: flex-start; }
+.au-label-desc { height: 60px; }
+.au-desc {
+  width: 848px;
+  flex: 0 0 848px;
+  height: 60px !important;
+  min-height: 60px;
+  max-height: 60px;
+  resize: none;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  background: #272a2e;
+  overflow: auto;
+}
+
+/* 标签行 ref y843 h23 */
+.au-row-tags { top: 202px; height: 23px; }
+.au-tags { width: 848px; flex: 0 0 848px; height: 23px !important; }
+
+/* 分区行 ref y874 h32 */
+.au-row-tid { top: 233px; height: 32px; }
+.au-tid { width: 442px; flex: 0 0 442px; }
+.au-cover-status { width: 170px; flex: 0 0 170px; }
+.au-btn-cover2 { width: 106px; flex: 0 0 106px; }
+.au-btn-clear-form { width: 106px; flex: 0 0 106px; }
+
+/* 话题行 ref y914 h23 */
+.au-row-topic { top: 273px; height: 23px; }
+.au-topic { width: 848px; flex: 0 0 848px; height: 23px !important; }
+
+/* 操作行 ref y945 h32 */
+.au-row-actions { top: 304px; height: 32px; }
+.au-btn-dry { width: 170px; flex: 0 0 170px; }
+.au-btn-clear { width: 169px; flex: 0 0 169px; }
+.au-btn-submit { width: 170px; flex: 0 0 170px; }
+
+.au-mode-caption {
+  width: 169px;
+  flex: 0 0 169px;
+  font-size: 12px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.au-switch {
+  width: 170px;
+  flex: 0 0 170px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.au-switch-dot {
+  width: 42px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--seg-bg);
+  border: 1px solid var(--seg-border);
+}
+
+/* 进度条 ref y985 h4 */
+.au-progress {
+  position: absolute;
+  left: 14px;
+  top: 344px;
+  width: 880px;
+  height: 4px;
+  border-radius: 2px;
+  background: #272a2e;
+  overflow: hidden;
+}
+
+.au-progress-fill {
+  display: block;
+  height: 100%;
+  background: #73ffa8;
+}
+
+/* 状态行 ref y997 h16 */
+.au-status {
+  position: absolute;
+  left: 14px;
+  top: 356px;
+  width: 880px;
+  height: 16px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 日志 ref y1021 h192 */
+.au-log {
+  position: absolute;
+  left: 14px;
+  top: 380px;
+  width: 880px;
+  height: 192px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-ctl);
+  background: #1e2228;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.7;
+  color: #c9d1d9;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* 清空日志 ref y1221 w880 h32 */
+.au-btn-clearlog2 {
+  position: absolute;
+  left: 14px;
+  top: 580px;
+  width: 880px;
+  height: 32px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.au-card .btn-primary {
+  background: #73ffa8;
+  border-color: #73ffa8;
+  color: #14171a;
+}
+
+.au-card .btn-primary:hover {
+  background: #73ffa8;
+  border-color: #73ffa8;
+}
+
+.au-log-line { white-space: pre-wrap; }
+.au-log-time { color: var(--log-dim); }
+.au-ok { color: var(--state-ok); }
+.au-err { color: var(--state-err); }
+.au-warn { color: #d6a23a; }
+.au-dim { color: var(--text-dim); }
+.au-info { color: var(--text); }

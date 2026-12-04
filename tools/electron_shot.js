@@ -23,7 +23,7 @@ async function shot(win, name) {
 async function clickText(win, selector, text) {
   const ok = await win.webContents.executeJavaScript(`(() => {
     const nodes = Array.from(document.querySelectorAll(${JSON.stringify(selector)}));
-    const node = nodes.find((n) => n.textContent.trim() === ${JSON.stringify(text)});
+    const node = nodes.find((n) => n.textContent.includes(${JSON.stringify(text)}));
     if (!node) return false;
     node.click();
     return true;
@@ -43,33 +43,51 @@ app.whenReady().then(async () => {
     app.exit(2)
     return
   }
-  win.setSize(1360, 900)
+  win.setSize(1440, 900)
   if (win.webContents.isLoadingMainFrame()) {
     await new Promise((resolve) => win.webContents.once('did-finish-load', resolve))
   }
-  await sleep(1000)
+  await sleep(1200)
 
-  await shot(win, 'home')
+  await shot(win, '01-home')
 
-  const nav = [
-    ['视频库', 'library'],
-    ['字幕处理', 'subtitle-task'],
-    ['字幕编辑', 'edit'],
-    ['流水线', 'pipeline'],
-    ['设置', 'settings']
-  ]
-  for (const [label, name] of nav) {
-    await clickText(win, '.nav-item .ni-label', label)
-    await shot(win, name)
-    if (label === '字幕处理') {
-      await clickText(win, '.seg-item', '语音转录')
-      await shot(win, 'subtitle-transcribe')
-      await clickText(win, '.seg-item', '字幕翻译')
-      await shot(win, 'subtitle-translate')
-      await clickText(win, '.seg-item', '字幕校准')
-      await shot(win, 'subtitle-calib')
-    }
-  }
+  await clickText(win, '.nav-item .ni-label', '视频处理')
+  await shot(win, '02-download')
+  await clickText(win, '.seg-item', '音画合并')
+  await shot(win, '02-download-merge')
+  await clickText(win, '.seg-item', '视频切片')
+  await shot(win, '02-download-split')
+
+  await clickText(win, '.nav-item .ni-label', '视频库')
+  await shot(win, '03-library')
+
+  await clickText(win, '.nav-item .ni-label', '实时字幕')
+  await shot(win, '04-live')
+
+  await clickText(win, '.nav-item .ni-label', '字幕处理')
+  await shot(win, '05-subtitle-transcribe')
+  await clickText(win, '.seg-item', '字幕翻译')
+  await shot(win, '05-subtitle-translate')
+  await clickText(win, '.seg-item', '字幕校准')
+  await shot(win, '05-subtitle-calib')
+
+  await clickText(win, '.nav-item .ni-label', '字幕编辑')
+  await shot(win, '06-edit')
+
+  await clickText(win, '.nav-item .ni-label', '流水线')
+  await shot(win, '07-pipeline')
+
+  await clickText(win, '.nav-item .ni-label', 'AI托管')
+  await shot(win, '09-harness')
+
+  await clickText(win, '.nav-item .ni-label', '自动化')
+  await shot(win, '10-automation')
+
+  await clickText(win, '.nav-item .ni-label', '设置')
+  await sleep(900)
+  await shot(win, '08-settings')
+  await clickText(win, '#page-settings .stg-entry', '接口 A')
+  await shot(win, '08-settings-ai')
 
   console.log('DONE')
   app.exit(0)

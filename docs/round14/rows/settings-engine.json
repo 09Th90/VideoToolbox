@@ -1,0 +1,2409 @@
+{
+  "id": "settings-engine",
+  "page": {
+    "x": 200,
+    "y": 48,
+    "w": 980,
+    "h": 655
+  },
+  "cards": [
+    {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    {
+      "x": 222,
+      "y": 121,
+      "w": 936,
+      "h": 570
+    },
+    {
+      "x": 222,
+      "y": 121,
+      "w": 924,
+      "h": 570
+    },
+    {
+      "x": 222,
+      "y": 121,
+      "w": 924,
+      "h": 656
+    },
+    {
+      "x": 226,
+      "y": 167,
+      "w": 908,
+      "h": 211
+    },
+    {
+      "x": 226,
+      "y": 388,
+      "w": 908,
+      "h": 211
+    },
+    {
+      "x": 226,
+      "y": 435,
+      "w": 908,
+      "h": 164
+    },
+    {
+      "x": 226,
+      "y": 435,
+      "w": 908,
+      "h": 776
+    },
+    {
+      "x": 226,
+      "y": 435,
+      "w": 908,
+      "h": 776
+    },
+    {
+      "x": 226,
+      "y": 435,
+      "w": 908,
+      "h": 776
+    },
+    {
+      "x": 226,
+      "y": 455,
+      "w": 908,
+      "h": 332
+    },
+    {
+      "x": 226,
+      "y": 566,
+      "w": 908,
+      "h": 70
+    },
+    {
+      "x": 226,
+      "y": 638,
+      "w": 908,
+      "h": 70
+    },
+    {
+      "x": 226,
+      "y": 494,
+      "w": 908,
+      "h": 70
+    },
+    {
+      "x": 226,
+      "y": 710,
+      "w": 908,
+      "h": 70
+    },
+    {
+      "x": 226,
+      "y": 807,
+      "w": 908,
+      "h": 404
+    },
+    {
+      "x": 226,
+      "y": 846,
+      "w": 908,
+      "h": 70
+    },
+    {
+      "x": 226,
+      "y": 918,
+      "w": 908,
+      "h": 70
+    },
+    {
+      "x": 226,
+      "y": 990,
+      "w": 908,
+      "h": 70
+    },
+    {
+      "x": 226,
+      "y": 1062,
+      "w": 908,
+      "h": 70
+    },
+    {
+      "x": 226,
+      "y": 1134,
+      "w": 908,
+      "h": 70
+    },
+    {
+      "x": 226,
+      "y": 609,
+      "w": 908,
+      "h": 152
+    }
+  ],
+  "grid": {
+    "labelX": 222,
+    "rightEdge": 1158,
+    "pageBox": {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    "cardBoxes": [
+      {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      {
+        "x": 222,
+        "y": 121,
+        "w": 936,
+        "h": 570
+      },
+      {
+        "x": 222,
+        "y": 121,
+        "w": 924,
+        "h": 570
+      },
+      {
+        "x": 222,
+        "y": 121,
+        "w": 924,
+        "h": 656
+      },
+      {
+        "x": 226,
+        "y": 167,
+        "w": 908,
+        "h": 211
+      },
+      {
+        "x": 226,
+        "y": 388,
+        "w": 908,
+        "h": 211
+      },
+      {
+        "x": 226,
+        "y": 435,
+        "w": 908,
+        "h": 164
+      },
+      {
+        "x": 226,
+        "y": 435,
+        "w": 908,
+        "h": 776
+      },
+      {
+        "x": 226,
+        "y": 435,
+        "w": 908,
+        "h": 776
+      },
+      {
+        "x": 226,
+        "y": 435,
+        "w": 908,
+        "h": 776
+      },
+      {
+        "x": 226,
+        "y": 455,
+        "w": 908,
+        "h": 332
+      },
+      {
+        "x": 226,
+        "y": 566,
+        "w": 908,
+        "h": 70
+      },
+      {
+        "x": 226,
+        "y": 638,
+        "w": 908,
+        "h": 70
+      },
+      {
+        "x": 226,
+        "y": 494,
+        "w": 908,
+        "h": 70
+      },
+      {
+        "x": 226,
+        "y": 710,
+        "w": 908,
+        "h": 70
+      },
+      {
+        "x": 226,
+        "y": 807,
+        "w": 908,
+        "h": 404
+      },
+      {
+        "x": 226,
+        "y": 846,
+        "w": 908,
+        "h": 70
+      },
+      {
+        "x": 226,
+        "y": 918,
+        "w": 908,
+        "h": 70
+      },
+      {
+        "x": 226,
+        "y": 990,
+        "w": 908,
+        "h": 70
+      },
+      {
+        "x": 226,
+        "y": 1062,
+        "w": 908,
+        "h": 70
+      },
+      {
+        "x": 226,
+        "y": 1134,
+        "w": 908,
+        "h": 70
+      },
+      {
+        "x": 226,
+        "y": 609,
+        "w": 908,
+        "h": 152
+      }
+    ]
+  },
+  "rows": [
+    {
+      "y": 62,
+      "top": 62,
+      "bottom": 89,
+      "items": [
+        {
+          "class": "SubtitleLabel",
+          "objectName": "PageTitle",
+          "text": "字幕引擎与校准",
+          "x": 222,
+          "y": 62,
+          "w": 936,
+          "h": 27,
+          "right": 1158,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 20,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1158
+    },
+    {
+      "y": 97,
+      "top": 97,
+      "bottom": 113,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "引擎运行参数、AI 校准与校准知识同步；只改文字，不动时间轴",
+          "x": 222,
+          "y": 97,
+          "w": 936,
+          "h": 16,
+          "right": 1158,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1158
+    },
+    {
+      "y": 123,
+      "top": 123,
+      "bottom": 153,
+      "items": [
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "←  返回设置",
+          "x": 226,
+          "y": 123,
+          "w": 102,
+          "h": 30,
+          "right": 328,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 328
+    },
+    {
+      "y": 167,
+      "top": 167,
+      "bottom": 182,
+      "items": [
+        {
+          "class": "StrongBodyLabel",
+          "objectName": "",
+          "text": "AI 校准（Agent 级）",
+          "x": 226,
+          "y": 167,
+          "w": 908,
+          "h": 15,
+          "right": 1134,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1134
+    },
+    {
+      "y": 190,
+      "top": 190,
+      "bottom": 205,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "字幕校准页开启后生效：先跑术语基线，再由 AI 逐块复校（只改文字）；走上方「全局 AI」同一套配置",
+          "x": 226,
+          "y": 190,
+          "w": 908,
+          "h": 15,
+          "right": 1134,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1134
+    },
+    {
+      "y": 222,
+      "top": 222,
+      "bottom": 251,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "每块最多条数",
+          "x": 226,
+          "y": 222,
+          "w": 84,
+          "h": 15,
+          "right": 310,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "输入（上下文预算）",
+          "x": 226,
+          "y": 245,
+          "w": 300,
+          "h": 3,
+          "right": 526,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "SpinBox",
+          "objectName": "",
+          "text": "400",
+          "x": 318,
+          "y": 222,
+          "w": 150,
+          "h": 22,
+          "right": 468,
+          "kind": "spin",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "QLineEdit",
+          "objectName": "qt_spinbox_lineedit",
+          "text": "400",
+          "x": 329,
+          "y": 223,
+          "w": 128,
+          "h": 28,
+          "right": 457,
+          "kind": "input",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "SpinButton",
+          "objectName": "",
+          "text": "",
+          "x": 397,
+          "y": 226,
+          "w": 31,
+          "h": 23,
+          "right": 428,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        },
+        {
+          "class": "SpinButton",
+          "objectName": "",
+          "text": "",
+          "x": 433,
+          "y": 226,
+          "w": 31,
+          "h": 23,
+          "right": 464,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        },
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "每块字符预算",
+          "x": 542,
+          "y": 222,
+          "w": 84,
+          "h": 15,
+          "right": 626,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "输出（单次上限）",
+          "x": 542,
+          "y": 245,
+          "w": 300,
+          "h": 3,
+          "right": 842,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "SpinBox",
+          "objectName": "",
+          "text": "60000",
+          "x": 634,
+          "y": 222,
+          "w": 170,
+          "h": 22,
+          "right": 804,
+          "kind": "spin",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "QLineEdit",
+          "objectName": "qt_spinbox_lineedit",
+          "text": "60000",
+          "x": 645,
+          "y": 223,
+          "w": 148,
+          "h": 28,
+          "right": 793,
+          "kind": "input",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "SpinButton",
+          "objectName": "",
+          "text": "",
+          "x": 733,
+          "y": 226,
+          "w": 31,
+          "h": 23,
+          "right": 764,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        },
+        {
+          "class": "SpinButton",
+          "objectName": "",
+          "text": "",
+          "x": 769,
+          "y": 226,
+          "w": 31,
+          "h": 23,
+          "right": 800,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 842
+    },
+    {
+      "y": 252,
+      "top": 252,
+      "bottom": 312,
+      "items": [
+        {
+          "class": "SpinBox",
+          "objectName": "",
+          "text": "1000000",
+          "x": 226,
+          "y": 252,
+          "w": 300,
+          "h": 22,
+          "right": 526,
+          "kind": "spin",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "128K",
+          "x": 226,
+          "y": 258,
+          "w": 72,
+          "h": 26,
+          "right": 298,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "思考模式",
+          "x": 226,
+          "y": 268,
+          "w": 56,
+          "h": 14,
+          "right": 282,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "联网查证",
+          "x": 226,
+          "y": 290,
+          "w": 56,
+          "h": 15,
+          "right": 282,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLineEdit",
+          "objectName": "qt_spinbox_lineedit",
+          "text": "1000000",
+          "x": 237,
+          "y": 253,
+          "w": 278,
+          "h": 28,
+          "right": 515,
+          "kind": "input",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "SwitchButton",
+          "objectName": "",
+          "text": "",
+          "x": 290,
+          "y": 268,
+          "w": 75,
+          "h": 22,
+          "right": 365,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        },
+        {
+          "class": "SwitchButton",
+          "objectName": "",
+          "text": "",
+          "x": 290,
+          "y": 290,
+          "w": 75,
+          "h": 22,
+          "right": 365,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "256K",
+          "x": 302,
+          "y": 258,
+          "w": 72,
+          "h": 26,
+          "right": 374,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "On",
+          "x": 346,
+          "y": 268,
+          "w": 19,
+          "h": 22,
+          "right": 365,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "On",
+          "x": 346,
+          "y": 290,
+          "w": 19,
+          "h": 22,
+          "right": 365,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "512K",
+          "x": 378,
+          "y": 258,
+          "w": 72,
+          "h": 26,
+          "right": 450,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "音画证据",
+          "x": 389,
+          "y": 290,
+          "w": 56,
+          "h": 15,
+          "right": 445,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "Agent 集群",
+          "x": 410,
+          "y": 268,
+          "w": 69,
+          "h": 14,
+          "right": 479,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "SwitchButton",
+          "objectName": "",
+          "text": "",
+          "x": 453,
+          "y": 290,
+          "w": 76,
+          "h": 22,
+          "right": 529,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "1M",
+          "x": 454,
+          "y": 258,
+          "w": 72,
+          "h": 26,
+          "right": 526,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "SpinButton",
+          "objectName": "",
+          "text": "",
+          "x": 455,
+          "y": 256,
+          "w": 31,
+          "h": 23,
+          "right": 486,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        },
+        {
+          "class": "SwitchButton",
+          "objectName": "",
+          "text": "",
+          "x": 487,
+          "y": 268,
+          "w": 76,
+          "h": 22,
+          "right": 563,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        },
+        {
+          "class": "SpinButton",
+          "objectName": "",
+          "text": "",
+          "x": 491,
+          "y": 256,
+          "w": 31,
+          "h": 23,
+          "right": 522,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "Off",
+          "x": 509,
+          "y": 290,
+          "w": 20,
+          "h": 22,
+          "right": 529,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "SpinBox",
+          "objectName": "",
+          "text": "65536",
+          "x": 542,
+          "y": 252,
+          "w": 300,
+          "h": 22,
+          "right": 842,
+          "kind": "spin",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "256K",
+          "x": 542,
+          "y": 258,
+          "w": 97,
+          "h": 26,
+          "right": 639,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "Off",
+          "x": 543,
+          "y": 268,
+          "w": 20,
+          "h": 22,
+          "right": 563,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLineEdit",
+          "objectName": "qt_spinbox_lineedit",
+          "text": "65536",
+          "x": 553,
+          "y": 253,
+          "w": 278,
+          "h": 28,
+          "right": 831,
+          "kind": "input",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "思考强度",
+          "x": 608,
+          "y": 268,
+          "w": 56,
+          "h": 14,
+          "right": 664,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "512K",
+          "x": 643,
+          "y": 258,
+          "w": 97,
+          "h": 26,
+          "right": 740,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "ComboBox",
+          "objectName": "",
+          "text": "高",
+          "x": 672,
+          "y": 268,
+          "w": 88,
+          "h": 14,
+          "right": 760,
+          "kind": "combo",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "1M",
+          "x": 744,
+          "y": 258,
+          "w": 97,
+          "h": 26,
+          "right": 841,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "SpinButton",
+          "objectName": "",
+          "text": "",
+          "x": 771,
+          "y": 256,
+          "w": 31,
+          "h": 23,
+          "right": 802,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        },
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "思考轮次上限",
+          "x": 805,
+          "y": 268,
+          "w": 84,
+          "h": 14,
+          "right": 889,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "SpinButton",
+          "objectName": "",
+          "text": "",
+          "x": 807,
+          "y": 256,
+          "w": 31,
+          "h": 23,
+          "right": 838,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        },
+        {
+          "class": "SpinBox",
+          "objectName": "",
+          "text": "关闭（不限）",
+          "x": 897,
+          "y": 268,
+          "w": 200,
+          "h": 22,
+          "right": 1097,
+          "kind": "spin",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "QLineEdit",
+          "objectName": "qt_spinbox_lineedit",
+          "text": "关闭（不限）",
+          "x": 908,
+          "y": 269,
+          "w": 113,
+          "h": 28,
+          "right": 1021,
+          "kind": "input",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "SpinButton",
+          "objectName": "",
+          "text": "",
+          "x": 1026,
+          "y": 272,
+          "w": 31,
+          "h": 23,
+          "right": 1057,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        },
+        {
+          "class": "SpinButton",
+          "objectName": "",
+          "text": "",
+          "x": 1062,
+          "y": 272,
+          "w": 31,
+          "h": 23,
+          "right": 1093,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1097
+    },
+    {
+      "y": 313,
+      "top": 313,
+      "bottom": 327,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "校准风格",
+          "x": 226,
+          "y": 313,
+          "w": 56,
+          "h": 14,
+          "right": 282,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "ComboBox",
+          "objectName": "",
+          "text": "自动（推荐：机翻腔 hot==0 自动整句重写）",
+          "x": 290,
+          "y": 313,
+          "w": 300,
+          "h": 14,
+          "right": 590,
+          "kind": "combo",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 590
+    },
+    {
+      "y": 335,
+      "top": 335,
+      "bottom": 350,
+      "items": [
+        {
+          "class": "PrimaryPushButton",
+          "objectName": "",
+          "text": "保存并应用",
+          "x": 226,
+          "y": 335,
+          "w": 120,
+          "h": 15,
+          "right": 346,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#000000",
+          "bg": "#73ffa8"
+        }
+      ],
+      "rightEdge": 346
+    },
+    {
+      "y": 358,
+      "top": 358,
+      "bottom": 373,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "块越小越稳；长片整句重写建议「高/极致」；无法用术语库解释的改动会被拒绝并写入报告。",
+          "x": 226,
+          "y": 358,
+          "w": 908,
+          "h": 15,
+          "right": 1134,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#9a9a9a",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1134
+    },
+    {
+      "y": 388,
+      "top": 388,
+      "bottom": 407,
+      "items": [
+        {
+          "class": "StrongBodyLabel",
+          "objectName": "",
+          "text": "字幕引擎：转录 / 翻译 / 合成参数",
+          "x": 226,
+          "y": 388,
+          "w": 908,
+          "h": 19,
+          "right": 1134,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1134
+    },
+    {
+      "y": 413,
+      "top": 413,
+      "bottom": 429,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "LLM、ASR 与保存位置已上收全局（见上方卡片），这里只保留引擎运行参数",
+          "x": 226,
+          "y": 413,
+          "w": 908,
+          "h": 16,
+          "right": 1134,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#9a9a9a",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1134
+    },
+    {
+      "y": 455,
+      "top": 455,
+      "bottom": 482,
+      "items": [
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "字幕翻译",
+          "x": 226,
+          "y": 455,
+          "w": 908,
+          "h": 27,
+          "right": 1134,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 20,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1134
+    },
+    {
+      "y": 512,
+      "top": 512,
+      "bottom": 546,
+      "items": [
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "翻译服务",
+          "x": 274,
+          "y": 512,
+          "w": 56,
+          "h": 19,
+          "right": 330,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "contentLabel",
+          "text": "选择翻译服务",
+          "x": 274,
+          "y": 531,
+          "w": 66,
+          "h": 15,
+          "right": 340,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 11,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#d0d0d0",
+          "bg": "#000000"
+        },
+        {
+          "class": "ComboBox",
+          "objectName": "",
+          "text": "微软翻译",
+          "x": 968,
+          "y": 513,
+          "w": 150,
+          "h": 31,
+          "right": 1118,
+          "kind": "combo",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1118
+    },
+    {
+      "y": 584,
+      "top": 584,
+      "bottom": 628,
+      "items": [
+        {
+          "class": "StrongBodyLabel",
+          "objectName": "",
+          "text": "校准知识同步",
+          "x": 226,
+          "y": 609,
+          "w": 908,
+          "h": 19,
+          "right": 1134,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "字幕翻译",
+          "x": 274,
+          "y": 584,
+          "w": 56,
+          "h": 19,
+          "right": 330,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "contentLabel",
+          "text": "字幕处理过程是否对生成的字幕进行翻译",
+          "x": 274,
+          "y": 603,
+          "w": 198,
+          "h": 15,
+          "right": 472,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 11,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#d0d0d0",
+          "bg": "#000000"
+        },
+        {
+          "class": "SwitchButton",
+          "objectName": "",
+          "text": "",
+          "x": 1042,
+          "y": 590,
+          "w": 76,
+          "h": 22,
+          "right": 1118,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "Off",
+          "x": 1044,
+          "y": 590,
+          "w": 20,
+          "h": 22,
+          "right": 1064,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1134
+    },
+    {
+      "y": 636,
+      "top": 636,
+      "bottom": 652,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "「更新」从共享仓库拉取全体使用者沉淀的校准知识并在本地合并（启动时也会自动更新一次）；你校准学到的新内容会在退出程序时自",
+          "x": 226,
+          "y": 636,
+          "w": 908,
+          "h": 16,
+          "right": 1134,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1134
+    },
+    {
+      "y": 656,
+      "top": 656,
+      "bottom": 691,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "启用自动同步（启动自动更新 + 退出后台上传）",
+          "x": 226,
+          "y": 669,
+          "w": 298,
+          "h": 22,
+          "right": 524,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "目标语言",
+          "x": 274,
+          "y": 656,
+          "w": 56,
+          "h": 19,
+          "right": 330,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "contentLabel",
+          "text": "选择翻译字幕的目标语言",
+          "x": 274,
+          "y": 675,
+          "w": 121,
+          "h": 15,
+          "right": 395,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 11,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#d0d0d0",
+          "bg": "#000000"
+        },
+        {
+          "class": "SwitchButton",
+          "objectName": "",
+          "text": "",
+          "x": 532,
+          "y": 669,
+          "w": 75,
+          "h": 22,
+          "right": 607,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "On",
+          "x": 588,
+          "y": 669,
+          "w": 19,
+          "h": 22,
+          "right": 607,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "ComboBox",
+          "objectName": "",
+          "text": "简体中文",
+          "x": 988,
+          "y": 657,
+          "w": 130,
+          "h": 31,
+          "right": 1118,
+          "kind": "combo",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1118
+    },
+    {
+      "y": 699,
+      "top": 699,
+      "bottom": 731,
+      "items": [
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "立即更新",
+          "x": 226,
+          "y": 699,
+          "w": 106,
+          "h": 32,
+          "right": 332,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 332
+    },
+    {
+      "y": 728,
+      "top": 728,
+      "bottom": 762,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "只上传校准产生的增量知识、不触碰程序代码；合并确定性幂等，多用户最终收敛到全体条目的并集",
+          "x": 226,
+          "y": 739,
+          "w": 908,
+          "h": 16,
+          "right": 1134,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#9a9a9a",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "线程数",
+          "x": 274,
+          "y": 728,
+          "w": 42,
+          "h": 19,
+          "right": 316,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "contentLabel",
+          "text": "请求并行处理的数量，免费机翻端点已内置全局限速保护，设置过大不会更快",
+          "x": 274,
+          "y": 747,
+          "w": 374,
+          "h": 15,
+          "right": 648,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 11,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#d0d0d0",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "valueLabel",
+          "text": "10",
+          "x": 828,
+          "y": 728,
+          "w": 16,
+          "h": 34,
+          "right": 844,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#9f9f9f",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1134
+    },
+    {
+      "y": 807,
+      "top": 807,
+      "bottom": 834,
+      "items": [
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "字幕合成配置",
+          "x": 226,
+          "y": 807,
+          "w": 908,
+          "h": 27,
+          "right": 1134,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 20,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1134
+    },
+    {
+      "y": 864,
+      "top": 864,
+      "bottom": 898,
+      "items": [
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "字幕样式",
+          "x": 274,
+          "y": 864,
+          "w": 56,
+          "h": 19,
+          "right": 330,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "contentLabel",
+          "text": "选择字幕的样式（颜色、大小、字体等）",
+          "x": 274,
+          "y": 883,
+          "w": 198,
+          "h": 15,
+          "right": 472,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 11,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#d0d0d0",
+          "bg": "#000000"
+        },
+        {
+          "class": "HyperlinkButton",
+          "objectName": "",
+          "text": "修改",
+          "x": 1064,
+          "y": 865,
+          "w": 54,
+          "h": 32,
+          "right": 1118,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1118
+    },
+    {
+      "y": 936,
+      "top": 936,
+      "bottom": 970,
+      "items": [
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "字幕布局",
+          "x": 274,
+          "y": 936,
+          "w": 56,
+          "h": 19,
+          "right": 330,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "contentLabel",
+          "text": "选择字幕的布局（单语、双语）",
+          "x": 274,
+          "y": 955,
+          "w": 154,
+          "h": 15,
+          "right": 428,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 11,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#d0d0d0",
+          "bg": "#000000"
+        },
+        {
+          "class": "HyperlinkButton",
+          "objectName": "",
+          "text": "修改",
+          "x": 1064,
+          "y": 937,
+          "w": 54,
+          "h": 32,
+          "right": 1118,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1118
+    },
+    {
+      "y": 1008,
+      "top": 1008,
+      "bottom": 1042,
+      "items": [
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "需要合成视频",
+          "x": 274,
+          "y": 1008,
+          "w": 84,
+          "h": 19,
+          "right": 358,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "contentLabel",
+          "text": "开启时触发合成视频，关闭时跳过",
+          "x": 274,
+          "y": 1027,
+          "w": 165,
+          "h": 15,
+          "right": 439,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 11,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#d0d0d0",
+          "bg": "#000000"
+        },
+        {
+          "class": "SwitchButton",
+          "objectName": "",
+          "text": "",
+          "x": 1043,
+          "y": 1014,
+          "w": 75,
+          "h": 22,
+          "right": 1118,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "On",
+          "x": 1045,
+          "y": 1014,
+          "w": 19,
+          "h": 22,
+          "right": 1064,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1118
+    },
+    {
+      "y": 1080,
+      "top": 1080,
+      "bottom": 1114,
+      "items": [
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "软字幕",
+          "x": 274,
+          "y": 1080,
+          "w": 42,
+          "h": 19,
+          "right": 316,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "contentLabel",
+          "text": "开启时字幕可在播放器中关闭或调整，关闭时字幕烧录到视频画面上",
+          "x": 274,
+          "y": 1099,
+          "w": 330,
+          "h": 15,
+          "right": 604,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 11,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#d0d0d0",
+          "bg": "#000000"
+        },
+        {
+          "class": "SwitchButton",
+          "objectName": "",
+          "text": "",
+          "x": 1042,
+          "y": 1086,
+          "w": 76,
+          "h": 22,
+          "right": 1118,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "Off",
+          "x": 1044,
+          "y": 1086,
+          "w": 20,
+          "h": 22,
+          "right": 1064,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1118
+    },
+    {
+      "y": 1152,
+      "top": 1152,
+      "bottom": 1186,
+      "items": [
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "视频合成质量",
+          "x": 274,
+          "y": 1152,
+          "w": 84,
+          "h": 19,
+          "right": 358,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "contentLabel",
+          "text": "硬字幕视频合成时的质量等级（质量越高文件越大，编码时间越长）",
+          "x": 274,
+          "y": 1171,
+          "w": 330,
+          "h": 15,
+          "right": 604,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 11,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#d0d0d0",
+          "bg": "#000000"
+        },
+        {
+          "class": "ComboBox",
+          "objectName": "",
+          "text": "中等质量",
+          "x": 988,
+          "y": 1153,
+          "w": 130,
+          "h": 31,
+          "right": 1118,
+          "kind": "combo",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1118
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "$schema": "../../../../../../contracts/settings.schema.json",
+  "feature": "settings",
+  "groups": [
+    {
+      "id": "calib-advanced",
+      "title": "校准高级项",
+      "caption": "token 预算、音画证据与多智能体协作；输入上下文预算统一取「全局 AI → 上下文窗口」（自动识别，不在此重复设置），默认关闭集群，关闭时行为与单智能体完全一致",
+      "order": 45,
+      "columns": 2,
+      "fields": [
+        {
+          "key": "calibAdvanced.maxTokens",
+          "label": "输出（单次上限）",
+          "type": "number",
+          "default": 32768,
+          "min": 512,
+          "max": 32768,
+          "step": 1024,
+          "options": [],
+          "apply": "hot",
+          "group": "calib-advanced",
+          "note": "512–32768，与桥接进程硬上限一致；填更大也会按 32768 截断，思考越深越吃输出额度。",
+          "chips": [
+            { "label": "8K", "value": 8192 },
+            { "label": "16K", "value": 16384 },
+            { "label": "32K", "value": 32768 }
+          ]
+        },
+        {
+          "key": "calibAdvanced.mediaEnabled",
+          "label": "音画证据",
+          "type": "boolean",
+          "default": false,
+          "options": [],
+          "apply": "hot",
+          "group": "calib-advanced",
+          "note": "允许校准参考音频/画面证据；任一通道缺失会自动降级，不打断校准。"
+        },
+        {
+          "key": "calibAdvanced.thinkRounds",
+          "label": "思考轮次上限",
+          "type": "number",
+          "default": 0,
+          "min": 0,
+          "max": 64,
+          "step": 1,
+          "options": [],
+          "apply": "hot",
+          "group": "calib-advanced",
+          "note": "0 = 不限（内部仍有 32 轮安全上限）；只在开启联网查证时有意义。"
+        },
+        {
+          "key": "calibAdvanced.clusterEnabled",
+          "label": "Agent 集群",
+          "type": "boolean",
+          "default": false,
+          "options": [],
+          "apply": "hot",
+          "group": "calib-advanced",
+          "note": "多智能体协作：提议 Agent + 评审 Agent；评审不通过不采纳。"
+        },
+        {
+          "key": "calibAdvanced.clusterMembers",
+          "label": "集群成员",
+          "type": "string",
+          "default": "",
+          "options": [],
+          "apply": "hot",
+          "group": "calib-advanced",
+          "visibleWhen": { "key": "calibAdvanced.clusterEnabled", "equals": "true" },
+          "placeholder": "calibrate|主力|https://api.deepseek.com|sk-xxx|deepseek-flash",
+          "note": "每行一个：角色|名称|base_url|api_key|模型；角色 calibrate=提议 / review=评审，留空回落全局 AI。"
+        },
+        {
+          "key": "calibAdvanced.clusterRounds",
+          "label": "协作轮数",
+          "type": "number",
+          "default": 1,
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "options": [],
+          "apply": "hot",
+          "group": "calib-advanced",
+          "visibleWhen": { "key": "calibAdvanced.clusterEnabled", "equals": "true" },
+          "note": "被评审驳回的改动带着理由回喂提议 Agent，最多往返这么多轮。"
+        }
+      ]
+    }
+  ]
+}

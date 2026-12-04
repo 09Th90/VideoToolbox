@@ -7,9 +7,13 @@ export interface MemoryRecord<T = unknown> {
   key: string
   layer: MemoryLayer
   subtitleId: string
+  /** v3 谱系身份：跨轮（一校产物是新 subtitleId）仍属同一 lineage。旧记录可缺省。 */
+  lineageId?: string
   runId?: string
   chunkId?: string
   cueKey?: string
+  /** v3 cue 锚（时间轴锚定）；与 cueKey 双键并存。 */
+  cueAnchor?: string
   textHash?: string
   payload: T
   createdAt: string
@@ -18,9 +22,11 @@ export interface MemoryRecord<T = unknown> {
 export interface MemoryQuery {
   layer?: MemoryLayer
   subtitleId?: string
+  lineageId?: string
   runId?: string
   chunkId?: string
   cueKey?: string
+  cueAnchor?: string
 }
 
 /**
@@ -44,9 +50,11 @@ export class CalibMemoryStore {
     return [...this.records.values()].filter((record) => {
       if (query.layer && record.layer !== query.layer) return false
       if (query.subtitleId && record.subtitleId !== query.subtitleId) return false
+      if (query.lineageId && record.lineageId !== query.lineageId) return false
       if (query.runId && record.runId !== query.runId) return false
       if (query.chunkId && record.chunkId !== query.chunkId) return false
       if (query.cueKey && record.cueKey !== query.cueKey) return false
+      if (query.cueAnchor && record.cueAnchor !== query.cueAnchor) return false
       return true
     }) as Array<MemoryRecord<T>>
   }

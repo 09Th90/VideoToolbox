@@ -35,7 +35,7 @@ async function waitFor(fn: () => boolean, timeoutMs = 20000): Promise<void> {
   }
 }
 
-test('Host → Python MCP：mcpProbe 列出 15 个工具并调用 calib_ping', async () => {
+test('Host → Python MCP：mcpProbe 列出 22 个工具并调用 calib_ping', async () => {
   const { child, lines } = startHost()
   try {
     child.stdin.write(
@@ -51,7 +51,7 @@ test('Host → Python MCP：mcpProbe 列出 15 个工具并调用 calib_ping', a
       error?: { message?: string }
     }
     assert.equal(response.error, undefined, response.error?.message)
-    assert.equal(response.result?.toolNames?.length, 15)
+    assert.equal(response.result?.toolNames?.length, 22)
     assert.ok(response.result?.toolNames?.includes('calib_commit_chunk'))
     assert.equal(response.result?.call?.structuredContent?.data?.pong, true)
   } finally {

@@ -30,13 +30,17 @@ import dirsFragmentJson from '../groups/dirs.json'
 import aiFragmentJson from '../groups/ai.json'
 import asrFragmentJson from '../groups/asr.json'
 import calibFragmentJson from '../groups/calib.json'
+import translateFragmentJson from '../groups/translate.json'
+import uiFragmentJson from '../groups/ui.json'
 
 const manifest = featureManifest as { id: string; settings: string[] }
 const fragmentSources = [
   [dirsFragmentJson, '../groups/dirs.json'],
   [aiFragmentJson, '../groups/ai.json'],
   [asrFragmentJson, '../groups/asr.json'],
-  [calibFragmentJson, '../groups/calib.json']
+  [calibFragmentJson, '../groups/calib.json'],
+  [translateFragmentJson, '../groups/translate.json'],
+  [uiFragmentJson, '../groups/ui.json']
 ] as const
 const fragments: SettingsFragment[] = fragmentSources.map(([json, source]) => {
   const result = parseSettingsFragment(json, source)
@@ -329,45 +333,56 @@ if (invalidCalib.code !== 'invalid-value') throw new Error('越界值错误码�
 if (calls.includes('settingsPatch')) throw new Error('本地校验失败时不得调用 settingsPatch')
 if (calls.includes('configSave')) throw new Error('calib 校验失败时也不得调用 config.save')
 
-// ---- 5. 未迁分组：只走 config.save，settingsPatch 零调用 ----
-const translateGroup: SettingsGroup = {
-  id: 'translate',
-  title: '翻译',
-  order: 20,
-  owner: 'translate',
-  source: 'test',
-  fields: [
-    {
-      key: 'translate.target',
-      label: '目标语言',
-      type: 'enum',
-      defaultValue: '简体中文',
-      options: [{ value: '简体中文', label: '简体中文' }],
-      apply: 'hot',
-      group: 'translate',
-      browse: false
-    }
-  ]
-}
+// ---- 5. config 路由分组（真实 translate 分片）：只走 config.save，settingsPatch 零调用 ----
+const translateGroup: SettingsGroup | undefined = groups.find((group) => group.id === 'translate')
+if (!translateGroup) throw new Error('缺少 translate 分组')
 calls.length = 0
 patchCalls.length = 0
 configPatches.length = 0
-const translateDraft = { 'translate.target': '英语' }
-const translateSave = await saveSettingsGroup(service, config, translateGroup, translateDraft)
+const translateDraft = { ...effective, 'translate.target': '英语', 'translate.threads': 8 }
+const translateSave = await saveSettingsGroup(service, config, translateGroup, translateDraft, effective)
 if (!translateSave.ok) throw new Error('未迁分组保存应成功：' + translateSave.error)
 if (calls.includes('settingsPatch')) throw new Error('未迁分组不得调用 settingsPatch')
 if (!calls.includes('configSave')) throw new Error('未迁分组必须调用 config.save')
 if (configPatches[0]?.translate?.target !== '英语') throw new Error('未迁分组补丁内容错误')
+if (configPatches[0]?.translate?.threads !== 8) throw new Error('线程数必须以 number 写入 config 补丁')
+if (typeof configPatches[0]?.translate?.threads !== 'number') throw new Error('线程数不得被转成字符串')
 if (routeOfGroup(translateGroup) !== 'config') throw new Error('未迁分组路由错误')
 
+// 非法枚举 / 越界数字：本地拒绝，config.save 也是 0 次
+calls.length = 0
+configPatches.length = 0
+const badServiceSave = await saveSettingsGroup(
+  service,
+  config,
+  translateGroup,
+  { ...effective, 'translate.service': 'youdao' },
+  effective
+)
+if (badServiceSave.ok) throw new Error('未声明的翻译服务不得保存成功')
+if (badServiceSave.code !== 'invalid-value') throw new Error('非法枚举错误码应为 invalid-value')
+if (calls.includes('configSave')) throw new Error('非法枚举不得写入 config.save')
+
+const badThreadsSave = await saveSettingsGroup(
+  service,
+  config,
+  translateGroup,
+  { ...effective, 'translate.threads': 32 },
+  effective
+)
+if (badThreadsSave.ok) throw new Error('越界线程数不得保存成功')
+if (calls.includes('configSave')) throw new Error('越界线程数不得写入 config.save')
+
 // ---- 5.1 混合分组：只有 config 分区有改动时，不能误报 empty-patch，也不能碰 settingsPatch ----
+const translateTargetField = translateGroup.fields.find((field) => field.key === 'translate.target')
+if (!translateTargetField) throw new Error('translate 组缺少目标语言字段')
 const mixedGroup: SettingsGroup = {
   id: 'mixed',
   title: '混合路由',
   order: 99,
   owner: 'settings',
   source: 'test',
-  fields: [aiGroup.fields[0], translateGroup.fields[0]]
+  fields: [aiGroup.fields[0], translateTargetField]
 }
 if (routeOfGroup(mixedGroup) !== 'mixed') throw new Error('混合分组路由应为 mixed')
 

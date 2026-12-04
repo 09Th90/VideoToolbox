@@ -5,7 +5,7 @@
     {
       "id": "asr",
       "title": "ASR 语音识别（转录配置）",
-      "caption": "语音转文字用独立 ASR 模型（自有服务或本地模型）；保存后自动写入引擎「转录配置」",
+      "caption": "语音转文字的来源、协议与语言；保存后写入引擎转录配置。识别语言已移到『语音转录』页顶部命令栏，随选随用，无需在这里保存",
       "order": 30,
       "test": {
         "label": "测试 ASR 配置",
@@ -54,7 +54,7 @@
         },
         {
           "key": "asr.key",
-          "label": "ASR 密钥",
+          "label": "密钥",
           "type": "secret",
           "default": "",
           "options": [],
@@ -66,7 +66,7 @@
         },
         {
           "key": "asr.model",
-          "label": "ASR 模型名",
+          "label": "模型名",
           "type": "string",
           "default": "FunAudioLLM/SenseVoiceSmall",
           "options": [],
@@ -93,20 +93,43 @@
           "default": "auto",
           "options": [
             { "value": "auto", "label": "自动识别（推荐）" },
-            { "value": "OpenAI Whisper 兼容", "label": "OpenAI Whisper 兼容" },
-            { "value": "Azure OpenAI", "label": "Azure OpenAI" },
-            { "value": "Chat 音频转写（百炼 / MiMo）", "label": "Chat 音频转写（百炼 / MiMo）" },
-            { "value": "Deepgram", "label": "Deepgram" },
-            { "value": "ElevenLabs Scribe", "label": "ElevenLabs Scribe" },
-            { "value": "Google Gemini", "label": "Google Gemini" },
-            { "value": "火山引擎（豆包）", "label": "火山引擎（豆包）" },
-            { "value": "AssemblyAI", "label": "AssemblyAI" },
-            { "value": "百炼实时（WebSocket）", "label": "百炼实时（WebSocket）" },
-            { "value": "百炼原生（ASR 专用端点）", "label": "百炼原生（ASR 专用端点）" }
+            { "value": "openai", "label": "OpenAI Whisper 兼容" },
+            { "value": "azure", "label": "Azure OpenAI" },
+            { "value": "chat_audio", "label": "Chat 音频转写（百炼 / MiMo）" },
+            { "value": "deepgram", "label": "Deepgram" },
+            { "value": "elevenlabs", "label": "ElevenLabs Scribe" },
+            { "value": "gemini", "label": "Google Gemini" },
+            { "value": "volcengine", "label": "火山引擎（豆包）" },
+            { "value": "assemblyai", "label": "AssemblyAI" },
+            { "value": "dashscope_realtime", "label": "百炼实时（WebSocket）" },
+            { "value": "dashscope_native", "label": "百炼原生（ASR 专用端点）" },
+            { "value": "dashscope_filetrans", "label": "百炼 Filetrans（异步转写）" }
           ],
           "apply": "hot",
           "group": "asr",
           "note": "沿用旧页的下拉取值，保存的仍是原字符串，不改字段含义。",
+          "visibleWhen": { "key": "asr.mode", "equals": "service" }
+        },
+        {
+          "key": "asr.diarize",
+          "label": "说话人分离",
+          "type": "boolean",
+          "default": false,
+          "options": [],
+          "apply": "hot",
+          "group": "asr",
+          "note": "多人对话 / 访谈 / 播客：服务端按声纹区分说话人，说话人切换处自动断开。",
+          "visibleWhen": { "key": "asr.mode", "equals": "service" }
+        },
+        {
+          "key": "asr.separate",
+          "label": "语音分离",
+          "type": "boolean",
+          "default": false,
+          "options": [],
+          "apply": "hot",
+          "group": "asr",
+          "note": "两人同时说话时先分离成单人轨再逐轨识别。",
           "visibleWhen": { "key": "asr.mode", "equals": "service" }
         },
         {
@@ -136,3 +159,4 @@
     }
   ]
 }
+

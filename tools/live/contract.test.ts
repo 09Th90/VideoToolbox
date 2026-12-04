@@ -2,7 +2,7 @@
  * test:live:contract —— Round9 C-4 live 契约静态校验。
  *
  * 口径（docs/round9/live-adr.md 附录 A + 裁决修正 R-1/R-2/R-6）：
- * 1. 38 个业务通道，4 处清单一致（IPC_CHANNELS / FEATURE_IPC_CHANNELS /
+ * 1. 业务通道 4 处清单一致（IPC_CHANNELS / FEATURE_IPC_CHANNELS /
  *    PRELOAD_INVOKE_CHANNELS / IPC_CHANNEL_LIST）；
  * 2. live:state / live:cues / live:log 为独立平面，**不在** IpcEventContract；
  * 3. overlay:* 为悬浮窗独立窗口平面，不计业务通道；
@@ -86,23 +86,24 @@ test('3. TS LiveCue 字段与 schema Cue 字段逐字对齐', () => {
   }
 })
 
-test('4. 38 业务通道：4 处清单一致且无重复', () => {
+test('4. 业务通道：4 处清单一致且无重复（总数按 IPC_CHANNEL_LIST 计数）', () => {
   const fromChannels = Object.values(IPC_CHANNELS)
   const fromFeature = Object.values(FEATURE_IPC_CHANNELS).flat()
   const fromPreload = Object.values(PRELOAD_INVOKE_CHANNELS)
   const fromList = [...IPC_CHANNEL_LIST]
+  const total = IPC_CHANNEL_LIST.length
 
-  assert.equal(fromChannels.length, 38, `IPC_CHANNELS 应为 38，实测 ${fromChannels.length}`)
-  assert.equal(fromFeature.length, 38)
-  assert.equal(fromPreload.length, 38)
-  assert.equal(fromList.length, 38)
+  assert.equal(fromChannels.length, total, `IPC_CHANNELS 应为 ${total}，实测 ${fromChannels.length}`)
+  assert.equal(fromFeature.length, total)
+  assert.equal(fromPreload.length, total)
+  assert.equal(fromList.length, total)
 
   const sorted = (arr: string[]) => [...arr].sort()
   assert.deepEqual(sorted(fromFeature), sorted(fromChannels), 'FEATURE_IPC_CHANNELS 与 IPC_CHANNELS 不一致')
   assert.deepEqual(sorted(fromPreload), sorted(fromChannels), 'PRELOAD_INVOKE_CHANNELS 与 IPC_CHANNELS 不一致')
   assert.deepEqual(sorted(fromList), sorted(fromChannels), 'IPC_CHANNEL_LIST 与 IPC_CHANNELS 不一致')
 
-  assert.equal(new Set(fromChannels).size, 38, '业务通道存在重复')
+  assert.equal(new Set(fromChannels).size, total, '业务通道存在重复')
 })
 
 test('5. live:command 是唯一 live 业务 invoke 通道，归属 live 功能', () => {

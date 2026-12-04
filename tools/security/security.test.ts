@@ -104,7 +104,7 @@ test('安全：子进程不经过 shell，仓库源码无硬编码密钥', () =>
   for (const file of [
     'apps/desktop/src/main/services/calib-job.ts',
     'apps/desktop/src/main/services/agent-event-bridge.ts',
-    'apps/desktop/src/renderer/src/features/cockpit/page.tsx',
+    'apps/desktop/src/renderer/src/features/subtitle/components/CalibPane.tsx',
     'tools/eval/harness.ts'
   ]) {
     const text = fs.readFileSync(path.join(ROOT, file), 'utf8')

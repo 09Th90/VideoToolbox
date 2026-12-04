@@ -67,7 +67,7 @@ namespace VideoToolbox.Setup
                     progress.Log("未找到安装回执，按用户确认删除整个安装目录。");
                     DeleteDirectoryBestEffort(installDir);
                     RegistryOps.RemoveUninstallEntry();
-                    if (!options.KeepUserData) DeleteUserData(progress);
+                    if (!options.KeepUserData) DeleteUserData(progress, installDir);
                     ScheduleSelfDelete(installDir);
                     progress.Percent(100, "卸载完成（强制清理）");
                     result.Success = true;
@@ -122,13 +122,15 @@ namespace VideoToolbox.Setup
                 if (!options.KeepUserData)
                 {
                     progress.Stage(5, "删除用户数据");
-                    DeleteUserData(progress);
+                    DeleteUserData(progress, installDir);
                 }
                 else
                 {
                     progress.Log("已保留用户数据：");
                     foreach (string dir in UserDataDirectories)
                         if (Directory.Exists(dir)) progress.Log("  " + dir);
+                    string portable = Path.Combine(installDir, "userData");
+                    if (Directory.Exists(portable)) progress.Log("  " + portable);
                 }
 
                 ScheduleSelfDelete(installDir);
@@ -147,7 +149,7 @@ namespace VideoToolbox.Setup
             }
         }
 
-        private static void DeleteUserData(IUninstallProgress progress)
+        private static void DeleteUserData(IUninstallProgress progress, string installDir)
         {
             foreach (string dir in UserDataDirectories)
             {
@@ -155,12 +157,26 @@ namespace VideoToolbox.Setup
                 try
                 {
                     progress.Log("删除用户数据：" + dir);
-                    Directory.Delete(dir, true);
+                    Directory.Delete(FileOps.LongPath(dir), true);
                 }
                 catch (Exception ex)
                 {
                     SetupLog.Error("删除用户数据失败：" + dir, ex);
                 }
+            }
+
+            // 新版把配置/缓存收口到安装目录下的 userData（见 portable-paths.ts），
+            // 选择“删除用户数据”时一并清掉，否则残留会阻止安装目录被移除。
+            string portable = Path.Combine(installDir, "userData");
+            if (!Directory.Exists(portable)) return;
+            try
+            {
+                progress.Log("删除用户数据：" + portable);
+                Directory.Delete(FileOps.LongPath(portable), true);
+            }
+            catch (Exception ex)
+            {
+                SetupLog.Error("删除用户数据失败：" + portable, ex);
             }
         }
 
@@ -183,7 +199,7 @@ namespace VideoToolbox.Setup
         {
             try
             {
-                Directory.Delete(dir, true);
+                Directory.Delete(FileOps.LongPath(dir), true);
             }
             catch (Exception ex)
             {

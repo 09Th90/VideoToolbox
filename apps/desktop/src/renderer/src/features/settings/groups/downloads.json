@@ -1,0 +1,76 @@
+{
+  "$schema": "../../../../../../contracts/settings.schema.json",
+  "feature": "settings",
+  "groups": [
+    {
+      "id": "downloads",
+      "title": "下载与存储",
+      "caption": "并发上限与 YouTube Cookie 来源；Cookie 只是反风控的增益项，失败不影响下载主流程",
+      "order": 15,
+      "columns": 2,
+      "fields": [
+        {
+          "key": "downloads.maxConcurrent",
+          "label": "下载并发上限",
+          "type": "number",
+          "default": 2,
+          "min": 1,
+          "max": 6,
+          "step": 1,
+          "options": [],
+          "apply": "hot",
+          "group": "downloads",
+          "note": "1–6 个并发下载；超出范围会按 1–6 夹取。"
+        },
+        {
+          "key": "downloads.cookieMode",
+          "label": "Cookie 来源",
+          "type": "enum",
+          "default": "auto",
+          "options": [
+            { "value": "auto", "label": "自动（自备文件 → 游客 cookie）" },
+            { "value": "browser", "label": "从浏览器读取登录态" },
+            { "value": "file", "label": "使用我导出的 cookies.txt" },
+            { "value": "guest", "label": "只用自动游客 cookie" }
+          ],
+          "apply": "hot",
+          "group": "downloads",
+          "note": "新版 YouTube 基本不再放行游客 cookie，登录态更可靠。"
+        },
+        {
+          "key": "downloads.cookieBrowser",
+          "label": "浏览器",
+          "type": "enum",
+          "default": "chrome",
+          "options": [
+            { "value": "chrome", "label": "Chrome" },
+            { "value": "edge", "label": "Edge" },
+            { "value": "firefox", "label": "Firefox" },
+            { "value": "brave", "label": "Brave" },
+            { "value": "chromium", "label": "Chromium" },
+            { "value": "opera", "label": "Opera" },
+            { "value": "vivaldi", "label": "Vivaldi" },
+            { "value": "safari", "label": "Safari" }
+          ],
+          "apply": "hot",
+          "group": "downloads",
+          "visibleWhen": { "key": "downloads.cookieMode", "equals": "browser" },
+          "note": "只在「从浏览器读取登录态」时使用；Chrome/Edge 的 App-Bound 加密可能导致读取失败。"
+        },
+        {
+          "key": "downloads.cookieFile",
+          "label": "cookies.txt",
+          "type": "path",
+          "default": "",
+          "options": [],
+          "apply": "hot",
+          "group": "downloads",
+          "browse": true,
+          "visibleWhen": { "key": "downloads.cookieMode", "equals": "file" },
+          "placeholder": "选择浏览器扩展导出的 cookies.txt",
+          "note": "只在「使用我导出的 cookies.txt」时生效；留空则该来源不可用。"
+        }
+      ]
+    }
+  ]
+}

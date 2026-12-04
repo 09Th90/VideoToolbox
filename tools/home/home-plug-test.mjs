@@ -3,10 +3,10 @@
  *
  * 流程：
  * 1. 复制工程到系统临时目录（排除 node_modules / out / docs / data，node_modules 用 junction）；
- * 2. 基线：home 在位 → build + Electron 检查（7 导航、默认 #page-home、6 个快捷入口）；
- * 3. 移出 src/renderer/src/features/home → build + 检查（6 导航、无首页 / 快捷入口、
- *    默认 #page-download、其余页可用、设置 10 卡、字幕 5 分段）；
- * 4. finally 恢复 home → build + 检查（回到 7 导航）。
+ * 2. 基线：home 在位 → build + Electron 检查（8 导航、默认 #page-home、4 个常用入口）；
+ * 3. 移出 src/renderer/src/features/home → build + 检查（7 导航、无首页 / 快捷入口、
+ *    默认 #page-download、其余页可用、设置 6 入口、字幕 3 分段）；
+ * 4. finally 恢复 home → build + 检查（回到 8 导航）。
  *
  * 真实工程目录不会被移动；失败时 finally 仍会恢复并重建正常版本。
  *
@@ -171,5 +171,5 @@ if (mainError) {
   process.exit(1)
 }
 log('\n=== HOME PLUG TEST PASS ===')
-log('有 home：7 导航 / 默认首页 / 6 快捷入口；移出：6 导航且首页与快捷入口消失；恢复：7 导航。')
+log('有 home：8 导航 / 默认首页 / 4 常用入口；移出：7 导航且首页与入口消失；恢复：8 导航。')
 process.exit(0)

@@ -56,32 +56,46 @@ async function evaluate(expression) {
 
 await send('Runtime.enable')
 await send('Page.enable')
-await evaluate("localStorage.setItem('vt.cockpit.enabled', 'on'); location.reload(); true")
-await new Promise((resolve) => setTimeout(resolve, 1500))
 const api = await evaluate('typeof window.vt?.calibAgent')
 if (api !== 'object') throw new Error(`preload calibAgent 不可用：${api}`)
+const nav = await evaluate(`(() => {
+  const button = [...document.querySelectorAll('nav button')].find((node) => /字幕处理/.test(node.textContent || ''))
+  if (button) button.click()
+  return Boolean(button)
+})()`)
+if (!nav) throw new Error('导航中未找到「字幕处理」')
+await new Promise((resolve) => setTimeout(resolve, 600))
+const cockpit = await evaluate(`[...document.querySelectorAll('nav button')]
+  .some((node) => /驾驶舱|cockpit/i.test(node.textContent || ''))`)
+if (cockpit) throw new Error('导航中仍存在「驾驶舱」')
+const tab = await evaluate(`(() => {
+  const button = [...document.querySelectorAll('[data-feature="subtitle"] button')]
+    .find((node) => /字幕校准/.test(node.textContent || ''))
+  if (button) button.click()
+  return Boolean(button)
+})()`)
+if (!tab) throw new Error('字幕处理页未找到「字幕校准」')
+await new Promise((resolve) => setTimeout(resolve, 400))
 const started = await evaluate(`window.vt.calibAgent.start(${JSON.stringify({ sourcePath: source, mode: 'pgr' })})`)
 if (!started?.ok) throw new Error(`start 失败：${JSON.stringify(started)}`)
 const jobId = started.job.jobId
 let final
-const deadline = Date.now() + 45000
+const timeoutMs = Number(process.env.VT_SMOKE_TIMEOUT_MS || 900000)
+const deadline = Date.now() + timeoutMs
 while (Date.now() < deadline) {
   const status = await evaluate(`window.vt.calibAgent.status(${JSON.stringify(jobId)})`)
   final = status?.job
   if (final && ['done', 'failed', 'cancelled'].includes(final.state)) break
-  await new Promise((resolve) => setTimeout(resolve, 500))
+  await new Promise((resolve) => setTimeout(resolve, 1000))
 }
 if (!final || final.state !== 'done') throw new Error(`作业未完成：${JSON.stringify(final)}`)
+if (!(final.report?.changedCues > 0)) {
+  throw new Error(`作业完成但没有任何真实改动：changedCues=${final.report?.changedCues}`)
+}
 
-await evaluate(`(() => {
-  const nav = [...document.querySelectorAll('[data-feature], nav button, nav a')]
-    .find((node) => /驾驶舱|cockpit/i.test(node.textContent || ''))
-  if (nav) nav.click()
-  return Boolean(nav)
-})()`)
 await new Promise((resolve) => setTimeout(resolve, 1000))
 const shot = await send('Page.captureScreenshot', { format: 'png', fromSurface: true })
-fs.writeFileSync(path.join(outDir, 'cockpit-installed.png'), Buffer.from(shot.data, 'base64'))
+fs.writeFileSync(path.join(outDir, 'subtitle-calib-installed.png'), Buffer.from(shot.data, 'base64'))
 fs.writeFileSync(path.join(outDir, 'packaged-smoke.json'), `${JSON.stringify({
   generatedAt: new Date().toISOString(),
   appUrl: page.url,
@@ -91,7 +105,7 @@ fs.writeFileSync(path.join(outDir, 'packaged-smoke.json'), `${JSON.stringify({
   chunks: final.chunks,
   commits: final.commits,
   report: final.report,
-  screenshot: 'cockpit-installed.png'
+  screenshot: 'subtitle-calib-installed.png'
 }, null, 2)}\n`, 'utf8')
 console.log(`[p8] job=${jobId} state=${final.state} chunks=${final.chunks} commits=${final.commits}`)
 socket.close()

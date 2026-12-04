@@ -57,6 +57,9 @@ if (!fs.existsSync(SCHEMA_PATH)) throw new Error(`缺少契约 schema：${SCHEMA
 interface KbFingerprint { sha256: string; size: number; mtimeNs: bigint }
 
 function kbFingerprint(): KbFingerprint {
+  // 安装态引擎是只读随包目录，学习库可能尚未生成：把「不存在」也当作一种稳定基线，
+  // 这样断言仍然能发现运行期新建/改写（不存在 → 存在 会直接判不等）。
+  if (!fs.existsSync(REAL_KB)) return { sha256: 'ABSENT', size: 0, mtimeNs: 0n }
   const st = fs.statSync(REAL_KB, { bigint: true })
   const hash = crypto.createHash('sha256').update(fs.readFileSync(REAL_KB)).digest('hex')
   return { sha256: hash.toUpperCase(), size: Number(st.size), mtimeNs: st.mtimeNs }

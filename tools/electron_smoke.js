@@ -147,7 +147,7 @@ app.whenReady().then(async () => {
     if (result.apiType !== 'object') problems.push('window.api 未注入')
     if (result.filePathType !== 'function') problems.push('window.filePath 未注入')
     if (!result.hasAsr) problems.push('config.get 缺 asr')
-    if (result.modeCount !== 12) problems.push('模式数=' + result.modeCount)
+    if (result.modeCount !== 35) problems.push('模式数=' + result.modeCount)
     if (!result.ffmpegOk) problems.push('ffmpeg 自检失败')
     if (!result.calib.ok) problems.push('calibRun 失败: ' + result.calib.error)
     if (result.calib.ok && result.calib.changes !== 108) problems.push('calib 改动数=' + result.calib.changes)

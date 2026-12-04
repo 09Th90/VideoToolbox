@@ -5,8 +5,9 @@
 - 积木 id：`settings`，由 `feature.json` + `page.tsx` 自动发现，接管原「设置」导航项
 - 契约：`contracts/settings.schema.json`（分片声明） + `src/shared/types.ts`（服务接口）
 - 启动接线：`src/main/index.ts` 调 `configurePythonRuntimeFromApp`，按 `VT_PYTHON_ROOT` → 应用目录 `python/` → `resources/python` → 同级 `视频工具箱/` 的顺序发现 Python 根；找不到才如实报 `python-not-configured`
-- 声明式基线：**目录 / 全局 AI / ASR / AI 校准** 四组，共 **21 个字段**；四组读写均经 Python 设置服务，`config:set` 已拒绝 `ai / asr / dirs / calib` 四个分区
-- 总卡片：4 张声明式 + 6 张 legacy = **10 张**
+- 声明式基线：**目录 / 全局 AI / ASR / AI 校准 / 字幕翻译 / 界面** 六组，共 **30 个字段**；前四组读写经 Python 设置服务，翻译与界面组走 `config.save`，`config:set` 仍拒绝 `ai / asr / dirs / calib` 四个分区
+- 排版母版：分组可声明 `layout: "rows"`（目前 `translate` 使用），渲染成 refs 的「区块标题 + 每条字段一张行卡片（图标 + 名称 + 说明 + 右侧控件）」；`translate.threads` 声明 `widget: "slider"`，按 refs 显示为「数值 ▬▬」拉条，不是数字步进器
+- 总卡片：6 张声明式 + 3 张 legacy = **9 张**
 - 旧 `config.calib` 的六个键（`blockSize / blockChars / style / thinking / webEnabled / effort`）只作一次性迁移源与只读历史快照；`CalibSection` 已不保存、不测试、不写 `config.save`
 - 已知边界：字幕转录 / AI 校准等运行期引擎仍从 `AppConfig` 读 AI/ASR；Python 设置保存后不会热更新旧引擎，这是本轮刻意保留的兼容读取路径
 
@@ -32,14 +33,12 @@ features/settings/
 │  ├─ routes.ts               # 分区 → 写入路由表（settings / config）+ SETTINGS_PYTHON_ONLY_KEYS
 │  ├─ config.ts               # 快照 / AppConfig 双源读取、补丁打包、脏检查、条件显示
 │  ├─ calib.ts                # calib 六字段草稿 / settingsPatch / 本地校验适配
-│  ├─ secret.ts               # 只读密钥状态、掩码、日志脱敏
-│  ├─ shell.ts                # 可选的主题上下文类型
-│  └─ theme-bridge.ts         # 拿不到壳层上下文时的临时 DOM 桥
+│  └─ secret.ts               # 只读密钥状态、掩码、日志脱敏
 ├─ components/
 │  ├─ SchemaGroupCard.tsx     # 一张卡片 = 一个声明式分组（含测试结果 / 确认 / 重启提示）
-│  ├─ SchemaField.tsx         # 按 type 分派（string/boolean/enum/path/secret）
+│  ├─ SchemaField.tsx         # 按 type 分派（string/boolean/enum/path/secret/number）
 │  └─ SchemaIssues.tsx        # 分片写错时的可见提示
-├─ legacy/                    # 6 张卡片（手写兼容层；Calib 只读历史快照）
+├─ legacy/                    # 3 张卡片（Calib 只读历史快照 / Sync 未接入说明 / About 静态信息）
 ├─ styles/settings.css        # 只补声明式标记，复用全局样式
 └─ verify/
    ├─ schema-smoke.mts        # 分片 / 路由 / 密钥 / 确认 / calib 冒烟（不参与打包）
@@ -98,7 +97,7 @@ features/settings/
 | — | AI 校准（历史快照） | 手写 `CalibSection`（只读） | 旧 `calib.blockSize / blockChars / style / thinking / webEnabled / effort` | 不写 |
 | — | 校准知识同步 | 手写 `SyncSection` | 无配置键（静态演示状态） | 不写 |
 | — | 界面美化 | 手写 `AppearanceSection` | 无配置键（演示背景图 / 遮罩） | 不写 |
-| — | 界面 | 手写 `InterfaceSection` | 主题 / 主题色 / 缩放（壳层状态） | `FeaturePageProps.shell` 回调；测试场景回退 DOM 桥 |
+| — | 界面 | `groups/ui.json`（声明式，config 路由） | `ui.themeMode / ui.accent / ui.scale` | 写 `config.json`，App 从 config 读主题并应用缩放 |
 | — | 关于 | 手写 `AboutSection` | 无配置字段 | 不写 |
 
 ASR 条件显示：`asr.mode = service` 显示服务 6 项；`asr.mode = local` 显示本地 3 项。
@@ -121,7 +120,7 @@ ASR 条件显示：`asr.mode = service` 显示服务 6 项；`asr.mode = local` 
 | 旧实现 | 处理 | 验证 |
 |---|---|---|
 | `src/renderer/src/pages/SettingsPage.tsx` | 删除，未保留任何依赖积木的旧实现 | 生产代码无 import；`pages/` 只剩下载 / 编辑 / 流水线三页 |
-| `src/renderer/src/features/settings/compat.tsx` | 删除 | 无文件、无 import；只剩说明组件 `legacy/CompatNote.tsx` |
+| `src/renderer/src/features/settings/compat.tsx` | 删除 | 无文件、无 import；`legacy/CompatNote.tsx` 亦已随注记清零删除 |
 | `src/renderer/src/app/legacy-pages.tsx` 的 settings import / 登记 | 删除 | 该文件只登记 download / edit / pipeline |
 | `runtime/config.ts` 把 AI / ASR / 目录写入 `AppConfig` | 改为按 `runtime/routes.ts` 分流：四组只进 `SettingsPatch` | `settings-routing-smoke.mts` 断言 `config.save` 0 次 |
 | 目录选择的“未接入”提示、AI / ASR 测试的演示按钮 | 改为 `settings:pickDirectory` / `settings:test` 真实调用 | Electron 设置冒烟 + 路由冒烟覆盖取消与失败态 |

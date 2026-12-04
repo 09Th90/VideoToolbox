@@ -1,0 +1,301 @@
+{
+  "id": "library-empty",
+  "page": {
+    "x": 200,
+    "y": 48,
+    "w": 980,
+    "h": 655
+  },
+  "cards": [
+    {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    {
+      "x": 222,
+      "y": 60,
+      "w": 936,
+      "h": 629
+    },
+    {
+      "x": 222,
+      "y": 60,
+      "w": 936,
+      "h": 98
+    },
+    {
+      "x": 222,
+      "y": 198,
+      "w": 936,
+      "h": 491
+    },
+    {
+      "x": 222,
+      "y": 198,
+      "w": 936,
+      "h": 491
+    },
+    {
+      "x": 222,
+      "y": 198,
+      "w": 936,
+      "h": 491
+    }
+  ],
+  "grid": {
+    "labelX": 222,
+    "rightEdge": 1158,
+    "pageBox": {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    "cardBoxes": [
+      {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      {
+        "x": 222,
+        "y": 60,
+        "w": 936,
+        "h": 629
+      },
+      {
+        "x": 222,
+        "y": 60,
+        "w": 936,
+        "h": 98
+      },
+      {
+        "x": 222,
+        "y": 198,
+        "w": 936,
+        "h": 491
+      },
+      {
+        "x": 222,
+        "y": 198,
+        "w": 936,
+        "h": 491
+      },
+      {
+        "x": 222,
+        "y": 198,
+        "w": 936,
+        "h": 491
+      }
+    ]
+  },
+  "rows": [
+    {
+      "y": 60,
+      "top": 60,
+      "bottom": 79,
+      "items": [
+        {
+          "class": "StrongBodyLabel",
+          "objectName": "",
+          "text": "视频库文件夹",
+          "x": 222,
+          "y": 60,
+          "w": 936,
+          "h": 19,
+          "right": 1158,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1158
+    },
+    {
+      "y": 96,
+      "top": 96,
+      "bottom": 128,
+      "items": [
+        {
+          "class": "LineEdit",
+          "objectName": "",
+          "text": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\.cache\\round14\\qtdata\\em",
+          "x": 222,
+          "y": 96,
+          "w": 484,
+          "h": 32,
+          "right": 706,
+          "kind": "input",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "浏览…",
+          "x": 714,
+          "y": 96,
+          "w": 88,
+          "h": 32,
+          "right": 802,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "同步下载目录",
+          "x": 810,
+          "y": 96,
+          "w": 134,
+          "h": 32,
+          "right": 944,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "刷新",
+          "x": 952,
+          "y": 96,
+          "w": 78,
+          "h": 32,
+          "right": 1030,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "打开文件夹",
+          "x": 1038,
+          "y": 96,
+          "w": 120,
+          "h": 32,
+          "right": 1158,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1158
+    },
+    {
+      "y": 136,
+      "top": 136,
+      "bottom": 152,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "共 0 个视频",
+          "x": 222,
+          "y": 136,
+          "w": 936,
+          "h": 16,
+          "right": 1158,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1158
+    },
+    {
+      "y": 170,
+      "top": 170,
+      "bottom": 186,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "该文件夹下没有找到视频文件",
+          "x": 222,
+          "y": 170,
+          "w": 936,
+          "h": 16,
+          "right": 1158,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1158
+    }
+  ]
+}

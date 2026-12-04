@@ -53,7 +53,7 @@ const payload = {
   generatedAt: new Date().toISOString(),
   node: process.version,
   package: '@vt/desktop/release',
-  installer: 'dist/installer/视频工具箱TS_Setup_v1.15.4.exe',
+  installer: 'dist/installer/视频工具箱TS_Setup_v1.15.6.exe',
   installDir: 'D:\\VT-Clean',
   suites: results,
   passed: results.filter((item) => item.ok).length,

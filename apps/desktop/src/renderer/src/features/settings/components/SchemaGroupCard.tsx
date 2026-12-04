@@ -5,6 +5,7 @@
  * schema 里声明的 test / sample 动作。没有针对任何 key 的硬编码。
  */
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import type { SecretState, SettingsTestResult } from '../../../../../shared/types'
 import { Btn, Card, Modal } from '../../../ui/primitives'
 import type { SettingsField, SettingsGroup, SettingsValue } from '../schema/types'
@@ -50,6 +51,11 @@ export interface SchemaGroupCardProps {
   onSave: () => void
   onReset: () => void
   onTest: () => void
+  onChipSave?: (key: string, value: SettingsValue) => void
+  /** ZCode 化：组顶自定义块（如全局 AI 的模型服务卡）；schema 字段仍保留作单源与契约。 */
+  customBlock?: ReactNode
+  /** 自定义块已接管的字段 key：不再重复渲染 schema 行，但保留在组内参与 dirty / 保存路由。 */
+  hiddenKeys?: readonly string[]
 }
 
 export function SchemaGroupCard({
@@ -76,71 +82,80 @@ export function SchemaGroupCard({
   onClearSecret,
   onSave,
   onReset,
-  onTest
+  onTest,
+  onChipSave,
+  customBlock,
+  hiddenKeys
 }: SchemaGroupCardProps) {
   const [revealed, setRevealed] = useState<Record<string, boolean>>({})
   const [sampleOpen, setSampleOpen] = useState(false)
   const [sampleTab, setSampleTab] = useState(group.sample?.tabs[0]?.id ?? '')
 
-  const visibleFields = group.fields.filter((field) => isFieldVisible(field, draft))
+  const visibleFields = group.fields.filter(
+    (field) => isFieldVisible(field, draft) && !(hiddenKeys ?? []).includes(field.key)
+  )
   const restartCount = group.fields.filter((field) => field.apply === 'restart').length
   const missingConfirm = pendingConfirm.some((field) => acknowledged[field.key] !== true)
 
   const activeTab = group.sample?.tabs.find((tab) => tab.id === sampleTab) ?? group.sample?.tabs[0]
   const testRunning = testState === 'running'
+  // 基线 ai 操作行是三等分按钮（测试接口 / 自动匹配 / 保存并应用），
+  // 「自动匹配」暂无 TS 通道，保留禁用占位按钮占住几何，不写未接入文案。
+  const tripleActions = group.id === 'ai'
 
-  return (
-    <Card
-      title={
-        <>
-          {group.title}
-          <span className="stg-tag" title="本卡片由 settings schema 声明式渲染，设置页只负责聚合">声明式</span>
-        </>
-      }
-      caption={group.caption}
-      className="stg-card"
-    >
-      <div className="stg-source" data-owner={group.owner} data-route={route}>
-        schema · {group.source} · 写入：{routeLabel(route)}
-      </div>
-
+  const content = (
+    <>
       {disabled ? (
         <div className="stg-lock-note">
-          设置服务当前不可用：本组显示的是分片默认值（不是 Python 当前值），只读；未迁分组仍可正常保存。修复后点页面上方「重新读取」。
+          设置服务当前不可用：本组显示的是分片默认值（不是当前值），只读；修复后点页面上方「重新读取」。
         </div>
       ) : null}
 
-      {visibleFields.map((field) => (
-        <SchemaFieldRow
-          key={field.key}
-          field={field}
-          value={draft[field.key] ?? field.defaultValue}
-          revealed={field.type === 'secret' ? revealed[field.key] === true : false}
-          onReveal={(next) => setRevealed((previous) => ({ ...previous, [field.key]: next }))}
-          onChange={(value) => onFieldChange(field.key, value)}
-          onBrowse={onBrowse}
-          disabled={disabled}
-          browsing={browsingKey === field.key}
-          secretState={secretStates[field.key]}
-          cleared={field.type === 'secret' && clearedSecrets[field.key] === true}
-          onClearSecret={() => onClearSecret(field.key)}
-          confirmChecked={acknowledged[field.key] === true}
-          onConfirmChange={(checked) => onAcknowledge(field.key, checked)}
-          migrateChecked={migrations[field.key] === true}
-          onMigrateChange={(checked) => onMigrateChange(field.key, checked)}
-        />
-      ))}
+      {customBlock}
+
+      <div
+        className={
+          group.layout === 'rows'
+            ? 'stg-row-list'
+            : `stg-fields${group.columns === 2 ? ' stg-cols-2' : ''}`
+        }
+      >
+        {visibleFields.map((field) => (
+          <SchemaFieldRow
+            key={field.key}
+            field={field}
+            value={draft[field.key] ?? field.defaultValue}
+            revealed={field.type === 'secret' ? revealed[field.key] === true : false}
+            onReveal={(next) => setRevealed((previous) => ({ ...previous, [field.key]: next }))}
+            onChange={(value) => onFieldChange(field.key, value)}
+            onBrowse={onBrowse}
+            disabled={disabled}
+            browsing={browsingKey === field.key}
+            secretState={secretStates[field.key]}
+            cleared={field.type === 'secret' && clearedSecrets[field.key] === true}
+            onClearSecret={() => onClearSecret(field.key)}
+            confirmChecked={acknowledged[field.key] === true}
+            onConfirmChange={(checked) => onAcknowledge(field.key, checked)}
+            migrateChecked={migrations[field.key] === true}
+            onMigrateChange={(checked) => onMigrateChange(field.key, checked)}
+            onChipSave={onChipSave}
+            variant={group.layout === 'rows' ? 'row' : 'plain'}
+          />
+        ))}
+      </div>
 
       {group.test ? (
         <div className="stg-test-block">
           <div className="hrow stg-test-action">
-            <Btn
-              icon="send"
-              disabled={disabled || testRunning || !group.test.target}
-              onClick={onTest}
-            >
-              {testRunning ? '测试中…' : group.test.label}
-            </Btn>
+            {tripleActions ? null : (
+              <Btn
+                icon="send"
+                disabled={disabled || testRunning || !group.test.target}
+                onClick={onTest}
+              >
+                {testRunning ? '测试中…' : group.test.label}
+              </Btn>
+            )}
             {!group.test.target ? (
               <span className="field-note">该组未声明可测试目标（target），只能展示说明，不能显示测试通过。</span>
             ) : (
@@ -168,8 +183,22 @@ export function SchemaGroupCard({
         </div>
       ) : null}
 
-      <div className="hrow stg-actions">
-        {group.sample ? (
+      <div className={`hrow stg-actions${tripleActions ? ' stg-actions-triple' : ''}`}>
+        {tripleActions && group.test ? (
+          <Btn
+            icon="send"
+            disabled={disabled || testRunning || !group.test.target}
+            onClick={onTest}
+          >
+            {testRunning ? '测试中…' : group.test.label}
+          </Btn>
+        ) : null}
+        {tripleActions ? (
+          <Btn icon="robot" disabled className="stg-placeholder-btn">
+            自动匹配
+          </Btn>
+        ) : null}
+        {group.sample && !tripleActions ? (
           <Btn icon="code" onClick={() => setSampleOpen(true)}>
             {group.sample.label}
           </Btn>
@@ -182,9 +211,11 @@ export function SchemaGroupCard({
         >
           {saving ? '保存中…' : '保存并应用'}
         </Btn>
-        <Btn icon="sync" disabled={disabled || saving} onClick={onReset}>
-          还原默认
-        </Btn>
+        {tripleActions ? null : (
+          <Btn icon="sync" disabled={disabled || saving} onClick={onReset}>
+            还原默认
+          </Btn>
+        )}
         <span className={dirty ? 'field-dirty' : 'field-dirty hidden'}>● 有未保存的改动</span>
       </div>
 
@@ -235,6 +266,22 @@ export function SchemaGroupCard({
           <pre className="code-block">{activeTab?.code ?? ''}</pre>
         </Modal>
       ) : null}
+    </>
+  )
+
+  if (group.layout === 'rows') {
+    return (
+      <section className={`stg-rows-group grp-${group.id}`}>
+        <div className="stg-section-title">{group.title}</div>
+        {group.caption ? <div className="stg-section-caption">{group.caption}</div> : null}
+        {content}
+      </section>
+    )
+  }
+
+  return (
+    <Card title={group.title} caption={group.caption} className={`stg-card grp-${group.id}`}>
+      {content}
     </Card>
   )
 }

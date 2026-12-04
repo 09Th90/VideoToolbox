@@ -7,7 +7,10 @@
  */
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'
 import { getSettings, patchSettings, testSettings } from '../../services/settings'
+import { discoverAiModels, type AiDiscoverDeps } from '../../services/ai-discover'
 import type {
+  AiDiscoverOptions,
+  AiDiscoverResult,
   PickDirectoryOptions,
   PickDirectoryResult,
   SettingsGetResult,
@@ -25,6 +28,7 @@ export interface SettingsFeatureDeps {
   readonly patchSettings?: (patch: SettingsPatch) => Promise<SettingsPatchResult>
   readonly testSettings?: (options: SettingsTestOptions) => Promise<SettingsTestResult>
   readonly chooseDirectory?: (options: PickDirectoryOptions) => Promise<PickDirectoryResult>
+  readonly discoverAiModels?: (options: AiDiscoverOptions, deps?: AiDiscoverDeps) => Promise<AiDiscoverResult>
 }
 
 /** 默认目录选择：Electron dialog；取消 → canceled，不触碰任何配置。 */
@@ -50,12 +54,14 @@ export function createSettingsHandlers(deps: SettingsFeatureDeps = {}): FeatureI
   const write = deps.patchSettings ?? ((patch: SettingsPatch) => patchSettings(patch))
   const test = deps.testSettings ?? ((options: SettingsTestOptions) => testSettings(options))
   const choose = deps.chooseDirectory ?? chooseDirectoryWithDialog
+  const discover = deps.discoverAiModels ?? ((options: AiDiscoverOptions) => discoverAiModels(options))
 
   return {
     [IPC_CHANNELS.settingsGet]: () => read(),
     [IPC_CHANNELS.settingsPatch]: (_event, patch) => write(patch),
     [IPC_CHANNELS.settingsTest]: (_event, options) => test(options),
-    [IPC_CHANNELS.settingsPickDirectory]: (_event, options = {}) => choose(options)
+    [IPC_CHANNELS.settingsPickDirectory]: (_event, options = {}) => choose(options),
+    [IPC_CHANNELS.aiDiscover]: (_event, options = {}) => discover(options)
   } satisfies FeatureIpcHandlers
 }
 

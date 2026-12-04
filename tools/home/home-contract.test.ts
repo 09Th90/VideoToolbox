@@ -2,14 +2,15 @@
  * home 导航契约测试（静态，不构建、不启动 Electron）。
  *
  * 断言：
- * 1. 注册表正常态 = 9 个导航项：首页(5) / 视频处理(10) / 视频库(20) /
- *    字幕处理(30) / 字幕编辑(40) / 流水线(45, top) / 实时字幕(47, top) / 设置(60, bottom)；
+ * 1. 注册表正常态 = 10 个导航项（对齐 Qt v3.3.1）：首页(5) / 视频处理(10) /
+ *    视频库(20) / 实时字幕(25) / 字幕处理(30) / 字幕编辑(40) / 流水线(45) /
+ *    AI 托管(50, bottom) / 自动化(55, bottom) / 设置(60, bottom)；
  * 2. 旧兼容页（legacy）已全部退役：legacy 登记数 = 0，legacy-pages.tsx 不存在；
- * 3. 移出 home 后 = 8 个导航项，且首页消失、默认页回落到「视频处理」；
+ * 3. 移出 home 后 = 9 个导航项，且首页消失、默认页回落到「视频处理」；
  * 4. home 的 feature.json 声明 status.get / info.probe / dialog.pickMedia 三个服务，
  *    且 home/api.ts 的 HOME_SERVICE_ROUTES 与清单一一对应；
- * 5. 快捷入口只消费 shell.listPages() / shell.navigate()，不在代码里硬编码兄弟页面 id
- *    —— 页面从注册表移除时，入口自然消失；
+ * 5. 快捷入口只消费 shell.listPages() / shell.navigate()，四个入口按原版顺序取，
+ *    不在页面里写死兄弟页面路径；页面从注册表移除时，入口自然消失；
  * 6. 默认页声明有效（home.default=true 且 order=5）。
  *
  * 运行：npm run test:home
@@ -120,25 +121,26 @@ function defaultPageOf(defs: PageDef[]): string {
   return visible[0]?.id ?? ''
 }
 
-test('正常导航 = 9 项，顺序与分区固定', () => {
+test('正常导航 = 10 项，顺序与分区固定', () => {
   const defs = mergedDefs()
   const visible = sortedVisible(defs)
-  assert.equal(visible.length, 9, 'home 在位时应为 9 个导航项')
+  assert.equal(visible.length, 10, 'home 在位时应为 10 个导航项（对齐 Qt v3.3.1）')
   assert.deepEqual(
     visible.map((definition) => [definition.id, definition.label, definition.section]),
     [
       ['home', '首页', 'top'],
       ['download', '视频处理', 'top'],
       ['library', '视频库', 'top'],
+      ['live', '实时字幕', 'top'],
       ['subtitle', '字幕处理', 'top'],
       ['edit', '字幕编辑', 'top'],
       ['pipeline', '流水线', 'top'],
-      ['live', '实时字幕', 'top'],
-      ['cockpit', '驾驶舱', 'top'],
+      ['harness', 'AI 托管', 'bottom'],
+      ['automation', '自动化', 'bottom'],
       ['settings', '设置', 'bottom']
     ]
   )
-  assert.equal(new Set(visible.map((definition) => definition.label)).size, 9, '导航标题不得重复')
+  assert.equal(new Set(visible.map((definition) => definition.label)).size, 10, '导航标题不得重复')
   assert.equal(defaultPageOf(defs), 'home', 'home.default=true 应成为默认页')
 })
 
@@ -149,19 +151,19 @@ test('旧兼容页已全部退役：legacy 登记 0 项，legacy-pages.tsx 不�
   assert.equal(defs.every((definition) => definition.source === 'feature'), true, '注册页面必须全部来自积木')
 })
 
-test('移出 home 后 = 8 项，首页消失且默认页回落到视频处理', () => {
+test('移出 home 后 = 9 项，首页消失且默认页回落到视频处理', () => {
   const defs = mergedDefs('home')
   const visible = sortedVisible(defs)
-  assert.equal(visible.length, 8, '移出 home 后应回到 8 个导航项')
+  assert.equal(visible.length, 9, '移出 home 后应为 9 个导航项')
   assert.equal(visible.some((definition) => definition.id === 'home'), false, '首页导航必须消失')
   assert.equal(visible.some((definition) => definition.label === '首页'), false, '首页标题必须消失')
   assert.equal(defaultPageOf(defs), 'download', '默认页应回落到「视频处理」')
   assert.ok(defs.some((definition) => definition.id === 'download'), '默认页 id 必须在注册表里')
   assert.ok(visible.every((definition) => definition.id && definition.label), '其余导航项均有效')
-  // 其余 7 页仍在，不能被 home 拔插带走。
+  // 其余 8 页仍在，不能被 home 拔插带走。
   assert.deepEqual(
     visible.map((definition) => definition.id),
-    ['download', 'library', 'subtitle', 'edit', 'pipeline', 'live', 'cockpit', 'settings']
+    ['download', 'library', 'live', 'subtitle', 'edit', 'pipeline', 'harness', 'automation', 'settings']
   )
 })
 
@@ -206,20 +208,15 @@ test('home 页面入口、默认页与快捷入口实现符合契约', () => {
   const page = read(path.join(HOME_DIR, 'page.tsx'))
   assert.match(page, /id="page-home"/, 'home 页面必须有 #page-home')
   assert.match(page, /data-feature="home"/, 'home 页面必须有 data-feature=home')
-  assert.match(page, /shell\.listPages\(\)/, '快捷入口必须消费壳层注册表')
+  assert.match(page, /shell\?\.listPages\(\)/, '快捷入口必须消费壳层注册表')
   assert.match(page, /shell\?\.navigate/, '快捷入口必须经壳层 navigate')
-
-  const quick = read(path.join(HOME_DIR, 'components', 'QuickLaunchCard.tsx'))
-  assert.match(quick, /page\.showInNav/, '快捷入口必须按 showInNav 过滤')
-  assert.match(quick, /page\.id !== HOME_PAGE_ID/, '快捷入口必须排除首页自身')
-  assert.match(quick, /navigate\(id\)/, '快捷入口必须经 navigate(id) 跳转')
-  assert.match(quick, /open\(page\.id\)/, '快捷入口按钮必须把注册表 id 交给 navigate')
-  // 不允许硬编码兄弟页面 id：移除页面后入口应自然消失。
-  for (const id of ['download', 'library', 'subtitle', 'edit', 'pipeline', 'settings']) {
-    assert.equal(
-      new RegExp(`['"]${id}['"]`).test(quick),
-      false,
-      `快捷入口不得硬编码页面 id：${id}`
-    )
+  assert.match(page, /home-card/, '首页必须有 .home-card 分区')
+  assert.match(page, /home-launch/, '快捷入口必须带 .home-launch')
+  assert.match(page, /home-launch-label/, '快捷入口必须有 .home-launch-label')
+  // 四个入口按原版顺序取；页面被拔插时按 id 找不到则入口自然消失。
+  for (const label of ['视频下载', '字幕处理', '流水线', '视频库']) {
+    assert.match(page, new RegExp(label), `缺少常用入口：${label}`)
   }
+  assert.match(page, /const QUICK_IDS = \[([\s\S]*?)\]/, '常用入口必须集中声明顺序')
+  assert.match(page, /shell\?\.listPages\(\)/, '常用入口必须从壳层注册表过滤')
 })

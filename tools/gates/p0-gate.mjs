@@ -23,7 +23,23 @@ const SUITES = [
   'test:ipc',
   'test:calib',
   'test:subtitle:contract',
+  'test:subtitle:prefs',
+  'test:subtitle:export',
+  'test:compose',
+  'test:voiceprint',
+  // Round13：三条原生化链路 + 声纹筛选执行链（真实 ffmpeg / 真实 Python 对照）
+  'test:merge:native',
+  'test:split:native',
+  'test:library:native',
+  'test:voiceprint:filter',
+  'test:parity:merge',
+  'test:parity:split',
+  'test:parity:library',
   'test:subtitle:python',
+  'test:parity:settings',
+  'test:parity:transcribe',
+  'test:parity:export',
+  'test:parity:compose',
   'test:home',
   'test:library:contract',
   'test:live:contract',
@@ -38,6 +54,15 @@ const SUITES = [
   'test:blocks:positive',
   'test:csp:self',
   'test:syntax',
+  // Round14 W5：新增后端动作 / 自动化命令 / Agent Host 控制 的单测，以及本机假投稿服务自测
+  'test:settings:actions',
+  // Round15：校准知识 / 声纹模板同步接线（桥往返 + 服务映射 + 门禁）
+  'test:sync:service',
+  'test:sync:calib',
+  'test:sync:voiceprint',
+  'test:automation:ops',
+  'test:agent:host',
+  'test:fake:bili',
   ...(skipElectron ? [] : ['test:smoke', 'test:csp', 'test:ui'])
 ]
 

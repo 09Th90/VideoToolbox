@@ -1,9 +1,9 @@
 {
-  "startedAt": "2026-11-29T13:18:06.230Z",
+  "startedAt": "2026-12-02T12:54:49.944Z",
   "fixtures": {
-    "videos": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-shots-ZmZs10\\videos",
-    "empty": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-shots-ZmZs10\\empty",
-    "missing": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-shots-ZmZs10\\does-not-exist-1795958285844"
+    "videos": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-shots-rft5TG\\videos",
+    "empty": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-shots-rft5TG\\empty",
+    "missing": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-shots-rft5TG\\does-not-exist-1796216089702"
   },
   "shots": [
     {
@@ -11,24 +11,24 @@
       "file": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\docs\\round8\\spike-shots\\a-3-library-success.png",
       "width": 2720,
       "height": 1800,
-      "bytes": 119221
+      "bytes": 120393
     },
     {
       "state": "empty",
       "file": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\docs\\round8\\spike-shots\\a-3-library-empty.png",
       "width": 2720,
       "height": 1800,
-      "bytes": 152460
+      "bytes": 152399
     },
     {
       "state": "missing",
       "file": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\docs\\round8\\spike-shots\\a-3-library-missing.png",
       "width": 2720,
       "height": 1800,
-      "bytes": 155352
+      "bytes": 156362
     }
   ],
   "consoleErrors": [],
   "problems": [],
-  "finishedAt": "2026-11-29T13:18:14.526Z"
+  "finishedAt": "2026-12-02T12:54:56.174Z"
 }

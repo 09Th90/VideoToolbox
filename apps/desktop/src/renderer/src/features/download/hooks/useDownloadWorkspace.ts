@@ -17,8 +17,9 @@ import type {
   LogLevel,
   SubtitleApi
 } from '../../../../../shared/types'
-import type { FeatureEventsApi } from '../../../app/feature-types'
+import type { FeatureConfigApi, FeatureEventsApi } from '../../../app/feature-types'
 import type { LogEntry } from '../../../ui/primitives'
+import { consumeDownloadUrl, onIntake } from '../../../app/intake'
 import { fmtBytes, nowClock } from '../../../lib/format'
 import { useToast } from '../../../ui/primitives'
 import {
@@ -31,8 +32,9 @@ import {
   writeClipboardText
 } from '../api'
 
-/** D5 冻结默认并发；通道无队列配置 op，UI 只读展示（契约裁剪 4）。 */
-export const DOWNLOAD_MAX_CONCURRENT = 2
+/** 并发上限硬范围（与主进程 clampConcurrency 一致）；config 为唯一可写真源。 */
+export const DOWNLOAD_CONCURRENCY_MIN = 1
+export const DOWNLOAD_CONCURRENCY_MAX = 6
 
 /** 日志分桶上限（scope=download 单桶，含队列与 merge/split 面板日志）。 */
 export const DOWNLOAD_LOG_LIMIT = 1500
@@ -130,14 +132,20 @@ export interface DownloadWorkspace {
   copyPath: (text: string) => Promise<void>
   /** 最近一次探测到的标题（画质卡片副标题用；未探测为空）。 */
   probeTitle: string
+  /** 下载并发上限（config.values.downloads.maxConcurrent 的镜像）。 */
+  concurrency: number
+  /** 改并发：写 config；主进程 config:set 会热更新队列。 */
+  setConcurrency: (value: number) => Promise<void>
 }
 
 export function useDownloadWorkspace({
   api,
-  events
+  events,
+  config
 }: {
   api: SubtitleApi
   events: FeatureEventsApi
+  config: FeatureConfigApi
 }): DownloadWorkspace {
   const toast = useToast()
 
@@ -152,6 +160,9 @@ export function useDownloadWorkspace({
   const [tasks, setTasks] = useState<DownloadTaskRow[]>([])
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null)
   const [logs, setLogs] = useState<LogEntry[]>([])
+  const [concurrency, setConcurrencyState] = useState(
+    config.values.downloads.maxConcurrent
+  )
 
   const seqRef = useRef(0)
   const tasksRef = useRef<DownloadTaskRow[]>([])
@@ -162,6 +173,50 @@ export function useDownloadWorkspace({
       const next = [...previous, { time: nowClock(), text, tone: level }]
       return next.length > DOWNLOAD_LOG_LIMIT ? next.slice(next.length - DOWNLOAD_LOG_LIMIT) : next
     })
+  }, [])
+
+  /* ---------------- 并发上限：config 是唯一真源 ---------------- */
+  useEffect(() => {
+    setConcurrencyState(config.values.downloads.maxConcurrent)
+  }, [config.values.downloads.maxConcurrent])
+
+  const setConcurrency = useCallback(
+    async (value: number): Promise<void> => {
+      const next = Math.max(
+        DOWNLOAD_CONCURRENCY_MIN,
+        Math.min(DOWNLOAD_CONCURRENCY_MAX, Math.trunc(value))
+      )
+      const previous = config.values.downloads.maxConcurrent
+      if (next === previous) {
+        setConcurrencyState(previous)
+        return
+      }
+      setConcurrencyState(next) // 先回显滚轮/输入，失败再回滚
+      try {
+        await config.save({ downloads: { maxConcurrent: next } })
+        pushLog(
+          `[设置] 下载并发上限已改为 ${next}（运行中的任务不受影响，空槽后按新上限补位）`,
+          'ok'
+        )
+        toast('下载并发上限', `已改为 ${next}`, 'success')
+      } catch (error) {
+        setConcurrencyState(previous)
+        const message = error instanceof Error ? error.message : String(error)
+        pushLog(`[设置] 并发上限保存失败：${message}`, 'err')
+        toast('并发上限保存失败', message, 'error')
+      }
+    },
+    [config, pushLog, toast]
+  )
+
+  /* ---------------- 首页带入的链接（原版任务创建 → 视频下载） ---------------- */
+  useEffect(() => {
+    const take = (): void => {
+      const pending = consumeDownloadUrl()
+      if (pending) setUrl(pending)
+    }
+    take()
+    return onIntake(take)
   }, [])
 
   /* ---------------- 事件：日志分桶 + 进度归属任务行 ---------------- */
@@ -395,7 +450,9 @@ export function useDownloadWorkspace({
       url: target,
       formatId: chosen.format.formatId,
       height: chosen.format.height,
-      dir: null, // ADR §7.2：TS 不传默认值；保存位置已写回 Python dirs.download
+      // 保存位置显式带上：settings-store 的 dirs.download 与 Python 引擎的
+      // legacy download_dir 已不同源，只传 null 会让引擎落回 data/downloads。
+      dir: saveDir.trim() || null,
       withSubs,
       timeoutMs: 0
     })
@@ -505,7 +562,9 @@ export function useDownloadWorkspace({
     logs,
     pushLog,
     copyPath,
-    probeTitle
+    probeTitle,
+    concurrency,
+    setConcurrency
   }
 }
 

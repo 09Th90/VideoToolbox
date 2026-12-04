@@ -1,0 +1,215 @@
+{
+  "generatedAt": "2026-12-02T19:16:18",
+  "note": "raw 为 diff.py 同口径 SSIM；blur3/blur5 抹字形抗锯齿；color16 抹细微色差。",
+  "screens": [
+    {
+      "id": "library-empty",
+      "raw": 0.9212,
+      "blur3": 0.9449,
+      "blur5": 0.9525,
+      "color16": 0.9242,
+      "layoutSsim": 0.9919,
+      "windowsUsed": 732730,
+      "inkCoverage": 0.0661,
+      "diagnosis": "residual=structural(layout/color)"
+    },
+    {
+      "id": "library",
+      "raw": 0.8436,
+      "blur3": 0.8782,
+      "blur5": 0.8954,
+      "color16": 0.8421,
+      "layoutSsim": 0.9573,
+      "windowsUsed": 665000,
+      "inkCoverage": 0.0952,
+      "diagnosis": "residual=structural(layout/color)"
+    },
+    {
+      "id": "pipeline-empty",
+      "raw": 0.8242,
+      "blur3": 0.8876,
+      "blur5": 0.9013,
+      "color16": 0.8041,
+      "layoutSsim": 0.9848,
+      "windowsUsed": 569617,
+      "inkCoverage": 0.138,
+      "diagnosis": "residual=structural(layout/color)"
+    },
+    {
+      "id": "home",
+      "raw": 0.8003,
+      "blur3": 0.8487,
+      "blur5": 0.8749,
+      "color16": 0.797,
+      "layoutSsim": 0.9674,
+      "windowsUsed": 572611,
+      "inkCoverage": 0.1491,
+      "diagnosis": "residual=structural(layout/color)"
+    },
+    {
+      "id": "video",
+      "raw": 0.7647,
+      "blur3": 0.8524,
+      "blur5": 0.873,
+      "color16": 0.7497,
+      "layoutSsim": 0.9844,
+      "windowsUsed": 502231,
+      "inkCoverage": 0.1675,
+      "diagnosis": "residual=structural(layout/color)"
+    },
+    {
+      "id": "live",
+      "raw": 0.8239,
+      "blur3": 0.896,
+      "blur5": 0.9088,
+      "color16": 0.809,
+      "layoutSsim": 0.9652,
+      "windowsUsed": 587331,
+      "inkCoverage": 0.1273,
+      "diagnosis": "residual=structural(layout/color)"
+    },
+    {
+      "id": "subtitle-edit",
+      "raw": 0.7684,
+      "blur3": 0.8218,
+      "blur5": 0.843,
+      "color16": 0.7586,
+      "layoutSsim": 0.9655,
+      "windowsUsed": 530658,
+      "inkCoverage": 0.1732,
+      "diagnosis": "residual=structural(layout/color)"
+    },
+    {
+      "id": "pipeline",
+      "raw": 0.8323,
+      "blur3": 0.8941,
+      "blur5": 0.9076,
+      "color16": 0.805,
+      "layoutSsim": 0.9876,
+      "windowsUsed": 573916,
+      "inkCoverage": 0.1352,
+      "diagnosis": "residual=structural(layout/color)"
+    },
+    {
+      "id": "harness",
+      "raw": 0.8229,
+      "blur3": 0.8845,
+      "blur5": 0.9043,
+      "color16": 0.8098,
+      "layoutSsim": 0.9674,
+      "windowsUsed": 601121,
+      "inkCoverage": 0.1299,
+      "diagnosis": "residual=structural(layout/color)"
+    },
+    {
+      "id": "automation",
+      "raw": 0.7883,
+      "blur3": 0.857,
+      "blur5": 0.8922,
+      "color16": 0.7777,
+      "layoutSsim": 0.96,
+      "windowsUsed": 573857,
+      "inkCoverage": 0.1608,
+      "diagnosis": "residual=structural(layout/color)"
+    },
+    {
+      "id": "transcribe",
+      "raw": 0.7434,
+      "blur3": 0.8019,
+      "blur5": 0.8194,
+      "color16": 0.7251,
+      "layoutSsim": 0.9728,
+      "windowsUsed": 485260,
+      "inkCoverage": 0.1888,
+      "diagnosis": "residual=structural(layout/color)"
+    },
+    {
+      "id": "translate",
+      "raw": 0.8679,
+      "blur3": 0.9129,
+      "blur5": 0.9222,
+      "color16": 0.8479,
+      "layoutSsim": 0.9836,
+      "windowsUsed": 593936,
+      "inkCoverage": 0.103,
+      "diagnosis": "residual=structural(layout/color)"
+    },
+    {
+      "id": "calib",
+      "raw": 0.7639,
+      "blur3": 0.8264,
+      "blur5": 0.8436,
+      "color16": 0.7497,
+      "layoutSsim": 0.96,
+      "windowsUsed": 492903,
+      "inkCoverage": 0.1711,
+      "diagnosis": "residual=structural(layout/color)"
+    },
+    {
+      "id": "settings-ai",
+      "raw": 0.6833,
+      "blur3": 0.7617,
+      "blur5": 0.7832,
+      "color16": 0.6748,
+      "layoutSsim": 0.9599,
+      "windowsUsed": 472721,
+      "inkCoverage": 0.2121,
+      "diagnosis": "residual=structural(layout/color)"
+    },
+    {
+      "id": "settings-asr",
+      "raw": 0.6861,
+      "blur3": 0.7426,
+      "blur5": 0.7662,
+      "color16": 0.6784,
+      "layoutSsim": 0.9275,
+      "windowsUsed": 501694,
+      "inkCoverage": 0.1981,
+      "diagnosis": "residual=structural(layout/color)"
+    },
+    {
+      "id": "settings-engine",
+      "raw": 0.7203,
+      "blur3": 0.776,
+      "blur5": 0.8064,
+      "color16": 0.7138,
+      "layoutSsim": 0.9676,
+      "windowsUsed": 502870,
+      "inkCoverage": 0.2031,
+      "diagnosis": "residual=structural(layout/color)"
+    },
+    {
+      "id": "settings-storage",
+      "raw": 0.6692,
+      "blur3": 0.7437,
+      "blur5": 0.7746,
+      "color16": 0.6638,
+      "layoutSsim": 0.9661,
+      "windowsUsed": 459285,
+      "inkCoverage": 0.2336,
+      "diagnosis": "residual=structural(layout/color)"
+    },
+    {
+      "id": "settings-appearance",
+      "raw": 0.6423,
+      "blur3": 0.7383,
+      "blur5": 0.7565,
+      "color16": 0.6375,
+      "layoutSsim": 0.9642,
+      "windowsUsed": 398529,
+      "inkCoverage": 0.2459,
+      "diagnosis": "residual=structural(layout/color)"
+    },
+    {
+      "id": "settings-about",
+      "raw": 0.8627,
+      "blur3": 0.8915,
+      "blur5": 0.9025,
+      "color16": 0.8629,
+      "layoutSsim": 0.9819,
+      "windowsUsed": 662153,
+      "inkCoverage": 0.1095,
+      "diagnosis": "residual=structural(layout/color)"
+    }
+  ]
+}

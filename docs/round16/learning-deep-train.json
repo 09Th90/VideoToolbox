@@ -1,0 +1,2304 @@
+{
+ "train_id": "corpus-deep-train:20261203",
+ "date": "2026-12-03",
+ "corpus": {
+  "path": "D:\\Agent Work\\日常编程\\灵感叶子_全站字幕.zip",
+  "files": 456,
+  "zh_files": 187,
+  "ai_zh_files": 269,
+  "chars": 2455458,
+  "bytes": 6340094,
+  "unique_hanzi": 3574
+ },
+ "before": {
+  "confirmed": 321,
+  "candidate": 191,
+  "rejected": 70
+ },
+ "after": {
+  "rejected": 346,
+  "candidate": 191,
+  "confirmed": 61
+ },
+ "added": 16,
+ "quarantined": 276,
+ "quarantine_by_reason": {
+  "non-term-span": 134,
+  "freeform-sentence": 146,
+  "freeform-long": 31,
+  "manual-high-risk": 55,
+  "human-zh": 18,
+  "unverified-short-key": 13,
+  "common-word-semantic": 9,
+  "cross-game": 1,
+  "cross-mode": 6,
+  "single-hit-person-name": 1
+ },
+ "new_entries": [
+  {
+   "key": "bi|丽娜西塔",
+   "wrong": "丽娜西塔",
+   "right": "黎那汐塔",
+   "tier": "B",
+   "occurrences": 2,
+   "files": 2,
+   "zh": 0,
+   "ai": 2,
+   "official": 395,
+   "zipf": 0.84
+  },
+  {
+   "key": "bi|卢西尔",
+   "wrong": "卢西尔",
+   "right": "露希尔",
+   "tier": "B",
+   "occurrences": 4,
+   "files": 3,
+   "zh": 0,
+   "ai": 4,
+   "official": 53,
+   "zipf": 2.22
+  },
+  {
+   "key": "bi|守安人",
+   "wrong": "守安人",
+   "right": "守岸人",
+   "tier": "B",
+   "occurrences": 2,
+   "files": 2,
+   "zh": 0,
+   "ai": 2,
+   "official": 241,
+   "zipf": 2.27
+  },
+  {
+   "key": "bi|弗洛罗",
+   "wrong": "弗洛罗",
+   "right": "弗洛洛",
+   "tier": "A",
+   "occurrences": 18,
+   "files": 3,
+   "zh": 0,
+   "ai": 18,
+   "official": 718,
+   "zipf": 1.9
+  },
+  {
+   "key": "bi|拉海罗",
+   "wrong": "拉海罗",
+   "right": "拉海洛",
+   "tier": "A",
+   "occurrences": 5,
+   "files": 5,
+   "zh": 0,
+   "ai": 5,
+   "official": 392,
+   "zipf": 2.47
+  },
+  {
+   "key": "bi|杨杨",
+   "wrong": "杨杨",
+   "right": "秧秧",
+   "tier": "B",
+   "occurrences": 21,
+   "files": 6,
+   "zh": 0,
+   "ai": 21,
+   "official": 275,
+   "zipf": 3.29
+  },
+  {
+   "key": "bi|残相",
+   "wrong": "残相",
+   "right": "残象",
+   "tier": "B",
+   "occurrences": 2,
+   "files": 2,
+   "zh": 0,
+   "ai": 2,
+   "official": 182,
+   "zipf": 3.01
+  },
+  {
+   "key": "bi|爱米丝",
+   "wrong": "爱米丝",
+   "right": "爱弥斯",
+   "tier": "B",
+   "occurrences": 2,
+   "files": 2,
+   "zh": 0,
+   "ai": 2,
+   "official": 1244,
+   "zipf": 2.39
+  },
+  {
+   "key": "bi|爱米斯",
+   "wrong": "爱米斯",
+   "right": "爱弥斯",
+   "tier": "A",
+   "occurrences": 3,
+   "files": 3,
+   "zh": 0,
+   "ai": 3,
+   "official": 1244,
+   "zipf": 2.53
+  },
+  {
+   "key": "bi|碎主",
+   "wrong": "碎主",
+   "right": "岁主",
+   "tier": "A",
+   "occurrences": 11,
+   "files": 3,
+   "zh": 0,
+   "ai": 11,
+   "official": 257,
+   "zipf": 3.02
+  },
+  {
+   "key": "bi|碎门",
+   "wrong": "碎门",
+   "right": "隧门",
+   "tier": "B",
+   "occurrences": 16,
+   "files": 16,
+   "zh": 0,
+   "ai": 16,
+   "official": 38,
+   "zipf": 3.02
+  },
+  {
+   "key": "bi|离纳西塔",
+   "wrong": "离纳西塔",
+   "right": "黎那汐塔",
+   "tier": "A",
+   "occurrences": 3,
+   "files": 2,
+   "zh": 0,
+   "ai": 3,
+   "official": 395,
+   "zipf": 1.41
+  },
+  {
+   "key": "bi|艾米丝",
+   "wrong": "艾米丝",
+   "right": "爱弥斯",
+   "tier": "A",
+   "occurrences": 16,
+   "files": 8,
+   "zh": 0,
+   "ai": 16,
+   "official": 1244,
+   "zipf": 2.18
+  },
+  {
+   "key": "bi|艾米斯",
+   "wrong": "艾米斯",
+   "right": "爱弥斯",
+   "tier": "A",
+   "occurrences": 19,
+   "files": 12,
+   "zh": 0,
+   "ai": 19,
+   "official": 1244,
+   "zipf": 2.19
+  },
+  {
+   "key": "bi|达尼亚",
+   "wrong": "达尼亚",
+   "right": "达妮娅",
+   "tier": "B",
+   "occurrences": 16,
+   "files": 4,
+   "zh": 0,
+   "ai": 16,
+   "official": 205,
+   "zipf": 3.27
+  },
+  {
+   "key": "bi|阳阳",
+   "wrong": "阳阳",
+   "right": "秧秧",
+   "tier": "A",
+   "occurrences": 6,
+   "files": 4,
+   "zh": 0,
+   "ai": 6,
+   "official": 275,
+   "zipf": 2.95
+  }
+ ],
+ "quarantine": [
+  {
+   "key": "好好取样",
+   "right": "去仔细地品尝吧。",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": ">> 我有这个。",
+   "right": ">> 我，跟着我。",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "剪掉它",
+   "right": "轻轻一切。",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": ">> 菲萨拉斯的首领是否把我",
+   "right": ">> 菲萨烈家主是否把我",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "你必须毫不退缩地吞咽下",
+   "right": "你必须毫不改色地吞咽下",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "你必须毫不退缩地吞咽",
+   "right": "你都得面不退缩地吞咽",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "一切都在等待着您",
+   "right": "一切。",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "的让步。请务",
+   "right": "的诚意。请务",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "旧的方式现在已经远远落后于你了",
+   "right": "旧时代早就过去了",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence",
+    "freeform-long(ed=13)"
+   ]
+  },
+  {
+   "key": "提供十分之一也是很棒的",
+   "right": "提供十分之一成，",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "仍然缺乏冷静和优雅",
+   "right": "还是不够稳重，不够优雅",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence",
+    "freeform-long(ed=9)"
+   ]
+  },
+  {
+   "key": "是时候吸取教训了",
+   "right": "是时候吸取教教你。",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": ">> 哪怕提供十分之一也是",
+   "right": ">> 哪怕只让出一也是",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": ">> 是时候吸取教训了",
+   "right": ">> 看来今天必须好好教训了",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence",
+    "freeform-long(ed=8)"
+   ]
+  },
+  {
+   "key": "恐怕我们必须解决这个问题",
+   "right": "恐怕还得再好好努力一下。",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence",
+    "freeform-long(ed=10)"
+   ]
+  },
+  {
+   "key": "在餐桌上，沉默",
+   "right": "在餐时，沉默",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "优雅。无论供应什么",
+   "right": "优雅。无论端上来什么",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "末日已经来",
+   "right": "终结已经来",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": ">> 稍后见",
+   "right": ">> 回头见",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "你不过是海浪上的泡沫",
+   "right": "只配成为浪上的泡沫",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "不战而屈人之兵",
+   "right": "不战而降。",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "不意味着我们不能重塑",
+   "right": "不代表我们不能重塑",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": ">> 共振时刻",
+   "right": ">> 共鸣一刻",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "，罗弗",
+   "right": "，漂泊者。",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "检查一",
+   "right": "确认一",
+   "reasons": [
+    "human-zh=2"
+   ]
+  },
+  {
+   "key": "共鸣瞬间",
+   "right": "共鸣一刻。",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "提供什么，都必须吞下去",
+   "right": "提供什么，都得",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "以前一样。我会处理的",
+   "right": "以前一样。我。",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "抗的浪潮",
+   "right": "抗之潮",
+   "reasons": [
+    "human-zh=3",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "我来处理",
+   "right": "我来。",
+   "reasons": [
+    "non-term-span",
+    "human-zh=3",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "仲裁者",
+   "right": "御者",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "直至解职",
+   "right": "直到卸下职",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "泰然自若",
+   "right": ">> 从容咽下。",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": ">> 仲裁员,",
+   "right": ">> 御者，",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "真正的幸福少女",
+   "right": "真正的圣女",
+   "reasons": [
+    "manual-high-risk",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": ">> 希望这会有所帮助",
+   "right": ">> 希望这能帮助",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "寻深​​渊的深处",
+   "right": "寻深​​渊的底部，",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "探寻大海的心脏",
+   "right": "妄图揣摩幽海的心脏",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "彻底溶解",
+   "right": "彻底消融殆尽。",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "因此，",
+   "right": "所以，",
+   "reasons": [
+    "non-term-span",
+    "human-zh=3"
+   ]
+  },
+  {
+   "key": "受祝福的少女",
+   "right": "圣女",
+   "reasons": [
+    "human-zh=5"
+   ]
+  },
+  {
+   "key": "Flur Deise",
+   "right": "芙露德莉斯",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "从阴影中发起攻击",
+   "right": "从阴影中出击",
+   "reasons": [
+    "manual-high-risk",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "守望者",
+   "right": "守岸人",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "拉海·罗伊",
+   "right": "拉海洛",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "警官蜂拥而至",
+   "right": "锁暝州监",
+   "reasons": [
+    "manual-high-risk",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": ">> 圆形",
+   "right": ">> 木禺",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "武阿",
+   "right": "鸣潮",
+   "reasons": [
+    "unverified-short-key"
+   ]
+  },
+  {
+   "key": "光泽",
+   "right": "心月狐",
+   "reasons": [
+    "human-zh=3",
+    "common-word-semantic(zipf=3.6,ed=3)"
+   ]
+  },
+  {
+   "key": "荷鲁斯说你好",
+   "right": "荷露丝说你好",
+   "reasons": [
+    "manual-high-risk",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "阿内斯",
+   "right": "明日方舟",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "漫游者",
+   "right": "漂泊者",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "“呜哇tap o ”",
+   "right": "“Wuwa Tap o ”",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "幻界",
+   "right": "蜃境",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "百丽宫青沙",
+   "right": "Paragon清宵",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "，至少当时的山城会是这样",
+   "right": "，至少当时的残星会是这样",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "由纪",
+   "right": "绯雪",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "力量蔓延",
+   "right": "强度膨胀",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "Arc Knights",
+   "right": "明日方舟",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "珍多",
+   "right": "Jinzhou",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "战争部",
+   "right": "军策府",
+   "reasons": [
+    "manual-high-risk",
+    "common-word-semantic(zipf=4.0,ed=3)"
+   ]
+  },
+  {
+   "key": "醒中",
+   "right": "朝",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "Monster Siren Records",
+   "right": "塞壬唱片",
+   "reasons": [
+    "non-term-span",
+    "freeform-long(ed=21)"
+   ]
+  },
+  {
+   "key": "Withering Waves",
+   "right": "鸣潮",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "ingjo",
+   "right": "inzho",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "游泳管理员",
+   "right": "锁暝州监",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": " 怎么了？守望者来来去去。还",
+   "right": " 怎么了？守岸人来来去去。还",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "山房控股",
+   "right": "玄方城",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "地界法师",
+   "right": "幽客",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "Arkn 光",
+   "right": "明日方舟",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "单芳",
+   "right": "玄方城",
+   "reasons": [
+    "unverified-short-key"
+   ]
+  },
+  {
+   "key": "清沙典范",
+   "right": "清宵Paragon",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "天鹅芳",
+   "right": "玄方城",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "光辉",
+   "right": "心月狐",
+   "reasons": [
+    "human-zh=13",
+    "common-word-semantic(zipf=4.1,ed=3)"
+   ]
+  },
+  {
+   "key": "卡米尔",
+   "right": "椿",
+   "reasons": [
+    "non-term-span",
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "瓦阿",
+   "right": "鸣潮",
+   "reasons": [
+    "unverified-short-key"
+   ]
+  },
+  {
+   "key": "模拟器连接",
+   "right": "梦枢天罗",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "Nvidia",
+   "right": "娜波摩",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "根钦",
+   "right": "原神",
+   "reasons": [
+    "cross-game(right=原神)"
+   ]
+  },
+  {
+   "key": "蒙戈",
+   "right": "梦州",
+   "reasons": [
+    "unverified-short-key"
+   ]
+  },
+  {
+   "key": " Fraidus ",
+   "right": " 残星会 ",
+   "reasons": [
+    "non-term-span",
+    "freeform-long(ed=7)"
+   ]
+  },
+  {
+   "key": "自动",
+   "right": "机",
+   "reasons": [
+    "non-term-span",
+    "human-zh=88"
+   ]
+  },
+  {
+   "key": "枯萎之波",
+   "right": "鸣潮之波",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "Arkn ights",
+   "right": "明日方舟",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "邂逅一些与禁所实际有关的记忆",
+   "right": "邂逅一些与禁锁十契有关的记忆",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "露西尔",
+   "right": "洛瑟菈",
+   "reasons": [
+    "human-zh=26"
+   ]
+  },
+  {
+   "key": "天鹅典范",
+   "right": "玄Paragon",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "呼啸波涛",
+   "right": "鸣潮",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "谢谢你，明乔亚",
+   "right": "谢谢你，鸣潮亚",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": ">> 山房控股会发生什么？",
+   "right": ">> 玄方城会发生什么？",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "总统",
+   "right": "校长",
+   "reasons": [
+    "human-zh=4"
+   ]
+  },
+  {
+   "key": "大约。  故",
+   "right": "在身边。  故",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": " 你知道这是哨兵圣所",
+   "right": " 你知道这是岁主万相神宫",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "爱过",
+   "right": "太喜欢",
+   "reasons": [
+    "human-zh=7",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "阿拉斯加",
+   "right": "明日方舟",
+   "reasons": [
+    "manual-high-risk",
+    "common-word-semantic(zipf=3.6,ed=4)"
+   ]
+  },
+  {
+   "key": "卫报，而苏",
+   "right": "情感面；而苏",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "策略不和谐",
+   "right": "残象",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "并远离tacet不和谐",
+   "right": "并远离残象不和谐",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "AK",
+   "right": "明日方舟",
+   "reasons": [
+    "manual-high-risk",
+    "common-word-semantic(zipf=3.8,ed=4)"
+   ]
+  },
+  {
+   "key": "们都没有见过Shin Lady的真实面目",
+   "right": "们都没有见过心月狐女士的真实面目",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence",
+    "freeform-long(ed=9)"
+   ]
+  },
+  {
+   "key": "训练她和Shin",
+   "right": "训练她，心",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "保持士气高昂",
+   "right": "保持士气，哪怕",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "for Xuan Feng, Ming Chao,",
+   "right": "利于玄方、梦州，",
+   "reasons": [
+    "non-term-span",
+    "freeform-long(ed=25)"
+   ]
+  },
+  {
+   "key": "舒心的替身",
+   "right": "舒心，",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "。哦，保重，珍多",
+   "right": "。哦，保重，Jinzhou",
+   "reasons": [
+    "non-term-span",
+    "freeform-long(ed=7)"
+   ]
+  },
+  {
+   "key": "总统露西拉，",
+   "right": "校长洛瑟菈，",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "穆耶",
+   "right": "莫宁",
+   "reasons": [
+    "unverified-short-key"
+   ]
+  },
+  {
+   "key": "辛，你们都",
+   "right": "辛，你无非是",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "试图成为像",
+   "right": "试图效仿",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "문명의 상자",
+   "right": "文明之匣",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "被认为是一个梦想",
+   "right": "在序章看似遥不可及的",
+   "reasons": [
+    "freeform-sentence",
+    "freeform-long(ed=10)"
+   ]
+  },
+  {
+   "key": "关于申的故事",
+   "right": "知道你们对心的故事",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "她说她是Mongjjo的总管",
+   "right": "她说她是梦州的总管",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence",
+    "freeform-long(ed=7)"
+   ]
+  },
+  {
+   "key": "汽车",
+   "right": "机",
+   "reasons": [
+    "non-term-span",
+    "human-zh=4"
+   ]
+  },
+  {
+   "key": "为什么艾比艾比有令人讨厌的",
+   "right": "为什么阿布阿布有令人讨厌的",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "那就更好了",
+   "right": "做决断，会更好了",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "知道你的想法",
+   "right": "做到了这点。 那么，让我",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence",
+    "freeform-long(ed=12)"
+   ]
+  },
+  {
+   "key": "甚至Solaris",
+   "right": "甚至索拉里斯。",
+   "reasons": [
+    "non-term-span",
+    "freeform-long(ed=7)"
+   ]
+  },
+  {
+   "key": "它可以成为。  ",
+   "right": "引人共鸣。  ",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "Lady Shin's",
+   "right": "心月狐女士的",
+   "reasons": [
+    "non-term-span",
+    "freeform-long(ed=11)"
+   ]
+  },
+  {
+   "key": "蒙乔",
+   "right": "梦州",
+   "reasons": [
+    "unverified-short-key"
+   ]
+  },
+  {
+   "key": "我们描绘的",
+   "right": "主角一样。",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "新社的",
+   "right": "是心认为",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "转身，困住了她",
+   "right": "而困住了她",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "Rena",
+   "right": "黎那汐塔",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "艾克索尔",
+   "right": "隧者",
+   "reasons": [
+    "cross-mode(right=隧者,wuwa-ja)"
+   ]
+  },
+  {
+   "key": "山光辉。下次登山之",
+   "right": "山心月狐。下次登山之",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "神灵",
+   "right": "玄翎雀",
+   "reasons": [
+    "manual-high-risk",
+    "common-word-semantic(zipf=3.7,ed=3)"
+   ]
+  },
+  {
+   "key": "制造新",
+   "right": "让心",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "非常关心她",
+   "right": "深深牵挂着她",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "以及相关性如何",
+   "right": "又多么",
+   "reasons": [
+    "freeform-long(ed=7)"
+   ]
+  },
+  {
+   "key": "盛宴",
+   "right": "会",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "醒着的",
+   "right": "朝",
+   "reasons": [
+    "non-term-span",
+    "human-zh=2",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "并感谢Kuro 的帮助",
+   "right": "并感谢库洛",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence",
+    "freeform-long(ed=8)"
+   ]
+  },
+  {
+   "key": "星桥讲述时的感受",
+   "right": "就像清宵告诉",
+   "reasons": [
+    "freeform-sentence",
+    "freeform-long(ed=8)"
+   ]
+  },
+  {
+   "key": "游戏造就了我们",
+   "right": "游戏再一次让我们",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "我听到警官蜂拥而至[音乐]",
+   "right": "我听到锁暝州监[音乐]",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "认为她应该是",
+   "right": "认为的样子。",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "木偶",
+   "right": "机傀",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "哨兵谐振器",
+   "right": "岁主共鸣者",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "她就是那个申",
+   "right": "她就是，心",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "苏欣",
+   "right": "溯心",
+   "reasons": [
+    "single-hit-person-name"
+   ]
+  },
+  {
+   "key": "Shin Lady",
+   "right": "心月狐女士",
+   "reasons": [
+    "non-term-span",
+    "freeform-long(ed=9)"
+   ]
+  },
+  {
+   "key": "阿莎拉",
+   "right": "苇原",
+   "reasons": [
+    "cross-mode(right=苇原,no-bi-entity)"
+   ]
+  },
+  {
+   "key": "Shwungfang 握住了这位",
+   "right": "玄方城 握住了这位",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence",
+    "freeform-long(ed=10)"
+   ]
+  },
+  {
+   "key": "就像主角一样",
+   "right": "就像我们扮演的",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "这次？管理者",
+   "right": "这次？州监",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": ">> 青沙罗孚，谢天谢地",
+   "right": ">> 清宵漂泊者，谢天谢地",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "醒着的月",
+   "right": "朝月",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "> 他是一名天鹅监狱守卫",
+   "right": "> 他是一名玄方监狱守卫",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "迪娜",
+   "right": "达妮娅",
+   "reasons": [
+    "unverified-short-key"
+   ]
+  },
+  {
+   "key": "恶心",
+   "right": "帅",
+   "reasons": [
+    "non-term-span",
+    "human-zh=31"
+   ]
+  },
+  {
+   "key": "芒果",
+   "right": "梦州",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "神风",
+   "right": "玄方城",
+   "reasons": [
+    "common-word-semantic(zipf=3.7,ed=3)"
+   ]
+  },
+  {
+   "key": "蒙珠",
+   "right": "梦州",
+   "reasons": [
+    "unverified-short-key"
+   ]
+  },
+  {
+   "key": "标题。  当",
+   "right": "这个头衔。  当",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "汽车傀",
+   "right": "机傀",
+   "reasons": [
+    "cross-mode(sentence-fragment)"
+   ]
+  },
+  {
+   "key": "谢你的分享，斯瓦明",
+   "right": "谢你的分享，锁暝",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "关于申和什么的故事",
+   "right": "关于心、以及",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence",
+    "freeform-long(ed=7)"
+   ]
+  },
+  {
+   "key": "艾比艾比",
+   "right": "阿布阿布",
+   "reasons": [
+    "cross-mode(right=阿布阿布,no-entity)"
+   ]
+  },
+  {
+   "key": "哨兵希恩",
+   "right": "心月狐",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "哨兵部",
+   "right": "谛天鉴",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "被策略不和谐所蹂躏，但没",
+   "right": "被残象所蹂躏，但没",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "蒙乔想要",
+   "right": "梦州想要",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "即使在这些之下",
+   "right": "即使在这种",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "同步者",
+   "right": "适格者",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "休斯",
+   "right": "绯雪",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "神灵，告诉大家平",
+   "right": "玄翎雀，告诉大家平",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "瘴气开始在芒果身上蔓延",
+   "right": "瘴气开始在梦州身上蔓延",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "我们看到了最后一个",
+   "right": "我们看到上一个",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "使用仲裁者",
+   "right": "御者",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "障碍。  这使得",
+   "right": "障碍。  这让",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "善静",
+   "right": "璇情",
+   "reasons": [
+    "cross-mode(right=璇情,wuwa-ko)"
+   ]
+  },
+  {
+   "key": "知道我有多少次",
+   "right": "数不清自己",
+   "reasons": [
+    "freeform-sentence",
+    "freeform-long(ed=7)"
+   ]
+  },
+  {
+   "key": "Mu Yu’s chaos",
+   "right": "木禺的动乱",
+   "reasons": [
+    "non-term-span",
+    "freeform-long(ed=13)"
+   ]
+  },
+  {
+   "key": "我很高兴听到",
+   "right": "我很乐意听到",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "为什么它不属于任何人",
+   "right": "为什么它非任何人",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "Lady Shin",
+   "right": "心月狐女士",
+   "reasons": [
+    "non-term-span",
+    "freeform-long(ed=9)"
+   ]
+  },
+  {
+   "key": "天鹅",
+   "right": "玄方",
+   "reasons": [
+    "human-zh=3"
+   ]
+  },
+  {
+   "key": "圣殿",
+   "right": "万相神宫",
+   "reasons": [
+    "common-word-semantic(zipf=3.7,ed=4)"
+   ]
+  },
+  {
+   "key": "心照不宣",
+   "right": "残象",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "好吧，用言语来说，",
+   "right": "当然是用言语来说，",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": " 的演讲，如",
+   "right": " 的登场中，如",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "只是采取",
+   "right": "在走",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "证明如何",
+   "right": "证明了",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "一个。  这有点暗示",
+   "right": "一个。  这多少暗示",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "蒙朱",
+   "right": "梦州",
+   "reasons": [
+    "unverified-short-key"
+   ]
+  },
+  {
+   "key": "福克斯",
+   "right": "狐狸",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "是 Fraidus ",
+   "right": "是 残星会 ",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence",
+    "freeform-long(ed=7)"
+   ]
+  },
+  {
+   "key": "明亮和",
+   "right": "吧，",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": " 最好先看看游泳管理员",
+   "right": " 最好先看看锁暝州监",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "自动傀",
+   "right": "机傀",
+   "reasons": [
+    "cross-mode(sentence-fragment)"
+   ]
+  },
+  {
+   "key": "我以为申是",
+   "right": "我以为心",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "兰贾",
+   "right": "漂泊者",
+   "reasons": [
+    "unverified-short-key"
+   ]
+  },
+  {
+   "key": "逃避他的角色",
+   "right": "逃避自身职责",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "不锈钢",
+   "right": "白铁",
+   "reasons": [
+    "common-word-semantic(zipf=3.6,ed=3)"
+   ]
+  },
+  {
+   "key": "留下来的勇气",
+   "right": "有勇气",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "在模拟器连接中。我处理",
+   "right": "在梦枢天罗中。我处理",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "找出申的原因",
+   "right": "去弄清为什么心",
+   "reasons": [
+    "freeform-sentence",
+    "freeform-long(ed=7)"
+   ]
+  },
+  {
+   "key": "蜂群",
+   "right": "锁暝",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "仲裁员",
+   "right": "御者",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "序幕。  如果其",
+   "right": "梦。  如果其",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "贤芳",
+   "right": "玄方",
+   "reasons": [
+    "unverified-short-key"
+   ]
+  },
+  {
+   "key": " 和未来的 Gingjo。它",
+   "right": " 和未来的 今州。它",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "至尊青煞可召唤无数",
+   "right": "至尊清宵可召唤无数",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "青煞",
+   "right": "清宵",
+   "reasons": [
+    "unverified-short-key"
+   ]
+  },
+  {
+   "key": "光明之翼与你同在。 ",
+   "right": "Lightful Wings与你同在。 ",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence",
+    "freeform-long(ed=14)"
+   ]
+  },
+  {
+   "key": "对的热情和热爱",
+   "right": "对的热情与爱",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "总是想知道",
+   "right": "一直想知道",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "尽了最大的努力",
+   "right": "尽全力",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "以下。  和往常",
+   "right": "吧。  和往常",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "悲伤、悲伤和代价",
+   "right": "悲伤、哀恸与代价",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "主角类型",
+   "right": "主角简直",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "塔西佗的不和，但你",
+   "right": "席卷，但你",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "一个片段",
+   "right": "一缕分形——",
+   "reasons": [
+    "non-term-span",
+    "human-zh=2"
+   ]
+  },
+  {
+   "key": "你面临的挑战",
+   "right": "你在",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "单的选择。 那是",
+   "right": "单的选择。 这",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "在哪些方面有一些相似之处",
+   "right": "她们所领悟的",
+   "reasons": [
+    "freeform-sentence",
+    "freeform-long(ed=12)"
+   ]
+  },
+  {
+   "key": "绝望。  库罗再一次",
+   "right": "绝望。  库洛",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "舒欣看起来像一个",
+   "right": "舒欣看起来是个",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "那就更好了,",
+   "right": "那就更好，",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "心月狐的一部分",
+   "right": "罪的一部分",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "以想象星桥和",
+   "right": "以想象清宵和",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "观点。  ",
+   "right": "次。  ",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "舒欣看起来像一",
+   "right": "溯心看起来像一",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "可以想象星桥和",
+   "right": "能想象星桥和",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "满的",
+   "right": "全部",
+   "reasons": [
+    "human-zh=33",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "卫报的片段",
+   "right": "或分形。",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "哭到这为止",
+   "right": "哭了多少",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "下。  和往常一样",
+   "right": "下。  和往，",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "还是相信她",
+   "right": "仍然相信她",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "播送。  这只",
+   "right": "哭出来。  这只",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "银琳",
+   "right": "吟霖",
+   "reasons": [
+    "unverified-short-key"
+   ]
+  },
+  {
+   "key": "使强硬",
+   "right": "做出艰难的",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "这样做与许多",
+   "right": "在许多",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "漫游者。  她做",
+   "right": "漂泊者。  她做",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "更精确。 这么说",
+   "right": "更精确。 告诉她",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "游者。  她做了",
+   "right": "游者。  她犯",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "一直都在那里",
+   "right": "一直都在，",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "决任何问题，而 Shin 就是",
+   "right": "决任何问题，心只是",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence",
+    "freeform-long(ed=8)"
+   ]
+  },
+  {
+   "key": "有道理的地",
+   "right": "以及理的地",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "真正的守护者做出了决定",
+   "right": "真正的岁主",
+   "reasons": [
+    "freeform-sentence",
+    "freeform-long(ed=8)"
+   ]
+  },
+  {
+   "key": "他们已经设法",
+   "right": "他们已经成功",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "in Xuan Feng,",
+   "right": "留在玄方，",
+   "reasons": [
+    "non-term-span",
+    "freeform-long(ed=13)"
+   ]
+  },
+  {
+   "key": "爱。  那么，让我",
+   "right": "爱上的角色身上",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence",
+    "freeform-long(ed=8)"
+   ]
+  },
+  {
+   "key": "决定，类似于如何",
+   "right": "决定，那种感受",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "与苏的道路相似",
+   "right": "与溯",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "正如辛也不得",
+   "right": "心也不得",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "懂得道德",
+   "right": "理解了寓意：",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "选择了一个。  这有点",
+   "right": "选中者。  这有点",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "对自己很严厉。  原",
+   "right": "太过严厉。  原",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "人们，这将打开一个",
+   "right": "人们，这会开一个",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "困在你的",
+   "right": "困于",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "嘻。  但这，在",
+   "right": "嘻。  但这反",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "较弱的副本，但这就是",
+   "right": "较弱的复制品，但这就是",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "未来。 和信",
+   "right": "未来。 而心",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "从不欣赏",
+   "right": "从未正视",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "人民的欢乐",
+   "right": "人民的喜悦，",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "这个角色赋予了她",
+   "right": "这个角色压在她",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "觉你正在做",
+   "right": "觉得自己没在做",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "至申",
+   "right": "向心道歉，",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "更好的路径",
+   "right": "通往",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "我们自己的假设",
+   "right": "我们自己的猜测。",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "作为借口",
+   "right": "作为你",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  },
+  {
+   "key": "3.7 传说揭晓",
+   "right": "3.7 的剧情揭晓",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "，并感谢 K",
+   "right": "也感谢 K",
+   "reasons": [
+    "non-term-span"
+   ]
+  },
+  {
+   "key": "弧线我会记得",
+   "right": "结局，我会记得",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "有道理的地区",
+   "right": "有道理性。",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "并让我们充分",
+   "right": "并让我们牢牢",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "谁支持她",
+   "right": "与她",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "有多种方法可以选择",
+   "right": "有办法可以选择",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "，用言语来说，是",
+   "right": "，用言语来说得",
+   "reasons": [
+    "non-term-span",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "其他人可能会经历什么感觉",
+   "right": "其他人可能会到",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "和弦",
+   "right": "合鸣",
+   "reasons": [
+    "human-zh=5",
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "执行董事的名字",
+   "right": "专武的名字",
+   "reasons": [
+    "freeform-sentence"
+   ]
+  },
+  {
+   "key": "车间",
+   "right": "工坊",
+   "reasons": [
+    "manual-high-risk"
+   ]
+  }
+ ],
+ "active_bi_terms": 61
+}

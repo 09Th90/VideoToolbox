@@ -1,0 +1,3030 @@
+{
+  "generatedAt": "2026-12-02T21:40:02",
+  "baseline": {
+    "source": "v3.4.0 PyQt 离屏抓取（tools/visual/capture_qt.py）",
+    "size": "1180x729",
+    "thresholds": {
+      "ssimMin": 0.985,
+      "bboxPx": 2,
+      "unexplained": 0
+    },
+    "pixelThreshold": 18
+  },
+  "summary": {
+    "screens": 19,
+    "frozen": 17,
+    "pass": 0,
+    "fail": 19,
+    "unexplainedTotal": 17
+  },
+  "screens": [
+    {
+      "id": "home",
+      "frozen": true,
+      "refPng": "docs/round14/refs/home.png",
+      "actualPng": "docs/round14/shots/home.png",
+      "sizeMatch": true,
+      "ssim": 0.8003,
+      "pixelRatio": 0.0594,
+      "maxBBoxDelta": 16,
+      "controlsCompared": 5,
+      "topHotspots": [
+        {
+          "cell": [
+            29,
+            7
+          ],
+          "x": 928,
+          "y": 224,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.5498,
+          "diffPixels": 563
+        },
+        {
+          "cell": [
+            29,
+            6
+          ],
+          "x": 928,
+          "y": 192,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.543,
+          "diffPixels": 556
+        },
+        {
+          "cell": [
+            8,
+            5
+          ],
+          "x": 256,
+          "y": 160,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.541,
+          "diffPixels": 554
+        }
+      ],
+      "unexplained": [
+        "实现侧缺失控件 18 个（例：单任务入口）"
+      ],
+      "verdict": "fail",
+      "layoutSsim": 0.9674,
+      "windowsUsed": 572611,
+      "inkCoverage": 0.1491,
+      "bboxSource": "text-only",
+      "maxPositionDelta": 8,
+      "worstPairs": [
+        {
+          "text": "查看日志",
+          "dx": 8,
+          "dy": 0,
+          "dw": -16,
+          "dh": -8,
+          "refW": 72
+        },
+        {
+          "text": "视频下载",
+          "dx": 1,
+          "dy": 3,
+          "dw": 0,
+          "dh": 0,
+          "refW": 220
+        },
+        {
+          "text": "字幕处理",
+          "dx": 1,
+          "dy": 3,
+          "dw": 0,
+          "dh": 0,
+          "refW": 220
+        },
+        {
+          "text": "流水线",
+          "dx": 1,
+          "dy": 3,
+          "dw": 0,
+          "dh": 0,
+          "refW": 220
+        },
+        {
+          "text": "视频库",
+          "dx": 1,
+          "dy": 3,
+          "dw": 0,
+          "dh": 0,
+          "refW": 220
+        }
+      ],
+      "stretchedContainers": 2,
+      "pageRoot": {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      "pageRootDelta": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "frames": [
+        {
+          "name": "page",
+          "x": 200,
+          "y": 48,
+          "w": 980,
+          "h": 655,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "page-scroll",
+          "x": 200,
+          "y": 48,
+          "w": 980,
+          "h": 655,
+          "padding": "16px 22px 14px 22px",
+          "overflow": "auto"
+        },
+        {
+          "name": "scroll-first-child",
+          "x": 222,
+          "y": 64,
+          "w": 936,
+          "h": 625,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        }
+      ],
+      "layoutVerdict": "fail"
+    },
+    {
+      "id": "video",
+      "frozen": true,
+      "refPng": "docs/round14/refs/video.png",
+      "actualPng": "docs/round14/shots/video.png",
+      "sizeMatch": true,
+      "ssim": 0.7642,
+      "pixelRatio": 0.0834,
+      "maxBBoxDelta": 17,
+      "controlsCompared": 18,
+      "topHotspots": [
+        {
+          "cell": [
+            8,
+            2
+          ],
+          "x": 256,
+          "y": 64,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.75,
+          "diffPixels": 768
+        },
+        {
+          "cell": [
+            9,
+            2
+          ],
+          "x": 288,
+          "y": 64,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.75,
+          "diffPixels": 768
+        },
+        {
+          "cell": [
+            13,
+            2
+          ],
+          "x": 416,
+          "y": 64,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.75,
+          "diffPixels": 768
+        }
+      ],
+      "unexplained": [
+        "实现侧缺失控件 3 个（例：D:\\Agent Work\\软件开发\\视）"
+      ],
+      "verdict": "fail",
+      "layoutSsim": 0.983,
+      "windowsUsed": 502233,
+      "inkCoverage": 0.1675,
+      "bboxSource": "text-only",
+      "maxPositionDelta": 14,
+      "worstPairs": [
+        {
+          "text": "等待检测",
+          "dx": -2,
+          "dy": 12,
+          "dw": 4,
+          "dh": -17,
+          "refW": 48
+        },
+        {
+          "text": "点击任务行可查看对应进度",
+          "dx": 0,
+          "dy": 6,
+          "dw": 0,
+          "dh": -14,
+          "refW": 144
+        },
+        {
+          "text": "下载并发上限",
+          "dx": 14,
+          "dy": 12,
+          "dw": -12,
+          "dh": -6,
+          "refW": 84
+        },
+        {
+          "text": "下载日志",
+          "dx": 0,
+          "dy": 13,
+          "dw": 0,
+          "dh": 11,
+          "refW": 884
+        },
+        {
+          "text": "链接 → 检测画质 → 加入并行队列；下载自动打包独立文件夹",
+          "dx": 0,
+          "dy": -3,
+          "dw": 2,
+          "dh": 10,
+          "refW": 924
+        }
+      ],
+      "stretchedContainers": 1,
+      "pageRoot": {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      "pageRootDelta": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "frames": [
+        {
+          "name": "page",
+          "x": 200,
+          "y": 48,
+          "w": 980,
+          "h": 655,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "first-card#0",
+          "x": 222,
+          "y": 102,
+          "w": 926,
+          "h": 338,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "first-card#1",
+          "x": 222,
+          "y": 452,
+          "w": 926,
+          "h": 284,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "first-card#2",
+          "x": 222,
+          "y": 744,
+          "w": 926,
+          "h": 153,
+          "padding": "14px 20px 0px 20px",
+          "overflow": "visible"
+        },
+        {
+          "name": "seg-top",
+          "x": 200,
+          "y": 48,
+          "w": 980,
+          "h": 42,
+          "padding": "4px 22px 0px 22px",
+          "overflow": "visible"
+        },
+        {
+          "name": "stack-host",
+          "x": 200,
+          "y": 90,
+          "w": 980,
+          "h": 613,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "seg-pane",
+          "x": 200,
+          "y": 90,
+          "w": 980,
+          "h": 613,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        }
+      ],
+      "layoutVerdict": "fail"
+    },
+    {
+      "id": "library",
+      "frozen": true,
+      "refPng": "docs/round14/refs/library.png",
+      "actualPng": "docs/round14/shots/library.png",
+      "sizeMatch": true,
+      "ssim": 0.8436,
+      "pixelRatio": 0.0618,
+      "maxBBoxDelta": 7,
+      "controlsCompared": 4,
+      "topHotspots": [
+        {
+          "cell": [
+            17,
+            7
+          ],
+          "x": 544,
+          "y": 224,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.7188,
+          "diffPixels": 736
+        },
+        {
+          "cell": [
+            17,
+            8
+          ],
+          "x": 544,
+          "y": 256,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.7188,
+          "diffPixels": 736
+        },
+        {
+          "cell": [
+            17,
+            9
+          ],
+          "x": 544,
+          "y": 288,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.7188,
+          "diffPixels": 736
+        }
+      ],
+      "unexplained": [
+        "实现侧缺失控件 10 个（例：视频库文件夹）"
+      ],
+      "verdict": "fail",
+      "layoutSsim": 0.9573,
+      "windowsUsed": 665006,
+      "inkCoverage": 0.0952,
+      "bboxSource": "text-only",
+      "maxPositionDelta": 7,
+      "worstPairs": [
+        {
+          "text": "打开文件夹",
+          "dx": -7,
+          "dy": -2,
+          "dw": -3,
+          "dh": 0,
+          "refW": 120
+        },
+        {
+          "text": "刷新",
+          "dx": -5,
+          "dy": -2,
+          "dw": -2,
+          "dh": 0,
+          "refW": 78
+        },
+        {
+          "text": "同步下载目录",
+          "dx": -2,
+          "dy": -2,
+          "dw": -3,
+          "dh": 0,
+          "refW": 134
+        },
+        {
+          "text": "浏览…",
+          "dx": 0,
+          "dy": -2,
+          "dw": -2,
+          "dh": 0,
+          "refW": 88
+        }
+      ],
+      "pageRoot": {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      "pageRootDelta": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "frames": [
+        {
+          "name": "page",
+          "x": 200,
+          "y": 48,
+          "w": 980,
+          "h": 655,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        }
+      ],
+      "layoutVerdict": "fail"
+    },
+    {
+      "id": "library-empty",
+      "frozen": false,
+      "refPng": "docs/round14/refs/library-empty.png",
+      "actualPng": "docs/round14/shots/library-empty.png",
+      "sizeMatch": true,
+      "ssim": 0.9212,
+      "pixelRatio": 0.023,
+      "maxBBoxDelta": 2,
+      "controlsCompared": 4,
+      "topHotspots": [
+        {
+          "cell": [
+            7,
+            2
+          ],
+          "x": 224,
+          "y": 64,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.4199,
+          "diffPixels": 430
+        },
+        {
+          "cell": [
+            8,
+            2
+          ],
+          "x": 256,
+          "y": 64,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.3604,
+          "diffPixels": 369
+        },
+        {
+          "cell": [
+            10,
+            5
+          ],
+          "x": 320,
+          "y": 160,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.3457,
+          "diffPixels": 354
+        }
+      ],
+      "unexplained": [
+        "实现侧缺失控件 4 个（例：视频库文件夹）"
+      ],
+      "verdict": "fail",
+      "layoutSsim": 0.9919,
+      "windowsUsed": 732739,
+      "inkCoverage": 0.0661,
+      "bboxSource": "text-only",
+      "maxPositionDelta": 2,
+      "worstPairs": [
+        {
+          "text": "浏览…",
+          "dx": 0,
+          "dy": -2,
+          "dw": 0,
+          "dh": 0,
+          "refW": 88
+        },
+        {
+          "text": "同步下载目录",
+          "dx": 0,
+          "dy": -2,
+          "dw": 0,
+          "dh": 0,
+          "refW": 134
+        },
+        {
+          "text": "刷新",
+          "dx": 0,
+          "dy": -2,
+          "dw": 0,
+          "dh": 0,
+          "refW": 78
+        },
+        {
+          "text": "打开文件夹",
+          "dx": 0,
+          "dy": -2,
+          "dw": 0,
+          "dh": 0,
+          "refW": 120
+        }
+      ],
+      "pageRoot": {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      "pageRootDelta": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "frames": [
+        {
+          "name": "page",
+          "x": 200,
+          "y": 48,
+          "w": 980,
+          "h": 655,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        }
+      ],
+      "layoutVerdict": "fail"
+    },
+    {
+      "id": "live",
+      "frozen": true,
+      "refPng": "docs/round14/refs/live.png",
+      "actualPng": "docs/round14/shots/live.png",
+      "sizeMatch": true,
+      "ssim": 0.8239,
+      "pixelRatio": 0.0515,
+      "maxBBoxDelta": 10,
+      "controlsCompared": 13,
+      "topHotspots": [
+        {
+          "cell": [
+            8,
+            2
+          ],
+          "x": 256,
+          "y": 64,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.4004,
+          "diffPixels": 410
+        },
+        {
+          "cell": [
+            32,
+            3
+          ],
+          "x": 1024,
+          "y": 96,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.3662,
+          "diffPixels": 375
+        },
+        {
+          "cell": [
+            7,
+            2
+          ],
+          "x": 224,
+          "y": 64,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.3652,
+          "diffPixels": 374
+        }
+      ],
+      "unexplained": [
+        "实现侧缺失控件 8 个（例：音源）"
+      ],
+      "verdict": "fail",
+      "layoutSsim": 0.9652,
+      "windowsUsed": 587331,
+      "inkCoverage": 0.1273,
+      "bboxSource": "text-only",
+      "maxPositionDelta": 5,
+      "worstPairs": [
+        {
+          "text": "运行状态",
+          "dx": 0,
+          "dy": 0,
+          "dw": -10,
+          "dh": 8,
+          "refW": 908
+        },
+        {
+          "text": "采集与识别",
+          "dx": 0,
+          "dy": 0,
+          "dw": 0,
+          "dh": 8,
+          "refW": 908
+        },
+        {
+          "text": "最近 300 条；悬浮层只显示最新 2 条",
+          "dx": 0,
+          "dy": -5,
+          "dw": 0,
+          "dh": 8,
+          "refW": 908
+        },
+        {
+          "text": "日志",
+          "dx": 0,
+          "dy": 0,
+          "dw": 0,
+          "dh": 8,
+          "refW": 908
+        },
+        {
+          "text": "系统内录（WASAPI）",
+          "dx": 0,
+          "dy": -1,
+          "dw": 0,
+          "dh": -2,
+          "refW": 221
+        }
+      ],
+      "pageRoot": {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      "pageRootDelta": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "frames": [
+        {
+          "name": "page",
+          "x": 200,
+          "y": 48,
+          "w": 980,
+          "h": 655,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "first-card#0",
+          "x": 226,
+          "y": 62,
+          "w": 908,
+          "h": 194,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "auto"
+        },
+        {
+          "name": "first-card#1",
+          "x": 226,
+          "y": 268,
+          "w": 908,
+          "h": 109,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "auto"
+        },
+        {
+          "name": "first-card#2",
+          "x": 226,
+          "y": 389,
+          "w": 908,
+          "h": 326,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "auto"
+        },
+        {
+          "name": "first-card#3",
+          "x": 226,
+          "y": 727,
+          "w": 908,
+          "h": 134,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "auto"
+        }
+      ],
+      "layoutVerdict": "fail"
+    },
+    {
+      "id": "subtitle-edit",
+      "frozen": true,
+      "refPng": "docs/round14/refs/subtitle-edit.png",
+      "actualPng": "docs/round14/shots/subtitle-edit.png",
+      "sizeMatch": true,
+      "ssim": 0.7684,
+      "pixelRatio": 0.1316,
+      "maxBBoxDelta": 192,
+      "controlsCompared": 9,
+      "topHotspots": [
+        {
+          "cell": [
+            7,
+            16
+          ],
+          "x": 224,
+          "y": 512,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 1.0,
+          "diffPixels": 1024
+        },
+        {
+          "cell": [
+            8,
+            16
+          ],
+          "x": 256,
+          "y": 512,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 1.0,
+          "diffPixels": 1024
+        },
+        {
+          "cell": [
+            10,
+            16
+          ],
+          "x": 320,
+          "y": 512,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 1.0,
+          "diffPixels": 1024
+        }
+      ],
+      "unexplained": [
+        "实现侧缺失控件 17 个（例：属性）"
+      ],
+      "verdict": "fail",
+      "layoutSsim": 0.9655,
+      "windowsUsed": 530575,
+      "inkCoverage": 0.1732,
+      "bboxSource": "text-only",
+      "maxPositionDelta": 127,
+      "worstPairs": [
+        {
+          "text": "无",
+          "dx": -3,
+          "dy": 20,
+          "dw": 192,
+          "dh": 0,
+          "refW": 68
+        },
+        {
+          "text": "回到对齐",
+          "dx": -3,
+          "dy": -2,
+          "dw": 176,
+          "dh": 0,
+          "refW": 84
+        },
+        {
+          "text": "填充",
+          "dx": 29,
+          "dy": 127,
+          "dw": 20,
+          "dh": 0,
+          "refW": 24
+        },
+        {
+          "text": "B",
+          "dx": -3,
+          "dy": 11,
+          "dw": 0,
+          "dh": 0,
+          "refW": 26
+        },
+        {
+          "text": "I",
+          "dx": -3,
+          "dy": 11,
+          "dw": 0,
+          "dh": 0,
+          "refW": 26
+        }
+      ],
+      "pageRoot": {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      "pageRootDelta": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "frames": [
+        {
+          "name": "page",
+          "x": 200,
+          "y": 48,
+          "w": 980,
+          "h": 655,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        }
+      ],
+      "layoutVerdict": "fail"
+    },
+    {
+      "id": "pipeline",
+      "frozen": true,
+      "refPng": "docs/round14/refs/pipeline.png",
+      "actualPng": "docs/round14/shots/pipeline.png",
+      "sizeMatch": true,
+      "ssim": 0.8321,
+      "pixelRatio": 0.0497,
+      "maxBBoxDelta": 10,
+      "controlsCompared": 5,
+      "topHotspots": [
+        {
+          "cell": [
+            14,
+            11
+          ],
+          "x": 448,
+          "y": 352,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.46,
+          "diffPixels": 471
+        },
+        {
+          "cell": [
+            9,
+            10
+          ],
+          "x": 288,
+          "y": 320,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.4238,
+          "diffPixels": 434
+        },
+        {
+          "cell": [
+            10,
+            10
+          ],
+          "x": 320,
+          "y": 320,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.4199,
+          "diffPixels": 430
+        }
+      ],
+      "unexplained": [
+        "实现侧缺失控件 11 个（例：新建任务）"
+      ],
+      "verdict": "fail",
+      "layoutSsim": 0.9876,
+      "windowsUsed": 573916,
+      "inkCoverage": 0.1349,
+      "bboxSource": "text-only",
+      "maxPositionDelta": 10,
+      "worstPairs": [
+        {
+          "text": "清空任务进度",
+          "dx": -10,
+          "dy": 2,
+          "dw": 0,
+          "dh": 5,
+          "refW": 134
+        },
+        {
+          "text": "立即扫描",
+          "dx": 0,
+          "dy": 4,
+          "dw": 0,
+          "dh": -2,
+          "refW": 106
+        },
+        {
+          "text": "重试失败项",
+          "dx": 0,
+          "dy": 4,
+          "dw": 0,
+          "dh": -2,
+          "refW": 120
+        },
+        {
+          "text": "打开下载目录",
+          "dx": 0,
+          "dy": 4,
+          "dw": 0,
+          "dh": -2,
+          "refW": 134
+        },
+        {
+          "text": "添加任务",
+          "dx": 0,
+          "dy": 1,
+          "dw": 0,
+          "dh": -2,
+          "refW": 106
+        }
+      ],
+      "pageRoot": {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      "pageRootDelta": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "frames": [
+        {
+          "name": "page",
+          "x": 200,
+          "y": 48,
+          "w": 980,
+          "h": 655,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        }
+      ],
+      "layoutVerdict": "fail"
+    },
+    {
+      "id": "pipeline-empty",
+      "frozen": false,
+      "refPng": "docs/round14/refs/pipeline-empty.png",
+      "actualPng": "docs/round14/shots/pipeline-empty.png",
+      "sizeMatch": true,
+      "ssim": 0.8242,
+      "pixelRatio": 0.0508,
+      "maxBBoxDelta": 10,
+      "controlsCompared": 5,
+      "topHotspots": [
+        {
+          "cell": [
+            14,
+            11
+          ],
+          "x": 448,
+          "y": 352,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.46,
+          "diffPixels": 471
+        },
+        {
+          "cell": [
+            9,
+            10
+          ],
+          "x": 288,
+          "y": 320,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.4238,
+          "diffPixels": 434
+        },
+        {
+          "cell": [
+            10,
+            10
+          ],
+          "x": 320,
+          "y": 320,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.4199,
+          "diffPixels": 430
+        }
+      ],
+      "unexplained": [
+        "实现侧缺失控件 11 个（例：新建任务）"
+      ],
+      "verdict": "fail",
+      "layoutSsim": 0.9848,
+      "windowsUsed": 569617,
+      "inkCoverage": 0.138,
+      "bboxSource": "text-only",
+      "maxPositionDelta": 10,
+      "worstPairs": [
+        {
+          "text": "清空任务进度",
+          "dx": -10,
+          "dy": 2,
+          "dw": 0,
+          "dh": -6,
+          "refW": 134
+        },
+        {
+          "text": "立即扫描",
+          "dx": 0,
+          "dy": 4,
+          "dw": 0,
+          "dh": -2,
+          "refW": 106
+        },
+        {
+          "text": "重试失败项",
+          "dx": 0,
+          "dy": 4,
+          "dw": 0,
+          "dh": -2,
+          "refW": 120
+        },
+        {
+          "text": "打开下载目录",
+          "dx": 0,
+          "dy": 4,
+          "dw": 0,
+          "dh": -2,
+          "refW": 134
+        },
+        {
+          "text": "添加任务",
+          "dx": 0,
+          "dy": 1,
+          "dw": 0,
+          "dh": -2,
+          "refW": 106
+        }
+      ],
+      "pageRoot": {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      "pageRootDelta": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "frames": [
+        {
+          "name": "page",
+          "x": 200,
+          "y": 48,
+          "w": 980,
+          "h": 655,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        }
+      ],
+      "layoutVerdict": "fail"
+    },
+    {
+      "id": "harness",
+      "frozen": true,
+      "refPng": "docs/round14/refs/harness.png",
+      "actualPng": "docs/round14/shots/harness.png",
+      "sizeMatch": true,
+      "ssim": 0.8274,
+      "pixelRatio": 0.0577,
+      "maxBBoxDelta": 1,
+      "controlsCompared": 7,
+      "topHotspots": [
+        {
+          "cell": [
+            12,
+            9
+          ],
+          "x": 384,
+          "y": 288,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.4316,
+          "diffPixels": 442
+        },
+        {
+          "cell": [
+            8,
+            9
+          ],
+          "x": 256,
+          "y": 288,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.4268,
+          "diffPixels": 437
+        },
+        {
+          "cell": [
+            15,
+            9
+          ],
+          "x": 480,
+          "y": 288,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.416,
+          "diffPixels": 426
+        }
+      ],
+      "unexplained": [
+        "实现侧缺失控件 2 个（例：检测中 …）"
+      ],
+      "verdict": "fail",
+      "layoutSsim": 0.9677,
+      "windowsUsed": 607482,
+      "inkCoverage": 0.1271,
+      "bboxSource": "text-only",
+      "maxPositionDelta": 1,
+      "worstPairs": [
+        {
+          "text": "打开交互控制台",
+          "dx": 1,
+          "dy": 1,
+          "dw": 0,
+          "dh": 0,
+          "refW": 148
+        },
+        {
+          "text": "停止控制台",
+          "dx": 1,
+          "dy": 1,
+          "dw": 0,
+          "dh": 0,
+          "refW": 120
+        },
+        {
+          "text": "重新检测",
+          "dx": 1,
+          "dy": 1,
+          "dw": 0,
+          "dh": 0,
+          "refW": 106
+        },
+        {
+          "text": "交给 AI 托管",
+          "dx": 1,
+          "dy": 1,
+          "dw": 0,
+          "dh": 0,
+          "refW": 127
+        },
+        {
+          "text": "AI 托管 · 状态",
+          "dx": 1,
+          "dy": 1,
+          "dw": 0,
+          "dh": 0,
+          "refW": 892
+        }
+      ],
+      "pageRoot": {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      "pageRootDelta": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "frames": [
+        {
+          "name": "page",
+          "x": 200,
+          "y": 48,
+          "w": 980,
+          "h": 655,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "page-scroll",
+          "x": 200,
+          "y": 48,
+          "w": 980,
+          "h": 655,
+          "padding": "14px 22px 14px 22px",
+          "overflow": "auto"
+        },
+        {
+          "name": "first-card#0",
+          "x": 222,
+          "y": 62,
+          "w": 924,
+          "h": 174,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "hidden"
+        },
+        {
+          "name": "first-card#1",
+          "x": 222,
+          "y": 246,
+          "w": 924,
+          "h": 255,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "hidden"
+        },
+        {
+          "name": "first-card#2",
+          "x": 222,
+          "y": 511,
+          "w": 924,
+          "h": 321,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "hidden"
+        },
+        {
+          "name": "scroll-first-child",
+          "x": 222,
+          "y": 62,
+          "w": 926,
+          "h": 770,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        }
+      ],
+      "layoutVerdict": "fail"
+    },
+    {
+      "id": "automation",
+      "frozen": true,
+      "refPng": "docs/round14/refs/automation.png",
+      "actualPng": "docs/round14/shots/automation.png",
+      "sizeMatch": true,
+      "ssim": 0.7883,
+      "pixelRatio": 0.0646,
+      "maxBBoxDelta": 1,
+      "controlsCompared": 14,
+      "topHotspots": [
+        {
+          "cell": [
+            8,
+            2
+          ],
+          "x": 256,
+          "y": 64,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.3652,
+          "diffPixels": 374
+        },
+        {
+          "cell": [
+            10,
+            2
+          ],
+          "x": 320,
+          "y": 64,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.3564,
+          "diffPixels": 365
+        },
+        {
+          "cell": [
+            8,
+            20
+          ],
+          "x": 256,
+          "y": 640,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.3379,
+          "diffPixels": 346
+        }
+      ],
+      "unexplained": [
+        "实现侧缺失控件 19 个（例：先在浏览器里打开 B 站投稿页并登录，再）"
+      ],
+      "verdict": "fail",
+      "layoutSsim": 0.96,
+      "windowsUsed": 573857,
+      "inkCoverage": 0.1608,
+      "bboxSource": "text-only",
+      "maxPositionDelta": 1,
+      "worstPairs": [
+        {
+          "text": "刷新窗口",
+          "dx": 1,
+          "dy": 1,
+          "dw": 0,
+          "dh": 0,
+          "refW": 106
+        },
+        {
+          "text": "抓帧",
+          "dx": 1,
+          "dy": 1,
+          "dw": 0,
+          "dh": 0,
+          "refW": 78
+        },
+        {
+          "text": "把框选存为该模板",
+          "dx": 1,
+          "dy": 1,
+          "dw": 0,
+          "dh": 0,
+          "refW": 202
+        },
+        {
+          "text": "模板目录",
+          "dx": 1,
+          "dy": 1,
+          "dw": 0,
+          "dh": 0,
+          "refW": 202
+        },
+        {
+          "text": "浏览…",
+          "dx": 1,
+          "dy": 1,
+          "dw": 0,
+          "dh": 0,
+          "refW": 88
+        }
+      ],
+      "pageRoot": {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      "pageRootDelta": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "frames": [
+        {
+          "name": "page",
+          "x": 200,
+          "y": 48,
+          "w": 980,
+          "h": 655,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "page-scroll",
+          "x": 200,
+          "y": 48,
+          "w": 980,
+          "h": 655,
+          "padding": "16px 26px 14px 26px",
+          "overflow": "auto"
+        },
+        {
+          "name": "first-card#0",
+          "x": 226,
+          "y": 64,
+          "w": 908,
+          "h": 565,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "hidden"
+        },
+        {
+          "name": "first-card#1",
+          "x": 226,
+          "y": 641,
+          "w": 908,
+          "h": 626,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "hidden"
+        },
+        {
+          "name": "scroll-first-child",
+          "x": 226,
+          "y": 64,
+          "w": 918,
+          "h": 1203,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        }
+      ],
+      "layoutVerdict": "fail"
+    },
+    {
+      "id": "transcribe",
+      "frozen": true,
+      "refPng": "docs/round14/refs/transcribe.png",
+      "actualPng": "docs/round14/shots/transcribe.png",
+      "sizeMatch": true,
+      "ssim": 0.7443,
+      "pixelRatio": 0.1283,
+      "maxBBoxDelta": 40,
+      "controlsCompared": 17,
+      "topHotspots": [
+        {
+          "cell": [
+            14,
+            8
+          ],
+          "x": 448,
+          "y": 256,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.9268,
+          "diffPixels": 949
+        },
+        {
+          "cell": [
+            9,
+            6
+          ],
+          "x": 288,
+          "y": 192,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.8916,
+          "diffPixels": 913
+        },
+        {
+          "cell": [
+            13,
+            6
+          ],
+          "x": 416,
+          "y": 192,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.8906,
+          "diffPixels": 912
+        }
+      ],
+      "unexplained": [
+        "实现侧缺失控件 7 个（例：本地：电脑里的 faster-whisp）"
+      ],
+      "verdict": "fail",
+      "layoutSsim": 0.9728,
+      "windowsUsed": 485467,
+      "inkCoverage": 0.1886,
+      "bboxSource": "text-only",
+      "maxPositionDelta": 25,
+      "worstPairs": [
+        {
+          "text": "请拖入音频或视频文件",
+          "dx": -13,
+          "dy": 8,
+          "dw": 40,
+          "dh": 1,
+          "refW": 410
+        },
+        {
+          "text": "录入主播的声音，转录后可只保留主播的字幕",
+          "dx": 1,
+          "dy": 3,
+          "dw": -30,
+          "dh": -5,
+          "refW": 240
+        },
+        {
+          "text": "文件大小",
+          "dx": -25,
+          "dy": -6,
+          "dw": -6,
+          "dh": -6,
+          "refW": 70
+        },
+        {
+          "text": "声纹筛选",
+          "dx": 7,
+          "dy": 10,
+          "dw": -8,
+          "dh": -19,
+          "refW": 56
+        },
+        {
+          "text": "打开文件夹",
+          "dx": 13,
+          "dy": -4,
+          "dw": 4,
+          "dh": -2,
+          "refW": 112
+        }
+      ],
+      "pageRoot": {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      "pageRootDelta": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "frames": [
+        {
+          "name": "page",
+          "x": 200,
+          "y": 48,
+          "w": 980,
+          "h": 655,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "sub-sheet",
+          "x": 222,
+          "y": 62,
+          "w": 936,
+          "h": 627,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "hidden"
+        },
+        {
+          "name": "engine-host",
+          "x": 235,
+          "y": 73,
+          "w": 910,
+          "h": 615,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "seg-top",
+          "x": 265,
+          "y": 83,
+          "w": 850,
+          "h": 33,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "stack-host",
+          "x": 265,
+          "y": 121,
+          "w": 850,
+          "h": 567,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "seg-pane",
+          "x": 265,
+          "y": 121,
+          "w": 850,
+          "h": 567,
+          "padding": "9px 9px 9px 9px",
+          "overflow": "visible"
+        }
+      ],
+      "layoutVerdict": "fail"
+    },
+    {
+      "id": "translate",
+      "frozen": true,
+      "refPng": "docs/round14/refs/translate.png",
+      "actualPng": "docs/round14/shots/translate.png",
+      "sizeMatch": true,
+      "ssim": 0.8683,
+      "pixelRatio": 0.0365,
+      "maxBBoxDelta": 18,
+      "controlsCompared": 8,
+      "topHotspots": [
+        {
+          "cell": [
+            10,
+            4
+          ],
+          "x": 320,
+          "y": 128,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.9053,
+          "diffPixels": 927
+        },
+        {
+          "cell": [
+            14,
+            4
+          ],
+          "x": 448,
+          "y": 128,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.9053,
+          "diffPixels": 927
+        },
+        {
+          "cell": [
+            9,
+            4
+          ],
+          "x": 288,
+          "y": 128,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.9014,
+          "diffPixels": 923
+        }
+      ],
+      "unexplained": [],
+      "verdict": "fail",
+      "layoutSsim": 0.9835,
+      "windowsUsed": 594077,
+      "inkCoverage": 0.1028,
+      "bboxSource": "text-only",
+      "maxPositionDelta": 17,
+      "worstPairs": [
+        {
+          "text": "请拖入字幕文件",
+          "dx": 17,
+          "dy": 3,
+          "dw": -18,
+          "dh": -5,
+          "refW": 100
+        },
+        {
+          "text": "语音转录",
+          "dx": 4,
+          "dy": 3,
+          "dw": -4,
+          "dh": 2,
+          "refW": 284
+        },
+        {
+          "text": "字幕校准",
+          "dx": 0,
+          "dy": 3,
+          "dw": -4,
+          "dh": 2,
+          "refW": 284
+        },
+        {
+          "text": "保存",
+          "dx": 1,
+          "dy": 0,
+          "dw": 0,
+          "dh": 0,
+          "refW": 97
+        },
+        {
+          "text": "开始",
+          "dx": -1,
+          "dy": 0,
+          "dw": 0,
+          "dh": 0,
+          "refW": 78
+        }
+      ],
+      "pageRoot": {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      "pageRootDelta": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "frames": [
+        {
+          "name": "page",
+          "x": 200,
+          "y": 48,
+          "w": 980,
+          "h": 655,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "sub-sheet",
+          "x": 222,
+          "y": 62,
+          "w": 936,
+          "h": 627,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "hidden"
+        },
+        {
+          "name": "engine-host",
+          "x": 235,
+          "y": 73,
+          "w": 910,
+          "h": 615,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "seg-top",
+          "x": 265,
+          "y": 83,
+          "w": 850,
+          "h": 33,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "stack-host",
+          "x": 265,
+          "y": 121,
+          "w": 850,
+          "h": 567,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "seg-pane",
+          "x": 265,
+          "y": 121,
+          "w": 850,
+          "h": 567,
+          "padding": "9px 9px 9px 9px",
+          "overflow": "visible"
+        }
+      ],
+      "layoutVerdict": "fail"
+    },
+    {
+      "id": "calib",
+      "frozen": true,
+      "refPng": "docs/round14/refs/calib.png",
+      "actualPng": "docs/round14/shots/calib.png",
+      "sizeMatch": true,
+      "ssim": 0.7649,
+      "pixelRatio": 0.0701,
+      "maxBBoxDelta": 17,
+      "controlsCompared": 16,
+      "topHotspots": [
+        {
+          "cell": [
+            18,
+            10
+          ],
+          "x": 576,
+          "y": 320,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.8438,
+          "diffPixels": 864
+        },
+        {
+          "cell": [
+            14,
+            10
+          ],
+          "x": 448,
+          "y": 320,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.8369,
+          "diffPixels": 857
+        },
+        {
+          "cell": [
+            12,
+            10
+          ],
+          "x": 384,
+          "y": 320,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.8291,
+          "diffPixels": 849
+        }
+      ],
+      "unexplained": [
+        "实现侧缺失控件 1 个（例：On）"
+      ],
+      "verdict": "fail",
+      "layoutSsim": 0.9601,
+      "windowsUsed": 493362,
+      "inkCoverage": 0.1708,
+      "bboxSource": "text-only",
+      "maxPositionDelta": 11,
+      "worstPairs": [
+        {
+          "text": "片源模式",
+          "dx": 1,
+          "dy": 11,
+          "dw": 0,
+          "dh": -17,
+          "refW": 56
+        },
+        {
+          "text": "刷新",
+          "dx": 0,
+          "dy": 6,
+          "dw": 0,
+          "dh": 0,
+          "refW": 78
+        },
+        {
+          "text": "再次校准",
+          "dx": 0,
+          "dy": 6,
+          "dw": 0,
+          "dh": 0,
+          "refW": 106
+        },
+        {
+          "text": "开始校准",
+          "dx": 0,
+          "dy": 6,
+          "dw": 0,
+          "dh": 0,
+          "refW": 106
+        },
+        {
+          "text": "片源模式与选项",
+          "dx": 1,
+          "dy": 6,
+          "dw": -1,
+          "dh": 3,
+          "refW": 796
+        }
+      ],
+      "stretchedContainers": 1,
+      "pageRoot": {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      "pageRootDelta": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "frames": [
+        {
+          "name": "page",
+          "x": 200,
+          "y": 48,
+          "w": 980,
+          "h": 655,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "sub-sheet",
+          "x": 222,
+          "y": 62,
+          "w": 936,
+          "h": 627,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "hidden"
+        },
+        {
+          "name": "engine-host",
+          "x": 235,
+          "y": 73,
+          "w": 910,
+          "h": 615,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "seg-top",
+          "x": 265,
+          "y": 83,
+          "w": 850,
+          "h": 33,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "stack-host",
+          "x": 265,
+          "y": 121,
+          "w": 850,
+          "h": 567,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "seg-pane",
+          "x": 265,
+          "y": 121,
+          "w": 850,
+          "h": 567,
+          "padding": "9px 9px 9px 9px",
+          "overflow": "visible"
+        },
+        {
+          "name": "calib-row#0",
+          "x": 287,
+          "y": 198,
+          "w": 795,
+          "h": 32,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "calib-row#1",
+          "x": 287,
+          "y": 238,
+          "w": 795,
+          "h": 32,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "calib-mode-row",
+          "x": 287,
+          "y": 325,
+          "w": 795,
+          "h": 32,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "calib-switch-row#0",
+          "x": 287,
+          "y": 365,
+          "w": 795,
+          "h": 22,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "calib-switch-row#1",
+          "x": 287,
+          "y": 395,
+          "w": 795,
+          "h": 22,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "calib-switch-row#2",
+          "x": 287,
+          "y": 425,
+          "w": 795,
+          "h": 22,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "calib-switch-row#3",
+          "x": 287,
+          "y": 455,
+          "w": 795,
+          "h": 22,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "calib-actions",
+          "x": 287,
+          "y": 513,
+          "w": 795,
+          "h": 32,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        }
+      ],
+      "layoutVerdict": "fail"
+    },
+    {
+      "id": "settings-ai",
+      "frozen": true,
+      "refPng": "docs/round14/refs/settings-ai.png",
+      "actualPng": "docs/round14/shots/settings-ai.png",
+      "sizeMatch": true,
+      "ssim": 0.6833,
+      "pixelRatio": 0.0932,
+      "maxBBoxDelta": 75,
+      "controlsCompared": 20,
+      "topHotspots": [
+        {
+          "cell": [
+            27,
+            12
+          ],
+          "x": 864,
+          "y": 384,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.7812,
+          "diffPixels": 800
+        },
+        {
+          "cell": [
+            28,
+            12
+          ],
+          "x": 896,
+          "y": 384,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.7812,
+          "diffPixels": 800
+        },
+        {
+          "cell": [
+            29,
+            12
+          ],
+          "x": 928,
+          "y": 384,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.7812,
+          "diffPixels": 800
+        }
+      ],
+      "unexplained": [
+        "实现侧缺失控件 10 个（例：一套配置全程序共用（OpenAI 兼容：）"
+      ],
+      "verdict": "fail",
+      "layoutSsim": 0.9599,
+      "windowsUsed": 472721,
+      "inkCoverage": 0.2121,
+      "bboxSource": "text-only",
+      "maxPositionDelta": 75,
+      "worstPairs": [
+        {
+          "text": "Jev 已关闭，不会发起结构化决策请求。",
+          "dx": 0,
+          "dy": 75,
+          "dw": 14,
+          "dh": -1,
+          "refW": 908
+        },
+        {
+          "text": "Jev 影子决策",
+          "dx": 0,
+          "dy": 73,
+          "dw": -10,
+          "dh": 0,
+          "refW": 79
+        },
+        {
+          "text": "第二音色影子（前瞻）",
+          "dx": 0,
+          "dy": -54,
+          "dw": -20,
+          "dh": 0,
+          "refW": 140
+        },
+        {
+          "text": "影子输出只写证据不改字幕；当前模型未下载（开启后自动降级为待对齐）",
+          "dx": 0,
+          "dy": -52,
+          "dw": 14,
+          "dh": -1,
+          "refW": 908
+        },
+        {
+          "text": "百炼 System One 结构化决策；总闸默认关闭，影子模式只追加证据，不改字幕",
+          "dx": 0,
+          "dy": -43,
+          "dw": 14,
+          "dh": 10,
+          "refW": 908
+        }
+      ],
+      "pageRoot": {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      "pageRootDelta": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "frames": [
+        {
+          "name": "page",
+          "x": 200,
+          "y": 48,
+          "w": 980,
+          "h": 655,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "page-scroll",
+          "x": 200,
+          "y": 152,
+          "w": 980,
+          "h": 551,
+          "padding": "14px 22px 18px 22px",
+          "overflow": "auto"
+        },
+        {
+          "name": "page-stack",
+          "x": 222,
+          "y": 166,
+          "w": 926,
+          "h": 615,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "first-card#0",
+          "x": 226,
+          "y": 166,
+          "w": 922,
+          "h": 280,
+          "padding": "0px 0px 6px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "first-card#1",
+          "x": 226,
+          "y": 456,
+          "w": 922,
+          "h": 324,
+          "padding": "0px 0px 6px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "scroll-first-child",
+          "x": 222,
+          "y": 166,
+          "w": 926,
+          "h": 615,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        }
+      ],
+      "layoutVerdict": "fail"
+    },
+    {
+      "id": "settings-asr",
+      "frozen": true,
+      "refPng": "docs/round14/refs/settings-asr.png",
+      "actualPng": "docs/round14/shots/settings-asr.png",
+      "sizeMatch": true,
+      "ssim": 0.6861,
+      "pixelRatio": 0.0951,
+      "maxBBoxDelta": 52,
+      "controlsCompared": 12,
+      "topHotspots": [
+        {
+          "cell": [
+            22,
+            16
+          ],
+          "x": 704,
+          "y": 512,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.9062,
+          "diffPixels": 928
+        },
+        {
+          "cell": [
+            23,
+            16
+          ],
+          "x": 736,
+          "y": 512,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.9062,
+          "diffPixels": 928
+        },
+        {
+          "cell": [
+            24,
+            16
+          ],
+          "x": 768,
+          "y": 512,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.9062,
+          "diffPixels": 928
+        }
+      ],
+      "unexplained": [
+        "实现侧缺失控件 7 个（例：语音转文字用独立 ASR 模型（自有服务）"
+      ],
+      "verdict": "fail",
+      "layoutSsim": 0.9275,
+      "windowsUsed": 501694,
+      "inkCoverage": 0.1981,
+      "bboxSource": "text-only",
+      "maxPositionDelta": 52,
+      "worstPairs": [
+        {
+          "text": "说话人分离",
+          "dx": 0,
+          "dy": -52,
+          "dw": -10,
+          "dh": 0,
+          "refW": 70
+        },
+        {
+          "text": "语音分离",
+          "dx": 0,
+          "dy": -52,
+          "dw": -8,
+          "dh": 0,
+          "refW": 56
+        },
+        {
+          "text": "接口协议",
+          "dx": 0,
+          "dy": -42,
+          "dw": -8,
+          "dh": -10,
+          "refW": 56
+        },
+        {
+          "text": "识别提示词",
+          "dx": 0,
+          "dy": -41,
+          "dw": -10,
+          "dh": -1,
+          "refW": 70
+        },
+        {
+          "text": "ASR 接口地址",
+          "dx": 0,
+          "dy": -38,
+          "dw": -9,
+          "dh": -1,
+          "refW": 84
+        }
+      ],
+      "stretchedContainers": 3,
+      "pageRoot": {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      "pageRootDelta": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "frames": [
+        {
+          "name": "page",
+          "x": 200,
+          "y": 48,
+          "w": 980,
+          "h": 655,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "page-scroll",
+          "x": 200,
+          "y": 152,
+          "w": 980,
+          "h": 551,
+          "padding": "14px 22px 18px 22px",
+          "overflow": "auto"
+        },
+        {
+          "name": "page-stack",
+          "x": 222,
+          "y": 166,
+          "w": 936,
+          "h": 519,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "first-card",
+          "x": 226,
+          "y": 166,
+          "w": 932,
+          "h": 402,
+          "padding": "0px 0px 6px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "scroll-first-child",
+          "x": 222,
+          "y": 166,
+          "w": 936,
+          "h": 519,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        }
+      ],
+      "layoutVerdict": "fail"
+    },
+    {
+      "id": "settings-engine",
+      "frozen": true,
+      "refPng": "docs/round14/refs/settings-engine.png",
+      "actualPng": "docs/round14/shots/settings-engine.png",
+      "sizeMatch": true,
+      "ssim": 0.7196,
+      "pixelRatio": 0.0825,
+      "maxBBoxDelta": 579,
+      "controlsCompared": 21,
+      "topHotspots": [
+        {
+          "cell": [
+            9,
+            21
+          ],
+          "x": 288,
+          "y": 672,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.6865,
+          "diffPixels": 703
+        },
+        {
+          "cell": [
+            9,
+            20
+          ],
+          "x": 288,
+          "y": 640,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.5977,
+          "diffPixels": 612
+        },
+        {
+          "cell": [
+            8,
+            10
+          ],
+          "x": 256,
+          "y": 320,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.5674,
+          "diffPixels": 581
+        }
+      ],
+      "unexplained": [
+        "实现侧缺失控件 26 个（例：AI 校准（Agent 级））"
+      ],
+      "verdict": "fail",
+      "layoutSsim": 0.9655,
+      "windowsUsed": 502699,
+      "inkCoverage": 0.2015,
+      "bboxSource": "text-only",
+      "maxPositionDelta": 579,
+      "worstPairs": [
+        {
+          "text": "思考轮次上限",
+          "dx": -579,
+          "dy": 109,
+          "dw": -12,
+          "dh": 8,
+          "refW": 84
+        },
+        {
+          "text": "立即更新",
+          "dx": 0,
+          "dy": 558,
+          "dw": -7,
+          "dh": 0,
+          "refW": 106
+        },
+        {
+          "text": "校准知识同步",
+          "dx": 0,
+          "dy": 551,
+          "dw": 14,
+          "dh": 0,
+          "refW": 908
+        },
+        {
+          "text": "启用自动同步（启动自动更新 + 退出后台上传）",
+          "dx": 0,
+          "dy": 548,
+          "dw": -42,
+          "dh": 0,
+          "refW": 298
+        },
+        {
+          "text": "思考强度",
+          "dx": -382,
+          "dy": 435,
+          "dw": -8,
+          "dh": 8,
+          "refW": 56
+        }
+      ],
+      "stretchedContainers": 2,
+      "pageRoot": {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      "pageRootDelta": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "frames": [
+        {
+          "name": "page",
+          "x": 200,
+          "y": 48,
+          "w": 980,
+          "h": 655,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "page-scroll",
+          "x": 200,
+          "y": 152,
+          "w": 980,
+          "h": 551,
+          "padding": "14px 22px 18px 22px",
+          "overflow": "auto"
+        },
+        {
+          "name": "page-stack",
+          "x": 222,
+          "y": 166,
+          "w": 926,
+          "h": 1129,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "first-card#0",
+          "x": 226,
+          "y": 166,
+          "w": 922,
+          "h": 319,
+          "padding": "0px 0px 6px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "first-card#1",
+          "x": 226,
+          "y": 495,
+          "w": 922,
+          "h": 285,
+          "padding": "0px 0px 6px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "first-card#2",
+          "x": 226,
+          "y": 1160,
+          "w": 922,
+          "h": 135,
+          "padding": "0px 0px 6px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "scroll-first-child",
+          "x": 222,
+          "y": 166,
+          "w": 926,
+          "h": 1129,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        }
+      ],
+      "layoutVerdict": "fail"
+    },
+    {
+      "id": "settings-storage",
+      "frozen": true,
+      "refPng": "docs/round14/refs/settings-storage.png",
+      "actualPng": "docs/round14/shots/settings-storage.png",
+      "sizeMatch": true,
+      "ssim": 0.6692,
+      "pixelRatio": 0.0895,
+      "maxBBoxDelta": 600,
+      "controlsCompared": 21,
+      "topHotspots": [
+        {
+          "cell": [
+            9,
+            2
+          ],
+          "x": 288,
+          "y": 64,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.5068,
+          "diffPixels": 519
+        },
+        {
+          "cell": [
+            10,
+            13
+          ],
+          "x": 320,
+          "y": 416,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.4893,
+          "diffPixels": 501
+        },
+        {
+          "cell": [
+            9,
+            13
+          ],
+          "x": 288,
+          "y": 416,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.4473,
+          "diffPixels": 458
+        }
+      ],
+      "unexplained": [
+        "实现侧缺失控件 5 个（例：D:\\Agent Work\\软件开发\\视）"
+      ],
+      "verdict": "fail",
+      "layoutSsim": 0.966,
+      "windowsUsed": 459224,
+      "inkCoverage": 0.2336,
+      "bboxSource": "text-only",
+      "maxPositionDelta": 265,
+      "worstPairs": [
+        {
+          "text": "自动（自备文件 → 游客 cookie）",
+          "dx": -7,
+          "dy": -4,
+          "dw": 600,
+          "dh": -2,
+          "refW": 247
+        },
+        {
+          "text": "选择…",
+          "dx": -86,
+          "dy": -265,
+          "dw": -4,
+          "dh": 0,
+          "refW": 88
+        },
+        {
+          "text": "应用",
+          "dx": 24,
+          "dy": -22,
+          "dw": -5,
+          "dh": 0,
+          "refW": 78
+        },
+        {
+          "text": "cookies.txt",
+          "dx": 0,
+          "dy": -24,
+          "dw": -3,
+          "dh": -10,
+          "refW": 64
+        },
+        {
+          "text": "引擎工作目录",
+          "dx": 0,
+          "dy": -23,
+          "dw": -12,
+          "dh": -1,
+          "refW": 84
+        }
+      ],
+      "pageRoot": {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      "pageRootDelta": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "frames": [
+        {
+          "name": "page",
+          "x": 200,
+          "y": 48,
+          "w": 980,
+          "h": 655,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "page-scroll",
+          "x": 200,
+          "y": 152,
+          "w": 980,
+          "h": 551,
+          "padding": "14px 22px 18px 22px",
+          "overflow": "auto"
+        },
+        {
+          "name": "page-stack",
+          "x": 222,
+          "y": 166,
+          "w": 936,
+          "h": 519,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "first-card#0",
+          "x": 226,
+          "y": 166,
+          "w": 932,
+          "h": 231,
+          "padding": "0px 0px 6px 0px",
+          "overflow": "auto"
+        },
+        {
+          "name": "first-card#1",
+          "x": 226,
+          "y": 407,
+          "w": 932,
+          "h": 202,
+          "padding": "0px 0px 6px 0px",
+          "overflow": "auto"
+        },
+        {
+          "name": "scroll-first-child",
+          "x": 222,
+          "y": 166,
+          "w": 936,
+          "h": 519,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        }
+      ],
+      "layoutVerdict": "fail"
+    },
+    {
+      "id": "settings-appearance",
+      "frozen": true,
+      "refPng": "docs/round14/refs/settings-appearance.png",
+      "actualPng": "docs/round14/shots/settings-appearance.png",
+      "sizeMatch": true,
+      "ssim": 0.6366,
+      "pixelRatio": 0.1322,
+      "maxBBoxDelta": 29,
+      "controlsCompared": 20,
+      "topHotspots": [
+        {
+          "cell": [
+            10,
+            17
+          ],
+          "x": 320,
+          "y": 544,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.7061,
+          "diffPixels": 723
+        },
+        {
+          "cell": [
+            11,
+            17
+          ],
+          "x": 352,
+          "y": 544,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.6875,
+          "diffPixels": 704
+        },
+        {
+          "cell": [
+            12,
+            17
+          ],
+          "x": 384,
+          "y": 544,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.6875,
+          "diffPixels": 704
+        }
+      ],
+      "unexplained": [
+        "实现侧缺失控件 6 个（例：每个板块可单独设置背景图，未设置则用全局）"
+      ],
+      "verdict": "fail",
+      "layoutSsim": 0.9574,
+      "windowsUsed": 398007,
+      "inkCoverage": 0.2461,
+      "bboxSource": "text-only",
+      "maxPositionDelta": 29,
+      "worstPairs": [
+        {
+          "text": "主题色",
+          "dx": 0,
+          "dy": -29,
+          "dw": -6,
+          "dh": -2,
+          "refW": 42
+        },
+        {
+          "text": "背景模糊",
+          "dx": 0,
+          "dy": 17,
+          "dw": -8,
+          "dh": 0,
+          "refW": 56
+        },
+        {
+          "text": "视频处理背景",
+          "dx": 0,
+          "dy": 1,
+          "dw": -12,
+          "dh": -10,
+          "refW": 84
+        },
+        {
+          "text": "字幕处理背景",
+          "dx": 0,
+          "dy": 1,
+          "dw": -12,
+          "dh": -10,
+          "refW": 84
+        },
+        {
+          "text": "字幕编辑背景",
+          "dx": 0,
+          "dy": 1,
+          "dw": -12,
+          "dh": -10,
+          "refW": 84
+        }
+      ],
+      "pageRoot": {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      "pageRootDelta": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "frames": [
+        {
+          "name": "page",
+          "x": 200,
+          "y": 48,
+          "w": 980,
+          "h": 655,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "page-scroll",
+          "x": 200,
+          "y": 152,
+          "w": 980,
+          "h": 551,
+          "padding": "14px 22px 18px 22px",
+          "overflow": "auto"
+        },
+        {
+          "name": "page-stack",
+          "x": 222,
+          "y": 166,
+          "w": 926,
+          "h": 666,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "first-card#0",
+          "x": 226,
+          "y": 166,
+          "w": 922,
+          "h": 456,
+          "padding": "0px 0px 6px 0px",
+          "overflow": "auto"
+        },
+        {
+          "name": "first-card#1",
+          "x": 226,
+          "y": 632,
+          "w": 922,
+          "h": 200,
+          "padding": "0px 0px 6px 0px",
+          "overflow": "auto"
+        },
+        {
+          "name": "scroll-first-child",
+          "x": 222,
+          "y": 166,
+          "w": 926,
+          "h": 666,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        }
+      ],
+      "layoutVerdict": "fail"
+    },
+    {
+      "id": "settings-about",
+      "frozen": true,
+      "refPng": "docs/round14/refs/settings-about.png",
+      "actualPng": "docs/round14/shots/settings-about.png",
+      "sizeMatch": true,
+      "ssim": 0.8627,
+      "pixelRatio": 0.0457,
+      "maxBBoxDelta": 12,
+      "controlsCompared": 11,
+      "topHotspots": [
+        {
+          "cell": [
+            7,
+            2
+          ],
+          "x": 224,
+          "y": 64,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.5459,
+          "diffPixels": 559
+        },
+        {
+          "cell": [
+            7,
+            11
+          ],
+          "x": 224,
+          "y": 352,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.4463,
+          "diffPixels": 457
+        },
+        {
+          "cell": [
+            14,
+            6
+          ],
+          "x": 448,
+          "y": 192,
+          "w": 32,
+          "h": 32,
+          "diffRatio": 0.4131,
+          "diffPixels": 423
+        }
+      ],
+      "unexplained": [],
+      "verdict": "fail",
+      "layoutSsim": 0.9819,
+      "windowsUsed": 662153,
+      "inkCoverage": 0.1095,
+      "bboxSource": "text-only",
+      "maxPositionDelta": 8,
+      "worstPairs": [
+        {
+          "text": "程序更新",
+          "dx": 0,
+          "dy": -1,
+          "dw": 12,
+          "dh": 0,
+          "refW": 920
+        },
+        {
+          "text": "检查并安装新版本；任意版本可升可降，源码模式不自动安装，启动时仅在有新版本时提示",
+          "dx": 0,
+          "dy": -5,
+          "dw": 12,
+          "dh": 10,
+          "refW": 920
+        },
+        {
+          "text": "当前版本 v3.4.0",
+          "dx": 0,
+          "dy": -4,
+          "dw": -12,
+          "dh": 3,
+          "refW": 97
+        },
+        {
+          "text": "更新会下载新版本并在你确认后替换程序文件，完成后自动重新打开；更新前请先关闭正在进行的下载或字幕处理任务",
+          "dx": 0,
+          "dy": -8,
+          "dw": 12,
+          "dh": -1,
+          "refW": 920
+        },
+        {
+          "text": "关于",
+          "dx": 0,
+          "dy": -1,
+          "dw": 2,
+          "dh": 9,
+          "refW": 920
+        }
+      ],
+      "stretchedContainers": 2,
+      "pageRoot": {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      "pageRootDelta": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "frames": [
+        {
+          "name": "page",
+          "x": 200,
+          "y": 48,
+          "w": 980,
+          "h": 655,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "page-scroll",
+          "x": 200,
+          "y": 152,
+          "w": 980,
+          "h": 551,
+          "padding": "14px 22px 18px 22px",
+          "overflow": "auto"
+        },
+        {
+          "name": "page-stack",
+          "x": 222,
+          "y": 166,
+          "w": 936,
+          "h": 519,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        },
+        {
+          "name": "first-card#0",
+          "x": 226,
+          "y": 166,
+          "w": 932,
+          "h": 149,
+          "padding": "0px 0px 6px 0px",
+          "overflow": "auto"
+        },
+        {
+          "name": "first-card#1",
+          "x": 226,
+          "y": 325,
+          "w": 932,
+          "h": 125,
+          "padding": "0px 0px 6px 0px",
+          "overflow": "auto"
+        },
+        {
+          "name": "scroll-first-child",
+          "x": 222,
+          "y": 166,
+          "w": 936,
+          "h": 519,
+          "padding": "0px 0px 0px 0px",
+          "overflow": "visible"
+        }
+      ],
+      "layoutVerdict": "fail"
+    }
+  ]
+}

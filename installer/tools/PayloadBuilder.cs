@@ -26,6 +26,10 @@ namespace VideoToolbox.Build
 
         private static int Main(string[] args)
         {
+            // .NET Framework 默认走 legacy 路径校验（260 上限）；Python 运行时有更深目录，
+            // 必须在任何 IO 之前关掉，\\?\ 前缀才会被接受。
+            AppContext.SetSwitch("Switch.System.IO.UseLegacyPathHandling", false);
+            AppContext.SetSwitch("Switch.System.IO.BlockLongPaths", false);
             try
             {
                 if (args.Length >= 4 && args[0] == "append")
@@ -54,38 +58,52 @@ namespace VideoToolbox.Build
             catch (Exception ex)
             {
                 Console.Error.WriteLine("失败：" + ex.Message);
+                if (Environment.GetEnvironmentVariable("VT_PAYLOAD_DEBUG") == "1")
+                    Console.Error.WriteLine(ex.ToString());
                 return 1;
             }
         }
 
         private static void Append(string exePath, string zipPath, string outputPath)
         {
-            byte[] exe = File.ReadAllBytes(exePath);
-            byte[] zip = File.ReadAllBytes(zipPath);
-
-            byte[] sha;
-            using (SHA256 hasher = SHA256.Create()) sha = hasher.ComputeHash(zip);
-
-            long offset = exe.Length;
-            long length = zip.Length;
+            long exeLength = new FileInfo(exePath).Length;
+            long length = new FileInfo(zipPath).Length;
 
             string dir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
 
-            using (FileStream fs = new FileStream(outputPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            byte[] sha;
+            // 流式复制：载荷可达数 GB，禁止 ReadAllBytes 把 exe + zip 同时读进内存。
+            using (SHA256 hasher = SHA256.Create())
+            using (FileStream output = new FileStream(outputPath, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20))
             {
-                fs.Write(exe, 0, exe.Length);
-                fs.Write(zip, 0, zip.Length);
+                using (FileStream exe = new FileStream(exePath, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20))
+                {
+                    exe.CopyTo(output, 1 << 20);
+                }
+
+                byte[] buffer = new byte[1 << 20];
+                using (FileStream zip = new FileStream(zipPath, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20))
+                {
+                    int read;
+                    while ((read = zip.Read(buffer, 0, buffer.Length)) > 0)
+                    {
+                        hasher.TransformBlock(buffer, 0, read, null, 0);
+                        output.Write(buffer, 0, read);
+                    }
+                }
+                hasher.TransformFinalBlock(new byte[0], 0, 0);
+                sha = hasher.Hash;
 
                 byte[] footer = new byte[FooterSize];
                 Array.Copy(Magic, 0, footer, 0, Magic.Length);
-                Array.Copy(BitConverter.GetBytes(offset), 0, footer, 16, 8);
+                Array.Copy(BitConverter.GetBytes(exeLength), 0, footer, 16, 8);
                 Array.Copy(BitConverter.GetBytes(length), 0, footer, 24, 8);
                 Array.Copy(sha, 0, footer, 32, 32);
-                fs.Write(footer, 0, footer.Length);
+                output.Write(footer, 0, footer.Length);
             }
 
-            Console.WriteLine("offset=" + offset);
+            Console.WriteLine("offset=" + exeLength);
             Console.WriteLine("length=" + length);
             Console.WriteLine("sha256=" + ToHex(sha));
             Console.WriteLine("output=" + Path.GetFullPath(outputPath));
@@ -154,8 +172,42 @@ namespace VideoToolbox.Build
         private static void MakeZip(string dir, string zipPath)
         {
             if (File.Exists(zipPath)) File.Delete(zipPath);
-            ZipFile.CreateFromDirectory(dir, zipPath, CompressionLevel.Optimal, false);
+            string rootFull = Path.GetFullPath(dir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+            // Python 运行时里有超过 260 字符的深层路径：枚举与打开都必须走 \\?\ 长路径前缀。
+            string scanRoot = @"\\?\" + rootFull;
+            long total = 0;
+            int count = 0;
+            // 逐条目写入 + NoCompression：绝大部分是已压缩的 DLL/EXE，再压缩收益低而耗时长；
+            // 同时避免 ZipFile.CreateFromDirectory 一次性把目录枚举成数组。
+            using (FileStream fs = new FileStream(zipPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 20))
+            using (ZipArchive archive = new ZipArchive(fs, ZipArchiveMode.Create, true))
+            {
+                foreach (string file in Directory.EnumerateFiles(scanRoot, "*", SearchOption.AllDirectories))
+                {
+                    // 目标 zip 若正好落在被打包目录里，跳过它自身，否则一边写一边被枚举。
+                    if (string.Equals(file, @"\\?\" + Path.GetFullPath(zipPath), StringComparison.OrdinalIgnoreCase)) continue;
+                    string name = file.Substring(scanRoot.Length).Replace('\\', '/');
+                    ZipArchiveEntry entry = archive.CreateEntry(name, CompressionLevel.NoCompression);
+                    entry.LastWriteTime = File.GetLastWriteTime(file);
+                    using (Stream target = entry.Open())
+                    using (FileStream source = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20))
+                    {
+                        source.CopyTo(target, 1 << 20);
+                    }
+                    total += new FileInfo(file).Length;
+                    count++;
+                }
+            }
+            if (total > 3800L * 1024 * 1024)
+            {
+                throw new InvalidDataException(
+                    "载荷解压后约 " + (total / (1024.0 * 1024 * 1024)).ToString("F2") +
+                    " GB，超过 .NET Framework ZipArchive 的 4 GB 写入上限，需要改为分卷载荷。");
+            }
             Console.WriteLine("zip=" + Path.GetFullPath(zipPath));
+            Console.WriteLine("files=" + count);
+            Console.WriteLine("uncompressed=" + total);
             Console.WriteLine("size=" + new FileInfo(zipPath).Length);
         }
 

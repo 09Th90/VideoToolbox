@@ -6,9 +6,29 @@
  */
 import type { ReactNode } from 'react'
 import type { SecretState } from '../../../../../shared/types'
-import { Btn, Combo, FieldRow, Switch } from '../../../ui/primitives'
+import { Btn, Combo, FieldRow, Slider, Spin, Switch } from '../../../ui/primitives'
+import { Icon } from '../../../ui/Icon'
 import type { SettingsField, SettingsValue } from '../schema/types'
 import { secretStateLabel } from '../runtime/secret'
+
+/** 行卡片模式下的默认图标：声明了 icon 就用声明的。 */
+function iconOf(field: SettingsField): string {
+  if (field.icon) return field.icon
+  switch (field.type) {
+    case 'enum':
+      return 'list'
+    case 'boolean':
+      return 'settings'
+    case 'number':
+      return 'settings'
+    case 'path':
+      return 'folder'
+    case 'secret':
+      return 'certificate'
+    default:
+      return 'document'
+  }
+}
 
 export interface SchemaFieldProps {
   field: SettingsField
@@ -33,6 +53,13 @@ export interface SchemaFieldProps {
   /** migrate 字段：迁移开关是否已勾选（默认 false，不持久化）。 */
   migrateChecked?: boolean
   onMigrateChange?: (checked: boolean) => void
+  /** number 快捷档：点击后直接写入并保存。 */
+  onChipSave?: (key: string, value: SettingsValue) => void
+  /**
+   * 排版母版：plain = 卡片里的紧凑表单行（默认）；row = refs 的行卡片
+   * （图标 + 名称 + 说明 + 右侧控件，每条字段各占一行白卡）。
+   */
+  variant?: 'plain' | 'row'
 }
 
 export function SchemaFieldRow({
@@ -50,7 +77,9 @@ export function SchemaFieldRow({
   confirmChecked = false,
   onConfirmChange,
   migrateChecked = false,
-  onMigrateChange
+  onMigrateChange,
+  onChipSave,
+  variant = 'plain'
 }: SchemaFieldProps) {
   const label: ReactNode = (
     <>
@@ -119,6 +148,56 @@ export function SchemaFieldRow({
         {cleared ? <span className="field-note">已标记清除：点「保存并应用」后才删除服务端密钥。</span> : null}
       </>
     )
+  } else if (field.type === 'number') {
+    const numeric = typeof value === 'number' ? value : Number(value)
+    const safeValue = Number.isFinite(numeric) ? numeric : (field.min ?? 0)
+    if (field.widget === 'slider') {
+      const min = field.min ?? 0
+      const max = field.max ?? 100
+      // 0–100 是百分比量（界面美化那几档），沿用「▬▬ 42%」；
+      // 其它量程（如线程数 1–16）按 refs 显示成「16 ▬▬」，不带百分号。
+      const percentScale = min === 0 && max === 100
+      // 复用全局滑杆：填充宽度按圆点可走区间算，绿条右端始终压在圆心。
+      control = (
+        <Slider
+          value={safeValue}
+          min={min}
+          max={max}
+          step={field.step ?? 1}
+          disabled={disabled}
+          ariaLabel={field.label}
+          showValue
+          valueText={percentScale ? undefined : String(Math.round(safeValue))}
+          valueFirst={!percentScale}
+          onChange={(next) => onChange(next)}
+        />
+      )
+    } else {
+      control =
+        field.min !== undefined && field.max !== undefined ? (
+          <Spin
+            value={safeValue}
+            min={field.min}
+            max={field.max}
+            step={field.step}
+            onChange={(next) => onChange(next)}
+          />
+        ) : (
+          <input
+            className="input grow"
+            type="number"
+            value={String(safeValue)}
+            placeholder={field.placeholder}
+            step={field.step}
+            disabled={disabled}
+            onChange={(event) => {
+              const next = Number(event.target.value)
+              // 空输入不写回 NaN，避免把非法数字塞进配置。
+              if (Number.isFinite(next)) onChange(next)
+            }}
+          />
+        )
+    }
   } else if (field.type === 'path') {
     control = (
       <>
@@ -138,12 +217,22 @@ export function SchemaFieldRow({
             {browsing ? '选择中…' : '浏览…'}
           </Btn>
         ) : null}
+        {field.clearable ? (
+          <Btn
+            icon="trash"
+            disabled={disabled || String(value).length === 0}
+            onClick={() => onChange('')}
+            title="清除背景图，回落到全局背景"
+          >
+            清除
+          </Btn>
+        ) : null}
       </>
     )
   } else {
     control = (
       <input
-        className="input"
+        className="input grow"
         value={String(value)}
         placeholder={field.placeholder}
         disabled={disabled}
@@ -152,35 +241,81 @@ export function SchemaFieldRow({
     )
   }
 
+  const chipsNode =
+    field.chips && field.chips.length > 0 ? (
+      <div className="stg-chips">
+        {field.chips.map((chip) => (
+          <button
+            key={chip.label}
+            type="button"
+            className={`stg-chip${Number(value) === chip.value ? ' is-on' : ''}`}
+            disabled={disabled}
+            onClick={() => onChipSave?.(field.key, chip.value)}
+          >
+            {chip.label}
+          </button>
+        ))}
+      </div>
+    ) : null
+
+  const migrateNode = field.migrateLabel ? (
+    <label className={`stg-migrate${migrateChecked ? ' is-on' : ''}`}>
+      <input
+        type="checkbox"
+        checked={migrateChecked}
+        disabled={disabled}
+        onChange={(event) => onMigrateChange?.(event.target.checked)}
+      />
+      <span>
+        {field.migrateLabel}
+        {field.migrateNote ? <em className="stg-migrate-note">{field.migrateNote}</em> : null}
+      </span>
+    </label>
+  ) : null
+
+  const confirmNode = field.confirm ? (
+    <label className={`stg-confirm${confirmChecked ? ' is-on' : ''}`}>
+      <input
+        type="checkbox"
+        checked={confirmChecked}
+        disabled={disabled}
+        onChange={(event) => onConfirmChange?.(event.target.checked)}
+      />
+      <span>{field.confirm}</span>
+    </label>
+  ) : null
+
+  if (variant === 'row') {
+    const desc = field.description ?? ''
+    return (
+      <div className={`stg-row${disabled ? ' is-disabled' : ''}`}>
+        <span className="stg-row-icon" aria-hidden="true">
+          <Icon name={iconOf(field)} />
+        </span>
+        <div className="stg-row-text">
+          <div className="stg-row-label">{label}</div>
+          {desc ? <div className="stg-row-desc">{desc}</div> : null}
+        </div>
+        <div className="stg-row-ctl">
+          <div className="stg-inline">{control}</div>
+          {chipsNode}
+          {migrateNode}
+          {confirmNode}
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <FieldRow label={label} note={field.note}>
+    <FieldRow
+      label={label}
+      className={field.chips && field.chips.length > 0 ? 'has-chips' : undefined}
+    >
       <div className="stg-field-body">
         <div className="stg-inline">{control}</div>
-        {field.migrateLabel ? (
-          <label className={`stg-migrate${migrateChecked ? ' is-on' : ''}`}>
-            <input
-              type="checkbox"
-              checked={migrateChecked}
-              disabled={disabled}
-              onChange={(event) => onMigrateChange?.(event.target.checked)}
-            />
-            <span>
-              {field.migrateLabel}
-              {field.migrateNote ? <em className="stg-migrate-note">{field.migrateNote}</em> : null}
-            </span>
-          </label>
-        ) : null}
-        {field.confirm ? (
-          <label className={`stg-confirm${confirmChecked ? ' is-on' : ''}`}>
-            <input
-              type="checkbox"
-              checked={confirmChecked}
-              disabled={disabled}
-              onChange={(event) => onConfirmChange?.(event.target.checked)}
-            />
-            <span>{field.confirm}</span>
-          </label>
-        ) : null}
+        {chipsNode}
+        {migrateNode}
+        {confirmNode}
       </div>
     </FieldRow>
   )

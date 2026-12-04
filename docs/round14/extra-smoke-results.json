@@ -1,0 +1,128 @@
+[
+  {
+    "script": "test:settings:real",
+    "ok": false,
+    "exitCode": 3,
+    "durationMs": 44012
+  },
+  {
+    "script": "test:settings:electron",
+    "ok": false,
+    "exitCode": 3,
+    "durationMs": 36381
+  },
+  {
+    "script": "test:settings:plug",
+    "ok": false,
+    "exitCode": 1,
+    "durationMs": 171056
+  },
+  {
+    "script": "test:media:electron",
+    "ok": true,
+    "exitCode": 0,
+    "durationMs": 155227
+  },
+  {
+    "script": "test:media:plug",
+    "ok": false,
+    "exitCode": 1,
+    "durationMs": 216248
+  },
+  {
+    "script": "test:editor:electron",
+    "ok": false,
+    "exitCode": 1,
+    "durationMs": 48616
+  },
+  {
+    "script": "test:editor:plug",
+    "ok": true,
+    "exitCode": 0,
+    "durationMs": 200461
+  },
+  {
+    "script": "test:library:smoke",
+    "ok": false,
+    "exitCode": 1,
+    "durationMs": 57657
+  },
+  {
+    "script": "test:library:shots",
+    "ok": true,
+    "exitCode": 0,
+    "durationMs": 31339
+  },
+  {
+    "script": "test:live:electron",
+    "ok": true,
+    "exitCode": 0,
+    "durationMs": 106574
+  },
+  {
+    "script": "test:live:shots",
+    "ok": true,
+    "exitCode": 0,
+    "durationMs": 58619
+  },
+  {
+    "script": "test:pipeline:shots",
+    "ok": false,
+    "exitCode": 1,
+    "durationMs": 85601
+  },
+  {
+    "script": "test:pipeline:plug",
+    "ok": false,
+    "exitCode": 1,
+    "durationMs": 181107
+  },
+  {
+    "script": "test:home:electron",
+    "ok": false,
+    "exitCode": 3,
+    "durationMs": 39495
+  },
+  {
+    "script": "test:home:plug",
+    "ok": false,
+    "exitCode": 1,
+    "durationMs": 148527
+  },
+  {
+    "script": "test:status-info:electron",
+    "ok": false,
+    "exitCode": 1,
+    "durationMs": 41793
+  },
+  {
+    "script": "test:host:electron",
+    "ok": true,
+    "exitCode": 0,
+    "durationMs": 26296
+  },
+  {
+    "script": "test:transparent",
+    "ok": false,
+    "exitCode": 2,
+    "durationMs": 10978
+  },
+  {
+    "script": "test:subtitle:electron",
+    "ok": false,
+    "exitCode": 2,
+    "durationMs": 10919
+  },
+  {
+    "script": "test:subtitle:plug",
+    "ok": false,
+    "exitCode": 1,
+    "durationMs": 91560
+  },
+  {
+    "script": "test:live:plug",
+    "ok": false,
+    "exitCode": 1,
+    "durationMs": 220498
+  }
+]

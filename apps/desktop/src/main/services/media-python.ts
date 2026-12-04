@@ -51,6 +51,27 @@ import {
   getPythonCliOverrides,
   type PythonCliOutcome
 } from './python-cli'
+import { runSplitNative } from './split-native'
+import { runMergeNative } from './merge-native'
+
+/**
+ * 媒体引擎开关（Round13）：
+ * - `native`（默认）：merge-run / split-run 走进程内原生执行器，不再起 Python 服务；
+ * - `python`：回到 `_media_service.py`，用于一键回退与差分对照。
+ *
+ * 优先级：显式 deps.engine > 注入 deps.runner（等价 Python wire 路径，保住既有单测语义）
+ * > 环境变量 `VT_MEDIA_ENGINE` > 默认 native。
+ * 下载三链路（probe/run/cancel）不受此开关影响，始终走 Python（yt-dlp 生态，见决策文档）。
+ */
+export const MEDIA_ENGINE_ENV = 'VT_MEDIA_ENGINE'
+export type MediaEngine = 'native' | 'python'
+
+export function resolveMediaEngine(deps: MediaAdapterDeps = {}): MediaEngine {
+  if (deps.engine === 'native' || deps.engine === 'python') return deps.engine
+  if (deps.runner) return 'python'
+  const raw = (process.env[MEDIA_ENGINE_ENV] || '').trim().toLowerCase()
+  return raw === 'python' ? 'python' : 'native'
+}
 
 /** 媒体服务入口（默认 <Python root>/src/features/_media_cli.py）。 */
 export const MEDIA_SERVICE_ENTRY_ENV = 'VT_MEDIA_SERVICE_ENTRY'
@@ -168,6 +189,12 @@ export interface MediaAdapterDeps {
   onProgress?: (scope: LogScope, label: string, pct: number) => void
   now?: () => Date
   requestId?: () => string
+  /** 引擎选择（缺省按 `resolveMediaEngine` 解析） */
+  engine?: MediaEngine
+  /** native 执行器的 ffmpeg / ffprobe / 数据根注入（测试用） */
+  ffmpeg?: string
+  ffprobe?: string
+  dataRoot?: string
 }
 
 function firstNonEmpty(values: Array<string | undefined>): string {
@@ -1044,6 +1071,31 @@ export async function mergeRun(
     }
   }
 
+  // 原生引擎（Round13）：进程内直调 merge-native，不再起 Python 服务。
+  // 入参校验仍由上面的本地逻辑先做（与旧适配层文案一致），通过后再交原生执行器。
+  if (resolveMediaEngine(deps) === 'native') {
+    try {
+      return await runMergeNative(options, {
+        onLog: deps.onLog,
+        onProgress: deps.onProgress,
+        ffmpeg: deps.ffmpeg,
+        ffprobe: deps.ffprobe
+      })
+    } catch (error) {
+      return {
+        ok: false,
+        status: 'failed',
+        result: null,
+        error: {
+          code: 'internal',
+          message: `合并原生执行器异常：${errorMessage(error)}`,
+          detail: null,
+          retryable: false
+        }
+      }
+    }
+  }
+
   const assMode = options.assMode === 'mkv' || options.assMode === 'ignore' ? options.assMode : 'burn'
   const pairs: Record<string, unknown>[] = []
   if (mode === 'manual') {
@@ -1247,6 +1299,34 @@ export async function splitRun(
         message: '必须提供切点 points 或分段时长 durations 之一。',
         detail: null,
         retryable: false
+      }
+    }
+  }
+
+  // 原生引擎（Round13）：进程内直调 split-native，不再起 Python 服务。
+  if (resolveMediaEngine(deps) === 'native') {
+    try {
+      return await runSplitNative(
+        { ...options, file, points: points || null, durations: durations || null },
+        {
+          onLog: deps.onLog,
+          onProgress: deps.onProgress,
+          ffmpeg: deps.ffmpeg,
+          ffprobe: deps.ffprobe,
+          dataRoot: deps.dataRoot
+        }
+      )
+    } catch (error) {
+      return {
+        ok: false,
+        status: 'failed',
+        result: null,
+        error: {
+          code: 'internal',
+          message: `切片原生执行器异常：${errorMessage(error)}`,
+          detail: null,
+          retryable: false
+        }
       }
     }
   }

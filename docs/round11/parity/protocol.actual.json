@@ -1,0 +1,30 @@
+{
+  "keys": [
+    "auto",
+    "openai",
+    "azure",
+    "chat_audio",
+    "deepgram",
+    "elevenlabs",
+    "gemini",
+    "volcengine",
+    "assemblyai",
+    "dashscope_realtime",
+    "dashscope_native",
+    "dashscope_filetrans"
+  ],
+  "labels": [
+    "自动识别（推荐）",
+    "OpenAI Whisper 兼容",
+    "Azure OpenAI",
+    "Chat 音频转写（百炼 / MiMo）",
+    "Deepgram",
+    "ElevenLabs Scribe",
+    "Google Gemini",
+    "火山引擎（豆包）",
+    "AssemblyAI",
+    "百炼实时（WebSocket）",
+    "百炼原生（ASR 专用端点）",
+    "百炼 Filetrans（异步转写）"
+  ]
+}

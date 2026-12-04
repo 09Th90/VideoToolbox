@@ -1,0 +1,793 @@
+{
+  "id": "settings-asr",
+  "page": {
+    "x": 200,
+    "y": 48,
+    "w": 980,
+    "h": 655
+  },
+  "cards": [
+    {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    {
+      "x": 222,
+      "y": 121,
+      "w": 936,
+      "h": 570
+    },
+    {
+      "x": 222,
+      "y": 121,
+      "w": 924,
+      "h": 570
+    },
+    {
+      "x": 222,
+      "y": 121,
+      "w": 936,
+      "h": 570
+    },
+    {
+      "x": 226,
+      "y": 167,
+      "w": 920,
+      "h": 450
+    },
+    {
+      "x": 226,
+      "y": 291,
+      "w": 920,
+      "h": 216
+    }
+  ],
+  "grid": {
+    "labelX": 222,
+    "rightEdge": 1158,
+    "pageBox": {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    "cardBoxes": [
+      {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      {
+        "x": 222,
+        "y": 121,
+        "w": 936,
+        "h": 570
+      },
+      {
+        "x": 222,
+        "y": 121,
+        "w": 924,
+        "h": 570
+      },
+      {
+        "x": 222,
+        "y": 121,
+        "w": 936,
+        "h": 570
+      },
+      {
+        "x": 226,
+        "y": 167,
+        "w": 920,
+        "h": 450
+      },
+      {
+        "x": 226,
+        "y": 291,
+        "w": 920,
+        "h": 216
+      }
+    ]
+  },
+  "rows": [
+    {
+      "y": 62,
+      "top": 62,
+      "bottom": 89,
+      "items": [
+        {
+          "class": "SubtitleLabel",
+          "objectName": "PageTitle",
+          "text": "ASR 语音识别",
+          "x": 222,
+          "y": 62,
+          "w": 936,
+          "h": 27,
+          "right": 1158,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 20,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1158
+    },
+    {
+      "y": 97,
+      "top": 97,
+      "bottom": 113,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "语音转文字的来源、协议与语言；保存后写入引擎转录配置",
+          "x": 222,
+          "y": 97,
+          "w": 936,
+          "h": 16,
+          "right": 1158,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1158
+    },
+    {
+      "y": 123,
+      "top": 123,
+      "bottom": 153,
+      "items": [
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "←  返回设置",
+          "x": 226,
+          "y": 123,
+          "w": 102,
+          "h": 30,
+          "right": 328,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 328
+    },
+    {
+      "y": 167,
+      "top": 167,
+      "bottom": 186,
+      "items": [
+        {
+          "class": "StrongBodyLabel",
+          "objectName": "",
+          "text": "ASR 语音识别（转录配置）",
+          "x": 226,
+          "y": 167,
+          "w": 920,
+          "h": 19,
+          "right": 1146,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 194,
+      "top": 194,
+      "bottom": 210,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "语音转文字用独立 ASR 模型（自有服务或本地模型）；保存后自动写入引擎「转录配置」",
+          "x": 226,
+          "y": 194,
+          "w": 920,
+          "h": 16,
+          "right": 1146,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 227,
+      "top": 227,
+      "bottom": 259,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "转录模型来源",
+          "x": 226,
+          "y": 227,
+          "w": 84,
+          "h": 32,
+          "right": 310,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "ComboBox",
+          "objectName": "",
+          "text": "自有 ASR 服务（Whisper 兼容接口，推荐）",
+          "x": 318,
+          "y": 227,
+          "w": 312,
+          "h": 32,
+          "right": 630,
+          "kind": "combo",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 630
+    },
+    {
+      "y": 267,
+      "top": 267,
+      "bottom": 283,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "识别语言已移到「语音转录」页顶部命令栏，随选随用，无需在这里保存",
+          "x": 226,
+          "y": 267,
+          "w": 920,
+          "h": 16,
+          "right": 1146,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#9a9a9a",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 291,
+      "top": 291,
+      "bottom": 314,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "ASR 接口地址",
+          "x": 226,
+          "y": 291,
+          "w": 84,
+          "h": 23,
+          "right": 310,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "LineEdit",
+          "objectName": "",
+          "text": "https://api.siliconflow.cn/v1",
+          "x": 318,
+          "y": 291,
+          "w": 828,
+          "h": 23,
+          "right": 1146,
+          "kind": "input",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 322,
+      "top": 322,
+      "bottom": 351,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "ASR 密钥",
+          "x": 226,
+          "y": 322,
+          "w": 56,
+          "h": 23,
+          "right": 282,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "LineEditButton",
+          "objectName": "lineEditButton",
+          "text": "",
+          "x": 1113,
+          "y": 326,
+          "w": 29,
+          "h": 25,
+          "right": 1142,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1142
+    },
+    {
+      "y": 353,
+      "top": 353,
+      "bottom": 376,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "ASR 模型名",
+          "x": 226,
+          "y": 353,
+          "w": 70,
+          "h": 23,
+          "right": 296,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "LineEdit",
+          "objectName": "",
+          "text": "FunAudioLLM/SenseVoiceSmall",
+          "x": 304,
+          "y": 353,
+          "w": 842,
+          "h": 23,
+          "right": 1146,
+          "kind": "input",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 384,
+      "top": 384,
+      "bottom": 407,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "识别提示词",
+          "x": 226,
+          "y": 384,
+          "w": 70,
+          "h": 23,
+          "right": 296,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "LineEdit",
+          "objectName": "",
+          "text": "",
+          "x": 304,
+          "y": 384,
+          "w": 842,
+          "h": 23,
+          "right": 1146,
+          "kind": "input",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 415,
+      "top": 415,
+      "bottom": 447,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "接口协议",
+          "x": 226,
+          "y": 415,
+          "w": 56,
+          "h": 32,
+          "right": 282,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "ComboBox",
+          "objectName": "",
+          "text": "自动识别（推荐）",
+          "x": 290,
+          "y": 415,
+          "w": 856,
+          "h": 32,
+          "right": 1146,
+          "kind": "combo",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 455,
+      "top": 455,
+      "bottom": 477,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "说话人分离",
+          "x": 226,
+          "y": 455,
+          "w": 70,
+          "h": 22,
+          "right": 296,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "SwitchButton",
+          "objectName": "",
+          "text": "",
+          "x": 304,
+          "y": 455,
+          "w": 76,
+          "h": 22,
+          "right": 380,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "Off",
+          "x": 360,
+          "y": 455,
+          "w": 20,
+          "h": 22,
+          "right": 380,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 380
+    },
+    {
+      "y": 485,
+      "top": 485,
+      "bottom": 507,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "语音分离",
+          "x": 226,
+          "y": 485,
+          "w": 56,
+          "h": 22,
+          "right": 282,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "SwitchButton",
+          "objectName": "",
+          "text": "",
+          "x": 290,
+          "y": 485,
+          "w": 76,
+          "h": 22,
+          "right": 366,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#000000",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "Off",
+          "x": 346,
+          "y": 485,
+          "w": 20,
+          "h": 22,
+          "right": 366,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 366
+    },
+    {
+      "y": 515,
+      "top": 515,
+      "bottom": 547,
+      "items": [
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "测试 ASR 配置",
+          "x": 226,
+          "y": 515,
+          "w": 456,
+          "h": 32,
+          "right": 682,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PrimaryPushButton",
+          "objectName": "",
+          "text": "保存并应用",
+          "x": 690,
+          "y": 515,
+          "w": 456,
+          "h": 32,
+          "right": 1146,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#000000",
+          "bg": "#73ffa8"
+        }
+      ],
+      "rightEdge": 1146
+    },
+    {
+      "y": 555,
+      "top": 555,
+      "bottom": 587,
+      "items": [
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "调用示例（curl / Python）",
+          "x": 226,
+          "y": 555,
+          "w": 213,
+          "h": 32,
+          "right": 439,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 439
+    },
+    {
+      "y": 595,
+      "top": 595,
+      "bottom": 611,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "云端模式（服务商接口）：转录页下拉选「云端」即由下面这套接口识别；协议可选自动识别 / OpenAI 兼容 / Azur",
+          "x": 226,
+          "y": 595,
+          "w": 920,
+          "h": 16,
+          "right": 1146,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#9a9a9a",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1146
+    }
+  ]
+}

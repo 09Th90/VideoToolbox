@@ -1,5 +1,7 @@
 # 视频工具箱（TypeScript / Electron / React / Vite）
 
+> 当前版本：**v4.20.5 开发版**（TypeScript 客户端）。
+
 原 PyQt5（qfluentwidgets，Fluent 深色风格）版「视频工具箱」的桌面复刻程序，本轮已把底层从「单文件 JS + 静态 HTML」整体重写为 **TypeScript + Node.js + Electron + React + Vite** 架构。
 
 > 界面与品牌保持 1:1；**「字幕处理」四个分段（任务创建 / 语音转录 / 字幕翻译 / 字幕校准）是真实可运行功能**。
@@ -60,6 +62,15 @@ $env:ELECTRON_MIRROR='https://npmmirror.com/mirrors/electron/'
 node node_modules/electron/install.js
 ```
 
+## 数据与路径（不写系统盘）
+
+运行期所有可写数据集中在 `<基目录>/userData`，打包态基目录是安装目录，开发态是仓库根；`VT_DATA_ROOT` 可覆盖基目录。
+
+- `userData` 同时是 Electron 的 `userData` / `sessionData`：配置、校准作业、Chromium 缓存都在这里。
+- 临时文件在 `userData/tmp`，并同步 `TEMP` / `TMP` / `TMPDIR` 给 ffmpeg、Python、SQLite 等子进程。
+- 首次启动会把旧 `%APPDATA%\视频工具箱` 的 `config.json`、`settings.json`、`calib-jobs` 和小型 JSON 复制过来，已存在的文件不覆盖。
+- 历史临时残留可用 `npm run clean:temp` 清理；先 `node tools/maintenance/clean-temp.mjs --dry-run` 看清单，`--age-hours 1` 可缩短保留期。
+
 ## 目录结构（v2 monorepo）
 
 ```
@@ -118,7 +129,7 @@ node node_modules/electron/install.js
   - **谷歌翻译**：dict-chrome-ex 免费端点，全局 ~8 QPS 限速 + 429 指数退避，启动有连通性预检；
   - **DeepLx**：自建端点（默认 `http://127.0.0.1:1188`，可改）；
   - **DeepL 官方**：需 Key，区分 free/pro 域名。
-- **字幕校准**：忠实移植 `subtitle_calib_merged.py` 的名词级校准，12 种片源模式（bi/ja/jpe/ko/ak/akko/endo/zho/pgr/pgren/wwoc/react）、`--fix-en`、对照报告、仅统计、AI 复校开关。铁律：只改首条中文行（endo 改全部文本行），**序号 / 时间轴 / 空行 / 换行 / BOM / CRLF 一字不动**，单文本行参考 cue 整块跳过。
+- **字幕校准**：忠实移植 `subtitle_calib_merged.py` 的名词级校准，片源模式目录按引擎 `calib_core` 的 `MODE_REGISTRY` 对齐（35 项：bi/wuwa-ja/wuwa-ko/wuwa-40ko/wuwa-40ign/wuwa-40pv/wuwa-40reveal/wuwa-40anim/wuwa-40vs/wuwa-showcase/endo/endo-bi/endo-ja/endo-ko/ak/ak-ja/ak-ko/ak-arcaea/pgr/pgr-en/pgr-ja/hsr/gfl2/limbus/ff14/ffrs/pbz/ssv/tga26/pkm/wwm/zel/wwoc/zho/react）、`--fix-en`、对照报告、仅统计、AI 复校开关。铁律：只改首条中文行（endo 改全部文本行），**序号 / 时间轴 / 空行 / 换行 / BOM / CRLF 一字不动**，单文本行参考 cue 整块跳过。
   - 校准引擎在独立的 Python 工程（`D:\Agent Work\软件开发\视频工具箱`），本仓库通过 `VT_PYTHON_ROOT` 或相邻目录发现；TS 侧只保留适配层与契约测试，不再维护第二套术语表。
   - **AI 校准**默认关闭，依赖「设置 → 全局 AI」的 OpenAI 兼容密钥；先跑确定性机械校准，再让模型逐块只复校首中文行，破坏时间轴/格式或无法解析的提议一律拒绝并写入报告，任何异常都回退到机械校准结果。
 

@@ -13,8 +13,14 @@ export function LibraryGrid({
 }) {
   return (
     <div className="lb-grid" aria-label="视频库条目">
-      {items.map((item) => (
-        <LibraryCard key={item.path} item={item} onActivate={onActivate} onReveal={onReveal} />
+      {items.map((item, index) => (
+        <LibraryCard
+          key={item.path}
+          item={item}
+          index={index}
+          onActivate={onActivate}
+          onReveal={onReveal}
+        />
       ))}
     </div>
   )

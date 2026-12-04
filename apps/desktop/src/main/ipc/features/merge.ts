@@ -1,6 +1,7 @@
 /**
  * 功能：音画合并（merge:run）。
- * 全部处理在 Python media-service（merge_pair 引擎），handler 只转发事件；
+ * Round13 起默认走进程内原生执行器（merge-native.ts，照 Python merge_pair 口径）；
+ * `VT_MEDIA_ENGINE=python` 可回退到 Python media-service。
  * partial 由适配层保留 result 并固定 error.code='partial'，绝不当作成功。
  */
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'

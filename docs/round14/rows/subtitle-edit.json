@@ -1,0 +1,1997 @@
+{
+  "id": "subtitle-edit",
+  "page": {
+    "x": 200,
+    "y": 48,
+    "w": 980,
+    "h": 655
+  },
+  "cards": [
+    {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    {
+      "x": 222,
+      "y": 60,
+      "w": 936,
+      "h": 629
+    },
+    {
+      "x": 222,
+      "y": 60,
+      "w": 936,
+      "h": 574
+    },
+    {
+      "x": 222,
+      "y": 484,
+      "w": 936,
+      "h": 150
+    },
+    {
+      "x": 222,
+      "y": 60,
+      "w": 936,
+      "h": 421
+    },
+    {
+      "x": 222,
+      "y": 60,
+      "w": 641,
+      "h": 421
+    },
+    {
+      "x": 222,
+      "y": 60,
+      "w": 641,
+      "h": 393
+    }
+  ],
+  "grid": {
+    "labelX": 231,
+    "rightEdge": 1149,
+    "pageBox": {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    "cardBoxes": [
+      {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      {
+        "x": 222,
+        "y": 60,
+        "w": 936,
+        "h": 629
+      },
+      {
+        "x": 222,
+        "y": 60,
+        "w": 936,
+        "h": 574
+      },
+      {
+        "x": 222,
+        "y": 484,
+        "w": 936,
+        "h": 150
+      },
+      {
+        "x": 222,
+        "y": 60,
+        "w": 936,
+        "h": 421
+      },
+      {
+        "x": 222,
+        "y": 60,
+        "w": 641,
+        "h": 421
+      },
+      {
+        "x": 222,
+        "y": 60,
+        "w": 641,
+        "h": 393
+      }
+    ]
+  },
+  "rows": [
+    {
+      "y": 64,
+      "top": 64,
+      "bottom": 88,
+      "items": [
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "属性",
+          "x": 876,
+          "y": 64,
+          "w": 24,
+          "h": 24,
+          "right": 900,
+          "kind": "label",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 700,
+            "weightName": "Bold",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#000000"
+        },
+        {
+          "class": "QPushButton",
+          "objectName": "navBtn",
+          "text": "▲",
+          "x": 1026,
+          "y": 65,
+          "w": 26,
+          "h": 22,
+          "right": 1052,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 9,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "QPushButton",
+          "objectName": "navBtn",
+          "text": "▼",
+          "x": 1058,
+          "y": 65,
+          "w": 26,
+          "h": 22,
+          "right": 1084,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 9,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "QPushButton",
+          "objectName": "",
+          "text": "导出",
+          "x": 1090,
+          "y": 64,
+          "w": 46,
+          "h": 24,
+          "right": 1136,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        }
+      ],
+      "rightEdge": 1136
+    },
+    {
+      "y": 94,
+      "top": 94,
+      "bottom": 117,
+      "items": [
+        {
+          "class": "QLabel",
+          "objectName": "",
+          "text": "（当前时间点没有字幕）",
+          "x": 876,
+          "y": 94,
+          "w": 260,
+          "h": 23,
+          "right": 1136,
+          "kind": "label",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#9ba0a8",
+          "bg": "#14171a"
+        }
+      ],
+      "rightEdge": 1136
+    },
+    {
+      "y": 125,
+      "top": 125,
+      "bottom": 143,
+      "items": [
+        {
+          "class": "QToolButton",
+          "objectName": "secToggle",
+          "text": "",
+          "x": 876,
+          "y": 126,
+          "w": 16,
+          "h": 16,
+          "right": 892,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#9ba0a8",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "secTitle",
+          "text": "轨道样式",
+          "x": 896,
+          "y": 125,
+          "w": 48,
+          "h": 18,
+          "right": 944,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#000000"
+        },
+        {
+          "class": "QToolButton",
+          "objectName": "secAdd",
+          "text": "+",
+          "x": 1118,
+          "y": 125,
+          "w": 18,
+          "h": 18,
+          "right": 1136,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#9ba0a8",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1136
+    },
+    {
+      "y": 147,
+      "top": 147,
+      "bottom": 171,
+      "items": [
+        {
+          "class": "QComboBox",
+          "objectName": "",
+          "text": "无",
+          "x": 880,
+          "y": 147,
+          "w": 68,
+          "h": 24,
+          "right": 948,
+          "kind": "combo",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        }
+      ],
+      "rightEdge": 948
+    },
+    {
+      "y": 185,
+      "top": 185,
+      "bottom": 201,
+      "items": [
+        {
+          "class": "QToolButton",
+          "objectName": "secToggle",
+          "text": "",
+          "x": 876,
+          "y": 185,
+          "w": 16,
+          "h": 16,
+          "right": 892,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#9ba0a8",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "secTitle",
+          "text": "文本",
+          "x": 896,
+          "y": 185,
+          "w": 24,
+          "h": 16,
+          "right": 920,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 920
+    },
+    {
+      "y": 205,
+      "top": 205,
+      "bottom": 239,
+      "items": [
+        {
+          "class": "QFontComboBox",
+          "objectName": "",
+          "text": "Agency FB",
+          "x": 880,
+          "y": 205,
+          "w": 256,
+          "h": 33,
+          "right": 1136,
+          "kind": "other",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "QLineEdit",
+          "objectName": "",
+          "text": "Agency FB",
+          "x": 892,
+          "y": 211,
+          "w": 190,
+          "h": 28,
+          "right": 1082,
+          "kind": "input",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        }
+      ],
+      "rightEdge": 1136
+    },
+    {
+      "y": 243,
+      "top": 243,
+      "bottom": 267,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "尚未打开视频",
+          "x": 506,
+          "y": 248,
+          "w": 72,
+          "h": 16,
+          "right": 578,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#777777",
+          "bg": "#000000"
+        },
+        {
+          "class": "QComboBox",
+          "objectName": "",
+          "text": "Regular",
+          "x": 880,
+          "y": 243,
+          "w": 256,
+          "h": 24,
+          "right": 1136,
+          "kind": "combo",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        }
+      ],
+      "rightEdge": 1136
+    },
+    {
+      "y": 272,
+      "top": 272,
+      "bottom": 291,
+      "items": [
+        {
+          "class": "QToolButton",
+          "objectName": "",
+          "text": "B",
+          "x": 880,
+          "y": 272,
+          "w": 26,
+          "h": 19,
+          "right": 906,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 700,
+            "weightName": "Bold",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "QToolButton",
+          "objectName": "",
+          "text": "I",
+          "x": 911,
+          "y": 272,
+          "w": 26,
+          "h": 19,
+          "right": 937,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "QToolButton",
+          "objectName": "",
+          "text": "U",
+          "x": 942,
+          "y": 272,
+          "w": 26,
+          "h": 18,
+          "right": 968,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "QToolButton",
+          "objectName": "",
+          "text": "S",
+          "x": 973,
+          "y": 272,
+          "w": 26,
+          "h": 18,
+          "right": 999,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        }
+      ],
+      "rightEdge": 999
+    },
+    {
+      "y": 296,
+      "top": 296,
+      "bottom": 326,
+      "items": [
+        {
+          "class": "QLabel",
+          "objectName": "propMeta",
+          "text": "字体大小",
+          "x": 880,
+          "y": 296,
+          "w": 48,
+          "h": 27,
+          "right": 928,
+          "kind": "label",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#9ba0a8",
+          "bg": "#000000"
+        },
+        {
+          "class": "QSpinBox",
+          "objectName": "",
+          "text": "46",
+          "x": 1052,
+          "y": 296,
+          "w": 84,
+          "h": 27,
+          "right": 1136,
+          "kind": "spin",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "QLineEdit",
+          "objectName": "qt_spinbox_lineedit",
+          "text": "46",
+          "x": 1052,
+          "y": 298,
+          "w": 68,
+          "h": 28,
+          "right": 1120,
+          "kind": "input",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        }
+      ],
+      "rightEdge": 1136
+    },
+    {
+      "y": 366,
+      "top": 366,
+      "bottom": 382,
+      "items": [
+        {
+          "class": "QToolButton",
+          "objectName": "secToggle",
+          "text": "",
+          "x": 876,
+          "y": 366,
+          "w": 16,
+          "h": 16,
+          "right": 892,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#9ba0a8",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "secTitle",
+          "text": "对齐并变换",
+          "x": 896,
+          "y": 366,
+          "w": 60,
+          "h": 16,
+          "right": 956,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 956
+    },
+    {
+      "y": 386,
+      "top": 386,
+      "bottom": 416,
+      "items": [
+        {
+          "class": "QToolButton",
+          "objectName": "",
+          "text": "↖",
+          "x": 880,
+          "y": 386,
+          "w": 26,
+          "h": 26,
+          "right": 906,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "QToolButton",
+          "objectName": "",
+          "text": "↑",
+          "x": 909,
+          "y": 386,
+          "w": 26,
+          "h": 26,
+          "right": 935,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "QToolButton",
+          "objectName": "",
+          "text": "↗",
+          "x": 938,
+          "y": 386,
+          "w": 26,
+          "h": 26,
+          "right": 964,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "propNumLab",
+          "text": "垂直距",
+          "x": 974,
+          "y": 386,
+          "w": 36,
+          "h": 27,
+          "right": 1010,
+          "kind": "label",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#000000"
+        },
+        {
+          "class": "QSpinBox",
+          "objectName": "",
+          "text": "40",
+          "x": 1015,
+          "y": 386,
+          "w": 121,
+          "h": 27,
+          "right": 1136,
+          "kind": "spin",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "QLineEdit",
+          "objectName": "qt_spinbox_lineedit",
+          "text": "40",
+          "x": 1015,
+          "y": 388,
+          "w": 105,
+          "h": 28,
+          "right": 1120,
+          "kind": "input",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        }
+      ],
+      "rightEdge": 1136
+    },
+    {
+      "y": 415,
+      "top": 415,
+      "bottom": 448,
+      "items": [
+        {
+          "class": "QToolButton",
+          "objectName": "",
+          "text": "←",
+          "x": 880,
+          "y": 415,
+          "w": 26,
+          "h": 26,
+          "right": 906,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "QToolButton",
+          "objectName": "",
+          "text": "·",
+          "x": 909,
+          "y": 415,
+          "w": 26,
+          "h": 26,
+          "right": 935,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "QToolButton",
+          "objectName": "",
+          "text": "→",
+          "x": 938,
+          "y": 415,
+          "w": 26,
+          "h": 26,
+          "right": 964,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "propNumLab",
+          "text": "水平距",
+          "x": 974,
+          "y": 418,
+          "w": 36,
+          "h": 27,
+          "right": 1010,
+          "kind": "label",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#000000"
+        },
+        {
+          "class": "QSpinBox",
+          "objectName": "",
+          "text": "10",
+          "x": 1015,
+          "y": 418,
+          "w": 121,
+          "h": 27,
+          "right": 1136,
+          "kind": "spin",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "QLineEdit",
+          "objectName": "qt_spinbox_lineedit",
+          "text": "10",
+          "x": 1015,
+          "y": 420,
+          "w": 105,
+          "h": 28,
+          "right": 1120,
+          "kind": "input",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        }
+      ],
+      "rightEdge": 1136
+    },
+    {
+      "y": 444,
+      "top": 444,
+      "bottom": 486,
+      "items": [
+        {
+          "class": "ToolButton",
+          "objectName": "",
+          "text": "",
+          "x": 233,
+          "y": 457,
+          "w": 22,
+          "h": 22,
+          "right": 255,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "ToolButton",
+          "objectName": "",
+          "text": "",
+          "x": 259,
+          "y": 457,
+          "w": 22,
+          "h": 22,
+          "right": 281,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "ToolButton",
+          "objectName": "",
+          "text": "",
+          "x": 285,
+          "y": 457,
+          "w": 22,
+          "h": 22,
+          "right": 307,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "ToolButton",
+          "objectName": "",
+          "text": "",
+          "x": 311,
+          "y": 457,
+          "w": 22,
+          "h": 22,
+          "right": 333,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "ToolButton",
+          "objectName": "",
+          "text": "",
+          "x": 337,
+          "y": 457,
+          "w": 22,
+          "h": 22,
+          "right": 359,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "ToolButton",
+          "objectName": "",
+          "text": "",
+          "x": 368,
+          "y": 457,
+          "w": 22,
+          "h": 22,
+          "right": 390,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "ToolButton",
+          "objectName": "",
+          "text": "",
+          "x": 394,
+          "y": 457,
+          "w": 22,
+          "h": 22,
+          "right": 416,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "ToolButton",
+          "objectName": "",
+          "text": "",
+          "x": 420,
+          "y": 457,
+          "w": 22,
+          "h": 22,
+          "right": 442,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "ComboBox",
+          "objectName": "",
+          "text": "1.0",
+          "x": 446,
+          "y": 457,
+          "w": 62,
+          "h": 22,
+          "right": 508,
+          "kind": "combo",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "ToolButton",
+          "objectName": "",
+          "text": "",
+          "x": 517,
+          "y": 457,
+          "w": 22,
+          "h": 22,
+          "right": 539,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "ToolButton",
+          "objectName": "",
+          "text": "",
+          "x": 543,
+          "y": 457,
+          "w": 22,
+          "h": 22,
+          "right": 565,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "ToolButton",
+          "objectName": "",
+          "text": "",
+          "x": 569,
+          "y": 457,
+          "w": 22,
+          "h": 22,
+          "right": 591,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "ToolButton",
+          "objectName": "",
+          "text": "",
+          "x": 595,
+          "y": 457,
+          "w": 22,
+          "h": 22,
+          "right": 617,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "ToolButton",
+          "objectName": "",
+          "text": "",
+          "x": 626,
+          "y": 457,
+          "w": 22,
+          "h": 22,
+          "right": 648,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "ToolButton",
+          "objectName": "",
+          "text": "",
+          "x": 652,
+          "y": 457,
+          "w": 22,
+          "h": 22,
+          "right": 674,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "ToolButton",
+          "objectName": "",
+          "text": "",
+          "x": 678,
+          "y": 457,
+          "w": 22,
+          "h": 22,
+          "right": 700,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "ToolButton",
+          "objectName": "",
+          "text": "",
+          "x": 704,
+          "y": 457,
+          "w": 22,
+          "h": 22,
+          "right": 726,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "ToolButton",
+          "objectName": "",
+          "text": "",
+          "x": 735,
+          "y": 457,
+          "w": 22,
+          "h": 22,
+          "right": 757,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "ToolButton",
+          "objectName": "",
+          "text": "",
+          "x": 761,
+          "y": 457,
+          "w": 22,
+          "h": 22,
+          "right": 783,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "ToolButton",
+          "objectName": "",
+          "text": "",
+          "x": 792,
+          "y": 457,
+          "w": 22,
+          "h": 22,
+          "right": 814,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "ToolButton",
+          "objectName": "",
+          "text": "",
+          "x": 818,
+          "y": 457,
+          "w": 22,
+          "h": 22,
+          "right": 840,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "QToolButton",
+          "objectName": "",
+          "text": "↙",
+          "x": 880,
+          "y": 444,
+          "w": 26,
+          "h": 26,
+          "right": 906,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "propCaption",
+          "text": "跟随对齐",
+          "x": 880,
+          "y": 474,
+          "w": 84,
+          "h": 12,
+          "right": 964,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 11,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#9ba0a8",
+          "bg": "#000000"
+        },
+        {
+          "class": "QToolButton",
+          "objectName": "",
+          "text": "↓",
+          "x": 909,
+          "y": 444,
+          "w": 26,
+          "h": 26,
+          "right": 935,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "QToolButton",
+          "objectName": "",
+          "text": "↘",
+          "x": 938,
+          "y": 444,
+          "w": 26,
+          "h": 26,
+          "right": 964,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "propNumLab",
+          "text": "横向",
+          "x": 974,
+          "y": 450,
+          "w": 36,
+          "h": 27,
+          "right": 1010,
+          "kind": "label",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#000000"
+        },
+        {
+          "class": "QSpinBox",
+          "objectName": "",
+          "text": "100%",
+          "x": 1015,
+          "y": 450,
+          "w": 121,
+          "h": 27,
+          "right": 1136,
+          "kind": "spin",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "QLineEdit",
+          "objectName": "qt_spinbox_lineedit",
+          "text": "100%",
+          "x": 1015,
+          "y": 452,
+          "w": 105,
+          "h": 28,
+          "right": 1120,
+          "kind": "input",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        }
+      ],
+      "rightEdge": 1136
+    },
+    {
+      "y": 482,
+      "top": 482,
+      "bottom": 512,
+      "items": [
+        {
+          "class": "QToolButton",
+          "objectName": "",
+          "text": "回到对齐",
+          "x": 880,
+          "y": 490,
+          "w": 84,
+          "h": 22,
+          "right": 964,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "propNumLab",
+          "text": "纵向",
+          "x": 974,
+          "y": 482,
+          "w": 36,
+          "h": 27,
+          "right": 1010,
+          "kind": "label",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#000000"
+        },
+        {
+          "class": "QSpinBox",
+          "objectName": "",
+          "text": "100%",
+          "x": 1015,
+          "y": 482,
+          "w": 121,
+          "h": 27,
+          "right": 1136,
+          "kind": "spin",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "QLineEdit",
+          "objectName": "qt_spinbox_lineedit",
+          "text": "100%",
+          "x": 1015,
+          "y": 484,
+          "w": 105,
+          "h": 28,
+          "right": 1120,
+          "kind": "input",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        }
+      ],
+      "rightEdge": 1136
+    },
+    {
+      "y": 514,
+      "top": 514,
+      "bottom": 544,
+      "items": [
+        {
+          "class": "QLabel",
+          "objectName": "propNumLab",
+          "text": "描边",
+          "x": 974,
+          "y": 514,
+          "w": 36,
+          "h": 27,
+          "right": 1010,
+          "kind": "label",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#000000"
+        },
+        {
+          "class": "QSpinBox",
+          "objectName": "",
+          "text": "2",
+          "x": 1015,
+          "y": 514,
+          "w": 121,
+          "h": 27,
+          "right": 1136,
+          "kind": "spin",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "QLineEdit",
+          "objectName": "qt_spinbox_lineedit",
+          "text": "2",
+          "x": 1015,
+          "y": 516,
+          "w": 105,
+          "h": 28,
+          "right": 1120,
+          "kind": "input",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        }
+      ],
+      "rightEdge": 1136
+    },
+    {
+      "y": 555,
+      "top": 555,
+      "bottom": 571,
+      "items": [
+        {
+          "class": "QToolButton",
+          "objectName": "secToggle",
+          "text": "",
+          "x": 876,
+          "y": 555,
+          "w": 16,
+          "h": 16,
+          "right": 892,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#9ba0a8",
+          "bg": "#000000"
+        },
+        {
+          "class": "QLabel",
+          "objectName": "secTitle",
+          "text": "外观",
+          "x": 896,
+          "y": 555,
+          "w": 24,
+          "h": 16,
+          "right": 920,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 920
+    },
+    {
+      "y": 575,
+      "top": 575,
+      "bottom": 599,
+      "items": [
+        {
+          "class": "QLabel",
+          "objectName": "propMeta",
+          "text": "填充",
+          "x": 880,
+          "y": 575,
+          "w": 24,
+          "h": 24,
+          "right": 904,
+          "kind": "label",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#9ba0a8",
+          "bg": "#000000"
+        },
+        {
+          "class": "QPushButton",
+          "objectName": "",
+          "text": "",
+          "x": 909,
+          "y": 575,
+          "w": 46,
+          "h": 24,
+          "right": 955,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 955
+    },
+    {
+      "y": 604,
+      "top": 604,
+      "bottom": 628,
+      "items": [
+        {
+          "class": "QLabel",
+          "objectName": "propMeta",
+          "text": "描边",
+          "x": 880,
+          "y": 604,
+          "w": 24,
+          "h": 24,
+          "right": 904,
+          "kind": "label",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#9ba0a8",
+          "bg": "#000000"
+        },
+        {
+          "class": "QPushButton",
+          "objectName": "",
+          "text": "",
+          "x": 909,
+          "y": 604,
+          "w": 46,
+          "h": 24,
+          "right": 955,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 955
+    },
+    {
+      "y": 633,
+      "top": 633,
+      "bottom": 668,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "视频：未打开　|　字幕：未保存　|　0 条 / 0 字　|　编码 utf-8/CRLF　|　缩放 80px/s",
+          "x": 231,
+          "y": 649,
+          "w": 796,
+          "h": 19,
+          "right": 1027,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "QCheckBox",
+          "objectName": "",
+          "text": "背景",
+          "x": 880,
+          "y": 636,
+          "w": 47,
+          "h": 17,
+          "right": 927,
+          "kind": "check",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#c9cdd3",
+          "bg": "#000000"
+        },
+        {
+          "class": "QPushButton",
+          "objectName": "",
+          "text": "",
+          "x": 932,
+          "y": 633,
+          "w": 46,
+          "h": 24,
+          "right": 978,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#000000"
+        },
+        {
+          "class": "StrongBodyLabel",
+          "objectName": "",
+          "text": "--:--.--- / --:--.---",
+          "x": 1039,
+          "y": 649,
+          "w": 110,
+          "h": 19,
+          "right": 1149,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1149
+    },
+    {
+      "y": 662,
+      "top": 662,
+      "bottom": 692,
+      "items": [
+        {
+          "class": "QCheckBox",
+          "objectName": "",
+          "text": "阴影",
+          "x": 880,
+          "y": 667,
+          "w": 47,
+          "h": 17,
+          "right": 927,
+          "kind": "check",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#c9cdd3",
+          "bg": "#000000"
+        },
+        {
+          "class": "QPushButton",
+          "objectName": "",
+          "text": "",
+          "x": 932,
+          "y": 663,
+          "w": 46,
+          "h": 24,
+          "right": 978,
+          "kind": "button",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#000000"
+        },
+        {
+          "class": "QSpinBox",
+          "objectName": "",
+          "text": "0",
+          "x": 983,
+          "y": 662,
+          "w": 72,
+          "h": 27,
+          "right": 1055,
+          "kind": "spin",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        },
+        {
+          "class": "QLineEdit",
+          "objectName": "qt_spinbox_lineedit",
+          "text": "0",
+          "x": 983,
+          "y": 664,
+          "w": 56,
+          "h": 28,
+          "right": 1039,
+          "kind": "input",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#e7e9ec",
+          "bg": "#1a1d21"
+        }
+      ],
+      "rightEdge": 1055
+    },
+    {
+      "y": 701,
+      "top": 701,
+      "bottom": 753,
+      "items": [
+        {
+          "class": "QLabel",
+          "objectName": "propMeta",
+          "text": "画面上：点一下选中、拖动改位置、拖四角缩放、拖四边拉伸、双击就地改字。位置拖过之后与「对齐」无关，想回到对齐位置按上面的",
+          "x": 876,
+          "y": 701,
+          "w": 260,
+          "h": 52,
+          "right": 1136,
+          "kind": "label",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#9ba0a8",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1136
+    }
+  ]
+}

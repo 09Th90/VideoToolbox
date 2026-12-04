@@ -40,36 +40,41 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 6px 24px 20px;
+  padding: 10px 22px 14px;
 }
 
 .lb-stack {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   min-height: 100%;
 }
 
 /* ---------------- 卡片容器（私有 Card 原子） ---------------- */
 .lb-panel {
-  background: var(--card, #26292e);
-  border: 1px solid var(--card-border, #3a3e45);
-  border-radius: var(--radius-card, 10px);
-  padding: 14px 16px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0 0 6px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  transition: background 0.12s ease, border-color 0.12s ease;
 }
 
-.lb-panel:hover { border-color: var(--card-border-hover, #4a5058); }
+.lb-panel:hover { border-color: transparent; }
 
-.lb-panel-title { font-size: 14px; font-weight: 600; }
+.lb-panel-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 19px;
+}
 
-.lb-panel-caption {
-  font-size: 12px;
-  color: var(--text-dim, #9ba0a8);
-  line-height: 1.5;
+.lb-panel-title::after {
+  content: '';
+  display: block;
+  height: 1px;
+  margin-top: 8px;
+  background: var(--card-border, #31353b);
 }
 
 /* ---------------- 工具条 ---------------- */
@@ -78,35 +83,50 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
+  margin-top: 0;
 }
 
-.lb-grow { flex: 1; min-width: 0; }
+.lb-grow { flex: 0 0 484px; min-width: 0; }
 
 .lb-input {
   height: 32px;
   width: 100%;
-  background: var(--input-bg, #2b2e33);
+  background: #272a2e;
   border: 1px solid var(--border, #3a3e45);
   border-radius: var(--radius-ctl, 6px);
   padding: 0 10px;
   color: var(--text, #e8eaed);
   outline: none;
   font: inherit;
-  font-size: 13px;
+  font-size: 12px;
   transition: border-color 0.1s ease, background 0.1s ease;
 }
 
 .lb-input::placeholder { color: var(--text-faint, #82898f); }
 .lb-input:hover { border-color: var(--border-hover, #4a5058); }
 .lb-input:focus {
-  background: var(--input-bg-focus, #2e3237);
+  background: #272a2e;
   border-color: var(--accent, #45c877);
 }
 
-.lb-note {
+.lb-summary {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-dim, #9ba0a8);
+  line-height: 16px;
+}
+
+.lb-empty-caption {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-dim, #9ba0a8);
+  line-height: 16px;
+}
+
+.lb-empty-line {
+  margin-top: 10px;
   font-size: 12px;
   color: var(--text-faint, #82898f);
-  line-height: 1.5;
 }
 
 /* ---------------- 页内提示（替代全局 toast） ---------------- */
@@ -142,14 +162,19 @@
   height: 32px;
   padding: 0 14px;
   border-radius: var(--radius-ctl, 6px);
-  background: var(--btn-bg, rgba(255, 255, 255, 0.07));
+  background: #272a2e;
   border: 1px solid var(--btn-border, rgba(255, 255, 255, 0.04));
   color: var(--text, #e8eaed);
   font: inherit;
-  font-size: 13px;
+  font-size: 12px;
   white-space: nowrap;
   transition: background 0.1s ease;
 }
+
+.lb-row .lb-btn:nth-child(2) { width: 88px; }
+.lb-row .lb-btn:nth-child(3) { width: 134px; }
+.lb-row .lb-btn:nth-child(4) { width: 78px; }
+.lb-row .lb-btn:nth-child(5) { width: 120px; }
 
 .lb-btn:hover { background: var(--btn-bg-hover, rgba(255, 255, 255, 0.11)); }
 .lb-btn:active { background: var(--btn-bg-pressed, rgba(255, 255, 255, 0.05)); }
@@ -169,15 +194,17 @@
 /* ---------------- 视频卡片网格 ---------------- */
 .lb-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, 232px);
+  grid-template-columns: 286px;
   gap: 12px;
+  justify-content: center;
   align-content: start;
-  padding: 2px;
+  padding: 0;
 }
 
 .lb-card {
-  width: 232px;
-  background: var(--card, #26292e);
+  width: 286px;
+  min-height: 228px;
+  background: #1d2024;
   border: 1px solid var(--card-border, #3a3e45);
   border-radius: var(--radius-card, 10px);
   padding: 10px;
@@ -200,8 +227,8 @@
 
 .lb-thumb {
   position: relative;
-  width: 200px;
-  height: 118px;
+  width: 260px;
+  height: 146px;
   border-radius: 6px;
   overflow: hidden;
   display: flex;
@@ -246,14 +273,18 @@
 }
 
 .lb-name {
-  font-size: 12.5px;
+  font-size: 12px;
+  line-height: 17px;
+  height: 34px;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .lb-meta {
-  font-size: 11.5px;
+  font-size: 11px;
+  line-height: 16px;
   color: var(--text-dim, #9ba0a8);
 }
 

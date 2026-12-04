@@ -13,3 +13,5 @@ packages/*/dist/
 *.tsbuildinfo
 .vt-spike/
 installer/build/
+userData/
+apps/*/userData/

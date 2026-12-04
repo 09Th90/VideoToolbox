@@ -98,8 +98,8 @@
               },
               "channel": {
                 "type": "string",
-                "pattern": "^[a-z][a-z0-9-]*:[a-z][A-Za-z0-9-]*$",
-                "description": "宿主通道名，仅用于声明与路由表展示，渲染层不直接 invoke。"
+                "pattern": "^[a-z][A-Za-z0-9-]*:[a-z][A-Za-z0-9-]*$",
+                "description": "宿主通道名，仅用于声明与路由表展示，渲染层不直接 invoke。命名空间首字母小写，允许 camelCase（如 agentHost:status / calibAgent:command）。"
               },
               "optional": {
                 "type": "boolean",

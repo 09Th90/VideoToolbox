@@ -19,8 +19,8 @@ export function ParamPanel({ calibMode, srtEnabled, onCalibChange }: ParamPanelP
 
   return (
     <div className="lv-row">
-      <span className="lv-label">校准</span>
-      <div className="lv-grow">
+      <span className="lv-label lv-label-297">校准</span>
+      <div className="lv-combo-298">
         <Combo value={calibMode} options={modeOptions} onChange={onCalibChange} />
       </div>
       <Switch

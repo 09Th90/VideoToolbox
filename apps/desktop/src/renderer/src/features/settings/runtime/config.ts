@@ -40,7 +40,9 @@ export function readConfigValue(values: AppConfig, key: string): SettingsValue |
   const section = (values as unknown as Record<string, Record<string, unknown> | undefined>)[parts[0]]
   if (!section) return undefined
   const value = section[parts[1]]
-  if (typeof value === 'string' || typeof value === 'boolean') return value
+  if (typeof value === 'string' || typeof value === 'boolean' || typeof value === 'number') {
+    return value
+  }
   return undefined
 }
 
@@ -199,13 +201,18 @@ export function countDirtyRestartFields(
   ).length
 }
 
-/** 条件显示：控制字段当前值等于 visibleWhen.equals 时才渲染。 */
+/**
+ * 条件显示：控制字段当前值等于 visibleWhen.equals 时才渲染。
+ * 布尔控制位按 `true` / `false` 比较（契约里 equals 只能是字符串），
+ * 避免「决策总闸关 → 模式下拉仍显示」这类错误。
+ */
 export function isFieldVisible(
   field: SettingsField,
   values: Record<string, SettingsValue>
 ): boolean {
   if (!field.visibleWhen) return true
-  return values[field.visibleWhen.key] === field.visibleWhen.equals
+  const current = values[field.visibleWhen.key]
+  return String(current) === field.visibleWhen.equals
 }
 
 /**
@@ -304,7 +311,13 @@ export function buildConfigPatch(
     const parts = splitKey(field.key)
     if (!parts) continue
     const value = draft[field.key]
-    if (typeof value !== 'string' && typeof value !== 'boolean') continue
+    if (
+      typeof value !== 'string' &&
+      typeof value !== 'boolean' &&
+      typeof value !== 'number'
+    ) {
+      continue
+    }
     if (effective && effective[field.key] === value) continue
     const section = patch[parts[0]] ?? {}
     section[parts[1]] = value
@@ -314,6 +327,53 @@ export function buildConfigPatch(
   const sections = Object.keys(patch)
   if (sections.length === 0) return null
   return patch as unknown as ConfigPatch
+}
+
+/**
+ * config 路由字段的保存前校验。
+ *
+ * 这里是「联合类型枚举」的收窄点：写入值必须命中该字段声明的 options，
+ * 否则一律拒绝，绝不把 string 直接塞进 TranslateService 这类联合类型字段。
+ * number 字段同理按 min / max 拦截，避免把 0 线程数或 999 线程数写进配置。
+ * 返回第一条可读问题；null 表示通过。
+ */
+export function validateConfigFields(
+  fields: SettingsField[],
+  draft: Record<string, SettingsValue>
+): string | null {
+  for (const field of fields) {
+    if (routeOfKey(field.key) !== 'config') continue
+    const value = draft[field.key] ?? field.defaultValue
+
+    if (field.type === 'enum') {
+      const allowed = field.options.map((option) => option.value)
+      if (typeof value !== 'string' || !allowed.includes(value)) {
+        return `${field.label}：只能取 ${allowed.join(' / ')} 之一，当前是「${String(value)}」。`
+      }
+      continue
+    }
+
+    if (field.type === 'number') {
+      if (typeof value !== 'number' || !Number.isFinite(value)) {
+        return `${field.label}：必须是数字，当前是「${String(value)}」。`
+      }
+      if (field.min !== undefined && value < field.min) {
+        return `${field.label}：不能小于 ${field.min}，当前是 ${value}。`
+      }
+      if (field.max !== undefined && value > field.max) {
+        return `${field.label}：不能大于 ${field.max}，当前是 ${value}。`
+      }
+      continue
+    }
+
+    if (field.type === 'boolean' && typeof value !== 'boolean') {
+      return `${field.label}：必须是开关值。`
+    }
+    if ((field.type === 'string' || field.type === 'path' || field.type === 'secret') && typeof value !== 'string') {
+      return `${field.label}：必须是文本。`
+    }
+  }
+  return null
 }
 
 /** 供测试断言：补丁实际覆盖到的分区名。 */

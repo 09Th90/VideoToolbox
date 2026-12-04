@@ -72,7 +72,7 @@ class McpProcess {
   }
 }
 
-test('MCP：初始化、工具清单 15 个、ping', async () => {
+test('MCP：初始化、工具清单 22 个、ping', async () => {
   const server = new McpProcess()
   try {
     const init = await server.request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '0' } })
@@ -94,7 +94,14 @@ test('MCP：初始化、工具清单 15 个、ping', async () => {
       'web_search',
       'web_fetch',
       'media_audio_evidence',
-      'media_frame_evidence'
+      'media_frame_evidence',
+      'calib_consistency',
+      'calib_audit',
+      'calib_meta',
+      'calib_kb_candidates',
+      'calib_kb_promote',
+      'srt_context',
+      'calib_check_candidate'
     ])
     const ping = await server.call('calib_ping', {})
     assert.equal(ping.pong, true)

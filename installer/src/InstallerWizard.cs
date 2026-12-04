@@ -62,7 +62,8 @@ namespace VideoToolbox.Setup
             string requested = FileOps.NormalizeDir(initialDir);
             _installDir = requested.Length > 0 ? requested : PathDefaults.DefaultInstallDir();
 
-            if (_engines.Count > 0)
+            // 载荷自带引擎时默认不建联接；用户仍可勾选改用外置引擎。
+            if (_engines.Count > 0 && (_payload == null || !_payload.HasBundledEngine))
             {
                 _linkEngine = true;
                 _engineRoot = _engines[0].Path;
@@ -460,13 +461,13 @@ namespace VideoToolbox.Setup
             Txt(g, "Python 引擎（可选）", Theme.F(10.5f, FontStyle.Bold), Theme.Text,
                 new Rectangle(body.X, dividerY + Px(10), body.Width, Px(22)),
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-            Txt(g, "字幕、媒体、实时字幕等能力由本机 Python 引擎提供。安装器只建立目录联接，不复制引擎文件。",
+            Txt(g, "字幕、媒体、实时字幕等能力由随包 Python 引擎提供，无需另装 Python。也可勾选下方选项改用本机已有引擎。",
                 Theme.F(8.5f), Theme.Dim,
                 new Rectangle(body.X, dividerY + Px(32), body.Width, Px(32)),
                 TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
 
             Rectangle engineRow = new Rectangle(body.X, dividerY + Px(68), body.Width, Px(30));
-            DrawCheck(g, "engine", engineRow, _linkEngine, "关联本机已有的视频工具箱引擎", null, true);
+            DrawCheck(g, "engine", engineRow, _linkEngine, "改用本机已有的视频工具箱引擎（覆盖随包引擎）", null, true);
             AddHit("engine", engineRow, delegate
             {
                 _linkEngine = !_linkEngine;

@@ -8,6 +8,7 @@
  */
 import type {
   SettingsApply,
+  SettingsChip,
   SettingsField,
   SettingsFragment,
   SettingsGroup,
@@ -16,6 +17,7 @@ import type {
   SettingsIssue,
   SettingsOption,
   SettingsType,
+  SettingsValue,
   SettingsVisibleWhen
 } from './types'
 import { SETTINGS_APPLY_MODES, SETTINGS_TYPES } from './types'
@@ -91,6 +93,15 @@ function parseGroup(
   const test = readTest(raw.test, source, id, issues)
   const sample = readSample(raw.sample, source, id, issues)
 
+  let layout: SettingsGroup['layout']
+  if (raw.layout !== undefined) {
+    if (raw.layout !== 'rows') {
+      issues.push({ source, message: `分组 "${id}" 的 layout 只能是 rows` })
+    } else {
+      layout = 'rows'
+    }
+  }
+
   if (!Array.isArray(raw.fields) || raw.fields.length === 0) {
     return { issues: [...issues, { source, message: `分组 "${id}" 的 fields 必须是非空数组` }] }
   }
@@ -112,6 +123,7 @@ function parseGroup(
       title,
       caption,
       order,
+      layout,
       fields,
       test,
       sample,
@@ -161,15 +173,32 @@ function parseField(
     if (typeof defaultValue !== 'boolean') {
       issues.push({ source, message: `字段 "${key}" 是 boolean，default 必须是布尔值` })
     }
+  } else if (type === 'number') {
+    if (typeof defaultValue !== 'number' || !Number.isFinite(defaultValue)) {
+      issues.push({ source, message: `字段 "${key}" 是 number，default 必须是有限数字` })
+    }
   } else if (typeof defaultValue !== 'string') {
     issues.push({ source, message: `字段 "${key}" 的 default 必须是字符串` })
   }
+
+  const range = readNumberRange(raw, key, type, source, issues)
 
   const options = readOptions(raw.options, key, type, source, issues)
 
   if (type === 'enum' && typeof defaultValue === 'string' && options.length > 0) {
     if (!options.some((option) => option.value === defaultValue)) {
       issues.push({ source, message: `字段 "${key}" 的 default "${defaultValue}" 不在 options 里` })
+    }
+  }
+
+  if (type === 'number' && typeof defaultValue === 'number') {
+    const outOfMin = range.min !== undefined && defaultValue < range.min
+    const outOfMax = range.max !== undefined && defaultValue > range.max
+    if (outOfMin || outOfMax) {
+      issues.push({
+        source,
+        message: `字段 "${key}" 的 default ${defaultValue} 不在 ${range.min ?? '-∞'}–${range.max ?? '+∞'} 范围内`
+      })
     }
   }
 
@@ -183,12 +212,49 @@ function parseField(
     issues.push({ source, message: `字段 "${key}" 的 note 超长` })
   }
 
+  const description = readString(raw.description)?.trim()
+  if (raw.description !== undefined && (!description || description.length > 120)) {
+    issues.push({ source, message: `字段 "${key}" 的 description 必须是 1–120 个字符` })
+  }
+
+  const icon = readString(raw.icon)?.trim()
+  if (raw.icon !== undefined && (!icon || !/^[A-Za-z][A-Za-z0-9]{1,31}$/.test(icon))) {
+    issues.push({ source, message: `字段 "${key}" 的 icon 必须是 Icon 组件里的图标名` })
+  }
+
   let browse = false
   if (raw.browse !== undefined) {
     if (typeof raw.browse !== 'boolean') {
       issues.push({ source, message: `字段 "${key}" 的 browse 必须是布尔值` })
     } else {
       browse = raw.browse
+    }
+  }
+
+  let widget: SettingsField['widget']
+  if (raw.widget !== undefined) {
+    if (raw.widget !== 'slider' || type !== 'number') {
+      issues.push({ source, message: `字段 "${key}" 的 widget 只能是 number 字段的 slider` })
+    } else {
+      widget = 'slider'
+    }
+  }
+
+  let clearable = false
+  if (raw.clearable !== undefined) {
+    if (typeof raw.clearable !== 'boolean' || type !== 'path') {
+      issues.push({ source, message: `字段 "${key}" 的 clearable 只能是 path 字段的布尔值` })
+    } else {
+      clearable = raw.clearable
+    }
+  }
+
+  let browseKind: SettingsField['browseKind']
+  if (raw.browseKind !== undefined) {
+    if ((raw.browseKind !== 'dir' && raw.browseKind !== 'image') || type !== 'path') {
+      issues.push({ source, message: `字段 "${key}" 的 browseKind 只能是 path 字段的 dir / image` })
+    } else {
+      browseKind = raw.browseKind
     }
   }
 
@@ -208,6 +274,8 @@ function parseField(
     issues.push({ source, message: `字段 "${key}" 的 migrateNote 必须是 1–160 个字符` })
   }
 
+  const chips = readChips(raw.chips, key, type, source, issues)
+
   if (issues.length > 0) return { issues }
 
   return {
@@ -215,20 +283,53 @@ function parseField(
       key,
       label,
       type: type as SettingsType,
-      defaultValue: defaultValue as string | boolean,
+      defaultValue: defaultValue as SettingsValue,
+      min: range.min,
+      max: range.max,
+      step: range.step,
+      widget,
+      clearable,
+      browseKind,
       options,
       apply: apply as SettingsApply,
       group: groupId,
       placeholder,
       note,
+      description,
+      icon,
       browse,
       visibleWhen,
       confirm,
       migrateLabel,
-      migrateNote
+      migrateNote,
+      chips
     },
     issues
   }
+}
+
+function readChips(
+  raw: unknown,
+  key: string,
+  type: unknown,
+  source: string,
+  issues: SettingsIssue[]
+): SettingsChip[] | undefined {
+  if (raw === undefined) return undefined
+  if (type !== 'number') {
+    issues.push({ source, message: `字段 "${key}" 的 chips 只能用于 number 字段` })
+    return undefined
+  }
+  if (!Array.isArray(raw) || raw.length === 0) return undefined
+  const chips: SettingsChip[] = []
+  for (const chipRaw of raw) {
+    if (!isRecord(chipRaw)) continue
+    const label = readString(chipRaw.label)?.trim()
+    const value = chipRaw.value
+    if (!label || typeof value !== 'number' || !Number.isFinite(value)) continue
+    chips.push({ label, value })
+  }
+  return chips.length > 0 ? chips : undefined
 }
 
 function readOptions(
@@ -280,6 +381,50 @@ function readOptions(
     options.push({ value, label })
   }
   return options
+}
+
+/**
+ * number 字段的取值范围声明。
+ * 只在 type=number 时读取；其它类型写了 min/max/step 视为形状错误（避免误以为生效）。
+ */
+function readNumberRange(
+  raw: Record<string, unknown>,
+  key: string,
+  type: unknown,
+  source: string,
+  issues: SettingsIssue[]
+): { min?: number; max?: number; step?: number } {
+  const hasAny = raw.min !== undefined || raw.max !== undefined || raw.step !== undefined
+  if (type !== 'number') {
+    if (hasAny) {
+      issues.push({ source, message: `字段 "${key}" 不是 number，不能声明 min / max / step` })
+    }
+    return {}
+  }
+
+  const readBound = (name: 'min' | 'max' | 'step'): number | undefined => {
+    const value = raw[name]
+    if (value === undefined) return undefined
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      issues.push({ source, message: `字段 "${key}" 的 ${name} 必须是有限数字` })
+      return undefined
+    }
+    if (name === 'step' && value <= 0) {
+      issues.push({ source, message: `字段 "${key}" 的 step 必须大于 0` })
+      return undefined
+    }
+    return value
+  }
+
+  const min = readBound('min')
+  const max = readBound('max')
+  const step = readBound('step')
+
+  if (min !== undefined && max !== undefined && min > max) {
+    issues.push({ source, message: `字段 "${key}" 的 min(${min}) 不能大于 max(${max})` })
+  }
+
+  return { min, max, step }
 }
 
 function readVisibleWhen(

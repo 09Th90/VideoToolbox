@@ -12,6 +12,8 @@ namespace VideoToolbox.Setup
         public byte[] Sha256;
         public long UncompressedBytes;
         public int FileCount;
+        /// <summary>载荷内已随包完整 Python 引擎（resources\python-engine\src\agent_cli.py）。</summary>
+        public bool HasBundledEngine;
     }
 
     /// <summary>
@@ -68,6 +70,9 @@ namespace VideoToolbox.Setup
                         if (entry.FullName.EndsWith("/", StringComparison.Ordinal)) continue;
                         info.FileCount++;
                         info.UncompressedBytes += entry.Length;
+                        if (string.Equals(entry.FullName.Replace('\\', '/'),
+                            "resources/python-engine/src/agent_cli.py", StringComparison.OrdinalIgnoreCase))
+                            info.HasBundledEngine = true;
                     }
                 }
                 return info;

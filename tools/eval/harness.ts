@@ -78,6 +78,9 @@ export interface EvalSample {
   outputHash: string
   durationMs: number
   errors: string[]
+  /** v3 W8.2：铁律不变量与校验结论（20 片源回归逐片断言）。 */
+  verifyOk: boolean
+  invariants: { cueCountPreserved: boolean; timelinePreserved: boolean; englishLinesUnchanged: boolean }
 }
 
 export interface EvalReport {
@@ -182,7 +185,9 @@ export async function runEval(files: string[], options: { mode?: string; workRoo
       acceptedSecond: second.report.changedCues,
       outputHash,
       durationMs: first.durationMs + second.durationMs,
-      errors: first.errors
+      errors: first.errors,
+      verifyOk: first.report.verify.ok && second.report.verify.ok,
+      invariants: first.report.invariants
     })
     totalCues += first.report.cueCount
   }
@@ -240,9 +245,43 @@ export async function runAb(files: string[], workRoot: string): Promise<Record<s
 export function goldenFiles(): string[] {
   return fs
     .readdirSync(GOLDEN)
-    .filter((name) => name.endsWith('.srt'))
+    // 产物默认落在源目录（<原名>.calib.srt）：评测集只认原始片源，避免作业产物混进来。
+    .filter((name) => name.endsWith('.srt') && !name.endsWith('.calib.srt'))
     .sort()
     .map((name) => path.join(GOLDEN, name))
+}
+
+/**
+ * v3 W8.2：确定性变体生成（4 片）——与 16 片现有 fixtures 合计 20 片源回归。
+ * 变体只改容器格式/截取范围，不改时间轴语义；生成过程零随机、可复现。
+ */
+export function variantFiles(workRoot: string): string[] {
+  const dir = path.join(workRoot, 'variants')
+  fs.mkdirSync(dir, { recursive: true })
+  const read = (name: string): string => fs.readFileSync(path.join(GOLDEN, name), 'utf8')
+  const out: string[] = []
+  const write = (name: string, text: string): void => {
+    const file = path.join(dir, name)
+    fs.writeFileSync(file, text, 'utf8')
+    out.push(file)
+  }
+  // 1) CRLF → LF
+  write('variant_bi_lf.srt', read('fixture_bi.srt').replace(/\r\n/g, '\n'))
+  // 2) 加 BOM
+  write('variant_pgr_bom.srt', `﻿${read('mode_pgr.srt')}`)
+  // 3) 前 40 cue 截取并重排序号（时间轴/文本逐字保留）
+  const blocks = read('mode_ak.srt')
+    .replace(/^﻿/, '')
+    .split(/\r?\n\r?\n/)
+    .filter((block) => block.split(/\r?\n/).filter((line) => line.length > 0).length >= 2)
+    .slice(0, 40)
+  write(
+    'variant_ak_slice40.srt',
+    blocks.map((block, index) => [String(index + 1), ...block.split(/\r?\n/).slice(1)].join('\n')).join('\n\n') + '\n'
+  )
+  // 4) LF → CRLF
+  write('variant_zho_crlf.srt', read('mode_zho.srt').replace(/\r\n/g, '\n').replace(/\n/g, '\r\n'))
+  return out
 }
 
 export function writeRuleCandidates(report: EvalReport, output: string): void {

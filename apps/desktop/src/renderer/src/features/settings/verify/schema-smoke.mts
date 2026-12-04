@@ -4,7 +4,7 @@
  * 运行：npx tsx src/renderer/src/features/settings/verify/schema-smoke.mts
  *
  * 覆盖：
- *   1. 四个真实分片能解析并合并成 4 组 / 21 个字段，且没有校验问题；
+ *   1. 六个真实分片能解析并合并成 6 组 / 32 个字段，且没有校验问题；
  *   2. 只往分片 + feature.json 的 settings 里加一条声明式设置项，模型里立刻多一条
  *      （渲染层是按模型循环的，不需要改 page.tsx / SchemaField.tsx）；
  *   3. secret 字段默认掩码、日志脱敏函数把密钥换成 ***；
@@ -18,6 +18,7 @@ import {
   buildSettingsPatch,
   isFieldVisible,
   partitionsOfPatch,
+  validateConfigFields,
   validateSettingsFields
 } from '../runtime/config'
 import { toCalibDraftValue } from '../runtime/calib'
@@ -29,6 +30,8 @@ import dirsFragmentJson from '../groups/dirs.json'
 import aiFragmentJson from '../groups/ai.json'
 import asrFragmentJson from '../groups/asr.json'
 import calibFragmentJson from '../groups/calib.json'
+import translateFragmentJson from '../groups/translate.json'
+import uiFragmentJson from '../groups/ui.json'
 
 const manifest = featureManifest as { id: string; settings: string[] }
 const declaredKeys = [...manifest.settings]
@@ -37,7 +40,9 @@ const fragmentSources = [
   [dirsFragmentJson, '../groups/dirs.json'],
   [aiFragmentJson, '../groups/ai.json'],
   [asrFragmentJson, '../groups/asr.json'],
-  [calibFragmentJson, '../groups/calib.json']
+  [calibFragmentJson, '../groups/calib.json'],
+  [translateFragmentJson, '../groups/translate.json'],
+  [uiFragmentJson, '../groups/ui.json']
 ] as const
 
 const parsed = fragmentSources.map(([json, source]) => parseSettingsFragment(json, source))
@@ -58,8 +63,8 @@ const model = assembleSettingsModel(fragments, owners)
 if (model.issues.length > 0) {
   throw new Error(`真实分片合并后仍有问题：${model.issues.map((issue) => issue.message).join('；')}`)
 }
-if (model.groups.length !== 4) throw new Error(`期望 4 组，实际 ${model.groups.length}`)
-if (model.keys.length !== 21) throw new Error(`期望 21 个字段，实际 ${model.keys.length}`)
+if (model.groups.length !== 6) throw new Error(`期望 6 组，实际 ${model.groups.length}`)
+if (model.keys.length !== 32) throw new Error(`期望 32 个字段，实际 ${model.keys.length}`)
 
 const groupIds = model.groups.map((group) => group.id).join(',')
 console.log(`[1] 真实分片：groups=${groupIds} fields=${model.keys.length}`)
@@ -76,14 +81,10 @@ const probe = parseSettingsFragment(
         order: 50,
         fields: [
           {
-            key: 'translate.target',
-            label: '探针目标语言',
-            type: 'enum',
-            default: '简体中文',
-            options: [
-              { value: '简体中文', label: '简体中文' },
-              { value: '英语', label: '英语' }
-            ],
+            key: 'translate.deeplxEndpoint',
+            label: '探针端点',
+            type: 'string',
+            default: 'http://127.0.0.1:1188',
             apply: 'hot',
             group: 'probe'
           }
@@ -97,11 +98,11 @@ if (!probe.ok) throw new Error('探针分片解析失败')
 
 const extended = assembleSettingsModel(
   [...fragments, probe.fragment],
-  [{ id: manifest.id, settings: [...declaredKeys, 'translate.target'] }]
+  [{ id: manifest.id, settings: [...declaredKeys, 'translate.deeplxEndpoint'] }]
 )
 const probeGroup = extended.groups.find((group) => group.id === 'probe')
 if (!probeGroup) throw new Error('新增分片没有出现在模型里')
-if (probeGroup.fields[0]?.key !== 'translate.target') throw new Error('探针字段没有出现在模型里')
+if (probeGroup.fields[0]?.key !== 'translate.deeplxEndpoint') throw new Error('探针字段没有出现在模型里')
 console.log(
   `[2] 新增声明式项：组 ${probeGroup.id} / 字段 ${probeGroup.fields[0].key} 已自动进入模型（共 ${extended.keys.length} 字段）`
 )
@@ -343,7 +344,7 @@ for (const groupId of ['ai', 'asr']) {
   const group = model.groups.find((item) => item.id === groupId)
   if (!group?.test?.target) throw new Error(`${groupId} 组缺少真实 test.target`)
 }
-if (calibGroup.fields.length !== 6) throw new Error(`calib 应有 6 个字段，实际 ${calibGroup.fields.length}`)
+if (calibGroup.fields.length !== 7) throw new Error(`calib 应有 7 个字段，实际 ${calibGroup.fields.length}`)
 if (calibGroup.test) throw new Error('calib 组不应有测试按钮')
 const dataRoot = dirsGroup.fields.find((field) => field.key === 'dirs.dataRoot')
 if (!dataRoot?.confirm) throw new Error('dirs.dataRoot 缺少迁移确认文案')
@@ -369,5 +370,34 @@ if (rootMigrated?.dataRoot?.migrate !== true) throw new Error('勾选后 migrate
 console.log(
   '[9] 测试目标：ai / asr 均已声明；calib 无测试按钮且固定 6 字段；数据根目录确认与迁移开关默认均不勾选，migrate 默认 false'
 )
+
+// ---- 10. 翻译组：number 原样写回，联合类型枚举按 options 收窄 ----
+const translateGroup = model.groups.find((group) => group.id === 'translate')
+if (!translateGroup) throw new Error('缺少翻译组')
+const threadsField = translateGroup.fields.find((field) => field.key === 'translate.threads')
+if (!threadsField || threadsField.type !== 'number') throw new Error('translate.threads 必须是 number')
+if (threadsField.min !== 1 || threadsField.max !== 16) throw new Error('线程数范围应为 1–16')
+const translateBase = Object.fromEntries(
+  translateGroup.fields.map((field) => [field.key, field.defaultValue])
+)
+const threadsPatch = buildConfigPatch(translateGroup.fields, { ...translateBase, 'translate.threads': 8 })
+const threadsValue = (threadsPatch as unknown as { translate?: Record<string, unknown> } | null)?.translate
+  ?.threads
+if (threadsValue !== 8 || typeof threadsValue !== 'number') {
+  throw new Error('线程数必须以 number 写入 config 补丁')
+}
+const badServiceIssue = validateConfigFields(translateGroup.fields, {
+  ...translateBase,
+  'translate.service': 'youdao'
+})
+if (!badServiceIssue || !badServiceIssue.includes('bing')) {
+  throw new Error('非法翻译服务必须被本地校验拦下')
+}
+const badThreadsIssue = validateConfigFields(translateGroup.fields, {
+  ...translateBase,
+  'translate.threads': 32
+})
+if (!badThreadsIssue) throw new Error('越界线程数必须被本地校验拦下')
+console.log('[10] 翻译组：threads=8 以 number 写入；越界线程数与未声明服务在本地被拒')
 
 console.log('PASS：settings schema 冒烟验证全部通过')

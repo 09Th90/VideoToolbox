@@ -59,6 +59,11 @@ function optionalText(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined
 }
 
+const IMAGE_FILTERS: Electron.FileFilter[] = [
+  { name: '图片（背景图）', extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif', 'avif'] },
+  { name: '所有文件', extensions: ['*'] }
+]
+
 /**
  * 打开媒体文件选择框。
  * 取消路径不携带 path / name / kind，调用方不会误触发 probe 或写配置。
@@ -69,13 +74,14 @@ export async function pickMediaFile(
 ): Promise<PickMediaResult> {
   const raw = options && typeof options === 'object' ? options : {}
   const show = deps.showOpen ?? defaultShowOpen
+  const wantImage = raw.kind === 'image'
 
   try {
     const result = await show({
-      title: optionalText(raw.title) || '选择媒体文件',
+      title: optionalText(raw.title) || (wantImage ? '选择图片' : '选择媒体文件'),
       defaultPath: optionalText(raw.defaultPath),
       properties: ['openFile'],
-      filters: PICK_MEDIA_FILTERS
+      filters: wantImage ? IMAGE_FILTERS : PICK_MEDIA_FILTERS
     })
 
     if (result.canceled || !result.filePaths || !result.filePaths[0]) {

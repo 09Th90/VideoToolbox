@@ -5,14 +5,82 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { resolveCalibRuntime, verifyCalibRuntime } from '../../apps/desktop/src/main/services/calib-runtime'
+import { createCalibProposer, sanitizeLoneSurrogates } from '../../apps/desktop/src/main/services/calib-llm'
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..')
+
+test('代理字符清洗：合法代理对保留，落单的换成替换字符', () => {
+  assert.equal(sanitizeLoneSurrogates('正常中文 abc'), '正常中文 abc')
+  assert.equal(sanitizeLoneSurrogates('emoji😀ok'), 'emoji😀ok')
+  assert.equal(sanitizeLoneSurrogates('前\udca8后'), '前\uFFFD后')
+  assert.equal(sanitizeLoneSurrogates('\ud83d'), '\uFFFD')
+  assert.equal(sanitizeLoneSurrogates('a\ud83d\ude00b'), 'a😀b')
+})
+
+test('LLM 桥接：提示词含落单代理字符也不崩（不再报 surrogates not allowed）', async (t) => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-llm-bridge-'))
+  try {
+    fs.writeFileSync(
+      path.join(temp, 'ai_config.json'),
+      JSON.stringify({ enabled: true, base_url: 'http://127.0.0.1:9/v1', model: 'probe-model' }),
+      'utf8'
+    )
+    fs.writeFileSync(path.join(temp, 'credentials.json'), JSON.stringify({ api_key: 'sk-probe-0000000000' }), 'utf8')
+    const proposer = createCalibProposer({
+      pythonExe: 'py',
+      pythonArgsPrefix: ['-3.12'],
+      serverPath: path.join(ROOT, 'python', 'calib_mcp_server.py'),
+      dataDir: temp,
+      env: { ...process.env, VT_CALIB_LLM_STYLE: 'term' }
+    })
+    let message = ''
+    try {
+      await proposer.propose({
+        mode: 'bi',
+        round: 0,
+        feedback: [],
+        previousChanges: [],
+        chunk: {
+          sessionId: 's-probe',
+          chunkId: 'chunk-001',
+          mode: 'bi',
+          validationToken: 'token',
+          glossary: [],
+          cues: [
+            {
+              cueIndex: 1,
+              timing: '00:00:01,000 --> 00:00:03,000',
+              lines: ['Fungal Riley Everlasting is the name of', '真菌莱利永恒是\udca8（截断的代理对）']
+            }
+          ]
+        }
+      })
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error)
+    }
+    if (/无法启动|ENOENT|not found/i.test(message)) {
+      t.skip(`本机没有 py -3.12：${message.slice(0, 80)}`)
+      return
+    }
+    assert.ok(message, '桥接应当返回结构化错误而不是空')
+    assert.doesNotMatch(message, /codec|surrogate/i)
+    assert.match(message, /LLM 连接失败|LLM 桥接失败|LLM 请求超时/)
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true })
+  }
+})
 
 test('运行时解析：开发用 py -3.12，打包用随包 python 且不带 -3.12', () => {
   const dev = resolveCalibRuntime({ isPackaged: false, appPath: path.join(ROOT, 'apps/desktop'), cwd: ROOT, env: {} })
   assert.equal(dev.serverPath, path.join(ROOT, 'python', 'calib_mcp_server.py'))
   assert.equal(dev.pythonExe, 'py')
   assert.deepEqual(dev.pythonArgsPrefix, ['-3.12'])
+
+  // electron-vite 启动时 cwd 是 apps/desktop：serverPath 必须向上找到仓库根，否则 MCP 进程 code=2。
+  const fromApp = resolveCalibRuntime({ isPackaged: false, appPath: path.join(ROOT, 'apps/desktop'), cwd: path.join(ROOT, 'apps/desktop'), env: {} })
+  assert.equal(fromApp.baseDir, ROOT)
+  assert.equal(fromApp.serverPath, path.join(ROOT, 'python', 'calib_mcp_server.py'))
+  assert.equal(fs.existsSync(fromApp.serverPath), true)
 
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-runtime-'))
   try {

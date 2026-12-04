@@ -1,0 +1,705 @@
+{
+  "id": "live",
+  "page": {
+    "x": 200,
+    "y": 48,
+    "w": 980,
+    "h": 655
+  },
+  "cards": [
+    {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    {
+      "x": 222,
+      "y": 60,
+      "w": 936,
+      "h": 629
+    },
+    {
+      "x": 222,
+      "y": 60,
+      "w": 924,
+      "h": 629
+    },
+    {
+      "x": 226,
+      "y": 62,
+      "w": 908,
+      "h": 194
+    },
+    {
+      "x": 226,
+      "y": 268,
+      "w": 908,
+      "h": 109
+    },
+    {
+      "x": 226,
+      "y": 389,
+      "w": 908,
+      "h": 326
+    },
+    {
+      "x": 226,
+      "y": 449,
+      "w": 908,
+      "h": 260
+    },
+    {
+      "x": 226,
+      "y": 484,
+      "w": 908,
+      "h": 225
+    },
+    {
+      "x": 226,
+      "y": 727,
+      "w": 908,
+      "h": 134
+    },
+    {
+      "x": 226,
+      "y": 763,
+      "w": 908,
+      "h": 92
+    },
+    {
+      "x": 235,
+      "y": 766,
+      "w": 895,
+      "h": 86
+    }
+  ],
+  "grid": {
+    "labelX": 226,
+    "rightEdge": 1134,
+    "pageBox": {
+      "x": 200,
+      "y": 48,
+      "w": 980,
+      "h": 655
+    },
+    "cardBoxes": [
+      {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      {
+        "x": 200,
+        "y": 48,
+        "w": 980,
+        "h": 655
+      },
+      {
+        "x": 222,
+        "y": 60,
+        "w": 936,
+        "h": 629
+      },
+      {
+        "x": 222,
+        "y": 60,
+        "w": 924,
+        "h": 629
+      },
+      {
+        "x": 226,
+        "y": 62,
+        "w": 908,
+        "h": 194
+      },
+      {
+        "x": 226,
+        "y": 268,
+        "w": 908,
+        "h": 109
+      },
+      {
+        "x": 226,
+        "y": 389,
+        "w": 908,
+        "h": 326
+      },
+      {
+        "x": 226,
+        "y": 449,
+        "w": 908,
+        "h": 260
+      },
+      {
+        "x": 226,
+        "y": 484,
+        "w": 908,
+        "h": 225
+      },
+      {
+        "x": 226,
+        "y": 727,
+        "w": 908,
+        "h": 134
+      },
+      {
+        "x": 226,
+        "y": 763,
+        "w": 908,
+        "h": 92
+      },
+      {
+        "x": 235,
+        "y": 766,
+        "w": 895,
+        "h": 86
+      }
+    ]
+  },
+  "rows": [
+    {
+      "y": 62,
+      "top": 62,
+      "bottom": 81,
+      "items": [
+        {
+          "class": "StrongBodyLabel",
+          "objectName": "",
+          "text": "采集与识别",
+          "x": 226,
+          "y": 62,
+          "w": 908,
+          "h": 19,
+          "right": 1134,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1134
+    },
+    {
+      "y": 98,
+      "top": 98,
+      "bottom": 130,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "音源",
+          "x": 226,
+          "y": 98,
+          "w": 221,
+          "h": 32,
+          "right": 447,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "ComboBox",
+          "objectName": "",
+          "text": "系统内录（WASAPI）",
+          "x": 455,
+          "y": 98,
+          "w": 221,
+          "h": 32,
+          "right": 676,
+          "kind": "combo",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "ComboBox",
+          "objectName": "",
+          "text": "（设备枚举失败）",
+          "x": 684,
+          "y": 98,
+          "w": 221,
+          "h": 32,
+          "right": 905,
+          "kind": "combo",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "刷新设备",
+          "x": 913,
+          "y": 98,
+          "w": 221,
+          "h": 32,
+          "right": 1134,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1134
+    },
+    {
+      "y": 138,
+      "top": 138,
+      "bottom": 170,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "WAV",
+          "x": 226,
+          "y": 138,
+          "w": 29,
+          "h": 32,
+          "right": 255,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "LineEdit",
+          "objectName": "",
+          "text": "",
+          "x": 263,
+          "y": 138,
+          "w": 775,
+          "h": 32,
+          "right": 1038,
+          "kind": "input",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "浏览…",
+          "x": 1046,
+          "y": 138,
+          "w": 88,
+          "h": 32,
+          "right": 1134,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1134
+    },
+    {
+      "y": 178,
+      "top": 178,
+      "bottom": 210,
+      "items": [
+        {
+          "class": "BodyLabel",
+          "objectName": "",
+          "text": "校准",
+          "x": 226,
+          "y": 178,
+          "w": 297,
+          "h": 32,
+          "right": 523,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        },
+        {
+          "class": "ComboBox",
+          "objectName": "",
+          "text": "中英双语（bi）",
+          "x": 531,
+          "y": 178,
+          "w": 298,
+          "h": 32,
+          "right": 829,
+          "kind": "combo",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "QCheckBox",
+          "objectName": "",
+          "text": "同步输出 SRT",
+          "x": 837,
+          "y": 185,
+          "w": 297,
+          "h": 17,
+          "right": 1134,
+          "kind": "check",
+          "font": {
+            "pointSize": 9.0,
+            "pixelSize": null,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Microsoft YaHei UI"
+          },
+          "fg": "#c9cdd3",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1134
+    },
+    {
+      "y": 218,
+      "top": 218,
+      "bottom": 250,
+      "items": [
+        {
+          "class": "PrimaryPushButton",
+          "objectName": "",
+          "text": "开始",
+          "x": 226,
+          "y": 218,
+          "w": 221,
+          "h": 32,
+          "right": 447,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#000000",
+          "bg": "#73ffa8"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "停止",
+          "x": 455,
+          "y": 218,
+          "w": 221,
+          "h": 32,
+          "right": 676,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "显示悬浮窗",
+          "x": 684,
+          "y": 218,
+          "w": 221,
+          "h": 32,
+          "right": 905,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        },
+        {
+          "class": "PushButton",
+          "objectName": "",
+          "text": "打开输出目录",
+          "x": 913,
+          "y": 218,
+          "w": 221,
+          "h": 32,
+          "right": 1134,
+          "kind": "button",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#ffffff"
+        }
+      ],
+      "rightEdge": 1134
+    },
+    {
+      "y": 268,
+      "top": 268,
+      "bottom": 287,
+      "items": [
+        {
+          "class": "StrongBodyLabel",
+          "objectName": "",
+          "text": "运行状态",
+          "x": 226,
+          "y": 268,
+          "w": 908,
+          "h": 19,
+          "right": 1134,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1134
+    },
+    {
+      "y": 304,
+      "top": 304,
+      "bottom": 323,
+      "items": [
+        {
+          "class": "StrongBodyLabel",
+          "objectName": "",
+          "text": "未开始",
+          "x": 226,
+          "y": 304,
+          "w": 908,
+          "h": 19,
+          "right": 1134,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1134
+    },
+    {
+      "y": 331,
+      "top": 331,
+      "bottom": 347,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "ASR：未检测 · 本地引擎：未检测",
+          "x": 226,
+          "y": 331,
+          "w": 908,
+          "h": 16,
+          "right": 1134,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1134
+    },
+    {
+      "y": 355,
+      "top": 355,
+      "bottom": 371,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "SRT：—",
+          "x": 226,
+          "y": 355,
+          "w": 908,
+          "h": 16,
+          "right": 1134,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1134
+    },
+    {
+      "y": 389,
+      "top": 389,
+      "bottom": 408,
+      "items": [
+        {
+          "class": "StrongBodyLabel",
+          "objectName": "",
+          "text": "字幕流",
+          "x": 226,
+          "y": 389,
+          "w": 908,
+          "h": 19,
+          "right": 1134,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1134
+    },
+    {
+      "y": 416,
+      "top": 416,
+      "bottom": 432,
+      "items": [
+        {
+          "class": "CaptionLabel",
+          "objectName": "",
+          "text": "最近 300 条；悬浮层只显示最新 2 条",
+          "x": 226,
+          "y": 416,
+          "w": 908,
+          "h": 16,
+          "right": 1134,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 12,
+            "weight": 400,
+            "weightName": "Normal",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1134
+    },
+    {
+      "y": 727,
+      "top": 727,
+      "bottom": 746,
+      "items": [
+        {
+          "class": "StrongBodyLabel",
+          "objectName": "",
+          "text": "日志",
+          "x": 226,
+          "y": 727,
+          "w": 908,
+          "h": 19,
+          "right": 1134,
+          "kind": "label",
+          "font": {
+            "pointSize": null,
+            "pixelSize": 14,
+            "weight": 600,
+            "weightName": "DemiBold",
+            "family": "Segoe UI"
+          },
+          "fg": "#ffffff",
+          "bg": "#000000"
+        }
+      ],
+      "rightEdge": 1134
+    }
+  ]
+}

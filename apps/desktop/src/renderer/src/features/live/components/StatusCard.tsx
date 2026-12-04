@@ -10,6 +10,7 @@ interface StatusCardProps {
   statusText: string
   srtPath: string
   overlay: OverlayState | null
+  className?: string
 }
 
 const ROUTER_LABEL: Record<string, string> = {
@@ -36,9 +37,9 @@ function statsLine(status: LiveStatus): string {
   ].join(' · ')
 }
 
-export function StatusCard({ status, statusText, srtPath, overlay }: StatusCardProps) {
+export function StatusCard({ status, statusText, srtPath, overlay, className = '' }: StatusCardProps) {
   return (
-    <Card title="运行状态">
+    <Card title="运行状态" className={className}>
       <div className="lv-status">
         <strong className="lv-status-text">{statusText}</strong>
       </div>

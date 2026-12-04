@@ -71,6 +71,10 @@ powershell -ExecutionPolicy Bypass -File .\installer\build.ps1
 
 - `-SkipAppBuild`：跳过 `npm run build`，复用已有 `out\`
 - `-OutputDir "D:\somewhere"`：指定安装包输出目录
+- `-EngineRoot "<path>"`：Python 引擎根（含 `src\agent_cli.py`）；默认取与本仓库同级的 `视频工具箱`
+- `-WithoutEngine`：退回旧行为（只带 calib_core 快照 + 安装时建目录联接），安装包约 105 MB
+
+默认 `-WithEngine`：把引擎的 `src\`、根级 `*.py` 与 `tools\`（含 Python 3.12 全量运行时；**不含** `asr_model` / `live_model` 模型权重）整体打进 `<安装目录>\resources\python-engine`，安装后无需本机 Python，也不依赖旧工程目录。模型权重在首次使用时由程序引导下载。
 
 构建会生成 `installer\build\gen\BuildInfo.g.cs`（版本、产品名、AppId 等常量），再编译安装器与卸载器。每次构建都会重新生成载荷、补丁应用 exe、封装安装包并输出 SHA-256。
 
@@ -79,17 +83,17 @@ powershell -ExecutionPolicy Bypass -File .\installer\build.ps1
 - **默认目录**：`D:\VideoToolbox TS`（D 盘存在且可写时）；否则 `%LOCALAPPDATA%\Programs\VideoToolbox`。已安装时沿用注册表中的 `InstallLocation`。
 - **权限**：用户级安装，写 `HKCU`，不需要管理员权限。
 - **快捷方式**：桌面 `视频工具箱.lnk`；开始菜单 `视频工具箱\视频工具箱.lnk` 与 `卸载视频工具箱.lnk`。
-- **Python 引擎**：不复制引擎、不改全局环境变量；在 `<安装目录>\resources\python` 创建目录联接，指向用户选择的引擎根（需含 `src\agent_cli.py`）。客户端按 `appPath/../python` 自动发现。卸载只删除联接，不触碰引擎目录。
+- **Python 引擎**：默认把引擎实体目录随包装到 `<安装目录>\resources\python-engine`（`src\`、根级脚本、`tools\` 含 Python 3.12 运行时、ffmpeg/ffprobe/yt-dlp/mpv），不写系统环境变量，也不需要本机装 Python。只有显式给 `/PYTHONROOT`（或 `-WithoutEngine` 构建出的包）才会在 `<安装目录>\resources\python` 建目录联接指向外部引擎；已有实体目录时安装器不会改动它。卸载只删随包目录与联接，不触碰用户自选的引擎。
 - **原 Python 版目录保护**：若目标目录同时存在 `src\agent_cli.py` 与 `tools\python\python.exe`，安装向导会阻止覆盖，要求换目录。
 - **安装回执**：`<安装目录>\installer-receipt.txt` 记录文件、快捷方式、引擎联接；卸载按回执精确清理。
-- **用户数据**：默认保留 `%APPDATA%\视频工具箱` 与 `%APPDATA%\video-toolbox`；只有显式 `/DELETEDATA` 才删除。
+- **用户数据**：运行期统一收口到 `<安装目录>\userData`（配置、Chromium 缓存、校准作业、临时文件都在这里）；卸载默认保留，只有显式 `/DELETEDATA` 才删除。首次启动会把旧版 `%APPDATA%\视频工具箱` 的配置迁移过来（旧目录仅作历史遗留，不再写入）。
 
 ## 静默命令行
 
 安装：
 
 ```powershell
-.\视频工具箱TS_Setup_v1.15.4.exe /S /DIR="D:\VideoToolbox TS" /PYTHONROOT="D:\VideoToolbox" /LOG="%TEMP%\vt-install.log"
+.\视频工具箱TS_Setup_v1.15.4.exe /S /DIR="D:\VideoToolbox TS" /LOG="%TEMP%\vt-install.log"
 ```
 
 | 参数 | 作用 |
@@ -98,8 +102,8 @@ powershell -ExecutionPolicy Bypass -File .\installer\build.ps1
 | `/DIR="..."` | 指定安装目录 |
 | `/NODESKTOP` | 不创建桌面快捷方式 |
 | `/NOSTARTMENU` | 不创建开始菜单快捷方式 |
-| `/NOPYTHON` | 不关联 Python 引擎 |
-| `/PYTHONROOT="..."` | 指定引擎根目录；未指定时自动探测 |
+| `/NOPYTHON` | 不关联外置 Python 引擎（随包引擎不受影响） |
+| `/PYTHONROOT="..."` | 显式改用该引擎根目录（在 `resources\python` 建联接覆盖随包引擎） |
 | `/LAUNCH` | 安装成功后启动客户端 |
 | `/LOG="..."` | 指定日志路径；默认 `%TEMP%\VideoToolboxSetup-时间戳.log` |
 
@@ -114,7 +118,7 @@ powershell -ExecutionPolicy Bypass -File .\installer\build.ps1
 | `/S` | 静默卸载 |
 | `/UNINSTALL` | 卸载模式（开始菜单快捷方式也带此参数） |
 | `/DIR="..."` | 指定安装目录；默认取卸载器所在目录 |
-| `/DELETEDATA` | 同时删除 `%APPDATA%` 下的用户数据 |
+| `/DELETEDATA` | 同时删除 `<安装目录>\userData` 与旧 `%APPDATA%` 下的用户数据 |
 | `/FORCE` | 回执缺失时允许直接删除整个安装目录 |
 
 退出码：`0` 成功；`1` 失败；`2` 取消或需要先关闭程序。
@@ -145,7 +149,7 @@ powershell -ExecutionPolicy Bypass -File .\installer\build.ps1
 | Python 引擎联接 | `resources\python` → `D:\VideoToolbox`，类型 Junction |
 | Electron 结构冒烟 | `ELECTRON_RUN_AS_NODE` 下 Electron 33.4.11，主进程/预加载入口存在 |
 | 静默卸载 | 退出码 0，安装目录、快捷方式、注册表项全部清除 |
-| 引擎与用户数据 | 引擎目录完好，`%APPDATA%\视频工具箱` 保留 |
+| 引擎与用户数据 | 引擎目录完好，`<安装目录>\userData` 保留 |
 
 ## 说明
 

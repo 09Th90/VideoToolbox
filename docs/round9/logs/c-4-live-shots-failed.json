@@ -1,11 +1,11 @@
 {
   "mode": "failed",
   "fixture": {
-    "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-failed-SAltwv",
-    "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-failed-SAltwv\\data-root",
+    "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-failed-tZj0Tf",
+    "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-failed-tZj0Tf\\data-root",
     "pythonRoot": "D:\\Agent Work\\软件开发\\视频工具箱",
     "stubDaemon": {
-      "entry": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-failed-SAltwv\\stub_live_daemon.py",
+      "entry": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-live-shots-failed-tZj0Tf\\stub_live_daemon.py",
       "mode": "asr-unavailable"
     },
     "fixtureLabel": "桩 daemon（真实 stdio 行协议，非真实 Python 引擎 / 非真实 ASR）"
@@ -13,14 +13,14 @@
   "file": "docs\\round9\\shots\\c-4-live-failed.png",
   "width": 2720,
   "height": 1800,
-  "bytes": 117211,
-  "sha256": "0A051B8046FF5B98E7A5626BCD09DE173BE7109DABC20069CF3D7CF65CFE5BDF",
+  "bytes": 192702,
+  "sha256": "6A0D40889A82E109281BA17416AE66D7BAF7434F322F4AEB80C0D7663922010B",
   "consoleErrors": [],
   "observed": {
     "ok": true,
     "present": true,
     "active": true,
-    "text": "实时字幕\n系统内录 / 麦克风 / WAV 回归三音源实时双语字幕；默认本地优先、离线可转写， 云端百炼仅作可选增强（需 Key），同步增量输出 SRT。\n实时字幕服务不可用\n本机未安装实时引擎（ASR 不可用）\n重试连接",
+    "text": "实时字幕服务未连接：本机未安装实时引擎（ASR 不可用）；可点「刷新设备」重试。\n采集与识别\n音源\n系统内录（WASAPI）\n（无可用设备）\n刷新设备\nWAV\n浏览…\n校准\n中英双语（bi）\n同步输出 SRT\n开始\n停止\n显示悬浮窗\n打开输出目录\n运行状态\n未开始\nASR：未检测 · 本地引擎：未检测\nSRT：—\n悬浮窗\n隐藏 · 字号 主 32 / 副 25 · 穿透 关闭\n字幕流\n最近 300 条；悬浮层只显示最新 2 条\n时间\t译文\t原文\t后端\n暂无字幕\n日志\n1 条错误记录\n共 1 条，最新在底部\n折叠\n[20:57:40] 状态拉取失败：本机未安装实时引擎（ASR 不可用）",
     "envelope": {
       "code": "asr-unavailable",
       "message": "本机未安装实时引擎 → asr_unavailable",
@@ -30,7 +30,7 @@
   },
   "coverage": "hard",
   "problems": [],
-  "startedAt": "2026-11-30T13:57:21.511Z",
-  "finishedAt": "2026-11-30T13:57:23.618Z",
+  "startedAt": "2026-12-02T12:57:38.980Z",
+  "finishedAt": "2026-12-02T12:57:41.270Z",
   "note": "桩 daemon 对 live.status 回 asr-unavailable 失败信封；页面经 errorCopy 呈现真实原因，非 daemon-down / 内部错误。"
 }

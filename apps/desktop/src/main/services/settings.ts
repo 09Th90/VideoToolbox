@@ -1,37 +1,28 @@
 /**
- * 设置服务：Python 唯一真源 ↔ 渲染层设置视图的适配层。
+ * 设置服务：原生 settings-store ↔ 渲染层设置视图的适配层（W1.3 起不再依赖 Python）。
  *
- * Python 契约（contracts/settings-service.schema.json / src/features/_settings_service.py）：
- *   get   → {ok:true, command:'get', service, settings:{ai,asr,dirs,dataRoot}, capabilities}
- *   patch → {ok:true, command:'patch', changed, restartRequired, settings, capabilities,
- *            secretActions?, dataRootOperation?}
- *   test  → {ok:true, command:'test', target, passed, detail, secret, fields, restartRequired:false}
- *   失败  → {ok:false, command, error:{code,message,field?}}（--json 模式下退出码 1）
+ * 对外契约（与旧 Python 信封同形，渲染层无需感知实现变化）：
+ *   get   → {ok:true, snapshot:{dirs,ai,asr,calib?,dataRoot?,capabilities?}}
+ *   patch → {ok:true, snapshot, changed, restartRequired, secretActions?, dataRootOperation?}
+ *   test  → {ok:true|false, target, message, detail, latencyMs, secretState}
  *
  * 本层负责三件事：
- * 1. 把设置页字段（ai.key / dirs.dataRoot / 协议中文标签）翻译成 Python 规范字段；
- * 2. 把 Python 响应收窄为只读视图（密钥只给 configured + 固定掩码，绝不回显明文）；
+ * 1. 把设置页字段（ai.key / dirs.dataRoot / 协议中文标签 / calib 别名）规范成存储键；
+ * 2. 把存储快照收窄为只读视图（密钥只给 configured + 固定掩码，绝不回显明文）；
  * 3. 失败一律返回可读的 {ok:false, code, error}，不伪报保存或测试成功。
  *
  * 关键语义：
- * - secret 空串 = 保留原密钥；clearSecret=true 才清除（密钥只经 stdin 传给 Python）；
- * - test 的 ok=true 只代表命令执行成功，测试结论必须看 passed；
- * - python-exit 只在「未拿到结构化失败信封」或「ok=true 却非零退出」时报告。
+ * - secret 空串 = 保留原密钥；clearSecret=true 才清除；
+ * - 写入是原子的（settings-store 的 tmp + rename），非法补丁在写盘前被拒；
+ * - test 的 ok 就是测试结论；失败统一 code='test-failed'，不混淆成服务异常。
  *
  * 错误语义（SettingsErrorCode）：
- *   python-not-configured  未注入 Python 根目录 / 根目录不存在（未调用 Python）
- *   python-missing-entry   agent_cli.py 不存在（未调用 Python）
- *   python-spawn-failed    解释器无法启动
- *   python-timeout         超时（读设置默认 15s，测试默认 30s）
- *   python-exit            非零退出且没有可解析的 ok:false 信封（或 ok:true 却非零退出）
- *   python-bad-json        stdout 不是 JSON 对象
- *   python-contract        JSON 缺少 dirs / ai / asr 分区
- *   python-rejected        Python 明确返回 ok=false；pythonCode / field 保留原始定位
- *   invalid-patch          补丁不是对象 / 含未知字段 / 类型不符（未调用 Python）
- *   empty-patch            补丁没有任何可提交字段（未调用 Python）
- *   invalid-target         测试目标不是 ai / asr（未调用 Python）
- *   test-failed            test 命令成功但 passed=false（测试未通过，不是服务失败）
- *   unknown                其它异常（原始消息保留，便于排障）
+ *   invalid-patch   补丁不是对象 / 含未知字段 / 类型不符 / 互斥字段冲突
+ *   empty-patch     补丁没有任何可提交字段
+ *   invalid-target  测试目标不是 ai / asr
+ *   python-contract 存储快照缺分区（保留旧错误码，渲染层按同一分支处理）
+ *   test-failed     连通测试未通过
+ *   unknown         其它异常（原始消息保留，便于排障）
  */
 import { DEFAULT_CONFIG } from '../../shared/defaults'
 import type {
@@ -53,16 +44,14 @@ import type {
   SettingsTestOptions,
   SettingsTestResult
 } from '../../shared/types'
+import { syncAsrToEngine } from './asr-engine-sync'
 import {
-  DEFAULT_PYTHON_TIMEOUT_MS,
-  PythonCliError,
-  createPythonCliRunner,
-  parseJsonOutput,
-  resolvePythonCliConfig,
-  type PythonCliConfig,
-  type PythonCliErrorKind,
-  type PythonCliRunner
-} from './python-cli'
+  applySettingsRequest,
+  currentSecrets,
+  readSettingsStore,
+  sanitizeAiDiscovered,
+  settingsStorePayload
+} from './settings-store'
 
 export const SECRET_MASK = '••••••••'
 
@@ -70,7 +59,16 @@ const MAX_ERROR_CHARS = 400
 /** 连通测试可能涉及真实网络往返，单独放宽到 30s。 */
 const TEST_TIMEOUT_MS = 30000
 
-const AI_PATCH_FIELDS = ['enabled', 'baseUrl', 'textModel', 'visionModel', 'key', 'secret', 'clearSecret'] as const
+const AI_PATCH_FIELDS = [
+  'enabled',
+  'baseUrl',
+  'textModel',
+  'visionModel',
+  'contextTokens',
+  'key',
+  'secret',
+  'clearSecret'
+] as const
 const ASR_PATCH_FIELDS = [
   'mode',
   'baseUrl',
@@ -94,7 +92,8 @@ const CALIB_PATCH_FIELDS = [
   'style',
   'thinking',
   'webEnabled',
-  'reasoningEffort'
+  'reasoningEffort',
+  'agentV3'
 ] as const
 const TOP_PATCH_FIELDS = ['ai', 'asr', 'dirs', 'calib', 'dataRoot'] as const
 
@@ -154,12 +153,13 @@ const ASR_PROTOCOL_TO_PYTHON: Readonly<Record<string, string>> = {
   'AssemblyAI': 'assemblyai',
   '百炼实时（WebSocket）': 'dashscope_realtime',
   '百炼原生（ASR 专用端点）': 'dashscope_native',
+  '百炼 Filetrans（异步转写）': 'dashscope_filetrans',
   '百炼异步文件转写': 'dashscope_filetrans'
 }
 
-/** Python 规范值 → 界面标签，保证下拉框能命中现有选项。 */
-const ASR_PROTOCOL_TO_VIEW: Readonly<Record<string, string>> = {
-  auto: 'auto',
+/** 规范值 → 界面标签，与 Python `settings_page.ASR_PROTO_LABELS` 逐字一致。 */
+export const ASR_PROTOCOL_TO_VIEW: Readonly<Record<string, string>> = {
+  auto: '自动识别（推荐）',
   openai: 'OpenAI Whisper 兼容',
   azure: 'Azure OpenAI',
   chat_audio: 'Chat 音频转写（百炼 / MiMo）',
@@ -171,24 +171,58 @@ const ASR_PROTOCOL_TO_VIEW: Readonly<Record<string, string>> = {
   assemblyai: 'AssemblyAI',
   dashscope_realtime: '百炼实时（WebSocket）',
   dashscope_native: '百炼原生（ASR 专用端点）',
-  dashscope_filetrans: '百炼异步文件转写'
+  dashscope_filetrans: '百炼 Filetrans（异步转写）'
 }
 
-/** 可注入依赖：测试传假 runner / 假配置，生产环境留空走环境变量。 */
+/** 差分门禁用：Python `ASR_PROTO_KEYS` 顺序，与上面的映射同源。 */
+export const ASR_PROTOCOL_KEYS = [
+  'auto',
+  'openai',
+  'azure',
+  'chat_audio',
+  'deepgram',
+  'elevenlabs',
+  'gemini',
+  'volcengine',
+  'assemblyai',
+  'dashscope_realtime',
+  'dashscope_native',
+  'dashscope_filetrans'
+] as const
+
+/**
+ * 可注入依赖：`timeoutMs` 控制原生连通测试的超时。
+ * `runner` / `config` 仅为兼容旧调用签名保留，已不参与设置读写（W1.3 去 Python）。
+ */
 export interface SettingsServiceDeps {
-  readonly runner?: PythonCliRunner
-  readonly config?: PythonCliConfig
+  /** @deprecated 设置服务不再调用 Python 或任何外部 runner。 */
+  readonly runner?: unknown
+  /** @deprecated 设置服务不再调用 Python。 */
+  readonly config?: unknown
   readonly timeoutMs?: number
 }
 
-/** 请求本身的校验失败（未调用 Python）。 */
+/**
+ * 请求本身的校验失败（未写盘）。
+ * `pythonCode` / `field` 与 Python 设置服务同词表（invalid_request / unknown_field / invalid_value），
+ * 用于差分门禁与旧错误分支兼容；`code` 仍是渲染层使用的 SettingsErrorCode。
+ */
 class SettingsRequestError extends Error {
   readonly code: SettingsErrorCode
+  readonly pythonCode: string
+  readonly field?: string
 
-  constructor(code: SettingsErrorCode, message: string) {
+  constructor(
+    code: SettingsErrorCode,
+    message: string,
+    detail: { pythonCode?: string; field?: string } = {}
+  ) {
     super(message)
     this.name = 'SettingsRequestError'
     this.code = code
+    this.pythonCode =
+      detail.pythonCode ?? (code === 'empty-patch' ? 'invalid_request' : 'invalid_value')
+    if (detail.field) this.field = detail.field
   }
 }
 
@@ -284,7 +318,9 @@ function protocolToView(value: string): string {
 function sectionObject(value: unknown, name: string): Record<string, unknown> | null {
   if (value === undefined || value === null) return null
   if (!isRecord(value)) {
-    throw new SettingsRequestError('invalid-patch', `设置补丁的 ${name} 分区必须是对象。`)
+    throw new SettingsRequestError('invalid-patch', `设置补丁的 ${name} 分区必须是对象。`, {
+      field: name
+    })
   }
   if (Object.keys(value).length === 0) return null
   return value
@@ -299,14 +335,16 @@ function rejectUnknownFields(
   if (section === 'asr' && ('smartSplit' in raw || 'wordTimestamps' in raw)) {
     throw new SettingsRequestError(
       'invalid-patch',
-      'asr.smartSplit / asr.wordTimestamps 仍由 TS 配置持有，未迁移到 Python 设置服务。'
+      'asr.smartSplit / asr.wordTimestamps 仍由 TS 配置持有，未迁移到设置服务的存储层。',
+      { pythonCode: 'unknown_field', field: 'asr.smartSplit' }
     )
   }
   for (const key of Object.keys(raw)) {
     if (!allowed.includes(key)) {
       throw new SettingsRequestError(
         'invalid-patch',
-        `不支持的设置项：${section}.${key}（该字段尚未迁移到 Python 设置服务）。`
+        `不支持的设置项：${section}.${key}。`,
+        { pythonCode: 'unknown_field', field: `${section}.${key}` }
       )
     }
   }
@@ -316,7 +354,9 @@ function readString(raw: Record<string, unknown>, key: string, section: string):
   if (!(key in raw)) return undefined
   const value = raw[key]
   if (typeof value !== 'string') {
-    throw new SettingsRequestError('invalid-patch', `${section}.${key} 必须是字符串。`)
+    throw new SettingsRequestError('invalid-patch', `${section}.${key} 必须是字符串。`, {
+      field: `${section}.${key}`
+    })
   }
   return value
 }
@@ -325,7 +365,9 @@ function readBoolean(raw: Record<string, unknown>, key: string, section: string)
   if (!(key in raw)) return undefined
   const value = raw[key]
   if (typeof value !== 'boolean') {
-    throw new SettingsRequestError('invalid-patch', `${section}.${key} 必须是布尔值。`)
+    throw new SettingsRequestError('invalid-patch', `${section}.${key} 必须是布尔值。`, {
+      field: `${section}.${key}`
+    })
   }
   return value
 }
@@ -342,7 +384,8 @@ function readInteger(
   if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) {
     throw new SettingsRequestError(
       'invalid-patch',
-      `${section}.${key} 必须是 ${min}–${max} 的整数。`
+      `${section}.${key} 必须是 ${min}–${max} 的整数。`,
+      { field: `${section}.${key}` }
     )
   }
   return value
@@ -399,6 +442,11 @@ function normalizeAiSection(value: unknown): {
       keys.push('ai.' + field)
     }
   }
+  const contextTokens = readInteger(raw, 'contextTokens', 'ai', 0, 2_000_000)
+  if (contextTokens !== undefined) {
+    patch.contextTokens = contextTokens
+    keys.push('ai.contextTokens')
+  }
 
   const secret = resolveSecret(raw, 'ai')
   if (secret.value) {
@@ -431,7 +479,9 @@ function normalizeAsrSection(value: unknown): {
   if ('mode' in raw) {
     const mode = raw.mode
     if (mode !== 'service' && mode !== 'local') {
-      throw new SettingsRequestError('invalid-patch', 'asr.mode 只能是 service 或 local。')
+      throw new SettingsRequestError('invalid-patch', 'asr.mode 只能是 service 或 local。', {
+        field: 'asr.mode'
+      })
     }
     patch.mode = mode
     keys.push('asr.mode')
@@ -454,7 +504,9 @@ function normalizeAsrSection(value: unknown): {
   if ('protocol' in raw) {
     const protocol = raw.protocol
     if (typeof protocol !== 'string') {
-      throw new SettingsRequestError('invalid-patch', 'asr.protocol 必须是字符串。')
+      throw new SettingsRequestError('invalid-patch', 'asr.protocol 必须是字符串。', {
+        field: 'asr.protocol'
+      })
     }
     patch.protocol = protocolToPython(protocol)
     keys.push('asr.protocol')
@@ -511,10 +563,14 @@ function normalizeDataRootSection(value: unknown): {
   const reset = readBoolean(raw, 'reset', 'dataRoot')
 
   if (reset === true && path) {
-    throw new SettingsRequestError('invalid-patch', 'dataRoot.reset 与 dataRoot.path 不能同时使用。')
+    throw new SettingsRequestError('invalid-patch', 'dataRoot.reset 与 dataRoot.path 不能同时使用。', {
+      field: 'dataRoot.path'
+    })
   }
   if (reset !== true && !path) {
-    throw new SettingsRequestError('invalid-patch', 'dataRoot 需要 path（绝对路径）或 reset=true。')
+    throw new SettingsRequestError('invalid-patch', 'dataRoot 需要 path（绝对路径）或 reset=true。', {
+      field: 'dataRoot'
+    })
   }
 
   const patch: Record<string, unknown> = {}
@@ -525,8 +581,8 @@ function normalizeDataRootSection(value: unknown): {
 }
 
 /**
- * AI 校准六字段：只接受 Python 契约字段名；旧别名（auto / term / 中文 effort）
- * 在写目标前归一，避免 Python 存到别名值。
+ * AI 校准六字段：只接受契约字段名；旧别名（auto / term / 中文 effort）
+ * 在写目标前归一，避免存储到别名值。
  */
 function normalizeCalibSection(value: unknown): {
   patch: Record<string, unknown>
@@ -556,14 +612,15 @@ function normalizeCalibSection(value: unknown): {
     if (canonical === null) {
       throw new SettingsRequestError(
         'invalid-patch',
-        `calib.style 只能是 ${CALIB_STYLE_VALUES.join(' / ')}。`
+        `calib.style 只能是 ${CALIB_STYLE_VALUES.join(' / ')}。`,
+        { field: 'calib.style' }
       )
     }
     patch.style = canonical
     keys.push('calib.style')
   }
 
-  for (const field of ['thinking', 'webEnabled'] as const) {
+  for (const field of ['thinking', 'webEnabled', 'agentV3'] as const) {
     const item = readBoolean(raw, field, 'calib')
     if (item !== undefined) {
       patch[field] = item
@@ -577,7 +634,8 @@ function normalizeCalibSection(value: unknown): {
     if (canonical === null) {
       throw new SettingsRequestError(
         'invalid-patch',
-        `calib.reasoningEffort 只能是 ${CALIB_EFFORT_VALUES.join(' / ')}（或旧中文标签）。`
+        `calib.reasoningEffort 只能是 ${CALIB_EFFORT_VALUES.join(' / ')}（或旧中文标签）。`,
+        { field: 'calib.reasoningEffort' }
       )
     }
     patch.reasoningEffort = canonical
@@ -598,7 +656,8 @@ function normalizePatch(input: unknown): NormalizedPatch {
     if (!(TOP_PATCH_FIELDS as readonly string[]).includes(section)) {
       throw new SettingsRequestError(
         'invalid-patch',
-        `设置补丁不支持分区：${section}（只允许 ai / asr / dirs / calib / dataRoot）。`
+        `设置补丁不支持分区：${section}（只允许 ai / asr / dirs / calib / dataRoot）。`,
+        { pythonCode: 'unknown_field', field: section }
       )
     }
   }
@@ -646,13 +705,16 @@ function normalizePatch(input: unknown): NormalizedPatch {
     if (rootPath && rootPath !== explicit) {
       throw new SettingsRequestError(
         'invalid-patch',
-        'dirs.dataRoot 与 dataRoot.path 不能给出不同路径。'
+        'dirs.dataRoot 与 dataRoot.path 不能给出不同路径。',
+        { field: 'dataRoot.path' }
       )
     }
     rootPath = explicit
   }
   if (dataRoot?.patch.reset === true && rootPath) {
-    throw new SettingsRequestError('invalid-patch', 'dataRoot.reset 与 dirs.dataRoot 不能同时使用。')
+    throw new SettingsRequestError('invalid-patch', 'dataRoot.reset 与 dirs.dataRoot 不能同时使用。', {
+      field: 'dataRoot.path'
+    })
   }
   if (dataRoot || rootPath) {
     request.dataRoot = { ...(dataRoot?.patch ?? {}), ...(rootPath ? { path: rootPath } : {}) }
@@ -665,153 +727,21 @@ function normalizePatch(input: unknown): NormalizedPatch {
   return { request, keys: uniqueKeys, secrets, intent }
 }
 
-/** 双保险：即使未来有人把密钥拼进参数，这里也会在调用前拦住。 */
-function assertNoSecretsInArgs(args: readonly string[], secrets: readonly string[]): void {
-  // 只对长度足够的密钥做包含判断：短字符串（如 "ai"）会与 --target ai 这类正常参数误撞。
-  const MIN_GUARD_LENGTH = 6
-  for (const arg of args) {
-    for (const secret of secrets) {
-      const trimmed = secret.trim()
-      if (trimmed.length < MIN_GUARD_LENGTH) continue
-      if (arg.includes(secret) || arg.includes(trimmed)) {
-        throw new SettingsRequestError('invalid-patch', '拒绝把密钥放进命令行参数：密钥只能经 stdin 传递。')
-      }
-    }
-  }
-}
-
-/** 读取 Python 失败信封：error 现在是对象 {code,message,field?}，不再是字符串。 */
-function failureMessage(payload: Record<string, unknown>): string {
-  const error = payload.error
-  if (isRecord(error)) {
-    const message = typeof error.message === 'string' ? error.message.trim() : ''
-    if (message) return message
-    const code = typeof error.code === 'string' ? error.code.trim() : ''
-    if (code) return `Python 设置服务失败（${code}），未提供可读原因。`
-  } else if (typeof error === 'string' && error.trim()) {
-    return error.trim()
-  }
-
-  for (const key of ['message', 'detail']) {
-    const value = payload[key]
-    if (typeof value === 'string' && value.trim()) return value.trim()
-  }
-  return 'Python 设置服务返回 ok=false，未说明原因。'
-}
-
-function pythonErrorCode(payload: Record<string, unknown>): string | undefined {
-  const error = payload.error
-  if (isRecord(error) && typeof error.code === 'string' && error.code.trim()) {
-    return error.code.trim()
-  }
-  return undefined
-}
-
-function pythonErrorField(payload: Record<string, unknown>): string | undefined {
-  const error = payload.error
-  if (isRecord(error) && typeof error.field === 'string' && error.field.trim()) {
-    return error.field.trim()
-  }
-  return undefined
-}
-
-function payloadDetail(payload: Record<string, unknown>, secrets: readonly string[]): string | undefined {
-  for (const key of ['detail', 'message']) {
-    const value = payload[key]
-    if (typeof value === 'string' && value.trim()) {
-      return redactSettingsText(value.trim(), secrets)
-    }
-  }
-  return undefined
-}
-
-function payloadLatency(payload: Record<string, unknown>): number | undefined {
-  for (const key of ['latency_ms', 'latencyMs', 'elapsed_ms', 'elapsedMs']) {
-    const value = payload[key]
-    if (typeof value === 'number' && Number.isFinite(value) && value >= 0) return value
-  }
-  return undefined
-}
-
-async function callPython(
-  args: readonly string[],
-  stdin: string | undefined,
-  deps: SettingsServiceDeps,
-  secrets: readonly string[]
-): Promise<Record<string, unknown>> {
-  const config = deps.config ?? (deps.runner ? undefined : resolvePythonCliConfig())
-  const runner = deps.runner ?? (config ? createPythonCliRunner(config) : null)
-  if (!runner) {
-    throw new PythonCliError('not-configured', '未配置 Python 设置服务：缺少 runner 或根目录。')
-  }
-
-  const timeoutMs = deps.timeoutMs ?? config?.timeoutMs ?? DEFAULT_PYTHON_TIMEOUT_MS
-  const redact = (text: string): string => redactSettingsText(text, secrets)
-
-  const outcome = await runner({ args, stdin, timeoutMs, redact })
-
-  if (outcome.timedOut) {
-    throw new PythonCliError('timeout', `Python 设置服务超时（${timeoutMs} ms），未确认保存结果。`, {
-      detail: redact(outcome.stderr)
-    })
-  }
-
-  // 先解析 stdout：Python 业务失败也会输出 {ok:false,error:{...}} 并以退出码 1 结束。
-  const payload = parseJsonOutput(outcome.stdout)
-  if (payload) {
-    if (payload.ok === true) {
-      if (outcome.code !== 0) {
-        throw new PythonCliError('non-zero-exit', `Python 设置服务退出码 ${outcome.code}，与 ok=true 信封矛盾。`, {
-          exitCode: outcome.code,
-          detail: redact(outcome.stderr)
-        })
-      }
-      return payload
-    }
-    // ok=false（或缺少 ok）：把结构化信封交给调用方，保留 error.message / code / field。
-    return payload
-  }
-
-  if (outcome.code !== 0) {
-    throw new PythonCliError(
-      'non-zero-exit',
-      `Python 设置服务退出码 ${outcome.code === null ? '未知（进程被终止）' : outcome.code}。`,
-      { exitCode: outcome.code, detail: redact(outcome.stderr) }
-    )
-  }
-  throw new PythonCliError('invalid-json', 'Python 设置服务未返回 JSON 对象（stdout 无法解析）。')
-}
-
-function mapPythonErrorCode(kind: PythonCliErrorKind): SettingsErrorCode {
-  switch (kind) {
-    case 'not-configured':
-    case 'missing-root':
-      return 'python-not-configured'
-    case 'missing-entry':
-      return 'python-missing-entry'
-    case 'spawn-failed':
-      return 'python-spawn-failed'
-    case 'timeout':
-      return 'python-timeout'
-    case 'non-zero-exit':
-      return 'python-exit'
-    case 'invalid-json':
-      return 'python-bad-json'
-    default:
-      return 'unknown'
-  }
-}
-
+/** 统一把内部异常收成可读失败；写入失败单列，便于界面对「保存失败」给出准确提示。 */
 function failureOf(error: unknown, secrets: readonly string[] = []): SettingsFailure {
   if (error instanceof SettingsRequestError) {
-    return { ok: false, code: error.code, error: redactSettingsText(error.message, secrets) }
-  }
-  if (error instanceof PythonCliError) {
-    const detail = error.detail ? ' 详情：' + error.detail : ''
     return {
       ok: false,
-      code: mapPythonErrorCode(error.kind),
-      error: redactSettingsText(error.message + detail, secrets)
+      code: error.code,
+      error: redactSettingsText(error.message, secrets),
+      pythonCode: error.pythonCode,
+      field: error.field
+    }
+  }
+  if (error instanceof Error && 'code' in error) {
+    const code = (error as { code?: unknown }).code
+    if (code === 'settings-write-failed') {
+      return { ok: false, code: 'unknown', error: redactSettingsText(error.message, secrets) }
     }
   }
   const message = error instanceof Error ? error.message : String(error)
@@ -822,25 +752,15 @@ function failureOf(error: unknown, secrets: readonly string[] = []): SettingsFai
   }
 }
 
-function rejected(payload: Record<string, unknown>, secrets: readonly string[]): SettingsFailure {
-  const message = failureMessage(payload)
-  return {
-    ok: false,
-    code: 'python-rejected',
-    error: redactSettingsText(message, secrets),
-    pythonCode: pythonErrorCode(payload),
-    field: pythonErrorField(payload)
-  }
-}
-
-/** 校准字段的 Python 契约默认值（不是旧 TS 默认值；缺失字段按契约回退）。 */
+/** 校准字段的契约默认值（不是旧 TS 默认值；缺失字段按契约回退）。 */
 const CALIB_DEFAULTS: CalibSettingsView = {
   chunkCues: 400,
   maxChars: 60000,
   style: '',
   thinking: true,
   webEnabled: true,
-  reasoningEffort: 'high'
+  reasoningEffort: 'high',
+  agentV3: false
 }
 
 function viewInteger(
@@ -869,7 +789,8 @@ function normalizeCalibView(raw: unknown): CalibSettingsView | undefined {
     style: style === null ? CALIB_DEFAULTS.style : style,
     thinking: booleanField(raw, 'thinking', CALIB_DEFAULTS.thinking),
     webEnabled: booleanField(raw, 'webEnabled', CALIB_DEFAULTS.webEnabled),
-    reasoningEffort: effort === null ? CALIB_DEFAULTS.reasoningEffort : effort
+    reasoningEffort: effort === null ? CALIB_DEFAULTS.reasoningEffort : effort,
+    agentV3: booleanField(raw, 'agentV3', false)
   }
 }
 
@@ -955,7 +876,9 @@ function normalizeSnapshot(raw: unknown): SettingsSnapshot | null {
     key: aiSecret,
     baseUrl: stringField(aiRaw, 'baseUrl', DEFAULT_CONFIG.ai.baseUrl),
     textModel: stringField(aiRaw, 'textModel', DEFAULT_CONFIG.ai.textModel),
-    visionModel: stringField(aiRaw, 'visionModel', DEFAULT_CONFIG.ai.visionModel)
+    visionModel: stringField(aiRaw, 'visionModel', DEFAULT_CONFIG.ai.visionModel),
+    contextTokens: viewInteger(aiRaw, 'contextTokens', 0, 0, 2_000_000),
+    discovered: sanitizeAiDiscovered(aiRaw.discovered)
   }
   if (typeof aiRaw.secretConfigured === 'boolean') ai.secretConfigured = aiRaw.secretConfigured
   if (typeof aiRaw.configured === 'boolean') ai.configured = aiRaw.configured
@@ -967,13 +890,15 @@ function normalizeSnapshot(raw: unknown): SettingsSnapshot | null {
     key: asrSecret,
     model: stringField(asrRaw, 'model', DEFAULT_CONFIG.asr.model),
     prompt: stringField(asrRaw, 'prompt', DEFAULT_CONFIG.asr.prompt),
-    protocol: protocolToView(stringField(asrRaw, 'protocol', DEFAULT_CONFIG.asr.protocol)),
+    protocol: stringField(asrRaw, 'protocol', DEFAULT_CONFIG.asr.protocol),
     language: stringField(asrRaw, 'language', DEFAULT_CONFIG.asr.language),
     // Python 契约不持有这两个字段；保留默认值只为兼容设置页的旧结构，不参与写入。
     smartSplit: booleanField(asrRaw, 'smartSplit', DEFAULT_CONFIG.asr.smartSplit),
     wordTimestamps: booleanField(asrRaw, 'wordTimestamps', DEFAULT_CONFIG.asr.wordTimestamps),
     localModel: stringField(asrRaw, 'localModel', DEFAULT_CONFIG.asr.localModel),
-    localModelDir: stringField(asrRaw, 'localModelDir', DEFAULT_CONFIG.asr.localModelDir)
+    localModelDir: stringField(asrRaw, 'localModelDir', DEFAULT_CONFIG.asr.localModelDir),
+    diarize: booleanField(asrRaw, 'diarize', DEFAULT_CONFIG.asr.diarize),
+    separate: booleanField(asrRaw, 'separate', DEFAULT_CONFIG.asr.separate)
   }
   if (typeof asrRaw.secretConfigured === 'boolean') asr.secretConfigured = asrRaw.secretConfigured
   if (typeof asrRaw.configured === 'boolean') asr.configured = asrRaw.configured
@@ -1079,17 +1004,15 @@ function dataRootOperationOf(
 }
 
 /** 读取 AI / ASR / 目录快照；失败返回可读错误，不抛出。 */
-export async function getSettings(deps: SettingsServiceDeps = {}): Promise<SettingsGetResult> {
+export async function getSettings(_deps: SettingsServiceDeps = {}): Promise<SettingsGetResult> {
   try {
-    const payload = await callPython(['settings', 'get', '--json'], undefined, deps, [])
-    if (payload.ok !== true) return rejected(payload, [])
-
+    const payload: Record<string, unknown> = { ok: true, ...settingsStorePayload() }
     const snapshot = snapshotFromPayload(payload)
     if (!snapshot) {
       return {
         ok: false,
         code: 'python-contract',
-        error: 'Python 返回的设置缺少 dirs / ai / asr 分区，无法安全渲染设置。'
+        error: '设置快照缺少 dirs / ai / asr 分区，无法安全渲染设置。'
       }
     }
     return { ok: true, snapshot }
@@ -1099,12 +1022,12 @@ export async function getSettings(deps: SettingsServiceDeps = {}): Promise<Setti
 }
 
 /**
- * 保存补丁：密钥只经 stdin；Python 未明确 ok=true 时一律报失败。
- * 保存成功但快照缺失时，再读一次；读取仍失败则 ok=true + warning，如实区分「保存」与「回读」。
+ * 保存补丁：规范化 → 原子写入 settings.json → 回读快照。
+ * 保存成功但快照缺失时如实给出 warning，不伪报「已生效」。
  */
 export async function patchSettings(
   patch: SettingsPatch,
-  deps: SettingsServiceDeps = {}
+  _deps: SettingsServiceDeps = {}
 ): Promise<SettingsPatchResult> {
   let normalized: NormalizedPatch
   try {
@@ -1113,23 +1036,47 @@ export async function patchSettings(
     return failureOf(error)
   }
 
-  const args = ['settings', 'patch', '--stdin', '--json'] as const
   try {
-    assertNoSecretsInArgs(args, normalized.secrets)
-    const payload = await callPython(args, JSON.stringify(normalized.request), deps, normalized.secrets)
-    if (payload.ok !== true) return rejected(payload, normalized.secrets)
+    const applied = applySettingsRequest(normalized.request)
+    // ASR 双写：设置页与字幕页共用的 asr 段落盘后，立即经引擎自己的
+    // `settings patch` 入口下发（引擎 AI 配置 + 凭据 + 转录配置）。不做这一步，
+    // 界面选「云端」而引擎仍按旧 asr_mode 跑本地——W1.3 改成 TS 原生后丢的桥。
+    const engineSync = normalized.request.asr
+      ? await syncAsrToEngine(readSettingsStore().asr, {
+          env: process.env,
+          clearSecret: applied.secretActions.asr === 'cleared'
+        })
+      : null
+    const payload: Record<string, unknown> = {
+      ok: true,
+      ...settingsStorePayload(),
+      changed: applied.changed,
+      restartRequired: applied.restartRequired,
+      secretActions: applied.secretActions,
+      dataRootOperation: applied.dataRootOperation
+    }
 
     let snapshot: SettingsSnapshot | undefined = snapshotFromPayload(payload) ?? undefined
     let warning: string | undefined
     if (!snapshot) {
-      const refresh = await getSettings(deps)
+      const refresh = await getSettings()
       if (refresh.ok && refresh.snapshot) {
         snapshot = refresh.snapshot
       } else {
-        warning =
-          '设置已保存，但重新读取失败：' +
-          redactSettingsText(refresh.error || 'Python 未返回快照。', normalized.secrets)
+        warning = '设置已保存，但重新读取失败：' + redactSettingsText(refresh.error || '未返回快照。', normalized.secrets)
       }
+    }
+
+    // 引擎同步失败不推翻「已保存」，但必须如实告诉用户这次不会按界面跑。
+    if (engineSync && !engineSync.ok) {
+      warning = [
+        warning,
+        'ASR 设置已保存，但同步到转录引擎失败：' +
+          redactSettingsText(engineSync.error || '未知原因', normalized.secrets) +
+          '（本次转录仍按引擎旧配置执行）'
+      ]
+        .filter(Boolean)
+        .join('；')
     }
 
     return {
@@ -1175,7 +1122,63 @@ function normalizeTestDraft(
   }
 }
 
-/** 用可选草稿测试 AI / ASR；测试是否通过只看 Python 的 passed，不看 ok。 */
+/** 原生连通测试：AI 走 chat/completions 最小请求，ASR 走 /models 鉴权探测。 */
+async function probeEndpoint(
+  target: SettingsTarget,
+  baseUrl: string,
+  key: string,
+  model: string,
+  timeoutMs: number
+): Promise<{ passed: boolean; detail: string; latencyMs: number }> {
+  const started = Date.now()
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  const base = baseUrl.trim().replace(/\/+$/, '')
+  try {
+    if (!base) return { passed: false, detail: '接口地址为空，无法测试。', latencyMs: 0 }
+
+    const headers: Record<string, string> = { 'content-type': 'application/json' }
+    if (key) headers.authorization = `Bearer ${key}`
+
+    const url = target === 'ai' ? `${base}/chat/completions` : `${base}/models`
+    const init: RequestInit =
+      target === 'ai'
+        ? {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              model: model || 'glm-4.7-flash',
+              messages: [{ role: 'user', content: 'ping' }],
+              max_tokens: 1,
+              stream: false
+            }),
+            signal: controller.signal
+          }
+        : { method: 'GET', headers, signal: controller.signal }
+
+    const response = await fetch(url, init)
+    const latencyMs = Date.now() - started
+    const body = await response.text().catch(() => '')
+    if (response.ok) {
+      return { passed: true, detail: `HTTP ${response.status}，响应正常。`, latencyMs }
+    }
+    const brief = body.replace(/\s+/g, ' ').slice(0, 160)
+    return {
+      passed: false,
+      detail: `HTTP ${response.status}${brief ? '：' + brief : ''}`,
+      latencyMs
+    }
+  } catch (error) {
+    const latencyMs = Date.now() - started
+    const message = error instanceof Error ? error.message : String(error)
+    const detail = message.includes('abort') ? `请求超时（${timeoutMs} ms）。` : `请求失败：${message}`
+    return { passed: false, detail, latencyMs }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** 用可选草稿测试 AI / ASR；草稿只覆盖本次测试，不写入存储。 */
 export async function testSettings(
   options: SettingsTestOptions | undefined,
   deps: SettingsServiceDeps = {}
@@ -1202,60 +1205,51 @@ export async function testSettings(
     }
   }
 
-  const args = ['settings', 'test', '--target', target, '--stdin', '--json'] as const
-  const testDeps: SettingsServiceDeps = { ...deps, timeoutMs: deps.timeoutMs ?? TEST_TIMEOUT_MS }
-  try {
-    assertNoSecretsInArgs(args, normalized.secrets)
-    const payload = await callPython(args, JSON.stringify(normalized.request), testDeps, normalized.secrets)
-    if (payload.ok !== true) {
-      const failure = rejected(payload, normalized.secrets)
-      return {
-        ok: false,
-        target,
-        message: failure.error,
-        error: failure.error,
-        detail: payloadDetail(payload, normalized.secrets) ?? failure.error,
-        latencyMs: payloadLatency(payload),
-        code: failure.code,
-        pythonCode: failure.pythonCode,
-        field: failure.field
-      }
-    }
+  const draft = (normalized.request[target] ?? {}) as Record<string, unknown>
+  const stored = readSettingsStore()
+  const secrets = currentSecrets()
+  const secret =
+    typeof draft.secret === 'string' && draft.secret ? draft.secret : target === 'ai' ? secrets.ai : secrets.asr
+  const secretState: NonNullable<SettingsTestResult['secretState']> =
+    draft.clearSecret === true
+      ? 'cleared'
+      : typeof draft.secret === 'string' && draft.secret
+        ? 'provided'
+        : 'kept'
+  const key = secretState === 'cleared' ? '' : secret
+  const baseUrl =
+    typeof draft.baseUrl === 'string' && draft.baseUrl
+      ? draft.baseUrl
+      : target === 'ai'
+        ? stored.ai.baseUrl
+        : stored.asr.baseUrl
+  const model =
+    target === 'ai'
+      ? typeof draft.textModel === 'string' && draft.textModel
+        ? draft.textModel
+        : stored.ai.textModel
+      : typeof draft.model === 'string' && draft.model
+        ? draft.model
+        : stored.asr.model
 
-    const passed = payload.passed === true
-    const detail = payloadDetail(payload, normalized.secrets)
-    // 设置页自己会加「测试通过 / 测试失败」前缀，这里只放原因，避免重复。
-    const message = detail || (passed ? '接口连通正常。' : '未返回失败原因。')
-
-    const secret = payload.secret
-    return {
-      ok: passed,
-      target,
-      message,
-      detail,
-      latencyMs: payloadLatency(payload),
-      secretState:
-        secret === 'provided' || secret === 'cleared' || secret === 'kept' || secret === 'none'
-          ? secret
-          : undefined,
-      fields:
-        Array.isArray(payload.fields) && payload.fields.every((item) => typeof item === 'string')
-          ? (payload.fields as string[])
-          : undefined,
-      restartRequired: booleanField(payload, 'restartRequired', false),
-      error: passed ? undefined : message,
-      code: passed ? undefined : 'test-failed'
-    }
-  } catch (error) {
-    const failure = failureOf(error, normalized.secrets)
-    return {
-      ok: false,
-      target,
-      message: failure.error,
-      error: failure.error,
-      code: failure.code,
-      pythonCode: failure.pythonCode,
-      field: failure.field
-    }
+  const timeoutMs = deps.timeoutMs ?? TEST_TIMEOUT_MS
+  const probe = await probeEndpoint(target, baseUrl, key, model, timeoutMs)
+  // 测试过程中的明文密钥绝不能回传渲染层。
+  const detail = redactSettingsText(probe.detail, [secret])
+  return {
+    ok: probe.passed,
+    target,
+    message: detail,
+    detail,
+    latencyMs: probe.latencyMs,
+    secretState,
+    restartRequired: false,
+    error: probe.passed ? undefined : detail,
+    code: probe.passed ? undefined : 'test-failed'
   }
 }
+
+
+
+
+

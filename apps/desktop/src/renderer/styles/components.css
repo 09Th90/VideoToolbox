@@ -249,13 +249,91 @@ textarea.input { height: auto; padding: 8px 10px; line-height: 1.5; resize: vert
 .progress > .chunk { height: 100%; width: 0; background: var(--accent); border-radius: 4px; transition: width .25s ease; }
 .progress.ready > .chunk { width: 100%; }
 
-/* ---------------- 滑杆 Slider ---------------- */
-.slider { -webkit-appearance: none; appearance: none; flex: 1; height: 22px; background: transparent; min-width: 120px; }
-.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 4px;
-  background: linear-gradient(to right, var(--accent) 0, var(--accent) var(--fill, 50%), var(--track-bg) var(--fill, 50%)); }
-.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
-  background: var(--accent); border: 4px solid var(--input-bg); margin-top: -6px; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
-.slider-val { width: 42px; text-align: right; font-size: 12px; color: var(--text-dim); flex-shrink: 0; }
+/* ---------------- 滑杆 Slider ----------------
+ * 轨道（groove）与填充（rail/fill）都由 DOM 画，原生 range 只负责拖动与键盘。
+ * `--r` = 0–1 的比例；填充宽度 = 半圆点 + (100% − 圆点直径) × 比例，
+ * 所以绿条右端在任意取值下都正好压在圆点圆心（0% / 100% 两端也不露头）。
+ * 圆点尺寸只改 --thumb-size 一处，填充公式自动跟随。 */
+.slider-shell {
+  --thumb-size: 14px;
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 120px;
+  height: 22px;
+}
+.slider-groove {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--track-bg);
+  pointer-events: none;
+}
+.slider-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 999px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.slider-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  width: calc(var(--thumb-size) / 2 + (100% - var(--thumb-size)) * var(--r, 0));
+}
+.slider-native {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+.slider-native::-webkit-slider-runnable-track {
+  height: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+}
+.slider-native::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--thumb-size);
+  height: var(--thumb-size);
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--card);
+  box-shadow: 0 1px 3px var(--shadow);
+  margin-top: -5px;
+}
+.slider-native:focus { outline: none; }
+.slider-native:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--accent-soft), 0 1px 3px var(--shadow);
+}
+.slider-native:disabled { cursor: default; }
+.slider-shell:has(.slider-native:disabled) { opacity: 0.5; }
+.slider-val,
+.slider-value {
+  min-width: 42px;
+  width: 42px;
+  text-align: right;
+  font-size: 12px;
+  color: var(--text-dim);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
 
 /* ---------------- 分段控件 SegmentedWidget / Pivot ---------------- */
 .segmented {
@@ -423,7 +501,7 @@ table.grid tbody tr.selected { background: var(--accent-soft); }
 }
 .modal-mask.open { display: flex; }
 .modal {
-  width: 560px;
+  width: clamp(560px, 42vw, 720px);
   max-width: calc(100% - 48px);
   max-height: 86%;
   background: var(--card);
@@ -499,3 +577,226 @@ table.grid tbody tr.selected { background: var(--accent-soft); }
 
 .dir-field { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
 .dir-field-input { flex: 1; min-width: 0; }
+
+/* ============================================================
+ * v3 Qt 视觉对齐层（2026-12-01）
+ * 原 PyQt 版自 2026-11-26「去分层」后，页面分组不再画卡片底板，
+ * 只保留标题 + 说明 + 1px 分区线；真正带底板的只有首页入口、
+ * 视频库缩略图、设置入口与表格/日志这些「一层边界」控件。
+ * ============================================================ */
+
+/* ---------------- 扁平分区（Qt widgets.card()） ---------------- */
+.card {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0 0 6px;
+  gap: 8px;
+  overflow: visible;
+  transition: none;
+}
+.card:hover { border-color: transparent; }
+.card > .card-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.card > .card-caption {
+  font-size: 10px;
+  color: var(--text-dim);
+  line-height: 1.45;
+}
+.card > .card-title + .card-caption { margin-top: -4px; }
+.card > .card-caption:has(+ *) {
+  border-bottom: 1px solid var(--card-border);
+  padding-bottom: 8px;
+}
+.card > .card-title:not(:has(+ .card-caption)):has(+ *) {
+  border-bottom: 1px solid var(--card-border);
+  padding-bottom: 8px;
+}
+
+/* 真正的一张卡（Qt surface_card / UICard） */
+.surface {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ---------------- 按钮（Qt PushButton 30px / 主题色按钮） ---------------- */
+.btn {
+  height: var(--ctl-h);
+  padding: 0 12px;
+  border-radius: var(--radius-ctl);
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  color: var(--text);
+  font-size: 12px;
+  gap: 6px;
+}
+.btn:hover { background: var(--card-hover); border-color: var(--card-border-hover); }
+.btn:active { background: var(--card-pressed); }
+.btn svg { width: 15px; height: 15px; }
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-primary:active { background: var(--accent-pressed); border-color: var(--accent-pressed); }
+.btn-sm { height: 26px; padding: 0 10px; font-size: 11px; }
+.btn-sm svg { width: 13px; height: 13px; }
+.chip {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  background: transparent;
+  border: 1px solid var(--card-border);
+  color: var(--text-dim);
+}
+.chip.on { background: var(--accent-soft); border-color: var(--accent-ring); color: var(--text); }
+.icon-btn { width: 26px; height: 26px; border-radius: 5px; }
+.icon-btn svg { width: 16px; height: 16px; }
+
+/* ---------------- 输入（Qt LineEdit 30px / 5px 圆角） ---------------- */
+.input {
+  height: var(--ctl-h);
+  border-radius: var(--radius-ctl);
+  padding: 0 9px;
+  font-size: 12px;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+}
+.input::placeholder { color: var(--text-faint); }
+textarea.input { padding: 7px 9px; }
+
+/* ---------------- 表单行 ---------------- */
+.field-row { gap: 8px; min-height: var(--ctl-h); }
+.field-label { width: 88px; font-size: 12px; }
+.field-row .ctl { gap: 8px; }
+.field-note { font-size: 10px; color: var(--text-faint); line-height: 1.5; }
+.field-warn { font-size: 10.5px; }
+.field-dirty { font-size: 10.5px; }
+
+/* ---------------- 开关（Qt SwitchButton 38×18） ---------------- */
+.switch { width: 38px; height: 18px; }
+.switch .track { border-radius: 9px; }
+.switch .thumb { top: 3px; left: 3px; width: 12px; height: 12px; }
+.switch input:checked + .track + .thumb { transform: translateX(20px); }
+
+/* ---------------- 复选 / 单选 ---------------- */
+.checkbox, .radio { gap: 7px; font-size: 12px; }
+.checkbox input, .radio input { width: 16px; height: 16px; }
+.checkbox input:checked::after { left: 4px; top: 1px; width: 4px; height: 8px; }
+
+/* ---------------- 下拉 ---------------- */
+.combo-trigger { height: var(--ctl-h); border-radius: var(--radius-ctl); font-size: 12px; padding: 0 8px 0 9px; }
+.combo-menu { border-radius: var(--radius-ctl); }
+.combo-item { height: 28px; font-size: 12px; }
+
+/* ---------------- 数字框 ---------------- */
+.spin { height: var(--ctl-h); border-radius: var(--radius-ctl); }
+.spin input { font-size: 12px; }
+
+/* ---------------- 分段控件（Qt SegmentedWidget） ---------------- */
+.segmented {
+  gap: 2px;
+  border: 1px solid var(--seg-border);
+  background: var(--seg-bg);
+  border-radius: var(--radius-seg);
+  padding: 2px;
+  height: 38px;
+}
+.seg-item {
+  height: 32px;
+  border-radius: 5px;
+  font-size: 12px;
+  color: var(--text-dim);
+  padding: 0 12px;
+  border: 1px solid transparent;
+}
+.seg-item:hover { color: var(--text); background: var(--nav-item-hover); }
+.seg-item.active {
+  color: var(--text);
+  font-weight: 500;
+  background: var(--seg-active-bg);
+  border-color: var(--seg-active-border);
+}
+.seg-item.active::after {
+  left: 50%;
+  bottom: 2px;
+  width: 16px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+
+/* ---------------- 表格（Qt TableWidget） ---------------- */
+.table-wrap {
+  border: 1px solid var(--card-border);
+  border-radius: 7px;
+  background: var(--card);
+}
+table.grid { font-size: 11.5px; }
+table.grid thead th {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-dim);
+  background: var(--card);
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--card-border);
+}
+table.grid tbody td {
+  padding: 6px 9px;
+  border-bottom: 1px solid var(--card-border);
+  font-size: 11.5px;
+}
+table.grid tbody tr:hover { background: var(--card-hover); }
+
+/* ---------------- 列表 ---------------- */
+.list-box { border-radius: var(--radius-ctl); }
+.list-item { padding: 5px 8px; font-size: 11.5px; }
+
+/* ---------------- 日志 ---------------- */
+.log-card .log-body {
+  height: 110px;
+  font-size: 11px;
+  line-height: 1.55;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+
+/* ---------------- 气泡 / 对话框 ---------------- */
+.infobar { border-radius: 6px; padding: 9px 12px; }
+.infobar .ib-title { font-size: 12.5px; }
+.infobar .ib-text { font-size: 11px; }
+.modal { border-radius: 10px; }
+.modal-title { font-size: 15px; }
+.modal-body { font-size: 12px; }
+
+/* ---------------- 文件槽 ---------------- */
+.file-slot { padding: 7px 10px; border-radius: var(--radius-ctl); }
+.file-slot-name { font-size: 12px; }
+.file-slot-hint { font-size: 10px; }
+
+/* 直接使用 <LogView> 时的基础样式（不依赖 log-card 包裹） */
+.log-body {
+  background: var(--log-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--log-text);
+  overflow-y: auto;
+  user-select: text;
+  white-space: pre-wrap;
+  word-break: break-all;
+}

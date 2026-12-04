@@ -7,23 +7,41 @@
  *   - ProgressPayload 无速度 / 剩余字段，两列恒显示「—」；
  *   - 完成不自动打开文件夹，保存位置列提供「复制路径」（剪贴板，失败降级提示）。
  */
-import { Btn } from '../../../ui/primitives'
-import { DOWNLOAD_STATE_TEXT, displayUrl } from '../hooks/useDownloadWorkspace'
+import { Btn, Spin } from '../../../ui/primitives'
+import {
+  DOWNLOAD_CONCURRENCY_MAX,
+  DOWNLOAD_CONCURRENCY_MIN,
+  DOWNLOAD_STATE_TEXT,
+  displayUrl
+} from '../hooks/useDownloadWorkspace'
 import type { DownloadWorkspace } from '../hooks/useDownloadWorkspace'
 
 export function TaskTableCard({ workspace }: { workspace: DownloadWorkspace }) {
-  const { tasks, selectedJobId, selectTask, cancelSelected } = workspace
+  const { tasks, selectedJobId, selectTask, cancelSelected, concurrency, setConcurrency } = workspace
   const hasActive = tasks.some((task) => task.state !== 'canceled' && task.state !== 'completed' && task.state !== 'failed')
 
   return (
-    <div className="card">
+    <div className="card dl-tasks">
       <div className="hrow">
         <strong>并行下载任务</strong>
         <span className="field-note">点击任务行可查看对应进度</span>
         <span className="grow" />
-        <Btn small disabled={!selectedJobId || !hasActive} onClick={() => void cancelSelected()}>
+        <Btn small className="dl-btn-pause" disabled>
+          暂停
+        </Btn>
+        <Btn small className="dl-btn-cancel" disabled={!selectedJobId || !hasActive} onClick={() => void cancelSelected()}>
           取消选中任务
         </Btn>
+      </div>
+
+      <div className="dl-concurrency">
+        <span className="field-note">下载并发上限</span>
+        <Spin
+          value={concurrency}
+          min={DOWNLOAD_CONCURRENCY_MIN}
+          max={DOWNLOAD_CONCURRENCY_MAX}
+          onChange={(value) => void setConcurrency(value)}
+        />
       </div>
 
       <div className="table-wrap dl-task-table">
@@ -41,13 +59,7 @@ export function TaskTableCard({ workspace }: { workspace: DownloadWorkspace }) {
             </tr>
           </thead>
           <tbody>
-            {tasks.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="dim">
-                  尚无任务；粘贴链接并检测画质后点「加入并行下载」
-                </td>
-              </tr>
-            ) : (
+            {tasks.length === 0 ? null : (
               tasks.map((task) => (
                 <tr
                   key={task.jobId}

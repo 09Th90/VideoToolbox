@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "status": "completed",
+  "completedAt": "2026-12-04T05:38:30.994Z",
+  "source": "ts-config",
+  "written": [
+    "chunkCues",
+    "maxChars",
+    "style",
+    "thinking",
+    "webEnabled",
+    "reasoningEffort"
+  ],
+  "skippedExisting": []
+}
