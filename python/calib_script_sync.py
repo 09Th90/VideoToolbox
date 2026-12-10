@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# @version 4.22.5
+
 """R2 术语回灌：把高置信「错形→官方名」安全写入权威校准脚本。
 
 约束（与 subtitle_calib_merged.py 的生成方式一致）：

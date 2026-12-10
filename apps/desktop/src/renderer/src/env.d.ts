@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /// <reference types="vite/client" />
 import type {
   AgentHostApi,

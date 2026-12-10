@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+# @version 4.22.5
+
 """Round14 报告生成器：读 capture-manifest.json，产出
 ``docs/round14/visual-gaps.json`` 与 ``docs/round14/refs/INDEX.md``。
 

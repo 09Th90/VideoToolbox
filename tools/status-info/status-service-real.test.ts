@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 第三轮集成：真实 status / info 只读链路（TS 服务层 → 真实 Python CLI）。
  *

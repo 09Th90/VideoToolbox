@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * P6-4 视频区几何巡检：active && live 时 rAF 巡检 host 矩形，
  * CSS 几何或实时 dpr 变化才向独立平面发 playerRect；非 live 发零矩形。

@@ -1,3 +1,5 @@
+/* @version 4.22.5 */
+
 /*
  * 悬浮窗独立样式（隔离主应用 CSS：本入口只加载本文件，不引入 base.css / tokens.css）。
  * 窗口背景全透明；卡片底色 rgba(#101010, alpha)，alpha 0.88 钳 0.3–1（JS 写入 --ov-alpha）。

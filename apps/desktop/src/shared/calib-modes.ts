@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 校准页「片源模式」展示目录 —— Python 引擎 `calib_core` 的 MODE_REGISTRY 快照。
  *

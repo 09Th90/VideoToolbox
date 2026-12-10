@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { LlmProposer, extractJsonArray, buildLlmProposePrompt, type ProposeInput } from '../../packages/calib-workflow/src/index'

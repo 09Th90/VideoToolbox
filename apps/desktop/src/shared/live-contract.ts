@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * live 实时字幕 + 悬浮窗独立平面契约（Round9 I7，口径同 player-contract.ts / pipeline-contract.ts）。
  *

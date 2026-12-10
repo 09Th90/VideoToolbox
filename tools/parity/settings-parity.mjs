@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @version 4.22.5
+
 /**
  * W1.5 设置服务差分门禁（Python 是行为基准，TS 是待验收实现）。
  *

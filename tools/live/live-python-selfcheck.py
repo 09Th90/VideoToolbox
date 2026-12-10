@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+# @version 4.22.5
+
 """C-1 live daemon 自检（Round9 I7 · Python 单源壳）。
 
 可复现：用捆绑解释器真 spawn ``src/features/_live_daemon.py``，临时数据根

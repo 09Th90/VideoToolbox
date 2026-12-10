@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import { createInterface, type Interface } from 'node:readline'
 import type { RpcMessage } from '@vt/shared'
 import type { HostTransport } from './types'

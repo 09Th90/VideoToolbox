@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+# @version 4.22.5
+
 """P6-5 整机 live 复核 · 子窗口枚举探针（独立可复跑，非生产；不进 build/tsconfig）。
 
 与 u07_probe.py 同源 Win32 口径，但只做一件事：枚举宿主顶层窗的直接 / 嵌套子窗口，

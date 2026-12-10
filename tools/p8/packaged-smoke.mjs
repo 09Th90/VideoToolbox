@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @version 4.22.5
+
 /**
  * P8 安装版烟测：通过 CDP 调用 preload `window.vt.calibAgent`，验证
  * 安装包内 Electron + Python MCP 能真实 start→done，并截图。

@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /** 抓取：URL -> 站点识别 -> MediaWiki / 森空岛 / 普通 HTML 三路。 */
 import { MAX_FETCH_CHARS, RENDER_SHELL_CHARS } from './constants.js'
 import { extractDescription, extractTitle, focusText, stripHtml } from './html.js'

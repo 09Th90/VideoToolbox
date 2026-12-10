@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 更新与关于（几何对齐 refs/settings-about 行表）：
  *   - 程序更新：经 settings:action(checkUpdate) 真实查询更新源，把 current / latest /
@@ -22,7 +24,7 @@ export function AboutSection({ service, api }: AboutSectionProps) {
   const [message, setMessage] = useState<string>('')
   const [level, setLevel] = useState<'ok' | 'err' | 'info'>('info')
 
-  const currentVersion = update?.current || '4.20.5'
+  const currentVersion = update?.current || '4.22.5'
 
   const checkUpdate = async (): Promise<void> => {
     if (!service) return

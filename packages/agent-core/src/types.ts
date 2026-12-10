@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /** Agent Core 公共类型：消息、工具调用、事件、运行结果。 */
 
 export type Role = 'system' | 'user' | 'assistant' | 'tool'

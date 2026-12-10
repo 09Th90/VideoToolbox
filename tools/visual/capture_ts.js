@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 // Round14 渲染层截图：1180×729 内容区，逐屏 capturePage + 关键控件盒采集。
 //
 // 用法：npm run build && npx electron tools/visual/capture_ts.js [--only=home,library]

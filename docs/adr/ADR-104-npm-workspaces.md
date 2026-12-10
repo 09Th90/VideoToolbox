@@ -1,3 +1,5 @@
+<!-- @version 4.22.5 -->
+
 # ADR-104：仓库重写为 npm workspaces 多包工程
 
 - 状态：Accepted（P0 已落地）

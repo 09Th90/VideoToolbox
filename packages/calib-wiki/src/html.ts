@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /** HTML 清洗（对齐原版 `_strip_html` / `_focus_text` / `_fetch_html` 的元信息抽取）。 */
 import { MAX_FETCH_CHARS } from './constants.js'
 

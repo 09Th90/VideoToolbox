@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import type { CalibHostAiRole } from '@vt/shared'
 import { fallbackCaps } from '../../shared/ai-model-caps'
 import { readSettingsStore } from './settings-store'

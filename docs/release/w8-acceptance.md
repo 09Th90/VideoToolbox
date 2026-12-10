@@ -1,3 +1,5 @@
+<!-- @version 4.22.5 -->
+
 # VT-CalibAgent v3 — W8 收口验收归档（plan v2 §13 / §8.5）
 
 日期：2026-12-03 · 环境：本地 Windows / Node 24.22.3 / pwsh 7.6.4 · 计划：plan v2（hash bf5d0e5e…）

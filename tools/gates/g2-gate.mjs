@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @version 4.22.5
+
 /** G2（P2 Agent Core）门禁：无 Electron，纯 Node。 */
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'

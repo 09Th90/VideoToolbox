@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * sync-service 单测（纯 Node / 假执行器，不拉 Python）。
  *

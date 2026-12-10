@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 功能：主播声纹（voiceprint:call），归属 transcribe 功能。
  * 文件层（模板名单 / 筛选开关）原生读写；录入复用 Python 声纹引擎。

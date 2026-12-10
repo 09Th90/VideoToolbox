@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * settings 服务路由冒烟（无 Electron、无网络、无 Python）。
  *

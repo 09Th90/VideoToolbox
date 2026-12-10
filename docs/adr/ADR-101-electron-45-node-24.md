@@ -1,3 +1,5 @@
+<!-- @version 4.22.5 -->
+
 # ADR-101：Electron 升级到 45.5.x，直接使用内置 Node 24.22.3
 
 - 状态：Accepted（P0 已验证）

@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 // 临时布局核验：输出关键元素 rect 与计算样式，便于与原版 Qt 尺寸对照。
 const { app, BrowserWindow } = require('electron')
 

@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * library-service 测试夹具（Round8 A-1，真 Python 端到端）。
  *

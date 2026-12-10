@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * test:ui:context-menu —— 可编辑区域右键菜单单测。
  *

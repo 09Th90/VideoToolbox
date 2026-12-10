@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * Python editor-service 适配层测试（纯 Node / fake runner，不依赖真实 Python）。
  * P1 的 Python 入口（src/features/_editor_cli.py）并行在建，本测试全部走注入 runner。

@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 export const WINDOW_SEND_CHANNELS = {
   minimize: 'win:minimize',
   toggleMaximize: 'win:toggle-maximize',

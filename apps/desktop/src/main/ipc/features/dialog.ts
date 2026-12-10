@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 功能：媒体文件选择（dialog:pickMedia）。
  *

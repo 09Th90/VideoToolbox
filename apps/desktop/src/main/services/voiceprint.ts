@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 主播声纹服务：文件层（模板 / 启用名单 / 筛选开关）原生读写，
  * 向量推理（录入）复用 Python `features/voiceprint/speaker_voiceprint`。

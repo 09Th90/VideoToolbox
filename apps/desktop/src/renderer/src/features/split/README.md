@@ -1,3 +1,5 @@
+<!-- @version 4.22.5 -->
+
 # features/split — 视频切片（download 宿主页 panel 板块）
 
 ## 职责

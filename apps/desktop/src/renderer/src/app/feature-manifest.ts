@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * feature.json 的运行时解析与校验。
  *

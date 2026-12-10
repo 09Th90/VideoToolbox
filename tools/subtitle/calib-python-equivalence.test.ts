@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * test:calib —— 生产 Python 双路逐字节等价。
  *

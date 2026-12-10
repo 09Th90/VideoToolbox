@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 export interface WinControlsApi {
   minimize(): void
   toggleMaximize(): void

@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+# @version 4.22.5
+
 """P6-5 屏幕级 live 画面取证（独立可复跑，非生产；不进 build/tsconfig）。
 
 ``capturePage`` 抓不到 Electron 里的原生 mpv 子窗（U-07 已知限制），本探针用两条

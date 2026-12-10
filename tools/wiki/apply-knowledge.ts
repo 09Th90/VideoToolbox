@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 审核后落盘：把 `wiki_knowledge.json` / `wiki_lyrics.json` 生成
  * `entities_wiki.py` 与 work catalog，并接入原版 Python 引擎。

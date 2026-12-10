@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * live 独立悬浮窗（Overlay BrowserWindow；Round9 I7）。
  *

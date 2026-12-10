@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @version 4.22.5
+
 /**
  * blocks 假绿正向门禁：在 `apps/desktop/src` 布局下放一个已知违规，
  * 断言扫描器必须报出该规则并以非 0 退出；同时断言无效根必须抛错。

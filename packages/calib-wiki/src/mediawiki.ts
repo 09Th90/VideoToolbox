@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /** MediaWiki API 客户端（检索 / wikitext / 分类成员 / 前缀），对齐原版两处实现。 */
 import { MAX_RESULTS } from './constants.js'
 import { titleRank } from './query.js'

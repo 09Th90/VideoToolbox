@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import type { AppConfig } from './types'
 
 /** 与原程序设置页同源的一份默认配置（主进程与渲染层共同引用）。 */

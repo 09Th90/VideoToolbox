@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import path from 'node:path'
 import { app, BrowserWindow, ipcMain, Menu, screen, shell } from 'electron'
 import { WINDOW_EVENT_CHANNELS, WINDOW_SEND_CHANNELS } from '../shared/window-contract'

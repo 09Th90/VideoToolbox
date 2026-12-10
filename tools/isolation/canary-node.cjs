@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 'use strict'
 /** 隔离台探针：Node 侧 net / http / fs 拦截是否真的生效。 */
 const fs = require('node:fs')

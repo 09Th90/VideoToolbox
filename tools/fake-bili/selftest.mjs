@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 // 本机假投稿服务自测：只监听 127.0.0.1，永不请求真实 B 站。
 // 断言：/health 200、/api/submit 合法体 200 且回执带 id、缺字段 400、GET /api/submit 405。
 import { spawn } from 'node:child_process'

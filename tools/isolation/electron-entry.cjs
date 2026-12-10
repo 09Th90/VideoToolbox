@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 'use strict'
 /**
  * 隔离台 · Electron 入口包装（临时审计工具，非产品代码）。

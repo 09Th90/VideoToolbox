@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 快捷入口：只消费壳层 listPages() 的元数据，再经 shell.navigate(id) 跳转。
  *

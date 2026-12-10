@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * Round9 C-4 —— live 悬浮窗 Electron 巡检（在 C-2 overlay-selfcheck.js 基座上增量补强）。
  *

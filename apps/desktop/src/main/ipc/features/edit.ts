@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 功能：字幕编辑（edit:load / edit:save / edit:transform / edit:waveform）。
  * 全部 cue 变换与 SRT/ASS 字节 IO 在 Python editor-service（引擎单源 subtitle_editor_core），

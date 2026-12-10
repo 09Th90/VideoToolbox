@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 自动化命令后端（automation:command）。
  *

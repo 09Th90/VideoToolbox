@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 设置清单的构建入口（唯一一处把 feature.json 与 settings 分片接起来的地方）。
  *

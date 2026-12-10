@@ -1,3 +1,5 @@
+<!-- @version 4.22.5 -->
+
 # ADR-108：校准 preset 无 shell / 文件写工具；commit 不对模型暴露
 
 - 状态：Accepted（P0 定约束，P1/P2 落地）

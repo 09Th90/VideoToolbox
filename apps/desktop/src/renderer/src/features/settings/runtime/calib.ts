@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * AI 校准六个 Python 字段的读写适配（纯函数，不碰 IPC / React）。
  *

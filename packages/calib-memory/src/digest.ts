@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import { parseTiming } from './identity.js'
 
 /**

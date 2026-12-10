@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import { createHash } from 'node:crypto'
 
 export function sha256Hex(value: string | Buffer): string {

@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 export interface ScheduledTask<T = unknown> {
   id: string
   run: (signal: AbortSignal) => Promise<T>

@@ -1,3 +1,5 @@
+<!-- @version 4.22.5 -->
+
 # 视频工具箱 TypeScript 版 · 自研安装程序
 
 面向 `视频工具箱-TypeScript`（Electron + React + Vite + TypeScript）的 Windows 安装/卸载程序。

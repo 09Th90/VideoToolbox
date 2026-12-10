@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 功能：配置读写（config:get / config:set）。
  * 安全边界：config:get / config:set 只回脱敏 AppConfig（ai.key / asr.key /

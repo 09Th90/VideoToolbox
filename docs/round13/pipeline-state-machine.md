@@ -1,3 +1,5 @@
+<!-- @version 4.22.5 -->
+
 # 流水线调度状态机（2026-12-09 修复）
 
 适用代码：`engine/src/features/pipeline/pipeline.py`（daemon / Qt / CLI 共用）、

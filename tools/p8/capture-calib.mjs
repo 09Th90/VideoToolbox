@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @version 4.22.5
+
 /**
  * 打开字幕校准页并截图（用于人工验收；不启动作业）。
  * 用法：node tools/p8/capture-calib.mjs <cdp-port> <out.png>

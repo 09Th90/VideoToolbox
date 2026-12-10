@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 音画合并 panel 页（宿主 download 的 slot=merge 板块）。
  *

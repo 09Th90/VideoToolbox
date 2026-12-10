@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * C-4 收尾指纹 run-delta（Round9 I7）。
  *

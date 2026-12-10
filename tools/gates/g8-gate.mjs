@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @version 4.22.5
+
 /** G8（P8 打包/切换/删旧）门禁：安装目录、运行时、迁移、Cockpit、20 片源。 */
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'

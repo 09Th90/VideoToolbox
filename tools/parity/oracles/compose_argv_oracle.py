@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+# @version 4.22.5
+
 """compose argv oracle：直接调用源仓的 argv 构造函数与进度/命名纯函数。
 
 - soft：`features.compose.subtitle_compose_core.build_command`（真实文件校验，故建临时真文件）

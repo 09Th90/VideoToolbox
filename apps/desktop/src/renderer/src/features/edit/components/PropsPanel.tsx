@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 属性面板（右栏）：轨道样式 / 文本 / 对齐并变换 / 外观 四组，骨架对齐
  * refs/subtitle-edit.json 的 visible 控件几何。

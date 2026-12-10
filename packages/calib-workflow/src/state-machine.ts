@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 export const WORKFLOW_STATES = [
   'OPEN',
   'PLAN',

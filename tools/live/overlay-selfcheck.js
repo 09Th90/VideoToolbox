@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * Round9 I7 —— live 悬浮窗（overlay BrowserWindow）自证脚本。
  *

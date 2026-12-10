@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import type { LyricsLanguage, LyricsLicense } from './types.js'
 
 const HEADING_RX = /^(={2,6})\s*(.+?)\s*\1\s*$/u

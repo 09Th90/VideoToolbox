@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 翻译队列：串行/并发、去重、单文件优先、熔断、取消与结果聚合。
  * 直跑：node --import tsx --test tools/subtitle/translate-queue.test.ts

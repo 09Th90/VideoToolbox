@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 配置所有权：AI / ASR / dirs 已迁移到 Python 设置服务，config:set 不得再写。
  * 测试在临时目录创建 config.local.json，不触碰用户真实配置。

@@ -1,3 +1,5 @@
+<!-- @version 4.22.5 -->
+
 # status / info 只读测试
 
 `npm run test:status-info`

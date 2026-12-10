@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * IPC 注册器 + 设置服务 + 跨功能服务最小测试（纯 Node，不启动 Electron、不发起真实 AI / ASR 请求）。
  * 运行：npx tsx src/main/ipc/ipc-registry.test.ts

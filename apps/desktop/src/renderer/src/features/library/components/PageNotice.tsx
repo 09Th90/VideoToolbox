@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import type { LibraryNotice } from '../types'
 
 /** 页内轻提示：壳层没有全局 toast 口子，积木自带一个可自动消失的提示条。 */

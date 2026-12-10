@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 视频库原生执行器（去 Python sidecar，Round13）。
  *

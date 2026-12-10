@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+# @version 4.22.5
+
 """library 原生迁移的 Python oracle（只读源仓实现，差分基准）。
 
 运行约定（由 library-parity.mjs 注入）：

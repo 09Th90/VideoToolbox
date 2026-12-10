@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * Python subtitle-service 适配层测试（纯 Node / fake runner，不请求真实模型）。
  *

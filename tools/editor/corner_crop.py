@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+# @version 4.22.5
+
 """P7-2 四角特写裁剪（测试 sidecar，非生产；不进 build/tsconfig）。
 
 从顶层窗 ``capturePage`` 落盘的整窗 PNG 上，按 host CSS 矩形裁切视频区

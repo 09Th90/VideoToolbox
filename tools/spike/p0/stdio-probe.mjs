@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @version 4.22.5
+
 /**
  * P0 headless 探针：直接以 stdio 启动真实 agent-host 产物，验证 RPC 契约。
  * 用法：node tools/spike/p0/stdio-probe.mjs

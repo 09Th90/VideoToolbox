@@ -1,3 +1,5 @@
+<!-- @version 4.22.5 -->
+
 # features/edit —— 字幕编辑积木（Round7 / I5）
 
 id=`edit`，order 40，nav「字幕编辑」（top）。legacy `pages/EditPage.tsx` 与

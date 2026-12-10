@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 功能：音画合并（merge:run）。
  * Round13 起默认走进程内原生执行器（merge-native.ts，照 Python merge_pair 口径）；

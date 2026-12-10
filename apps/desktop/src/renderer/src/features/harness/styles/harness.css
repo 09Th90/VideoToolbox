@@ -1,3 +1,5 @@
+/* @version 4.22.5 */
+
 /* AI 托管页：Round15 响应式。
    卡片宽度 100% 随面板拉伸；内部行改 flex 文档流，用 padding / margin / min-height
    复现原 ref 坐标间距，不再用 position:absolute 定位。字号 / 颜色 / 圆角沿用原令牌。 */

@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 // 交互核对：设置六入口 → 详情 → 返回；首页快捷入口；导航顺序与尺寸。
 const { app, BrowserWindow } = require('electron')
 

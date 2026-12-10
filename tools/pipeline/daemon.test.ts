@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * pipeline-daemon 主进程 supervisor 单元测试（fake transport，不 spawn 真 Python）。
  * 运行：node --import tsx --test tools/pipeline/daemon.test.ts

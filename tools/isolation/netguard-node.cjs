@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 'use strict'
 /**
  * 隔离台 · Node / Electron 主进程网络闸门（临时审计工具，非产品代码）。

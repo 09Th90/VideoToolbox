@@ -1,3 +1,5 @@
+<!-- @version 4.22.5 -->
+
 # home 导航与拔插测试
 
 ```powershell

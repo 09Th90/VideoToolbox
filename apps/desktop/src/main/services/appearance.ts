@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 界面背景图读取（appearance:image）。
  *

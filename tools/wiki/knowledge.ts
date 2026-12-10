@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 抓取角色 / NPC / 歌曲条目，产出独立审阅文件 `wiki_knowledge.json`。
  *

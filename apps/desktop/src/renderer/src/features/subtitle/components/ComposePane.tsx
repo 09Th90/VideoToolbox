@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import { Btn, Combo, LogView, Progress } from '../../../ui/primitives'
 import type { SubtitleWorkspace } from '../hooks/useSubtitleWorkspace'
 import type { ComposeMode } from '../types'

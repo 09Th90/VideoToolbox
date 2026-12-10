@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 // React UI 交互冒烟：真实点击导航 / 分段 / 开关 / 下拉，验证状态联动。
 // 运行：npm run build && npx electron tools/electron_ui_smoke.js
 const { app, BrowserWindow } = require('electron')

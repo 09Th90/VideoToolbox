@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# @version 4.22.5
+
 """VT Calibration MCP Server（P3）。
 
 在 P0 的 stdio JSON-RPC 骨架上接入校准工作流工具：

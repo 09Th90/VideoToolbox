@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @version 4.22.5
+
 /**
  * v3 W3/W7 Electron 校准双链路 E2E 外层：三种 flag 形态各跑一次 Electron，透传退出码。
  *

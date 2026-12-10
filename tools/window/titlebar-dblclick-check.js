@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 // 标题栏双击最大化验证（Windows）。
 //
 // 用法：npm run build && npx electron tools/window/titlebar-dblclick-check.js

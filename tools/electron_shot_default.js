@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 const { app, BrowserWindow } = require('electron')
 require('../apps/desktop/out/main/index.js')
 const fs = require('node:fs')

@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * P6-3 编辑积木模型 / 播放器会话纯逻辑单测（fake transport，不 spawn 真 Python）。
  *

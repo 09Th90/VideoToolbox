@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /** SSRF 守卫：协议/主机/私网地址/域白名单（对齐 MCP `check_url`，并补 DNS 缓存）。 */
 import { promises as dns } from 'node:dns'
 import net from 'node:net'

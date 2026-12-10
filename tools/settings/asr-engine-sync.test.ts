@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * ASR 双写：桌面设置段 → 引擎（经 `agent_cli settings patch` 下发）。
  * 纯逻辑 + 假执行器：不启动 Python、不读写真实引擎配置。

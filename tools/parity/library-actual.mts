@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * library 原生迁移的 TS actual（与 oracles/library_oracle.py 同形输出，用于差分）。
  *

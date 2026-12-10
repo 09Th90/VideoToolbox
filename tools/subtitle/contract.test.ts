@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * test:subtitle:contract —— 字幕服务契约与 4/21/10 基线静态校验。
  * 不启动 Python 业务操作；只跑官方 jsonschema 校验脚本 + TS 常量/清单对齐。

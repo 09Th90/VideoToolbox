@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 真实 ffmpeg 样本证据：生成 4 秒素材 → 走 runSplitNative（copy + encode 各一遍），
  * 产物与清单落盘 .cache/round13/split/，供验收核对「非桩、真产物」。

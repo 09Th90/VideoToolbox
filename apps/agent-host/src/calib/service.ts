@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import path from 'node:path'
 import os from 'node:os'
 import fs from 'node:fs'

@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 process.stdin.resume()
 process.stdin.on('end', () => {
   const payload = {

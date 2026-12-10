@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 视频切片纯函数核心（从源仓 `features/split/video_split.py` 逐行迁移）。
  *

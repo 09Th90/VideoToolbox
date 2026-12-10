@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import type { SnapZone } from '../../../shared/types'
 
 interface SnapLayoutsProps {

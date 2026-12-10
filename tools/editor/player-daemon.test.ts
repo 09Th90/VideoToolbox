@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * player-daemon 单元测试（fake transport，不 spawn 真 Python；P4 daemon 在途，真联调归集成轮）。
  * 运行：node --import tsx --test tools/editor/player-daemon.test.ts

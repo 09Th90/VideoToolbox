@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import { app, BrowserWindow } from 'electron'
 import { IPC_CHANNELS } from '../../shared/ipc-contract'
 import type { AgentHostControlRequest, AgentHostControlResult, AgentHostPingResult, AgentHostStatus } from '../../shared/types'

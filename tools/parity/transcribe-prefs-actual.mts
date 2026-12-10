@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 差分门禁的 TS 侧：只打印共享常量，不碰 Electron / 配置。
  * 用法：node --import tsx tools/parity/transcribe-prefs-actual.mts

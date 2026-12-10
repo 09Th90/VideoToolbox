@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import type { AgentHostStatus } from '../../shared/types'
 
 export interface AgentRpcTransport {

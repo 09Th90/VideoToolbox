@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @version 4.22.5
+
 /** G5（P5 记忆/隔离/评审）门禁：身份键、L0–L4、prev_changes、A/B 隔离、reviewer/arbiter。 */
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'

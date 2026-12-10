@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /** 库街区公开检索（免密）：表单体 POST + wiki_type 区分游戏。 */
 import { randomUUID } from 'node:crypto'
 

@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 画质单选列表（Qt QualityList 同款观感）。
  *

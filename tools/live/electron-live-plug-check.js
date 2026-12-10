@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * live 积木拔插相位巡检器（Round9 C-4；隔离 Electron；仿 tools/pipeline/electron-pipeline-pages.js）。
  *

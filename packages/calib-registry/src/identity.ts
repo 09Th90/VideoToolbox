@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import { sha256Hex } from '@vt/calib-memory'
 
 /** 规划器主版本：进入 lineage 身份键，规划器换代即新谱系（v2 计划 §7.2 口径）。 */

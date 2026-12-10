@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+# @version 4.22.5
+
 """retry 语义探针：两个 failed 阶段重置数量 vs retried 字段。"""
 import json, os, queue, subprocess, sys, tempfile, threading, time, uuid
 

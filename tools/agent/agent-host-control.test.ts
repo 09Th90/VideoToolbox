@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * agentHost:control 通道透传单测（纯 Node / 假 control 依赖）。
  *

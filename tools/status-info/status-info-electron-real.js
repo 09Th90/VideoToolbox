@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 第三轮集成：首页 → preload → IPC → status 服务 → 真实 Python 的完整只读链路。
  *

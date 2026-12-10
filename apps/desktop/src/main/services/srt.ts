@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import { isUtf8 } from 'node:buffer'
 import fs from 'node:fs'
 import iconv from 'iconv-lite'

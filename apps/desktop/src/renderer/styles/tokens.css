@@ -1,3 +1,5 @@
+/* @version 4.22.5 */
+
 /* ============================================================
  * 设计令牌（逐值对齐原 PyQt 版 src/ui_theme.py 的 TOKENS_DARK / TOKENS_LIGHT）
  * 默认深色；<html data-theme="light"> 切换浅色；--accent 可换主题色。

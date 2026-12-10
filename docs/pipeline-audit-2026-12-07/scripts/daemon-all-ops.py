@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+# @version 4.22.5
+
 """流水线现状深度探针（临时数据根，绝不写生产）。"""
 import json
 import os

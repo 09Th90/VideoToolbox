@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 首页积木的公共入口。
  * 自动发现由 app/feature-registry.ts 扫描 feature.json + page.tsx 完成；

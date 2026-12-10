@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import type { EventStore } from './event-store.js'
 import type { LlmProvider } from './llm.js'
 import type { PolicyGuard } from './policy.js'

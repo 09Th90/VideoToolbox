@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 功能：界面背景图（appearance:image）。
  *

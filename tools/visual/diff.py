@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+# @version 4.22.5
+
 """Round14 视觉差异比较工具（纯 numpy + Pillow，不依赖 skimage）。
 
 用法::

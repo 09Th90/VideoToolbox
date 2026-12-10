@@ -1,3 +1,5 @@
+<!-- @version 4.22.5 -->
+
 # ADR-103：Electron 内用 `MessageChannelMain`，CI 用 stdio adapter
 
 - 状态：Accepted（P0 已验证）

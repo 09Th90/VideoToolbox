@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /** 名单链：四站抓取 -> 中文名精确匹配 -> 补丁/报告/运行时覆盖层。 */
 import fs from 'node:fs'
 import path from 'node:path'

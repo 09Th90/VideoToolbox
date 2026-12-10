@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 主播声纹筛选执行链（Round13 / W2 补齐）：转录成功后，按 `selection.json`
  * 的开关自动调用 Python `speaker_voiceprint.filter_srt` 生成主播字幕。

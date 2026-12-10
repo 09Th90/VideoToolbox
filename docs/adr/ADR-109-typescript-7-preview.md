@@ -1,3 +1,5 @@
+<!-- @version 4.22.5 -->
+
 # ADR-109：TypeScript 7 仅作前瞻预检，暂不切默认
 
 - 状态：Accepted（P0 已验证兼容，默认仍为 TS 5.9）

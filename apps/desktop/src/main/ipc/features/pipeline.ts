@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 功能：流水线（pipeline:command，Round8 B-2）。
  *

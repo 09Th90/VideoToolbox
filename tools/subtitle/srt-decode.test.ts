@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * SRT 解码探测（apps/desktop/src/main/services/srt.ts 的 decodeAny）。
  *

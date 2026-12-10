@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 功能：视频切片（split:run）。
  * Round13 起默认走进程内原生执行器（split-native.ts，照 Python split_video 口径）；

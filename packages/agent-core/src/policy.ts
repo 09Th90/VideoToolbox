@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 export class PolicyError extends Error {
   constructor(
     readonly code: 'tool_not_allowed' | 'tool_budget_exceeded' | 'duplicate_call' | 'token_budget_exceeded',

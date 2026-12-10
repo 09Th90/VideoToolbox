@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 // 真实 API 的 CalibAgent 端到端烟测（开发构建，不发 mock）。
 // 运行：npx electron tools/electron_calib_real.js
 const { app, BrowserWindow } = require('electron')

@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 export type ReviewDecision = 'accept' | 'reject' | 'diverge'
 
 export interface ReviewInput {

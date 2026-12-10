@@ -1,4 +1,6 @@
 #!/usr/bin/env python
+# @version 4.22.5
+
 """从 Python v3.4.0 源码抽取转录页偏好常量，供差分门禁做 golden。
 
 只读源码、不导入任何 UI 模块（PySide6 在无显示环境不可用）：

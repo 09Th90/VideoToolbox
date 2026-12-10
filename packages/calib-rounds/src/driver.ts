@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import { CalibRegistry, RegistryError } from '@vt/calib-registry'
 import type { RoundKind, RoundRecord, Reservation } from '@vt/calib-registry'
 import { presetFor, presetSnapshot, withChunkPolicy } from './presets.js'

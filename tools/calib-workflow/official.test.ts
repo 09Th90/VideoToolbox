@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { officialForChunk, parseOfficialSrt } from '../../packages/calib-workflow/src/official'

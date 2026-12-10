@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 功能：字幕翻译（translate:run）。
  * 翻译与写盘都已切到 Python subtitle-service；本文件只做 IPC 编排与事件转发。

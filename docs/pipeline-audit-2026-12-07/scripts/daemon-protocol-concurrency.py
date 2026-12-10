@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+# @version 4.22.5
+
 """第二支探针：协议边界 / 崩溃恢复 / 并发与 deferred clear（测试侧慢速 fake）。"""
 import json
 import os

@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import type { RpcErrorCode, RpcRequest, RpcResponse } from '@vt/shared'
 
 export interface RpcContext {

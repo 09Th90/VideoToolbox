@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import path from 'node:path'
 import { CalibWorkflow, MarkerProposer, StdioCalibToolPort } from '../../packages/calib-workflow/src/index'
 

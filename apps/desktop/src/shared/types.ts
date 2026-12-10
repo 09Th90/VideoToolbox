@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 主进程 / preload / 渲染层共享的数据契约。
  * 只放纯类型与常量，不引入任何 Electron、Node 或 DOM 依赖。

@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * A-3 run-delta 紧包裹：学习库 + calib_core 前后指纹快照 / 比对。
  *

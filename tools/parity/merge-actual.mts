@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * merge-run TS 侧「实际值」：纯函数直出，不做 IO 校验（真实 ffmpeg 产物在单测里）。
  *

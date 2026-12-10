@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import type { DragEvent } from 'react'
 import { Btn, useToast } from '../../../ui/primitives'
 import { Icon } from '../../../ui/Icon'

@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+# @version 4.22.5
+
 """决策模式纯函数的 oracle：从 settings_page.py 里按 AST 抽出函数定义再执行。
 
 为什么要抽源码而不是直接 import：该模块顶层 import PySide6，而校验环境没有 Qt。

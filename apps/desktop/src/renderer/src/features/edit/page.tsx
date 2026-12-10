@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 编辑积木入口（features/edit，id=edit）。
  *

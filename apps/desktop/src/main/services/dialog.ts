@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 跨功能壳层服务：`dialog:pickMedia`。
  *

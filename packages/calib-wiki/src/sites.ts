@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 站点表与常量（逐项对齐原版 `calib_web_agent.py` 与 `calib_entity/wiki/sources.py`）。
  *

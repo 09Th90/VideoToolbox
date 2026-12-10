@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * home 整目录拔插验收（临时副本 + try/finally 恢复）。
  *

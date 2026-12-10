@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /** 知识库抓取的数据契约：作品源、角色/NPC/歌曲条目、歌词 sidecar。 */
 
 export type KnowledgeKind = 'role' | 'npc' | 'song'

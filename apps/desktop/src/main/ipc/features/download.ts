@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 功能：视频下载（download:probe / download:start / download:cancel）。
  * 探测直调 Python media-service 适配层；start / cancel 走主进程队列——

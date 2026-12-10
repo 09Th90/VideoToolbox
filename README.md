@@ -1,6 +1,13 @@
+<!-- @version 4.22.5 -->
+
 # 视频工具箱（TypeScript / Electron / React / Vite）
 
-> 当前版本：**v4.20.5 开发版**（TypeScript 客户端）。
+> 当前版本：**v4.22.5 开发版**（TypeScript 客户端）。
+
+## 版本与文件清单
+
+- 全部已跟踪文件的归属版本、`@version` 标记与 git blob SHA-1 见 [`文件版本清单.md`](文件版本清单.md)。
+- 打标：`npm run version:stamp`；生成清单：`npm run version:manifest`；校验：`npm run version:stamp:check`。
 
 原 PyQt5（qfluentwidgets，Fluent 深色风格）版「视频工具箱」的桌面复刻程序，本轮已把底层从「单文件 JS + 静态 HTML」整体重写为 **TypeScript + Node.js + Electron + React + Vite** 架构。
 

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @version 4.22.5
+
 /** G7（P7 评测/学习/安全/性能）门禁：黄金评测、拒绝聚类、安全、1000 cue、黄金回归。 */
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# @version 4.22.5
+
 """v3 W4：权威引擎薄适配器。
 
 发现并懒导入旧工程（视频工具箱）的 calib_ai_agent，把确定性领域逻辑

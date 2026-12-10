@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * test:live:overlay-store —— 悬浮窗状态存储单测（Round9 C-4）。
  *

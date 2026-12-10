@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 功能：视频库（library:scan / library:thumbs，Round8 A-2）。
  *

@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 内嵌字幕面板（复用共享 compose:run 契约；不 import 兄弟积木）。
  *

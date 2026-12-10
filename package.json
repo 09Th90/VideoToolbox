@@ -1,6 +1,6 @@
 {
   "name": "video-toolbox",
-  "version": "4.20.5",
+  "version": "4.22.5",
   "private": true,
   "description": "视频工具箱：TypeScript + Node.js + Electron + React + Vite 架构的字幕工作台",
   "workspaces": [
@@ -18,6 +18,9 @@
     "typecheck": "npm run build -w @vt/shared && npm run build -w @vt/calib-memory && npm run build -w @vt/calib-registry && npm run build -w @vt/calib-wiki && npm run build -w @vt/calib-workflow && npm run typecheck --workspaces --if-present",
     "typecheck:ts7": "node tools/gates/typecheck-ts7.mjs",
     "test": "npm run test --workspaces --if-present",
+    "version:stamp": "node tools/release/stamp-versions.mjs --stamp",
+    "version:manifest": "node tools/release/stamp-versions.mjs --manifest",
+    "version:stamp:check": "node tools/release/stamp-versions.mjs --check",
     "test:p0": "node tools/gates/p0-gate.mjs",
     "gate:g1": "node tools/gates/g1-gate.mjs",
     "golden:manifest": "node tools/baseline/golden-manifest.mjs",

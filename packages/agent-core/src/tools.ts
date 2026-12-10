@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import type { JsonSchema, ToolContext, ToolDefinition, ToolResult } from './types.js'
 
 export class ToolError extends Error {

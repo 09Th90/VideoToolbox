@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import { createHash } from 'node:crypto'
 import type { LlmGateway } from '@vt/agent-core'
 import type { CalibToolPort } from './mcp-client.js'

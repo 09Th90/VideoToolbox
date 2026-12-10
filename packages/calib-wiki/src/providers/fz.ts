@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /** fz.wiki sitemap 标题索引（正文客户端渲染，只有发现能力）。 */
 import { MAX_RESULTS } from '../constants.js'
 import { decodeEntities } from '../html.js'

@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * Electron 运行时绑定：把注册器接到真实的 `ipcMain`，并对外暴露单例。
  * 业务功能模块不直接 import 本文件，只提供处理器表，由 src/main/ipc.ts 统一装配。

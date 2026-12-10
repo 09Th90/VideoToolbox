@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * pipeline 整目录拔插验收（Round8 B-3；临时副本 + junction + try/finally；不动真实工程）。
  * 照 tools/library/library-plug-test.mjs 同口径。

@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 // test:transparent —— 透明主窗口专项检查（P6-2 / P6-5 透明回归口径）。
 //
 // 口径（P6-5 页面级 shield 落地后）：

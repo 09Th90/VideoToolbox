@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * settings schema 冒烟验证（开发用，不参与打包）。
  *

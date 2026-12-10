@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 与 oracles/decision_oracle.py 同形输出的 TS 侧实现（用于差分对比）。
  * 运行：npx tsx tools/parity/decision-actual.mts

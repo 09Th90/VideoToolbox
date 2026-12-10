@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 播放器 daemon 客户端（常驻 stdio JSON-RPC；工程内第一个常驻子进程）。
  *

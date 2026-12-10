@@ -1,3 +1,5 @@
+/* @version 4.22.5 */
+
 /* 下载积木局部样式：类名 dl- 前缀隔离，不覆盖全局组件。对齐 refs/video.json。 */
 
 #page-download .seg-top { padding-top: 4px; }

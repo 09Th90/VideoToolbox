@@ -1,3 +1,5 @@
+<!-- @version 4.22.5 -->
+
 # 字幕校准 · Wiki 查证链（原生 TS）
 
 `@vt/calib-wiki` 把原版 Python `calib_web_agent.py`（查证链）与 `calib_entity/wiki/*`（名单链）复刻进 TypeScript，供「字幕校准」的 AI 子代理直接调用，不再依赖 Python 引擎在场。

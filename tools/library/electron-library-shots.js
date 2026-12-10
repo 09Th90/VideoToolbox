@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * A-3 视频库三态截图（隔离 Electron，%TEMP% 夹具，真实 ffmpeg 生成视频）。
  *

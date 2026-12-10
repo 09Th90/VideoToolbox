@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 export type RoundKind = 'R1' | 'R2' | 'SUMMARY'
 export type RoundStatus = 'reserved' | 'running' | 'done' | 'failed' | 'cancelled' | 'interrupted'
 export type LineageState = 'NEW' | 'R1_DONE' | 'R2_DONE' | 'COMPLETE'

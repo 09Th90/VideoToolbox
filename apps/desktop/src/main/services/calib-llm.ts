@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import { spawn } from 'node:child_process'
 import path from 'node:path'
 import { LlmProposer, type CalibProposer, type LlmChatMessage } from '@vt/calib-workflow'

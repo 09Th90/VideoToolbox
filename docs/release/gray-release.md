@@ -1,3 +1,5 @@
+<!-- @version 4.22.5 -->
+
 # 灰度发布（P8-S8-5）
 
 自 2026-12-01 起，CalibAgent 不再提供独立「驾驶舱」页面；字幕处理 →「字幕校准」直接调用 `window.vt.calibAgent`，旧 `calib:run` 仅保留 main 侧兼容 handler，不再作为 UI 入口。

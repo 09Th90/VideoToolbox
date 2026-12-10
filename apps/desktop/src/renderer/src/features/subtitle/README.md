@@ -1,3 +1,5 @@
+<!-- @version 4.22.5 -->
+
 # 字幕积木（subtitle）
 
 从旧 `pages/SubtitlePage.tsx` + `pages/subtitle/**` 迁入的正式积木。页面分五段，所有宿主能力只从 `api.ts` 进出；积木内不出现 `window.*`、Node / Electron import 或兄弟页面 import。

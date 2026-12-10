@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { cloneDefaultConfig } from '../../../shared/defaults'

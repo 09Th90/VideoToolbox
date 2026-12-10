@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 违规夹具：页面直接调用两个宿主服务，但 feature.json.services 为空，
  * 门禁应报 manifest-service-undeclared（info.probe + settings.get）。

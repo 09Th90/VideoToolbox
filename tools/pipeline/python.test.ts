@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * test:pipeline:python —— 真 Python pipeline-daemon 端到端（Round8 B-1）。
  *

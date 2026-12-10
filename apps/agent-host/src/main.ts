@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import {
   AGENT_PROTOCOL_VERSION,
   CALIB_HOST_EVENT,

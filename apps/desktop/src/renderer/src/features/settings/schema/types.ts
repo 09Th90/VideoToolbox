@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * settings schema 的运行时类型。
  *

@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 功能：live 实时字幕（live:command，Round9 I7）。
  *

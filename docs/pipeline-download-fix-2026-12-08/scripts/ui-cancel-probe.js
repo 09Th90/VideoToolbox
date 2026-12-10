@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 'use strict'
 /**
  * UI 取消链路探针（2026-12-08）：添加链接 → running 出「停止」→ 点击 → failed「用户已取消」。

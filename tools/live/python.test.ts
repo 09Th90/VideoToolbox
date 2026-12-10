@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * test:live:python —— C-4 包装 C-1 live-daemon 自检 + 独立 netguard 0-socket 探针
  * + 基线指纹 A/B 逐位比对（Round9 C-4）。

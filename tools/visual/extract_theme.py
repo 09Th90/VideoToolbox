@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+# @version 4.22.5
+
 """Round14 设计令牌抽取器（只读源仓）。
 
 从 ``src/ui_theme.py`` 与 ``src/vt_fluent/_theme.py`` 抽取颜色、字号、字重、

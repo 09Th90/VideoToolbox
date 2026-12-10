@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 内联 SVG 图标库（Fluent 线性风格，stroke=currentColor）。
  * 直接复用旧版图标路径，保证视觉不变，不再依赖图标字体或网络资源。

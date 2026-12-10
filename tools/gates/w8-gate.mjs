@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @version 4.22.5
+
 /**
  * W8 退出门禁（plan v2 §8.5）：学习闭环 / 评测扩展 / 安全混沌性能 / Electron 四形态（含回滚演练）。
  * 串行跑（并发回归 + Electron 会 CPU 争抢致假超时），结果归档 docs/gates/w8-results.json。

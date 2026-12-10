@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /** 名单链单测：中文精确匹配、跨作品歧义、en 匹配、报告与覆盖层口径。 */
 import assert from 'node:assert/strict'
 import test from 'node:test'

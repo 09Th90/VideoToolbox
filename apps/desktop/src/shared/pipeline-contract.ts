@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 流水线独立事件平面契约（Round8 B-2，口径同 player-contract.ts）。
  *

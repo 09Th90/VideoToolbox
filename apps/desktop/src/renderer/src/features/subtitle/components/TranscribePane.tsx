@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import { useState } from 'react'
 import type { AppConfig } from '../../../../../shared/types'
 import {

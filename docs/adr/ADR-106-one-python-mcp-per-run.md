@@ -1,3 +1,5 @@
+<!-- @version 4.22.5 -->
+
 # ADR-106：一个校准 run 一个 Python MCP 进程
 
 - 状态：Accepted（P0 已用最小 MCP 骨架验证）

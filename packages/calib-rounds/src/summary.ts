@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * v3 W7：SUMMARY 轮确定性骨架（计划 §6.4 map-reduce）。
  *

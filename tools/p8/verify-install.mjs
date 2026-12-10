@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @version 4.22.5
+
 /**
  * P8 安装目录验收：不看构建目录，只看真实安装后的文件、哈希、随包 Python。
  * 用法：node tools/p8/verify-install.mjs [installDir]

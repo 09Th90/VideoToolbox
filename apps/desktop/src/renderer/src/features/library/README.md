@@ -1,3 +1,5 @@
+<!-- @version 4.22.5 -->
+
 # 视频库积木（library）
 
 `src/renderer/src/features/library/` 是按 **feature.json v1** 契约整目录拔插的功能页。

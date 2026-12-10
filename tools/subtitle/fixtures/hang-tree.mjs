@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import fs from 'node:fs'
 import { spawn } from 'node:child_process'
 

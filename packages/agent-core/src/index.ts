@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 export * from './types.js'
 export * from './event-store.js'
 export * from './tools.js'

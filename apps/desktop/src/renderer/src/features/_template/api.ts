@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 积木自己的 IPC 出口。
  * 页面只依赖本文件的函数，不直接读取 window.api，更不出现 ipcRenderer 字符串。

@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import { createHash } from 'node:crypto'
 import type { PresetSnapshot, RoundKind } from '@vt/calib-registry'
 

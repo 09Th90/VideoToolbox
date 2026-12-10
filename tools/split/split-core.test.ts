@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * split-core 纯函数单测：解析 / 方案 / 时间格式 / 后缀白名单 / 命名 / argv。
  * 与 `tools/parity/split-parity.mjs` 互补：差分门禁证明与 Python 逐键一致，

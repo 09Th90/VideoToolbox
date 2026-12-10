@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 批量字幕扫描：只收 .srt、递归排序、跳过派生/已有译文、去重与上限。
  * 直跑：node --import tsx --test tools/subtitle/translate-batch-scan.test.ts

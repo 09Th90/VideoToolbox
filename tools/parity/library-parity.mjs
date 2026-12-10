@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @version 4.22.5
+
 /**
  * library 原生迁移差分门禁：Python oracle vs TS 实现。
  *

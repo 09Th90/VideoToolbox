@@ -1,5 +1,7 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
+# @version 4.22.5
+
 """TS 侧同步桥（唯一入口，被 Electron 主进程以子进程方式调用）。
 
 职责：把两条独立通道包成五个子命令，统一输出一个 JSON 信封，过程日志全部走 stderr。

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @version 4.22.5
+
 /** G4（P4 校准工作流）门禁：状态机、端到端、恢复、串并行一致性。 */
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'

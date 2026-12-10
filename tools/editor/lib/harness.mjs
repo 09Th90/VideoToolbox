@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * editor-service 测试夹具（Round7/I5，真 Python 端到端前置）。
  *

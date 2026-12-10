@@ -1,3 +1,5 @@
+<!-- @version 4.22.5 -->
+
 # 门禁夹具
 
 `node tools/gates/check-blocks.mjs --self-test` 会依次扫描本目录下的 17 个夹具，并断言：

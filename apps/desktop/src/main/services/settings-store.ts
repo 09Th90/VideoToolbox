@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 原生设置存储（W1.3）：替代 `agent_cli.py settings get/patch` 的 Python 真源。
  *

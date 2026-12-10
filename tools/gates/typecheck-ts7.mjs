@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @version 4.22.5
+
 /**
  * TS7 前瞻类型检查：用 `.tools/ts7` 里独立安装的 TypeScript 7 逐工程 --noEmit。
  *

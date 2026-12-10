@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 功能：系统壳层打开（shell:open，Round8 A-2）。
  *

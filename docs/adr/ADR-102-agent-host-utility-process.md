@@ -1,3 +1,5 @@
+<!-- @version 4.22.5 -->
+
 # ADR-102：Agent Host 跑在 `utilityProcess`，不跑在 Electron Main
 
 - 状态：Accepted（P0 已验证）

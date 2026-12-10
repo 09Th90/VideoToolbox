@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+# @version 4.22.5
+
 """U-07 系统级 Win32 探针（独立可复跑，非生产；不进 build/tsconfig）。
 
 子命令（全部 ctypes 直调 user32/gdi32/kernel32，免 pywin32；PIL 仅用于可选像素分析）：

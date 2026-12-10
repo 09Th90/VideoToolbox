@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * library 整目录拔插验收（临时副本 + junction + try/finally；不动真实工程）。
  *

@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /** 响应解码：Content-Type -> meta charset -> BOM -> 常见中文编码依次尝试。 */
 import { TextDecoder } from 'node:util'
 

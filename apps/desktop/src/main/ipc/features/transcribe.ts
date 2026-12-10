@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 功能：语音转录（transcribe:run）。
  * 转录、落盘、activity cue 解析都已切到 Python subtitle-service；

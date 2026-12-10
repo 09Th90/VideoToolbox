@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * test:subtitle:python —— 真实 Python 字幕服务的本地 mock 全链路。
  *

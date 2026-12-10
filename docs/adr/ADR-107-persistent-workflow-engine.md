@@ -1,3 +1,5 @@
+<!-- @version 4.22.5 -->
+
 # ADR-107：自研持久化 WorkflowEngine，不直接用 dsh workflow
 
 - 状态：Accepted（设计定稿，P2 实现）

@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * media-service 测试夹具（R5/P5a）。
  *

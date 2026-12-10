@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /** 代理解析：显式配置 > 环境变量 > Windows IE 注册表 > 直连（PAC 不支持，明确降级）。 */
 import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'

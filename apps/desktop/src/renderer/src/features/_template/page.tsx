@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import { useEffect, useState } from 'react'
 import type { FeaturePageProps } from '../../app/feature-types'
 import { Btn, Card } from '../../ui/primitives'

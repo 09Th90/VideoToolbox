@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+# @version 4.22.5
+
 """隔离台 · Python 审计钩子（临时审计工具，非产品代码）。
 
 经 PYTHONPATH 注入：目录里的 sitecustomize.py 会被解释器自动 import。

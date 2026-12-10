@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import type { AgentMessage, ToolCall } from './types.js'
 
 export interface LlmToolSpec {

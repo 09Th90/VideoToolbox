@@ -1,3 +1,5 @@
+<!-- @version 4.22.5 -->
+
 # VT-CalibAgent v2 阶段进度
 
 - 分支：`arch/v2`

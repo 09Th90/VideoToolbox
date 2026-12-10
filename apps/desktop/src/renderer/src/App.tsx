@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ComponentProps, ReactElement } from 'react'
 import { ConfigProvider } from './store/config'
@@ -24,7 +26,7 @@ import appIcon from './assets/app-icon.png'
 type PanelHostProps = ComponentProps<typeof FeaturePageHost>
 
 /** 与 package.json 同步的应用版本（顶栏与状态栏同源）。 */
-const APP_VERSION = '4.20.5'
+const APP_VERSION = '4.22.5'
 
 /** 页面 → 背景配置字段（未单独设置时回落到全局背景）。 */
 const PAGE_BG_KEY = {

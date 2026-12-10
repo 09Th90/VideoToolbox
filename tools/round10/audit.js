@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 // Round10 审计：按 1360×900 / DPR1 逐页截图 + 采关键几何，输出 docs/round10/{shots,geometry.json}
 // 运行：npx electron tools/round10/audit.js
 const { app, BrowserWindow } = require('electron')

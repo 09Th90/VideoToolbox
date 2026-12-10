@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @version 4.22.5
+
 /**
  * compare.mjs 自测：先证明「未实现时一定失败」，再证明容差与键集合规则符合预期。
  * 用法：node tools/parity/selftest.mjs

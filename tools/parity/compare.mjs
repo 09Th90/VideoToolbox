@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @version 4.22.5
+
 /**
  * 差分对比：Python golden vs TS 实际输出。
  *

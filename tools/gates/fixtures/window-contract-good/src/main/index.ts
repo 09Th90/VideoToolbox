@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import { WINDOW_EVENT_CHANNELS, WINDOW_SEND_CHANNELS } from '../shared/window-contract'
 
 ipcMain.on(WINDOW_SEND_CHANNELS.minimize, () => mainWindow?.minimize())

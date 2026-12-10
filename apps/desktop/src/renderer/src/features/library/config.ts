@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import type { LibraryBlockConfig } from './types'
 
 /** 默认标题与说明保持与 Qt 视频库页面一致。 */

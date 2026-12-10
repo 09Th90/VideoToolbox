@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 export function fmtBytes(bytes?: number): string {
   if (bytes === undefined || bytes === null || Number.isNaN(bytes)) return '—'
   const units = ['B', 'KB', 'MB', 'GB', 'TB']

@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 功能：自动化命令（automation:command）。
  * 把 Python CLI 与本机假投稿服务注入 services/automation-ops，业务逻辑留在纯模块。

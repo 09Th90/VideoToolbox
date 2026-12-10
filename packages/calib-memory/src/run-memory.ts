@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import { chunkBindingKey, cueAnchor, cueKey, parseTiming, sha256Hex, stableSubtitleId, textHash } from './identity.js'
 import { emptyDigest, handoffDigest, type SemanticDigest } from './digest.js'
 import { CalibMemoryStore, type MemoryRecord } from './store.js'

@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * live 整目录拔插验收（Round9 C-4；临时副本 + junction + try/finally；不动真实工程）。
  * 照 tools/pipeline/pipeline-plug-test.mjs 同口径。

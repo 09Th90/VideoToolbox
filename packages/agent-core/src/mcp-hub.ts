@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 export interface McpToolInfo {
   name: string
   description?: string

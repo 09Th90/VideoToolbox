@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 import { MessageChannelMain, utilityProcess, type MessagePortMain, type UtilityProcess } from 'electron'
 import type { AgentHostPingResult, AgentHostStatus } from '../../shared/types'
 import { hostHashPathOf, verifyHostEntry } from './host-paths'

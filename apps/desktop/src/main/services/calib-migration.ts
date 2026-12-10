@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 /**
  * 一次性 calib 迁移：旧 TS config.calib → Python 设置服务。
  *

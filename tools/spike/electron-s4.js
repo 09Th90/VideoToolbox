@@ -1,3 +1,5 @@
+// @version 4.22.5
+
 // I5 spike S4 主进程（仅实验）：HTML5 video 兜底测试。
 // webSecurity:false 仅为让 file:// 页面能喂 file:// 媒体（spike 专用）。
 const { app, BrowserWindow, ipcMain } = require('electron')
