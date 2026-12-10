@@ -27,12 +27,20 @@ export function PipelineFeaturePage({ active, api, config, events, shell = null 
   const workspace = usePipelineWorkspace({ api, config, events, shell })
   const [link, setLink] = useState('')
   const [confirmClear, setConfirmClear] = useState(false)
+  const [cookieHintDismissed, setCookieHintDismissed] = useState(false)
 
   const jobs = workspace.status?.jobs ?? []
   const failedCount = jobs.filter((job) => job.status === 'failed').length
   const busy = workspace.busyOp !== null
   const auto = workspace.status?.auto ?? false
   const workers = workspace.status?.workers ?? 3
+  const asrWorkers = workspace.status?.asrWorkers ?? 1
+  const calibWorkers = workspace.status?.calibWorkers ?? 1
+  const downloadWorkers = workspace.status?.downloadWorkers ?? 2
+  const publishWorkers = workspace.status?.publishWorkers ?? 2
+  const outputWorkers = workspace.status?.outputWorkers ?? 2
+  // 2026-12-08：日志命中 cookie 库被锁警告时，给可点击入口跳设置页导入登录态。
+  const cookieWarn = workspace.logs.some((line) => line.text.includes('浏览器登录态不可用'))
 
   const jump = useCallback(
     (stageKey: PipelineStageKey) => {
@@ -42,8 +50,8 @@ export function PipelineFeaturePage({ active, api, config, events, shell = null 
     [shell]
   )
 
-  const addLink = useCallback(async () => {
-    const ok = await workspace.addLink(link)
+  const addInput = useCallback(async () => {
+    const ok = await workspace.addText(link)
     if (ok) setLink('')
   }, [workspace, link])
 
@@ -66,7 +74,19 @@ export function PipelineFeaturePage({ active, api, config, events, shell = null 
 
           {failed ? (
             <div className="pp-banner" role="status">
-              流水线守护不可用：{workspace.connReason || '未能连上本地流水线进程'}；可点「立即扫描」重试。
+              流水线守护不可用：{workspace.connReason || '未能连上本地流水线进程'}；可点「刷新任务」重试。
+            </div>
+          ) : null}
+
+          {cookieWarn && !cookieHintDismissed ? (
+            <div className="pp-banner" role="status">
+              浏览器登录态不可用（运行中的浏览器锁住 cookie 库）。
+              <Btn small icon="save" onClick={() => shell?.navigate?.('settings')}>
+                去设置导入登录态
+              </Btn>
+              <Btn small onClick={() => setCookieHintDismissed(true)}>
+                忽略
+              </Btn>
             </div>
           ) : null}
 
@@ -79,9 +99,22 @@ export function PipelineFeaturePage({ active, api, config, events, shell = null 
             onAutoChange={(flag) => void workspace.setAuto(flag)}
             workers={workers}
             onWorkersChange={(value) => void workspace.setWorkers(value)}
+            asrWorkers={asrWorkers}
+            onAsrWorkersChange={(value) => void workspace.setAsrWorkers(value)}
+            calibWorkers={calibWorkers}
+            onCalibWorkersChange={(value) => void workspace.setCalibWorkers(value)}
+            downloadWorkers={downloadWorkers}
+            onDownloadWorkersChange={(value) => void workspace.setDownloadWorkers(value)}
+            publishWorkers={publishWorkers}
+            onPublishWorkersChange={(value) => void workspace.setPublishWorkers(value)}
+            outputWorkers={outputWorkers}
+            onOutputWorkersChange={(value) => void workspace.setOutputWorkers(value)}
             busy={busy}
             failedCount={failedCount}
-            onAddLink={() => void addLink()}
+            onAddLink={() => void addInput()}
+            onPickFile={() => void workspace.pickInputFile()}
+            onPickFolder={() => void workspace.pickInputFolder()}
+            onDropFiles={(files) => void workspace.addDroppedFiles(files)}
             onScan={() => void workspace.scan()}
             onRetryFailed={() => void workspace.retryFailed()}
             onOpenDir={() => void workspace.openDownloadDir()}
@@ -109,6 +142,7 @@ export function PipelineFeaturePage({ active, api, config, events, shell = null 
                   job={job}
                   busy={busy}
                   onRetry={(jobId) => void workspace.retryJob(jobId)}
+                  onStop={(jobId) => void workspace.cancelJob(jobId)}
                   onJump={jump}
                 />
               ))}

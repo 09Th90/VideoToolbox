@@ -50,7 +50,7 @@ function discoverPythonProject(): PythonProject | null {
   const envRoot = (process.env.VT_PYTHON_ROOT || '').trim()
   if (envRoot) candidates.push(path.resolve(envRoot))
   // 目标工程与源 Python 工程同级：<父目录>\视频工具箱
-  candidates.push(path.resolve(ROOT, '..', '视频工具箱'))
+  candidates.push(path.resolve(ROOT, 'engine'))
   candidates.push(path.join(ROOT, 'python'))
 
   for (const root of candidates) {

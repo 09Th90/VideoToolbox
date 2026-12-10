@@ -40,6 +40,7 @@ import {
   runCompose as runComposeRequest,
   runTranscribe as runTranscribeRequest,
   runTranslate as runTranslateRequest,
+  runTranslateBatch as runTranslateBatchRequest,
   saveSubtitleFile,
   saveTranslatePreferences,
   composeInputIssue as composeIssue,
@@ -66,9 +67,18 @@ import {
 import {
   DEFAULT_SUBTITLE_LAYOUT,
   normalizeSubtitleLayout,
+  saveFileName,
   type SubtitleLayout,
   type SubtitleSaveFormat
 } from '../../../../../shared/subtitle-export'
+
+/** 取同目录路径（渲染层没有 node:path）：`D:\a\b.srt` → `D:\a`。 */
+function siblingPath(sourcePath: string | undefined, name: string): string {
+  const file = String(sourcePath || '').trim()
+  const cut = Math.max(file.lastIndexOf('\\'), file.lastIndexOf('/'))
+  if (cut <= 0) return ''
+  return `${file.slice(0, cut)}\\${name}`
+}
 
 /** 语言列表已迁到 shared/transcribe-prefs（19 项，与 Python 下拉逐字一致）。 */
 
@@ -306,6 +316,19 @@ export function useSubtitleWorkspace({
     compose: false
   })
 
+  // 翻译任务计数：批量可以连续追加，单个布尔会在第一批 finally 时把第二批的 busy 提前关掉。
+  const translateWorkRef = useRef(0)
+  const beginTranslateWork = (): void => {
+    translateWorkRef.current += 1
+    setBusy((previous) => ({ ...previous, translate: true }))
+  }
+  const endTranslateWork = (): void => {
+    translateWorkRef.current = Math.max(0, translateWorkRef.current - 1)
+    if (translateWorkRef.current === 0) {
+      setBusy((previous) => ({ ...previous, translate: false }))
+    }
+  }
+
   const [modes, setModes] = useState<CalibModeInfo[]>([...CALIB_MODES])
   const [calibSrc, setCalibSrc] = useState('')
   const [calibOut, setCalibOut] = useState('')
@@ -319,7 +342,7 @@ export function useSubtitleWorkspace({
   const [calibProgress, setCalibProgress] = useState(0)
   const [lastCalib, setLastCalib] = useState<{ src: string; out: string } | null>(null)
   const calibJobRef = useRef<string | null>(null)
-  const calibInputRef = useRef<{ src: string; out: string } | null>(null)
+  const calibInputRef = useRef<{ src: string; out: string; roundNo?: number } | null>(null)
 
   // ---------- v3 W7：谱系徽章 / 轮次动作 / 内联总结 ----------
   const [calibLineage, setCalibLineage] = useState<CalibLineageView | null>(null)
@@ -753,6 +776,7 @@ export function useSubtitleWorkspace({
       setTlLayoutState(value)
       try {
         await config.save({ subtitle: { layout: value } })
+        pushLog('translate', `[排布] 已切换为「${value}」：保存▾ 与翻译产物均按此排布`, 'info')
       } catch (error) {
         setTlLayoutState(previous)
         pushLog('translate', `字幕排布未保存：${(error as Error).message}`, 'err')
@@ -946,9 +970,11 @@ export function useSubtitleWorkspace({
         }
         if (report.coverage) {
           const coverage = report.coverage
+          // 轮次以作业自证为准：输入是原始源就是一校，[二校] 不能写死。
+          const roundLabel = (calibInputRef.current?.roundNo ?? 1) >= 2 ? '二校' : '一校'
           pushLog(
             'calib',
-            `[二校] 全片 ${coverage.checkedChunks ?? 0}/${coverage.totalChunks ?? 0} 块 · ${coverage.checkedCues ?? 0}/${coverage.totalCues ?? 0} cue 已逐句核查`
+            `[${roundLabel}] 全片 ${coverage.checkedChunks ?? 0}/${coverage.totalChunks ?? 0} 块 · ${coverage.checkedCues ?? 0}/${coverage.totalCues ?? 0} cue 已逐句核查`
           )
         }
         if (report.audit && ((report.audit.termsFindings ?? 0) > 0 || (report.audit.omissionFindings ?? 0) > 0)) {
@@ -1158,12 +1184,14 @@ export function useSubtitleWorkspace({
       pushLog('transcribe', '还没有可导出的转录结果', 'warn')
       return
     }
-    const base = trFiles[0]?.name ? trFiles[0].name.replace(/\.[^.]+$/, '') : 'subtitle'
+    const name = saveFileName('srt', trFiles[0]?.name || 'subtitle')
     const result = await saveSubtitleFile(api, {
       title: '导出转录字幕',
       cues: trCues,
       mode: 'source',
-      suggestedName: base + '.srt'
+      suggestedName: name,
+      sourcePath: trFiles[0]?.path,
+      path: siblingPath(trFiles[0]?.path, name) || undefined
     })
     if (result.ok && result.path) {
       pushLog('transcribe', '[导出] ' + result.path, 'ok')
@@ -1222,30 +1250,115 @@ export function useSubtitleWorkspace({
       pushLog(scope, '拖拽未取得本机路径：请确认应用由 Electron 壳启动，或改用「打开字幕」。', 'warn')
       return false
     }
-    // 只处理第一个文件：翻译 / 校准都是单文件作业，多拖不做静默取舍。
-    const path = paths[0]
-    if (paths.length > 1) {
-      pushLog(scope, `一次只接一个字幕文件，已取第一个：${path}`, 'warn')
-    }
-    const issue = subtitleDropIssue(path)
-    if (issue) {
-      pushLog(scope, issue + '：' + path, 'warn')
-      return false
-    }
+    const first = paths[0]
 
     if (target === 'calib') {
-      setCalibSrc(path)
-      setCalibStage('已选择：' + (path.split(/[\\/]/).pop() || path))
-      pushLog('calib', `[拖入] ${path}`, 'info')
+      if (paths.length > 1) {
+        pushLog('calib', `校准一次只接一个字幕文件，已取第一个：${first}`, 'warn')
+      }
+      const issue = subtitleDropIssue(first, 'calib')
+      if (issue) {
+        pushLog('calib', issue + '：' + first, 'warn')
+        return false
+      }
+      setCalibSrc(first)
+      setCalibStage('已选择：' + (first.split(/[\\/]/).pop() || first))
+      pushLog('calib', `[拖入] ${first}`, 'info')
       return true
     }
 
-    const result = await readSubtitlePath(api, path)
-    if (!result.ok) {
-      pushLog('translate', result.error || '字幕解析失败', 'err')
+    const isBatch = paths.length > 1 || !/\.srt$/i.test(first)
+    if (!isBatch) {
+      const issue = subtitleDropIssue(first, 'translate')
+      if (issue) {
+        pushLog('translate', issue + '：' + first, 'warn')
+        return false
+      }
+      const result = await readSubtitlePath(api, first)
+      if (!result.ok) {
+        pushLog('translate', result.error || '字幕解析失败', 'err')
+        return false
+      }
+      return applyTranslateFile(result)
+    }
+
+    const issue = subtitleDropIssue(first, 'translate')
+    if (issue) {
+      pushLog('translate', issue + '：' + first, 'warn')
       return false
     }
-    return applyTranslateFile(result)
+    if (!tlOptions.enabled) {
+      pushLog('translate', '「翻译字幕」开关未开启', 'warn')
+      return false
+    }
+
+    const confirmed = window.confirm(
+      `将批量翻译 ${paths.length} 个路径（文件夹内 .srt 会一并扫描）到「${tlOptions.target}」，继续？`
+    )
+    if (!confirmed) {
+      pushLog('translate', '[批量] 已取消', 'dim')
+      if (/\.srt$/i.test(first)) {
+        const result = await readSubtitlePath(api, first)
+        if (result.ok) return applyTranslateFile(result)
+      }
+      return false
+    }
+
+    const queuedBefore = translateWorkRef.current > 0
+    beginTranslateWork()
+    if (!queuedBefore) {
+      setTlProgress({ pct: 0, label: '扫描字幕…' })
+    } else {
+      pushLog('translate', `[队列] 已接收新一批（${paths.length} 个路径），扫描中…`, 'info')
+    }
+
+    try {
+      // 偏好保存不含 deeplKey；失败只记日志，不阻止本次批量。
+      try {
+        await saveTranslatePreferences(config, tlOptions)
+      } catch (error) {
+        pushLog('translate', '[偏好未保存] ' + (error as Error).message, 'warn')
+      }
+
+      const result = await runTranslateBatchRequest(api, paths, tlOptions)
+      if (!result.batch) {
+        setTlProgress({ pct: 0, label: '批量失败' })
+        pushLog('translate', result.error || '当前宿主未启用批量翻译', 'err')
+        return false
+      }
+
+      const batch = result.batch
+      const allSkipped = batch.totalFiles > 0 && batch.skipped === batch.totalFiles
+      const firstSkipReason = (batch.items || []).find((item) => item.skipped)?.reason || ''
+      const allExisting = allSkipped && firstSkipReason.startsWith('已有译文')
+      const allQueued = allSkipped && firstSkipReason.startsWith('已在队列')
+      const label =
+        batch.totalFiles === 0
+          ? '批量失败'
+          : allSkipped
+            ? allExisting
+              ? `全部已有译文（跳过 ${batch.skipped}）`
+              : allQueued
+                ? `已在队列中（跳过 ${batch.skipped}）`
+                : `没有可翻译的字幕（跳过 ${batch.skipped}）`
+            : batch.failed > 0
+              ? `批量完成 ${batch.succeeded}/${batch.totalFiles}，失败 ${batch.failed}`
+              : `批量完成 ${batch.succeeded}/${batch.totalFiles}`
+      setTlProgress({ pct: 100, label })
+      pushLog(
+        'translate',
+        result.error ||
+          `批量完成：成功 ${batch.succeeded} / 失败 ${batch.failed} / 跳过 ${batch.skipped}`,
+        allSkipped && !allExisting ? 'warn' : result.ok ? 'ok' : 'warn'
+      )
+      return result.ok
+    } catch (error) {
+      setTlProgress({ pct: 0, label: '批量失败' })
+      pushLog('translate', '[批量错误] ' + (error as Error).message, 'err')
+      return false
+    } finally {
+      endTranslateWork()
+    }
   }
 
   /** 单元格回写：只改文案，序号 / 时间轴保持原样（保存时按 cue 原值序列化）。 */
@@ -1273,17 +1386,37 @@ export function useSubtitleWorkspace({
       pushLog('translate', '还没有可保存的字幕', 'warn')
       return
     }
-    const base = (tlSrc?.name || 'subtitle').replace(/\.[^.]+$/, '')
+    const name = saveFileName(format, tlSrc?.name || 'subtitle')
+    const target = siblingPath(tlSrc?.path, name)
     const result = await saveSubtitleFile(api, {
       title: `保存字幕（${format.toUpperCase()}）`,
       cues: tlCues,
       format,
       layout: tlLayout,
-      suggestedName: `${base}.${format}`
+      suggestedName: name,
+      sourcePath: tlSrc?.path,
+      // 有源目录就直接写（不经系统保存框）：Windows 保存框会把长名字里的连续点
+      // 当成上级目录，报「指定路径不存在」。没有源路径才退回对话框。
+      path: target || undefined
     })
     if (result.ok && result.path) {
-      setTlProgress({ pct: 100, label: '已保存' })
-      pushLog('translate', `[保存 ${format.toUpperCase()}] ${result.path}`, 'ok')
+      // 只有 srt 能按 cue 读回；ass/txt/json 不做这项校验，避免误报。
+      const back = format === 'srt' ? await readSubtitlePath(api, result.path) : null
+      if (!back || back.ok) {
+        const count = back?.cues?.length ?? tlCues.length
+        setTlProgress({ pct: 100, label: format === 'srt' ? `已保存（读回 ${count} 条）` : '已保存' })
+        pushLog(
+          'translate',
+          `[保存 ${format.toUpperCase()}] ${result.path}${format === 'srt' ? `（读回 ${count} 条）` : ''}`,
+          'ok'
+        )
+      } else {
+        pushLog(
+          'translate',
+          `[保存 ${format.toUpperCase()}] 已写入，但读回失败：${back.error || '未知原因'}`,
+          'warn'
+        )
+      }
     } else if (result.ok && result.canceled) {
       pushLog('translate', '[保存] 已取消', 'dim')
     } else if (result.error) {
@@ -1297,16 +1430,29 @@ export function useSubtitleWorkspace({
       return
     }
     const bilingual = tlCues.some((cue) => (cue.translated || '').trim())
-    const base = (tlSrc?.name || 'subtitle').replace(/\.[^.]+$/, '')
+    const name = saveFileName('srt', tlSrc?.name || 'subtitle').replace(
+      /\.srt$/i,
+      bilingual ? '.bilingual.srt' : '.srt'
+    )
+    const target = siblingPath(tlSrc?.path, name)
     const result = await saveSubtitleFile(api, {
       title: bilingual ? '保存双语字幕' : '保存字幕',
       cues: tlCues,
       mode: bilingual ? 'bilingual' : 'source',
-      suggestedName: base + (bilingual ? '.bilingual.srt' : '.srt')
+      suggestedName: name,
+      sourcePath: tlSrc?.path,
+      path: target || undefined
     })
     if (result.ok && result.path) {
-      setTlProgress({ pct: 100, label: '已保存' })
-      pushLog('translate', `[保存] ${result.path}`, 'ok')
+      // 保存后读回，日志里直接给可读性结论（写盘成功但读不出时当场可见）。
+      const back = name.toLowerCase().endsWith('.srt') ? await readSubtitlePath(api, result.path) : null
+      const count = back?.cues?.length ?? tlCues.length
+      setTlProgress({ pct: 100, label: back && !back.ok ? '已保存（读回失败）' : `已保存（${count} 条）` })
+      pushLog(
+        'translate',
+        `[保存] ${result.path}${back && !back.ok ? `（读回失败：${back.error || '未知原因'}）` : `（读回 ${count} 条）`}`,
+        back && !back.ok ? 'warn' : 'ok'
+      )
     } else if (result.ok && result.canceled) {
       pushLog('translate', '[保存] 已取消', 'dim')
     } else if (result.error) {
@@ -1324,8 +1470,8 @@ export function useSubtitleWorkspace({
       return
     }
 
-    setTlProgress({ pct: 0, label: '准备中…' })
-    setBusy((previous) => ({ ...previous, translate: true }))
+    if (translateWorkRef.current === 0) setTlProgress({ pct: 0, label: '准备中…' })
+    beginTranslateWork()
     pushLog('translate', `===== 开始翻译：${tlSrc.name} =====`, 'info')
     try {
       // 偏好保存不含 deeplKey；失败只记日志，不阻止本次翻译。
@@ -1346,7 +1492,7 @@ export function useSubtitleWorkspace({
           'translate',
           preview.errors
             ? `完成，但有 ${preview.errors} 条未译出（保留原文，不写 ERROR）`
-            : '翻译完成；文件为双语（原文在上、译文在下）',
+            : `翻译完成；文件已按「${tlLayout}」输出（排布取自当前设置）`,
           preview.errors ? 'warn' : 'ok'
         )
       } else {
@@ -1356,7 +1502,7 @@ export function useSubtitleWorkspace({
     } catch (error) {
       pushLog('translate', '[错误] ' + (error as Error).message, 'err')
     } finally {
-      setBusy((previous) => ({ ...previous, translate: false }))
+      endTranslateWork()
     }
   }
 
@@ -1449,7 +1595,8 @@ export function useSubtitleWorkspace({
       calibJobRef.current = result.job.jobId
       calibInputRef.current = {
         src,
-        out: result.job.outputPath || out
+        out: result.job.outputPath || out,
+        roundNo: result.job.roundNo ?? 1
       }
       setCalibJobId(result.job.jobId)
       setCalibJobState(result.job.state)
@@ -1487,7 +1634,8 @@ export function useSubtitleWorkspace({
       return
     }
     try {
-      await shellClient.shellOpen({ path: dir, reveal: true })
+      // reveal=false 才是「打开这个目录」；reveal=true 会在上一级里选中它。
+      await shellClient.shellOpen({ path: dir, reveal: false })
       pushLog('calib', `[目录] ${dir}`, 'dim')
     } catch (error) {
       pushLog('calib', '[错误] 打开目录失败：' + (error as Error).message, 'err')

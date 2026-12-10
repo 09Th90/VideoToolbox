@@ -4,7 +4,8 @@ import { LlmGateway } from '@vt/agent-core'
 import { AgentProposer } from '../../packages/calib-workflow/src/agent-proposer'
 import { LlmProposerError } from '../../packages/calib-workflow/src/llm-proposer'
 import type { CalibToolPort } from '../../packages/calib-workflow/src/mcp-client'
-import type { ProposeInput } from '../../packages/calib-workflow/src/proposer'
+import type { AdjudicateInput, ProposeInput } from '../../packages/calib-workflow/src/proposer'
+import { clearTermEvidenceCache } from '../../packages/calib-workflow/src/term-evidence'
 
 /**
  * v3 W3 门禁：提议器子代理（工具循环 + 预算 + 英文行硬保护 + 失败不静默降级）。
@@ -151,15 +152,130 @@ test('AgentProposer：证据工具循环 → 结构化提议；英文行代码�
 
   // 网关计量：两次 LLM 请求都记在 proposer 角色上。
   assert.equal(gateway.usage().proposer.requests, 2)
+  const profile = proposer.lastProfile()
+  assert.ok(profile, 'propose 结束后应给出本块 profile')
+  assert.equal(profile.llmCalls, 2)
+  assert.equal(profile.promptTokens, 30)
+  assert.equal(profile.completionTokens, 13)
+  assert.ok(profile.turns >= 2)
   // 第二次请求携带工具结果（tool 消息）。
   const second = bodies[1] as { messages: Array<{ role: string }> }
   assert.ok(second.messages.some((m) => m.role === 'tool'))
 })
 
-test('AgentProposer：maxTurns 用尽 → 明确失败，不静默降级', async () => {
+test('AgentProposer：块上下文规则与上一轮改动直接注入，不强制 context_pack', async () => {
+  const calls: Array<{ name: string; args: Record<string, unknown> }> = []
+  const bodies: Array<Record<string, unknown>> = []
+  const gateway = scriptedGateway([finalResponse('[]')], bodies)
+  const proposer = new AgentProposer({ gateway, port: fakePort(calls), evidencePreflight: false })
+  await proposer.propose({
+    ...makeInput(),
+    chunk: {
+      ...makeInput().chunk,
+      rulesText: '漂泊者 → 漂泊者（官方）',
+      prevChanges: [{ cueIndex: 1, text: '漂泊者踏上了旅途（已校）' }]
+    }
+  })
+
+  assert.deepEqual(calls, [], '上下文已注入时不应再调用 context_pack')
+  const body = bodies[0] as { messages: Array<{ role: string; content: string }> }
+  const system = body.messages.find((message) => message.role === 'system')?.content ?? ''
+  const user = body.messages.find((message) => message.role === 'user')?.content ?? ''
+  assert.doesNotMatch(system, /先调用 context_pack/)
+  assert.match(user, /校准库命中规则/)
+  assert.match(user, /漂泊者踏上了旅途（已校）/)
+})
+
+test('AgentProposer：unresolved=0 时 single-shot 一次完成，不进入工具循环', async () => {
+  clearTermEvidenceCache()
+  const calls: Array<{ name: string; args: Record<string, unknown> }> = []
+  const bodies: Array<Record<string, unknown>> = []
+  const gateway = scriptedGateway([finalResponse('["漂泊者"]'), finalResponse('[]')], bodies)
+  const port: CalibToolPort = {
+    async start() {},
+    async callTool(name: string, args: Record<string, unknown>) {
+      calls.push({ name, args })
+      if (name === 'kb_lookup') return { matches: [{ wrong: '漂泊者', right: '漂泊者', status: 'confirmed' }] }
+      return {}
+    },
+    async close() {}
+  }
+  const proposer = new AgentProposer({ gateway, port, evidencePreflight: true, singleShot: true })
+  const changes = await proposer.propose(makeInput())
+
+  assert.deepEqual(changes, [])
+  assert.deepEqual(calls.map((call) => call.name), ['kb_lookup'])
+  assert.equal(bodies.length, 2, '一次抽词 + 一次 single-shot，不应再有工具轮')
+  assert.equal(proposer.lastProfile()?.path, 'single-shot')
+  assert.equal(proposer.lastProfile()?.turns, 0)
+})
+
+test('AgentProposer：unresolved>0 时不走 single-shot，交给 agent 继续查证', async () => {
+  clearTermEvidenceCache()
+  const bodies: Array<Record<string, unknown>> = []
+  const gateway = scriptedGateway([finalResponse('["漂泊者"]'), finalResponse('[]')], bodies)
+  const port: CalibToolPort = {
+    async start() {},
+    async callTool(name: string) {
+      if (name === 'kb_lookup') return { matches: [] }
+      if (name === 'web_search') return { results: [] }
+      return {}
+    },
+    async close() {}
+  }
+  const proposer = new AgentProposer({ gateway, port, evidencePreflight: true, singleShot: true })
+  await proposer.propose(makeInput())
+  assert.equal(bodies.length, 2)
+  assert.equal(proposer.lastProfile()?.path, 'agent')
+  assert.equal(proposer.lastProfile()?.unresolved, 1)
+  clearTermEvidenceCache()
+})
+
+test('AgentProposer：single-shot 输出不合法时回退 agent，保留工具循环兜底', async () => {
+  clearTermEvidenceCache()
+  const calls: Array<{ name: string; args: Record<string, unknown> }> = []
+  const bodies: Array<Record<string, unknown>> = []
+  const gateway = scriptedGateway(
+    [finalResponse('["漂泊者"]'), finalResponse('这不是 JSON'), finalResponse('[]')],
+    bodies
+  )
+  const port: CalibToolPort = {
+    async start() {},
+    async callTool(name: string, args: Record<string, unknown>) {
+      calls.push({ name, args })
+      if (name === 'kb_lookup') return { matches: [{ wrong: '漂泊者', right: '漂泊者', status: 'confirmed' }] }
+      return {}
+    },
+    async close() {}
+  }
+  const proposer = new AgentProposer({ gateway, port, evidencePreflight: true, singleShot: true })
+  const changes = await proposer.propose(makeInput())
+
+  assert.deepEqual(changes, [])
+  assert.equal(bodies.length, 3, 'single-shot 失败后应回退一次 agent 终答')
+  assert.equal(proposer.lastProfile()?.path, 'single-shot-fallback')
+})
+
+test('AgentProposer：maxTurns 用尽 → 收束成一次禁工具终答，不整块判死', async () => {
+  const bodies: Array<Record<string, unknown>> = []
+  const gateway = scriptedGateway(
+    [
+      toolCallResponse([{ id: 't1', name: 'context_pack', args: { sessionId: 's1', chunkId: 'c1' } }]),
+      finalResponse('[]')
+    ],
+    bodies
+  )
+  const proposer = new AgentProposer({ gateway, port: fakePort([]), maxTurns: 1 })
+  assert.deepEqual(await proposer.propose(makeInput()), [])
+  // 终答那次请求不再携带工具，模型只能直接给 JSON。
+  const lastBody = bodies[bodies.length - 1] as { tools?: unknown[] }
+  assert.equal((lastBody.tools ?? []).length, 0)
+})
+
+test('AgentProposer：maxTurns 收束也拿不到合法 JSON → 明确失败', async () => {
   const gateway = scriptedGateway([
     toolCallResponse([{ id: 't1', name: 'context_pack', args: { sessionId: 's1', chunkId: 'c1' } }]),
-    finalResponse('[]')
+    finalResponse('证据还不够，我无法给出结果。')
   ])
   const proposer = new AgentProposer({ gateway, port: fakePort([]), maxTurns: 1 })
   await assert.rejects(() => proposer.propose(makeInput()), (error: unknown) => {
@@ -209,6 +325,27 @@ test('AgentProposer：evidenceTools 白名单裁剪暴露给模型的工具', as
   assert.equal(tools[0].function.name, 'context_pack')
 })
 
+test('AgentProposer：默认暴露 web_search / web_fetch，web_fetch 可带链接进入工具循环', async () => {
+  const bodies: Array<Record<string, unknown>> = []
+  const calls: Array<{ name: string; args: Record<string, unknown> }> = []
+  const gateway = scriptedGateway(
+    [
+      toolCallResponse([{ id: 't1', name: 'web_fetch', args: { sessionId: 's1', url: 'https://prts.wiki/w/阿米娅' } }]),
+      finalResponse('[]')
+    ],
+    bodies
+  )
+  const proposer = new AgentProposer({ gateway, port: fakePort(calls) })
+  await proposer.propose(makeInput())
+  const tools = bodies[0].tools as Array<{ function: { name: string; parameters: { required: string[] } } }>
+  const names = tools.map((tool) => tool.function.name)
+  assert.ok(names.includes('web_search'), names.join(','))
+  const fetchTool = tools.find((tool) => tool.function.name === 'web_fetch')
+  assert.ok(fetchTool, names.join(','))
+  assert.deepEqual(fetchTool.function.parameters.required, ['sessionId', 'url'])
+  assert.ok(calls.some((call) => call.name === 'web_fetch' && call.args.url === 'https://prts.wiki/w/阿米娅'), JSON.stringify(calls))
+})
+
 test('AgentProposer：LLM 持续失败 → LlmProposerError（不降级为 noop）', async () => {
   const gateway = new LlmGateway({
     roles: { proposer: { baseUrl: 'http://fake.local/v1', apiKey: 'test-secret-key', model: 'mock' } },
@@ -231,4 +368,83 @@ test('AgentProposer：缺少 sessionId/chunkId → 输入错误', async () => {
   const input = makeInput()
   input.chunk.sessionId = ''
   await assert.rejects(() => proposer.propose(input), LlmProposerError)
+})
+
+function adjudicateInput(): AdjudicateInput {
+  return {
+    mode: 'fix',
+    chunk: makeInput().chunk,
+    changes: [{ cueIndex: 0, text: '修复后的文本\nHello world' }],
+    violations: [
+      {
+        cueIndex: 0,
+        code: 'canonical_lost',
+        severity: 'soft',
+        message: 'cue 0 引擎校验拒绝：改坏了官方名（展示）'
+      }
+    ],
+    maxOverrides: 3
+  }
+}
+
+test('AgentProposer：裁断单次禁工具，只接受带理由与证据的 soft 违规', async () => {
+  const bodies: Array<Record<string, unknown>> = []
+  const gateway = scriptedGateway(
+    [
+      finalResponse(
+        JSON.stringify({
+          decision: 'override',
+          accepted: [
+            {
+              cueIndex: 0,
+              code: 'canonical_lost',
+              justification: '该处是普通名词，不是官方名词条。',
+              evidence: '源英文行：Hello world'
+            }
+          ],
+          justification: '语义等价',
+          evidence: 'Hello world → 修复后的文本'
+        })
+      )
+    ],
+    bodies
+  )
+  const proposer = new AgentProposer({ gateway, port: fakePort([]) })
+  const decision = await proposer.adjudicate(adjudicateInput())
+  assert.equal(decision.decision, 'override')
+  assert.deepEqual(decision.accepted, [
+    {
+      cueIndex: 0,
+      code: 'canonical_lost',
+      justification: '该处是普通名词，不是官方名词条。',
+      evidence: '源英文行：Hello world'
+    }
+  ])
+  const body = bodies[0] as {
+    tools?: unknown[]
+    response_format?: { type?: string }
+    messages?: Array<{ content: string }>
+  }
+  assert.equal((body.tools ?? []).length, 0)
+  assert.equal(body.response_format?.type, 'json_object')
+  // 只把被点名的 cue 交给裁断员，避免整块回写导致输出截断。
+  assert.doesNotMatch(body.messages?.[1]?.content ?? '', /\[cue 1\]/)
+  assert.match(body.messages?.[1]?.content ?? '', /\[cue 0\]/)
+})
+
+test('AgentProposer：hard 违规拒绝裁断（不给模型放行结构错误的入口）', async () => {
+  const gateway = scriptedGateway([finalResponse('{}')])
+  const proposer = new AgentProposer({ gateway, port: fakePort([]) })
+  await assert.rejects(
+    () =>
+      proposer.adjudicate({
+        ...adjudicateInput(),
+        violations: [{ cueIndex: 0, code: 'line_count_changed', severity: 'hard', message: '行数变化 2 → 1' }]
+      }),
+    (error: unknown) => {
+      assert.ok(error instanceof LlmProposerError)
+      assert.match((error as Error).message, /hard/)
+      return true
+    }
+  )
 })

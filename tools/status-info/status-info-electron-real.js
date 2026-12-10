@@ -13,7 +13,7 @@ const os = require('node:os')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '..', '..')
-const PYTHON_ROOT = process.env.VT_PYTHON_ROOT || path.resolve(ROOT, '..', '视频工具箱')
+const PYTHON_ROOT = process.env.VT_PYTHON_ROOT || path.resolve(ROOT, 'engine')
 const AI_CONFIG = path.join(PYTHON_ROOT, 'data', 'ai_config.json')
 const FIXTURE = path.join(ROOT, 'tools', 'fixtures', 'fixture_bi.srt')
 const TEMP_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-status-real-'))

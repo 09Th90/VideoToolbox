@@ -122,7 +122,9 @@ export function resolveDependencyPaths(input: ResolveDependencyPathsInput): Depe
     engineRoot = path.resolve(envEngine)
     engineSource = 'env'
   } else {
+    const developmentEngine = path.resolve(appPath, '..', '..', 'engine')
     const packagedCandidates = [
+      ...(!isPackaged && hasEngineEntry(developmentEngine, existsSync) ? [developmentEngine] : []),
       path.join(resourcesRoot, 'python'),
       path.join(resourcesRoot, 'python-engine'),
       path.join(resourcesRoot, 'app.asar.unpacked', 'python'),

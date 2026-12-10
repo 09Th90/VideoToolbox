@@ -15,11 +15,62 @@ export interface ChunkContext {
   engine?: 'legacy' | 'delegate'
   /** 校准库命中统计（legacy 也会填；source/total 用于日志与自检）。 */
   kb?: { source?: string | null; total?: number; hits?: number }
+  /** 权威引擎已筛好的块内规则文本；有它就不必再调用 context_pack。 */
+  rulesText?: string
+  rulesHot?: number
+  rulesStats?: Record<string, unknown>
+  /** 本会话已提交的改动（与 ProposeInput.previousChanges 合并去重）。 */
+  prevChanges?: Array<{ cueIndex: number; text: string }>
+  style?: string
+  styleEffective?: string
+  round?: number
+  lineageId?: string | null
 }
 
 export interface ProposedChange {
   cueIndex: number
   text: string
+}
+
+/** MCP 校验返回的结构化违规：hard 永不放行，soft 可由模型裁断。 */
+export interface ValidationViolation {
+  cueIndex?: number
+  code: string
+  severity: 'hard' | 'soft'
+  message: string
+  overridden?: boolean
+}
+
+export interface AdjudicatedOverride {
+  cueIndex: number
+  code: string
+  justification?: string
+  evidence?: string
+}
+
+export interface AdjudicateInput {
+  mode: string
+  chunk: ChunkContext
+  calibRound?: number
+  changes: ProposedChange[]
+  violations: ValidationViolation[]
+  /** 本 run 已用掉的裁断额度（cue+code），不允许重复申领。 */
+  priorAccepted?: Array<{ cueIndex?: number; code: string }>
+  official?: import('./official.js').OfficialChunkLine[]
+  sourceName?: string
+  signal?: AbortSignal
+  maxOverrides?: number
+  /** 同一块上一次裁断仍被拒时的纠偏提示（第二次裁断专用）。 */
+  previousAttempt?: { decision: 'override' | 'revise'; errors: string[] }
+}
+
+/** 单次禁工具裁断：override=带证明接受 soft 违规；revise=按更小改动重写。 */
+export interface AdjudicateDecision {
+  decision: 'override' | 'revise'
+  changes?: ProposedChange[]
+  accepted?: AdjudicatedOverride[]
+  justification: string
+  evidence: string
 }
 
 export interface ProposeInput {
@@ -50,12 +101,30 @@ export interface PreviousChangeText {
   textHash: string
 }
 
+/** 单次 propose 的阶段耗时与用量，用于定位瓶颈。 */
+export interface ProposeProfile {
+  preflightMs: number
+  agentMs: number
+  turns: number
+  llmCalls: number
+  promptTokens: number
+  completionTokens: number
+  candidates: number
+  unresolved: number
+  /** Phase 3：本块实际走的路径；缺省按 agent 计。 */
+  path?: 'agent' | 'single-shot' | 'single-shot-fallback'
+}
+
 export interface CalibProposer {
   propose(input: ProposeInput): Promise<ProposedChange[]>
+  /** 语法/结构通过、仅剩 soft 违规时，由模型裁断是否带证接受或改写。 */
+  adjudicate?(input: AdjudicateInput): Promise<AdjudicateDecision>
   /** v3 W6：每 run 用量分解报表（LLM 计量 + 上下文组装/裁剪/spill + 工具调用）。 */
   usage?(): ProposerUsage
   /** 一校术语预检统计（有检索能力的提议器才实现；用于 PROPOSE 事件与日志）。 */
   evidenceStats?(): { candidates: number; kbHits: number; webHits: number; unresolved: number } | null
+  /** 最近一次 propose 的耗时/请求画像（并发时必须每个 worker 一个实例）。 */
+  lastProfile?(): ProposeProfile | null
 }
 
 export interface ProposerUsage {

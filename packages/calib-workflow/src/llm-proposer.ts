@@ -89,10 +89,16 @@ function cueTable(cues: readonly CalibCue[]): string {
 }
 
 function previousTable(input: ProposeInput): string {
-  if (!input.previousChanges.length) return ''
-  const rows = input.previousChanges.slice(0, 12).map((change) => {
-    return `#${change.cueIndex} ${change.text}`
-  })
+  const byCue = new Map<number, string>()
+  for (const change of input.previousChanges) byCue.set(change.cueIndex, change.text)
+  for (const change of input.chunk.prevChanges ?? []) {
+    if (!byCue.has(change.cueIndex)) byCue.set(change.cueIndex, change.text)
+  }
+  const rows = [...byCue.entries()]
+    .sort(([left], [right]) => left - right)
+    .slice(0, 12)
+    .map(([cueIndex, text]) => `#${cueIndex} ${text}`)
+  if (!rows.length) return ''
   return `\n\n【已确认改动（只读，不得回退）】\n${rows.join('\n')}`
 }
 
@@ -104,9 +110,12 @@ export function buildLlmProposePrompt(input: ProposeInput, style: 'rewrite' | 't
     ? `\n\n【上一次提交被校验拒绝，必须整改】\n${input.feedback.map((item) => `- ${item}`).join('\n')}`
     : ''
   const glossary = (input.chunk.glossary ?? []).filter((item) => item.trim())
-  const glossaryBlock = glossary.length
-    ? `\n\n【校准库热规则（必须逐条应用，命中即替换，不得跳过）】\n${glossary.map((item) => `- ${item}`).join('\n')}`
-    : ''
+  const rulesText = (input.chunk.rulesText ?? '').trim()
+  const glossaryBlock = rulesText
+    ? `\n\n【校准库命中规则（本块已筛好，必须逐条应用，命中即替换，不得跳过）】\n${rulesText}`
+    : glossary.length
+      ? `\n\n【校准库热规则（必须逐条应用，命中即替换，不得跳过）】\n${glossary.map((item) => `- ${item}`).join('\n')}`
+      : ''
   const sourceName = (input.sourceName ?? '').trim()
   const titleBlock = sourceName
     ? `\n【片名线索（来自源字幕文件名，专名拼写以此为准）】\n${sourceName.replace(/\.(en|zh|srt|ass|vtt)$/gi, '').replace(/\.[a-z]{2}\.[a-z]{2}$/i, '')}`
@@ -200,17 +209,59 @@ function stripRolePrefix(line: string): string {
   )
 }
 
-function preserveEnglishLines(source: readonly string[], proposed: readonly string[]): string {
-  if (source.length !== proposed.length) return proposed.map(stripRolePrefix).join('\n')
+export function preserveEnglishLines(source: readonly string[], proposed: readonly string[]): string {
+  const cleaned = proposed.map(stripRolePrefix)
+  if (source.length === cleaned.length) {
+    return source
+      .map((line, index) => (isEnglishLine(line) ? line : cleaned[index]))
+      .join('\n')
+  }
+  // 模型常把「英文行 + 中文行」只回成中文行：按非英文行位置回填，英文行原样归位。
+  // 只有中文行数量完全对得上才重建；否则保持原样交给 MCP 硬拒（不猜结构）。
+  const chineseIndexes = source
+    .map((line, index) => (isEnglishLine(line) ? -1 : index))
+    .filter((index) => index >= 0)
+  if (cleaned.length === chineseIndexes.length) {
+    const rebuilt = [...source]
+    chineseIndexes.forEach((sourceIndex, index) => {
+      rebuilt[sourceIndex] = cleaned[index]
+    })
+    return rebuilt.join('\n')
+  }
+  return cleaned.join('\n')
+}
+
+/**
+ * 保留源行开头的 `>>` 说话人标记。
+ *
+ * 模型重写中文行时经常把 `>> 我们希望他们来` 变成 `我们希望他们来`，权威引擎
+ * 会以「丢失行首 >> 说话人标记」硬拒；连续拒绝会导致整块被降级跳过。
+ * 只在源/提案行数一致时按行回填，避免猜错结构。
+ */
+export function preserveSpeakerPrefix(source: readonly string[], proposed: readonly string[]): string {
+  if (source.length !== proposed.length) return proposed.join('\n')
   return source
-    .map((line, index) => (isEnglishLine(line) ? line : stripRolePrefix(proposed[index])))
+    .map((line, index) => {
+      const match = line.match(/^(\s*>>\s*)/)
+      if (!match) return proposed[index]
+      const current = proposed[index]
+      if (/^\s*>>(?:\s|$)/.test(current)) return current
+      return match[1] + current.replace(/^\s+/, '')
+    })
     .join('\n')
+}
+
+/** 英文行硬保护 + 说话人前缀保护的统一入口。 */
+export function normalizeCueText(source: readonly string[], proposedText: string): string {
+  const englishProtected = preserveEnglishLines(source, proposedText.split('\n'))
+  return preserveSpeakerPrefix(source, englishProtected.split('\n'))
 }
 
 /** 把模型输出的 JSON 数组归一化为 ProposedChange[]；英文参考行代码侧硬保护。 */
 export function normalizeProposedChanges(input: ProposeInput, parsed: unknown[]): ProposedChange[] {
   const byCue = new Map(input.chunk.cues.map((cue) => [cue.cueIndex, cue]))
   const changes = new Map<number, ProposedChange>()
+  const outOfBlock: number[] = []
   for (const item of parsed) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) {
       throw new LlmProposerError('模型返回的数组元素不是对象')
@@ -221,13 +272,22 @@ export function normalizeProposedChanges(input: ProposeInput, parsed: unknown[])
     if (cueIndex === undefined) throw new LlmProposerError('模型返回的改动缺少 cueIndex')
     if (text === undefined) throw new LlmProposerError(`cue ${cueIndex} 的改动缺少 text`)
     const cue = byCue.get(cueIndex)
-    if (!cue) throw new LlmProposerError(`模型返回了不属于本块的 cue ${cueIndex}`)
+    if (!cue) {
+      // 模型偶发照抄提示词里的示例编号（如 0）：丢弃单条越界项，不让它拖垮整块；
+      // 若整批都越界，仍在末尾按硬错误处理，避免「静默零改动」蒙混过关。
+      outOfBlock.push(cueIndex)
+      continue
+    }
     const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
     if (!normalized.trim()) throw new LlmProposerError(`cue ${cueIndex} 的 text 为空`)
-    // 英文参考行由代码侧硬保护：即使模型误译/误删，也按行号回填原文。
-    const merged = preserveEnglishLines(cue.lines, normalized.split('\n'))
+    // 英文参考行由代码侧硬保护：即使模型误译/误删，也按行号回填原文；
+    // 同时保留 `>>` 说话人前缀，避免 cue 271 一类块被引擎连续硬拒后跳过。
+    const merged = normalizeCueText(cue.lines, normalized)
     if (merged === cue.lines.join('\n')) continue
     changes.set(cueIndex, { cueIndex, text: merged })
+  }
+  if (!changes.size && outOfBlock.length) {
+    throw new LlmProposerError(`模型返回了不属于本块的 cue ${outOfBlock[0]}`)
   }
   return [...changes.values()]
 }

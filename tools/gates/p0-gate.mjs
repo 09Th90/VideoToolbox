@@ -22,9 +22,14 @@ const SUITES = [
   'test:settings',
   'test:ipc',
   'test:calib',
+  // 字幕校准 wiki 查证链：纯函数/站点适配/port 回退 + SSRF 安全 + Python 对拍
+  'test:wiki:unit',
+  'test:wiki:security',
+  'test:wiki:parity',
   'test:subtitle:contract',
   'test:subtitle:prefs',
   'test:subtitle:export',
+  'test:subtitle:translate-layout',
   'test:compose',
   'test:voiceprint',
   // Round13：三条原生化链路 + 声纹筛选执行链（真实 ffmpeg / 真实 Python 对照）

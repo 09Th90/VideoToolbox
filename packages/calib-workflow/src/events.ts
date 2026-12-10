@@ -8,6 +8,8 @@ export type WorkflowEventType =
   | 'state.entered'
   | 'step.finished'
   | 'resume.replay'
+  | 'chunk.skipped'
+  | 'validation.adjudicated'
   | 'run.finished'
 
 export interface WorkflowEvent {

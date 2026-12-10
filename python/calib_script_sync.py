@@ -140,10 +140,10 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--items-json", default="")
     ts_root = Path(__file__).resolve().parents[1]
-    old_root = ts_root.parent / "视频工具箱"
-    parser.add_argument("--source", default=str(old_root / "src/calib_core/data/bilingual.py"))
-    parser.add_argument("--monolith", default=str(old_root / "subtitle_calib_merged.py"))
-    parser.add_argument("--builder", default=str(old_root / "scripts/dev/build_calib_monolith.py"))
+    engine_root = ts_root / "engine"
+    parser.add_argument("--source", default=str(engine_root / "src/calib_core/data/bilingual.py"))
+    parser.add_argument("--monolith", default=str(engine_root / "subtitle_calib_merged.py"))
+    parser.add_argument("--builder", default=str(engine_root / "scripts/dev/build_calib_monolith.py"))
     parser.add_argument("--python", default=sys.executable)
     parser.add_argument("--run-id", default="")
     parser.add_argument("--no-rebuild", action="store_true")

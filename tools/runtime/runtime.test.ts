@@ -70,11 +70,12 @@ test('LLM 桥接：提示词含落单代理字符也不崩（不再报 surrogate
   }
 })
 
-test('运行时解析：开发用 py -3.12，打包用随包 python 且不带 -3.12', () => {
+test('运行时解析：开发优先随仓 python，打包用随包 python 且不带 -3.12', () => {
   const dev = resolveCalibRuntime({ isPackaged: false, appPath: path.join(ROOT, 'apps/desktop'), cwd: ROOT, env: {} })
   assert.equal(dev.serverPath, path.join(ROOT, 'python', 'calib_mcp_server.py'))
-  assert.equal(dev.pythonExe, 'py')
-  assert.deepEqual(dev.pythonArgsPrefix, ['-3.12'])
+  assert.equal(dev.engineRoot, path.join(ROOT, 'engine'))
+  assert.equal(dev.pythonExe, path.join(ROOT, 'engine', 'tools', 'python', 'python.exe'))
+  assert.deepEqual(dev.pythonArgsPrefix, [])
 
   // electron-vite 启动时 cwd 是 apps/desktop：serverPath 必须向上找到仓库根，否则 MCP 进程 code=2。
   const fromApp = resolveCalibRuntime({ isPackaged: false, appPath: path.join(ROOT, 'apps/desktop'), cwd: path.join(ROOT, 'apps/desktop'), env: {} })

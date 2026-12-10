@@ -1,0 +1,116 @@
+{
+  "workRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-probe3-bs7nmx9r",
+  "cases": {
+    "C4b": {
+      "before_kill": {
+        "running": [
+          [
+            "link_dfbc0b2436",
+            "download"
+          ]
+        ],
+        "jobStatus": "running",
+        "stages": {
+          "download": "running",
+          "transcribe": "waiting",
+          "translate": "waiting",
+          "calib1": "waiting",
+          "calib2": "waiting",
+          "publish": "waiting",
+          "package": "waiting"
+        }
+      },
+      "after_kill": {
+        "exit": 1,
+        "lock": {
+          "pid": 37636,
+          "startedAt": "2026-12-07T19:13:33+08:00",
+          "protocol": "1.0.0",
+          "script": "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_pipeline_daemon.py",
+          "exe": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\python\\python.exe"
+        },
+        "crashMarker": false,
+        "crashBody": null
+      },
+      "restart_recovery": {
+        "jobStatus": "done",
+        "stages": {
+          "download": "done",
+          "transcribe": "skipped",
+          "translate": "skipped",
+          "calib1": "waiting",
+          "calib2": "waiting",
+          "publish": "waiting",
+          "package": "waiting"
+        },
+        "running": []
+      },
+      "resume_after_ignite": {
+        "jobsCount": 1,
+        "jobStatus": "done",
+        "stages": {
+          "download": "done",
+          "transcribe": "skipped",
+          "translate": "skipped",
+          "calib1": "waiting",
+          "calib2": "waiting",
+          "publish": "waiting",
+          "package": "waiting"
+        },
+        "running": []
+      }
+    },
+    "C5b": {
+      "eof": {
+        "exit": 1,
+        "lock": false,
+        "crash": false,
+        "bye": []
+      }
+    },
+    "C6b": {
+      "load_recovery": {
+        "jobStatus": "ready",
+        "stages": {
+          "download": "done",
+          "merge": "ready",
+          "translate": "waiting",
+          "calib1": "waiting",
+          "calib2": "waiting",
+          "publish": "waiting",
+          "package": "waiting"
+        },
+        "running": []
+      },
+      "ignite": {
+        "jobsCount": 1,
+        "jobStatus": "done",
+        "stages": {
+          "download": "done",
+          "merge": "done",
+          "translate": "skipped",
+          "calib1": "waiting",
+          "calib2": "waiting",
+          "publish": "waiting",
+          "package": "waiting"
+        },
+        "running": []
+      }
+    },
+    "A2b": {
+      "crash": {
+        "exit": 1,
+        "body": {
+          "pid": 35904,
+          "ts": "2026-12-07T19:13:40+08:00",
+          "type": "AttributeError",
+          "message": "'list' object has no attribute 'get'",
+          "trace": "Traceback (most recent call last):\n  File \"D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_pipeline_daemon.py\", line 629, in main\n    return daemon.run()\n           ^^^^^^^^^^^^\n  File \"D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_pipeline_daemon.py\", line 539, in run\n    rid = o.get(\"requestId\") or None\n          ^^^^^\nAttributeError: 'list' object has no attribute 'get'\n"
+        }
+      },
+      "clean_start": {
+        "crashMarkerAfterStart": false
+      }
+    }
+  }
+}

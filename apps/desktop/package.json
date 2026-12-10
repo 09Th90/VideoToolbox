@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json"
   },
   "dependencies": {
+    "@vt/calib-wiki": "0.1.0",
     "@vt/calib-workflow": "0.1.0",
     "@vt/shared": "0.1.0",
     "iconv-lite": "^0.7.3",

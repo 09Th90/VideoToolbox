@@ -123,6 +123,8 @@ export interface PipelineLaunchConfig {
   dataRoot?: string
   /** 测试专用：--state-file 覆盖。 */
   stateFile?: string
+  /** 应用会话标识（生产由 supervisor 每次启动生成；测试可缺省）。 */
+  sessionId?: string
   /** 测试专用：fake 执行体（产品命令行永不含，D8）。 */
   fakeStages?: boolean
   /** 测试专用：豁免位（产品永不含，D8）。 */
@@ -408,6 +410,7 @@ export function buildPipelineArgv(launch: PipelineLaunchConfig): string[] {
   const argv: string[] = [launch.entry]
   if (launch.dataRoot) argv.push('--data-root', launch.dataRoot)
   if (launch.stateFile) argv.push('--state-file', launch.stateFile)
+  if (launch.sessionId) argv.push('--session-id', launch.sessionId)
   if (launch.fakeStages) argv.push('--fake-stages')
   if (launch.allowProdState) argv.push('--allow-prod-state')
   return argv
@@ -543,6 +546,26 @@ function parseAction(
       }
       return { ok: true, op: action.op, params: { url }, timeoutMs: defaultTimeoutMs }
     }
+    case 'pipeline.addInput': {
+      const paths = action.params?.paths
+      if (!Array.isArray(paths) || paths.length === 0
+        || paths.some((item) => typeof item !== 'string' || !item.trim())) {
+        return { ok: false, error: failedEnvelope('failed', 'invalid-request', 'addInput 命令的 paths 必须是非空字符串数组。', false) }
+      }
+      return {
+        ok: true,
+        op: action.op,
+        params: { paths: paths.map((item) => item.trim()) },
+        timeoutMs: defaultTimeoutMs
+      }
+    }
+    case 'pipeline.addText': {
+      const text = typeof action.params?.text === 'string' ? action.params.text.trim() : ''
+      if (!text) {
+        return { ok: false, error: failedEnvelope('failed', 'invalid-request', 'addText 命令缺少文本内容。', false) }
+      }
+      return { ok: true, op: action.op, params: { text }, timeoutMs: defaultTimeoutMs }
+    }
     case 'pipeline.retry': {
       const jobId = typeof action.params?.jobId === 'string' ? action.params.jobId.trim() : ''
       if (!jobId) {
@@ -557,6 +580,13 @@ function parseAction(
         params.stage = stage
       }
       return { ok: true, op: action.op, params, timeoutMs: defaultTimeoutMs }
+    }
+    case 'pipeline.cancel': {
+      const jobId = typeof action.params?.jobId === 'string' ? action.params.jobId.trim() : ''
+      if (!jobId) {
+        return { ok: false, error: failedEnvelope('failed', 'invalid-request', 'cancel 命令缺少 jobId。', false) }
+      }
+      return { ok: true, op: action.op, params: { jobId }, timeoutMs: defaultTimeoutMs }
     }
     case 'pipeline.clear':
       return { ok: true, op: action.op, params: {}, timeoutMs: defaultTimeoutMs }
@@ -575,6 +605,17 @@ function parseAction(
       }
       return { ok: true, op: action.op, params: { workers }, timeoutMs: defaultTimeoutMs }
     }
+    case 'pipeline.setAsrWorkers':
+    case 'pipeline.setCalibWorkers':
+    case 'pipeline.setDownloadWorkers':
+    case 'pipeline.setPublishWorkers':
+    case 'pipeline.setOutputWorkers': {
+      const workers = action.params?.workers
+      if (typeof workers !== 'number' || !Number.isInteger(workers) || workers < 1 || workers > 8) {
+        return { ok: false, error: failedEnvelope('failed', 'invalid-request', 'workers 必须是 1–8 的整数。', false) }
+      }
+      return { ok: true, op: action.op, params: { workers }, timeoutMs: defaultTimeoutMs }
+    }
     case 'pipeline.quit':
       return { ok: true, op: action.op, params: {}, timeoutMs: defaultTimeoutMs }
     default:
@@ -583,7 +624,7 @@ function parseAction(
         error: failedEnvelope(
           'failed',
           'invalid-request',
-          '未知的流水线命令 op（冻结集：start / status / addLink / retry / clear / scan / setAuto / setWorkers / quit）。',
+          '未知的流水线命令 op（冻结集：start / status / addLink / addInput / addText / retry / cancel / clear / scan / setAuto / setWorkers / setAsrWorkers / setCalibWorkers / setDownloadWorkers / setPublishWorkers / setOutputWorkers / quit）。',
           false
         )
       }
@@ -639,6 +680,8 @@ export class PipelineDaemonService {
   private lastCloseCode: number | null = null
   /** state 帧 seq 水位：乱序 / 过期帧丢弃（D9）；新 transport 周期复位。 */
   private lastStateSeq = 0
+  /** 应用会话 id：本次 Electron 进程内固定，daemon 崩溃重启沿用；重开应用换新。 */
+  private readonly sessionId = randomUUID()
   /** ready 帧带回的冷启动耗时（只记录，不设阈值）。 */
   private startupMs: number | null = null
 
@@ -1087,8 +1130,9 @@ export class PipelineDaemonService {
   /* ---------------- 私有杂项 ---------------- */
 
   private resolveLaunch(): PipelineLaunchConfig {
+    // 注入 launch（单测 / 自检）保持原样：测试可自行传 sessionId 验证会话切换。
     if (this.deps.launch) return this.deps.launch
-    return resolvePipelineLaunchConfig()
+    return { ...resolvePipelineLaunchConfig(), sessionId: this.sessionId }
   }
 
   private get launchConfig(): PipelineLaunchConfig {

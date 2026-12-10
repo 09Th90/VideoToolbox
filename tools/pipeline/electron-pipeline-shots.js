@@ -26,7 +26,7 @@ const path = require('node:path')
 const { spawnSync } = require('node:child_process')
 
 const ROOT = path.resolve(__dirname, '..', '..')
-const PYTHON_ROOT = (process.env.VT_PYTHON_ROOT || path.resolve(ROOT, '..', '视频工具箱')).trim()
+const PYTHON_ROOT = (process.env.VT_PYTHON_ROOT || path.resolve(ROOT, 'engine')).trim()
 const PYTHON_EXE = (process.env.VT_PYTHON_EXE || path.join(PYTHON_ROOT, 'tools', 'python', 'python.exe')).trim()
 const SHOT_DIR = path.join(ROOT, 'docs', 'round8', 'spike-shots')
 const LOG_DIR = path.join(ROOT, 'docs', 'round8', 'logs')
@@ -110,7 +110,13 @@ const SIDECAR_PATH = (process.env.B3_SIDECAR || path.join(LOG_DIR, `b-3-pipeline
 const TEMP_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), `vt-pipe-shots-${MODE}-`))
 const DATA_ROOT = path.join(TEMP_ROOT, 'data-root')
 fs.mkdirSync(path.join(DATA_ROOT, 'data'), { recursive: true })
+fs.mkdirSync(path.join(DATA_ROOT, 'userData'), { recursive: true })
 fs.mkdirSync(path.join(TEMP_ROOT, 'downloads'), { recursive: true })
+fs.writeFileSync(
+  path.join(DATA_ROOT, 'userData', 'settings.json'),
+  JSON.stringify({ dirs: { download: path.join(TEMP_ROOT, 'downloads') } }),
+  'utf8'
+)
 
 // 失败态：Python 根指向不存在的临时目录；其余模式用真实 Python 根。
 const FAKE_ROOT = path.join(TEMP_ROOT, 'no-such-python-root')
@@ -124,7 +130,11 @@ process.env.VT_SYNC_DIR = path.join(TEMP_ROOT, 'calib_sync')
 process.env.VT_SYNC_ROOT = path.join(TEMP_ROOT, 'calib_remote')
 process.env.VT_SYNC_KB = path.join(TEMP_ROOT, 'learned_kb.json')
 process.env.VT_PYTHON_ROOT = USE_REAL_PYTHON ? PYTHON_ROOT : FAKE_ROOT
-if (USE_REAL_PYTHON) process.env.VT_PYTHON_EXE = PYTHON_EXE
+if (USE_REAL_PYTHON) {
+  process.env.VT_PYTHON_EXE = PYTHON_EXE
+} else {
+  process.env.VT_PIPELINE_SERVICE_ENTRY = path.join(FAKE_ROOT, '_pipeline_daemon.py')
+}
 process.env.PYTHONUTF8 = '1'
 process.env.PYTHONIOENCODING = 'utf-8'
 
@@ -221,18 +231,24 @@ async function waitFor(win, predicate, timeoutMs, label) {
       const page = document.querySelector('#page-pipeline');
       const cards = document.querySelectorAll('#page-pipeline .pp-card').length;
       const empty = document.querySelector('#page-pipeline .pp-empty');
+      const emptyLine = document.querySelector('#page-pipeline .pp-empty-line');
+      const banner = document.querySelector('#page-pipeline .pp-banner');
       const dots = Array.from(document.querySelectorAll('#page-pipeline .pp-dot'));
       const doneDots = dots.filter((d) => /\\bdone\\b/.test(d.className)).length;
       const retry = Array.from(document.querySelectorAll('#page-pipeline .pp-empty button')).some((b) => /重试连接/.test(b.textContent || ''));
+      const scan = Array.from(document.querySelectorAll('#page-pipeline button')).some((b) => /刷新任务/.test(b.textContent || ''));
       return {
         present: Boolean(page),
         active: Boolean(page && page.classList.contains('active')),
         cards,
         emptyTitle: empty ? empty.querySelector('.pp-empty-title')?.textContent.trim() : null,
         emptyText: empty ? empty.querySelector('.pp-empty-text')?.textContent.trim() : null,
+        emptyLine: emptyLine ? emptyLine.textContent.trim() : null,
+        bannerText: banner ? banner.textContent.trim() : null,
         dots: dots.length,
         doneDots,
-        retry
+        retry,
+        scan
       };
     })()`)
     if (predicate(last)) return last
@@ -266,6 +282,7 @@ app.whenReady().then(async () => {
   win.setSize(1360, 900)
   win.webContents.on('console-message', (_e, level, message) => {
     if (level >= 3) report.consoleErrors.push(String(message))
+    else console.log(`[renderer:${level}] ${String(message)}`)
   })
   win.webContents.on('render-process-gone', (_e, details) => {
     report.consoleErrors.push('render-gone: ' + details.reason)
@@ -281,7 +298,7 @@ app.whenReady().then(async () => {
         return { count: items.length, items };
       })()`)
       report.observed = nav
-      if (nav.count !== 7) throw new Error(`导航数=${nav.count}，期望 7：${JSON.stringify(nav.items)}`)
+      if (nav.count !== 10) throw new Error(`导航数=${nav.count}，期望 10：${JSON.stringify(nav.items)}`)
       await capture(win, SHOT_FILES.nav)
     } else {
       await evalJs(win, `(() => {
@@ -296,11 +313,11 @@ app.whenReady().then(async () => {
         await sleep(800)
         await capture(win, SHOT_FILES.success)
       } else if (MODE === 'empty') {
-        const observed = await waitFor(win, (s) => s.present && s.active && s.cards === 0 && /当前没有任务/.test(s.emptyTitle || ''), 20000, '空态引导')
+        const observed = await waitFor(win, (s) => s.present && s.active && s.cards === 0 && /暂无任务/.test(s.emptyLine || ''), 20000, '空态引导')
         report.observed = observed
         await capture(win, SHOT_FILES.empty)
       } else if (MODE === 'failed') {
-        const observed = await waitFor(win, (s) => s.present && s.active && /流水线守护不可用/.test(s.emptyTitle || '') && s.retry, 20000, '失败态原因 + 重试按钮')
+        const observed = await waitFor(win, (s) => s.present && s.active && /流水线守护不可用/.test(s.bannerText || '') && s.scan, 20000, '失败态原因 + 重试入口')
         report.observed = observed
         await capture(win, SHOT_FILES.failed)
       }

@@ -55,9 +55,9 @@ features/subtitle/
 
 - 落点由 `page.tsx` 的 `#page-subtitle` 统一接管：`onDragOver` 一律 `preventDefault`（未处理的落点也不会让窗口跳去 `file://`），`onDrop` 按当前段分发。
 - 转录段 → `dropTranscribeFiles`：探测后直接进文件列表，不再回弹“选择文件”对话框。
-- 翻译段 → `dropSubtitleFiles(files, 'translate')`：经 `readSubtitlePath` 解析后直接填表。
-- 校准段 → `dropSubtitleFiles(files, 'calib')`：只填 `calibSrc`，解析交给 CalibAgent。
-- 只收 `.srt`：`.ass / .ssa` 与其它扩展名由 `subtitleDropIssue` 明确拒绝并写日志，不静默变成“已载入”。
+- 翻译段 → `dropSubtitleFiles(files, 'translate')`：单文件 `.srt` 走 `readSubtitlePath` 解析填表；多文件或文件夹交给主进程队列批量扫描/翻译，不改表格。
+- 校准段 → `dropSubtitleFiles(files, 'calib')`：仍只接单文件 `.srt`，只填 `calibSrc`，解析交给 CalibAgent。
+- 一期只收 `.srt`：`.ass / .ssa / .vtt / .json` 由 `subtitleDropIssue` 明确拒绝并写日志；文件夹里的非 `.srt` 由主进程跳过并计数。
 
 ### 语音转录
 
@@ -68,14 +68,14 @@ features/subtitle/
 
 ### 字幕翻译
 
-- 文件说明明确为双语：原文在上、译文在下。
+- 文件说明：翻译直出的 .srt 按当前「排布」落盘（默认译文在上、原文在下；仅译文 / 仅原文为单语；引擎原稿固定原文在上，主进程在落盘后按设置重排）。
 - 预览优先使用服务返回的 `segments` 映射出的 cues；没有 segments 时才回退旧 cues。
 - `translated` 为空或字面 `ERROR` 一律清成 `undefined`；表格显示“未译出（原文保留）”，不把 `ERROR` 写进结果。
 - DeepL Key 输入框 placeholder 固定为 `DeepL API Key`，标注“仅本次运行，不保存”。
 - 保存偏好只写 `service / enabled / target / threads / deeplxEndpoint / deeplPro`；`deeplKey` 不进入 `config.save`。
 - 原文 / 译文单元格可点开直接改：编辑框走 `defaultValue` + DOM 取值，避免 3000+ 行表格每敲一字全量重渲染；`Esc` 放弃、`Ctrl/Cmd+Enter` 提交，失焦即写回 `workspace.updateCue`。
 - 载入时识别双语字幕（每条正文两行、语种不同）：按目标语言落位拆成「原文 / 译文」两列（`shared/subtitle-bilingual`），不再把两种语言一起塞进原文列。判断不出方向（同语种折行）时原样保留，多行按行显示（`white-space: pre-wrap`）；显示态最多 4.4em，编辑态展开。
-- 「保存」在有条目时可用：有译文按 `bilingual`（原文在上、译文在下）写盘，无译文按 `source`；建议名 `<源名>.bilingual.srt`。
+- 「保存▾」按所选格式导出（srt / ass / txt / json）；vtt 与 Python 侧一致地不支持。排布取 `config.subtitle.layout`，与翻译直出的 .srt 同一份真值。保存框默认落在源字幕所在目录（源目录不存在时退回文件名），文件名只取叶子名；写盘后立即读回并在日志报「读回 N 条」，异常当场可见。
 - 保留 `tlBody / tlStage`。
 
 ### 字幕校准

@@ -12,6 +12,7 @@ import { shell } from 'electron'
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'
 import type { LibraryOpenRequest, LibraryOpenResult } from '../../../shared/types'
 import type { FeatureIpcHandlers } from '../registry'
+import { revealPath, settleFreshFile } from './reveal'
 
 /** 可注入依赖：测试用假壳层，不弹真实系统窗口。 */
 export interface ShellFeatureDeps {
@@ -24,6 +25,13 @@ function validateOpenPath(request: LibraryOpenRequest | undefined): string | nul
   const trimmed = request.path.trim()
   if (!trimmed || !path.isAbsolute(trimmed)) return null
   return trimmed
+}
+
+function notFound(target: string): LibraryOpenResult {
+  return {
+    ok: false,
+    error: { code: 'not-found', message: '目标不存在，无法打开：' + target }
+  }
 }
 
 export function createShellHandlers(deps: ShellFeatureDeps = {}): FeatureIpcHandlers {
@@ -40,17 +48,18 @@ export function createShellHandlers(deps: ShellFeatureDeps = {}): FeatureIpcHand
         }
       }
       if (!fs.existsSync(target)) {
-        return {
-          ok: false,
-          error: { code: 'not-found', message: '目标不存在，无法打开：' + target }
-        }
+        return notFound(target)
       }
 
       if (request.reveal === true) {
-        reveal(target)
+        // 刚写完的文件先等 Shell 刷新目录；等完仍找不到就退化为打开所在目录。
+        const result = await revealPath(target, { showItemInFolder: reveal, openPath })
+        if (result === 'missing') return notFound(target)
         return { ok: true, reveal: true }
       }
 
+      // 打开文件同样要避开「产物刚落盘」的竞态（ShellExecute 也会报路径不存在）。
+      await settleFreshFile(target)
       const errorMessage = await openPath(target)
       if (errorMessage && errorMessage.length > 0) {
         return { ok: false, error: { code: 'open-failed', message: errorMessage } }

@@ -1,3 +1,4 @@
+import { isUtf8 } from 'node:buffer'
 import fs from 'node:fs'
 import iconv from 'iconv-lite'
 import type { Cue, CueDto } from '../../shared/types'
@@ -43,9 +44,13 @@ export function decodeAny(data: Buffer | string): string {
     return data.toString('utf8', 3)
   }
 
-  // 严格 UTF-8 探测：能整体解码且无替换字符，则认为是 UTF-8
-  const utf8 = data.toString('utf8')
-  if (!utf8.includes('\ufffd')) return utf8
+  // 严格 UTF-8 探测：按**字节**判定整段是否为合法 UTF-8（node:buffer 的 isUtf8）。
+  //
+  // 不能用「解出来有没有 U+FFFD」当判据：合法字幕正文里本来就可能带 U+FFFD
+  // （上游 OCR / 翻译残留的坏字符）。2026-12-06 报障的 4221 条双语 SRT 只含 5 个
+  // U+FFFD，就被误判成「不是 UTF-8」，一路回退 gb18030 → big5 → shift_jis → latin1，
+  // 最终整份文件按单字节解码，界面上全是 "æ˜¯çš„" / "[éŸ³æ¥½]"。
+  if (isUtf8(data)) return data.toString('utf8')
 
   for (const encoding of ['gb18030', 'big5', 'shift_jis'] as const) {
     try {
@@ -59,7 +64,7 @@ export function decodeAny(data: Buffer | string): string {
   try {
     return data.toString('latin1')
   } catch {
-    return utf8
+    return data.toString('utf8')
   }
 }
 

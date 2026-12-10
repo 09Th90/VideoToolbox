@@ -50,10 +50,11 @@ function bundledCandidates(name: 'ffmpeg' | 'ffprobe'): string[] {
     out.push(path.join(root, 'tools', 'ffmpeg', name + EXE))
     out.push(path.join(root, 'tools', 'ffmpeg', 'bin', name + EXE))
     out.push(path.join(root, 'resources', name + EXE))
-    // 同目录的参考 Python 工程（本机部署时常见）
-    out.push(path.join(root, '..', '视频工具箱', 'tools', name + EXE))
-    out.push(path.join(root, '..', '视频工具箱', 'tools', 'ffmpeg', name + EXE))
-    out.push(path.join(root, '..', '视频工具箱', 'tools', 'ffmpeg', 'bin', name + EXE))
+    // 仓库内 Python 引擎（开发态）
+    out.push(path.join(root, 'engine', 'tools', name + EXE))
+    out.push(path.join(root, '..', '..', 'engine', 'tools', name + EXE))
+    out.push(path.join(root, 'engine', 'tools', 'ffmpeg', name + EXE))
+    out.push(path.join(root, '..', '..', 'engine', 'tools', 'ffmpeg', name + EXE))
   }
   return out
 }

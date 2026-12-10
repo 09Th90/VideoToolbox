@@ -290,3 +290,29 @@ test('AgentRuntime：超过最大轮次返回 max-turns', async () => {
   assert.equal(result.status, 'max-turns')
   assert.equal(result.events.at(-1)?.type, 'run.finished')
 })
+
+test('AgentRuntime：最后一轮强制禁工具收答，不再把预算花光判 max-turns', async () => {
+  const tools = new ToolRegistry()
+  tools.register(
+    defineTool({
+      name: 'noop',
+      description: 'noop',
+      parameters: { type: 'object' },
+      handler: async () => 'ok'
+    })
+  )
+  const seenToolCounts: number[] = []
+  const provider = new MockProvider([
+    { content: '', toolCalls: [{ id: 'c1', name: 'noop', arguments: {} }] },
+    (request) => {
+      seenToolCounts.push(request.tools.length)
+      return { content: '最终答案', toolCalls: [] }
+    }
+  ])
+  const runtime = new AgentRuntime({ provider, tools, maxTurns: 2 })
+  const result = await runtime.run({ runId: 'run-final-turn', messages: [] })
+
+  assert.equal(result.status, 'completed')
+  assert.deepEqual(seenToolCounts, [0], '最后一轮必须不暴露任何工具')
+  assert.equal(result.messages.at(-1)?.content, '最终答案')
+})

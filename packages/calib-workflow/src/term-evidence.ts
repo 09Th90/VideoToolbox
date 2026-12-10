@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import type { LlmGateway } from '@vt/agent-core'
 import type { CalibToolPort } from './mcp-client.js'
 import type { CalibCue } from './proposer.js'
@@ -51,6 +52,53 @@ export interface TermEvidenceOptions {
   maxCandidates?: number
   maxWebLookups?: number
   signal?: AbortSignal
+  /** 作业级联网熔断状态；由 Host 创建并在所有 worker 间共享。 */
+  webCircuit?: WebCircuit
+}
+
+export interface WebCircuit {
+  misses: number
+  disabled: boolean
+}
+
+interface CacheEntry<T> {
+  value: T
+  expires: number
+}
+
+const CACHE_TTL_MS = 10 * 60 * 1000
+const extractionCache = new Map<string, CacheEntry<string[]>>()
+const kbCache = new Map<string, CacheEntry<TermEvidenceItem>>()
+const webCache = new Map<string, CacheEntry<TermEvidenceItem>>()
+const inFlight = new Map<string, Promise<unknown>>()
+
+/** 测试用：清空模块级证据缓存，避免用例互相污染。 */
+export function clearTermEvidenceCache(): void {
+  extractionCache.clear()
+  kbCache.clear()
+  webCache.clear()
+  inFlight.clear()
+}
+
+async function cached<T>(
+  cache: Map<string, CacheEntry<T>>,
+  key: string,
+  load: () => Promise<T>
+): Promise<T> {
+  const hit = cache.get(key)
+  if (hit && hit.expires > Date.now()) return hit.value
+  const pending = inFlight.get(key)
+  if (pending) return pending as Promise<T>
+  const promise = load()
+    .then((value) => {
+      cache.set(key, { value, expires: Date.now() + CACHE_TTL_MS })
+      return value
+    })
+    .finally(() => {
+      inFlight.delete(key)
+    })
+  inFlight.set(key, promise)
+  return promise
 }
 
 const CANDIDATE_SYSTEM = `你是字幕术语抽取器。只从给定字幕块里抽取专有名词：角色名、技能名、武器名、地名、组织/阵营名、活动名、版本名、称号。不要普通名词、不要整句、不要语气词、不要数字。中英文并列时各自列出。
@@ -178,18 +226,25 @@ export async function collectTermEvidence(options: TermEvidenceOptions): Promise
     .map((cue) => `#${cue.cueIndex} ${cue.lines.join(' / ')}`)
     .join('\n')
     .slice(0, 8000)
+  const hint = termHint(options.sourceName)
+  const extractionKey = createHash('sha256')
+    .update(JSON.stringify({ hint, mode: options.mode, lines }))
+    .digest('hex')
   let candidates: string[] = []
   try {
-    const extracted = await options.gateway.complete(options.role ?? 'proposer', {
-      messages: [
-        { role: 'system', content: CANDIDATE_SYSTEM },
-        { role: 'user', content: `片名线索：${termHint(options.sourceName) || '未知'}\n\n${lines}` }
-      ],
-      temperature: 0,
-      maxTokens: 1200,
-      ...(options.signal ? { signal: options.signal } : {})
+    const extracted = await cached(extractionCache, `extract:${extractionKey}`, async () => {
+      const response = await options.gateway.complete(options.role ?? 'proposer', {
+        messages: [
+          { role: 'system', content: CANDIDATE_SYSTEM },
+          { role: 'user', content: `片名线索：${hint || '未知'}\n\n${lines}` }
+        ],
+        temperature: 0,
+        maxTokens: 1200,
+        ...(options.signal ? { signal: options.signal } : {})
+      })
+      return parseStringArray(response.content)
     })
-    candidates = parseStringArray(extracted.content)
+    candidates = [...extracted]
   } catch {
     // 抽取失败不阻塞校准：退化为只用本块术语表（glossary 仍会进提示词）。
     return empty
@@ -200,49 +255,70 @@ export async function collectTermEvidence(options: TermEvidenceOptions): Promise
   )
   if (!terms.length) return empty
 
-  const items = await mapLimit(terms, 3, async (term): Promise<TermEvidenceItem> => {
-    let kbOfficial: string | undefined
-    let kbConfirmed = false
+  const items = await mapLimit(terms, 4, async (term): Promise<TermEvidenceItem> => {
+    const key = `kb:${options.mode}:${term}`
     try {
-      const kb = await options.port.callTool('kb_lookup', {
-        sessionId: options.sessionId,
-        query: term,
-        mode: options.mode,
-        limit: 5
+      const cachedItem = await cached(kbCache, key, async () => {
+        try {
+          const kb = await options.port.callTool('kb_lookup', {
+            sessionId: options.sessionId,
+            query: term,
+            mode: options.mode,
+            limit: 5
+          })
+          const payload = kb as { matches?: unknown; entityMatches?: unknown }
+          const picked = officialFromKb(payload.matches, payload.entityMatches, term, options.mode)
+          if (picked.official) {
+            return {
+              term,
+              official: picked.official,
+              source: 'kb' as const,
+              confidence: picked.confirmed ? ('high' as const) : ('medium' as const)
+            }
+          }
+        } catch {
+          /* KB 不可用不阻塞：缓存未命中，后面还要走联网 */
+        }
+        return { term, source: 'unverified' as const, confidence: 'low' as const }
       })
-      const payload = kb as { matches?: unknown; entityMatches?: unknown }
-      const picked = officialFromKb(payload.matches, payload.entityMatches, term, options.mode)
-      kbOfficial = picked.official
-      kbConfirmed = picked.confirmed
+      return { ...cachedItem }
     } catch {
-      /* KB 不可用不阻塞：退到联网查证 */
+      return { term, source: 'unverified', confidence: 'low' }
     }
-    if (kbOfficial) {
-      return { term, official: kbOfficial, source: 'kb', confidence: kbConfirmed ? 'high' : 'medium' }
-    }
-    return { term, source: 'unverified', confidence: 'low' }
   })
 
-  // 只对「库里没有」的词联网查证，控制检索次数（正确率优先，但也别无限打站）。
+  // 只对「库里没有」的词联网查证；熔断后 maxWebLookups=0。
   const unresolved = items.filter((item) => item.source === 'unverified')
-  const hint = termHint(options.sourceName)
-  await mapLimit(unresolved.slice(0, maxWebLookups), 2, async (item) => {
+  const webLimit = options.webCircuit?.disabled ? 0 : maxWebLookups
+  await mapLimit(unresolved.slice(0, webLimit), 3, async (item) => {
+    const key = `web:${options.mode}:${hint}:${item.term}`
     try {
-      const result = await options.port.callTool('web_search', {
-        sessionId: options.sessionId,
-        query: `${hint} ${item.term} 官方 中文名 维基`.trim()
+      const resolved = await cached(webCache, key, async () => {
+        try {
+          const result = await options.port.callTool('web_search', {
+            sessionId: options.sessionId,
+            query: `${hint} ${item.term} 官方 中文名 维基`.trim()
+          })
+          const found = snippetOf(result)
+          if (found.snippet) {
+            return {
+              ...item,
+              source: 'web' as const,
+              confidence: 'medium' as const,
+              snippet: found.snippet,
+              ...(found.url ? { url: found.url } : {})
+            }
+          }
+        } catch {
+          /* 联网失败保持 unverified；不要把失败写进负缓存 */
+          throw new Error('web search failed')
+        }
+        return { ...item }
       })
-      const found = snippetOf(result)
-      if (found.snippet) {
-        item.source = 'web'
-        item.confidence = 'medium'
-        item.snippet = found.snippet
-        if (found.url) item.url = found.url
-      }
+      Object.assign(item, resolved)
     } catch {
-      /* 联网失败保持 unverified */
+      /* 保持 unverified */
     }
-    return item
   })
 
   const stats: TermEvidenceStats = {
@@ -250,6 +326,14 @@ export async function collectTermEvidence(options: TermEvidenceOptions): Promise
     kbHits: items.filter((item) => item.source === 'kb').length,
     webHits: items.filter((item) => item.source === 'web').length,
     unresolved: items.filter((item) => item.source === 'unverified').length
+  }
+  if (options.webCircuit && !options.webCircuit.disabled) {
+    if (stats.unresolved > 0 && stats.webHits === 0) {
+      options.webCircuit.misses += 1
+      if (options.webCircuit.misses >= 5) options.webCircuit.disabled = true
+    } else {
+      options.webCircuit.misses = 0
+    }
   }
   return { items, stats }
 }

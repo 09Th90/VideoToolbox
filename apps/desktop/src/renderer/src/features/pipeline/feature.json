@@ -3,7 +3,7 @@
   "id": "pipeline",
   "title": "流水线",
   "version": "1.0.0",
-  "description": "流水线常驻守护：链接 / 目录任务的下载、转录、翻译、校准、发布与打包编排；状态走 pipeline:command 全量快照 + pipeline:state 差分事件，日志走独立 pipeline:log 平面。",
+  "description": "流水线常驻守护：链接 / 视频 / 音频 / 字幕 / txt / 文件夹输入，按类型自动跳过无需阶段；ASR 与校准独立并发，校准接入 TS Agent R1→R2→SUMMARY。",
   "nav": {
     "show": true,
     "section": "top",
@@ -16,7 +16,7 @@
       "id": "pipeline.command",
       "channel": "pipeline:command",
       "optional": false,
-      "purpose": "9 个冻结 op：start / status / addLink / retry / clear / scan / setAuto / setWorkers / quit；每次响应带回全量 status"
+      "purpose": "14 个 op：输入/重试/取消/扫描/自动开关/总并发/ASR并发/校准并发/退出；响应带全量 status"
     },
     {
       "id": "shell.open",

@@ -29,6 +29,9 @@ export const MERGE_VIDEO_EXTS = [
 /** 时长阈值（src/core/download/urls.py: DURATION_THRESHOLD = 1.0）。 */
 export const DURATION_THRESHOLD = 1.0
 
+/** 字幕语言后缀：`xxx_ja.srt` / `xxx_zh-Hans.srt` 里 `_` 后面那段。 */
+const SUB_LANG_SUFFIX_RE = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})?$/
+
 export type MergeAudioType = 'm4a' | 'weba'
 export type MergeSubType = 'srt' | 'ass'
 export type MatchType = 'perfect' | 'duration' | 'name_only' | 'manual'
@@ -176,6 +179,21 @@ function findSubtitle(videoBase: string, srts: string[], asss: string[]): { sub:
   }
   for (const a of asss) {
     if (getBaseName(a) === videoBase) return { sub: a, subType: 'ass' }
+  }
+  // 下载字幕新命名 `<视频名>_<语言>.srt`（如 `xxx_ja.srt`）：语言段只认纯语言码，
+  // 避免把 `xxx_zh_calibrated.srt` 之类的产物当成原始字幕（与 Python find_subtitle 同口径）。
+  const prefix = videoBase + '_'
+  for (const s of srts) {
+    const base = getBaseName(s)
+    if (base.startsWith(prefix) && SUB_LANG_SUFFIX_RE.test(base.slice(prefix.length))) {
+      return { sub: s, subType: 'srt' }
+    }
+  }
+  for (const a of asss) {
+    const base = getBaseName(a)
+    if (base.startsWith(prefix) && SUB_LANG_SUFFIX_RE.test(base.slice(prefix.length))) {
+      return { sub: a, subType: 'ass' }
+    }
   }
   return { sub: null, subType: null }
 }

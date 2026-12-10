@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -188,6 +188,25 @@ test('MCP：过期 token、英文行改动、越界 cue 均被拒绝', async () 
     })
     assert.equal(english.ok, false)
     assert.match(english.errors.join(';'), /英文参考行/)
+    assert.equal(english.violations?.[0]?.code, 'english_line_changed')
+    assert.equal(english.violations?.[0]?.severity, 'hard')
+
+    const bypass = await server.call('calib_validate_change', {
+      sessionId: session.sessionId,
+      chunkId: plan.chunks[0].chunkId,
+      validationToken: context.validationToken,
+      changes: [{ cueIndex: cue.cueIndex, text: `${cue.lines[0]}\nchanged english line` }],
+      acceptedOverrides: [
+        {
+          cueIndex: cue.cueIndex,
+          code: 'english_line_changed',
+          justification: '想保留英文改写',
+          evidence: '无'
+        }
+      ]
+    })
+    assert.equal(bypass.ok, false)
+    assert.ok(bypass.violations?.some((item: { code: string; severity: string }) => item.code === 'invalid_override' && item.severity === 'hard'))
 
     const outside = await server.call('calib_validate_change', {
       sessionId: session.sessionId,
@@ -204,6 +223,72 @@ test('MCP：过期 token、英文行改动、越界 cue 均被拒绝', async () 
     await server.close()
     fs.rmSync(temp, { recursive: true, force: true })
   }
+})
+
+test('Python 引擎拒绝原因分类：语义类 soft，结构/未知 hard', () => {
+  const cases = [
+    '改坏了官方名（展示）',
+    "新增了原文没有的拉丁词 'Gambit'",
+    '改写后长度 25 相对原文 11 膨胀过大',
+    '行数与原文不符：2 → 1',
+    '某种没见过的拒绝'
+  ]
+  const script = `
+import importlib.util, json, sys
+spec = importlib.util.spec_from_file_location('calib_mcp_server', ${JSON.stringify(SERVER)})
+module = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = module
+spec.loader.exec_module(module)
+cases = ${JSON.stringify(cases)}
+print(json.dumps({case: list(module.classify_engine_reason(case)) for case in cases}, ensure_ascii=False))
+`
+  const args = process.env.VT_PYTHON_EXE ? ['-c', script] : ['-3.12', '-c', script]
+  const result = spawnSync(PYTHON, args, { cwd: ROOT, encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
+  const parsed = JSON.parse(result.stdout.trim()) as Record<string, [string, string]>
+  assert.deepEqual(parsed[cases[0]], ['canonical_lost', 'soft'])
+  assert.deepEqual(parsed[cases[1]], ['latin_added', 'soft'])
+  assert.deepEqual(parsed[cases[2]], ['length_growth', 'soft'])
+  assert.deepEqual(parsed[cases[3]], ['engine_rejected', 'hard'])
+  assert.deepEqual(parsed[cases[4]], ['engine_rejected', 'hard'])
+})
+
+test('Python 校验器：soft 可带证 override，hard 与未知 code 一律拒绝', () => {
+  const script = `
+import importlib.util, json, sys
+from pathlib import Path
+spec = importlib.util.spec_from_file_location('calib_mcp_server', ${JSON.stringify(SERVER)})
+module = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = module
+spec.loader.exec_module(module)
+cues = [module.Cue(1, '00:00:00,000 --> 00:00:01,000', ['Hello.', '你好。'])]
+session = module.Session('s1', 'test', Path('x.srt'), Path('.'), cues, '', '\\n', 'hash', engine_mode='delegate')
+chunk = {'chunkId': 'c1', 'startIndex': 1, 'endIndex': 1}
+module.delegate_validate = lambda *args: [('canonical_lost', 'soft', 'cue 1 引擎校验拒绝：改坏了官方名（展示）')]
+changes = [{'cueIndex': 1, 'text': 'Hello.\\n你好呀。'}]
+_, bare = module.validate_changes(session, chunk, changes)
+proof = [{'cueIndex': 1, 'code': 'canonical_lost', 'justification': '普通名词', 'evidence': 'Hello.'}]
+_, accepted = module.validate_changes(session, chunk, changes, proof)
+_, hard = module.validate_changes(
+    session, chunk, [{'cueIndex': 1, 'text': '你好呀。'}],
+    [{'cueIndex': 1, 'code': 'line_count_changed', 'justification': 'x', 'evidence': 'y'}]
+)
+print(json.dumps({'bare': bare, 'accepted': accepted, 'hard': hard}, ensure_ascii=False))
+`
+  const args = process.env.VT_PYTHON_EXE ? ['-c', script] : ['-3.12', '-c', script]
+  const result = spawnSync(PYTHON, args, { cwd: ROOT, encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
+  const parsed = JSON.parse(result.stdout.trim()) as {
+    bare: Array<{ code: string; severity: string; overridden: boolean }>
+    accepted: Array<{ code: string; severity: string; overridden: boolean }>
+    hard: Array<{ code: string; severity: string }>
+  }
+  assert.equal(parsed.bare.length, 1)
+  assert.equal(parsed.bare[0].code, 'canonical_lost')
+  assert.equal(parsed.bare[0].overridden, false)
+  assert.equal(parsed.accepted[0].overridden, true)
+  assert.ok(parsed.hard.some((item) => item.code === 'line_count_changed' && item.severity === 'hard'))
+  assert.ok(parsed.hard.some((item) => item.code === 'invalid_override' && item.severity === 'hard'))
 })
 
 test('MCP：web_fetch 拒绝本机/内网地址；kb_lookup 无库时不伪造', async () => {

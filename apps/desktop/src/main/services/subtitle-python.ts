@@ -39,6 +39,12 @@ import { readCalibContextTokens } from './calib-ai-config'
 import { runComposeNative } from './compose-native'
 import { msToTimecode, parseCues } from './srt'
 import { siblingOutput, uniquePath } from './file-paths'
+import {
+  normalizeSubtitleLayout,
+  serializeSubtitle,
+  toPlatformEol,
+  type SubtitleLayout
+} from '../../shared/subtitle-export'
 import { voiceprintDir } from './voiceprint'
 import { syncAsrToEngine } from './asr-engine-sync'
 import { readSettingsStore } from './settings-store'
@@ -269,6 +275,8 @@ export interface SubtitleAdapterDeps {
   getConfig?: () => AppConfig
   onLog?: (scope: LogScope, text: string, level: LogLevel) => void
   onProgress?: (scope: LogScope, label: string, pct: number) => void
+  /** 取消信号：由批量队列注入，最终传给 python-cli 终止进程树。 */
+  signal?: AbortSignal
   now?: () => Date
   requestId?: () => string
   /**
@@ -513,7 +521,8 @@ async function invokeSubtitleService(
       idleTimeoutMs: SUBTITLE_IDLE_TIMEOUT_MS,
       maxStdoutBytes: SUBTITLE_MAX_STDOUT_BYTES,
       secrets,
-      onStderrLine: (line) => handleStderrLine(line, state)
+      onStderrLine: (line) => handleStderrLine(line, state),
+      signal: deps.signal
     })
   } catch (error) {
     return {
@@ -629,7 +638,7 @@ function failureEnvelope(
 
 /** 服务失败时统一转旧 DTO 的 error 文本，并把半成品情况写进日志。 */
 function reportFailure(
-  result: { ok: boolean; error?: string },
+  result: { ok: boolean; error?: string; errorCode?: string },
   envelope: SubtitleEnvelope,
   scope: LogScope,
   deps: SubtitleAdapterDeps,
@@ -637,6 +646,7 @@ function reportFailure(
 ): void {
   const message = envelope.error?.message || '字幕服务返回失败。'
   result.error = message
+  if (envelope.error?.code) result.errorCode = envelope.error.code
   if (envelope.error?.detail) {
     deps.onLog?.(scope, redactSecrets(envelope.error.detail, secrets), 'dim')
   }
@@ -1008,23 +1018,57 @@ function clampInt(value: unknown, min: number, max: number, fallback: number): n
   return Math.max(min, Math.min(max, num))
 }
 
-function targetSuffix(target: string): string {
+export function targetSuffix(target: string): string {
   const trimmed = target.trim()
   if (SUFFIX[trimmed]) return SUFFIX[trimmed]
   if (/^[a-zA-Z]{2,8}(-[a-zA-Z]{2,8})?$/.test(trimmed)) return '.' + trimmed.toLowerCase()
   return '.zh'
 }
 
-export async function translateSubtitle(
-  options: TranslateRunOptions,
-  deps: SubtitleAdapterDeps = {}
-): Promise<TranslateRunResult> {
-  const src = (options.src || '').trim()
-  const scope: LogScope = 'translate'
-  if (!src) return { ok: false, error: '请先选择一个 .srt 字幕文件' }
-  if (!fs.existsSync(src)) return { ok: false, error: `字幕文件不存在：${src}` }
+/**
+ * 翻译产物按「字幕排布」重排。
+ *
+ * Python `translate` 命令固定按 ORIGINAL_ON_TOP（原文在上、译文在下）落盘
+ * （`features/_api/commands/translate.py`），而 Python GUI 的翻译任务是把
+ * `SubtitleConfig.subtitle_layout`（默认 TRANSLATE_ON_TOP）交给 `ASRData.save`
+ * 出主输出（`vt_engine/pipeline.py`）。TS 壳以 `config.subtitle.layout` 为唯一真值，
+ * 因此引擎产物落盘后在这里做一次等价重排，让「排布」同时作用于 保存▾ 与翻译直出的 .srt。
+ *
+ * 返回非空字符串表示未重排的原因（只记日志，不影响翻译成功）。
+ */
+export function applySubtitleLayoutToOutput(
+  out: string,
+  cues: CueDto[],
+  layout: SubtitleLayout
+): string | null {
+  // 引擎原稿就是「原文在上」，与目标一致时不重写，避免无意义地改动文件。
+  if (layout === '原文在上') return null
+  if (path.extname(out).toLowerCase() !== '.srt') {
+    return `输出不是 .srt（${path.extname(out) || '无扩展名'}），排布「${layout}」未重排`
+  }
+  if (cues.length === 0) return '没有可重排的 cue，保留引擎原稿'
+  try {
+    fs.writeFileSync(out, toPlatformEol(serializeSubtitle(cues, { format: 'srt', layout })), 'utf8')
+  } catch (error) {
+    return `重排写入失败（${error instanceof Error ? error.message : String(error)}），保留引擎原稿`
+  }
+  return null
+}
 
-  const appConfig = deps.getConfig ? deps.getConfig() : getConfig()
+export interface TranslatePlan {
+  engine: string
+  target: string
+  threads: number
+  deeplxEndpoint: string
+  secret: { deeplKey: string } | null
+  deeplPro: boolean
+}
+
+/** 翻译参数预检：批量在扫描前先跑一次，避免每个文件重复报同一个配置错误。 */
+export function resolveTranslatePlan(
+  options: TranslateRunOptions,
+  appConfig: AppConfig
+): { ok: true; plan: TranslatePlan } | { ok: false; error: string } {
   const merged: TranslateConfig = { ...appConfig.translate, ...(options.options || {}) }
   const engine = (merged.service || '').trim() || 'bing'
   if (!TRANSLATE_ENGINES.has(engine)) {
@@ -1041,12 +1085,37 @@ export async function translateSubtitle(
     }
   }
 
-  const secret = engine === 'deepl'
-    ? { deeplKey: (merged.deeplKey || '').trim() }
-    : null
+  const secret = engine === 'deepl' ? { deeplKey: (merged.deeplKey || '').trim() } : null
   if (secret && !secret.deeplKey) {
     return { ok: false, error: 'DeepL 已启用但未配置密钥：请先在设置页填写 DeepL Key。' }
   }
+
+  return {
+    ok: true,
+    plan: {
+      engine,
+      target,
+      threads,
+      deeplxEndpoint,
+      secret,
+      deeplPro: Boolean(merged.deeplPro)
+    }
+  }
+}
+
+export async function translateSubtitle(
+  options: TranslateRunOptions,
+  deps: SubtitleAdapterDeps = {}
+): Promise<TranslateRunResult> {
+  const src = (options.src || '').trim()
+  const scope: LogScope = 'translate'
+  if (!src) return { ok: false, error: '请先选择一个 .srt 字幕文件' }
+  if (!fs.existsSync(src)) return { ok: false, error: `字幕文件不存在：${src}` }
+
+  const appConfig = deps.getConfig ? deps.getConfig() : getConfig()
+  const planned = resolveTranslatePlan(options, appConfig)
+  if (!planned.ok) return { ok: false, error: planned.error }
+  const { engine, target, threads, secret } = planned.plan
 
   let out: string
   let outputPolicy: 'unique' | 'overwrite'
@@ -1066,7 +1135,7 @@ export async function translateSubtitle(
     engine,
     threads,
     batch: 20,
-    deeplPro: Boolean(merged.deeplPro),
+    deeplPro: planned.plan.deeplPro,
     deeplxEndpoint: engine === 'deeplx' ? null : null,
     secret,
     timeoutMs: SUBTITLE_OP_TIMEOUT_MS.translate
@@ -1097,6 +1166,16 @@ export async function translateSubtitle(
     errors,
     total,
     cues
+  }
+
+  // 排布真值在 config.subtitle.layout：引擎按「原文在上」落盘，这里按用户选择重排。
+  const layout = normalizeSubtitleLayout(appConfig.subtitle?.layout)
+  const outPath = result.out || out
+  const layoutIssue = applySubtitleLayoutToOutput(outPath, cues, layout)
+  if (layoutIssue) {
+    deps.onLog?.(scope, `[排布] ${layoutIssue}`, 'warn')
+  } else if (layout !== '原文在上') {
+    deps.onLog?.(scope, `[排布] 输出已按「${layout}」重排：${outPath}`, 'dim')
   }
 
   const failedChunks = asInteger(data.failedChunks)

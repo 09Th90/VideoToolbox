@@ -18,7 +18,7 @@ const { spawnSync } = require('node:child_process')
 const { app, BrowserWindow } = require('electron')
 
 const ROOT = path.resolve(__dirname, '..', '..')
-const PYTHON_ROOT = (process.env.VT_PYTHON_ROOT || path.resolve(ROOT, '..', '视频工具箱')).trim()
+const PYTHON_ROOT = (process.env.VT_PYTHON_ROOT || path.resolve(ROOT, 'engine')).trim()
 const PYTHON_EXE = (process.env.VT_PYTHON_EXE || path.join(PYTHON_ROOT, 'tools', 'python', 'python.exe')).trim()
 const FFMPEG = path.join(PYTHON_ROOT, 'tools', 'ffmpeg.exe')
 const SHOT_DIR = path.join(ROOT, 'docs', 'round8', 'spike-shots')

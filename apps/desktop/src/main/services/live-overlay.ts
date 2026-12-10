@@ -24,6 +24,7 @@ import {
   OVERLAY_EVENT_CHANNELS,
   OVERLAY_SEND_CHANNELS
 } from '../../shared/live-contract'
+import { sendToWindow } from './window-send'
 
 /** 字号常量（D-5）。 */
 export const OVERLAY_FONT_MAIN_DEFAULT = 32
@@ -145,7 +146,7 @@ export class LiveOverlayManager {
       }
     }
     if (this.win && !this.win.isDestroyed()) {
-      this.win.webContents.send(OVERLAY_EVENT_CHANNELS.state, state)
+      sendToWindow(this.win, OVERLAY_EVENT_CHANNELS.state, state)
     }
   }
 

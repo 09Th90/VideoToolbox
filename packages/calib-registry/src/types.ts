@@ -29,6 +29,8 @@ export interface PresetSnapshot {
   promptVersion?: string
   rulesVersion?: string
   modelConfigHash?: string
+  /** 本 run 实际分块策略：resume 必须按它重放，不能读当前代码默认值。 */
+  chunkPolicy?: { maxCues: number; maxChars: number; sentenceAware?: boolean }
 }
 
 export interface RoundRecord {

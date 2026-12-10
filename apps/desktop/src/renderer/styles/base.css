@@ -76,6 +76,9 @@ input, select, textarea {
   color: var(--text-dim);
   line-height: 1.5;
 }
+.page-action {
+  margin-top: 12px;
+}
 .tab-caption {
   font-size: 10px;
   color: var(--text-faint);

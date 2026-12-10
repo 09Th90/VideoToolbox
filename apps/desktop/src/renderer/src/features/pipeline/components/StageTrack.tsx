@@ -18,7 +18,7 @@ export function StageTrack({ stages, onJump }: StageTrackProps) {
           <button
             type="button"
             className={`pp-dot ${stage.state}`}
-            title={`${stage.label}：${STAGE_STATE_LABEL[stage.state]}${stage.error ? `（${stage.error}）` : ''}`}
+            title={`${stage.label}：${STAGE_STATE_LABEL[stage.state]}${stage.reason ? `（${stage.reason}）` : ''}${stage.error ? `（${stage.error}）` : ''}`}
             onClick={() => onJump(stage.key)}
           />
           <span className="pp-stage-text">{stage.label}</span>

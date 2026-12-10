@@ -42,9 +42,9 @@ const productionCspPlugin = {
 
 export default defineConfig({
   main: {
-    // @vt/calib-workflow 是 workspace 源码依赖，必须 bundle 进 main 产物；
+    // @vt/calib-workflow / @vt/calib-wiki 是 workspace 源码依赖，必须 bundle 进 main 产物；
     // 在 package.json 声明后 externalizeDepsPlugin 默认会将其 externalize，此处显式排除。
-    plugins: [externalizeDepsPlugin({ exclude: ['@vt/calib-workflow'] })],
+    plugins: [externalizeDepsPlugin({ exclude: ['@vt/calib-workflow', '@vt/calib-wiki'] })],
     build: {
       rollupOptions: {
         external: ['original-fs', 'koffi', '@koromix/koffi-win32-x64']

@@ -222,8 +222,7 @@ app.whenReady().then(async () => {
       if (!entry.id) failures.push(`导航「${entry.label}」没有激活页面`)
       else if (entry.textLength < 20) failures.push(`页面「${entry.label}」内容过短：${entry.textLength}`)
       if (entry.width <= 0 || entry.height <= 0) failures.push(`页面「${entry.label}」盒模型塌陷：${entry.width}x${entry.height}`)
-      const bgTransparent = !entry.bg || entry.bg === 'rgba(0, 0, 0, 0)'
-      if (bgTransparent && entry.id !== 'edit') failures.push(`页面「${entry.label}」背景计算样式缺失：${entry.bg}`)
+      if (!entry.bg) failures.push(`页面「${entry.label}」背景计算样式缺失：${entry.bg}`)
       if (!entry.fontFamily) failures.push(`页面「${entry.label}」字体计算样式缺失`)
     }
 

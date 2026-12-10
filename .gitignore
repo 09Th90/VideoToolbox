@@ -18,3 +18,16 @@ packages/*/dist/
 installer/build/
 userData/
 apps/*/userData/
+
+# Python 引擎运行时（源码入仓，解释器/工具链/模型/运行期数据不入库）
+__pycache__/
+*.pyc
+engine/tools/python/
+engine/tools/*.exe
+engine/tools/asr_model/
+engine/tools/live_model/
+engine/tools/ms-playwright/
+engine/tools/mihomo/
+engine/data/
+engine/logs/
+engine/subtitle_learned_kb.json

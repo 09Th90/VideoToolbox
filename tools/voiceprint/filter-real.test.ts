@@ -18,7 +18,7 @@ import test from 'node:test'
 import { runVoiceprintFilter } from '../../apps/desktop/src/main/services/voiceprint-filter'
 
 const TS_ROOT = path.resolve(process.cwd())
-const ORACLE_ROOT = (process.env.VT_PYTHON_ROOT || path.resolve(TS_ROOT, '..', '视频工具箱')).trim()
+const ORACLE_ROOT = (process.env.VT_PYTHON_ROOT || path.resolve(TS_ROOT, 'engine')).trim()
 const CACHE_DIR = path.join(TS_ROOT, '.cache', 'round13', 'voiceprint')
 const EVIDENCE_PATH = path.join(CACHE_DIR, 'filter-real.json')
 

@@ -1,0 +1,29 @@
+{
+  "mode": "cancel",
+  "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-ui-cancel-1UU62I",
+  "startedAt": "2026-12-08T01:54:10.459Z",
+  "runningCard": {
+    "name": "链接任务（获取标题中…）",
+    "status": "进行中：下载完成",
+    "hasStop": true,
+    "error": ""
+  },
+  "failedCard": {
+    "name": "链接任务（获取标题中…）",
+    "status": "失败：下载",
+    "hasStop": false,
+    "error": "用户已取消"
+  },
+  "cards": [
+    {
+      "name": "链接任务（获取标题中…）",
+      "status": "失败：下载",
+      "hasStop": false,
+      "error": "用户已取消"
+    }
+  ],
+  "pass": true,
+  "shotRunning": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-ui-cancel-1UU62I\\ui-cancel-running.png",
+  "shotFailed": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-ui-cancel-1UU62I\\ui-cancel-failed.png",
+  "finishedAt": "2026-12-08T01:54:14.356Z"
+}

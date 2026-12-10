@@ -52,7 +52,27 @@ export function readCalibAiRoles(options: CalibAiConfigOptions = {}): CalibAiRol
     maxTokens: clampInt(env.VT_CALIB_LLM_MAX_TOKENS, 32768, 512, 32768),
     timeoutMs: clampInt(env.VT_CALIB_LLM_TIMEOUT_MS, 180000, 30000, 300000)
   }
-  return { roles: { proposer: role } }
+  // Phase 3B：预检抽取 / soft 裁断可用更小模型；未配置时直接回退主角色，不复制角色配置。
+  const extractorModel = text(env.VT_CALIB_EXTRACTOR_MODEL)
+  const adjudicatorModel = text(env.VT_CALIB_ADJUDICATOR_MODEL)
+  const roles: Record<string, CalibHostAiRole> = { proposer: role }
+  if (extractorModel) {
+    roles.extractor = {
+      ...role,
+      model: extractorModel,
+      temperature: 0,
+      maxTokens: Math.min(role.maxTokens ?? 32768, 1200)
+    }
+  }
+  if (adjudicatorModel) {
+    roles.adjudicator = {
+      ...role,
+      model: adjudicatorModel,
+      temperature: 0,
+      maxTokens: Math.min(role.maxTokens ?? 32768, 4096)
+    }
+  }
+  return { roles }
 }
 
 /**

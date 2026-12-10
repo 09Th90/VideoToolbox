@@ -7,7 +7,7 @@ import type { PresetSnapshot, RoundKind } from '@vt/calib-registry'
  * 预设变更 ⇒ PRESET_VERSION 递增；旧 run 按 registry 里记录的快照回放。
  */
 
-export const PRESET_VERSION = '1.2.0'
+export const PRESET_VERSION = '1.3.0'
 
 export interface ChunkPolicy {
   maxCues: number
@@ -22,6 +22,10 @@ export interface ValidationPolicy {
   consistency: boolean
   /** 已采纳文本回退硬拒（PREV_CHANGE_CONFLICT，cue_anchor 键）。 */
   prevConflict: boolean
+  /** soft 语义违规是否交由模型带证裁断；结构硬契约永不放权。 */
+  adjudication: 'off' | 'soft'
+  /** 单块最多接受的裁断条数（仅 soft 生效，上限 3）。 */
+  maxOverridesPerChunk: number
 }
 
 export interface FeedbackPolicy {
@@ -78,7 +82,7 @@ export const ROUND_PRESETS: Readonly<Record<RoundKind, RoundPreset>> = deepFreez
     toolAllowlist: EVIDENCE_TOOLS,
     // 正确率优先：小块 + 整句改写 + 高预算。块越小，模型越会逐句对着英文行核。
     chunkPolicy: { maxCues: 16, maxChars: 2400, sentenceAware: true },
-    validationPolicy: { style: 'rewrite', consistency: true, prevConflict: false },
+    validationPolicy: { style: 'rewrite', consistency: true, prevConflict: false, adjudication: 'soft', maxOverridesPerChunk: 3 },
     feedbackPolicy: { maxRounds: 4 },
     budget: { maxTurns: 12, maxToolCalls: 48, budgetMs: 900000 },
     roundNo: 1,
@@ -92,7 +96,7 @@ export const ROUND_PRESETS: Readonly<Record<RoundKind, RoundPreset>> = deepFreez
     rulesVersion: 'authoritative-kb@1',
     toolAllowlist: EVIDENCE_TOOLS,
     chunkPolicy: { maxCues: 20, maxChars: 3000, sentenceAware: true },
-    validationPolicy: { style: 'rewrite', consistency: true, prevConflict: true },
+    validationPolicy: { style: 'rewrite', consistency: true, prevConflict: true, adjudication: 'soft', maxOverridesPerChunk: 3 },
     feedbackPolicy: { maxRounds: 4 },
     budget: { maxTurns: 16, maxToolCalls: 64, budgetMs: 900000 },
     roundNo: 2,
@@ -106,7 +110,7 @@ export const ROUND_PRESETS: Readonly<Record<RoundKind, RoundPreset>> = deepFreez
     rulesVersion: 'authoritative-kb@1',
     toolAllowlist: ['kb_lookup', 'srt_context'],
     chunkPolicy: { maxCues: 40, maxChars: 6000, sentenceAware: true },
-    validationPolicy: { style: 'term', consistency: false, prevConflict: false },
+    validationPolicy: { style: 'term', consistency: false, prevConflict: false, adjudication: 'off', maxOverridesPerChunk: 0 },
     feedbackPolicy: { maxRounds: 1 },
     budget: { maxTurns: 4, maxToolCalls: 8, budgetMs: 120000 },
     roundNo: 3,
@@ -129,6 +133,23 @@ export function presetSnapshot(preset: RoundPreset): PresetSnapshot {
     presetVersion: preset.presetVersion,
     promptVersion: preset.promptVersion,
     rulesVersion: preset.rulesVersion,
-    modelConfigHash: presetHash(preset)
+    modelConfigHash: presetHash(preset),
+    chunkPolicy: { ...preset.chunkPolicy }
+  }
+}
+
+/** run 级分块覆盖：只克隆 preset，不改动冻结的 ROUND_PRESETS。 */
+export function withChunkPolicy(
+  preset: RoundPreset,
+  policy?: Pick<ChunkPolicy, 'maxCues' | 'maxChars'> & Partial<Pick<ChunkPolicy, 'sentenceAware'>>
+): RoundPreset {
+  if (!policy) return preset
+  return {
+    ...preset,
+    chunkPolicy: {
+      ...preset.chunkPolicy,
+      ...policy,
+      sentenceAware: policy.sentenceAware ?? preset.chunkPolicy.sentenceAware
+    }
   }
 }

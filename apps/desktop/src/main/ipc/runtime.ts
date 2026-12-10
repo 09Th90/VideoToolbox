@@ -11,6 +11,7 @@ import { BrowserWindow, dialog } from 'electron'
 import { IPC_EVENTS, type IpcEventChannel, type IpcEventContract } from '../../shared/ipc-contract'
 import type { PlayerEventChannel, PlayerStatePayload } from '../../shared/player-contract'
 import { probeDuration } from '../services/ffmpeg'
+import { sendToWindow } from '../services/window-send'
 import type { CueDto, FileMeta, LogLevel, LogScope } from '../../shared/types'
 
 export const VIDEO_EXTS = [
@@ -36,8 +37,7 @@ export function emitToRenderer<C extends IpcEventChannel>(
   channel: C,
   payload: IpcEventContract[C]
 ): void {
-  const win = focusedWindow()
-  if (win && !win.isDestroyed()) win.webContents.send(channel, payload)
+  sendToWindow(focusedWindow(), channel, payload)
 }
 
 /**
@@ -45,8 +45,7 @@ export function emitToRenderer<C extends IpcEventChannel>(
  * 向当前聚焦窗口推送播放器状态增量；无窗口时静默丢弃。
  */
 export function emitToFocusedPlayer(channel: PlayerEventChannel, payload: PlayerStatePayload): void {
-  const win = focusedWindow()
-  if (win && !win.isDestroyed()) win.webContents.send(channel, payload)
+  sendToWindow(focusedWindow(), channel, payload)
 }
 
 export function log(scope: LogScope, text: string, level: LogLevel = 'dim'): void {

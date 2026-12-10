@@ -7,7 +7,9 @@ import path from 'node:path'
 import { AgentEventBridge } from '../../apps/desktop/src/main/services/agent-event-bridge'
 import { CalibJobService } from '../../apps/desktop/src/main/services/calib-job'
 import { AgentRpcClient } from '../../apps/desktop/src/main/agent/rpc-client'
-import type { CalibAgentEvent } from '../../apps/desktop/src/shared/types'
+import type { CalibHostClient } from '../../apps/desktop/src/main/services/calib-host-client'
+import type { CalibHostStartParams } from '@vt/shared'
+import type { CalibAgentEvent, CalibJobStatus } from '../../apps/desktop/src/shared/types'
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..')
 const SOURCE = path.join(ROOT, 'tools', 'fixtures', 'mode_pgr.srt')
@@ -178,6 +180,44 @@ test('二校：一校产物再丢进来 → 第 2 轮、从一校稿起步、产
       .map((line) => JSON.parse(line) as { type: string; state?: string; data?: { round?: number } })
     const opened = events.find((event) => event.type === 'step.finished' && event.state === 'OPEN')
     assert.equal(opened?.data?.round, 2)
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true })
+  }
+})
+
+test('Host 托管：默认落点仍传源字幕同目录，成品不落 calib-jobs', async () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-g6-host-out-'))
+  try {
+    const source = path.join(temp, 'ep04.zh.srt')
+    fs.copyFileSync(SOURCE, source)
+    let received: CalibHostStartParams | undefined
+    const host = {
+      start: async (params: CalibHostStartParams): Promise<CalibJobStatus> => {
+        received = params
+        const at = Date.now()
+        return {
+          jobId: params.jobId as string,
+          state: 'done',
+          stage: 'DONE',
+          sourcePath: params.sourcePath,
+          mode: params.mode,
+          runId: params.runId as string,
+          workDir: params.workDir as string,
+          outputPath: params.outPath as string,
+          startedAt: at,
+          updatedAt: at,
+          chunks: 1,
+          commits: 1
+        }
+      }
+    } as unknown as CalibHostClient
+    const jobs = new CalibJobService({ workRoot: path.join(temp, 'jobs'), serverPath: SERVER, host })
+    const started = jobs.start({ sourcePath: source, mode: 'cockpit' })
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    const beside = path.join(temp, 'ep04.zh.calib.srt')
+    assert.equal(started.outputPath, beside)
+    assert.equal(received?.outPath, beside, 'Host 必须收到源目录落点，而不是 undefined')
+    assert.equal(path.dirname(received?.outPath as string), temp)
   } finally {
     fs.rmSync(temp, { recursive: true, force: true })
   }

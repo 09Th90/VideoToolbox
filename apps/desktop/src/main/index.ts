@@ -41,7 +41,9 @@ import {
   terminateLiveOverlay
 } from './services/live-overlay'
 import { attachEditContextMenu } from './services/edit-context-menu'
+import { sendToWindow } from './services/window-send'
 import { cancelAllDownloads, cleanupMediaJobDirs } from './ipc/features/download'
+import { cancelAllTranslations } from './ipc/features/translate'
 import { emitToFocusedPlayer, log } from './ipc/runtime'
 import { installSafeConsole } from './safe-console'
 import { applyPortablePaths, programRoot, type PortablePaths } from './services/portable-paths'
@@ -64,6 +66,22 @@ try {
 }
 
 let mainWindow: BrowserWindow | null = null
+
+// 显卡驱动异常（虚拟显示器 / 远程桌面掉设备）时的排障开关：
+// 设 VT_DISABLE_GPU=1 可关闭硬件加速兜底；必须在 app ready 之前调用，默认路径不变。
+if (process.env['VT_DISABLE_GPU'] === '1') {
+  app.disableHardwareAcceleration()
+  console.warn('[gpu] 已按 VT_DISABLE_GPU=1 关闭硬件加速')
+}
+
+// GPU / utility 子进程异常退出只记录、不打断主流程：
+// 用来区分「页面 JS 问题」与「显卡驱动掉设备」——后者通常先表现为 gpu-process 反复退出。
+app.on('child-process-gone', (_event, details) => {
+  if (details.reason === 'clean-exit') return
+  console.warn(
+    `[app] 子进程退出：type=${details.type} reason=${details.reason} exitCode=${details.exitCode}`
+  )
+})
 
 /** 主窗口原生 HWND（十进制字符串）；窗口未创建 / 已销毁返回 null。 */
 function parentHwndProvider(): string | null {
@@ -189,13 +207,45 @@ function createWindow(): void {
     void mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'))
   }
 
+  // 渲染进程自愈：GPU 掉设备 / 显卡驱动异常 / 系统回收会让 renderer 直接消失，
+  // 窗口停在纯白空壳且不会自己恢复（只剩 main + gpu 进程）。
+  // 这里记录退出原因并限频重载；60s 内连续 2 次视为真故障（驱动侧坏了），
+  // 只报错不再重载，避免把应用拖进无限重启循环。
+  const recoveries: number[] = []
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    console.error(`[window] 渲染进程退出：reason=${details.reason} exitCode=${details.exitCode}`)
+    if (!mainWindow || mainWindow.isDestroyed() || details.reason === 'clean-exit') return
+    const now = Date.now()
+    for (let i = recoveries.length - 1; i >= 0; i -= 1) {
+      if (now - recoveries[i] > 60_000) recoveries.splice(i, 1)
+    }
+    recoveries.push(now)
+    if (recoveries.length > 2) {
+      console.error('[window] 60s 内渲染进程反复退出，停止自动重载，请检查显卡驱动 / 虚拟显示器')
+      return
+    }
+    setTimeout(() => {
+      if (!mainWindow || mainWindow.isDestroyed()) return
+      console.warn('[window] 正在重载渲染层以恢复白屏')
+      if (devUrl) void mainWindow.loadURL(devUrl)
+      else void mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'))
+    }, 800)
+  })
+
+  mainWindow.on('unresponsive', () => {
+    console.warn('[window] 渲染进程无响应，等待系统恢复')
+  })
+  mainWindow.on('responsive', () => {
+    console.info('[window] 渲染进程恢复响应')
+  })
+
   mainWindow.once('ready-to-show', () => {
     mainWindow?.show()
   })
 
   const notifyMaximized = (): void => {
     if (mainWindow) {
-      mainWindow.webContents.send(WINDOW_EVENT_CHANNELS.maximized, mainWindow.isMaximized())
+      sendToWindow(mainWindow, WINDOW_EVENT_CHANNELS.maximized, mainWindow.isMaximized())
     }
   }
   mainWindow.on('maximize', notifyMaximized)
@@ -314,7 +364,7 @@ let pipelineDaemonConfigured = false
  */
 function broadcastPipelineEvent(channel: PipelineEventChannel, payload: unknown): void {
   for (const win of BrowserWindow.getAllWindows()) {
-    if (!win.isDestroyed()) win.webContents.send(channel, payload)
+    sendToWindow(win, channel, payload)
   }
 }
 
@@ -353,7 +403,7 @@ function ensurePipelineDaemon() {
 /** live 独立平面事件广播（state / cues / log；同 pipeline 口径，窗口不存在直接跳过）。 */
 function broadcastLiveEvent(channel: string, payload: unknown): void {
   for (const win of BrowserWindow.getAllWindows()) {
-    if (!win.isDestroyed()) win.webContents.send(channel, payload)
+    sendToWindow(win, channel, payload)
   }
 }
 
@@ -491,6 +541,7 @@ app.on('window-all-closed', () => {
     // 与流水线 daemon（同口径 quit → 宽限 → 进程树回收）相互独立，并行收口后退出进程。
     void Promise.allSettled([
       cancelAllDownloads('应用退出'),
+      cancelAllTranslations('应用退出'),
       terminatePlayerDaemon('应用退出'),
       terminatePipelineDaemon('应用退出'),
       terminateLiveDaemon('应用退出'),

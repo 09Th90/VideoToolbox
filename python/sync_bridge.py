@@ -61,15 +61,14 @@ def _text(name: str) -> str:
 
 
 def _engine_candidates():
-    """引擎根候选：环境变量 > 仓同级旧工程 > 打包 python-engine。"""
+    """引擎根候选：环境变量 > 仓内 engine > 打包 python-engine。"""
     out = []
     for key in ("VT_CALIB_ENGINE_ROOT", "VT_PYTHON_ROOT"):
         value = _text(key)
         if value:
             out.append(("env:" + key, Path(value)))
-    # 本文件在 <TS 仓>/python/ 下：parents[2] = 软件开发目录，旧工程与其同级
     here = Path(__file__).resolve()
-    out.append(("sibling", here.parents[2] / "视频工具箱"))
+    out.append(("repo-engine", here.parents[1] / "engine"))
     base = _text("VT_APP_BASE")
     if base:
         out.append(("packaged", Path(base) / "python-engine"))

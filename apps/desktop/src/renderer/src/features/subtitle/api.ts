@@ -21,6 +21,7 @@ import type {
   SubtitleApi,
   SubtitleSummaryRunResult,
   TranscribeRunResult,
+  TranslateBatchInfo,
   TranslateConfig,
   TranslateRunResult,
   VoiceprintCallResult
@@ -95,10 +96,20 @@ export async function readSubtitlePath(
   return pickSubtitleFile(api, { path: path.trim(), withCues })
 }
 
-/** 拖拽字幕只认 SRT：.ass 解析器尚未接入，不能让用户以为已经读进来了。 */
-export function subtitleDropIssue(path: string): string | null {
+/** 拖拽字幕只认 SRT：翻译段允许目录/多文件由主进程扫描；校准段仍严格单文件。 */
+export function subtitleDropIssue(
+  path: string,
+  mode: 'translate' | 'calib' = 'calib'
+): string | null {
   const value = path.trim()
   if (!value) return '没有取到文件路径'
+  if (mode === 'translate') {
+    if (/\.(ass|ssa|vtt|json)$/i.test(value)) {
+      return '.ass / .ssa / .vtt / .json 字幕批量翻译暂不支持，请先转成 .srt'
+    }
+    // 目录没有扩展名；是否真的是目录由主进程 stat 判断。
+    return null
+  }
   if (/\.ass$/i.test(value) || /\.ssa$/i.test(value)) {
     return '.ass / .ssa 字幕请先转成 .srt 再拖入'
   }
@@ -215,6 +226,48 @@ export async function runTranslate(
 ): Promise<TranslatePreview> {
   const raw = await api.translateRun({ src, options: buildTranslateRunOptions(draft) })
   return normalizeTranslateResult(raw)
+}
+
+/** 批量预览：不映射 cues，避免把某个文件的译文显示在另一个文件名下。 */
+export interface TranslateBatchPreview {
+  ok: boolean
+  error?: string
+  out?: string
+  batch?: TranslateBatchInfo
+}
+
+export function normalizeTranslateBatchResult(raw: unknown): TranslateBatchPreview {
+  if (!isRecord(raw)) {
+    return { ok: false, error: '翻译服务返回了非对象结果' }
+  }
+  const batch = isRecord(raw.batch) ? (raw.batch as unknown as TranslateBatchInfo) : undefined
+  if (!batch) {
+    return { ok: false, error: '当前宿主未启用批量翻译，请更新应用后再试。' }
+  }
+  return {
+    ok: raw.ok === true,
+    ...(typeof raw.error === 'string' && raw.error ? { error: raw.error } : {}),
+    ...(typeof raw.out === 'string' && raw.out ? { out: raw.out } : {}),
+    batch
+  }
+}
+
+/**
+ * 批量翻译：paths 可同时包含文件与文件夹；递归与过滤由主进程负责。
+ * 不走 normalizeTranslateResult，因为批量结果不返回 cues。
+ */
+export async function runTranslateBatch(
+  api: SubtitleApi,
+  paths: string[],
+  draft: TranslateDraft
+): Promise<TranslateBatchPreview> {
+  const raw = await api.translateRun({
+    src: paths[0] || '',
+    paths,
+    recursive: true,
+    options: buildTranslateRunOptions(draft)
+  })
+  return normalizeTranslateBatchResult(raw)
 }
 
 function errorText(error: unknown): string {

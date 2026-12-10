@@ -23,7 +23,7 @@ const BRIDGE = path.join(ROOT, 'python', 'sync_bridge.py')
 
 function findEngineRoot(): string | null {
   const explicit = (process.env.VT_PYTHON_ROOT ?? '').trim()
-  const candidates = [explicit, path.resolve(ROOT, '..', '视频工具箱')].filter(Boolean)
+  const candidates = [explicit, path.resolve(ROOT, 'engine')].filter(Boolean)
   for (const candidate of candidates) {
     if (
       fs.existsSync(path.join(candidate, 'src', 'calib_core', '__init__.py')) &&

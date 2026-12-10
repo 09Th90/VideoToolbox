@@ -40,7 +40,10 @@ const EVIDENCE_FILE = path.join(LOG_DIR, 'b-3-pipeline-plug-evidence.json')
 const PIPE_REL = path.join('apps', 'desktop', 'src', 'renderer', 'src', 'features', 'pipeline')
 const PIPE_DIR = path.join(COPY, PIPE_REL)
 const HOLD_DIR = path.join(WORK, 'pipeline-hold')
-const EXCLUDED_TOP = new Set(['node_modules', 'out', 'dist', '.git', 'docs', 'data', 'logs'])
+const EXCLUDED_TOP = new Set([
+  'node_modules', 'out', 'dist', '.git', 'docs', 'data', 'logs',
+  'userData', 'engine', 'installer', '.cache'
+])
 
 const lines = []
 const failures = []

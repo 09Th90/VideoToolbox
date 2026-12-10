@@ -16,7 +16,7 @@ interface EmptyStateProps {
 const COPY: Record<Exclude<EmptyVariant, 'loading'>, { title: string; text: string }> = {
   empty: {
     title: '当前没有任务',
-    text: '在上方粘贴视频链接添加任务，或点「立即扫描」接管下载目录里的新视频。'
+    text: '在上方粘贴链接、选择或拖入文件/文件夹即可创建任务。'
   },
   failed: {
     title: '流水线守护不可用',
@@ -38,7 +38,7 @@ export function EmptyState({ variant, message, onRetry, busy }: EmptyStateProps)
   if (variant === 'empty') {
     return (
       <div className="pp-empty-line">
-        暂无任务：下载目录里出现视频后会自动建卡
+        暂无任务：可粘贴链接、选择或拖入文件/文件夹
       </div>
     )
   }

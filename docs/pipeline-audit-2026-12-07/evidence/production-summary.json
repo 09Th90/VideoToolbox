@@ -1,0 +1,327 @@
+{
+  "state_path": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\pipeline_state.json",
+  "sha256": "6CD06B04643EE51C6D9D3222EC767EAF1ECDB371145EF96ADF621B0396E3D023",
+  "size": 125952,
+  "mtime": "2026-12-03T14:41:30",
+  "saved": 1796280090.911896,
+  "version": 1,
+  "ai_calib": true,
+  "auto": true,
+  "workers": 5,
+  "job_count": 19,
+  "dismissed_count": 247,
+  "native_status": {
+    "已完成": 7,
+    "素材缺失（原视频已不在下载目录）": 3,
+    "等待文件": 8,
+    "进行中：字幕校准": 1
+  },
+  "config": {
+    "pipeline_auto": true,
+    "pipeline_workers": 5,
+    "download_dir": "D:\\原片"
+  },
+  "jobs": [
+    {
+      "id": "【鳴潮】廃虚がインフレしすぎ! 海外で賛否! コンテンツを廃止するべき？【無課金初心者】#アンナ #ルシェル #星声 廃虚/【鳴潮】廃虚がインフレしすぎ!？海外で賛否!？コンテンツを廃止するべき？【無課金初心者】#アンナ　#ルシェル　#星声 廃虚",
+      "title": null,
+      "status": "已完成",
+      "dir": "D:\\原片\\【鳴潮】廃虚がインフレしすぎ! 海外で賛否! コンテンツを廃止するべき？【無課金初心者】#アンナ #ルシェル #星声 廃虚",
+      "dir_exists": false,
+      "video": "D:\\原片\\【鳴潮】廃虚がインフレしすぎ! 海外で賛否! コンテンツを廃止するべき？【無課金初心者】#アンナ #ルシェル #星声 廃虚\\【鳴潮】廃虚がインフレしすぎ!？海外で賛否!？コンテンツを廃止するべき？【無課金初心者】#アンナ　#ルシェル　#星声 廃虚.mp4",
+      "video_exists": false,
+      "stage_states": {
+        "done": 7
+      },
+      "done_out_missing": 3,
+      "done_out_present": 4
+    },
+    {
+      "id": "Arknights Endfield 1.6 OST - Si Boss Theme On Drums!/Arknights： Endfield 1.6 OST - Si Boss Theme On Drums!",
+      "title": null,
+      "status": "素材缺失（原视频已不在下载目录）",
+      "dir": "D:\\原片\\Arknights Endfield 1.6 OST - Si Boss Theme On Drums!",
+      "dir_exists": false,
+      "video": "",
+      "video_exists": false,
+      "stage_states": {
+        "done": 5,
+        "waiting": 2
+      },
+      "done_out_missing": 1,
+      "done_out_present": 4
+    },
+    {
+      "id": "Wuwa Newbie REACTS to ALL Combat Showcases/Wuwa Newbie REACTS to ALL Combat Showcases",
+      "title": null,
+      "status": "素材缺失（原视频已不在下载目录）",
+      "dir": "D:\\原片\\Wuwa Newbie REACTS to ALL Combat Showcases",
+      "dir_exists": false,
+      "video": "",
+      "video_exists": false,
+      "stage_states": {
+        "done": 5,
+        "waiting": 2
+      },
+      "done_out_missing": 1,
+      "done_out_present": 4
+    },
+    {
+      "id": "[명일방주 OST 보컬곡 월드컵 64강 1부] 솔직히 이 중에 취향 하나 이상 무조건 있다/[명일방주 OST 보컬곡 월드컵 64강 1부] 솔직히 이 중에 취향 하나 이상 무조건 있다",
+      "title": null,
+      "status": "已完成",
+      "dir": "D:\\原片\\[명일방주 OST 보컬곡 월드컵 64강 1부] 솔직히 이 중에 취향 하나 이상 무조건 있다",
+      "dir_exists": false,
+      "video": "D:\\原片\\[명일방주 OST 보컬곡 월드컵 64강 1부] 솔직히 이 중에 취향 하나 이상 무조건 있다\\[명일방주 OST 보컬곡 월드컵 64강 1부] 솔직히 이 중에 취향 하나 이상 무조건 있다.mp4",
+      "video_exists": false,
+      "stage_states": {
+        "done": 7
+      },
+      "done_out_missing": 3,
+      "done_out_present": 4
+    },
+    {
+      "id": "[명조] 쿠로 개발진 인터뷰를 읽고 게임에 한번 더 반해버렸습니다/[명조] 쿠로 개발진 인터뷰를 읽고 게임에 한번 더 반해버렸습니다",
+      "title": null,
+      "status": "素材缺失（原视频已不在下载目录）",
+      "dir": "D:\\原片\\[명조] 쿠로 개발진 인터뷰를 읽고 게임에 한번 더 반해버렸습니다",
+      "dir_exists": false,
+      "video": "",
+      "video_exists": false,
+      "stage_states": {
+        "done": 5,
+        "waiting": 2
+      },
+      "done_out_missing": 1,
+      "done_out_present": 4
+    },
+    {
+      "id": "The Most (Lovingly) Hated Endfield Enemy/The Most (Lovingly) Hated Endfield Enemy.f617",
+      "title": null,
+      "status": "等待文件",
+      "dir": "D:\\原片\\The Most (Lovingly) Hated Endfield Enemy",
+      "dir_exists": false,
+      "video": "D:\\原片\\The Most (Lovingly) Hated Endfield Enemy\\The Most (Lovingly) Hated Endfield Enemy.mp4",
+      "video_exists": false,
+      "stage_states": {
+        "done": 2,
+        "skipped": 1,
+        "waiting": 4
+      },
+      "done_out_missing": 2,
+      "done_out_present": 0
+    },
+    {
+      "id": "The Most (Lovingly) Hated Endfield Enemy/The Most (Lovingly) Hated Endfield Enemy.f251",
+      "title": null,
+      "status": "等待文件",
+      "dir": "D:\\原片\\The Most (Lovingly) Hated Endfield Enemy",
+      "dir_exists": false,
+      "video": "D:\\原片\\The Most (Lovingly) Hated Endfield Enemy\\The Most (Lovingly) Hated Endfield Enemy.mp4",
+      "video_exists": false,
+      "stage_states": {
+        "done": 2,
+        "skipped": 1,
+        "waiting": 4
+      },
+      "done_out_missing": 2,
+      "done_out_present": 0
+    },
+    {
+      "id": "The Most (Lovingly) Hated Endfield Enemy/The Most (Lovingly) Hated Endfield Enemy.temp",
+      "title": null,
+      "status": "等待文件",
+      "dir": "D:\\原片\\The Most (Lovingly) Hated Endfield Enemy",
+      "dir_exists": false,
+      "video": "D:\\原片\\The Most (Lovingly) Hated Endfield Enemy\\The Most (Lovingly) Hated Endfield Enemy.mp4",
+      "video_exists": false,
+      "stage_states": {
+        "done": 2,
+        "skipped": 1,
+        "waiting": 4
+      },
+      "done_out_missing": 2,
+      "done_out_present": 0
+    },
+    {
+      "id": "The Most (Lovingly) Hated Endfield Enemy/The Most (Lovingly) Hated Endfield Enemy",
+      "title": null,
+      "status": "已完成",
+      "dir": "D:\\原片\\The Most (Lovingly) Hated Endfield Enemy",
+      "dir_exists": false,
+      "video": "D:\\原片\\The Most (Lovingly) Hated Endfield Enemy\\The Most (Lovingly) Hated Endfield Enemy.mp4",
+      "video_exists": false,
+      "stage_states": {
+        "done": 7
+      },
+      "done_out_missing": 3,
+      "done_out_present": 4
+    },
+    {
+      "id": "Opera Singer Reacts The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2/Opera Singer Reacts： The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2.f270",
+      "title": null,
+      "status": "等待文件",
+      "dir": "D:\\原片\\Opera Singer Reacts The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2",
+      "dir_exists": false,
+      "video": "D:\\原片\\Opera Singer Reacts The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2\\Opera Singer Reacts： The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2.mp4",
+      "video_exists": false,
+      "stage_states": {
+        "done": 2,
+        "skipped": 1,
+        "waiting": 4
+      },
+      "done_out_missing": 2,
+      "done_out_present": 0
+    },
+    {
+      "id": "Opera Singer Reacts The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2/Opera Singer Reacts： The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2.f251",
+      "title": null,
+      "status": "等待文件",
+      "dir": "D:\\原片\\Opera Singer Reacts The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2",
+      "dir_exists": false,
+      "video": "D:\\原片\\Opera Singer Reacts The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2\\Opera Singer Reacts： The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2.mp4",
+      "video_exists": false,
+      "stage_states": {
+        "done": 2,
+        "skipped": 1,
+        "waiting": 4
+      },
+      "done_out_missing": 2,
+      "done_out_present": 0
+    },
+    {
+      "id": "Opera Singer Reacts The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2/Opera Singer Reacts： The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2.temp",
+      "title": null,
+      "status": "等待文件",
+      "dir": "D:\\原片\\Opera Singer Reacts The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2",
+      "dir_exists": false,
+      "video": "D:\\原片\\Opera Singer Reacts The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2\\Opera Singer Reacts： The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2.mp4",
+      "video_exists": false,
+      "stage_states": {
+        "done": 2,
+        "skipped": 1,
+        "waiting": 4
+      },
+      "done_out_missing": 2,
+      "done_out_present": 0
+    },
+    {
+      "id": "Opera Singer Reacts The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2/Opera Singer Reacts： The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2",
+      "title": null,
+      "status": "已完成",
+      "dir": "D:\\原片\\Opera Singer Reacts The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2",
+      "dir_exists": false,
+      "video": "D:\\原片\\Opera Singer Reacts The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2\\Opera Singer Reacts： The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2.mp4",
+      "video_exists": false,
+      "stage_states": {
+        "done": 7
+      },
+      "done_out_missing": 3,
+      "done_out_present": 4
+    },
+    {
+      "id": "Dead Inside (Shoulder Meme) Zenless Zone Zero/Dead Inside (Shoulder Meme) ｜ Zenless Zone Zero",
+      "title": null,
+      "status": "已完成",
+      "dir": "D:\\原片\\Dead Inside (Shoulder Meme) Zenless Zone Zero",
+      "dir_exists": false,
+      "video": "D:\\原片\\Dead Inside (Shoulder Meme) Zenless Zone Zero\\Dead Inside (Shoulder Meme) ｜ Zenless Zone Zero.mp4",
+      "video_exists": false,
+      "stage_states": {
+        "done": 7
+      },
+      "done_out_missing": 3,
+      "done_out_present": 4
+    },
+    {
+      "id": "Good dog Kay 🐶 [ Arknights Endfield ]/Good dog Kay 🐶 [ Arknights： Endfield ].f312",
+      "title": null,
+      "status": "等待文件",
+      "dir": "D:\\原片\\Good dog Kay 🐶 [ Arknights Endfield ]",
+      "dir_exists": false,
+      "video": "D:\\原片\\Good dog Kay 🐶 [ Arknights Endfield ]\\Good dog Kay 🐶 [ Arknights： Endfield ].mp4",
+      "video_exists": false,
+      "stage_states": {
+        "done": 2,
+        "skipped": 1,
+        "waiting": 4
+      },
+      "done_out_missing": 2,
+      "done_out_present": 0
+    },
+    {
+      "id": "Good dog Kay 🐶 [ Arknights Endfield ]/Good dog Kay 🐶 [ Arknights： Endfield ]",
+      "title": null,
+      "status": "已完成",
+      "dir": "D:\\原片\\Good dog Kay 🐶 [ Arknights Endfield ]",
+      "dir_exists": false,
+      "video": "D:\\原片\\Good dog Kay 🐶 [ Arknights Endfield ]\\Good dog Kay 🐶 [ Arknights： Endfield ].mp4",
+      "video_exists": false,
+      "stage_states": {
+        "done": 7
+      },
+      "done_out_missing": 3,
+      "done_out_present": 4
+    },
+    {
+      "id": "How is Lily's Theme This GOOD (Wuthering Waves - Where Life Blooms)/How is Lily's Theme This GOOD (Wuthering Waves - Where Life Blooms).f270",
+      "title": null,
+      "status": "等待文件",
+      "dir": "D:\\原片\\How is Lily's Theme This GOOD (Wuthering Waves - Where Life Blooms)",
+      "dir_exists": false,
+      "video": "D:\\原片\\How is Lily's Theme This GOOD (Wuthering Waves - Where Life Blooms)\\How is Lily's Theme This GOOD (Wuthering Waves - Where Life Blooms).mp4",
+      "video_exists": false,
+      "stage_states": {
+        "done": 2,
+        "skipped": 1,
+        "waiting": 4
+      },
+      "done_out_missing": 2,
+      "done_out_present": 0
+    },
+    {
+      "id": "How is Lily's Theme This GOOD (Wuthering Waves - Where Life Blooms)/How is Lily's Theme This GOOD (Wuthering Waves - Where Life Blooms)",
+      "title": null,
+      "status": "已完成",
+      "dir": "D:\\原片\\How is Lily's Theme This GOOD (Wuthering Waves - Where Life Blooms)",
+      "dir_exists": false,
+      "video": "D:\\原片\\How is Lily's Theme This GOOD (Wuthering Waves - Where Life Blooms)\\How is Lily's Theme This GOOD (Wuthering Waves - Where Life Blooms).mp4",
+      "video_exists": false,
+      "stage_states": {
+        "done": 7
+      },
+      "done_out_missing": 3,
+      "done_out_present": 4
+    },
+    {
+      "id": "Arknights Endfield 1.7 - Fungal Rule Everlasting Reaction/Arknights： Endfield 1.7 - Fungal Rule Everlasting Reaction",
+      "title": null,
+      "status": "进行中：字幕校准",
+      "dir": "D:\\原片\\Arknights Endfield 1.7 - Fungal Rule Everlasting Reaction",
+      "dir_exists": false,
+      "video": "D:\\原片\\Arknights Endfield 1.7 - Fungal Rule Everlasting Reaction\\Arknights： Endfield 1.7 - Fungal Rule Everlasting Reaction.mp4",
+      "video_exists": false,
+      "stage_states": {
+        "done": 3,
+        "running": 1,
+        "waiting": 3
+      },
+      "done_out_missing": 2,
+      "done_out_present": 1
+    }
+  ],
+  "download_root": {
+    "path": "D:\\原片",
+    "exists": true,
+    "entries": 7,
+    "sample": [
+      "Arknights - Pinus Sylvestris Mystic Light Quest Reacting To Video Game Music!",
+      "Arknights Endfield - Lady Si Alleikhreos Boss Themes Reacting To Video Game Musi",
+      "Can't Believe I Was Missing Out on This INSANE Music KDA Villain",
+      "Wuthering Waves Music Hits Different",
+      "You're not crazy, there are TOO MANY Gacha Games Now",
+      "【 鳴潮 公式PV鑑賞会 】新しい推し探しの旅に出よう✨【 甘従ひよ #新人Vtuber 】",
+      "哈 被狗配了.avi"
+    ]
+  }
+}

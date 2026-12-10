@@ -3,6 +3,7 @@ import { IPC_CHANNELS } from '../../shared/ipc-contract'
 import type { AgentHostControlRequest, AgentHostControlResult, AgentHostPingResult, AgentHostStatus } from '../../shared/types'
 import { AgentHostSupervisor } from './host-supervisor'
 import { resolveAgentHostEntry } from './host-paths'
+import { sendToWindow } from '../services/window-send'
 
 let supervisor: AgentHostSupervisor | null = null
 
@@ -27,7 +28,7 @@ function dispatchHostEvent(method: string, params: unknown): void {
 
 function broadcastStatus(status: AgentHostStatus): void {
   for (const win of BrowserWindow.getAllWindows()) {
-    if (!win.isDestroyed()) win.webContents.send(IPC_CHANNELS.agentHostStatus, status)
+    sendToWindow(win, IPC_CHANNELS.agentHostStatus, status)
   }
 }
 

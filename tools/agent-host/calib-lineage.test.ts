@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
@@ -144,8 +144,8 @@ test('W5 Host：同谱系 R1→R2 端到端，R2 不回退 R1，额度每轮一�
     const r2 = status.rounds.find((r: any) => r.round === 'R2' && r.status === 'done')
     assert.ok(r1?.outPath, JSON.stringify(status.rounds))
     assert.ok(r2?.outPath)
-    assert.equal(r1.presetVersion, '1.2.0')
-    assert.equal(r2.presetVersion, '1.2.0')
+    assert.equal(r1.presetVersion, '1.3.0')
+    assert.equal(r2.presetVersion, '1.3.0')
 
     // R1 真实接地改动；R2 不得回退 R1 已采纳文本（R2 可在 R1 未改的 cue 上继续精校）。
     const r1Text = fs.readFileSync(r1.outPath, 'utf8')
@@ -306,8 +306,14 @@ test('W5 Host：kill 后 interrupted 不自动复活，显式 resume 续跑两�
     }
     assert.deepEqual(timingLines(r2.outPath), timingLines(SOURCE))
   } finally {
-    hostA.child.kill()
-    hostB.child.kill()
-    fs.rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+    for (const host of [hostA, hostB]) {
+      if (host.child.pid && process.platform === 'win32') {
+        spawnSync('taskkill', ['/PID', String(host.child.pid), '/T', '/F'], { stdio: 'ignore' })
+      } else {
+        host.child.kill()
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    fs.rmSync(temp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
   }
 })

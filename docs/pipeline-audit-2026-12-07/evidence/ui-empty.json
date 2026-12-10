@@ -1,0 +1,32 @@
+{
+  "mode": "empty",
+  "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-ui-empty-778XxG",
+  "startedAt": "2026-12-07T11:15:19.911Z",
+  "dom": {
+    "navCount": 10,
+    "nav": [
+      "首页",
+      "视频处理",
+      "视频库",
+      "实时字幕",
+      "字幕处理",
+      "字幕编辑",
+      "流水线",
+      "AI 托管",
+      "自动化",
+      "设置"
+    ],
+    "present": true,
+    "active": true,
+    "innerText": "新建任务\n添加任务\n自动流水线\n自动执行后续阶段\nOff\n并发任务数\n▲\n▼\n立即扫描\n重试失败项\n打开下载目录\n阶段顺序\n单个任务按下列顺序推进；跳过项会标灰显示\n下载完成→智能合并→语音转录→字幕翻译→字幕校准→二次校准→发布素材→成品输出\n任务进度\n清空任务进度\n暂无任务：下载目录里出现视频后会自动建卡\n流水线日志",
+    "banners": [],
+    "emptyLine": "暂无任务：下载目录里出现视频后会自动建卡",
+    "emptyTitle": "",
+    "cards": [],
+    "cardCount": 0,
+    "statusCounts": {}
+  },
+  "shot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-ui-empty-778XxG\\pipeline-empty.png",
+  "bytes": 179001,
+  "finishedAt": "2026-12-07T11:15:23.264Z"
+}

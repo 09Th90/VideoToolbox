@@ -20,6 +20,8 @@ import {
   msToAssTime,
   normalizeSaveFormat,
   normalizeSubtitleLayout,
+  saveFileName,
+  uniqueSaveName,
   serializeSubtitle,
   toPlatformEol
 } from '../../apps/desktop/src/shared/subtitle-export'
@@ -105,6 +107,31 @@ test('TXT 只拼文本；VTT 与 Python 一样明确不支持，不产出伪文�
     () => serializeSubtitle(CUES, { format: 'vtt', layout: '译文在上' }),
     /Unsupported file extension: \.vtt/
   )
+})
+
+test('保存框文件名：整条路径贴进来也只保留叶子名（Windows 不再报路径不存在）', () => {
+  assert.equal(saveFileName('srt', 'D:\\字幕\\[명일방주] 第一集.ko.zh_calibrated_v2.srt'), '[명일방주] 第一集.ko.zh_calibrated_v2.srt')
+  assert.equal(saveFileName('ass', 'D:/字幕/x.srt'), 'x.ass')
+  assert.equal(saveFileName(undefined, 'subtitle.calib.srt'), 'subtitle.calib.srt')
+  assert.equal(saveFileName('srt', 'bad\u0000name.srt'), 'badname.srt')
+  assert.equal(saveFileName('srt', ''), 'subtitle.srt')
+})
+
+test('连续点压缩：`GAME....zh.srt` 不再让 Windows 把 `..` 当上级目录', () => {
+  assert.equal(
+    saveFileName('srt', 'THIS GACHA COMPANY TEASED A REAL GAME.....zh.srt'),
+    'THIS GACHA COMPANY TEASED A REAL GAME.zh.srt'
+  )
+  assert.equal(saveFileName('srt', 'a..b.srt'), 'a.b.srt')
+  assert.equal(saveFileName('srt', '...a.srt'), 'a.srt')
+  assert.equal(saveFileName('srt', 'dot...'), 'dot.srt')
+})
+
+test('重名候选：a.srt 已存在时给 a (2).srt，不覆盖', () => {
+  const taken = new Set(['a.srt', 'a (2).srt'])
+  assert.equal(uniqueSaveName('a.srt', (name) => taken.has(name)), 'a (3).srt')
+  assert.equal(uniqueSaveName('b.srt', () => false), 'b.srt')
+  assert.equal(uniqueSaveName('noext', (name) => name === 'noext'), 'noext (2)')
 })
 
 test('归一与换行：未知排布回落「译文在上」，未知格式回落 srt，落盘 CRLF', () => {

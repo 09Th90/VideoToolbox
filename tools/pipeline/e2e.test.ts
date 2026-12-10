@@ -57,6 +57,8 @@ import {
 
 /** 链接链路阶段（merge 仅目录链，链接链 7 阶段；见 pipeline.py CHAIN_LINK）。 */
 const CHAIN = ['download', 'transcribe', 'translate', 'calib1', 'calib2', 'publish', 'package'] as const
+/** 夹具状态与 daemon 共用同一会话，避免被新会话保护误判为存量任务。 */
+const E2E_SESSION = 'e2e-pipeline-session'
 
 const EVIDENCE_DIR = path.join(TS_ROOT, 'docs', 'round8', 'logs')
 const NG_DIR = path.join(os.tmpdir(), 'vt-pipe-netguard')
@@ -94,7 +96,7 @@ const prodMarkerSnapshotA = listProdMarkers()
  */
 function detectExternalProdWriter(): { pids: number[]; known: boolean } {
   const script =
-    "$ErrorActionPreference='SilentlyContinue'; Get-CimInstance Win32_Process -Filter \"Name='python.exe' or Name='pythonw.exe'\" | Where-Object { $_.CommandLine -like '*video_toolbox_qt.py*' } | ForEach-Object { $_.ProcessId }"
+    "$ErrorActionPreference='SilentlyContinue'; Get-CimInstance Win32_Process -Filter \"Name='python.exe' or Name='pythonw.exe'\" | Where-Object { ($_.CommandLine -like '*video_toolbox_qt.py*') -or ($_.CommandLine -like '*_pipeline_daemon.py*' -and $_.CommandLine -notlike '*--data-root*') } | ForEach-Object { $_.ProcessId }"
   for (const shell of ['powershell.exe', 'pwsh.exe']) {
     try {
       const out = execFileSync(shell, ['-NoProfile', '-NonInteractive', '-Command', script], {
@@ -227,14 +229,23 @@ interface SupervisorHandle {
   dataRoot: string
 }
 
-function makeSupervisor(dataRoot: string, label: string, opts: { stateFile?: string } = {}): SupervisorHandle {
+function makeSupervisor(dataRoot: string, label: string, opts: { stateFile?: string; sessionId?: string } = {}): SupervisorHandle {
   const states: PipelineStateEvent[] = []
   const logs: PipelineLogEvent[] = []
+  const downloadDir = path.join(dataRoot, 'downloads')
+  fs.mkdirSync(downloadDir, { recursive: true })
+  fs.mkdirSync(path.join(dataRoot, 'userData'), { recursive: true })
+  fs.writeFileSync(
+    path.join(dataRoot, 'userData', 'settings.json'),
+    JSON.stringify({ dirs: { download: downloadDir } }),
+    'utf8'
+  )
   const launch: PipelineLaunchConfig = {
     root: PYTHON_ROOT,
     executable: PYTHON_EXE,
     entry: PIPELINE_ENTRY,
     dataRoot,
+    ...(opts.sessionId ? { sessionId: opts.sessionId } : {}),
     fakeStages: true,
     testIsolation: true,
     env: isolatedEnv(dataRoot)
@@ -346,7 +357,7 @@ function walkFiles(dir: string, base: string): string[] {
 function writeFixtureState(
   root: string,
   jobs: Array<Record<string, unknown>>,
-  cfg: { auto?: boolean; workers?: number } = {}
+  cfg: { auto?: boolean; workers?: number; session?: string } = {}
 ) {
   fs.mkdirSync(path.dirname(stateFilePath(root)), { recursive: true })
   const jobsMap: Record<string, Record<string, unknown>> = {}
@@ -357,6 +368,7 @@ function writeFixtureState(
     auto: cfg.auto ?? true,
     ai_calib: true,
     workers: cfg.workers ?? 3,
+    ...(cfg.session ? { session: cfg.session } : {}),
     dismissed: {},
     jobs: jobsMap
   }
@@ -509,9 +521,9 @@ test('B-3-1 入队 → 推进：addLink 假链接产生状态事件，下载阶�
     subtitle: [srt],
     stages: Object.fromEntries(CHAIN.map((k) => [k, 'waiting']))
   })
-  writeFixtureState(rootB, [fixture])
+  writeFixtureState(rootB, [fixture], { session: E2E_SESSION })
 
-  const supB = makeSupervisor(rootB, 'B-3-1B 夹具全链')
+  const supB = makeSupervisor(rootB, 'B-3-1B 夹具全链', { sessionId: E2E_SESSION })
   try {
     await waitReady(supB)
     const terminal = await pollStatus(
@@ -950,7 +962,7 @@ after(async () => {
   // 门禁硬断言：生产指纹逐位一致（外部 Qt 应用在跑时该项不可判定）+ 零残留 + 零网络尝试。
   assert.ok(
     unchanged || externalProdWriter.pids.length > 0,
-    `生产 pipeline_state.json 跑前/跑后逐位一致；若不一致必须由外部 Qt 应用（video_toolbox_qt.py）解释，实测外部写者=${JSON.stringify(externalProdWriter)}`
+    `生产 pipeline_state.json 跑前/跑后逐位一致；若不一致必须由外部 Qt 应用（video_toolbox_qt.py）或真实流水线 daemon 解释，实测外部写者=${JSON.stringify(externalProdWriter)}`
   )
   assert.ok(residualFinal.length === 0, '无残留 pipeline daemon python 进程')
   assert.ok(attemptsLines === 0, '网络闸门：本次运行 socket 出口尝试为 0')

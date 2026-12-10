@@ -1,7 +1,7 @@
 import { CalibRegistry, RegistryError } from '@vt/calib-registry'
 import type { RoundKind, RoundRecord, Reservation } from '@vt/calib-registry'
-import { presetFor, presetSnapshot } from './presets.js'
-import type { RoundPreset } from './presets.js'
+import { presetFor, presetSnapshot, withChunkPolicy } from './presets.js'
+import type { ChunkPolicy, RoundPreset } from './presets.js'
 
 /**
  * v3 W5：轮次驱动器（计划 §5.2，dsh goal-round-driver 模式 D5）。
@@ -37,6 +37,7 @@ export interface RoundRunResult {
   outPath?: string
   outSha256?: string
   blockerCode?: string
+  blockerDetail?: string
   cancelled?: boolean
 }
 
@@ -49,6 +50,8 @@ export interface DriveOptions {
   round?: RoundKind
   /** 显式恢复中断轮（用户确认「继续上次」）。 */
   resume?: boolean
+  /** R1 新 run 的分块覆盖；R2/SUMMARY 仍用自己的预设。 */
+  chunkPolicy?: Pick<ChunkPolicy, 'maxCues' | 'maxChars'>
   /** 跑到该轮（含）后停：W5 Host 只接 R1/R2，SUMMARY 由 W7 接入。 */
   stopAfter?: RoundKind
   onEvent?: (event: DriveEvent) => void
@@ -58,7 +61,7 @@ export type DriveEvent =
   | { type: 'round/reserved'; lineageId: string; round: RoundKind; reservationId: string }
   | { type: 'round/started'; lineageId: string; round: RoundKind; runId: string }
   | { type: 'round/settled'; lineageId: string; round: RoundKind; runId: string; outPath?: string }
-  | { type: 'round/ended'; lineageId: string; round: RoundKind; runId: string; status: 'failed' | 'cancelled'; blockerCode?: string }
+  | { type: 'round/ended'; lineageId: string; round: RoundKind; runId: string; status: 'failed' | 'cancelled'; blockerCode?: string; blockerDetail?: string }
   | { type: 'drive/stopped'; lineageId: string; reason: NonNullable<DriveReport['stopped']> }
 
 export interface DriveRoundEntry {
@@ -67,6 +70,7 @@ export interface DriveRoundEntry {
   status: 'done' | 'failed' | 'cancelled'
   outPath?: string
   blockerCode?: string
+  blockerDetail?: string
 }
 
 export interface DriveReport {
@@ -135,7 +139,22 @@ export class RoundDriver {
         break
       }
 
-      const preset = presetFor(next)
+      const interrupted = options.resume
+        ? history.filter((round) => round.round === next && round.status === 'interrupted').pop()
+        : undefined
+      // resume 必须按中断 run 的 chunkPolicy 重放；旧快照没有 policy 时保持 R1 预设 16/2400。
+      let chunkPolicy: Pick<ChunkPolicy, 'maxCues' | 'maxChars'> | undefined
+      if (interrupted) {
+        if (interrupted.preset?.chunkPolicy) {
+          chunkPolicy = {
+            maxCues: interrupted.preset.chunkPolicy.maxCues,
+            maxChars: interrupted.preset.chunkPolicy.maxChars
+          }
+        }
+      } else if (next === 'R1') {
+        chunkPolicy = options.chunkPolicy ?? { maxCues: 40, maxChars: 6000 }
+      }
+      const preset = withChunkPolicy(presetFor(next), chunkPolicy)
       const paths = this.startPaths(lineageId, preset)
       const runId = `${lineageId}:${next}:${reservation.id.slice(0, 8)}`
       if (!paths.sourcePath || (preset.start !== 'source' && !paths.resumeFrom)) {
@@ -163,8 +182,12 @@ export class RoundDriver {
           forced: reservation.forced,
           revision: reservation.revision
         })
-      } catch {
-        result = { ok: false, blockerCode: 'RUN_EXCEPTION' }
+      } catch (error) {
+        // 2026-12-09：旧 catch{} 把异常整个吞掉，只剩 RUN_EXCEPTION 无任何
+        // 细节，校准失败无从排查。记录堆栈并随结果/事件携带。
+        const detail = error instanceof Error ? (error.stack || error.message) : String(error)
+        console.error(`[calib-rounds] runner exception (${runId}): ${detail}`)
+        result = { ok: false, blockerCode: 'RUN_EXCEPTION', blockerDetail: detail.slice(0, 2000) }
       }
 
       if (result.ok) {
@@ -179,8 +202,8 @@ export class RoundDriver {
         break
       } else {
         this.registry.fail(runId, result.blockerCode)
-        rounds.push({ round: next, runId, status: 'failed', blockerCode: result.blockerCode })
-        emit({ type: 'round/ended', lineageId, round: next, runId, status: 'failed', blockerCode: result.blockerCode })
+        rounds.push({ round: next, runId, status: 'failed', blockerCode: result.blockerCode, blockerDetail: result.blockerDetail })
+        emit({ type: 'round/ended', lineageId, round: next, runId, status: 'failed', blockerCode: result.blockerCode, blockerDetail: result.blockerDetail })
         stopped = 'blocked'
         break
       }

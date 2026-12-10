@@ -1,0 +1,196 @@
+{
+  "audit": "VideoToolbox pipeline",
+  "date": "2026-12-07",
+  "environment": {
+    "os": "Windows",
+    "python": "3.12.10",
+    "node": "24.22.3",
+    "ts_root": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript",
+    "python_root": "D:\\Agent Work\\软件开发\\视频工具箱",
+    "production_state_sha256": "6CD06B04643EE51C6D9D3222EC767EAF1ECDB371145EF96ADF621B0396E3D023"
+  },
+  "findings": [
+    {
+      "id": "P0-1",
+      "severity": "P0",
+      "status": "confirmed",
+      "title": "Job 总状态映射错误：任意 done 阶段即判整条任务 done",
+      "impact": "生产 19 条任务全部显示“已完成”，其中 12 条实际为素材缺失/等待文件/进行中；UI 进度条 100%，正文却是 1/7、2/7、5/7。状态不可作为生产事实源。",
+      "evidence": [
+        "evidence/daemon-probe-1.json 的 B.ready.statusCount = {done: 19}，B.mismatchCount = 12",
+        "evidence/ui-prodcopy.json 的 statusCounts = {已完成: 19}；卡片进度 10×5/7、8×1/7、1×2/7",
+        "logs/retry-semantics.log：download=done + 6 个 waiting，daemon status=done"
+      ],
+      "code_refs": [
+        "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_pipeline_daemon.py:351-357 (_job_status)",
+        "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\pipeline\\pipeline.py:833-860 (Qt status_text)",
+        "contracts/pipeline-service.schema.json:432-435 (JobStatus 要求对齐 Qt status_text)"
+      ],
+      "recommendation": "在 daemon 内实现与 Qt status_text 等价的状态推导：先 running/failed/ready，再“download done 且 video 缺失→素材缺失”，再“未全 done→等待文件”，最后 done；bootstrap 单独返回存量态。不要用阶段集合的优先级猜总状态。"
+    },
+    {
+      "id": "P0-2",
+      "severity": "P0",
+      "status": "confirmed",
+      "title": "崩溃重启竞态：死亡 PID 被误判存活，残留锁使新 daemon 以 already-running 拒绝启动",
+      "impact": "daemon 崩溃后可能无法自动恢复；supervisor 出现未处理 Promise rejection，Node/Electron 主进程存在异常退出风险。",
+      "evidence": [
+        "logs/dead-pid-lock-probe.log：12/12 个已退出 PID 的 _pid_alive 返回 true、_pid_exe_name 为 null、lastError=6；残留锁 verdict=conflict",
+        "logs/supervisor-restart-race.log：6 次同一崩溃场景 1 次 state=failed、错误 already-running、unhandled 有 PipelineDaemonError；另一次 2 次中 1 次失败",
+        "evidence/daemon-probe-2.json：case_a/case_c 出现 already-running 退出码 2"
+      ],
+      "code_refs": [
+        "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_pipeline_daemon.py:118-129 (_pid_alive 仅把 87 判死)",
+        "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_pipeline_daemon.py:161-196 (_Lock.acquire 在 exe 未知时保守 conflict)",
+        "apps/desktop/src/main/services/pipeline-daemon.ts:903-946 (handleClose 的 activeReady 没有 catch)",
+        "apps/desktop/src/main/services/pipeline-daemon.ts:704-748 (startCycle 抛错路径)"
+      ],
+      "recommendation": "Windows 上把 ERROR_INVALID_HANDLE(6) 也视为进程不存在；exe 查询失败时不要直接 conflict，应结合 PID 创建时间/锁心跳判 stale；handleClose 中 activeReady = ... 必须 .catch 并转 failed，避免未处理 rejection；启动失败后清理 activeReady，保证下一次可重试。"
+    },
+    {
+      "id": "P1-1",
+      "severity": "P1",
+      "status": "confirmed",
+      "title": "下载目录来源分裂：流水线页读 TS config，Python 读 settings/config，UI 误报“未配置下载目录”",
+      "impact": "生产 D:\\原片 真实存在，但“打开下载目录”提示未配置；浏览/打开目录与 Python 实际扫描根不一致，用户无法从流水线页定位真实下载目录。",
+      "evidence": [
+        "evidence/ui-open.json：innerText 含“未配置下载目录 / 请先在设置中指定下载目录。”",
+        "userData/config.json 的 dirs.download 为空；userData/settings.json 的 dirs.download=D:\\原片；Python data/config.json 的 download_dir=D:\\原片"
+      ],
+      "code_refs": [
+        "apps/desktop/src/renderer/src/features/pipeline/hooks/usePipelineWorkspace.ts:287-310,320",
+        "apps/desktop/src/renderer/src/store/config.tsx:20-42",
+        "apps/desktop/src/renderer/src/features/pipeline/feature.json:34 (已声明 settings: dirs.download)"
+      ],
+      "recommendation": "页面通过 settings:get（或统一的 Python settings 桥）读取 dirs.download；不要直接读 ConfigProvider 的 TS config。若短期无法统一，至少在打开目录前回退读取 Python 设置，并在 UI 标明来源。"
+    },
+    {
+      "id": "P1-2",
+      "severity": "P1",
+      "status": "confirmed",
+      "title": "等待/存量任务没有逐条“执行”入口，pipeline.start 在 UI 不可达",
+      "impact": "自动流水线关闭或任务停滞时，用户只能看卡片，不能对单条等待/存量任务手动点火；生产 8 条“等待文件”任务没有任何操作按钮。",
+      "evidence": [
+        "evidence/ui-prodcopy.json：19 张卡片仅失败态有重试；等待态无按钮",
+        "apps/desktop/src/renderer/src/features/pipeline/page.tsx:75-117 只有工具栏和失败重试；workspace.start 未被页面使用",
+        "usePipelineWorkspace.ts:283-285 定义了 start，但 page.tsx 未绑定",
+        "docs/round8/b-2-report.md:62 明确写页面行为包含“手动点火”，当前实现没有该入口"
+      ],
+      "code_refs": [
+        "apps/desktop/src/renderer/src/features/pipeline/page.tsx:75-117",
+        "apps/desktop/src/renderer/src/features/pipeline/components/TaskCard.tsx:69-73",
+        "apps/desktop/src/renderer/src/features/pipeline/hooks/usePipelineWorkspace.ts:283-285"
+      ],
+      "recommendation": "为 waiting/ready/bootstrap 卡片增加“执行/重试”按钮，调用 pipeline.retry（无 stage）或 pipeline.start({igniteExisting:true})；工具栏增加“执行全部等待项”。保留失败卡片的“重试”。"
+    },
+    {
+      "id": "P1-3",
+      "severity": "P1",
+      "status": "confirmed",
+      "title": "流水线验收测试与当前 UI/导航演化脱节，回归门禁不绿",
+      "impact": "Round8 文档声称 27 项回归全绿，但当前 shots 仅 1/4 通过、IPC 12/13、plug 测试因环境失败；无法用测试证明流水线 UI 现状。",
+      "evidence": [
+        "logs/test-shots.log：success PASS（1 卡 8 done 点）；empty/failed/nav FAIL；nav 实际 10 页，断言 7 页",
+        "logs/test-ipc.log：12/13，失败在 ipc-contract.test.ts:563，期望 webContents.send 1 次、实际 0（实现已改 sendToWindow）",
+        "logs/test-plug 未完成：EBUSY userData/Network/Cookies；final-restore 找不到 tsc",
+        "docs/round8/b-3-report.md:15-16 声称三态 4 张截图全 PASS、27 项回归 27 pass；当前实际 1/4、12/13、plug 失败"
+      ],
+      "code_refs": [
+        "tools/pipeline/electron-pipeline-shots.js:226-235,284,299,303",
+        "tools/settings/ipc-contract.test.ts:543-563",
+        "tools/pipeline/plug-run-last.log"
+      ],
+      "recommendation": "shots 改用 .pp-empty-line/.pp-banner 等当前选择器，导航数从注册表读取而非写死 7；IPC 断言改为 sendToWindow/WINDOW_SEND_CHANNELS；plug 测试在 app 关闭时跑或复制 userData 时跳过 Cookies 锁；CI 区分产品失败与环境失败。"
+    },
+    {
+      "id": "P2-1",
+      "severity": "P2",
+      "status": "confirmed",
+      "title": "retry 语义与契约不一致：retried 恒为 1，已有任务的 waiting 阶段返回 ok:false",
+      "impact": "调用方无法知道实际重置了几个阶段；对存在但阶段为 waiting 的任务，契约说 ok:false 仅代表 jobId 不存在，实际却返回 false，易误判任务丢失。",
+      "evidence": [
+        "logs/retry-semantics.log：两个 failed 阶段都变 waiting，但 result.retried=1；retry stage=calib2(waiting) 返回 result.ok=false/retried=0，而任务存在"
+      ],
+      "code_refs": [
+        "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_pipeline_daemon.py:442-450",
+        "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\pipeline\\pipeline.py:2154-2179",
+        "contracts/pipeline-service.schema.json:374-382"
+      ],
+      "recommendation": "daemon 返回实际 n（重设为 WAITING 的阶段数）；ok 表示 job 是否存在/请求是否被接受，不要用 ok 表示“有没有阶段被重置”；契约与实现二选一统一。"
+    },
+    {
+      "id": "P2-2",
+      "severity": "P2",
+      "status": "confirmed",
+      "title": "协议边界过松：缺 requestId 回 null、版本/额外参数被接受、非对象 JSON 直接崩 daemon",
+      "impact": "客户端无法关联无 requestId 响应；错误版本/额外参数静默通过；一行 [] 就能让 daemon 退出并留下锁/崩溃标记，放大 P0-2。",
+      "evidence": [
+        "logs/protocol-boundary.log：MISSING_REQUEST_ID requestId=null；BOGUS_VERSION 9.9.9 接受；EXTRA_PARAMS 接受；NON_OBJECT exit=1, crash=true, lock=true"
+      ],
+      "code_refs": [
+        "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_pipeline_daemon.py:540-558",
+        "contracts/pipeline-service.schema.json:519-522 (Version const 1.0.0, RequestId 必填)"
+      ],
+      "recommendation": "帧解析后先校验 object/version/requestId/op/params；缺 requestId 回 invalid-request 而不是 requestId:null；非对象帧回错误并继续，不要抛到主循环外；对 params 做 schema 白名单校验。"
+    },
+    {
+      "id": "P2-3",
+      "severity": "P2",
+      "status": "confirmed",
+      "title": "quit.saved 固定 true，落盘失败被吞掉",
+      "impact": "退出回执声称已保存，实际状态文件可能没写；崩溃/重启后状态丢失无法从回执发现。",
+      "evidence": [
+        "logs/quit-saved-probe.log：state-file 指向一个目录，quit 返回 saved=true、exit=0，但 stateFileExists=false"
+      ],
+      "code_refs": [
+        "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_pipeline_daemon.py:473-474",
+        "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\pipeline\\pipeline.py:2196-2207 (_save 吞异常)"
+      ],
+      "recommendation": "_save 返回 bool/抛错；quit 的 saved 反映真实结果，失败时回 ok:false 或 saved:false + error；不要无脑 true。"
+    },
+    {
+      "id": "P2-4",
+      "severity": "P2",
+      "status": "confirmed",
+      "title": "失败态同时显示“守护不可用”和“暂无任务”，且没有独立重试按钮",
+      "impact": "用户看到两条矛盾信息，不知道是没任务还是服务坏了；只能点“立即扫描”，没有明确的“重试连接”。",
+      "evidence": [
+        "evidence/ui-failed.json：banners 含“流水线守护不可用…”，emptyLine 仍是“暂无任务：下载目录里出现视频后会自动建卡”；无重试连接按钮"
+      ],
+      "code_refs": [
+        "apps/desktop/src/renderer/src/features/pipeline/page.tsx:61-71,102-104"
+      ],
+      "recommendation": "conn=failed 时隐藏空态引导，改为错误态 + “重试连接”按钮；不要同时渲染 empty 文案。"
+    },
+    {
+      "id": "P2-5",
+      "severity": "P2",
+      "status": "data-condition",
+      "title": "生产状态是陈旧的“幽灵任务”：19 条目录全不存在，42 个 done 产物缺失",
+      "impact": "UI 展示 19 条历史任务，全部无法继续；其中 12 条被误标完成。状态文件停留在 2026-12-03，当前下载根已有 12-07 新目录但未进入状态。",
+      "evidence": [
+        "evidence/production-summary.json：19 job、0 dir 存在、16 video 缺失、3 空；83 done 阶段中 42 个 out 缺失；state mtime 2026-12-03 14:41:30"
+      ],
+      "code_refs": [
+        "D:\\Agent Work\\软件开发\\视频工具箱\\data\\pipeline_state.json",
+        "D:\\Agent Work\\软件开发\\视频工具箱\\data\\config.json"
+      ],
+      "recommendation": "提供“清理失效任务/重新扫描”入口；清理前先按 Qt 语义显示素材缺失/等待文件；不要把 download done 当成整条完成。若确认历史任务不再需要，可清空任务进度并重新扫描。"
+    },
+    {
+      "id": "P3-1",
+      "severity": "P3",
+      "status": "gap",
+      "title": "全链验证只跑了 --fake-stages，未验证真实媒体阶段质量",
+      "impact": "已验证编排、状态、并发、协议、UI；未验证真实下载/ASR/翻译/校准/发布/打包的产物质量、超时、外部依赖与配额。",
+      "evidence": [
+        "所有全 op/并发/恢复探针均使用 --fake-stages；e2e 也是假阶段",
+        "真实下游阶段需要网络/ASR/翻译配额，本次未执行"
+      ],
+      "code_refs": [
+        "D:\\Agent Work\\软件开发\\视频工具箱\\src\\features\\_pipeline_daemon.py:306-322 (_install_fake_stages)"
+      ],
+      "recommendation": "增加本地短视频 + 可替换下游的 staging 冒烟：真实 download/merge/package 至少跑通，ASR/翻译用本地 stub 或显式配额开关；记录每阶段产物、耗时、失败重试。"
+    }
+  ]
+}

@@ -74,14 +74,14 @@ export function resolveCalibRuntime(options: CalibRuntimeOptions): CalibRuntimeP
     : findRuntimeBase(cwd) ?? findRuntimeBase(options.appPath) ?? cwd
   const envPython = (env.VT_PYTHON_EXE || '').trim()
   const serverPath = (env.VT_CALIB_MCP_SERVER || '').trim() || path.join(baseDir, 'python', 'calib_mcp_server.py')
-  const engineRoot = options.isPackaged ? resolvePackagedEngineRoot(baseDir) : path.join(baseDir, 'python-engine')
+  const engineRoot = options.isPackaged ? resolvePackagedEngineRoot(baseDir) : path.join(baseDir, 'engine')
   // 解释器随引擎走：<引擎>\tools\python\python.exe；旧布局仍有 python-runtime 兜底。
   const bundledPython = [
     path.join(engineRoot, 'tools', 'python', 'python.exe'),
     path.join(baseDir, 'python-runtime', 'python.exe')
   ].find((candidate) => fs.existsSync(candidate))
-  const pythonExe = envPython || (options.isPackaged && bundledPython ? bundledPython : 'py')
-  const pythonArgsPrefix = envPython || options.isPackaged ? [] : ['-3.12']
+  const pythonExe = envPython || bundledPython || 'py'
+  const pythonArgsPrefix = envPython || bundledPython || options.isPackaged ? [] : ['-3.12']
   return {
     baseDir,
     serverPath,

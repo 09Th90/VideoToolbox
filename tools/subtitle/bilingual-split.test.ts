@@ -10,6 +10,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import {
+  detectBilingualDirection,
   scriptOfLine,
   scriptOfTarget,
   splitBilingualCue,
@@ -106,4 +107,63 @@ test('整表拆分返回拆开的条数', () => {
   assert.equal(next[1], cues[1])
   assert.equal(next[2]?.text, 'gray or every day.')
   assert.equal(next[2]?.translated, '每天都是《战双帕弥什》。')
+})
+
+test('译文在上：无假名的日语条目也按整表方向拆开', () => {
+  const cues: CueDto[] = [
+    cue(1, '[音乐]\n[音楽]'),
+    cue(2, '。\n。'),
+    cue(3, '是的\nい'),
+    cue(4, '我真的很期待\nかなり楽しみになっております。'),
+    cue(5, '大家，请多关照\nよろしくお願いいたします。')
+  ]
+  assert.equal(detectBilingualDirection(cues, '简体中文'), 'translation-top')
+
+  const { cues: next, split } = splitBilingualCues(cues, '简体中文')
+  assert.equal(split, 5)
+  assert.equal(next[0]?.text, '[音楽]')
+  assert.equal(next[0]?.translated, '[音乐]')
+  assert.equal(next[1]?.text, '。')
+  assert.equal(next[1]?.translated, '。')
+  assert.equal(next[2]?.text, 'い')
+  assert.equal(next[2]?.translated, '是的')
+})
+
+test('原文在上：日语在前、中文在后，整表方向为 source-top', () => {
+  const cues: CueDto[] = [
+    cue(1, '[音楽]\n[音乐]'),
+    cue(2, 'はい\n是的'),
+    cue(3, 'ありがとう\n谢谢'),
+    cue(4, 'よろしくお願いします\n请多关照')
+  ]
+  assert.equal(detectBilingualDirection(cues, '简体中文'), 'source-top')
+
+  const { cues: next, split } = splitBilingualCues(cues, '简体中文')
+  assert.equal(split, 4)
+  assert.equal(next[0]?.text, '[音楽]')
+  assert.equal(next[0]?.translated, '[音乐]')
+  assert.equal(next[1]?.text, 'はい')
+  assert.equal(next[1]?.translated, '是的')
+})
+
+test('单语中文折行不会被整表判定带偏', () => {
+  const cues: CueDto[] = [
+    cue(1, '这是第一行中文\n这是第二行中文'),
+    cue(2, '第二段的第一行\n第二段的第二行'),
+    cue(3, '第三段的第一行\n第三段的第二行'),
+    cue(4, '第四段的第一行\n第四段的第二行')
+  ]
+  assert.equal(detectBilingualDirection(cues, '简体中文'), null)
+  const { split } = splitBilingualCues(cues, '简体中文')
+  assert.equal(split, 0)
+})
+
+test('方向不一致（上下一半一半）时不下整表结论', () => {
+  const cues: CueDto[] = [
+    cue(1, '你好\nHello'),
+    cue(2, 'Hello\n你好'),
+    cue(3, '谢谢\nThanks'),
+    cue(4, 'Thanks\n谢谢')
+  ]
+  assert.equal(detectBilingualDirection(cues, '简体中文'), null)
 })

@@ -1,0 +1,168 @@
+{
+  "mode": "prodcopy",
+  "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-ui-prodcopy-78pvjm",
+  "startedAt": "2026-12-07T11:15:27.462Z",
+  "dom": {
+    "navCount": 10,
+    "nav": [
+      "首页",
+      "视频处理",
+      "视频库",
+      "实时字幕",
+      "字幕处理",
+      "字幕编辑",
+      "流水线",
+      "AI 托管",
+      "自动化",
+      "设置"
+    ],
+    "present": true,
+    "active": true,
+    "innerText": "新建任务\n添加任务\n自动流水线\n自动执行后续阶段\nOff\n并发任务数\n▲\n▼\n立即扫描\n重试失败项\n打开下载目录\n阶段顺序\n单个任务按下列顺序推进；跳过项会标灰显示\n下载完成→智能合并→语音转录→字幕翻译→字幕校准→二次校准→发布素材→成品输出\n任务进度\n清空任务进度\nArknights： Endfield 1.7 - Fungal Rule Everlasting Reaction\n目录接管\n已完成\n2/7 阶段完成\n下载完成\n智能合并\n字幕翻译\n字幕校准\n二次校准\n发布素材\n成品输出\nHow is Lily's Theme This GOOD (Wuthering Waves - Where Life Blooms)\n目录接管\n已完成\n5/7 阶段完成\n下载完成\n智能合并\n字幕翻译\n字幕校准\n二次校准\n发布素材\n成品输出\nHow is Lily's Theme This GOOD (Wuthering Waves - Where Life Blooms)\n目录接管\n已完成\n1/7 阶段完成\n下载完成\n智能合并\n字幕翻译\n字幕校准\n二次校准\n发布素材\n成品输出\nGood dog Kay 🐶 [ Arknights： Endfield ]\n目录接管\n已完成\n5/7 阶段完成\n下载完成\n智能合并\n字幕翻译\n字幕校准\n二次校准\n发布素材\n成品输出\nGood dog Kay 🐶 [ Arknights： Endfield ]\n目录接管\n已完成\n1/7 阶段完成\n下载完成\n智能合并\n字幕翻译\n字幕校准\n二次校准\n发布素材\n成品输出\nDead Inside (Shoulder Meme) ｜ Zenless Zone Zero\n目录接管\n已完成\n5/7 阶段完成\n下载完成\n智能合并\n字幕翻译\n字幕校准\n二次校准\n发布素材\n成品输出\nOpera Singer Reacts： The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2\n目录接管\n已完成\n5/7 阶段完成\n下载完成\n智能合并\n字幕翻译\n字幕校准\n二次校准\n发布素材\n成品输出\nOpera Singer Reacts： The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2\n目录接管\n已完成\n1/7 阶段完成\n下载完成\n智能合并\n字幕翻译\n字幕校准\n二次校准\n发布素材\n成品输出\nOpera Singer Reacts： The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2\n目录接管\n已完成\n1/7 阶段完成\n下载完成\n智能合并\n字幕翻译\n字幕校准\n二次校准\n发布素材\n成品输出\nOpera Singer Reacts： The Legend of Heroes - Trails of Cold Steel 3 OST Listen pt2\n目录接管\n已完成\n1/7 阶段完成\n下载完成\n智能合并\n字幕翻译\n字幕校准\n二次校准\n发布素材\n成品输出\nThe Most (Lovingly) Hated Endfield Enemy\n目录接管\n已完成\n5/7 阶段完成\n下载完成\n智能合并\n字幕翻译\n字幕校准\n二次校准\n发布素材\n成品输出\nThe Most (Lovingly) Hated Endfield Enemy\n目录接管\n已完成\n1/7 阶段完成\n下载完成\n智能合并\n字幕翻译\n字幕校准\n二次校准\n发布素材\n成",
+    "banners": [],
+    "emptyLine": "",
+    "emptyTitle": "",
+    "cards": [
+      {
+        "name": "Arknights： Endfield 1.7 - Fungal Rule Everlasting ",
+        "status": "已完成",
+        "progress": "2/7 阶段完成",
+        "dotsDone": 2,
+        "dots": 7
+      },
+      {
+        "name": "How is Lily's Theme This GOOD (Wuthering Waves - W",
+        "status": "已完成",
+        "progress": "5/7 阶段完成",
+        "dotsDone": 5,
+        "dots": 7
+      },
+      {
+        "name": "How is Lily's Theme This GOOD (Wuthering Waves - W",
+        "status": "已完成",
+        "progress": "1/7 阶段完成",
+        "dotsDone": 1,
+        "dots": 7
+      },
+      {
+        "name": "Good dog Kay 🐶 [ Arknights： Endfield ]",
+        "status": "已完成",
+        "progress": "5/7 阶段完成",
+        "dotsDone": 5,
+        "dots": 7
+      },
+      {
+        "name": "Good dog Kay 🐶 [ Arknights： Endfield ]",
+        "status": "已完成",
+        "progress": "1/7 阶段完成",
+        "dotsDone": 1,
+        "dots": 7
+      },
+      {
+        "name": "Dead Inside (Shoulder Meme) ｜ Zenless Zone Zero",
+        "status": "已完成",
+        "progress": "5/7 阶段完成",
+        "dotsDone": 5,
+        "dots": 7
+      },
+      {
+        "name": "Opera Singer Reacts： The Legend of Heroes - Trails",
+        "status": "已完成",
+        "progress": "5/7 阶段完成",
+        "dotsDone": 5,
+        "dots": 7
+      },
+      {
+        "name": "Opera Singer Reacts： The Legend of Heroes - Trails",
+        "status": "已完成",
+        "progress": "1/7 阶段完成",
+        "dotsDone": 1,
+        "dots": 7
+      },
+      {
+        "name": "Opera Singer Reacts： The Legend of Heroes - Trails",
+        "status": "已完成",
+        "progress": "1/7 阶段完成",
+        "dotsDone": 1,
+        "dots": 7
+      },
+      {
+        "name": "Opera Singer Reacts： The Legend of Heroes - Trails",
+        "status": "已完成",
+        "progress": "1/7 阶段完成",
+        "dotsDone": 1,
+        "dots": 7
+      },
+      {
+        "name": "The Most (Lovingly) Hated Endfield Enemy",
+        "status": "已完成",
+        "progress": "5/7 阶段完成",
+        "dotsDone": 5,
+        "dots": 7
+      },
+      {
+        "name": "The Most (Lovingly) Hated Endfield Enemy",
+        "status": "已完成",
+        "progress": "1/7 阶段完成",
+        "dotsDone": 1,
+        "dots": 7
+      },
+      {
+        "name": "The Most (Lovingly) Hated Endfield Enemy",
+        "status": "已完成",
+        "progress": "1/7 阶段完成",
+        "dotsDone": 1,
+        "dots": 7
+      },
+      {
+        "name": "The Most (Lovingly) Hated Endfield Enemy",
+        "status": "已完成",
+        "progress": "1/7 阶段完成",
+        "dotsDone": 1,
+        "dots": 7
+      },
+      {
+        "name": "[명조] 쿠로 개발진 인터뷰를 읽고 게임에 한번 더 반해버렸습니다",
+        "status": "已完成",
+        "progress": "5/7 阶段完成",
+        "dotsDone": 5,
+        "dots": 7
+      },
+      {
+        "name": "[명일방주 OST 보컬곡 월드컵 64강 1부] 솔직히 이 중에 취향 하나 이상 무조건 있다",
+        "status": "已完成",
+        "progress": "5/7 阶段完成",
+        "dotsDone": 5,
+        "dots": 7
+      },
+      {
+        "name": "Wuwa Newbie REACTS to ALL Combat Showcases",
+        "status": "已完成",
+        "progress": "5/7 阶段完成",
+        "dotsDone": 5,
+        "dots": 7
+      },
+      {
+        "name": "Arknights： Endfield 1.6 OST - Si Boss Theme On Dru",
+        "status": "已完成",
+        "progress": "5/7 阶段完成",
+        "dotsDone": 5,
+        "dots": 7
+      },
+      {
+        "name": "【鳴潮】廃虚がインフレしすぎ!？海外で賛否!？コンテンツを廃止するべき？【無課金初心者】#アンナ　#",
+        "status": "已完成",
+        "progress": "5/7 阶段完成",
+        "dotsDone": 5,
+        "dots": 7
+      }
+    ],
+    "cardCount": 19,
+    "statusCounts": {
+      "已完成": 19
+    }
+  },
+  "shot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-ui-prodcopy-78pvjm\\pipeline-prodcopy.png",
+  "bytes": 287770,
+  "finishedAt": "2026-12-07T11:15:30.899Z"
+}

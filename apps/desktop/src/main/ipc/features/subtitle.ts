@@ -4,9 +4,11 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { app } from 'electron'
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'
 import { parseCues, serializeCues } from '../../services/srt'
 import {
+  saveFileName,
   saveFormatFilter,
   serializeSubtitle,
   toPlatformEol
@@ -84,27 +86,65 @@ export const subtitleHandlers = {
 
   [IPC_CHANNELS.saveSrt]: async (_event, options = {}) => {
     const format = options.format || 'srt'
-    const defaultName =
-      options.suggestedName && !options.format
-        ? options.suggestedName
-        : `${(options.suggestedName || 'subtitle').replace(/\.[^.]+$/, '')}.${format}`
-    const result = await showSave({
-      title: options.title || '保存字幕',
-      defaultPath: defaultName,
-      filters: [saveFormatFilter(format)]
-    })
-    if (result.canceled || !result.filePath) return { ok: true, canceled: true }
+    const directPath = String(options.path || '').trim()
+    const render = (): string =>
+      options.format
+        ? serializeSubtitle(options.cues || [], { format, layout: options.layout })
+        : serializeCues(options.cues || [], { mode: options.mode || 'translated' })
+
+    // 有 cues 就一定直写，绝不弹系统保存框：
+    // Windows 保存框遇到长名字/连续点会报「指定路径不存在」（用户实测两次），
+    // 而直写同一路径完全正常。目标优先级：显式 path → 源目录 + 清洗名 → 文档目录。
     if (options.cues) {
+      const sourceDir = options.sourcePath ? path.dirname(String(options.sourcePath).trim()) : ''
+      const fallbackDir =
+        sourceDir && fs.existsSync(sourceDir)
+          ? sourceDir
+          : options.sourcePath
+            ? ''
+            : app.getPath('documents')
+      const targetPath = directPath || (fallbackDir ? path.join(fallbackDir, saveFileName(format, options.suggestedName)) : '')
+      if (!targetPath) {
+        // 源目录不存在且没给显式路径：退到系统对话框（目录部分仍用源目录，让用户自己确认）。
+        const result = await showSave({
+          title: options.title || '保存字幕',
+          defaultPath: sourceDir && fs.existsSync(sourceDir) ? sourceDir : undefined,
+          filters: [saveFormatFilter(format)]
+        })
+        if (result.canceled || !result.filePath) return { ok: true, canceled: true }
+        try {
+          fs.writeFileSync(result.filePath, toPlatformEol(render()), 'utf8')
+          return { ok: true, path: result.filePath }
+        } catch (error) {
+          return { ok: false, error: '保存字幕文件失败: ' + (error as Error).message }
+        }
+      }
       try {
-        const text = options.format
-          ? serializeSubtitle(options.cues, { format, layout: options.layout })
-          : serializeCues(options.cues, { mode: options.mode || 'translated' })
-        fs.writeFileSync(result.filePath, toPlatformEol(text), 'utf8')
+        const dir = path.dirname(targetPath)
+        fs.mkdirSync(dir, { recursive: true })
+        const ext = path.extname(targetPath)
+        const stem = path.basename(targetPath, ext)
+        let target = targetPath
+        for (let index = 2; fs.existsSync(target) && index < 1000; index += 1) {
+          target = path.join(dir, `${stem} (${index})${ext}`)
+        }
+        fs.writeFileSync(target, toPlatformEol(render()), 'utf8')
+        return { ok: true, path: target }
       } catch (error) {
-        // 与 Python on_save_format_clicked 的 InfoBar 文案同形：保存字幕文件失败: <原因>
         return { ok: false, error: '保存字幕文件失败: ' + (error as Error).message }
       }
     }
+
+    // 无 cues（如「选择校准输出位置」）：只给目录，不预填文件名，
+    // 避免 Windows 把文件名里的特殊字符解析成路径而报「指定路径不存在」。
+    const defaultDir = options.sourcePath ? path.dirname(String(options.sourcePath).trim()) : ''
+    const result = await showSave({
+      title: options.title || '保存字幕',
+      defaultPath: defaultDir && fs.existsSync(defaultDir) ? defaultDir : undefined,
+      filters: [saveFormatFilter(format)]
+    })
+    if (result.canceled || !result.filePath) return { ok: true, canceled: true }
+    // 走到这里说明没有 cues（只选输出位置），不写内容。
     return { ok: true, path: result.filePath }
   },
 

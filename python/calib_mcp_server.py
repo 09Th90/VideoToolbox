@@ -223,48 +223,167 @@ def validation_token(session: Session, chunk: dict[str, Any]) -> str:
     return sha256_text(f"{session.source_hash}:{session.mode}:{chunk['chunkId']}:{chunk['textHash']}")[:32]
 
 
-def validate_changes(session: Session, chunk: dict[str, Any], changes: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str]]:
-    errors: list[str] = []
+MAX_OVERRIDES_PER_CHUNK = 3
+
+SOFT_VIOLATION_CODES = {
+    "canonical_lost",
+    "latin_added",
+    "length_growth",
+    "line_width",
+    "exclude_conflict",
+    "residual_wrong_form",
+}
+
+_ENGINE_REASON_MAP = (
+    ("改坏了官方名", "canonical_lost", "soft"),
+    ("新增了原文没有的拉丁词", "latin_added", "soft"),
+    ("改写后长度", "length_growth", "soft"),
+    ("改写后行宽", "line_width", "soft"),
+    ("命中负向排除", "exclude_conflict", "soft"),
+    ("残留错形未替换", "residual_wrong_form", "soft"),
+)
+
+
+def _violation(code: str, message: str, severity: str = "hard", cue_index: int | None = None) -> dict[str, Any]:
+    return {
+        "cueIndex": cue_index,
+        "code": code,
+        "severity": severity,
+        "message": message,
+        "overridden": False,
+    }
+
+
+def classify_engine_reason(reason: str) -> tuple[str, str]:
+    """引擎拒绝原因 → (code, severity)。未知原因按 hard，绝不默认放行。"""
+    text = (reason or "").strip()
+    for prefix, code, severity in _ENGINE_REASON_MAP:
+        if text.startswith(prefix):
+            return code, severity
+    return "engine_rejected", "hard"
+
+
+def _normalize_overrides(
+    items: list[dict[str, Any]] | None,
+) -> tuple[dict[tuple[int, str], dict[str, str]], list[dict[str, Any]]]:
+    """模型裁断证明：只接受 soft code、必须带理由与证据、单块最多 3 条。"""
+    accepted: dict[tuple[int, str], dict[str, str]] = {}
+    problems: list[dict[str, Any]] = []
+    if not items:
+        return accepted, problems
+    if len(items) > MAX_OVERRIDES_PER_CHUNK:
+        problems.append(
+            _violation(
+                "too_many_overrides",
+                f"单块最多接受 {MAX_OVERRIDES_PER_CHUNK} 条模型裁断，收到 {len(items)} 条",
+            )
+        )
+        return accepted, problems
+    for item in items:
+        try:
+            cue_index = int(item.get("cueIndex"))
+            code = str(item.get("code") or "").strip()
+        except (TypeError, ValueError, AttributeError):
+            problems.append(_violation("invalid_override", "裁断项需要整数 cueIndex 与 code"))
+            continue
+        justification = str(item.get("justification") or "").strip()
+        evidence = str(item.get("evidence") or "").strip()
+        if not justification or not evidence:
+            problems.append(_violation("invalid_override", f"cue {cue_index} 的 {code} 裁断缺少理由或证据", "hard", cue_index))
+            continue
+        if code not in SOFT_VIOLATION_CODES:
+            problems.append(_violation("invalid_override", f"cue {cue_index} 的 {code} 不允许模型裁断", "hard", cue_index))
+            continue
+        accepted[(cue_index, code)] = {"justification": justification, "evidence": evidence}
+    return accepted, problems
+
+
+def validate_changes(
+    session: Session,
+    chunk: dict[str, Any],
+    changes: list[dict[str, Any]],
+    accepted_overrides: list[dict[str, Any]] | None = None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    violations: list[dict[str, Any]] = []
     normalized: list[dict[str, Any]] = []
     by_index = {cue.index: cue for cue in session.cues}
     allowed = {cue.index for cue in session.cues if chunk["startIndex"] <= cue.index <= chunk["endIndex"]}
+    overrides, override_problems = _normalize_overrides(accepted_overrides)
+    violations.extend(override_problems)
     seen: set[int] = set()
     for change in changes:
         try:
             index = int(change.get("cueIndex"))
             text = str(change.get("text") or "")
         except (TypeError, ValueError):
-            errors.append("change 需要整数 cueIndex 与字符串 text")
+            violations.append(_violation("invalid_change", "change 需要整数 cueIndex 与字符串 text"))
             continue
         if index in seen:
-            errors.append(f"cue {index} 重复提交")
+            violations.append(_violation("duplicate_cue", f"cue {index} 重复提交", "hard", index))
             continue
         seen.add(index)
         cue = by_index.get(index)
         if cue is None:
-            errors.append(f"cue {index} 不存在")
+            violations.append(_violation("unknown_cue", f"cue {index} 不存在", "hard", index))
             continue
         if index not in allowed:
-            errors.append(f"cue {index} 不属于 {chunk['chunkId']}")
+            violations.append(_violation("cue_out_of_chunk", f"cue {index} 不属于 {chunk['chunkId']}", "hard", index))
             continue
         if not text.strip():
-            errors.append(f"cue {index} 文本为空")
+            violations.append(_violation("empty_text", f"cue {index} 文本为空", "hard", index))
             continue
         if "\r" in text:
-            errors.append(f"cue {index} 不允许 CR")
+            violations.append(_violation("carriage_return", f"cue {index} 不允许 CR", "hard", index))
             continue
         source_lines = cue.text_lines
         new_lines = text.split("\n")
         if len(new_lines) != len(source_lines):
-            errors.append(f"cue {index} 行数变化：{len(source_lines)} → {len(new_lines)}")
+            violations.append(
+                _violation(
+                    "line_count_changed",
+                    f"cue {index} 行数变化：{len(source_lines)} → {len(new_lines)}",
+                    "hard",
+                    index,
+                )
+            )
             continue
         for line_index, (source_line, new_line) in enumerate(zip(source_lines, new_lines)):
             if is_english_line(source_line) and source_line.strip() != new_line.strip():
-                errors.append(f"cue {index} 第 {line_index + 1} 行为英文参考行，禁止改动")
+                violations.append(
+                    _violation(
+                        "english_line_changed",
+                        f"cue {index} 第 {line_index + 1} 行为英文参考行，禁止改动",
+                        "hard",
+                        index,
+                    )
+                )
         if session.engine_mode == "delegate":
-            errors.extend(delegate_validate(session, cue, text))
+            for code, severity, message in delegate_validate(session, cue, text):
+                violations.append(_violation(code, message, severity, index))
         normalized.append({"cueIndex": index, "text": text})
-    return normalized, errors
+
+    matched: set[tuple[int, str]] = set()
+    for item in violations:
+        if item["severity"] != "soft":
+            continue
+        key = (item.get("cueIndex"), item["code"])
+        proof = overrides.get(key)
+        if proof:
+            item["overridden"] = True
+            item["justification"] = proof["justification"]
+            item["evidence"] = proof["evidence"]
+            matched.add(key)
+    for key in overrides:
+        if key not in matched:
+            violations.append(
+                _violation(
+                    "unmatched_override",
+                    f"cue {key[0]} 的 {key[1]} 裁断没有对应违规",
+                    "hard",
+                    key[0],
+                )
+            )
+    return normalized, violations
 
 
 def tool_result(data: Any, text: str | None = None, is_error: bool = False) -> dict[str, Any]:
@@ -298,18 +417,19 @@ def zh_text_of(engine_cue: Any, full_text: str) -> str:
     return "\n".join(lines[idx - engine_cue.start] for idx in engine_cue.zh_indices if 0 <= idx - engine_cue.start < len(lines))
 
 
-def delegate_validate(session: Session, cue: Cue, text: str) -> list[str]:
+def delegate_validate(session: Session, cue: Cue, text: str) -> list[tuple[str, str, str]]:
     """引擎证据校验（term→validate_change / rewrite→validate_rewrite）+ 布局约定。
 
     smart（权威引擎 calibrate 语义）：本 cue 中文行命中错形 ⇒ term；
     hot==0 且双语带参考行 ⇒ 改派 rewrite；否则 term。
+    返回 (code, severity, message)：soft 才允许模型裁断，hard 永不放开。
     """
     adapter = require_adapter()
     e_cue = engine_cue_of(session, cue.index)
     if e_cue is None:
-        return [f"cue {cue.index} 引擎布局缺失"]
+        return [("engine_layout_missing", "hard", f"cue {cue.index} 引擎布局缺失")]
     if not e_cue.zh_indices:
-        return [f"cue {cue.index} 无中文行（单行/纯参考），引擎约定不覆盖"]
+        return [("engine_no_chinese", "hard", f"cue {cue.index} 无中文行（单行/纯参考），引擎约定不覆盖")]
     state = session.rules_state
     old_zh = "\n".join(e_cue.zh_lines or [])
     new_zh = zh_text_of(e_cue, text)
@@ -321,6 +441,9 @@ def delegate_validate(session: Session, cue: Cue, text: str) -> list[str]:
         # 知识库里「错形 → 官方名」的右侧就是有据可查的官方写法；
         # rewrite 校验必须带上，否则 Noxius Blaze 这类官方英文名会被当成「私自塞英文」拒绝。
         evidence = [{"right": c} for _, c in state.get("rules", []) if c]
+        # 源字幕英文参考行里本来就有的拉丁词，不算「新增」。
+        if e_cue.ref_line:
+            evidence.append({"right": e_cue.ref_line})
         verdict = adapter.validate_rewrite(
             old_zh, new_zh, state.get("rules", []), state.get("excludes", []),
             state.get("canonicals", set()), ref_line=e_cue.ref_line or "", evidence=evidence
@@ -331,7 +454,8 @@ def delegate_validate(session: Session, cue: Cue, text: str) -> list[str]:
             state.get("canonicals", set()), ref_line=e_cue.ref_line or ""
         )
     if not verdict["ok"]:
-        return [f"cue {cue.index} 引擎校验拒绝：{verdict['reason']}"]
+        code, severity = classify_engine_reason(str(verdict.get("reason") or ""))
+        return [(code, severity, f"cue {cue.index} 引擎校验拒绝：{verdict['reason']}")]
     return []
 
 
@@ -414,6 +538,24 @@ def _kb_files() -> list[Path]:
 
 
 _KB_CACHE: dict[str, tuple[float, list[dict[str, Any]]]] = {}
+_KB_PAYLOAD_CACHE: dict[str, tuple[float, Any]] = {}
+
+
+def _kb_payload(path: Path) -> Any | None:
+    """按 mtime 缓存 KB 原文；kb_lookup/热规则共用，避免每词重读 480KB。"""
+    try:
+        stamp = path.stat().st_mtime
+    except OSError:
+        return None
+    cached = _KB_PAYLOAD_CACHE.get(str(path))
+    if cached and cached[0] == stamp:
+        return cached[1]
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    _KB_PAYLOAD_CACHE[str(path)] = (stamp, payload)
+    return payload
 
 
 def _kb_entries(path: Path) -> list[dict[str, Any]]:
@@ -424,9 +566,8 @@ def _kb_entries(path: Path) -> list[dict[str, Any]]:
     cached = _KB_CACHE.get(str(path))
     if cached and cached[0] == stamp:
         return cached[1]
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    payload = _kb_payload(path)
+    if payload is None:
         return []
     raw: Any = payload
     if isinstance(payload, dict):
@@ -481,6 +622,73 @@ def kb_glossary(lines: list[str], mode: str, limit: int = 40) -> dict[str, Any]:
     return {"terms": terms, "source": source, "total": total, "hits": len(terms)}
 
 
+_LYRICS_CACHE: tuple[str, float, dict[str, Any]] | None = None
+
+
+def _lyrics_payload() -> dict[str, Any]:
+    """读取 wiki 歌词 sidecar；不存在时返回空表（不阻断 kb_lookup）。"""
+    global _LYRICS_CACHE
+    candidates: list[Path] = []
+    value = os.environ.get("VT_CALIB_LYRICS")
+    if value:
+        candidates.append(Path(value))
+    root = os.environ.get("VT_PYTHON_ROOT")
+    if root:
+        candidates.append(Path(root) / "data" / "entities" / "wiki_lyrics.json")
+    candidates.append(Path(__file__).resolve().parent.parent / "data" / "entities" / "wiki_lyrics.json")
+    for path in candidates:
+        try:
+            if not path.exists():
+                continue
+            mtime = path.stat().st_mtime
+            if _LYRICS_CACHE and _LYRICS_CACHE[0] == str(path) and _LYRICS_CACHE[1] == mtime:
+                return _LYRICS_CACHE[2]
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(payload, dict) and isinstance(payload.get("songs"), list):
+                _LYRICS_CACHE = (str(path), mtime, payload)
+                return payload
+        except Exception:  # noqa: BLE001 - sidecar 损坏时降级为无歌词
+            continue
+    return {"songs": [], "source": None}
+
+
+def lyrics_lookup(query: str, limit: int = 8, max_lines: int = 160) -> dict[str, Any]:
+    """按歌名/别名/作品检索逐行歌词；link-only 只返回来源，不伪造正文。"""
+    payload = _lyrics_payload()
+    songs = payload.get("songs") if isinstance(payload.get("songs"), list) else []
+    q = (query or "").strip().lower()
+    if not q:
+        return {"matches": [], "total": 0, "source": payload.get("source")}
+    matched: list[dict[str, Any]] = []
+    for song in songs:
+        if not isinstance(song, dict):
+            continue
+        fields = [song.get("canonical"), song.get("work"), *(song.get("aliases") or [])]
+        if not any(q in str(field).lower() for field in fields if field):
+            continue
+        languages: dict[str, Any] = {}
+        for lang, value in (song.get("languages") or {}).items():
+            if not isinstance(value, dict):
+                continue
+            lines = value.get("lines") if isinstance(value.get("lines"), list) else []
+            languages[str(lang)] = {
+                "lines": [str(line) for line in lines[:max_lines]],
+                "lineCount": int(value.get("lineCount") or len(lines)),
+                "truncated": len(lines) > max_lines,
+                "source": value.get("source") or "",
+                "license": value.get("license") or "link-only",
+            }
+        matched.append({
+            "canonical": song.get("canonical") or "",
+            "work": song.get("work") or "",
+            "aliases": song.get("aliases") or [],
+            "languages": languages,
+        })
+        if len(matched) >= limit:
+            break
+    return {"matches": matched, "total": len(matched), "source": payload.get("source")}
+
+
 def kb_lookup(query: str, mode: str, limit: int) -> dict[str, Any]:
     candidates = []
     for env_name in ("VT_CALIB_KB", "VT_LEARNED_KB"):
@@ -491,9 +699,8 @@ def kb_lookup(query: str, mode: str, limit: int) -> dict[str, Any]:
     if root:
         candidates.append(Path(root) / "subtitle_learned_kb.json")
     for path in candidates:
-        try:
-            payload = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+        payload = _kb_payload(path)
+        if payload is None:
             continue
         entries = payload.get("entries") if isinstance(payload, dict) else payload
         matches = []
@@ -606,6 +813,21 @@ TOOLS: list[dict[str, Any]] = [
                 "chunkId": {"type": "string"},
                 "validationToken": {"type": "string"},
                 "changes": {"type": "array"},
+                "acceptedOverrides": {
+                    "type": "array",
+                    "description": "模型裁断：仅 soft 违规可接受，需 cueIndex/code/justification/evidence，单块最多 3 条。",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "cueIndex": {"type": "integer"},
+                            "code": {"type": "string"},
+                            "justification": {"type": "string"},
+                            "evidence": {"type": "string"},
+                        },
+                        "required": ["cueIndex", "code", "justification", "evidence"],
+                        "additionalProperties": False,
+                    },
+                },
             },
             "required": ["sessionId", "chunkId", "validationToken", "changes"],
             "additionalProperties": False,
@@ -632,6 +854,21 @@ TOOLS: list[dict[str, Any]] = [
                 "validationToken": {"type": "string"},
                 "changes": {"type": "array"},
                 "idempotencyKey": {"type": "string"},
+                "acceptedOverrides": {
+                    "type": "array",
+                    "description": "模型裁断：仅 soft 违规可接受，需 cueIndex/code/justification/evidence，单块最多 3 条。",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "cueIndex": {"type": "integer"},
+                            "code": {"type": "string"},
+                            "justification": {"type": "string"},
+                            "evidence": {"type": "string"},
+                        },
+                        "required": ["cueIndex", "code", "justification", "evidence"],
+                        "additionalProperties": False,
+                    },
+                },
             },
             "required": ["sessionId", "chunkId", "validationToken", "changes", "idempotencyKey"],
             "additionalProperties": False,
@@ -952,8 +1189,12 @@ def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             changes = arguments.get("changes") or []
             if not isinstance(changes, list):
                 raise ValueError("changes 必须是数组")
-            normalized, errors = validate_changes(session, chunk, changes)
-            return tool_result({"ok": not errors, "errors": errors, "changes": normalized})
+            accepted = arguments.get("acceptedOverrides") or []
+            if not isinstance(accepted, list):
+                raise ValueError("acceptedOverrides 必须是数组")
+            normalized, violations = validate_changes(session, chunk, changes, accepted)
+            errors = [item["message"] for item in violations if not item["overridden"]]
+            return tool_result({"ok": not errors, "errors": errors, "violations": violations, "changes": normalized})
 
         if name == "calib_validate_rewrite":
             original = str(arguments.get("original") or "")
@@ -993,13 +1234,24 @@ def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             if token != validation_token(session, chunk):
                 return tool_result({"ok": False, "errors": ["STALE_CONTEXT"]}, "STALE_CONTEXT", False)
             changes = arguments.get("changes") or []
-            normalized, errors = validate_changes(session, chunk, changes)
+            accepted = arguments.get("acceptedOverrides") or []
+            if not isinstance(accepted, list):
+                raise ValueError("acceptedOverrides 必须是数组")
+            normalized, violations = validate_changes(session, chunk, changes, accepted)
+            errors = [item["message"] for item in violations if not item["overridden"]]
             if errors:
-                return tool_result({"ok": False, "errors": errors}, "；".join(errors), True)
+                return tool_result({"ok": False, "errors": errors, "violations": violations}, "；".join(errors), True)
             for change in normalized:
                 session.committed[int(change["cueIndex"])] = change["text"]
             session.revision += 1
-            payload = {"ok": True, "sessionId": session.session_id, "chunkId": chunk["chunkId"], "committed": len(normalized), "revision": session.revision}
+            payload = {
+                "ok": True,
+                "sessionId": session.session_id,
+                "chunkId": chunk["chunkId"],
+                "committed": len(normalized),
+                "revision": session.revision,
+                "overridden": sum(1 for item in violations if item["overridden"]),
+            }
             session.idempotency[idem] = payload
             return tool_result(payload)
 
@@ -1064,12 +1316,30 @@ def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                     for entity in engine_adapter.entities(mode_key):
                         canonical = str(entity.get("canonical") or "")
                         variants = [str(v) for v in (entity.get("variants") or [])]
-                        if query and (query in canonical.lower() or any(query in v.lower() for v in variants)):
-                            hits.append({"canonical": canonical, "variants": variants[:8], "modes": entity.get("modes") or [], "source": "authoritative-kb"})
+                        aliases = [str(v) for v in (entity.get("aliases") or [])]
+                        en = str(entity.get("en") or "")
+                        ja = str(entity.get("ja") or "")
+                        ko = str(entity.get("ko") or "")
+                        haystack = [canonical, en, ja, ko, *variants, *aliases]
+                        if query and any(query in value.lower() for value in haystack if value):
+                            hits.append({
+                                "canonical": canonical,
+                                "en": en,
+                                "ja": ja,
+                                "ko": ko,
+                                "aliases": aliases[:12],
+                                "category": entity.get("category") or "",
+                                "parent": entity.get("parent") or "",
+                                "variants": variants[:8],
+                                "modes": entity.get("modes") or [],
+                                "note": entity.get("note") or "",
+                                "source": "authoritative-kb",
+                            })
                     if hits:
                         payload["entityMatches"] = hits[: int(arguments.get("limit") or 10)]
                 except Exception as exc:  # noqa: BLE001 - 实体检索失败不影响学习库结果
                     payload["entityError"] = str(exc)[:200]
+            payload["lyrics"] = lyrics_lookup(str(arguments["query"]), int(arguments.get("limit") or 8))
             return tool_result(payload)
 
         if name == "web_search":
@@ -1205,7 +1475,8 @@ def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                 if is_english_line(source_line) and source_line.strip() != new_line.strip():
                     errors.append(f"第 {line_index + 1} 行为英文参考行，禁止改动")
             if not errors:
-                errors.extend(delegate_validate(session, cue, text))
+                for _code, _severity, message in delegate_validate(session, cue, text):
+                    errors.append(message)
             return tool_result({"sessionId": session.session_id, "cueIndex": index, "ok": not errors, "errors": errors, "dryRun": True})
 
         return tool_error(f"未知工具：{name}")

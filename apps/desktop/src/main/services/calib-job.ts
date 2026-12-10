@@ -4,6 +4,7 @@ import path from 'node:path'
 import type { CalibHostProposerParams, CalibHostStartParams } from '@vt/shared'
 import type { WorkflowEvent, WorkflowReport } from '@vt/calib-workflow'
 import { presetFor } from '@vt/calib-rounds'
+import { WikiToolPort } from '@vt/calib-wiki'
 import { AgentEventBridge } from './agent-event-bridge'
 import type { CalibHostClient } from './calib-host-client'
 import { syncCalibScript } from './calib-script-sync'
@@ -149,7 +150,7 @@ export class CalibJobService {
         sourcePath: input.sourcePath,
         mode: input.mode,
         workDir,
-        outPath,
+        outPath: status.outputPath,
         maxCues: input.maxCues,
         maxChars: input.maxChars,
         runId: status.runId,
@@ -428,6 +429,9 @@ export class CalibJobService {
         outPath: record.status.outputPath,
         maxCues: input.maxCues ?? preset.chunkPolicy.maxCues,
         maxChars: input.maxChars ?? preset.chunkPolicy.maxChars,
+        maxRounds: preset.feedbackPolicy.maxRounds,
+        adjudication: preset.validationPolicy.adjudication === 'soft',
+        maxOverridesPerChunk: preset.validationPolicy.maxOverridesPerChunk,
         memoryPath: this.options.memoryPath ?? path.join(this.options.workRoot, 'calib-memory.jsonl'),
         parentRunId: record.status.parentRunId,
         // 轮次必须一路带到工作流：否则二校会按一校提示词重跑（本 bug 的根因）。
@@ -445,7 +449,7 @@ export class CalibJobService {
           (() => {
             // 校准库要能被 Python 侧找到：数据根/KB 路径与 Host 链路共用 pythonEnv()。
             const env: NodeJS.ProcessEnv = { ...process.env, ...this.pythonEnv() }
-            return new StdioCalibToolPort({
+            const enginePort = new StdioCalibToolPort({
               command: this.options.pythonExe ?? process.env.VT_PYTHON_EXE ?? 'py',
               args: this.options.pythonArgsPrefix
                 ? [...this.options.pythonArgsPrefix, this.options.serverPath]
@@ -454,6 +458,8 @@ export class CalibJobService {
               env,
               timeoutMs: 60000
             })
+            // 原生 TS wiki 能力优先，异常/0 命中回落 Python（VT_WIKI_NATIVE=0 可关闭）。
+            return new WikiToolPort(enginePort, { timeoutMs: 15000 })
           }),
         signal: record.controller.signal,
         onEvent: (event) => this.onWorkflowEvent(record, event)

@@ -15,6 +15,7 @@ import { programRoot } from '../../services/portable-paths'
 import { createSettingsActions, type SettingsActionDeps, type SettingsActions } from '../../services/settings-actions'
 import { getSyncService } from '../../services/sync-runtime'
 import type { FeatureIpcHandlers } from '../registry'
+import { revealPath } from './reveal'
 
 function dataRootOf(): string {
   const fromEnv = (process.env.VT_DATA_ROOT ?? '').trim()
@@ -51,8 +52,12 @@ const defaultDeps: SettingsActionDeps = {
     return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0]
   },
   showInFolder: async (target) => {
-    shell.showItemInFolder(target)
-    return ''
+    // 设置页会先写文件再定位（如 cookies.txt），同样要走「新文件缓冲」。
+    const result = await revealPath(target, {
+      showItemInFolder: (path) => shell.showItemInFolder(path),
+      openPath: (path) => shell.openPath(path)
+    })
+    return result === 'ok' ? '' : '目标不存在，无法定位：' + target
   },
   readText: (target) => {
     try {

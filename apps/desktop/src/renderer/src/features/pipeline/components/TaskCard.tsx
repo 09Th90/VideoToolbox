@@ -14,6 +14,7 @@ interface TaskCardProps {
   job: PipelineJob
   busy: boolean
   onRetry: (jobId: string) => void
+  onStop?: (jobId: string) => void
   onJump: (stageKey: PipelineStageKey) => void
 }
 
@@ -26,16 +27,27 @@ function stageSummary(job: PipelineJob): { total: number; done: number; failed: 
   return { total, done, failed, derived }
 }
 
-export function TaskCard({ job, busy, onRetry, onJump }: TaskCardProps) {
+export function TaskCard({ job, busy, onRetry, onStop, onJump }: TaskCardProps) {
   const failed = job.status === 'failed'
+  const cancelled = job.status === 'cancelled'
   const running = job.status === 'running'
   const doneJob = job.status === 'done'
+  // 启动时恢复出来的未完成任务会停在 ready（等用户点「执行」）；新任务的
+  // ready 只是评估前的一瞬，给按钮也不会误触。
+  const ready = job.status === 'ready'
+  // 2026-12-09：waiting 态也要给恢复入口。卡在「等待文件」的任务原先既无「重试」
+  // 也无「停止」，界面上完全无法自救（实测：取消标志残留导致永久不点火时，
+  // 用户只能反复重启应用）。retry 对正常等待的任务只是重新评估一次，无副作用。
+  const stuck = job.status === 'waiting'
+  // 2026-12-08：状态文本优先 daemon statusText（与 Qt 同口径：下载中 x% /
+  // 失败：下载 / 等待文件 / 素材缺失），旧 daemon 缺省时回退七态视觉文案。
+  const statusLabel = job.statusText || STAGE_STATE_LABEL[job.status]
   // 后端上报值（仅下载阶段）；running 态原样保留，终态不拿它当完成度。
   const backendProgress = Math.max(0, Math.min(100, Math.round(job.progress || 0)))
   const { total, done, derived } = stageSummary(job)
 
-  // 进度条数值：running 用后端上报值；failed 按阶段派生；done 视为 100%。
-  const progressValue = running ? backendProgress : failed ? derived : doneJob ? 100 : derived
+  // 进度条数值：running 用后端上报值；failed/cancelled 按阶段派生；done 视为 100%。
+  const progressValue = running ? backendProgress : failed || cancelled ? derived : doneJob ? 100 : derived
   let progressText: string | null = null
   if (running) {
     progressText = `${backendProgress}%`
@@ -43,16 +55,18 @@ export function TaskCard({ job, busy, onRetry, onJump }: TaskCardProps) {
     progressText = `${done}/${total} 阶段完成`
   } else if (failed) {
     progressText = `已完成 ${done}/${total} · 失败项可重试`
+  } else if (cancelled) {
+    progressText = `已完成 ${done}/${total} · 已取消可重试`
   }
-  const showProgressRow = running || doneJob || failed || (total > 0 && done > 0)
+  const showProgressRow = running || doneJob || failed || cancelled || (total > 0 && done > 0)
 
   return (
-    <div className={`pp-card${failed ? ' pp-card-failed' : ''}`}>
+    <div className={`pp-card${failed ? ' pp-card-failed' : ''}${cancelled ? ' pp-card-cancelled' : ''}`}>
       <div className="pp-card-head">
         <span className="pp-name" title={job.name}>{job.name}</span>
         <span className="pp-kind">{KIND_LABEL[job.kind]}</span>
-        <span className={`pp-status${failed ? ' pp-status-err' : ''}`}>
-          {STAGE_STATE_LABEL[job.status]}
+        <span className={`pp-status${failed ? ' pp-status-err' : cancelled ? ' pp-status-warn' : ''}`}>
+          {statusLabel}
         </span>
       </div>
 
@@ -66,14 +80,25 @@ export function TaskCard({ job, busy, onRetry, onJump }: TaskCardProps) {
       <div className="pp-card-body">
         <StageTrack stages={job.stages} onJump={onJump} />
         <span className="pp-grow" />
-        {failed ? (
+        {ready ? (
+          <Btn small icon="play" disabled={busy} onClick={() => onRetry(job.id)}>
+            执行
+          </Btn>
+        ) : null}
+        {failed || cancelled || stuck ? (
           <Btn small icon="redo" disabled={busy} onClick={() => onRetry(job.id)}>
             重试
+          </Btn>
+        ) : null}
+        {running && onStop ? (
+          <Btn small icon="close" disabled={busy} onClick={() => onStop(job.id)}>
+            停止
           </Btn>
         ) : null}
       </div>
 
       {failed ? <div className="pp-card-error">{firstStageError(job)}</div> : null}
+      {cancelled ? <div className="pp-card-note">已取消，可点「重试」继续。</div> : null}
     </div>
   )
 }

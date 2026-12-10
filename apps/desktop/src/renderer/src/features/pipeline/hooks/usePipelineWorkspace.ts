@@ -57,11 +57,17 @@ function extractStatus(result: PipelineOpResult): PipelineStatus | undefined {
 
 /** 差分合并：changed.jobs 按 id 合并去重，removed 剔除；未变化字段沿用旧快照。 */
 function applyDiff(prev: PipelineStatus | null, event: PipelineStateEvent): PipelineStatus {
-  const base: PipelineStatus = prev ?? { auto: false, workers: 3, running: [], jobs: [] }
+  const base: PipelineStatus = prev ?? { auto: false, workers: 3, asrWorkers: 1, calibWorkers: 1, downloadWorkers: 2, publishWorkers: 2, outputWorkers: 2, running: [], jobs: [] }
   const next: PipelineStatus = {
     auto: event.changed.auto ?? base.auto,
     workers: event.changed.workers ?? base.workers,
+    asrWorkers: event.changed.asrWorkers ?? base.asrWorkers,
+    calibWorkers: event.changed.calibWorkers ?? base.calibWorkers,
+    downloadWorkers: event.changed.downloadWorkers ?? base.downloadWorkers,
+    publishWorkers: event.changed.publishWorkers ?? base.publishWorkers,
+    outputWorkers: event.changed.outputWorkers ?? base.outputWorkers,
     running: event.changed.running ?? base.running,
+    downloadDir: event.changed.downloadDir ?? base.downloadDir,
     jobs: base.jobs
   }
   if (event.changed.jobs) {
@@ -79,11 +85,19 @@ function applyDiff(prev: PipelineStatus | null, event: PipelineStateEvent): Pipe
 const OP_TITLE: Record<string, string> = {
   start: '手动点火',
   addLink: '添加任务',
+  addInput: '接管输入',
+  addText: '导入文本',
   retry: '重试任务',
+  cancel: '取消任务',
   clear: '清空进度',
   scan: '立即扫描',
   setAuto: '自动开关',
-  setWorkers: '并发槽'
+  setWorkers: '并发槽',
+  setAsrWorkers: 'ASR 并发',
+  setCalibWorkers: '校准并发',
+  setDownloadWorkers: '下载并发',
+  setPublishWorkers: '发布并发',
+  setOutputWorkers: '输出并发'
 }
 
 export interface PipelineWorkspace {
@@ -98,12 +112,23 @@ export interface PipelineWorkspace {
   dismissNotice: () => void
   refresh: () => Promise<void>
   addLink: (url: string) => Promise<boolean>
+  addInputs: (paths: string[]) => Promise<boolean>
+  addText: (text: string) => Promise<boolean>
+  pickInputFile: () => Promise<void>
+  pickInputFolder: () => Promise<void>
+  addDroppedFiles: (files: File[]) => Promise<void>
   retryJob: (jobId: string) => Promise<void>
+  cancelJob: (jobId: string) => Promise<void>
   retryFailed: () => Promise<void>
   clear: () => Promise<void>
   scan: () => Promise<void>
   setAuto: (flag: boolean) => Promise<void>
   setWorkers: (workers: number) => Promise<void>
+  setAsrWorkers: (workers: number) => Promise<void>
+  setCalibWorkers: (workers: number) => Promise<void>
+  setDownloadWorkers: (workers: number) => Promise<void>
+  setPublishWorkers: (workers: number) => Promise<void>
+  setOutputWorkers: (workers: number) => Promise<void>
   start: () => Promise<void>
   openDownloadDir: () => Promise<void>
   browseDownloadDir: () => Promise<void>
@@ -121,6 +146,12 @@ export function usePipelineWorkspace({ api, config, events }: WorkspaceDeps): Pi
 
   const statusRef = useRef<PipelineStatus | null>(null)
   const lastSeqRef = useRef(0)
+  /** 已应用帧的 daemon 时间戳：seq 回退时用它区分「新周期」与「迟到的旧帧」。 */
+  const lastStateTsRef = useRef(0)
+  /** 全量重拉单飞：daemon 重启后的 seq 回退恢复用，避免同一帧触发多次拉取。 */
+  const refreshBusyRef = useRef(false)
+  /** 重启恢复节流：daemon 未起来时避免每帧都打一次 status。 */
+  const lastRecoverAtRef = useRef(0)
 
   const applyStatus = useCallback((full: PipelineStatus) => {
     statusRef.current = full
@@ -149,28 +180,50 @@ export function usePipelineWorkspace({ api, config, events }: WorkspaceDeps): Pi
   }, [notice])
 
   const refresh = useCallback(async () => {
-    setConn('starting')
-    setConnReason(null)
-    const result = await pipelineApi.command({ op: 'pipeline.status' })
-    if (!result.ok) {
-      setConn('failed')
-      setConnReason(result.error.message)
-      pushLog('err', `状态拉取失败：${result.error.message}`)
-      return
+    if (refreshBusyRef.current) return
+    refreshBusyRef.current = true
+    try {
+      setConn('starting')
+      setConnReason(null)
+      const result = await pipelineApi.command({ op: 'pipeline.status' })
+      if (!result.ok) {
+        setConn('failed')
+        setConnReason(result.error.message)
+        pushLog('err', `状态拉取失败：${result.error.message}`)
+        return
+      }
+      const full = extractStatus(result.result)
+      if (full) {
+        applyStatus(full)
+        lastSeqRef.current = 0
+      }
+      setConn('ready')
+    } finally {
+      refreshBusyRef.current = false
     }
-    const full = extractStatus(result.result)
-    if (full) {
-      applyStatus(full)
-      lastSeqRef.current = 0
-    }
-    setConn('ready')
   }, [pipelineApi, applyStatus, pushLog])
 
   // 订阅独立事件平面；首拉全量。卸载只退订，不 terminate（D4）。
   useEffect(() => {
     const offState = pipelineApi.onState((event: PipelineStateEvent) => {
-      if (event.seq <= lastSeqRef.current) return // 乱序 / 过期帧丢弃
+      if (event.seq <= lastSeqRef.current) {
+        // daemon 崩溃重启后 seq 会从 1 重新计数；旧水位会把这些帧全部当「过期」
+        // 丢掉，界面就停在重启前的阶段（实测：真实已进「字幕校准」，卡片仍显示
+        // 「字幕翻译」）。seq 严格回退、或 seq 没涨但 daemon 时间戳变新 = 新周期，
+        // 全量重拉一次；同号同刻的重复帧仍丢弃。
+        const tsMs = Date.parse(event.ts)
+        const newCycle =
+          event.seq < lastSeqRef.current ||
+          (Number.isFinite(tsMs) && tsMs > lastStateTsRef.current)
+        if (newCycle && Date.now() - lastRecoverAtRef.current > 1500) {
+          lastRecoverAtRef.current = Date.now()
+          void refresh()
+        }
+        return
+      }
       lastSeqRef.current = event.seq
+      const appliedTs = Date.parse(event.ts)
+      if (Number.isFinite(appliedTs)) lastStateTsRef.current = appliedTs
       setStatus((previous) => applyDiff(previous, event))
     })
     const offLog = pipelineApi.onLog((event: PipelineLogEvent) => {
@@ -229,9 +282,72 @@ export function usePipelineWorkspace({ api, config, events }: WorkspaceDeps): Pi
     [run, showNotice]
   )
 
+  const addInputs = useCallback(
+    async (paths: string[]): Promise<boolean> => {
+      const cleaned = paths.map((item) => item.trim()).filter(Boolean)
+      if (cleaned.length === 0) {
+        showNotice({ title: '未选择输入', message: '请先选择文件或文件夹。', kind: 'warning' })
+        return false
+      }
+      const ok = await run('addInput', { op: 'pipeline.addInput', params: { paths: cleaned } })
+      if (ok) showNotice({ title: '输入已接管', message: '任务将按类型自动跳过无需阶段。', kind: 'success' })
+      return ok
+    },
+    [run, showNotice]
+  )
+
+  const addText = useCallback(
+    async (text: string): Promise<boolean> => {
+      const trimmed = text.trim()
+      if (!trimmed) {
+        showNotice({ title: '文本为空', message: '请粘贴逐行视频链接。', kind: 'warning' })
+        return false
+      }
+      const ok = await run('addText', { op: 'pipeline.addText', params: { text: trimmed } })
+      if (ok) showNotice({ title: '文本已导入', message: '有效链接已分别加入流水线。', kind: 'success' })
+      return ok
+    },
+    [run, showNotice]
+  )
+
+  const pickInputFile = useCallback(async () => {
+    const picked = await pipelineApi.pickMedia({ title: '选择流水线输入文件' })
+    if (!picked.ok) {
+      showNotice({ title: '文件选择失败', message: picked.error || '未知错误', kind: 'warning' })
+      return
+    }
+    if (picked.canceled || !picked.path) return
+    await addInputs([picked.path])
+  }, [pipelineApi, addInputs, showNotice])
+
+  const pickInputFolder = useCallback(async () => {
+    const picked = await pipelineApi.browseDir(statusRef.current?.downloadDir || config.values.dirs.download)
+    if (!picked.ok) {
+      showNotice({ title: '文件夹选择失败', message: picked.error || '未知错误', kind: 'warning' })
+      return
+    }
+    if (picked.canceled || !picked.path) return
+    await addInputs([picked.path])
+  }, [pipelineApi, addInputs, showNotice, config.values.dirs.download])
+
+  const addDroppedFiles = useCallback(
+    async (files: File[]) => {
+      const paths = files.map((file) => pipelineApi.pathForFile(file)).filter(Boolean)
+      if (paths.length) await addInputs(paths)
+    },
+    [pipelineApi, addInputs]
+  )
+
   const retryJob = useCallback(
     async (jobId: string) => {
       await run('retry', { op: 'pipeline.retry', params: { jobId } })
+    },
+    [run]
+  )
+
+  const cancelJob = useCallback(
+    async (jobId: string) => {
+      await run('cancel', { op: 'pipeline.cancel', params: { jobId } })
     },
     [run]
   )
@@ -280,12 +396,54 @@ export function usePipelineWorkspace({ api, config, events }: WorkspaceDeps): Pi
     [run, showNotice]
   )
 
+  const setAsrWorkers = useCallback(
+    async (workers: number) => {
+      const clamped = Math.max(PIPELINE_WORKERS_MIN, Math.min(PIPELINE_WORKERS_MAX, Math.round(workers)))
+      await run('setAsrWorkers', { op: 'pipeline.setAsrWorkers', params: { workers: clamped } })
+    },
+    [run]
+  )
+
+  const setCalibWorkers = useCallback(
+    async (workers: number) => {
+      const clamped = Math.max(PIPELINE_WORKERS_MIN, Math.min(PIPELINE_WORKERS_MAX, Math.round(workers)))
+      await run('setCalibWorkers', { op: 'pipeline.setCalibWorkers', params: { workers: clamped } })
+    },
+    [run]
+  )
+
+  const setDownloadWorkers = useCallback(
+    async (workers: number) => {
+      const clamped = Math.max(PIPELINE_WORKERS_MIN, Math.min(PIPELINE_WORKERS_MAX, Math.round(workers)))
+      await run('setDownloadWorkers', { op: 'pipeline.setDownloadWorkers', params: { workers: clamped } })
+    },
+    [run]
+  )
+
+  const setPublishWorkers = useCallback(
+    async (workers: number) => {
+      const clamped = Math.max(PIPELINE_WORKERS_MIN, Math.min(PIPELINE_WORKERS_MAX, Math.round(workers)))
+      await run('setPublishWorkers', { op: 'pipeline.setPublishWorkers', params: { workers: clamped } })
+    },
+    [run]
+  )
+
+  const setOutputWorkers = useCallback(
+    async (workers: number) => {
+      const clamped = Math.max(PIPELINE_WORKERS_MIN, Math.min(PIPELINE_WORKERS_MAX, Math.round(workers)))
+      await run('setOutputWorkers', { op: 'pipeline.setOutputWorkers', params: { workers: clamped } })
+    },
+    [run]
+  )
+
   const start = useCallback(async () => {
     await run('start', { op: 'pipeline.start' })
   }, [run])
 
   const openDownloadDir = useCallback(async () => {
-    const target = config.values.dirs.download
+    // 2026-12-08：优先 daemon 快照的真实下载根（engine.get_saved_download_dir），
+    // TS config dirs.download 为空时不再误报「未配置下载目录」。
+    const target = statusRef.current?.downloadDir || config.values.dirs.download
     if (!target) {
       showNotice({ title: '未配置下载目录', message: '请先在设置中指定下载目录。', kind: 'warning' })
       return
@@ -297,7 +455,8 @@ export function usePipelineWorkspace({ api, config, events }: WorkspaceDeps): Pi
   }, [pipelineApi, showNotice, config.values.dirs.download])
 
   const browseDownloadDir = useCallback(async () => {
-    const result = await pipelineApi.browseDir(config.values.dirs.download)
+    const initial = statusRef.current?.downloadDir || config.values.dirs.download
+    const result = await pipelineApi.browseDir(initial)
     if (result.canceled) return
     if (!result.ok || !result.path) {
       showNotice({ title: '目录选择失败', message: result.error || '服务未返回路径。', kind: 'warning' })
@@ -317,16 +476,27 @@ export function usePipelineWorkspace({ api, config, events }: WorkspaceDeps): Pi
     busyOp,
     notice,
     streamAvailable: pipelineApi.streamAvailable,
-    downloadDir: config.values.dirs.download,
+    downloadDir: status?.downloadDir || config.values.dirs.download,
     dismissNotice,
     refresh,
     addLink,
+    addInputs,
+    addText,
+    pickInputFile,
+    pickInputFolder,
+    addDroppedFiles,
     retryJob,
+    cancelJob,
     retryFailed,
     clear,
     scan,
     setAuto,
     setWorkers,
+    setAsrWorkers,
+    setCalibWorkers,
+    setDownloadWorkers,
+    setPublishWorkers,
+    setOutputWorkers,
     start,
     openDownloadDir,
     browseDownloadDir

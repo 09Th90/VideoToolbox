@@ -670,15 +670,48 @@ export interface TranslateRunOptions {
   src: string
   out?: string
   options?: Partial<TranslateConfig>
+  /** 批量入口：文件/文件夹绝对路径；有值即批量扫描。 */
+  paths?: string[]
+  /** 文件夹是否递归，默认 true。 */
+  recursive?: boolean
+}
+
+export interface TranslateBatchItemResult {
+  src: string
+  out?: string
+  ok: boolean
+  total: number
+  errors: number
+  error?: string
+  errorCode?: string
+  skipped?: boolean
+  reason?: string
+}
+
+export interface TranslateBatchInfo {
+  /** 字幕候选总数（含 skipped）；succeeded + failed + skipped = totalFiles。 */
+  totalFiles: number
+  succeeded: number
+  failed: number
+  skipped: number
+  /** 文件夹里跳过的非字幕/忽略项，不参与上面的加总。 */
+  ignored?: number
+  totalCues: number
+  failedCues: number
+  seconds: number
+  items: TranslateBatchItemResult[]
 }
 
 export interface TranslateRunResult {
   ok: boolean
   error?: string
+  /** 服务信封 error.code 的回填；队列据此熔断。 */
+  errorCode?: string
   out?: string
   errors?: number
   total?: number
   cues?: CueDto[]
+  batch?: TranslateBatchInfo
 }
 
 export interface TranscribeRunOptions {
@@ -1085,6 +1118,10 @@ export interface SaveSrtOptions {
   format?: 'srt' | 'ass' | 'vtt' | 'json' | 'txt'
   /** 排布（译文在上 / 原文在上 / 仅译文 / 仅原文）；缺省「译文在上」。 */
   layout?: '译文在上' | '原文在上' | '仅译文' | '仅原文'
+  /** 源字幕路径：保存框默认落在它所在目录（目录存在时），避免系统「上次目录」失效。 */
+  sourcePath?: string
+  /** 直写目标（渲染层算好）：给了就不再弹系统保存框，同名自动加 (2)。 */
+  path?: string
 }
 
 export interface SaveSrtResult {
@@ -1396,7 +1433,7 @@ export interface LibraryApi {
 /* ------------------------------------------------------------------ *
  * 流水线（Round8 B-2）：pipeline.command 业务通道（34 通道契约）；
  * pipeline:state / pipeline:log 为独立事件平面（同 player:state 口径，不计业务通道）。
- * 信封与 contracts/pipeline-service.schema.json 逐字对齐；9 个 op 冻结，不补 setAiCalib。
+ * 信封与 contracts/pipeline-service.schema.json 逐字对齐；10 个 op（2026-12-08 增 cancel），不补 setAiCalib。
  * ------------------------------------------------------------------ */
 
 /** 8 个阶段 key（schema StageState.key 枚举）。 */
@@ -1410,10 +1447,10 @@ export type PipelineStageKey =
   | 'publish'
   | 'package'
 
-/** 六态视觉：WAITING/READY/RUNNING/DONE/FAILED/SKIPPED。 */
-export type PipelineStageState = 'waiting' | 'ready' | 'running' | 'done' | 'failed' | 'skipped'
+/** 七态视觉：WAITING/READY/RUNNING/DONE/FAILED/SKIPPED/CANCELLED。 */
+export type PipelineStageState = 'waiting' | 'ready' | 'running' | 'done' | 'failed' | 'skipped' | 'cancelled'
 
-export type PipelineJobKind = 'link' | 'watch'
+export type PipelineJobKind = 'link' | 'watch' | 'video' | 'audio' | 'subtitle'
 
 /** 单个阶段条目（schema StageState）。 */
 export interface PipelineStage {
@@ -1431,9 +1468,15 @@ export interface PipelineJob {
   name: string
   kind: PipelineJobKind
   status: PipelineStageState
+  /** 人类可读状态文本（与 Qt status_text 同口径；旧 daemon 可能缺失）。 */
+  statusText?: string
   video: string
   dir: string
   url: string
+  /** 显式文件/文件夹接管的源路径；链接与 watch 任务为空。 */
+  sourcePath?: string
+  sourceRoot?: string
+  skipPackage?: boolean
   /** 下载进度 0–100。 */
   progress: number
   stages: PipelineStage[]
@@ -1443,9 +1486,18 @@ export interface PipelineJob {
 export interface PipelineStatus {
   auto: boolean
   workers: number
+  /** ASR 与校准任务级并发上限；旧 daemon 可缺省。 */
+  asrWorkers?: number
+  calibWorkers?: number
+  /** 独立阶段池上限；旧 daemon 可缺省。 */
+  downloadWorkers?: number
+  publishWorkers?: number
+  outputWorkers?: number
   /** 在跑槽位键 "<jobId>:<stageKey>"。 */
   running: string[]
   jobs: PipelineJob[]
+  /** 真实下载根目录（daemon 提供；旧 daemon 可能缺失）。 */
+  downloadDir?: string
 }
 
 /** 流水线服务错误码（schema ServiceError.code 枚举，不多不少）。 */
@@ -1469,16 +1521,24 @@ export interface PipelineServiceError {
   retryable: boolean
 }
 
-/** 9 个冻结 op（点分名对齐 schema）。 */
+/** 14 个 op（点分名对齐 schema；含多类型输入与独立并发配置）。 */
 export type PipelineOp =
   | 'pipeline.start'
   | 'pipeline.status'
   | 'pipeline.addLink'
+  | 'pipeline.addInput'
+  | 'pipeline.addText'
   | 'pipeline.retry'
+  | 'pipeline.cancel'
   | 'pipeline.clear'
   | 'pipeline.scan'
   | 'pipeline.setAuto'
   | 'pipeline.setWorkers'
+  | 'pipeline.setAsrWorkers'
+  | 'pipeline.setCalibWorkers'
+  | 'pipeline.setDownloadWorkers'
+  | 'pipeline.setPublishWorkers'
+  | 'pipeline.setOutputWorkers'
   | 'pipeline.quit'
 
 /** pipeline:command 动作联合；params 形状对齐 schema 各 Request。 */
@@ -1486,11 +1546,19 @@ export type PipelineCommandAction =
   | { op: 'pipeline.start'; params?: { igniteExisting?: boolean } }
   | { op: 'pipeline.status' }
   | { op: 'pipeline.addLink'; params: { url: string } }
+  | { op: 'pipeline.addInput'; params: { paths: string[] } }
+  | { op: 'pipeline.addText'; params: { text: string } }
   | { op: 'pipeline.retry'; params: { jobId: string; stage?: string | null } }
+  | { op: 'pipeline.cancel'; params: { jobId: string } }
   | { op: 'pipeline.clear' }
   | { op: 'pipeline.scan' }
   | { op: 'pipeline.setAuto'; params: { flag: boolean } }
   | { op: 'pipeline.setWorkers'; params: { workers: number } }
+  | { op: 'pipeline.setAsrWorkers'; params: { workers: number } }
+  | { op: 'pipeline.setCalibWorkers'; params: { workers: number } }
+  | { op: 'pipeline.setDownloadWorkers'; params: { workers: number } }
+  | { op: 'pipeline.setPublishWorkers'; params: { workers: number } }
+  | { op: 'pipeline.setOutputWorkers'; params: { workers: number } }
   | { op: 'pipeline.quit' }
 
 /** start 结果（schema Overview；可选带回全量 status 快照）。 */
@@ -1509,10 +1577,24 @@ export interface PipelineAddLinkResult {
   status?: PipelineStatus
 }
 
+/** addInput/addText 结果。 */
+export interface PipelineAddInputResult {
+  jobIds: string[]
+  message: string
+  status?: PipelineStatus
+}
+
 /** retry 结果（schema RetryResult）。 */
 export interface PipelineRetryResult {
   ok: boolean
   retried: number
+  status?: PipelineStatus
+}
+
+/** cancel 结果（schema CancelResult；cancelled=false 表示任务不在运行）。 */
+export interface PipelineCancelResult {
+  ok: boolean
+  cancelled: boolean
   status?: PipelineStatus
 }
 
@@ -1552,7 +1634,9 @@ export type PipelineOpResult =
   | PipelineStatus
   | PipelineStartResult
   | PipelineAddLinkResult
+  | PipelineAddInputResult
   | PipelineRetryResult
+  | PipelineCancelResult
   | PipelineClearResult
   | PipelineScanResult
   | PipelineSetAutoResult

@@ -1,4 +1,4 @@
-import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createInterface } from 'node:readline'
 
 export interface CalibToolPort {
@@ -130,6 +130,18 @@ export class StdioCalibToolPort implements CalibToolPort {
       throw new McpToolError(result.content?.[0]?.text || `工具失败：${name}`, name)
     }
     return (result.structuredContent?.data ?? result) as T
+  }
+
+  kill(): void {
+    const child = this.child
+    this.child = null
+    this.rejectAll(new Error('MCP 客户端已强制终止'))
+    if (!child) return
+    if (process.platform === 'win32' && child.pid) {
+      spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
+    } else {
+      child.kill('SIGKILL')
+    }
   }
 
   async close(): Promise<void> {

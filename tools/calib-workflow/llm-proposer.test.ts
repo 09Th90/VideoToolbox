@@ -52,6 +52,14 @@ test('未改动的 cue 不提交；空数组是合法结果', async () => {
   assert.deepEqual(await proposer.propose(input()), [])
 })
 
+test('模型只返回中文行：英文参考行按原位置自动补回', async () => {
+  const proposer = new LlmProposer({
+    complete: async () => JSON.stringify([{ cueIndex: 1, text: '你好呀。' }])
+  })
+  const changes = await proposer.propose(input())
+  assert.deepEqual(changes, [{ cueIndex: 1, text: 'Hello there.\n你好呀。' }])
+})
+
 test('首次 JSON 损坏时重试，第二次采纳', async () => {
   let calls = 0
   const proposer = new LlmProposer({

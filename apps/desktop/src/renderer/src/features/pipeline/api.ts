@@ -4,7 +4,7 @@
  * 壳层通过 FeaturePageProps.api 注入 preload 白名单，页面再把它交给本文件；
  * 页面 / hooks / components 本身不接触任何通道名，也不直接读 window.api。
  *
- * 封装的真实通道：pipeline:command（9 个冻结 op）；
+ * 封装的真实通道：pipeline:command（14 个冻结 op）；
  * 状态 / 日志订阅走独立平面 window.pipelineControls（onPipelineState / onPipelineLog），
  * 同 player:state 口径，不计业务 invoke 通道；打开目录复用既有 shell:open，
  * 目录浏览复用 settings:pickDirectory（只回填输入框，不写配置）。
@@ -21,6 +21,8 @@ import type {
   PipelineControlsApi,
   PipelineLogEvent,
   PipelineStateEvent,
+  PickMediaOptions,
+  PickMediaResult,
   SubtitleApi
 } from '../../../../shared/types'
 
@@ -41,6 +43,7 @@ function commandUnavailable(message: string): PipelineCommandResult {
 
 interface PipelineControlsWindow {
   pipelineControls?: Partial<PipelineControlsApi>
+  filePath?: { forFile?: (file: File) => string }
 }
 
 /** 取独立事件平面桥；桥缺失或方法形状不符返回 null，由调用方降级。 */
@@ -59,7 +62,7 @@ function resolveControls(): Partial<PipelineControlsApi> | null {
 
 /** 积木对外暴露的服务方法（页面只依赖这一层）。 */
 export interface PipelineApiBoundary {
-  /** 下发 9 个冻结 op 之一；返回 daemon 原样信封。 */
+  /** 下发 14 个冻结 op 之一；返回 daemon 原样信封。 */
   command(action: PipelineCommandAction): Promise<PipelineCommandResult>
   /** 订阅差分状态；事件流不可用时返回空取消函数。 */
   onState(cb: (payload: PipelineStateEvent) => void): () => void
@@ -71,6 +74,10 @@ export interface PipelineApiBoundary {
   openPath(path: string, reveal: boolean): Promise<LibraryOpenResult>
   /** 浏览选择目录；选中只回填输入框，不写回全局配置。 */
   browseDir(current: string): Promise<PickDirectoryResult>
+  /** 选择视频/音频/字幕/txt 文件。 */
+  pickMedia(options?: PickMediaOptions): Promise<PickMediaResult>
+  /** Electron 32+ 拖拽文件取真实路径。 */
+  pathForFile(file: File): string
 }
 
 export function createPipelineApi(bridge?: SubtitleApi): PipelineApiBoundary {
@@ -122,6 +129,22 @@ export function createPipelineApi(bridge?: SubtitleApi): PipelineApiBoundary {
       } catch (error) {
         return { ok: false, error: '目录选择失败：' + errorText(error) }
       }
+    },
+
+    async pickMedia(options) {
+      if (typeof candidate?.pickMedia !== 'function') {
+        return { ok: false, code: 'dialog-failed', error: '宿主未提供文件选择通道。' }
+      }
+      try {
+        return await candidate.pickMedia(options)
+      } catch (error) {
+        return { ok: false, code: 'dialog-failed', error: '文件选择失败：' + errorText(error) }
+      }
+    },
+
+    pathForFile(file) {
+      const bridge = (window as unknown as PipelineControlsWindow).filePath
+      return bridge?.forFile?.(file) ?? ''
     }
   }
 }

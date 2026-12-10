@@ -26,7 +26,7 @@ import {
   voiceprintCall
 } from '../../apps/desktop/src/main/services/voiceprint'
 
-const ORACLE_DIR = path.resolve(process.cwd(), '..', '视频工具箱', 'src')
+const ORACLE_DIR = path.resolve(process.cwd(), 'engine', 'src')
 
 function tempDir(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'vt-vp-'))

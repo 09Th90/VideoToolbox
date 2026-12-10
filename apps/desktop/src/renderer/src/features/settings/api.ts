@@ -104,7 +104,7 @@ function bridgeFailure(): SettingsFailure {
 export function hintForSettingsError(code: SettingsFailureCode | undefined): string {
   switch (code) {
     case 'python-not-configured':
-      return '应用会自动查找同级的「视频工具箱」或 resources/python；仍找不到时，把环境变量 VT_PYTHON_ROOT 指向含 src/agent_cli.py 的 Python 工程根，然后重启程序。'
+      return '应用会自动查找仓库内 engine/ 或 resources/python；仍找不到时，把环境变量 VT_PYTHON_ROOT 指向含 src/agent_cli.py 的 Python 工程根，然后重启程序。'
     case 'python-missing-entry':
       return 'Python 工程里找不到 src/agent_cli.py；请检查 VT_PYTHON_ENTRY / VT_PYTHON_ROOT。'
     case 'python-spawn-failed':

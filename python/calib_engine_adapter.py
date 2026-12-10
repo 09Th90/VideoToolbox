@@ -6,10 +6,11 @@
 委托给权威实现。MCP 壳只保留会话 / 分块登记 / 提交 / 幂等 / 不变量。
 
 发现顺序：
-1. VT_CALIB_ENGINE_ROOT —— 显式指定旧工程根（指定但无效时**硬失败**，不静默回退）；
+1. VT_CALIB_ENGINE_ROOT —— 显式指定引擎根（指定但无效时**硬失败**，不静默回退）；
 2. VT_PYTHON_ROOT —— v2 既有约定；
-3. 相邻目录 —— TS 仓同级 `视频工具箱`；
-4. VT_CALIB_ENGINE_SNAPSHOT —— 打包快照目录（app.asar.unpacked 布局）。
+3. 仓库内引擎 —— <TS 仓>/engine；
+4. 相邻目录 —— 旧版 TS 仓同级 `视频工具箱`（仅迁移期兜底）；
+5. VT_CALIB_ENGINE_SNAPSHOT —— 打包快照目录（app.asar.unpacked 布局）。
 
 纪律：
 - 引擎不可用时 available=False + error 可操作提示；调用方（MCP）以工具错误呈现，
@@ -43,8 +44,10 @@ def _candidate_roots() -> list[tuple[str, Path]]:
     pyroot = (os.environ.get("VT_PYTHON_ROOT") or "").strip()
     if pyroot:
         roots.append(("VT_PYTHON_ROOT", Path(pyroot)))
-    # 本文件在 <TS 仓>/python/ 下：parents[1]=TS 仓根，parents[2]=软件开发目录，
-    # 旧工程「视频工具箱」与 TS 仓同级。
+    # 本文件在 <TS 仓>/python/ 下：parents[1]=TS 仓根。
+    repo_engine = Path(__file__).resolve().parents[1] / "engine"
+    roots.append(("repo-engine", repo_engine))
+    # 迁移期兜底：旧工程「视频工具箱」与 TS 仓同级。
     sibling = Path(__file__).resolve().parents[2] / "视频工具箱"
     roots.append(("sibling", sibling))
     snapshot = (os.environ.get("VT_CALIB_ENGINE_SNAPSHOT") or "").strip()
@@ -80,7 +83,7 @@ def _load() -> Any:
             return None
     _ENGINE_ERROR = (
         "未找到权威校准引擎（calib_ai_agent.py）。请设置 VT_CALIB_ENGINE_ROOT "
-        "指向旧工程根目录，或确保 VT_PYTHON_ROOT / 相邻目录 / 打包快照可用。"
+        "指向引擎根目录，或确保 VT_PYTHON_ROOT / <TS 仓>/engine / 打包快照可用。"
     )
     return None
 
@@ -521,8 +524,14 @@ def promote_candidates(kb_path: str, entries: list[Any], min_confidence: float =
     return {"state": "ok", "promoted": promoted, "skipped": skipped}
 
 
+_WEB_TOOLS_CACHE: dict[str, dict[str, Any]] = {}
+
+
 def web_tools(work: str = "") -> dict[str, Any] | None:
     """calib_web_agent.make_tools()：search / fetch / search_structured。失败返回 None。"""
+    cached = _WEB_TOOLS_CACHE.get(work)
+    if cached is not None:
+        return cached
     try:
         eng = engine()
         root = _ENGINE_ROOT
@@ -533,6 +542,9 @@ def web_tools(work: str = "") -> dict[str, Any] | None:
             sys.path.insert(0, sys_path_entry)
         import calib_web_agent  # noqa: PLC0415
 
-        return calib_web_agent.make_tools(proxy=None, log=None, timeout=12, work=work)
+        tools = calib_web_agent.make_tools(proxy=None, log=None, timeout=12, work=work)
+        if tools is not None:
+            _WEB_TOOLS_CACHE[work] = tools
+        return tools
     except Exception:  # noqa: BLE001 - 联网证据不可用时明确降级，不阻断校准
         return None

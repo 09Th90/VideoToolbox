@@ -194,6 +194,7 @@
 }
 
 .pp-status-err { color: var(--state-err, #d64545); }
+.pp-status-warn { color: var(--state-warn, #b7791f); }
 
 .pp-card-body {
   display: flex;
@@ -205,6 +206,14 @@
 .pp-card-error {
   font-size: 12px;
   color: var(--state-err, #d64545);
+  line-height: 1.5;
+}
+
+.pp-card-cancelled { border-color: var(--state-warn, #b7791f); }
+
+.pp-card-note {
+  font-size: 12px;
+  color: var(--state-warn, #b7791f);
   line-height: 1.5;
 }
 
@@ -294,6 +303,20 @@
   height: 2px;
   background: var(--state-wait, #4a5058);
   transform: rotate(-45deg);
+  border-radius: 2px;
+}
+
+.pp-dot.cancelled {
+  border-color: var(--state-warn, #b7791f);
+  position: relative;
+}
+
+.pp-dot.cancelled::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 2px;
+  background: var(--state-warn, #b7791f);
   border-radius: 2px;
 }
 
@@ -412,6 +435,25 @@
   min-width: 0;
 }
 .pp-inline + .pp-inline { margin-top: 6px; }
+.pp-intake {
+  border: 1px dashed transparent;
+  border-radius: 8px;
+  padding: 8px;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+.pp-intake-drag {
+  border-color: #73ffa8;
+  background: rgba(115, 255, 168, 0.06);
+}
+.pp-inline textarea.pp-link-input {
+  flex: 1;
+  width: auto;
+  min-width: 180px;
+  height: 54px;
+  padding: 8px 10px;
+  resize: vertical;
+  line-height: 1.5;
+}
 .pp-inline .pp-input { flex: 1; }
 .pp-inline .pp-input.pp-link-input { flex: none; width: 220px; }
 .pp-label { font-size: 12px; color: var(--text); white-space: nowrap; }

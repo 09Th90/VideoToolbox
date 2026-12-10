@@ -15,8 +15,19 @@ import {
 } from '@vt/calib-memory'
 import { mergeCandidates, sedimentTerms } from '@vt/calib-learning'
 import { WorkflowEventLog, type WorkflowEvent } from './events.js'
+import { normalizeCueText } from './llm-proposer.js'
 import type { CalibToolPort } from './mcp-client.js'
-import type { CalibCue, CalibProposer, ChunkContext, ProposedChange } from './proposer.js'
+import type {
+  CalibCue,
+  CalibProposer,
+  ChunkContext,
+  PreviousChangeText,
+  ProposedChange,
+  ProposeInput,
+  ProposeProfile,
+  ProposerUsage,
+  ValidationViolation
+} from './proposer.js'
 import type { TermEvidenceStats } from './term-evidence.js'
 import { officialForChunk, parseOfficialSrt, type OfficialReference } from './official.js'
 import { WorkflowStateMachine, type WorkflowState } from './state-machine.js'
@@ -36,9 +47,19 @@ export interface WorkflowOptions {
   workDir: string
   createPort: () => CalibToolPort
   proposer: CalibProposer
+  /** 并发 worker 的 proposer 工厂；与 proposer 共享 gateway/port/spill。 */
+  createProposer?: () => CalibProposer
+  /** 窗口内并发 propose 数；1 = 关闭（默认）。 */
+  chunkConcurrency?: number
+  /** 每个窗口的 chunk 数；默认 chunkConcurrency * 3。 */
+  prefetchWindow?: number
   maxCues?: number
   maxChars?: number
   maxRounds?: number
+  /** soft 违规是否交由模型带证裁断（默认关；R1/R2 预设开启）。 */
+  adjudication?: boolean
+  /** 单块最多接受的裁断条数（上限 3）。 */
+  maxOverridesPerChunk?: number
   outPath?: string
   eventLogPath?: string
   reportPath?: string
@@ -58,6 +79,8 @@ export interface WorkflowOptions {
   resumeFrom?: string
   /** 轮末跨 cue 一致性终检 + 修补（preset.validationPolicy.consistency）。 */
   consistency?: boolean
+  /** 显式重试时忽略旧 chunk.skipped，把跳过块重新作为 live chunk 跑。 */
+  retrySkipped?: boolean
   /** 可选官方中文参考字幕（二校逐句依据）；不存在则不注入。 */
   officialPath?: string
   reviewer?: CalibReviewer
@@ -98,6 +121,14 @@ export interface WorkflowReport {
   resumed: boolean
   replayedCommits: number
   durationMs: number
+  /** Phase 1：窗口化并发的实际配置与预取命中。 */
+  concurrency?: {
+    chunkConcurrency: number
+    windowSize: number
+    prefetchHits: number
+    prefetchFallbacks: number
+    prefetchDisabled: boolean
+  }
   /** v3 W6：每 run 用量分解报表（提议器提供；noop/marker 无 LLM 计量）。 */
   usage?: import('./proposer.js').ProposerUsage
   /** 轮末跨 cue 一致性终检与修补结果（preset.consistency 开启时）。 */
@@ -123,6 +154,16 @@ export interface WorkflowReport {
   }
   /** 已逐句进入提议的块数与 cue 数（R2 覆盖证明）。 */
   coverage?: { checkedChunks: number; checkedCues: number; totalChunks: number; totalCues: number }
+  /** 提议失败被降级跳过、保持原文的块（附原因），用于报告与 UI 提示。 */
+  skippedChunks?: Array<{ chunkId: string; reason: string }>
+  /** soft 违规的模型裁断记录（override / revise / error）。 */
+  adjudications?: Array<{
+    chunkId: string
+    round: number
+    decision: 'override' | 'revise' | 'error'
+    accepted: Array<{ cueIndex: number; code: string }>
+    reason?: string
+  }>
   /** 二校后脚本回灌结果（desktop 写入；workflow 本身不写脚本）。 */
   scriptSync?: { ok: boolean; added?: number; skipped?: number; conflicts?: number; backup?: string; error?: string }
   /** v3 W8.1：轮尾术语沉淀候选（只产出、不入库）；source=mcp 为权威引擎判据。 */
@@ -148,6 +189,14 @@ interface ValidateResult {
   ok: boolean
   errors: string[]
   changes?: ProposedChange[]
+  violations?: ValidationViolation[]
+}
+
+interface AcceptedOverride {
+  cueIndex: number
+  code: string
+  justification: string
+  evidence: string
 }
 
 interface CommitResult {
@@ -157,7 +206,21 @@ interface CommitResult {
   committed: number
   revision: number
   idempotent?: boolean
+  overridden?: number
   errors?: string[]
+}
+
+/** 窗口预取产物：context/chunkInfo 已串行记录，changes 由 worker 并发产出。 */
+interface PreparedChunk {
+  context: ChunkContext
+  chunkInfo?: { textHash: string; cueKeys: Record<number, string>; cueAnchors?: Record<number, string> }
+  previousChanges: PreviousChangeText[]
+  official: ReturnType<typeof officialForChunk>
+  changes?: ProposedChange[]
+  evidence?: TermEvidenceStats | null
+  profile?: ProposeProfile | null
+  error?: string
+  window?: { start: number; size: number }
 }
 
 interface ConsistencyFinding {
@@ -234,12 +297,25 @@ export class CalibWorkflow {
   private readonly eventLog: WorkflowEventLog
   private readonly reportPath: string
   private readonly outPath: string
+  /** 滚动快照：每提交一块就把当前全量文本写到输出旁的 .partial.srt，作业中断也有半成品。 */
+  private readonly partialPath: string
+  /** 本轮因提议失败被跳过的块（保持原文，报告里点名，不让一块拖垮整份）。 */
+  private skippedChunks: Array<{ chunkId: string; reason: string }> = []
+  /** 模型对 soft 违规的裁断记录（每 run 汇总进报告）。 */
+  private adjudications: NonNullable<WorkflowReport['adjudications']> = []
   private readonly machine = new WorkflowStateMachine('OPEN')
   private readonly startedAt = Date.now()
   private readonly memoryStore?: CalibMemoryStore
   private readonly runMemory?: CalibRunMemory
   private readonly reviewGate?: ReviewGate
   private readonly reviews: WorkflowReport['reviews'] = []
+  private readonly chunkConcurrency: number
+  private readonly proposers: CalibProposer[]
+  private windowSize = 1
+  private prefetchHits = 0
+  private prefetchFallbacks = 0
+  private prefetchDisabled = false
+  private consecutivePrefetchWindowsFailed = 0
   private chunksTotal = 0
   private checkedChunks = 0
   private checkedCues = 0
@@ -249,11 +325,22 @@ export class CalibWorkflow {
 
   constructor(private readonly options: WorkflowOptions) {
     this.runId = options.runId ?? randomUUID()
+    const configuredConcurrency = options.chunkConcurrency ?? 1
+    const requestedConcurrency = Number.isFinite(configuredConcurrency)
+      ? Math.max(1, Math.min(4, Math.floor(configuredConcurrency)))
+      : 1
+    // 没有 proposer 工厂时不能把同一个实例并发使用（lastEvidence/usage 会串块）。
+    this.chunkConcurrency = requestedConcurrency > 1 && !options.createProposer ? 1 : requestedConcurrency
+    this.proposers = Array.from({ length: this.chunkConcurrency }, (_, index) =>
+      index === 0 ? options.proposer : (options.createProposer?.() ?? options.proposer)
+    )
     const workDir = path.resolve(options.workDir)
     fs.mkdirSync(workDir, { recursive: true })
     this.eventLog = new WorkflowEventLog(options.eventLogPath ?? path.join(workDir, 'run.events.jsonl'))
     this.reportPath = options.reportPath ?? path.join(workDir, 'workflow-report.json')
     this.outPath = options.outPath ?? path.join(workDir, `${path.basename(options.sourcePath, path.extname(options.sourcePath))}.calib.srt`)
+    const outParsed = path.parse(this.outPath)
+    this.partialPath = path.join(outParsed.dir, `${outParsed.name}.partial${outParsed.ext || '.srt'}`)
 
     if (options.officialPath && fs.existsSync(options.officialPath)) {
       try {
@@ -327,7 +414,8 @@ export class CalibWorkflow {
 
   private enter(state: WorkflowState): void {
     this.throwIfAborted()
-    if (!(state === 'OPEN' && this.machine.state === 'OPEN')) this.machine.enter(state)
+    // 窗口预取会先进入 PREPARE，随后 runChunk 还会再进入一次；同状态重复进入只记事件，不驱动状态机。
+    if (state !== this.machine.state) this.machine.enter(state)
     this.append({ type: 'state.entered', state })
   }
 
@@ -337,6 +425,26 @@ export class CalibWorkflow {
 
   private call<T>(port: CalibToolPort, name: string, args: Record<string, unknown>): Promise<T> {
     return port.callTool<T>(name, args)
+  }
+
+  /** 单块降级：记录跳过、写事件，跳过比例超阈值才判系统性故障。 */
+  private skipChunk(chunk: PlanChunk, reason: string): void {
+    this.skippedChunks.push({ chunkId: chunk.chunkId, reason })
+    this.append({ type: 'chunk.skipped', chunkId: chunk.chunkId, data: { reason } })
+    const cap = Math.max(2, Math.floor(this.chunksTotal * 0.2))
+    if (this.skippedChunks.length > cap) {
+      throw new WorkflowInvariantError(`跳过块过多（${this.skippedChunks.length}/${this.chunksTotal}），疑似系统性故障：${reason}`)
+    }
+  }
+
+  /** 滚动快照：每提交一块就落一份全量 SRT，进程崩了也只丢当前块。
+   *  复用 calib_finalize（纯写盘、无副作用），不额外扩协议，老宿主也能用。 */
+  private async writeSnapshot(port: CalibToolPort, sessionId: string): Promise<void> {
+    try {
+      await this.call(port, 'calib_finalize', { sessionId, outPath: this.partialPath })
+    } catch {
+      /* 快照是兜底，写盘失败不阻断主流程 */
+    }
   }
 
   async run(): Promise<WorkflowReport> {
@@ -408,10 +516,29 @@ export class CalibWorkflow {
       this.checkedCues = session.cueCount
       if (priorCommits.length > plan.chunks.length) throw new WorkflowInvariantError('检查点 chunk 数大于当前计划')
 
-      for (let index = 0; index < priorCommits.length; index += 1) {
-        const event = priorCommits[index]
-        const chunk = plan.chunks[index]
-        if (!chunk || event.chunkId !== chunk.chunkId) throw new WorkflowInvariantError('检查点 chunk 顺序与计划不一致')
+      // 检查点按 chunkId 对齐而不是按下标：被跳过的块没有 commit，按下标回放会整体错位。
+      const commitByChunk = new Map(priorCommits.map((event) => [String(event.chunkId), event]))
+      const skipByChunk = new Map(
+        existing.filter((event) => event.type === 'chunk.skipped').map((event) => [String(event.chunkId), event])
+      )
+      let resumeIndex = 0
+      for (; resumeIndex < plan.chunks.length; resumeIndex += 1) {
+        const chunk = plan.chunks[resumeIndex]
+        const event = commitByChunk.get(chunk.chunkId)
+        if (!event) {
+          const skipped = skipByChunk.get(chunk.chunkId)
+          if (skipped) {
+            if (this.options.retrySkipped) {
+              // 用户明确重试：不沿用旧的降级跳过，从这一块开始重新跑。
+              // 当前流水线重试的典型场景是末块被跳过；前面的 commit 已经重放，
+              // live 循环会从这里继续，不会把已提交块再跑一遍。
+              break
+            }
+            this.skippedChunks.push({ chunkId: chunk.chunkId, reason: String(skipped.data?.reason ?? '上次运行跳过') })
+            continue
+          }
+          break
+        }
         const changes = (event.data?.changes ?? []) as ProposedChange[]
         const context = await this.call<ChunkContext>(port, 'calib_chunk_context', {
           sessionId: session.sessionId,
@@ -424,7 +551,21 @@ export class CalibWorkflow {
           validationToken: context.validationToken,
           changes
         })
-        if (!validation.ok) throw new WorkflowInvariantError(`恢复重放校验失败：${validation.errors.join('；')}`)
+        if (!validation.ok) {
+          // 2026-12-09：旧检查点可能含当时放行、如今被引擎拒绝的改动
+          // （如新增原文没有的拉丁词）。重放校验失败不应整单判死——否则
+          // 一旦存在「坏」检查点就永远无法续跑（实测 cue 96 'Atheric'）。
+          // 改为从该块起放弃重放，交给 live 重新校准；前面已重放的块保留。
+          this.append({
+            type: 'resume.replay',
+            chunkId: chunk.chunkId,
+            data: {
+              changes: 0, subtitleId, runId: this.runId, textHash: chunkInfo?.textHash,
+              revalidateFailed: true, errors: validation.errors
+            }
+          })
+          break
+        }
         await this.call<CommitResult>(port, 'calib_commit_chunk', {
           sessionId: session.sessionId,
           chunkId: chunk.chunkId,
@@ -441,12 +582,52 @@ export class CalibWorkflow {
         })
       }
 
-      for (let index = priorCommits.length; index < plan.chunks.length; index += 1) {
-        await this.runChunk(port, session.sessionId, plan.chunks[index], index)
+      if (priorCommits.length) await this.writeSnapshot(port, session.sessionId)
+
+      // 2026-12-09：预取并发对一校/二校通用（calibRound 透传给 proposer，
+      // prepareWindow/proposeWindow 与轮次无关）。原先仅限 R1 使二校 31 块
+      // 串行约 2 小时；开放后二校同样 4 路并行预取。安全兜底不变：连续两窗
+      // 全失败自动降级串行（prefetchDisabled）。
+      const canPrefetch = this.chunkConcurrency > 1
+      if (!canPrefetch) {
+        for (let index = resumeIndex; index < plan.chunks.length; index += 1) {
+          await this.runChunk(port, session.sessionId, plan.chunks[index], index)
+        }
+      } else {
+        const configuredWindow = this.options.prefetchWindow
+        this.windowSize = Math.max(
+          1,
+          Math.min(12, configuredWindow && configuredWindow > 0 ? configuredWindow : this.chunkConcurrency * 3)
+        )
+        for (let start = resumeIndex; start < plan.chunks.length; start += this.windowSize) {
+          this.throwIfAborted()
+          if (this.prefetchDisabled) {
+            for (let index = start; index < plan.chunks.length; index += 1) {
+              await this.runChunk(port, session.sessionId, plan.chunks[index], index)
+            }
+            break
+          }
+          const window = plan.chunks.slice(start, start + this.windowSize)
+          this.enter('PREPARE')
+          const prepared = await this.prepareWindow(port, session.sessionId, window)
+          await this.proposeWindow(prepared, { start, size: window.length })
+          const failures = prepared.filter((item) => item.error).length
+          if (prepared.length > 0 && failures === prepared.length) {
+            this.consecutivePrefetchWindowsFailed += 1
+            if (this.consecutivePrefetchWindowsFailed >= 2) this.prefetchDisabled = true
+          } else {
+            this.consecutivePrefetchWindowsFailed = 0
+          }
+          for (let offset = 0; offset < window.length; offset += 1) {
+            await this.runChunk(port, session.sessionId, window[offset], start + offset, prepared[offset])
+          }
+        }
       }
 
       // 轮末跨 cue 一致性：分块逐条校验看不到「书名号跨条断裂 / 边界重复 / 同源异译」，
       // 这里用权威引擎的确定性扫描兜底，只修被点名的块，跑一轮再复核。
+      // 注意：重放旧 run 时所有块都可能已在 resumeIndex 之前（包括旧 skipped），
+      // 没有 live chunk，状态仍停在 PLAN；PLAN → CONSISTENCY 是合法路径。
       const consistency = this.options.consistency
         ? await this.runConsistency(port, session.sessionId, plan)
         : undefined
@@ -467,6 +648,12 @@ export class CalibWorkflow {
       })
       this.finish('VERIFY', { ...finalized, verify })
       if (!verify.ok) throw new WorkflowInvariantError(`不变量校验失败：${verify.errors.join('；')}`)
+      // 正式产物已通过校验，滚动快照完成使命。
+      try {
+        fs.rmSync(this.partialPath, { force: true })
+      } catch {
+        /* 删不掉也不影响产物 */
+      }
 
       // v3 W8.1：轮尾术语沉淀子代理（确定性判据兜底 + 权威引擎 calib_kb_candidates 增量；只产出、不入库）。
       let sediment: WorkflowReport['sediment']
@@ -533,7 +720,7 @@ export class CalibWorkflow {
         outputSha256: finalized.sha256,
         cueCount: finalized.cueCount,
         chunkCount: plan.chunks.length,
-        committedChunks: plan.chunks.length,
+        committedChunks: plan.chunks.length - this.skippedChunks.length,
         changedCues: finalized.changedCues,
         verify: { ok: verify.ok, errors: verify.errors },
         invariants: {
@@ -544,8 +731,17 @@ export class CalibWorkflow {
         reviews: this.reviews,
         resumed: Boolean(priorStart),
         replayedCommits: priorCommits.length,
+        ...(this.skippedChunks.length ? { skippedChunks: [...this.skippedChunks] } : {}),
+        ...(this.adjudications.length ? { adjudications: [...this.adjudications] } : {}),
         durationMs: Date.now() - this.startedAt,
-        ...(this.options.proposer.usage ? { usage: this.options.proposer.usage() } : {}),
+        concurrency: {
+          chunkConcurrency: this.chunkConcurrency,
+          windowSize: this.windowSize,
+          prefetchHits: this.prefetchHits,
+          prefetchFallbacks: this.prefetchFallbacks,
+          prefetchDisabled: this.prefetchDisabled
+        },
+        ...(this.proposers.some((proposer) => proposer.usage) ? { usage: aggregateUsage(this.proposers) } : {}),
         ...(evidence ? { evidence } : {}),
         ...(this.official
           ? {
@@ -560,7 +756,7 @@ export class CalibWorkflow {
             ? { official: { path: this.options.officialPath ?? '', total: 0, matched: 0, warning: this.officialWarning } }
             : {}),
         coverage: {
-          checkedChunks: this.checkedChunks,
+          checkedChunks: Math.max(0, this.checkedChunks - this.skippedChunks.length),
           checkedCues: this.checkedCues,
           totalChunks: plan.chunks.length,
           totalCues: session.cueCount
@@ -583,49 +779,196 @@ export class CalibWorkflow {
     }
   }
 
+  /**
+   * 单块提议的重试边界：模型偶发 max-turns / 空终答时再提一次，
+   * 不让一个块把已经提交几十块的长作业整体判死。
+   */
+  private async proposeWithRetry(input: ProposeInput): Promise<ProposedChange[]> {
+    try {
+      return await this.options.proposer.propose(input)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      if (input.signal?.aborted || /作业已取消|超时/.test(message)) throw error
+      return this.options.proposer.propose({ ...input, round: input.round + 1 })
+    }
+  }
+
+  /**
+   * 窗口预取第一段：串行取 context + 记录 chunk 绑定。
+   * 这一段不调用 LLM，保留 runMemory 的单写语义；propose 才是并发段。
+   */
+  private async prepareWindow(
+    port: CalibToolPort,
+    sessionId: string,
+    chunks: PlanChunk[]
+  ): Promise<PreparedChunk[]> {
+    const prepared: PreparedChunk[] = []
+    for (const chunk of chunks) {
+      this.throwIfAborted()
+      const context = await this.call<ChunkContext>(port, 'calib_chunk_context', {
+        sessionId,
+        chunkId: chunk.chunkId
+      })
+      const chunkInfo = this.recordChunkContext(chunk, context)
+      const previousChanges = this.runMemory
+        ? this.options.lineageId && chunkInfo?.cueAnchors
+          ? this.runMemory.previousChangesByAnchor(Object.values(chunkInfo.cueAnchors))
+          : this.runMemory.previousChanges(Object.values(chunkInfo?.cueKeys ?? {}))
+        : []
+      prepared.push({
+        context,
+        ...(chunkInfo ? { chunkInfo } : {}),
+        previousChanges,
+        official: officialForChunk(this.official, context.cues as CalibCue[])
+      })
+    }
+    return prepared
+  }
+
+  /**
+   * 窗口预取第二段：只读 propose 并发，最多 chunkConcurrency 个在飞。
+   * 每个 worker 独占一个 proposer 实例，避免 lastEvidence/usageStats 串块。
+   */
+  private async proposeWindow(
+    prepared: PreparedChunk[],
+    window: { start: number; size: number }
+  ): Promise<void> {
+    if (prepared.length === 0) return
+    const digest = this.runMemory?.semanticDigest()
+    let next = 0
+    const workerCount = Math.max(1, Math.min(this.proposers.length, prepared.length))
+    const workers = Array.from({ length: workerCount }, (_, workerIndex) => {
+      const proposer = this.proposers[workerIndex]!
+      return (async () => {
+        while (true) {
+          this.throwIfAborted()
+          const index = next
+          next += 1
+          if (index >= prepared.length) return
+          const item = prepared[index]!
+          item.window = window
+          try {
+            const changes = await proposer.propose({
+              mode: this.options.mode,
+              chunk: item.context,
+              round: 0,
+              calibRound: this.options.roundNo ?? 1,
+              ...(this.options.resumeFrom ? { resumeFrom: this.options.resumeFrom } : {}),
+              ...(item.official.length ? { official: item.official } : {}),
+              feedback: [],
+              previousChanges: item.previousChanges,
+              ...(digest ? { digest } : {}),
+              sourceName: this.options.sourcePath ? path.basename(this.options.sourcePath) : undefined,
+              signal: this.options.signal
+            })
+            item.changes = changes
+            item.evidence = proposer.evidenceStats?.() ?? null
+            item.profile = proposer.lastProfile?.() ?? null
+          } catch (error) {
+            if (this.options.signal?.aborted) throw error
+            item.error = error instanceof Error ? error.message : String(error)
+            item.evidence = proposer.evidenceStats?.() ?? null
+            item.profile = proposer.lastProfile?.() ?? null
+          }
+        }
+      })()
+    })
+    const results = await Promise.allSettled(workers)
+    const failed = results.find((result): result is PromiseRejectedResult => result.status === 'rejected')
+    if (failed) throw failed.reason
+  }
+
   private async runChunk(
     port: CalibToolPort,
     sessionId: string,
     chunk: PlanChunk,
-    chunkIndex: number
+    chunkIndex: number,
+    prepared?: PreparedChunk
   ): Promise<void> {
     this.enter('PREPARE')
-    const context = await this.call<ChunkContext>(port, 'calib_chunk_context', {
-      sessionId,
-      chunkId: chunk.chunkId
+    let context: ChunkContext
+    let chunkInfo: { textHash: string; cueKeys: Record<number, string>; cueAnchors?: Record<number, string> } | undefined
+    if (prepared) {
+      context = prepared.context
+      chunkInfo = prepared.chunkInfo
+    } else {
+      context = await this.call<ChunkContext>(port, 'calib_chunk_context', {
+        sessionId,
+        chunkId: chunk.chunkId
+      })
+      chunkInfo = this.recordChunkContext(chunk, context)
+    }
+    this.finish('PREPARE', {
+      chunkId: chunk.chunkId,
+      cueCount: (context.cues as CalibCue[]).length,
+      prefetched: Boolean(prepared)
     })
-    const chunkInfo = this.recordChunkContext(chunk, context)
-    this.finish('PREPARE', { chunkId: chunk.chunkId, cueCount: (context.cues as CalibCue[]).length })
 
-    const previousChanges = this.runMemory
-      ? this.options.lineageId && chunkInfo?.cueAnchors
-        ? this.runMemory.previousChangesByAnchor(Object.values(chunkInfo.cueAnchors))
-        : this.runMemory.previousChanges(Object.values(chunkInfo?.cueKeys ?? {}))
-      : []
+    const previousChanges =
+      prepared?.previousChanges ??
+      (this.runMemory
+        ? this.options.lineageId && chunkInfo?.cueAnchors
+          ? this.runMemory.previousChangesByAnchor(Object.values(chunkInfo.cueAnchors))
+          : this.runMemory.previousChanges(Object.values(chunkInfo?.cueKeys ?? {}))
+        : [])
     let round = 0
     let feedback: string[] = []
     let changes: ProposedChange[] = []
     const digestRejected: Array<{ cueIndex: number; reason: string }> = []
     let review: WorkflowReport['reviews'][number] | undefined
     const maxRounds = this.options.maxRounds ?? 2
+    const adjudicationEnabled = this.options.adjudication === true && typeof this.options.proposer.adjudicate === 'function'
+    const maxOverrides = Math.max(0, Math.min(this.options.maxOverridesPerChunk ?? 3, 3))
+    const acceptedOverrides: AcceptedOverride[] = []
+    let adjudicationCalls = 0
+    let official: ReturnType<typeof officialForChunk> = []
     for (;;) {
       this.enter('PROPOSE')
-      const official = officialForChunk(this.official, context.cues)
+      const prefetchedChanges = round === 0 ? prepared?.changes : undefined
+      official =
+        round === 0 && prepared ? prepared.official : officialForChunk(this.official, context.cues as CalibCue[])
       for (const item of official) this.officialMatchedCues.add(item.cueIndex)
-      const proposed = await this.options.proposer.propose({
-        mode: this.options.mode,
-        chunk: context,
-        round,
-        calibRound: this.options.roundNo ?? 1,
-        ...(this.options.resumeFrom ? { resumeFrom: this.options.resumeFrom } : {}),
-        ...(official.length ? { official } : {}),
-        feedback,
-        previousChanges,
-        ...(this.runMemory ? { digest: this.runMemory.semanticDigest() } : {}),
-        sourceName: this.options.sourcePath ? path.basename(this.options.sourcePath) : undefined,
-        signal: this.options.signal
+      let proposed: ProposedChange[]
+      if (prefetchedChanges !== undefined) {
+        proposed = prefetchedChanges
+        this.prefetchHits += 1
+      } else {
+        if (prepared && round === 0) this.prefetchFallbacks += 1
+        try {
+          proposed = await this.proposeWithRetry({
+            mode: this.options.mode,
+            chunk: context,
+            round,
+            calibRound: this.options.roundNo ?? 1,
+            ...(this.options.resumeFrom ? { resumeFrom: this.options.resumeFrom } : {}),
+            ...(official.length ? { official } : {}),
+            feedback,
+            previousChanges,
+            ...(this.runMemory ? { digest: this.runMemory.semanticDigest() } : {}),
+            sourceName: this.options.sourcePath ? path.basename(this.options.sourcePath) : undefined,
+            signal: this.options.signal
+          })
+        } catch (error) {
+          if (this.options.signal?.aborted) throw error
+          // 单块提不出改动（max-turns / 空终答 / 接口抖动）→ 跳过该块保持原文，
+          // 继续后面的块；跳过比例超阈值才判定为系统性故障整单失败。
+          const reason = error instanceof Error ? error.message : String(error)
+          this.skipChunk(chunk, reason)
+          this.finish('PROPOSE', {
+            chunkId: chunk.chunkId,
+            round,
+            skipped: true,
+            reason,
+            prefetched: false,
+            ...(prepared?.window ? { window: prepared.window } : {})
+          })
+          return
+        }
+      }
+      changes = proposed.map((change) => {
+        const cue = (context.cues as CalibCue[]).find((candidate) => candidate.cueIndex === change.cueIndex)
+        return { cueIndex: change.cueIndex, text: cue ? normalizeCueText(cue.lines, change.text) : change.text }
       })
-      changes = proposed.map((change) => ({ cueIndex: change.cueIndex, text: change.text }))
       this.finish('PROPOSE', {
         chunkId: chunk.chunkId,
         round,
@@ -636,7 +979,10 @@ export class CalibWorkflow {
         termHits: (context.glossary ?? []).length,
         kbSource: context.kb?.source ?? null,
         kbTotal: context.kb?.total ?? 0,
-        evidence: this.options.proposer.evidenceStats?.() ?? null
+        evidence: prepared?.evidence ?? this.options.proposer.evidenceStats?.() ?? null,
+        profile: prepared?.profile ?? this.options.proposer.lastProfile?.() ?? null,
+        prefetched: prefetchedChanges !== undefined,
+        ...(prepared?.window ? { window: prepared.window } : {})
       })
 
       this.enter('VALIDATE')
@@ -658,8 +1004,127 @@ export class CalibWorkflow {
               sessionId,
               chunkId: chunk.chunkId,
               validationToken: context.validationToken,
-              changes
+              changes,
+              ...(acceptedOverrides.length ? { acceptedOverrides } : {})
             })
+
+      // soft 违规裁断：结构硬契约已由 MCP 判完，只剩语义争议时才请模型带证表态。
+      // 每块最多 2 次裁断（第二次带「上次 revise 仍被拒」纠偏），最多接受 3 条。
+      let lastAdjudication: { decision: 'override' | 'revise'; errors: string[] } | undefined
+      while (
+        adjudicationEnabled &&
+        adjudicationCalls < 2 &&
+        !validation.ok &&
+        Array.isArray(validation.violations) &&
+        validation.violations.length > 0 &&
+        validation.violations.every((item) => item.severity === 'soft') &&
+        acceptedOverrides.length < maxOverrides
+      ) {
+        const adjudicate = this.options.proposer.adjudicate
+        if (!adjudicate) break
+        const violations = validation.violations ?? []
+        adjudicationCalls += 1
+        try {
+          const decision = await adjudicate.call(this.options.proposer, {
+            mode: this.options.mode,
+            chunk: context,
+            calibRound: this.options.roundNo ?? 1,
+            changes,
+            violations,
+            priorAccepted: acceptedOverrides,
+            ...(lastAdjudication ? { previousAttempt: lastAdjudication } : {}),
+            ...(official.length ? { official } : {}),
+            sourceName: this.options.sourcePath ? path.basename(this.options.sourcePath) : undefined,
+            maxOverrides: maxOverrides - acceptedOverrides.length,
+            ...(this.options.signal ? { signal: this.options.signal } : {})
+          })
+          if (decision.decision === 'override' && decision.accepted?.length) {
+            const accepted = decision.accepted
+              .map((item) => ({
+                cueIndex: Number(item.cueIndex),
+                code: String(item.code),
+                justification: String(item.justification ?? decision.justification ?? '').trim(),
+                evidence: String(item.evidence ?? decision.evidence ?? '').trim()
+              }))
+              .filter((item) => Number.isInteger(item.cueIndex) && item.code && item.justification && item.evidence)
+              .slice(0, maxOverrides - acceptedOverrides.length)
+            if (accepted.length === 0) break
+            acceptedOverrides.push(...accepted)
+            this.adjudications.push({
+              chunkId: chunk.chunkId,
+              round,
+              decision: 'override',
+              accepted: accepted.map((item) => ({ cueIndex: item.cueIndex, code: item.code }))
+            })
+            this.append({
+              type: 'validation.adjudicated',
+              chunkId: chunk.chunkId,
+              data: { round, decision: 'override', accepted }
+            })
+            validation = await this.call<ValidateResult>(port, 'calib_validate_change', {
+              sessionId,
+              chunkId: chunk.chunkId,
+              validationToken: context.validationToken,
+              changes,
+              acceptedOverrides
+            })
+            lastAdjudication = { decision: 'override', errors: validation.errors }
+            continue
+          }
+          if (decision.decision === 'revise' && decision.changes?.length) {
+            // 裁断改写同样走英文行硬保护：模型只回中文行时按原位置补回，不把结构错误丢给 MCP。
+            changes = decision.changes
+              .map((item) => {
+                const cue = (context.cues as CalibCue[]).find((candidate) => candidate.cueIndex === item.cueIndex)
+                return {
+                  cueIndex: item.cueIndex,
+                  text: cue ? normalizeCueText(cue.lines, item.text) : item.text
+                }
+              })
+              // 裁断把某条改回原文 = 撤回该条改动；不能把「与原文相同」再送进引擎找死锁。
+              .filter((item) => {
+                const cue = (context.cues as CalibCue[]).find((candidate) => candidate.cueIndex === item.cueIndex)
+                return !cue || item.text !== cue.lines.join('\n')
+              })
+            this.adjudications.push({
+              chunkId: chunk.chunkId,
+              round,
+              decision: 'revise',
+              accepted: []
+            })
+            this.append({
+              type: 'validation.adjudicated',
+              chunkId: chunk.chunkId,
+              data: {
+                round,
+                decision: 'revise',
+                changes,
+                justification: decision.justification,
+                evidence: decision.evidence
+              }
+            })
+            validation = await this.call<ValidateResult>(port, 'calib_validate_change', {
+              sessionId,
+              chunkId: chunk.chunkId,
+              validationToken: context.validationToken,
+              changes,
+              ...(acceptedOverrides.length ? { acceptedOverrides } : {})
+            })
+            lastAdjudication = { decision: 'revise', errors: validation.errors }
+            continue
+          }
+          break
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : String(error)
+          this.adjudications.push({ chunkId: chunk.chunkId, round, decision: 'error', accepted: [], reason })
+          this.append({
+            type: 'validation.adjudicated',
+            chunkId: chunk.chunkId,
+            data: { round, decision: 'error', reason }
+          })
+          break
+        }
+      }
 
       if (validation.ok && this.reviewGate) {
         const reviewed = await this.reviewGate.evaluate({
@@ -688,10 +1153,15 @@ export class CalibWorkflow {
         round,
         ok: validation.ok,
         errors: validation.errors,
-        review
+        review,
+        ...(acceptedOverrides.length ? { overrides: acceptedOverrides.length } : {})
       })
       if (validation.ok) break
-      if (round >= maxRounds) throw new WorkflowInvariantError(`chunk ${chunk.chunkId} 校验失败：${validation.errors.join('；')}`)
+      if (round >= maxRounds) {
+        // 连续多轮都被权威引擎拒绝：本块保持原文跳过，别让一块校验死锁毁掉整份。
+        this.skipChunk(chunk, `连续 ${round + 1} 轮校验未通过：${validation.errors.join('；')}`)
+        return
+      }
       digestRejected.push(...changes.map((change) => ({ cueIndex: change.cueIndex, reason: validation.errors.join('；') })))
       this.enter('FEEDBACK')
       this.finish('FEEDBACK', { chunkId: chunk.chunkId, round, errors: validation.errors })
@@ -700,16 +1170,23 @@ export class CalibWorkflow {
     }
 
     this.enter('COMMIT')
-    const idempotencyKey = `${this.runId}:${chunk.chunkId}:${changesHash(changes)}`
+    const overridesHash = acceptedOverrides.length ? sha256(JSON.stringify(acceptedOverrides)).slice(0, 16) : 'none'
+    const idempotencyKey = `${this.runId}:${chunk.chunkId}:${changesHash(changes)}:${overridesHash}`
     const commit = await this.call<CommitResult>(port, 'calib_commit_chunk', {
       sessionId,
       chunkId: chunk.chunkId,
       validationToken: context.validationToken,
       changes,
-      idempotencyKey
+      idempotencyKey,
+      ...(acceptedOverrides.length ? { acceptedOverrides } : {})
     })
-    if (!commit.ok) throw new WorkflowInvariantError(`chunk ${chunk.chunkId} 提交失败`)
+    if (!commit.ok) {
+      // 提交失败（令牌过期/引擎拒写）同样按单块降级处理；超阈值仍会整单失败。
+      this.skipChunk(chunk, `提交失败：${(commit.errors ?? []).join('；') || '未知原因'}`)
+      return
+    }
     this.recordCommit(chunk, chunkInfo?.textHash, changes)
+    await this.writeSnapshot(port, sessionId)
     this.updateRunDigest(chunk, context, chunkInfo, changes, digestRejected)
     const event = this.append({
       type: 'step.finished',
@@ -724,6 +1201,8 @@ export class CalibWorkflow {
         idempotencyKey,
         revision: commit.revision,
         committed: commit.committed,
+        overridden: commit.overridden ?? acceptedOverrides.length,
+        ...(acceptedOverrides.length ? { acceptedOverrides } : {}),
         review
       }
     })
@@ -915,19 +1394,25 @@ export class CalibWorkflow {
     for (let round = 0; round < 2; round += 1) {
       const official = officialForChunk(this.official, context.cues)
       for (const item of official) this.officialMatchedCues.add(item.cueIndex)
-      const proposed = await this.options.proposer.propose({
-        mode: this.options.mode,
-        chunk: context,
-        round,
-        calibRound: this.options.roundNo ?? 1,
-        ...(this.options.resumeFrom ? { resumeFrom: this.options.resumeFrom } : {}),
-        ...(official.length ? { official } : {}),
-        feedback,
-        previousChanges,
-        ...(this.runMemory ? { digest: this.runMemory.semanticDigest() } : {}),
-        sourceName: this.options.sourcePath ? path.basename(this.options.sourcePath) : undefined,
-        signal: this.options.signal
-      })
+      let proposed: ProposedChange[]
+      try {
+        proposed = await this.proposeWithRetry({
+          mode: this.options.mode,
+          chunk: context,
+          round,
+          calibRound: this.options.roundNo ?? 1,
+          ...(this.options.resumeFrom ? { resumeFrom: this.options.resumeFrom } : {}),
+          ...(official.length ? { official } : {}),
+          feedback,
+          previousChanges,
+          ...(this.runMemory ? { digest: this.runMemory.semanticDigest() } : {}),
+          sourceName: this.options.sourcePath ? path.basename(this.options.sourcePath) : undefined,
+          signal: this.options.signal
+        })
+      } catch {
+        // 修补失败不阻断整单：一致性报告记为未修复，正文保持上一版。
+        return 0
+      }
       const scoped = proposed
         .map((change) => ({ cueIndex: change.cueIndex, text: change.text }))
         .filter((change) => target.cueIndexes.includes(change.cueIndex))
@@ -969,6 +1454,7 @@ export class CalibWorkflow {
         continue
       }
       this.recordCommit(target.chunk, target.chunk.textHash, scoped)
+      await this.writeSnapshot(port, sessionId)
       this.finish('CONSISTENCY', {
         chunkId: target.chunk.chunkId,
         phase: 'commit',
@@ -1000,5 +1486,48 @@ export class CalibWorkflow {
     })
     this.runMemory.recordDigest(next)
     this.saveMemory()
+  }
+}
+
+/** 合并多个 worker 的 usage；同 role 的计数相加，预算取最大，trimmed 去重。 */
+function aggregateUsage(proposers: CalibProposer[]): ProposerUsage {
+  const llm: NonNullable<ProposerUsage['llm']> = {}
+  const context: ProposerUsage['context'] = {
+    chunks: 0,
+    tokens: 0,
+    budget: 0,
+    trimmed: [],
+    spilled: 0
+  }
+  let toolCalls = 0
+  for (const proposer of proposers) {
+    const usage = proposer.usage?.()
+    if (!usage) continue
+    for (const [role, item] of Object.entries(usage.llm ?? {})) {
+      const current = (llm[role] ??= {
+        requests: 0,
+        promptTokens: 0,
+        completionTokens: 0,
+        errors: 0,
+        retries: 0
+      })
+      current.requests += item.requests
+      current.promptTokens += item.promptTokens
+      current.completionTokens += item.completionTokens
+      current.errors += item.errors
+      current.retries += item.retries
+    }
+    context.chunks += usage.context.chunks
+    context.tokens += usage.context.tokens
+    context.budget = Math.max(context.budget, usage.context.budget)
+    context.trimmed.push(...usage.context.trimmed)
+    context.spilled += usage.context.spilled
+    toolCalls += usage.toolCalls
+  }
+  context.trimmed = [...new Set(context.trimmed)]
+  return {
+    ...(Object.keys(llm).length ? { llm } : {}),
+    context,
+    toolCalls
   }
 }

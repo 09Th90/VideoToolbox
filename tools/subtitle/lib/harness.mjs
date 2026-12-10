@@ -13,13 +13,18 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 export const TS_ROOT = path.resolve(HERE, '..', '..', '..')
-export const PYTHON_ROOT = (process.env.VT_PYTHON_ROOT || path.resolve(TS_ROOT, '..', '视频工具箱')).trim()
+export const PYTHON_ROOT = (process.env.VT_PYTHON_ROOT || path.resolve(TS_ROOT, 'engine')).trim()
 export const PYTHON_EXE = (process.env.VT_PYTHON_EXE || path.join(PYTHON_ROOT, 'tools', 'python', 'python.exe')).trim()
 export const SERVICE_ENTRY = (
   process.env.VT_SUBTITLE_SERVICE_ENTRY || path.join(PYTHON_ROOT, 'src', 'features', '_subtitle_cli.py')
 ).trim()
 export const AGENT_CLI = path.join(PYTHON_ROOT, 'src', 'agent_cli.py')
-export const REAL_KB = path.join(PYTHON_ROOT, 'subtitle_learned_kb.json')
+const kbCandidates = [
+  process.env.VT_CALIB_KB,
+  path.join(TS_ROOT, 'subtitle_learned_kb.json'),
+  path.join(PYTHON_ROOT, 'subtitle_learned_kb.json')
+].filter(Boolean)
+export const REAL_KB = kbCandidates.find((candidate) => fs.existsSync(candidate)) ?? kbCandidates[kbCandidates.length - 1]
 export const FFMPEG = path.join(PYTHON_ROOT, 'tools', 'ffmpeg.exe')
 export const FFPROBE = path.join(PYTHON_ROOT, 'tools', 'ffprobe.exe')
 

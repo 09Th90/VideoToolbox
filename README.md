@@ -125,12 +125,14 @@ node node_modules/electron/install.js
 - **任务创建**：多选视频/音频，ffprobe 探测大小与时长，维护待处理列表；「开始任务」把列表带入语音转录并直接开跑。
 - **语音转录**：视频先用 ffmpeg 抽取 16k 单声道 mp3，再按 **OpenAI Whisper 兼容**协议 `POST <base>/audio/transcriptions`（multipart，`verbose_json`）调用「设置 → ASR」配置的服务；有 `segments` 用其时间轴，纯文本响应则按句切分并按句长占比估算时间轴；结果写回视频同目录 `<原名>.srt`，可另存。
 - **字幕翻译**：读取 .srt 后调用翻译服务，写 `<原名>.<语言>.srt` 并在界面对照。
+  - **批量翻译**：可一次拖入多个 `.srt` 或整个文件夹，主进程递归扫描、自然排序并进入单例 FIFO 队列；默认并发 1（一个 Python 进程内再用线程池），已有目标译文默认跳过，输出与单文件同规则写回源目录。
   - **微软翻译**：Edge `translatetext` 免费端点，免密钥、批量请求；
   - **谷歌翻译**：dict-chrome-ex 免费端点，全局 ~8 QPS 限速 + 429 指数退避，启动有连通性预检；
   - **DeepLx**：自建端点（默认 `http://127.0.0.1:1188`，可改）；
   - **DeepL 官方**：需 Key，区分 free/pro 域名。
-- **字幕校准**：忠实移植 `subtitle_calib_merged.py` 的名词级校准，片源模式目录按引擎 `calib_core` 的 `MODE_REGISTRY` 对齐（35 项：bi/wuwa-ja/wuwa-ko/wuwa-40ko/wuwa-40ign/wuwa-40pv/wuwa-40reveal/wuwa-40anim/wuwa-40vs/wuwa-showcase/endo/endo-bi/endo-ja/endo-ko/ak/ak-ja/ak-ko/ak-arcaea/pgr/pgr-en/pgr-ja/hsr/gfl2/limbus/ff14/ffrs/pbz/ssv/tga26/pkm/wwm/zel/wwoc/zho/react）、`--fix-en`、对照报告、仅统计、AI 复校开关。铁律：只改首条中文行（endo 改全部文本行），**序号 / 时间轴 / 空行 / 换行 / BOM / CRLF 一字不动**，单文本行参考 cue 整块跳过。
+- **字幕校准**：忠实移植 `subtitle_calib_merged.py` 的名词级校准，片源模式目录按引擎 `calib_core` 的 `MODE_REGISTRY` 对齐（36 项：bi/wuwa-ja/wuwa-ko/wuwa-40ko/wuwa-40ign/wuwa-40pv/wuwa-40reveal/wuwa-40anim/wuwa-40vs/wuwa-showcase/endo/endo-bi/endo-moredev/endo-ja/endo-ko/ak/ak-ja/ak-ko/ak-arcaea/pgr/pgr-en/pgr-ja/hsr/gfl2/limbus/ff14/ffrs/pbz/ssv/tga26/pkm/wwm/zel/wwoc/zho/react）、`--fix-en`、对照报告、仅统计、AI 复校开关。铁律：只改首条中文行（endo 改全部文本行），**序号 / 时间轴 / 空行 / 换行 / BOM / CRLF 一字不动**，单文本行参考 cue 整块跳过。
   - 校准引擎在独立的 Python 工程（`D:\Agent Work\软件开发\视频工具箱`），本仓库通过 `VT_PYTHON_ROOT` 或相邻目录发现；TS 侧只保留适配层与契约测试，不再维护第二套术语表。
+  - **Wiki 查证已原生化**：`packages/calib-wiki` 复刻四站 wiki 检索/抓取（`web_search` / `web_fetch` 原生优先，异常或 0 命中回落 Python），并保留名单链 `npm run wiki:roster`；`VT_WIKI_NATIVE=0` 可整体回退。详见 [`docs/wiki-crawl.md`](docs/wiki-crawl.md) 与 `.agents/skills/wiki-crawl/SKILL.md`。
   - **AI 校准**默认关闭，依赖「设置 → 全局 AI」的 OpenAI 兼容密钥；先跑确定性机械校准，再让模型逐块只复校首中文行，破坏时间轴/格式或无法解析的提议一律拒绝并写入报告，任何异常都回退到机械校准结果。
 
 前置条件与边界：

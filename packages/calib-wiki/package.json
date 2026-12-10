@@ -1,0 +1,21 @@
+{
+  "name": "@vt/calib-wiki",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VT 校准联网查证：各游戏 wiki 检索/抓取与作品名单补全（原版 calib_web_agent 的 TS 复刻）",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}

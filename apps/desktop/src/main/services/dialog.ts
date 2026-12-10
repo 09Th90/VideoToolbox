@@ -19,16 +19,18 @@ export const AUDIO_EXTENSIONS = [
   'mp3', 'wav', 'm4a', 'aac', 'flac', 'ogg', 'opus'
 ]
 
-export const SUBTITLE_EXTENSIONS = ['srt']
+export const SUBTITLE_EXTENSIONS = ['srt', 'ass', 'ssa', 'vtt']
+export const TEXT_EXTENSIONS = ['txt']
 
 export const PICK_MEDIA_FILTERS: Electron.FileFilter[] = [
   {
-    name: '媒体文件（视频 / 音频 / 字幕）',
-    extensions: [...VIDEO_EXTENSIONS, ...AUDIO_EXTENSIONS, ...SUBTITLE_EXTENSIONS]
+    name: '流水线输入（视频 / 音频 / 字幕 / 文本）',
+    extensions: [...VIDEO_EXTENSIONS, ...AUDIO_EXTENSIONS, ...SUBTITLE_EXTENSIONS, ...TEXT_EXTENSIONS]
   },
   { name: '视频文件', extensions: [...VIDEO_EXTENSIONS] },
   { name: '音频文件', extensions: [...AUDIO_EXTENSIONS] },
-  { name: 'SRT 字幕', extensions: [...SUBTITLE_EXTENSIONS] },
+  { name: '字幕文件', extensions: [...SUBTITLE_EXTENSIONS] },
+  { name: '文本链接', extensions: [...TEXT_EXTENSIONS] },
   { name: '所有文件', extensions: ['*'] }
 ]
 

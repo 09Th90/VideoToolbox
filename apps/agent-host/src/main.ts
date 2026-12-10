@@ -81,14 +81,18 @@ dispatcher.register('calib.lineage.start', (params) =>
   calibService.lineageStart(requireParams<CalibHostLineageStartParams>(params))
 )
 dispatcher.register('calib.lineage.status', (params) => {
-  const { lineageId } = requireParams<{ lineageId: string }>(params)
+  const { lineageId, workRoot } = requireParams<{ lineageId: string; workRoot?: string }>(params)
   if (!lineageId) throw new RpcHandlerError('invalid_params', '缺少 lineageId')
-  return calibService.lineageStatus(lineageId)
+  return calibService.lineageStatus(lineageId, workRoot)
 })
 dispatcher.register('calib.lineage.resume', (params) => {
-  const { lineageId } = requireParams<{ lineageId: string }>(params)
+  const { lineageId, params: startParams, workRoot } = requireParams<{
+    lineageId: string
+    params?: CalibHostLineageStartParams
+    workRoot?: string
+  }>(params)
   if (!lineageId) throw new RpcHandlerError('invalid_params', '缺少 lineageId')
-  return calibService.lineageResume(lineageId)
+  return calibService.lineageResume(lineageId, startParams, workRoot)
 })
 dispatcher.register('calib.lineage.cancel', (params) => {
   const { lineageId } = requireParams<{ lineageId: string }>(params)
@@ -156,6 +160,17 @@ async function main(): Promise<void> {
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => void shutdown(0))
 }
+
+// 不再让 Host 静默消失：未捕获异常/拒绝一律落日志并按失败退出，
+// Python 侧 _watch_process 会立刻失败 pending RPC，由流水线拉起新 Host。
+process.on('uncaughtException', (error) => {
+  log(`uncaughtException：${error instanceof Error ? error.stack || error.message : String(error)}`)
+  void shutdown(1)
+})
+process.on('unhandledRejection', (reason) => {
+  log(`unhandledRejection：${reason instanceof Error ? reason.stack || reason.message : String(reason)}`)
+  void shutdown(1)
+})
 
 main().catch((error: unknown) => {
   log(`启动失败：${error instanceof Error ? error.stack || error.message : String(error)}`)

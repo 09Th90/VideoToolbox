@@ -87,13 +87,19 @@ export class AgentRuntime {
     for (let turn = 1; turn <= this.maxTurns; turn += 1) {
       if (signal.aborted) return finish('cancelled')
       emit('turn.started', { turn })
+      // 最后一轮强制收束：不再暴露工具，逼模型给出最终答案而不是继续检索。
+      // 否则工具型子代理会把预算全花在 turn 上，整块判 max-turns。
+      const finalTurn = turn === this.maxTurns && this.tools.list().length > 0
+      if (finalTurn) {
+        messages.push({ role: 'user', content: '工具轮次已用尽：本轮禁止调用任何工具，必须直接输出最终答案。' })
+      }
       const span = this.telemetry?.startSpan('llm.complete', { runId, turn, provider: this.provider.name })
 
       let response
       try {
         response = await this.provider.complete({
           messages,
-          tools: this.tools.specs(),
+          tools: finalTurn ? [] : this.tools.specs(),
           signal
         })
         if (span) this.telemetry?.endSpan(span)

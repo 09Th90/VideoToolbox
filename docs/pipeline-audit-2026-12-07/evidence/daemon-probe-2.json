@@ -1,0 +1,165 @@
+{
+  "workRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-probe2-9vinuj_w",
+  "cases": {
+    "A2": {
+      "missing_requestId": {
+        "responses": [
+          {
+            "requestId": null,
+            "ok": true
+          }
+        ]
+      },
+      "non_object_json": {
+        "exitCode": 1,
+        "stderrTail": [],
+        "crashMarker": true
+      }
+    },
+    "case_a2": {
+      "EXCEPTION": {
+        "error": "RuntimeError(\"exit before ready 2 ['already-running: 另一个 pipeline daemon 实例正在运行（单实例冲突）。']\")",
+        "trace": "Traceback (most recent call last):\n  File \"C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt_pipeline_probe2.py\", line 303, in <module>\n    fn()\n  File \"C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt_pipeline_probe2.py\", line 164, in case_a2\n    d2.wait_ready()\n  File \"C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt_pipeline_probe2.py\", line 110, in wait_ready\n    raise RuntimeError(\"exit before ready %s %s\" % (self.p.returncode, self.stderr[-5:]))\nRuntimeError: exit before ready 2 ['already-running: 另一个 pipeline daemon 实例正在运行（单实例冲突）。']\n"
+      }
+    },
+    "C4": {
+      "running_snapshot": {
+        "running": [
+          [
+            "link_bf3c7b10cb",
+            "download"
+          ]
+        ],
+        "jobStatus": "running"
+      },
+      "hard_kill": {
+        "exitCode": 1,
+        "crashMarker": false,
+        "lockExists": true
+      }
+    },
+    "case_c": {
+      "EXCEPTION": {
+        "error": "RuntimeError(\"exit before ready 2 ['already-running: 另一个 pipeline daemon 实例正在运行（单实例冲突）。']\")",
+        "trace": "Traceback (most recent call last):\n  File \"C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt_pipeline_probe2.py\", line 303, in <module>\n    fn()\n  File \"C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt_pipeline_probe2.py\", line 200, in case_c\n    d2.wait_ready()\n  File \"C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt_pipeline_probe2.py\", line 110, in wait_ready\n    raise RuntimeError(\"exit before ready %s %s\" % (self.p.returncode, self.stderr[-5:]))\nRuntimeError: exit before ready 2 ['already-running: 另一个 pipeline daemon 实例正在运行（单实例冲突）。']\n"
+      }
+    },
+    "D": {
+      "clear_while_running": {
+        "now": 7,
+        "deferred": 1,
+        "status": {
+          "auto": true,
+          "workers": 1,
+          "running": [
+            [
+              "link_3785c4ddf6",
+              "download"
+            ]
+          ],
+          "jobs": [
+            {
+              "id": "link_3785c4ddf6",
+              "name": "链接任务（获取标题中…）",
+              "kind": "link",
+              "status": "running",
+              "video": "",
+              "dir": "",
+              "url": "https://example.com/slow-0-1fff",
+              "progress": 0.0,
+              "stages": [
+                {
+                  "key": "download",
+                  "label": "下载完成",
+                  "state": "running",
+                  "error": "",
+                  "reason": "",
+                  "out": ""
+                },
+                {
+                  "key": "transcribe",
+                  "label": "语音转录",
+                  "state": "waiting",
+                  "error": "",
+                  "reason": "",
+                  "out": ""
+                },
+                {
+                  "key": "translate",
+                  "label": "字幕翻译",
+                  "state": "waiting",
+                  "error": "",
+                  "reason": "",
+                  "out": ""
+                },
+                {
+                  "key": "calib1",
+                  "label": "字幕校准",
+                  "state": "waiting",
+                  "error": "",
+                  "reason": "",
+                  "out": ""
+                },
+                {
+                  "key": "calib2",
+                  "label": "二次校准",
+                  "state": "waiting",
+                  "error": "",
+                  "reason": "",
+                  "out": ""
+                },
+                {
+                  "key": "publish",
+                  "label": "发布素材",
+                  "state": "waiting",
+                  "error": "",
+                  "reason": "",
+                  "out": ""
+                },
+                {
+                  "key": "package",
+                  "label": "成品输出",
+                  "state": "waiting",
+                  "error": "",
+                  "reason": "",
+                  "out": ""
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "workers1_max_running": 1,
+      "quit_while_running": {
+        "resp": {
+          "version": "1.0.0",
+          "requestId": "p2-6e1502d261",
+          "op": "pipeline.quit",
+          "ok": true,
+          "status": "ok",
+          "error": null,
+          "result": {
+            "saved": true,
+            "status": {
+              "auto": true,
+              "workers": 1,
+              "running": [],
+              "jobs": []
+            }
+          }
+        },
+        "exit": 0,
+        "lock": false
+      },
+      "state_after_quit": {
+        "jobs": 0,
+        "runningStages": [],
+        "saved": true
+      },
+      "restart_after_quit": {
+        "jobs": 0,
+        "running": []
+      }
+    }
+  }
+}

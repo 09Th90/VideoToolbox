@@ -36,6 +36,8 @@ export interface CalibHostProposerParams {
   maxTurns?: number
   maxToolCalls?: number
   budgetMs?: number
+  /** Phase 3：unresolved=0 的块走 single-shot；缺省读 VT_CALIB_SINGLE_SHOT（非 0 即开）。 */
+  singleShot?: boolean
 }
 
 export interface CalibHostPythonParams {
@@ -51,6 +53,8 @@ export interface CalibHostLineageStartParams {
   sourcePath: string
   mode: string
   workRoot?: string
+  /** 流水线轮次产物目录；缺省沿用 Host 默认的源文件同目录。 */
+  outputDir?: string
   python: CalibHostPythonParams
   proposer?: CalibHostProposerParams
   /** 强制重校：显式新 run，留痕不占默认额度。 */
@@ -59,6 +63,15 @@ export interface CalibHostLineageStartParams {
   round?: 'R1' | 'R2' | 'SUMMARY'
   /** 显式恢复中断轮（面板「继续上次」）。 */
   resume?: boolean
+  /** 显式重试时忽略旧 chunk.skipped，把跳过块重新作为 live chunk 跑。 */
+  retrySkipped?: boolean
+  /** R1 新 run 的分块覆盖；缺省 40 cue / 6000 字。resume 时以 run snapshot 为准。 */
+  maxCues?: number
+  maxChars?: number
+  /** 窗口内并发 propose 数；1 = 关闭。缺省读 VT_CALIB_CHUNK_CONCURRENCY。 */
+  chunkConcurrency?: number
+  /** 每个窗口的 chunk 数；缺省 chunkConcurrency * 3。 */
+  prefetchWindow?: number
   /** 跑到该轮（含）后停；缺省 R2（SUMMARY 由 W7 接入）。 */
   stopAfter?: 'R1' | 'R2' | 'SUMMARY'
 }
@@ -82,6 +95,7 @@ export interface CalibHostLineageStatus {
   recoverable: CalibHostLineageRound[]
   activeRun?: string
   driving: boolean
+  queued?: boolean
   /** v3 W7：最新语义 digest 统计（进度行「digest 体量」）。 */
   digest?: { chunksDone: number; chunksTotal: number; confirmed: number; unresolved: number }
 }
@@ -94,6 +108,10 @@ export interface CalibHostStartParams {
   outPath?: string
   maxCues?: number
   maxChars?: number
+  /** 窗口内并发 propose 数；1 = 关闭。缺省读 VT_CALIB_CHUNK_CONCURRENCY。 */
+  chunkConcurrency?: number
+  /** 每个窗口的 chunk 数；缺省 chunkConcurrency * 3。 */
+  prefetchWindow?: number
   runId?: string
   parentRunId?: string
   lineageId?: string
@@ -102,6 +120,8 @@ export interface CalibHostStartParams {
   python: CalibHostPythonParams
   proposer?: CalibHostProposerParams
   resume?: boolean
+  /** 显式重试时忽略旧 chunk.skipped，把跳过块重新作为 live chunk 跑。 */
+  retrySkipped?: boolean
   /** v3 W4：MCP 领域层委托权威引擎（缺省 legacy）。 */
   engine?: 'legacy' | 'delegate'
   /** v3 W4：证据校验口径（term 名词级 / rewrite 整句重写 / smart 自动改派）。 */

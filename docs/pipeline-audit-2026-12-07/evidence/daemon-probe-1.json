@@ -1,0 +1,715 @@
+{
+  "workRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-probe-kvij0b7h",
+  "cases": {
+    "A": {
+      "ready": {
+        "protocol": "1.0.0",
+        "startupMs": 254.71,
+        "fakeStages": true,
+        "stateFile": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-probe-kvij0b7h\\a\\data\\pipeline_state.json"
+      },
+      "initial": {
+        "ok": true,
+        "auto": true,
+        "workers": 3,
+        "jobs": 0
+      },
+      "addLink_invalid_ftp": {
+        "version": "1.0.0",
+        "requestId": "probe-cdc4cadf90",
+        "op": "pipeline.addLink",
+        "ok": false,
+        "status": "failed",
+        "error": {
+          "code": "invalid-url",
+          "message": "请填入有效的 http(s) 链接。",
+          "detail": null,
+          "retryable": false
+        },
+        "result": null
+      },
+      "addLink_empty": {
+        "version": "1.0.0",
+        "requestId": "probe-74ed312ba7",
+        "op": "pipeline.addLink",
+        "ok": false,
+        "status": "failed",
+        "error": {
+          "code": "invalid-request",
+          "message": "url：不能为空",
+          "detail": null,
+          "retryable": false
+        },
+        "result": null
+      },
+      "addLink_missing": {
+        "version": "1.0.0",
+        "requestId": "probe-3cccd250b5",
+        "op": "pipeline.addLink",
+        "ok": false,
+        "status": "failed",
+        "error": {
+          "code": "invalid-url",
+          "message": "请填入有效的 http(s) 链接。",
+          "detail": null,
+          "retryable": false
+        },
+        "result": null
+      },
+      "addLink_ok": {
+        "ok": true,
+        "jobId": "link_f00ccb591f",
+        "existing": false,
+        "statusJobs": 1
+      },
+      "addLink_dup": {
+        "existing": false,
+        "sameId": true,
+        "message": "已加入流水线，将自动完成 下载 → 翻译 → 校准 → 打包"
+      },
+      "link_job_shape": {
+        "kind": "link",
+        "chain": [
+          "download",
+          "transcribe",
+          "translate",
+          "calib1",
+          "calib2",
+          "publish",
+          "package"
+        ],
+        "labels": [
+          "下载完成",
+          "语音转录",
+          "字幕翻译",
+          "字幕校准",
+          "二次校准",
+          "发布素材",
+          "成品输出"
+        ],
+        "status": "done",
+        "url": "https://example.com/probe-5a5ee7"
+      },
+      "setAuto_off": {
+        "ok": true,
+        "auto": false,
+        "diffKeys": [
+          [
+            "auto"
+          ]
+        ]
+      },
+      "setAuto_missing_flag": {
+        "ok": true
+      },
+      "setWorkers_0": {
+        "ok": false,
+        "code": "workers-out-of-range"
+      },
+      "setWorkers_9": {
+        "ok": false,
+        "code": "workers-out-of-range"
+      },
+      "setWorkers_3.5": {
+        "ok": false,
+        "code": "workers-out-of-range"
+      },
+      "setWorkers_'4'": {
+        "ok": false,
+        "code": "workers-out-of-range"
+      },
+      "setWorkers_None": {
+        "ok": false,
+        "code": "workers-out-of-range"
+      },
+      "setWorkers_2": {
+        "ok": true,
+        "workers": 2
+      },
+      "retry_unknown_job": {
+        "version": "1.0.0",
+        "requestId": "probe-aaea863a77",
+        "op": "pipeline.retry",
+        "ok": false,
+        "status": "failed",
+        "error": {
+          "code": "job-not-found",
+          "message": "任务不存在：link_nope",
+          "detail": null,
+          "retryable": false
+        },
+        "result": null
+      },
+      "retry_waiting_stage": {
+        "version": "1.0.0",
+        "requestId": "probe-f6bf373c8c",
+        "op": "pipeline.retry",
+        "ok": true,
+        "status": "ok",
+        "error": null,
+        "result": {
+          "ok": false,
+          "retried": 0,
+          "status": {
+            "auto": true,
+            "workers": 2,
+            "running": [],
+            "jobs": [
+              {
+                "id": "link_f00ccb591f",
+                "name": "链接任务（获取标题中…）",
+                "kind": "link",
+                "status": "done",
+                "video": "",
+                "dir": "",
+                "url": "https://example.com/probe-5a5ee7",
+                "progress": 0.0,
+                "stages": [
+                  {
+                    "key": "download",
+                    "label": "下载完成",
+                    "state": "done",
+                    "error": "",
+                    "reason": "",
+                    "out": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-probe-kvij0b7h\\a\\data\\pipeline_work\\link_f00ccb591f\\download.fake"
+                  },
+                  {
+                    "key": "transcribe",
+                    "label": "语音转录",
+                    "state": "skipped",
+                    "error": "",
+                    "reason": "无需执行（输入条件不满足）",
+                    "out": ""
+                  },
+                  {
+                    "key": "translate",
+                    "label": "字幕翻译",
+                    "state": "skipped",
+                    "error": "",
+                    "reason": "无需执行（输入条件不满足）",
+                    "out": ""
+                  },
+                  {
+                    "key": "calib1",
+                    "label": "字幕校准",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "calib2",
+                    "label": "二次校准",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "publish",
+                    "label": "发布素材",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "package",
+                    "label": "成品输出",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "retry_unknown_stage": {
+        "version": "1.0.0",
+        "requestId": "probe-9e90082f7a",
+        "op": "pipeline.retry",
+        "ok": true,
+        "status": "ok",
+        "error": null,
+        "result": {
+          "ok": false,
+          "retried": 0,
+          "status": {
+            "auto": true,
+            "workers": 2,
+            "running": [],
+            "jobs": [
+              {
+                "id": "link_f00ccb591f",
+                "name": "链接任务（获取标题中…）",
+                "kind": "link",
+                "status": "done",
+                "video": "",
+                "dir": "",
+                "url": "https://example.com/probe-5a5ee7",
+                "progress": 0.0,
+                "stages": [
+                  {
+                    "key": "download",
+                    "label": "下载完成",
+                    "state": "done",
+                    "error": "",
+                    "reason": "",
+                    "out": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-probe-kvij0b7h\\a\\data\\pipeline_work\\link_f00ccb591f\\download.fake"
+                  },
+                  {
+                    "key": "transcribe",
+                    "label": "语音转录",
+                    "state": "skipped",
+                    "error": "",
+                    "reason": "无需执行（输入条件不满足）",
+                    "out": ""
+                  },
+                  {
+                    "key": "translate",
+                    "label": "字幕翻译",
+                    "state": "skipped",
+                    "error": "",
+                    "reason": "无需执行（输入条件不满足）",
+                    "out": ""
+                  },
+                  {
+                    "key": "calib1",
+                    "label": "字幕校准",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "calib2",
+                    "label": "二次校准",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "publish",
+                    "label": "发布素材",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "package",
+                    "label": "成品输出",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "retry_all_waiting": {
+        "ok": true,
+        "result": {
+          "ok": true,
+          "retried": 1,
+          "status": {
+            "auto": true,
+            "workers": 2,
+            "running": [],
+            "jobs": [
+              {
+                "id": "link_f00ccb591f",
+                "name": "链接任务（获取标题中…）",
+                "kind": "link",
+                "status": "done",
+                "video": "",
+                "dir": "",
+                "url": "https://example.com/probe-5a5ee7",
+                "progress": 0.0,
+                "stages": [
+                  {
+                    "key": "download",
+                    "label": "下载完成",
+                    "state": "done",
+                    "error": "",
+                    "reason": "",
+                    "out": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-probe-kvij0b7h\\a\\data\\pipeline_work\\link_f00ccb591f\\download.fake"
+                  },
+                  {
+                    "key": "transcribe",
+                    "label": "语音转录",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "translate",
+                    "label": "字幕翻译",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "calib1",
+                    "label": "字幕校准",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "calib2",
+                    "label": "二次校准",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "publish",
+                    "label": "发布素材",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "package",
+                    "label": "成品输出",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "fake_chain_final": {
+        "status": "done",
+        "stages": {
+          "download": "done",
+          "transcribe": "skipped",
+          "translate": "skipped",
+          "calib1": "waiting",
+          "calib2": "waiting",
+          "publish": "waiting",
+          "package": "waiting"
+        },
+        "progress": 0.0
+      },
+      "state_events": {
+        "count": 16,
+        "seqStrict": true,
+        "hasFirstFull": false,
+        "removedEver": []
+      },
+      "idle_no_heartbeat": {
+        "delta": 0
+      },
+      "clear": {
+        "ok": true,
+        "result": {
+          "now": 1,
+          "deferred": 0,
+          "status": {
+            "auto": true,
+            "workers": 2,
+            "running": [],
+            "jobs": []
+          }
+        },
+        "jobsAfter": 0
+      },
+      "clear_removed_event": {
+        "removedHasJob": true
+      },
+      "scan_empty": {
+        "ok": true,
+        "jobs": 0
+      },
+      "start_empty": {
+        "ok": true,
+        "jobs": 0
+      },
+      "bad_op": {
+        "ok": false,
+        "code": "invalid-request"
+      },
+      "extra_params_accepted": {
+        "ok": true
+      },
+      "bogus_version_accepted": {
+        "ok": true
+      }
+    },
+    "case_a": {
+      "EXCEPTION": {
+        "error": "RuntimeError('timeout waiting pipeline.status')",
+        "trace": "Traceback (most recent call last):\n  File \"C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt_pipeline_probe.py\", line 481, in <module>\n    fn()\n  File \"C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt_pipeline_probe.py\", line 237, in case_a\n    rec(\"A\", \"missing_requestId\", d.req(\"pipeline.status\", raw_version=True))\n                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt_pipeline_probe.py\", line 121, in req\n    raise RuntimeError(\"timeout waiting %s\" % op)\nRuntimeError: timeout waiting pipeline.status\n"
+      }
+    },
+    "B": {
+      "ready": {
+        "jobs": 19,
+        "auto": false,
+        "workers": 3,
+        "statusCount": {
+          "done": 19
+        },
+        "kindCount": {
+          "watch": 19
+        },
+        "badStatus": [],
+        "badStage": [],
+        "missingStages": []
+      },
+      "native_vs_mapped_sample": [
+        {
+          "native": "已完成",
+          "mapped": "done",
+          "chainStages": {
+            "download": "done",
+            "merge": "waiting",
+            "translate": "done",
+            "calib1": "done",
+            "calib2": "done",
+            "publish": "done",
+            "package": "waiting"
+          }
+        },
+        {
+          "native": "素材缺失（原视频已不在下载目录）",
+          "mapped": "done",
+          "chainStages": {
+            "download": "done",
+            "merge": "waiting",
+            "translate": "done",
+            "calib1": "done",
+            "calib2": "done",
+            "publish": "done",
+            "package": "waiting"
+          }
+        },
+        {
+          "native": "素材缺失（原视频已不在下载目录）",
+          "mapped": "done",
+          "chainStages": {
+            "download": "done",
+            "merge": "waiting",
+            "translate": "done",
+            "calib1": "done",
+            "calib2": "done",
+            "publish": "done",
+            "package": "waiting"
+          }
+        },
+        {
+          "native": "已完成",
+          "mapped": "done",
+          "chainStages": {
+            "download": "done",
+            "merge": "waiting",
+            "translate": "done",
+            "calib1": "done",
+            "calib2": "done",
+            "publish": "done",
+            "package": "waiting"
+          }
+        },
+        {
+          "native": "素材缺失（原视频已不在下载目录）",
+          "mapped": "done",
+          "chainStages": {
+            "download": "done",
+            "merge": "waiting",
+            "translate": "done",
+            "calib1": "done",
+            "calib2": "done",
+            "publish": "done",
+            "package": "waiting"
+          }
+        },
+        {
+          "native": "等待文件",
+          "mapped": "done",
+          "chainStages": {
+            "download": "done",
+            "merge": "waiting",
+            "translate": "skipped",
+            "calib1": "waiting",
+            "calib2": "waiting",
+            "publish": "waiting",
+            "package": "waiting"
+          }
+        }
+      ],
+      "suspicious_mapping": [
+        {
+          "native": "素材缺失（原视频已不在下载目录）",
+          "mapped": "done",
+          "chainStages": {
+            "download": "done",
+            "merge": "waiting",
+            "translate": "done",
+            "calib1": "done",
+            "calib2": "done",
+            "publish": "done",
+            "package": "waiting"
+          }
+        },
+        {
+          "native": "素材缺失（原视频已不在下载目录）",
+          "mapped": "done",
+          "chainStages": {
+            "download": "done",
+            "merge": "waiting",
+            "translate": "done",
+            "calib1": "done",
+            "calib2": "done",
+            "publish": "done",
+            "package": "waiting"
+          }
+        },
+        {
+          "native": "素材缺失（原视频已不在下载目录）",
+          "mapped": "done",
+          "chainStages": {
+            "download": "done",
+            "merge": "waiting",
+            "translate": "done",
+            "calib1": "done",
+            "calib2": "done",
+            "publish": "done",
+            "package": "waiting"
+          }
+        },
+        {
+          "native": "等待文件",
+          "mapped": "done",
+          "chainStages": {
+            "download": "done",
+            "merge": "waiting",
+            "translate": "skipped",
+            "calib1": "waiting",
+            "calib2": "waiting",
+            "publish": "waiting",
+            "package": "waiting"
+          }
+        },
+        {
+          "native": "等待文件",
+          "mapped": "done",
+          "chainStages": {
+            "download": "done",
+            "merge": "waiting",
+            "translate": "skipped",
+            "calib1": "waiting",
+            "calib2": "waiting",
+            "publish": "waiting",
+            "package": "waiting"
+          }
+        },
+        {
+          "native": "等待文件",
+          "mapped": "done",
+          "chainStages": {
+            "download": "done",
+            "merge": "waiting",
+            "translate": "skipped",
+            "calib1": "waiting",
+            "calib2": "waiting",
+            "publish": "waiting",
+            "package": "waiting"
+          }
+        },
+        {
+          "native": "等待文件",
+          "mapped": "done",
+          "chainStages": {
+            "download": "done",
+            "merge": "waiting",
+            "translate": "skipped",
+            "calib1": "waiting",
+            "calib2": "waiting",
+            "publish": "waiting",
+            "package": "waiting"
+          }
+        },
+        {
+          "native": "等待文件",
+          "mapped": "done",
+          "chainStages": {
+            "download": "done",
+            "merge": "waiting",
+            "translate": "skipped",
+            "calib1": "waiting",
+            "calib2": "waiting",
+            "publish": "waiting",
+            "package": "waiting"
+          }
+        }
+      ],
+      "mismatchCount": 12
+    },
+    "C1": {
+      "corrupt_state": {
+        "jobs": 0,
+        "brokenExists": true,
+        "stateExists": true
+      }
+    },
+    "C2": {
+      "stale_lock": {
+        "newPid": 54108,
+        "oldPidReplaced": true
+      },
+      "lock_released": {
+        "exists": false
+      }
+    },
+    "C3": {
+      "foreign_live_lock": {
+        "reclaimed": true,
+        "newPid": 53820
+      }
+    },
+    "case_c": {
+      "EXCEPTION": {
+        "error": "TypeError(\"Popen.__init__() got an unexpected keyword argument 'windowsHide'\")",
+        "trace": "Traceback (most recent call last):\n  File \"C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt_pipeline_probe.py\", line 481, in <module>\n    fn()\n  File \"C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt_pipeline_probe.py\", line 373, in case_c\n    d.kill()\n  File \"C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt_pipeline_probe.py\", line 131, in kill\n    subprocess.run([\"taskkill\", \"/PID\", str(self.p.pid), \"/T\", \"/F\"],\n  File \"D:\\Agent Work\\软件开发\\视频工具箱\\tools\\python\\Lib\\subprocess.py\", line 548, in run\n    with Popen(*popenargs, **kwargs) as process:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: Popen.__init__() got an unexpected keyword argument 'windowsHide'\n"
+      }
+    },
+    "D": {
+      "workers1_max_running": 0,
+      "clear_deferred": null,
+      "after_clear": {
+        "jobs": 8,
+        "running": []
+      },
+      "after_deferred_settle": {
+        "jobs": 8,
+        "running": []
+      },
+      "workers4_run": {
+        "maxRunning": 0,
+        "jobs": 18,
+        "statusCount": {
+          "done": 18
+        },
+        "anyRunning": false
+      }
+    }
+  }
+}

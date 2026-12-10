@@ -144,6 +144,11 @@ function ensureHostClient(): CalibHostClient | null {
   return hostClient
 }
 
+function envPositiveInt(name: string, fallback: number): number {
+  const value = Number.parseInt(process.env[name] ?? '', 10)
+  return Number.isFinite(value) && value > 0 ? value : fallback
+}
+
 function buildHostProposer(): CalibHostProposerParams {
   const kind = (process.env.VT_CALIB_PROPOSER_KIND ?? 'agent').trim().toLowerCase()
   if (kind === 'noop' || kind === 'marker') return { kind }
@@ -162,6 +167,7 @@ function buildHostProposer(): CalibHostProposerParams {
     style: settings.style,
     ai: { roles },
     contextTokens: readCalibContextTokens({ env: process.env }),
+    singleShot: process.env.VT_CALIB_SINGLE_SHOT !== '0',
     ...(error ? { configError: error } : {})
   }
 }
@@ -331,6 +337,8 @@ async function handleLineageCommand(command: CalibAgentCommand): Promise<CalibAg
         workRoot,
         python: { exe: paths.pythonExe, argsPrefix: paths.pythonArgsPrefix, serverPath: paths.serverPath },
         proposer: buildHostProposer(),
+        maxCues: envPositiveInt('VT_CALIB_MAX_CUES', 40),
+        maxChars: envPositiveInt('VT_CALIB_MAX_CHARS', 6000),
         ...(command.action === 'forceRerun' ? { forced: true, round: command.round } : {}),
         ...(command.action === 'lineage'
           ? { forced: command.forced, round: command.round, resume: command.resume, stopAfter: command.stopAfter }

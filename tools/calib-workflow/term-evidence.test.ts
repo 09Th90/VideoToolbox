@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { LlmGateway } from '@vt/agent-core'
-import { collectTermEvidence, renderTermEvidence } from '../../packages/calib-workflow/src/term-evidence'
+import { collectTermEvidence, clearTermEvidenceCache, renderTermEvidence } from '../../packages/calib-workflow/src/term-evidence'
 import type { CalibToolPort } from '../../packages/calib-workflow/src/mcp-client'
 import type { CalibCue } from '../../packages/calib-workflow/src/proposer'
 
@@ -123,4 +123,65 @@ test('证据预检：抽词失败不阻塞（返回空表，交给术语表兜�
   })
   assert.deepEqual(report.stats, { candidates: 0, kbHits: 0, webHits: 0, unresolved: 0 })
   assert.equal(calls.length, 0)
+})
+
+test('证据预检：抽取与 KB 命中按 key 缓存，第二次不重复请求', async () => {
+  clearTermEvidenceCache()
+  const calls: Array<{ name: string; args: Record<string, unknown> }> = []
+  let extracts = 0
+  const gateway = {
+    async complete() {
+      extracts += 1
+      return { content: '["漂泊者"]' }
+    }
+  } as unknown as LlmGateway
+  const options = {
+    gateway,
+    port: fakePort(calls, { 漂泊者: [{ wrong: '漂泊者', right: '漂泊者', status: 'confirmed' }] }, {}),
+    sessionId: 's1',
+    mode: 'cache-test',
+    cues: [{ cueIndex: 1, timing: '00:00:01,000 --> 00:00:02,000', lines: ['漂泊者'] }],
+    sourceName: '缓存测试'
+  }
+
+  const first = await collectTermEvidence(options)
+  const second = await collectTermEvidence(options)
+  assert.equal(first.stats.kbHits, 1)
+  assert.equal(second.stats.kbHits, 1)
+  assert.equal(extracts, 1, '相同块文本只应抽取一次')
+  assert.equal(calls.filter((call) => call.name === 'kb_lookup').length, 1, '相同 term/mode 只应查一次 KB')
+  clearTermEvidenceCache()
+})
+
+test('证据预检：连续 5 次联网 0 命中后熔断，第 6 次不再 web_search', async () => {
+  clearTermEvidenceCache()
+  const calls: Array<{ name: string; args: Record<string, unknown> }> = []
+  const responses = Array.from({ length: 6 }, (_, index) => `["测试词${index + 1}"]`)
+  let index = 0
+  const gateway = {
+    async complete() {
+      const content = responses[Math.min(index, responses.length - 1)] ?? '[]'
+      index += 1
+      return { content }
+    }
+  } as unknown as LlmGateway
+  const circuit = { misses: 0, disabled: false }
+  const run = (cueIndex: number) =>
+    collectTermEvidence({
+      gateway,
+      port: fakePort(calls, {}, {}),
+      sessionId: 's1',
+      mode: 'circuit-test',
+      cues: [{ cueIndex, timing: '00:00:01,000 --> 00:00:02,000', lines: [`测试词${cueIndex}`] }],
+      sourceName: '熔断测试',
+      webCircuit: circuit
+    })
+
+  for (let cueIndex = 1; cueIndex <= 5; cueIndex += 1) await run(cueIndex)
+  assert.equal(circuit.disabled, true)
+  assert.equal(calls.filter((call) => call.name === 'web_search').length, 5)
+  const sixth = await run(6)
+  assert.equal(sixth.stats.unresolved, 1)
+  assert.equal(calls.filter((call) => call.name === 'web_search').length, 5, '熔断后不得再联网')
+  clearTermEvidenceCache()
 })

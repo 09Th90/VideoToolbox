@@ -14,6 +14,41 @@
 import type { CueDto } from './types'
 
 export const SUBTITLE_SAVE_FORMATS = ['srt', 'ass', 'vtt', 'json', 'txt'] as const
+
+/**
+ * 保存框默认文件名：只保留叶子名。
+ *
+ * 系统保存框把 `defaultPath` 里带目录/控制字符的串塞进文件名输入框时，
+ * Windows 会以「指定路径不存在」拒绝保存（字幕名里常见 `[ ]` 与韩文，
+ * 用户又习惯直接把整条路径贴进来）。这里统一削成 `名称.格式`。
+ */
+export function saveFileName(format: string | undefined, suggestedName: string | undefined): string {
+  const raw = String(suggestedName || 'subtitle').replace(/[\u0000-\u001f]/g, '')
+  let leaf = (raw.split(/[\\/]/).pop() || 'subtitle').replace(/[\\/:*?"<>|]/g, '_').trim()
+  // 连续点先压成一个（`GAME....zh.srt` → `GAME.zh.srt`），再去首尾的点与空格：
+  // Windows 保存框会把文件名里的 `..` 当成上级目录解析，导致「指定路径不存在」。
+  leaf = leaf.replace(/\.{2,}/g, '.').replace(/^[.\s]+|[.\s]+$/g, '')
+  if (!leaf) leaf = 'subtitle'
+  const stem = (leaf.replace(/\.[^.]+$/, '') || 'subtitle').slice(0, 96).replace(/[.\s]+$/g, '')
+  const base = stem || 'subtitle'
+  return format ? `${base}.${format}` : leaf
+}
+
+/**
+ * 同目录重名时给出不覆盖的候选名：`a.srt` → `a (2).srt`。
+ * `exists` 由调用方注入（渲染层用同步标记、主进程用 fs.existsSync），便于单测。
+ */
+export function uniqueSaveName(name: string, exists: (candidate: string) => boolean): string {
+  if (!exists(name)) return name
+  const dot = name.lastIndexOf('.')
+  const stem = dot > 0 ? name.slice(0, dot) : name
+  const ext = dot > 0 ? name.slice(dot) : ''
+  for (let index = 2; index < 1000; index += 1) {
+    const candidate = `${stem} (${index})${ext}`
+    if (!exists(candidate)) return candidate
+  }
+  return `${stem} (${Date.now()})${ext}`
+}
 export type SubtitleSaveFormat = (typeof SUBTITLE_SAVE_FORMATS)[number]
 
 export const SUBTITLE_LAYOUTS = ['译文在上', '原文在上', '仅译文', '仅原文'] as const

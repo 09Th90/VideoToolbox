@@ -1,0 +1,499 @@
+{
+  "workRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-probe5-cm272pko",
+  "cases": {
+    "SCAN": {
+      "before": {
+        "jobs": 0,
+        "auto": false
+      },
+      "after": {
+        "scan": {
+          "jobsCount": 1,
+          "status": {
+            "auto": false,
+            "workers": 3,
+            "running": [],
+            "jobs": [
+              {
+                "id": "Probe Video/Probe Video",
+                "name": "Probe Video",
+                "kind": "watch",
+                "status": "waiting",
+                "video": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-probe5-cm272pko\\scan\\downloads\\Probe Video\\Probe Video.mp4",
+                "dir": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-probe5-cm272pko\\scan\\downloads\\Probe Video",
+                "url": "",
+                "progress": 0.0,
+                "stages": [
+                  {
+                    "key": "download",
+                    "label": "下载完成",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "merge",
+                    "label": "智能合并",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "translate",
+                    "label": "字幕翻译",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "calib1",
+                    "label": "字幕校准",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "calib2",
+                    "label": "二次校准",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "publish",
+                    "label": "发布素材",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "package",
+                    "label": "成品输出",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "jobs": 1,
+        "sample": [
+          [
+            "Probe Video",
+            "waiting",
+            [
+              "waiting",
+              "waiting",
+              "waiting",
+              "waiting",
+              "waiting",
+              "waiting",
+              "waiting"
+            ]
+          ]
+        ]
+      },
+      "job_zero": {
+        "id": "Probe Video/Probe Video",
+        "status": "waiting",
+        "video": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-probe5-cm272pko\\scan\\downloads\\Probe Video\\Probe Video.mp4",
+        "dir": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-probe5-cm272pko\\scan\\downloads\\Probe Video"
+      },
+      "start_auto_off": {
+        "result": {
+          "auto": false,
+          "workers": 3,
+          "jobsCount": 1,
+          "status": {
+            "auto": false,
+            "workers": 3,
+            "running": [],
+            "jobs": [
+              {
+                "id": "Probe Video/Probe Video",
+                "name": "Probe Video",
+                "kind": "watch",
+                "status": "waiting",
+                "video": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-probe5-cm272pko\\scan\\downloads\\Probe Video\\Probe Video.mp4",
+                "dir": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-probe5-cm272pko\\scan\\downloads\\Probe Video",
+                "url": "",
+                "progress": 0.0,
+                "stages": [
+                  {
+                    "key": "download",
+                    "label": "下载完成",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "merge",
+                    "label": "智能合并",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "translate",
+                    "label": "字幕翻译",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "calib1",
+                    "label": "字幕校准",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "calib2",
+                    "label": "二次校准",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "publish",
+                    "label": "发布素材",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "package",
+                    "label": "成品输出",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "jobs": 1,
+        "running": []
+      },
+      "start_auto_on": {
+        "result": {
+          "auto": true,
+          "workers": 3,
+          "jobsCount": 1,
+          "status": {
+            "auto": true,
+            "workers": 3,
+            "running": [],
+            "jobs": [
+              {
+                "id": "Probe Video/Probe Video",
+                "name": "Probe Video",
+                "kind": "watch",
+                "status": "waiting",
+                "video": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-probe5-cm272pko\\scan\\downloads\\Probe Video\\Probe Video.mp4",
+                "dir": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-probe5-cm272pko\\scan\\downloads\\Probe Video",
+                "url": "",
+                "progress": 0.0,
+                "stages": [
+                  {
+                    "key": "download",
+                    "label": "下载完成",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "merge",
+                    "label": "智能合并",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "translate",
+                    "label": "字幕翻译",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "calib1",
+                    "label": "字幕校准",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "calib2",
+                    "label": "二次校准",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "publish",
+                    "label": "发布素材",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "package",
+                    "label": "成品输出",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "status": [
+          [
+            "done",
+            0.0
+          ]
+        ]
+      },
+      "clear": {
+        "result": {
+          "now": 1,
+          "deferred": 0,
+          "status": {
+            "auto": true,
+            "workers": 3,
+            "running": [],
+            "jobs": []
+          }
+        },
+        "jobsAfter": 0
+      }
+    },
+    "IGNITE": {
+      "bootstrap_before": {
+        "status": "waiting",
+        "stages": {
+          "download": "waiting",
+          "merge": "waiting",
+          "translate": "waiting",
+          "calib1": "waiting",
+          "calib2": "waiting",
+          "publish": "waiting",
+          "package": "waiting"
+        }
+      },
+      "after": {
+        "start": {
+          "auto": true,
+          "workers": 2,
+          "jobsCount": 1,
+          "status": {
+            "auto": true,
+            "workers": 2,
+            "running": [],
+            "jobs": [
+              {
+                "id": "Existing/Existing",
+                "name": "Existing",
+                "kind": "watch",
+                "status": "waiting",
+                "video": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-probe5-cm272pko\\ignite\\downloads\\Existing\\Existing.mp4",
+                "dir": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-probe5-cm272pko\\ignite\\downloads\\Existing",
+                "url": "",
+                "progress": 0.0,
+                "stages": [
+                  {
+                    "key": "download",
+                    "label": "下载完成",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "merge",
+                    "label": "智能合并",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "translate",
+                    "label": "字幕翻译",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "calib1",
+                    "label": "字幕校准",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "calib2",
+                    "label": "二次校准",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "publish",
+                    "label": "发布素材",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "package",
+                    "label": "成品输出",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "status": [
+          [
+            "done",
+            0.0
+          ]
+        ]
+      }
+    },
+    "SLOW": {
+      "workers1": {
+        "maxRunning": 1,
+        "clear": {
+          "now": 7,
+          "deferred": 1,
+          "status": {
+            "auto": true,
+            "workers": 1,
+            "running": [
+              [
+                "link_7811a3ba17",
+                "download"
+              ]
+            ],
+            "jobs": [
+              {
+                "id": "link_7811a3ba17",
+                "name": "链接任务（获取标题中…）",
+                "kind": "link",
+                "status": "running",
+                "video": "",
+                "dir": "",
+                "url": "https://example.com/slow-0-f908",
+                "progress": 0.0,
+                "stages": [
+                  {
+                    "key": "download",
+                    "label": "下载完成",
+                    "state": "running",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "transcribe",
+                    "label": "语音转录",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "translate",
+                    "label": "字幕翻译",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "calib1",
+                    "label": "字幕校准",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "calib2",
+                    "label": "二次校准",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "publish",
+                    "label": "发布素材",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  },
+                  {
+                    "key": "package",
+                    "label": "成品输出",
+                    "state": "waiting",
+                    "error": "",
+                    "reason": "",
+                    "out": ""
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "jobsAtClear": 8
+      },
+      "after_clear": {
+        "jobs": 0,
+        "running": []
+      },
+      "workers4": {
+        "maxRunning": 4,
+        "jobs": 8,
+        "statusCount": {}
+      }
+    }
+  }
+}

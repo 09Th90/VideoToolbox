@@ -12,6 +12,7 @@ import {
   presetFor,
   presetHash,
   presetSnapshot,
+  withChunkPolicy,
   type RoundRunRequest,
   type RoundRunResult
 } from '@vt/calib-rounds'
@@ -62,12 +63,14 @@ function fakeRunner(
 }
 
 test('W5 预设：不可变快照、版本与哈希稳定', () => {
-  assert.equal(PRESET_VERSION, '1.2.0')
+  assert.equal(PRESET_VERSION, '1.3.0')
   assert.deepEqual(Object.keys(ROUND_PRESETS), ['R1', 'R2', 'SUMMARY'])
   // 正确率优先的一校：小块、整句改写、带着一致性终检、预算放足。
   assert.equal(presetFor('R1').chunkPolicy.maxCues, 16)
   assert.equal(presetFor('R1').validationPolicy.style, 'rewrite')
   assert.equal(presetFor('R1').validationPolicy.consistency, true)
+  assert.equal(presetFor('R1').validationPolicy.adjudication, 'soft')
+  assert.equal(presetFor('R1').validationPolicy.maxOverridesPerChunk, 3)
   assert.equal(presetFor('R1').feedbackPolicy.maxRounds, 4)
   assert.equal(presetFor('R1').budget.maxToolCalls, 48)
   assert.equal(presetFor('R1').promptVersion, 'calib-r1@2')
@@ -79,6 +82,7 @@ test('W5 预设：不可变快照、版本与哈希稳定', () => {
   assert.equal(presetFor('R2').budget.maxToolCalls, 64)
   assert.equal(presetFor('R2').promptVersion, 'calib-r2@2')
   assert.equal(presetFor('SUMMARY').readOnly, true)
+  assert.equal(presetFor('SUMMARY').validationPolicy.adjudication, 'off')
   assert.ok(!presetFor('R1').toolAllowlist.includes('calib_commit_chunk'))
   assert.ok(Object.isFrozen(presetFor('R1')))
   assert.ok(Object.isFrozen(presetFor('R1').chunkPolicy))
@@ -87,8 +91,36 @@ test('W5 预设：不可变快照、版本与哈希稳定', () => {
   const snapshot = presetSnapshot(presetFor('R1'))
   assert.equal(snapshot.presetVersion, PRESET_VERSION)
   assert.equal(snapshot.modelConfigHash, presetHash(presetFor('R1')))
+  assert.deepEqual(snapshot.chunkPolicy, { maxCues: 16, maxChars: 2400, sentenceAware: true })
   assert.equal(presetHash(presetFor('R1')), presetHash(presetFor('R1')))
   assert.notEqual(presetHash(presetFor('R1')), presetHash(presetFor('R2')))
+  const overridden = withChunkPolicy(presetFor('R1'), { maxCues: 40, maxChars: 6000 })
+  assert.equal(overridden.chunkPolicy.maxCues, 40)
+  assert.equal(overridden.chunkPolicy.maxChars, 6000)
+  assert.equal(presetFor('R1').chunkPolicy.maxCues, 16, 'run 级覆盖不得改动冻结预设')
+})
+
+test('W5 resume：旧快照无 chunkPolicy 时保持 16/2400', async () => {
+  const root = tempRoot()
+  try {
+    const { registry, lineageId } = setup(root)
+    const reservation = registry.reserve(lineageId, 'R1')
+    const oldRunId = 'old-run-no-policy'
+    registry.start(reservation.id, oldRunId, { presetVersion: PRESET_VERSION })
+    registry.interrupt(oldRunId)
+
+    const seen: RoundRunRequest[] = []
+    const driver = new RoundDriver(registry, fakeRunner(root, (request) => seen.push(request)))
+    const report = await driver.drive(lineageId, { resume: true, stopAfter: 'R1' })
+
+    assert.equal(report.stopped, 'stop-after')
+    assert.equal(seen.length, 1)
+    assert.equal(seen[0].preset.chunkPolicy.maxCues, 16)
+    assert.equal(seen[0].preset.chunkPolicy.maxChars, 2400)
+    registry.close()
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
 })
 
 test('W5 驱动器：同谱系 R1→R2 串行，R2 起点为 r1_out', async () => {
@@ -104,9 +136,12 @@ test('W5 驱动器：同谱系 R1→R2 串行，R2 起点为 r1_out', async () =
     assert.ok(report.rounds.every((r) => r.status === 'done'))
     assert.equal(seen[0].resumeFrom, undefined)
     assert.equal(seen[0].sourcePath, source)
+    assert.equal(seen[0].preset.chunkPolicy.maxCues, 40, '新 R1 应使用 40 cue 覆盖')
+    assert.equal(seen[0].preset.chunkPolicy.maxChars, 6000)
     assert.equal(seen[1].sourcePath, source, '不变量基准始终是原始源')
     assert.equal(seen[1].resumeFrom, report.rounds[0].outPath)
     assert.equal(seen[1].preset.roundNo, 2)
+    assert.equal(seen[1].preset.chunkPolicy.maxCues, 20, 'R2 应保持自己的预设')
     // 额度：默认每轮一次；SUMMARY 跑完后无待办。
     const summary = await driver.drive(lineageId, { stopAfter: 'SUMMARY' })
     assert.deepEqual(summary.rounds.map((r) => r.round), ['SUMMARY'])

@@ -22,8 +22,8 @@ $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
 $root = Split-Path -Parent $PSScriptRoot
-# 引擎根：默认取与 TS 仓同级的旧工程；可用 -EngineRoot 显式指定（含 src\agent_cli.py）。
-if ($EngineRoot -eq "") { $EngineRoot = Join-Path (Split-Path -Parent $root) "视频工具箱" }
+# 引擎根：默认使用本仓 engine/；可用 -EngineRoot 显式指定（含 src\agent_cli.py）。
+if ($EngineRoot -eq "") { $EngineRoot = Join-Path $root "engine" }
 $EngineRoot = [IO.Path]::GetFullPath($EngineRoot)
 $bundleEngine = -not $WithoutEngine
 if ($bundleEngine -and -not (Test-Path (Join-Path $EngineRoot "src\agent_cli.py"))) {

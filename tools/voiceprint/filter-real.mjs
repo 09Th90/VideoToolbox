@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const TS_ROOT = path.resolve(HERE, '..', '..')
-const ORACLE_ROOT = (process.env.VT_PYTHON_ROOT || path.resolve(TS_ROOT, '..', '视频工具箱')).trim()
+const ORACLE_ROOT = (process.env.VT_PYTHON_ROOT || path.resolve(TS_ROOT, 'engine')).trim()
 const ORACLE_SRC = path.join(ORACLE_ROOT, 'src')
 const PYTHON_EXE = (process.env.VT_PYTHON_EXE || 'python').trim()
 

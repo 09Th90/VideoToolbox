@@ -51,8 +51,10 @@ export const PIPELINE_ENTRY = (
   path.join(PYTHON_ROOT, 'src', 'features', '_pipeline_daemon.py')
 ).trim()
 
-/** 真实生产状态文件（最高保护级；只读指纹，绝不写入）。 */
-export const PROD_STATE = path.join(PYTHON_ROOT, 'data', 'pipeline_state.json')
+/** 真实生产状态文件（开发态数据根为 TS 仓根；只读指纹，绝不写入）。 */
+export const PROD_STATE = (
+  process.env.VT_PIPELINE_PROD_STATE || path.join(TS_ROOT, 'data', 'pipeline_state.json')
+).trim()
 
 export function verifyPipeline() {
   for (const file of [PYTHON_EXE, PIPELINE_ENTRY]) {
@@ -106,7 +108,8 @@ export function startPipelineDaemon(options = {}) {
     extraEnv = {},
     keepDataRoot = true,
     args = [],
-    timeoutMs = 120000
+    timeoutMs = 120000,
+    cwd = ''
   } = options
 
   const argv = [PIPELINE_ENTRY]
@@ -117,7 +120,7 @@ export function startPipelineDaemon(options = {}) {
   argv.push(...args)
 
   const child = spawn(PYTHON_EXE, argv, {
-    cwd: PYTHON_ROOT,
+    cwd: cwd || (dataRoot && keepDataRoot ? dataRoot : PYTHON_ROOT),
     windowsHide: true,
     stdio: ['pipe', 'pipe', 'pipe'],
     env: isolatedEnv({ dataRoot, extraEnv, keepDataRoot })

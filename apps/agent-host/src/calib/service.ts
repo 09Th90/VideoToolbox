@@ -30,6 +30,7 @@ import {
   type SummarySegment10
 } from '@vt/calib-rounds'
 import { CalibMemoryStore, CalibRunMemory, emptyDigest, type SemanticDigest } from '@vt/calib-memory'
+import { WikiToolPort } from '@vt/calib-wiki'
 import { ContextBuilder, SpillStore } from '@vt/calib-context'
 import {
   acquireDreamLock,
@@ -47,9 +48,11 @@ import {
   NoopProposer,
   StdioCalibToolPort,
   WorkflowCancelledError,
+  nextRoundArtifactPath,
   preferredResumeArtifact,
   readCalibrationChain,
   type CalibProposer,
+  type CalibToolPort,
   type WorkflowEvent
 } from '@vt/calib-workflow'
 import type {
@@ -65,6 +68,7 @@ interface HostJobRecord {
   status: CalibHostJobStatus
   controller: AbortController
   params: CalibHostStartParams
+  port?: StdioCalibToolPort
 }
 
 export interface CalibHostServiceOptions {
@@ -91,11 +95,23 @@ export class CalibHostService {
   private readonly registries = new Map<string, CalibRegistry>()
   private readonly lineageParams = new Map<string, CalibHostLineageStartParams>()
   private readonly driving = new Map<string, Promise<DriveReport>>()
+  private readonly lineageQueue: Array<{
+    lineageId: string
+    params: CalibHostLineageStartParams
+    opts: { forced?: boolean; resume?: boolean; round?: 'R1' | 'R2' | 'SUMMARY' }
+  }> = []
+  private activeLineages = 0
+  private readonly maxConcurrentLineages: number
   private readonly summaryAborts = new Map<string, AbortController>()
+  private readonly summaryPorts = new Map<string, StdioCalibToolPort>()
   private dreamTimer: NodeJS.Timeout | undefined
 
   constructor(private readonly options: CalibHostServiceOptions = {}) {
     this.workRoot = options.workRoot ?? path.join(os.tmpdir(), 'vt-calib-jobs')
+    const configured = Number.parseInt(process.env.VT_CALIB_MAX_CONCURRENCY ?? '', 10)
+    this.maxConcurrentLineages = Number.isFinite(configured) && configured > 0
+      ? Math.min(8, configured)
+      : 1
   }
 
   // ---------- v3 W5：谱系与轮次驱动器 ----------
@@ -132,8 +148,9 @@ export class CalibHostService {
   lineageStart(params: CalibHostLineageStartParams): CalibHostLineageStatus {
     const { lineageId } = this.resolveSource(params)
     this.lineageParams.set(lineageId, params)
-    if (!this.driving.has(lineageId)) {
-      this.kickDrive(lineageId, params, { forced: params.forced, resume: params.resume, round: params.round })
+    if (!this.driving.has(lineageId) && !this.lineageQueue.some((item) => item.lineageId === lineageId)) {
+      this.lineageQueue.push({ lineageId, params, opts: { forced: params.forced, resume: params.resume, round: params.round } })
+      this.pumpLineages()
     }
     return this.lineageStatus(lineageId)
   }
@@ -186,24 +203,36 @@ export class CalibHostService {
     registry.settle(runId, { outSha256: sha, outPath: adoptPath })
   }
 
-  lineageResume(lineageId: string): CalibHostLineageStatus {
-    const params = this.lineageParams.get(lineageId)
-    if (!params) throw new Error(`谱系 ${lineageId} 无启动参数（需先 lineageStart）`)
-    if (!this.driving.has(lineageId)) {
-      this.kickDrive(lineageId, params, { resume: true })
+  lineageResume(
+    lineageId: string,
+    params?: CalibHostLineageStartParams,
+    workRoot?: string
+  ): CalibHostLineageStatus {
+    const existing = this.lineageParams.get(lineageId)
+    const effective = existing
+      ? { ...existing, ...(params ?? {}) }
+      : params
+    if (!effective) throw new Error(`谱系 ${lineageId} 无启动参数（需先 lineageStart）`)
+    this.lineageParams.set(lineageId, effective)
+    if (!this.driving.has(lineageId) && !this.lineageQueue.some((item) => item.lineageId === lineageId)) {
+      this.lineageQueue.push({ lineageId, params: effective, opts: { resume: true } })
+      this.pumpLineages()
     }
-    return this.lineageStatus(lineageId)
+    return this.lineageStatus(lineageId, workRoot ?? effective.workRoot)
   }
 
   lineageCancel(lineageId: string): CalibHostLineageStatus {
+    this.lineageQueue.splice(0, this.lineageQueue.length, ...this.lineageQueue.filter((item) => item.lineageId !== lineageId))
     const runId = this.registryOfLineage(lineageId).activeRun(lineageId)
     if (runId && this.jobs.has(runId)) this.cancel(runId)
     this.summaryAborts.get(lineageId)?.abort()
+    this.summaryPorts.get(lineageId)?.kill()
+    this.summaryPorts.delete(lineageId)
     return this.lineageStatus(lineageId)
   }
 
-  lineageStatus(lineageId: string): CalibHostLineageStatus {
-    const registry = this.registryOfLineage(lineageId)
+  lineageStatus(lineageId: string, workRoot?: string): CalibHostLineageStatus {
+    const registry = workRoot ? this.registryFor(workRoot) : this.registryOfLineage(lineageId)
     const lineage = registry.getLineage(lineageId)
     if (!lineage) throw new Error(`未知谱系：${lineageId}`)
     const map = (round: ReturnType<CalibRegistry['roundsOf']>[number]): CalibHostLineageRound => ({
@@ -216,9 +245,10 @@ export class CalibHostService {
       presetVersion: round.preset?.presetVersion
     })
     const params = this.lineageParams.get(lineageId)
+    const memoryRoot = params?.workRoot ?? workRoot ?? this.workRoot
     let digest: CalibHostLineageStatus['digest']
     if (params) {
-      const memPath = path.join(params.workRoot ?? this.workRoot, 'lineage', lineageId, 'memory.jsonl')
+      const memPath = path.join(memoryRoot, 'lineage', lineageId, 'memory.jsonl')
       if (fs.existsSync(memPath)) {
         const store = new CalibMemoryStore()
         store.load(memPath)
@@ -248,7 +278,17 @@ export class CalibHostService {
       recoverable: registry.roundsOf(lineageId).filter((r) => r.status === 'interrupted').map(map),
       activeRun: registry.activeRun(lineageId),
       driving: this.driving.has(lineageId),
+      queued: this.lineageQueue.some((item) => item.lineageId === lineageId),
       ...(digest ? { digest } : {})
+    }
+  }
+
+  private pumpLineages(): void {
+    while (this.activeLineages < this.maxConcurrentLineages && this.lineageQueue.length > 0) {
+      const next = this.lineageQueue.shift()!
+      if (this.driving.has(next.lineageId)) continue
+      this.activeLineages += 1
+      this.kickDrive(next.lineageId, next.params, next.opts)
     }
   }
 
@@ -260,11 +300,16 @@ export class CalibHostService {
     const driver = new RoundDriver(this.registryFor(params.workRoot), (request) =>
       request.round === 'SUMMARY' ? this.runSummary(request, params) : this.runRound(request, params)
     )
+    const chunkPolicy =
+      params.maxCues && params.maxChars
+        ? { maxCues: params.maxCues, maxChars: params.maxChars }
+        : undefined
     const promise = driver
       .drive(lineageId, {
         forced: opts.forced,
         resume: opts.resume,
         round: opts.round,
+        ...(chunkPolicy ? { chunkPolicy } : {}),
         stopAfter: params.stopAfter ?? 'SUMMARY',
         onEvent: (event) => {
           this.options.onEvent?.({
@@ -286,8 +331,30 @@ export class CalibHostService {
         })
         return report
       })
+      .catch((error) => {
+        // driver 抛出的未处理异常如果逃出 Promise 链，Node 可能直接退出（Host 静默消失）。
+        // 这里记录并转成可查询的失败报告，保证 pumpLineages 的 finally 一定执行。
+        const message = error instanceof Error ? error.message : String(error)
+        this.options.onEvent?.({
+          jobId: `lineage:${lineageId}`,
+          type: 'stage',
+          at: new Date().toISOString(),
+          state: 'drive/failed',
+          data: { message }
+        })
+        const report: DriveReport = {
+          lineageId,
+          state: 'failed',
+          rounds: [],
+          stopped: 'blocked',
+          recoverable: []
+        }
+        return report
+      })
       .finally(() => {
         this.driving.delete(lineageId)
+        this.activeLineages = Math.max(0, this.activeLineages - 1)
+        this.pumpLineages()
       })
     this.driving.set(lineageId, promise)
   }
@@ -299,6 +366,11 @@ export class CalibHostService {
     const lineage = registry.getLineage(request.lineageId)
     if (!lineage) return { ok: false, blockerCode: 'UNKNOWN_LINEAGE' }
     const workDir = path.join(workRoot, 'lineage', request.lineageId, request.round)
+    const outputDir = params.outputDir?.trim()
+    const artifact = request.round === 'R1'
+      ? nextRoundArtifactPath(request.sourcePath)
+      : nextRoundArtifactPath(request.resumeFrom || request.sourcePath)
+    const outPath = outputDir ? path.join(outputDir, path.basename(artifact)) : undefined
     const parent = registry
       .roundsOf(request.lineageId)
       .filter((round) => round.status === 'done' && round.runId)
@@ -310,6 +382,7 @@ export class CalibHostService {
       mode: lineage.mode,
       workDir,
       workRoot,
+      ...(outPath ? { outPath } : {}),
       memoryPath: path.join(workRoot, 'lineage', request.lineageId, 'memory.jsonl'),
       lineageId: request.lineageId,
       parentRunId: parent?.runId,
@@ -317,12 +390,23 @@ export class CalibHostService {
       sessionStyle: request.preset.validationPolicy.style,
       roundNo: request.preset.roundNo,
       resumeFrom: request.resumeFrom,
+      retrySkipped: params.retrySkipped === true,
       maxCues: request.preset.chunkPolicy.maxCues,
       maxChars: request.preset.chunkPolicy.maxChars,
+      ...(params.chunkConcurrency ? { chunkConcurrency: params.chunkConcurrency } : {}),
+      ...(params.prefetchWindow ? { prefetchWindow: params.prefetchWindow } : {}),
       python: params.python,
       proposer: params.proposer ?? { kind: 'marker' }
     })
-    const settled = await this.waitSettled(request.runId)
+    // 2026-12-09：轮次等待预算按源字幕 cue 数缩放。固定 10 分钟只够短
+    // 视频；45 分钟片（约 1100 cue / 29 块、每块约 3 分钟）需约 90 分钟，
+    // 固定预算会把健康的长校准在 10 分钟处误杀（历次 RUN_EXCEPTION 主因）。
+    let roundTimeoutMs = 600000
+    try {
+      const cueCount = parseSrtCues(fs.readFileSync(request.sourcePath, 'utf8')).length
+      roundTimeoutMs = Math.max(600000, cueCount * 10 * 1000)
+    } catch { /* 读不到源就用默认预算 */ }
+    const settled = await this.waitSettled(request.runId, roundTimeoutMs)
     if (settled.state === 'done' && settled.outputPath) {
       const outSha256 = createHash('sha256').update(fs.readFileSync(settled.outputPath)).digest('hex')
       return { ok: true, outPath: settled.outputPath, outSha256 }
@@ -388,6 +472,7 @@ export class CalibHostService {
       env: { ...process.env, ...(params.python.env ?? {}) },
       timeoutMs: 60000
     })
+    this.summaryPorts.set(request.lineageId, port)
     try {
       await port.start()
       for (let i = 0; i < segments.length; i += 1) {
@@ -505,6 +590,7 @@ export class CalibHostService {
       return { ok: false, blockerCode: error instanceof Error ? error.message.slice(0, 120) : 'SUMMARY_EXCEPTION' }
     } finally {
       this.summaryAborts.delete(request.lineageId)
+      this.summaryPorts.delete(request.lineageId)
       await port.close().catch(() => undefined)
     }
   }
@@ -638,6 +724,9 @@ export class CalibHostService {
     this.stopDream()
     for (const controller of this.summaryAborts.values()) controller.abort()
     this.summaryAborts.clear()
+    for (const port of this.summaryPorts.values()) port.kill()
+    this.summaryPorts.clear()
+    for (const record of this.jobs.values()) record.port?.kill()
     for (const registry of this.registries.values()) registry.close()
     this.registries.clear()
   }
@@ -684,6 +773,7 @@ export class CalibHostService {
     record.status.state = 'cancelling'
     record.status.updatedAt = now()
     record.controller.abort()
+    record.port?.kill()
     return { ...record.status }
   }
 
@@ -724,35 +814,40 @@ export class CalibHostService {
     this.options.onEvent?.({ ...input, jobId: record.status.jobId })
   }
 
-  private buildProposer(
+  private buildProposerRuntime(
     record: HostJobRecord,
-    port: StdioCalibToolPort,
+    port: CalibToolPort,
     preset: ReturnType<typeof presetFor>
-  ): CalibProposer {
+  ): { create: () => CalibProposer } {
     const config = record.params.proposer
-    if (!config || config.kind === 'noop') return new NoopProposer()
-    if (config.kind === 'marker') return new MarkerProposer(config.marker ?? '（校准）')
+    if (!config || config.kind === 'noop') return { create: () => new NoopProposer() }
+    if (config.kind === 'marker') return { create: () => new MarkerProposer(config.marker ?? '（校准）') }
     if (config.configError) throw new Error(config.configError)
     const roles = config.ai?.roles
     if (!roles || !Object.keys(roles).length) {
       throw new Error('agent proposer 需要 ai.roles 配置（Main 服务端注入）')
     }
-    const gateway = new LlmGateway({ roles })
-    // v3 W6：每作业独立 spill 目录 + 预算组装器（D3/D4）。
+    // 每个 worker 独立 gateway，保证 per-propose 计量不串账；端点/角色配置相同。
     const spill = new SpillStore(record.status.workDir ?? path.join(this.workRoot, record.status.jobId))
-    // 预算与工具白名单以预设为准（R1 精校：12 turns / 48 tools / 900s），Main 注入仅作兜底。
-    return new AgentProposer({
-      gateway,
-      port,
-      style: preset.validationPolicy.style,
-      evidenceTools: config.evidenceTools ?? [...preset.toolAllowlist, 'context_pack'],
-      evidencePreflight: true,
-      maxTurns: preset.budget.maxTurns ?? config.maxTurns,
-      maxToolCalls: preset.budget.maxToolCalls ?? config.maxToolCalls,
-      budgetMs: preset.budget.budgetMs ?? config.budgetMs,
-      spill,
-      contextBuilder: new ContextBuilder({ windowTokens: config?.contextTokens ?? 128_000, spill })
-    })
+    const webCircuit = { misses: 0, disabled: false }
+    const create = () =>
+      new AgentProposer({
+        gateway: new LlmGateway({ roles }),
+        port,
+        style: preset.validationPolicy.style,
+        evidenceTools: config.evidenceTools ?? [...preset.toolAllowlist],
+        evidencePreflight: true,
+        maxTurns: preset.budget.maxTurns ?? config.maxTurns,
+        maxToolCalls: preset.budget.maxToolCalls ?? config.maxToolCalls,
+        budgetMs: preset.budget.budgetMs ?? config.budgetMs,
+        singleShot: config.singleShot ?? process.env.VT_CALIB_SINGLE_SHOT !== '0',
+        ...(roles.extractor ? { extractorRole: 'extractor' } : {}),
+        ...(roles.adjudicator ? { adjudicatorRole: 'adjudicator' } : {}),
+        spill,
+        webCircuit,
+        contextBuilder: new ContextBuilder({ windowTokens: config?.contextTokens ?? 128_000, spill })
+      })
+    return { create }
   }
 
   private async execute(record: HostJobRecord): Promise<void> {
@@ -760,13 +855,25 @@ export class CalibHostService {
     record.status.updatedAt = now()
     const params = record.params
     const preset = presetFor(params.roundNo === 2 ? 'R2' : params.roundNo === 3 ? 'SUMMARY' : 'R1')
-    const port = new StdioCalibToolPort({
+    const enginePort = new StdioCalibToolPort({
       command: params.python.exe,
       args: [...(params.python.argsPrefix ?? []), params.python.serverPath],
       cwd: params.python.cwd ?? process.cwd(),
       env: { ...process.env, ...(params.python.env ?? {}) },
       timeoutMs: 60000
     })
+    record.port = enginePort
+    // 原生 TS wiki 能力优先；异常/0 命中回落 Python 引擎（VT_WIKI_NATIVE=0 可整体关闭）。
+    const port = new WikiToolPort(enginePort, { timeoutMs: 15000 })
+    const proposerRuntime = this.buildProposerRuntime(record, port, preset)
+    const envConcurrency = Number(process.env.VT_CALIB_CHUNK_CONCURRENCY ?? NaN)
+    const requestedConcurrency = params.chunkConcurrency ?? (Number.isFinite(envConcurrency) ? envConcurrency : 1)
+    const chunkConcurrency = Number.isFinite(requestedConcurrency)
+      ? Math.max(1, Math.min(4, Math.floor(requestedConcurrency)))
+      : 1
+    const envWindow = Number(process.env.VT_CALIB_PREFETCH_WINDOW ?? NaN)
+    const prefetchWindow =
+      params.prefetchWindow ?? (Number.isFinite(envWindow) && envWindow > 0 ? Math.floor(envWindow) : undefined)
     try {
       const workflow = new CalibWorkflow({
         runId: record.status.runId,
@@ -776,6 +883,9 @@ export class CalibHostService {
         outPath: record.status.outputPath,
         maxCues: params.maxCues ?? preset.chunkPolicy.maxCues,
         maxChars: params.maxChars ?? preset.chunkPolicy.maxChars,
+        maxRounds: preset.feedbackPolicy.maxRounds,
+        adjudication: preset.validationPolicy.adjudication === 'soft',
+        maxOverridesPerChunk: preset.validationPolicy.maxOverridesPerChunk,
         memoryPath: params.memoryPath ?? path.join(params.workRoot ?? this.workRoot, 'calib-memory.jsonl'),
         parentRunId: params.parentRunId,
         lineageId: params.lineageId,
@@ -785,7 +895,11 @@ export class CalibHostService {
         resumeFrom: params.resumeFrom,
         ...(params.officialPath ? { officialPath: params.officialPath } : {}),
         consistency: preset.validationPolicy.consistency,
-        proposer: this.buildProposer(record, port, preset),
+        retrySkipped: params.retrySkipped === true,
+        proposer: proposerRuntime.create(),
+        createProposer: proposerRuntime.create,
+        chunkConcurrency,
+        ...(prefetchWindow ? { prefetchWindow } : {}),
         createPort: () => port,
         sediment: params.roundNo !== 3,
         signal: record.controller.signal,
@@ -811,6 +925,9 @@ export class CalibHostService {
       record.status.error = message
       record.status.updatedAt = now()
       this.emit(record, { type: 'job.failed', at: new Date().toISOString(), data: { error: message } })
+    } finally {
+      if (record.port === enginePort) record.port = undefined
+      await enginePort.close().catch(() => undefined)
     }
   }
 

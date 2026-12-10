@@ -1,0 +1,61 @@
+{
+  "url": "https://www.youtube.com/watch?v=41FRKVJ_Xtk",
+  "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-smoke-3mgsaf40",
+  "startedAt": "2026-12-08T09:57:33",
+  "probe": {
+    "ok": true,
+    "elapsedSec": 12.5,
+    "title": "Wuthering Waves Music Hits Real Hard",
+    "tiers": 3,
+    "error": null
+  },
+  "pipeline": {
+    "ok": true,
+    "elapsedSec": 59.2,
+    "reusedProbe": true,
+    "video": "D:\\原片\\Wuthering Waves Music Hits Real Hard (3)\\Wuthering Waves Music Hits Real Hard.mp4",
+    "videoBytes": 344846395,
+    "folder": "D:\\原片\\Wuthering Waves Music Hits Real Hard (3)",
+    "error": null,
+    "logTail": [
+      "[download]   0.3% of    4.61MiB at    6.18MiB/s ETA 00:00",
+      "[download]   0.7% of    4.61MiB at   10.22MiB/s ETA 00:00",
+      "[download]   1.3% of    4.61MiB at    1.72MiB/s ETA 00:02",
+      "[download]   2.7% of    4.61MiB at    3.20MiB/s ETA 00:01",
+      "[download]   5.4% of    4.61MiB at    2.29MiB/s ETA 00:01",
+      "[download]  10.8% of    4.61MiB at    2.77MiB/s ETA 00:01",
+      "[download]  21.7% of    4.61MiB at    2.90MiB/s ETA 00:01",
+      "[download]  43.3% of    4.61MiB at    3.16MiB/s ETA 00:00",
+      "[download]  86.7% of    4.61MiB at    3.32MiB/s ETA 00:00",
+      "[download] 100.0% of    4.61MiB at    3.36MiB/s ETA 00:00",
+      "[download] 100% of    4.61MiB in 00:00:01 at 2.79MiB/s",
+      "[Merger] Merging formats into \"D:\\ԭƬ\\Wuthering Waves Music Hits Real Hard (3)\\Wuthering Waves Music Hits Real Hard.mp4\"",
+      "Deleting original file D:\\ԭƬ\\Wuthering Waves Music Hits Real Hard (3)\\Wuthering Waves Music Hits Real Hard.f623.mp4 (pass -k to keep)",
+      "Deleting original file D:\\ԭƬ\\Wuthering Waves Music Hits Real Hard (3)\\Wuthering Waves Music Hits Real Hard.f251.webm (pass -k to keep)",
+      "[打包] 视频信息.txt 已生成",
+      "[打包] 封面.jpg（1280x720）已生成",
+      "WARNING: Your yt-dlp version (2026.08.19) is older than 90 days!",
+      "         It is strongly recommended to always use the latest version.",
+      "         Run \"yt-dlp --update\" or \"yt-dlp -U\" to update.",
+      "         To suppress this warning, add --no-update to your command/config.",
+      "[info] 41FRKVJ_Xtk: Downloading 1 format(s): 400+251",
+      "[info] There are no subtitles for the requested languages",
+      "[SubtitlesConvertor] There aren't any subtitles to convert",
+      "[字幕] 字幕未下载：该视频没有 en 字幕轨。已在视频文件夹写入 _字幕获取失败.txt。",
+      "[下载完成] Wuthering Waves Music Hits Real Hard.mp4 (328.87 MB)"
+    ]
+  },
+  "fault": {
+    "elapsedSec": 42.2,
+    "rawIsNull": true,
+    "had180sTimeout": false,
+    "log": [
+      "[信息] 提取视频信息经代理 http://127.0.0.1:9",
+      "[信息] 提取失败（1/2）: ERROR: [youtube] 41FRKVJ_Xtk: Unable to download API page: ('Unable to connect to proxy', NewConnectionError(\"HTTPSConnection(host='127.0.0.1', port=9): Failed to establish a new connection: [WinError",
+      "[信息] 5s 后自动重试 ...",
+      "[错误] 画质提取失败: ERROR: [youtube] 41FRKVJ_Xtk: Unable to download API page: ('Unable to connect to proxy', NewConnectionError(\"HTTPSConnection(host='127.0.0.1', port=9): Failed to establish a new connection: [WinError"
+    ]
+  },
+  "finishedAt": "2026-12-08T09:59:27",
+  "pass": true
+}
