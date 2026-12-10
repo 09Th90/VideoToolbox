@@ -2,12 +2,12 @@
 
 name: CI
 
-# 只做三件低成本、高价值的事：
+# 三道低成本、高价值的门禁：
 #   1. 所有受跟踪的 .py 能过 AST 解析（防手滑提交半截文件）
-#   2. README / LICENSE 与代码事实一致（防文档漂移）
+#   2. 版本号与《文件版本清单》的 blob SHA 一致（防版本漂移）
 #   3. 已跟踪文件里没有明文 API Key（2026-10-22 泄露事件后补）
-# 不做导入冒烟：本项目依赖 PySide6 + Windows API，装齐依赖再跑 import
-# 需要数分钟且极易受模型文件缺失干扰，收益比不划算。等拆包完成后再补。
+# 不做导入冒烟与 Electron 构建：CI 只跑跨平台可复现的静态检查；
+# 安装包与运行时回归在本地 Windows 环境完成。
 
 on:
   push:
@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   checks:
-    name: 语法与文档一致性
+    name: 语法、版本与密钥门禁
     runs-on: ubuntu-latest
     steps:
       - name: 检出代码
@@ -35,15 +35,69 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: 语法解析（受 git 跟踪的 .py）
-        run: python scripts/dev/check_syntax.py
+      - name: 准备 Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
 
-      - name: 文档漂移检查
-        run: python scripts/dev/check_doc_drift.py --ci
+      - name: Python AST 解析（受 git 跟踪的 .py）
+        run: |
+          python - <<'PY'
+          import ast, subprocess, sys
+          raw = subprocess.check_output(["git", "ls-files", "-z", "*.py"])
+          files = [p for p in raw.decode("utf-8", "replace").split("\0") if p]
+          bad = []
+          for f in files:
+              try:
+                  with open(f, "rb") as fh:
+                      ast.parse(fh.read(), filename=f)
+              except SyntaxError as e:
+                  bad.append(f"{f}:{e.lineno}: {e.msg}")
+          if bad:
+              print("\n".join(bad))
+              sys.exit(1)
+          print(f"OK: {len(files)} tracked .py files")
+          PY
+
+      - name: 版本与文件清单一致性
+        run: node tools/release/stamp-versions.mjs --check
 
       # 服务端唯一一道密钥门禁。GitHub 自带的 secret scanning 只认各厂商
       # 公开格式，sk-sp- 这类私有前缀不会告警（2026-10-15 事故正是如此）。
       # 只扫工作区已跟踪文件；全历史扫描在本地 pre-push 钩子里做，避免
       # 每次 CI 都重扫 600+ 提交、4500+ blob。
       - name: 密钥扫描（已跟踪文件）
-        run: python scripts/dev/check_secrets.py
+        run: |
+          python - <<'PY'
+          import os, re, subprocess, sys
+          patterns = {
+              "anthropic": re.compile(r"sk-ant-[A-Za-z0-9_-]{20,}"),
+              "private-prefix": re.compile(r"sk-sp-[A-Za-z0-9_.-]{16,}"),
+              "google-api": re.compile(r"AIza[0-9A-Za-z_-]{35}"),
+              "github": re.compile(r"(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{20,})"),
+              "aws": re.compile(r"AKIA[0-9A-Z]{16}"),
+              "private-key": re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
+          }
+          skip_ext = {".png", ".jpg", ".jpeg", ".ico", ".exe", ".zip", ".7z", ".pdf", ".woff", ".woff2"}
+          raw = subprocess.check_output(["git", "ls-files", "-z"])
+          files = [p for p in raw.decode("utf-8", "replace").split("\0") if p]
+          hits = []
+          for f in files:
+              if os.path.splitext(f)[1].lower() in skip_ext:
+                  continue
+              try:
+                  if os.path.getsize(f) > 8 * 1024 * 1024:
+                      continue
+                  text = open(f, encoding="utf-8", errors="replace").read()
+              except OSError:
+                  continue
+              for name, rx in patterns.items():
+                  for m in rx.finditer(text):
+                      line = text.count("\n", 0, m.start()) + 1
+                      v = m.group(0)
+                      hits.append(f"{f}:{line}: {name}: {v[:8]}...{v[-4:]} (len={len(v)})")
+          if hits:
+              print("\n".join(hits))
+              sys.exit(1)
+          print(f"OK: {len(files)} tracked files")
+          PY
