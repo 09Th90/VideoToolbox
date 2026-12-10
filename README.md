@@ -138,7 +138,7 @@ node node_modules/electron/install.js
 | 音画合并 | 真实 | 自动配对/手动；ASS 烧录/MKV/忽略；无配对预览 |
 | 视频切片 | 真实 | auto/points/durations；copy/auto/encode；无取消 |
 | 视频库 | 真实 | 扫描/缩略图/打开；依赖 Python library-service |
-| 语音转录 | 真实 | 本地 faster-whisper 或云端 Whisper 兼容；VTT 未实现 |
+| 语音转录 | 真实 | 本地 faster-whisper 或云端 Whisper 兼容；实际只落 SRT，VTT 未实现 |
 | 字幕翻译 | 真实 | 单文件/批量文件夹；只收 SRT；单例 FIFO |
 | 字幕校准 | 真实 | 脚本基线 + AI 复校；只改文本；Wiki 原生 |
 | 字幕编辑 | 真实 | mpv/波形/Cue/变换/导出/内嵌字幕 |
