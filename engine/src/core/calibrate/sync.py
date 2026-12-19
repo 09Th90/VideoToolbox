@@ -115,8 +115,13 @@ def _calib_py():
 # 隐藏在后台完成（退出时自动推送）；界面只保留「更新」。
 # 全程静默、直连失败回退内置 mihomo 代理、任何异常只写 logs/calib_sync.log，
 # 绝不影响校准主流程。
+#
+# @deprecated 仅用于老版本客户端的整文件同步兼容，不要把它当成仓库主干当前的
+# 同步源：现行增量同步通道是 engine/src/calib_core/sync.py 的 JSONL 增量日志
+# （baseline.json + inbox/<client_id>/*.jsonl，条目级合并）。老客户端迁移到独立
+# 同步仓或 v4.x JSONL 通道后该整文件通道将退场，详见 docs/engine-migration-status.md。
 GITHUB_PROXY_YAML = os.path.join(APP_DIR, "github_proxy.yaml")
-#: yaml 缺失/解析失败时的兜底默认（与内置 yaml 的 vt-github 段一致）
+#: yaml 缺失/解析失败时的兜底默认（与内置 yaml 的 vt-github 段一致；老客户端兼容用，@deprecated）
 _SYNC_CONN_DEFAULTS = {
     "owner": "09Th90", "repo": "VideoToolbox", "branch": "main",
     "api": "https://api.github.com", "token": "",

@@ -47,18 +47,29 @@ import { runLibraryScan, runLibraryThumbs } from './library-native'
  * library 引擎开关（Round13）：
  * - `native`（默认）：进程内直调 `library-native.ts`，不再起 Python sidecar；
  * - `python`：回到 `_library_cli.py` 旧链路，用于一键回退 / 对照。
+ *   **@deprecated** 仅保留回退与差分对照，计划 v4.26.0 移除；新代码一律走 native。
  *
  * 优先级：显式 deps.engine > 注入 deps.runner（等价 Python wire 路径，保住既有单测语义）
  * > 环境变量 `VT_LIBRARY_ENGINE` > 默认 native。
  */
 export const LIBRARY_ENGINE_ENV = 'VT_LIBRARY_ENGINE'
 export type LibraryEngine = 'native' | 'python'
+let warnedLibraryPythonFallback = false
 
 export function resolveLibraryEngine(deps: LibraryAdapterDeps = {}): LibraryEngine {
   if (deps.engine === 'native' || deps.engine === 'python') return deps.engine
   if (deps.runner) return 'python'
   const raw = (process.env[LIBRARY_ENGINE_ENV] || '').trim().toLowerCase()
-  return raw === 'python' ? 'python' : 'native'
+  if (raw === 'python') {
+    if (!warnedLibraryPythonFallback) {
+      warnedLibraryPythonFallback = true
+      console.warn(
+        '[library] VT_LIBRARY_ENGINE=python 已废弃（计划 v4.26.0 移除），仅保留回退/差分对照；默认走 native。'
+      )
+    }
+    return 'python'
+  }
+  return 'native'
 }
 
 /** library 服务入口（默认 <Python root>/src/features/library/_library_cli.py）。 */

@@ -60,6 +60,7 @@ import { runMergeNative } from './merge-native'
  * 媒体引擎开关（Round13）：
  * - `native`（默认）：merge-run / split-run 走进程内原生执行器，不再起 Python 服务；
  * - `python`：回到 `_media_service.py`，用于一键回退与差分对照。
+ *   **@deprecated** 仅保留回退与差分对照，计划 v4.26.0 移除；新代码一律走 native。
  *
  * 优先级：显式 deps.engine > 注入 deps.runner（等价 Python wire 路径，保住既有单测语义）
  * > 环境变量 `VT_MEDIA_ENGINE` > 默认 native。
@@ -67,12 +68,22 @@ import { runMergeNative } from './merge-native'
  */
 export const MEDIA_ENGINE_ENV = 'VT_MEDIA_ENGINE'
 export type MediaEngine = 'native' | 'python'
+let warnedMediaPythonFallback = false
 
 export function resolveMediaEngine(deps: MediaAdapterDeps = {}): MediaEngine {
   if (deps.engine === 'native' || deps.engine === 'python') return deps.engine
   if (deps.runner) return 'python'
   const raw = (process.env[MEDIA_ENGINE_ENV] || '').trim().toLowerCase()
-  return raw === 'python' ? 'python' : 'native'
+  if (raw === 'python') {
+    if (!warnedMediaPythonFallback) {
+      warnedMediaPythonFallback = true
+      console.warn(
+        '[media] VT_MEDIA_ENGINE=python 已废弃（计划 v4.26.0 移除），仅保留回退/差分对照；默认走 native。'
+      )
+    }
+    return 'python'
+  }
+  return 'native'
 }
 
 /** 媒体服务入口（默认 <Python root>/src/features/_media_cli.py）。 */
