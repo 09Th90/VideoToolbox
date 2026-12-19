@@ -272,7 +272,9 @@ def main():
         target = args.out or os.path.join(ROOT, "subtitle_calib_merged.py")
         expected = to_crlf(text).encode("utf-8")
         actual = open(target, "rb").read() if os.path.isfile(target) else b""
-        if actual == expected:
+        # 生成物统一写 CRLF；Linux/macOS 检出后工作区为 LF，比较时归一化换行，
+        # 避免仅因平台换行差异误报不一致。
+        if actual.replace(b"\r\n", b"\n") == expected.replace(b"\r\n", b"\n"):
             print(f"CHECK OK：{target} 与生成结果一致")
         else:
             print(f"CHECK FAIL：{target} 与生成结果不一致（actual {len(actual)} B）")
