@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.24.0
+# @version 4.25.0
 
 """把 YouTube live_chat JSONL 拍平成统一弹幕条目。
 

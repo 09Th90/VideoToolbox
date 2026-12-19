@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /** 对外工具工厂：search / fetch / searchStructured / fetchStructured（对应原版 make_tools）。 */
 import { BING_TIMEOUT, CACHE_TTL_MS, DEFAULT_TIMEOUT_MS, MAX_TOTAL_HITS } from './constants.js'

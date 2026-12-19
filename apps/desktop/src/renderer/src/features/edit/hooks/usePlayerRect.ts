@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * P6-4 视频区几何巡检：active && live 时 rAF 巡检 host 矩形，

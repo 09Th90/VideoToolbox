@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.24.0
+# @version 4.25.0
 """subtitle-service —— 无 Qt 字幕服务（R4-00a 契约 / 五类操作）。
 
 协议（contracts/subtitle-service.schema.json）

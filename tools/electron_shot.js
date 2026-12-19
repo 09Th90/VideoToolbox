@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 // 渲染截图：启动构建产物，逐页切换并 capturePage 存 PNG 供目检。
 // 运行：npm run build && npx electron tools/electron_shot.js

@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 // P6-5 整机 live 检查：真实编辑页 + 真 daemon（libmpv 子窗）+ 2000 cue 性能基准。
 //

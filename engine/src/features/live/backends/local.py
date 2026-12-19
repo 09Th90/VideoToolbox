@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.24.0
+# @version 4.25.0
 """本地 Index-Echo 后端：一次 HTTP 转录同时得到原文与译文。
 
 引擎默认返回 ``{"text": "原文\\n译文"}``；``format=json`` 时 ``segments``

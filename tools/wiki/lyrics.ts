@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * 歌词 sidecar：为 wiki_knowledge.json 中的歌曲条目寻找公开歌词页。

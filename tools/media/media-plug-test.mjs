@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * media 三积木整目录拔插验收（临时副本 + try/finally 恢复；照 home-plug-test.mjs）。

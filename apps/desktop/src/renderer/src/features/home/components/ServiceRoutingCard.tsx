@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * 服务路由表：把 feature.json 的对象声明摊开给用户看。

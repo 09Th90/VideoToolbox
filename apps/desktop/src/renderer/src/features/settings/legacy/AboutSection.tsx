@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * 更新与关于（几何对齐 refs/settings-about 行表）：

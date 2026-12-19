@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * 校验 engine/subtitle_calib_merged.py 与 engine/src/calib_core 真源一致。

@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * home 导航契约测试（静态，不构建、不启动 Electron）。

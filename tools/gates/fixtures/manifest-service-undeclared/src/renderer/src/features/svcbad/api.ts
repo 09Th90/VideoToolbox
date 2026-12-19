@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * 违规夹具：页面直接调用两个宿主服务，但 feature.json.services 为空，

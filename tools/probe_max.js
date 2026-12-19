@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 const { app, BrowserWindow } = require('electron')
 require('../apps/desktop/out/main/index.js')

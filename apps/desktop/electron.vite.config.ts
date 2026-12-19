@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import react from '@vitejs/plugin-react'

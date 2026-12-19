@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * 本机假投稿服务（W5-E 真跑演练用）。

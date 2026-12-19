@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.24.0
+# @version 4.25.0
 """弹幕 JSON（YouTube 直播聊天回放）拉取（core/download 内部模块）。
 
 与字幕同口径：视频下载成功后按需补拉，失败 / 无弹幕不阻断视频。

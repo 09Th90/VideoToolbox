@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.24.0
+# @version 4.25.0
 
 """P6-5 透明回归双位置差分探针（独立可复跑，非生产；不进 build/tsconfig）。
 

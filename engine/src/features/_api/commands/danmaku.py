@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.24.0
+# @version 4.25.0
 """danmaku 命令编排（CLI / MCP 共用）。"""
 from __future__ import annotations
 

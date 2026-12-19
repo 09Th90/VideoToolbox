@@ -1,4 +1,4 @@
-# @version 4.24.0
+# @version 4.25.0
 """MediaWiki API 客户端（极简，只用标准库）。
 
 只用三类查询：

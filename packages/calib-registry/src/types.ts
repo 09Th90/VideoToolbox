@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 export type RoundKind = 'R1' | 'R2' | 'SUMMARY'
 export type RoundStatus = 'reserved' | 'running' | 'done' | 'failed' | 'cancelled' | 'interrupted'

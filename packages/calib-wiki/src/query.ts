@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /** 查询归一、相关性、标题排序、来源分级、去重（原版纯函数逐条移植）。 */
 import { MAX_FETCH_CHARS, MAX_RESULTS, MAX_TOTAL_HITS } from './constants.js'

@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'

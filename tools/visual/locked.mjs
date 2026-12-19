@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * 串行化「构建 + 截图」：多路 Worker 共用一个仓库时，vite 会写同一个 out/，

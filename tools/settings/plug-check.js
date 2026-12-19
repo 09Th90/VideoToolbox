@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * settings 整目录拔插验收的 Electron 检查器。

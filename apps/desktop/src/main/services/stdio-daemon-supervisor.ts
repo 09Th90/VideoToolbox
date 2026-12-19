@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * 常驻 stdio daemon 监管基类（player / pipeline / live 共用）。

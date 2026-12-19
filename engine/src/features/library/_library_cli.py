@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.24.0
+# @version 4.25.0
 """library-service CLI 壳：注册 ``agent_cli.py library-service``（Round8 A-1）。
 
 照 ``_editor_cli.py`` / ``_media_cli.py`` 薄壳模板：本模块 **不 import**

@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * 第二轮设置契约测试（纯 Node + tsx，不启动 Electron、不发起网络请求）。

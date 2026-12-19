@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * 主进程 / preload 之间的 IPC 契约（唯一事实来源）。

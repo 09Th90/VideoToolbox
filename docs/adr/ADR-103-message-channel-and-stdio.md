@@ -1,4 +1,4 @@
-<!-- @version 4.24.0 -->
+<!-- @version 4.25.0 -->
 
 # ADR-103：Electron 内用 `MessageChannelMain`，CI 用 stdio adapter
 

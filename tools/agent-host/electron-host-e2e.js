@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * P1 Electron E2E：真实 Main + preload + utilityProcess Host。

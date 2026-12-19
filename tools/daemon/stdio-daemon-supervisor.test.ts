@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * StdioDaemonSupervisor 纯 Node 单测：验证公共生命周期与 shouldRestart(exitCode) 策略。

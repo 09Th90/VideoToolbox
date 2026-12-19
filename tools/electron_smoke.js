@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 // Electron 端到端冒烟：启动构建产物 out/main，真实建窗 + preload，
 // 通过 window.api 走 IPC 验证 config / ffmpeg / 模式列表 / 真实校准。

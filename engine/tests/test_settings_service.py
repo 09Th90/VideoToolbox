@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.24.0
+# @version 4.25.0
 """settings 服务契约测试（无 Qt / 无真实网络 / 无真实数据迁移）。
 
 运行：

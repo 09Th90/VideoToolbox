@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.24.0
+// @version 4.25.0
 
 /** G3（P3 Python MCP 领域引擎）门禁：工具契约、Host 连通、黄金语料等价。 */
 import { spawn, spawnSync } from 'node:child_process'

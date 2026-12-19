@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /** 纯函数单测：查询归一 / HTML / wikitext / 标题规范化 / 必应解析 / URL 识别。 */
 import assert from 'node:assert/strict'

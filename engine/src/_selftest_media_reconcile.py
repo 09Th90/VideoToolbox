@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# @version 4.24.0
+# @version 4.25.0
 """下载任务僵尸状态对账自检（零网络、零 yt-dlp、零 Qt）。
 
 覆盖：

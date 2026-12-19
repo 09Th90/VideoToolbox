@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createInterface } from 'node:readline'

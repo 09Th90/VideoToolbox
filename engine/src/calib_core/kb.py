@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.24.0
+# @version 4.25.0
 """对象级知识库 audit/export/lookup/lint
 
 源：subtitle_calib_merged.py L10668-L11184 @ 97d7d463（2026-10-24 冻结快照）

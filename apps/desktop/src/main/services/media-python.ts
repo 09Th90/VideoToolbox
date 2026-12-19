@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * Python media-service 主进程适配层（download-probe / download-run / download-cancel / merge-run / split-run）。

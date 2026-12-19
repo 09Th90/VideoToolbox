@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * P8 安装目录验收：不看构建目录，只看真实安装后的文件、哈希、随包 Python。

@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 import path from 'node:path'
 import os from 'node:os'

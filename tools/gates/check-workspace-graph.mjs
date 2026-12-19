@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * Workspace 依赖图门禁（干净 clone 可复现性保障）。

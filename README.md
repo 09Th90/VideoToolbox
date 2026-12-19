@@ -1,10 +1,10 @@
-<!-- @version 4.24.0 -->
+<!-- @version 4.25.0 -->
 
 # 视频工具箱
 
 视频工具箱是一款面向视频二创与字幕制作的 Windows 桌面应用，基于 TypeScript + Node.js + Electron + React + Vite 构建。功能覆盖视频下载、音画合并、视频切片、视频库、语音转录、字幕翻译、字幕校准、字幕编辑、实时字幕，以及 8 阶段自动化流水线。
 
-> 当前版本：**v4.24.0 开发版**。
+> 当前版本：**v4.25.0 开发版**。
 
 ## 版本与文件清单
 
@@ -131,7 +131,7 @@ node node_modules/electron/install.js
 - 字幕工作台：`useSubtitleWorkspace` 聚合转录/翻译/校准的文件、选项、日志、进度与动作；任务创建在首页，合成在字幕编辑页。
 - 不伪造空态/成功态：所有页面以 `ok/status/error` 信封为准，失败显示真实原因。
 
-## 功能现状（v4.24.0）
+## 功能现状（v4.25.0）
 
 | 能力 | 状态 | 说明 |
 | --- | --- | --- |
@@ -175,6 +175,7 @@ node node_modules/electron/install.js
 - [用户版](<docs/程序说明书(用户版).md>)
 - [开发版](<docs/程序说明书(开发版).md>)
 - [一页速查](<docs/使用说明.md>)
+- [v4.25.0 发布说明](docs/release/v4.25.0-dev.md)
 - [v4.24.0 发布说明](docs/release/v4.24.0-dev.md)
 - [v4.22.5 发布说明](docs/release/v4.22.5-dev.md)
 - [安装与打包](docs/release/packaging.md)

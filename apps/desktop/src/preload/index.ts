@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * 渲染层桥接：只按 src/shared/ipc-contract.ts 的白名单暴露方法。

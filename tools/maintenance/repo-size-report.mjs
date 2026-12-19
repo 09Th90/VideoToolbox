@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * 受跟踪文件体积报告（按索引里的 blob 体积统计，Git LFS 指针按指针文本计）。

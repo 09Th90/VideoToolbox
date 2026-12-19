@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.24.0
+# @version 4.25.0
 """实时字幕配置：``data/live_config.json`` + 项目一全局 AI/ASR 只读配置。
 
 设计约束

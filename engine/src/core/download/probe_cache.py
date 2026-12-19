@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.24.0
+# @version 4.25.0
 
 """URL 探测结果缓存（下载页 download-probe 与流水线链接任务共享）。
 

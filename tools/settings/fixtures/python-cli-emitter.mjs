@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 const mode = process.argv[2] || 'utf8'
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))

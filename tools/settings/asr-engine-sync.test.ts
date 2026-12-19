@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * ASR 双写：桌面设置段 → 引擎（经 `agent_cli settings patch` 下发）。

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.24.0
+// @version 4.25.0
 
 /** P7 评测 CLI：黄金语料回放、拒绝原因聚类、规则候选、Mock A/B。 */
 import fs from 'node:fs'

@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * 模型自动识别服务（ZCode 化 M1）：GET {base}/models → 模型列表 / 上下文窗口 / 思考档位。

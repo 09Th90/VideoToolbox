@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * test:live:python —— C-4 包装 C-1 live-daemon 自检 + 独立 netguard 0-socket 探针

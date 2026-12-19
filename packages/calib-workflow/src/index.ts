@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 export * from './state-machine.js'
 export * from './events.js'

@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * 渲染进程崩溃后的 GPU 自动降级状态（`<userData>/gpu-recovery.json`）。

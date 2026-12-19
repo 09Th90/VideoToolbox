@@ -1,4 +1,4 @@
-<!-- @version 4.24.0 -->
+<!-- @version 4.25.0 -->
 
 # features/edit —— 字幕编辑积木（Round7 / I5）
 

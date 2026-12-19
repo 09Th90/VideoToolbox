@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * Python media-service 适配层 + 下载队列测试（纯 Node / fake runner，不依赖真实 Python）。

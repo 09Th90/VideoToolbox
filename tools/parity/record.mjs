@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * golden 录制：把 Python 版（oracle）的真实输出固化成 JSON，供 TS 实现做差分。

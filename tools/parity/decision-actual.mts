@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * 与 oracles/decision_oracle.py 同形输出的 TS 侧实现（用于差分对比）。

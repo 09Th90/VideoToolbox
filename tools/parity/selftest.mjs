@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * compare.mjs 自测：先证明「未实现时一定失败」，再证明容差与键集合规则符合预期。

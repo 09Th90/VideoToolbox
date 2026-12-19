@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * Python subtitle-service 主进程适配层（旧 calib / translate / transcribe 通道 + 新 compose）。

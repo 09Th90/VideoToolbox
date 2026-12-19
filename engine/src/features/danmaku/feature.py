@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.24.0
+# @version 4.25.0
 """弹幕功能清单：YouTube 直播聊天 → ASS → 透明弹幕层 / 烧录成片。"""
 from features._registry import CliCommand, FeatureSpec
 

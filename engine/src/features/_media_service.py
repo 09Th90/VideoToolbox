@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.24.0
+# @version 4.25.0
 """media-service —— 无 Qt 媒体服务（Round5 契约 / 五类操作）。
 
 协议（contracts/media-service.schema.json，ADR-0002 §4）

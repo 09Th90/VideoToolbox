@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * 阶段 → 目标页映射（对齐 Python STAGE_JUMP 语义，inventory §3）。

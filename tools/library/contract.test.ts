@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * test:library:contract —— 视频库三通道契约一致性 + schema ↔ TS 类型对齐静态校验。

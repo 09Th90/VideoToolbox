@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 // I5 spike S3 主进程（仅实验）：在 S1 胜出路径（transparent BrowserWindow +
 // Python 子窗口 + libmpv）上跑播放能力矩阵，结果写 data/tmp/spike_s3_results.json。

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.24.0
+# @version 4.25.0
 """settings 服务层（无 Qt · JSON 契约 v1 · 供 Electron 主进程与 agent_cli 调用）。
 
 设计边界

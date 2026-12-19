@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * 主播声纹筛选执行链（Round13 / W2 补齐）：转录成功后，按 `selection.json`

@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * player-daemon 单元测试（fake transport，不 spawn 真 Python；P4 daemon 在途，真联调归集成轮）。

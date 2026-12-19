@@ -1,4 +1,4 @@
-<!-- @version 4.24.0 -->
+<!-- @version 4.25.0 -->
 
 # VT-CalibAgent v2：Electron 45 / Node 24 全面升级与架构重写计划书
 

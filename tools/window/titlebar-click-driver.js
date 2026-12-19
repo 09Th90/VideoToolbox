@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 // 标题栏真实点击驱动：只在 titlebar-dblclick-check.js --real-dblclick 时由父进程拉起。
 // 做一件事：把光标挪到目标点，按指定次数做真实左键点击（默认 1 次 = 激活，2 次 = 双击）。

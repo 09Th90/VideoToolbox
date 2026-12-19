@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * B-3 流水线离线全链端到端验收（真 daemon、真 supervisor、临时数据根、网络闸门）。

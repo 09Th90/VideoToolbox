@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * compose argv TS 侧「实际值」：纯函数直出，不做 IO 校验（校验在执行器里）。

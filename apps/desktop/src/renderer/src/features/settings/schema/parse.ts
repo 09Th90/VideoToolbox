@@ -1,4 +1,4 @@
-// @version 4.24.0
+// @version 4.25.0
 
 /**
  * settings 分片的形状校验（纯函数，不读文件、不碰 React）。

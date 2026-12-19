@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.24.0
+# @version 4.25.0
 """_pipeline_daemon —— 流水线常驻子进程（Round8 B-1 · I6）。
 
 ADR：``docs/round8/pipeline-adr.md``；契约：``contracts/pipeline-service.schema.json``。

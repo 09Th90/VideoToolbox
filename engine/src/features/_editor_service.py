@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.24.0
+# @version 4.25.0
 """editor-service —— 无 Qt 字幕编辑服务（Round6 契约 / ADR-0003，四类操作）。
 
 协议（contracts/editor-service.schema.json，ADR-0003 §4）
