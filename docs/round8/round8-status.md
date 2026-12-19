@@ -1,5 +1,7 @@
 # Round8 进度快照（B-0…B-3 集成验收完成，待主模型终审）
 
+> 状态：已过期历史快照（2026-11-30 阶段记录，2026-12-19 清理标注）；Round8 后续总结见 `docs/round8/round8-report.md`。
+
 - 日期：2026-11-30
 - 状态：**A（视频库）已交付；B-0 / B-1 / B-2 / B-3 全链已完成并落证据**。B-3 全量回归 27 项 **27 pass / 0 red**；首轮 `test:library:smoke` residual-process 红灯已按「快照前显式收口 daemon + 等待 cli 退出」的测试侧口径修正并复跑转绿（9/9），断言未放宽；待主模型终审的仅 Round8 阶段总结与记忆更新。
 - 停止时的工程状态：TS `typecheck` / `build` 绿；回归收尾 electron / python / pythonw / ffmpeg / mpv 残留进程均为 0；生产 `data/pipeline_state.json` 跑前跑后 sha256+size+mtime 逐位一致，无锁、无崩溃标记。

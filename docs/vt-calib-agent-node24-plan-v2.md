@@ -2,6 +2,8 @@
 
 # VT-CalibAgent v2：Electron 45 / Node 24 全面升级与架构重写计划书
 
+> 状态：已实施完成（历史计划归档参考，2026-12-19 清理标注）。当前架构与维护口径以 `README.md`、`docs/程序说明书(开发版).md`、`docs/engine-migration-status.md` 为准。
+
 - 文档版本：v2.0
 - 日期：2026-12-01
 - 状态：待评审；评审通过后作为 v2 重写基线
