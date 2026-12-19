@@ -21,13 +21,15 @@ const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '..', '..', '..')
 const PYTHON_ROOT = (process.env.VT_PYTHON_ROOT ||
-  path.resolve(ROOT, '..', '视频工具箱')).trim()
+  path.resolve(ROOT, 'engine')).trim()
 const PYTHON_EXE = (process.env.VT_PYTHON_EXE ||
   path.join(PYTHON_ROOT, 'tools', 'python', 'python.exe')).trim()
 const MPV_DIR = (process.env.VT_MPV_DIR ||
   path.join(PYTHON_ROOT, 'tools', 'mpv')).trim()
 const DEFAULT_MEDIA = path.join(PYTHON_ROOT, 'data', 'tmp', 'spike_media', 'gen.mp4')
-const MEDIA = (process.env.LIVE_MEDIA || DEFAULT_MEDIA).trim()
+const LEGACY_MEDIA = path.resolve(ROOT, '..', '视频工具箱', 'data', 'tmp', 'spike_media', 'gen.mp4')
+const MEDIA = (process.env.LIVE_MEDIA ||
+  (fs.existsSync(DEFAULT_MEDIA) ? DEFAULT_MEDIA : (fs.existsSync(LEGACY_MEDIA) ? LEGACY_MEDIA : DEFAULT_MEDIA))).trim()
 
 const LOG_DIR = path.join(ROOT, 'docs', 'round7', 'logs')
 const SHOT_DIR = path.join(ROOT, 'docs', 'round7', 'spike-shots')

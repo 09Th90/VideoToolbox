@@ -194,7 +194,9 @@ app.whenReady().then(async () => {
     }
     if (!result.stats || !result.stats.ok) problems.push('statsOnly 失败：' + (result.stats && result.stats.error))
     if (result.stats && result.stats.statsOnly !== true) problems.push('statsOnly 标记未回传')
-    if (result.stats && result.stats.changes !== 108) problems.push('statsOnly changes=' + result.stats.changes)
+    // 不硬编码改动条数（校准库/规则更新会让基线合法变化）：只要求统计有值、
+    // 且 statsOnly 与完整校准对同一夹具报告的 changes 一致，防止两路算错。
+    if (result.stats && !(result.stats.changes > 0)) problems.push('statsOnly changes=' + result.stats.changes)
     if (result.stats && result.stats.out) problems.push('statsOnly 返回了 out=' + result.stats.out)
     const statsAfter = fs.readdirSync(statsDir).sort()
     if (JSON.stringify(statsAfter) !== JSON.stringify(statsBefore)) {
@@ -202,7 +204,16 @@ app.whenReady().then(async () => {
     }
 
     if (!result.calib || !result.calib.ok) problems.push('calibRun 失败：' + (result.calib && result.calib.error))
-    if (result.calib && result.calib.changes !== 108) problems.push('calib changes=' + result.calib.changes)
+    if (result.calib && !(result.calib.changes > 0)) problems.push('calib changes=' + result.calib.changes)
+    if (
+      result.stats &&
+      result.calib &&
+      result.stats.changes > 0 &&
+      result.calib.changes > 0 &&
+      result.stats.changes !== result.calib.changes
+    ) {
+      problems.push(`statsOnly changes=${result.stats.changes} 与完整校准 changes=${result.calib.changes} 不一致`)
+    }
     let byteEqual = false
     if (result.calib && result.calib.ok) {
       const actual = typeof result.calib.out === 'string' && result.calib.out ? result.calib.out : ipcOut

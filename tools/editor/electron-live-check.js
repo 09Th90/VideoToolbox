@@ -63,7 +63,7 @@ H.installDialogQueue(dialogQueue)
 if (SF_RAW) app.commandLine.appendSwitch('force-device-scale-factor', SF_RAW)
 
 // 挂载真实主进程（窗口装配 / IPC / daemon 服务都在 out/main/index.js）。
-require('../../out/main/index.js')
+require(path.join(__dirname, '..', '..', 'apps', 'desktop', 'out', 'main', 'index.js'))
 
 // ------------------------------------------------------------------
 // 日志 / 报告骨架

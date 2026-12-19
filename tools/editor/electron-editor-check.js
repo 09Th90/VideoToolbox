@@ -17,10 +17,33 @@
 
 const fs = require('node:fs')
 const path = require('node:path')
+const { spawnSync } = require('node:child_process')
 const H = require('./lib/electron-harness')
 
 const TAG = 'editor-check'
 const TEMP_ROOT = H.setupIsolation()
+
+// 10s 样片：speed 断言需要 2× 播满 1s 不碰 EOF；旧版依赖外部工程 2s gen.mp4 会假红。
+// 每次在隔离临时目录用仓库自带 ffmpeg 生成，失败时回退既有 H.MEDIA。
+function makeTenSecondSample() {
+  const out = path.join(TEMP_ROOT, 'sample-10s.mp4')
+  const ffmpeg = path.join(H.ROOT, 'engine', 'tools', 'ffmpeg.exe')
+  if (fs.existsSync(ffmpeg)) {
+    const result = spawnSync(
+      ffmpeg,
+      [
+        '-y', '-hide_banner', '-loglevel', 'error',
+        '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=30:duration=10',
+        '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', out
+      ],
+      { encoding: 'utf8' }
+    )
+    if (result.status === 0 && fs.existsSync(out) && fs.statSync(out).size > 0) return out
+    console.log('[editor-check] ffmpeg 生成 10s 样片失败，回退 H.MEDIA：' + (result.stderr || '').slice(0, 200))
+  }
+  return H.MEDIA
+}
+const MEDIA = makeTenSecondSample()
 
 const SMALL_SRT = H.makeSrtFile(TEMP_ROOT, 3, { spanMs: 12000, tag: 'small' })
 const BIG_SRT = H.makeSrtFile(TEMP_ROOT, 2000, { tag: 'big' })
@@ -29,10 +52,10 @@ const OUT_ASS = path.join(TEMP_ROOT, 'export.ass')
 const FULL_SHOT = path.join(TEMP_ROOT, 'full-window.png')
 
 // 对话框桩：可变队列，后续点击前可 push 下一个路径。
-const dialogQueue = [H.MEDIA, SMALL_SRT]
+const dialogQueue = [MEDIA, SMALL_SRT]
 H.installDialogQueue(dialogQueue)
 
-require('../../out/main/index.js')
+require(path.join(__dirname, '..', '..', 'apps', 'desktop', 'out', 'main', 'index.js'))
 
 const report = H.createReport(TAG, 2000, { smallSrt: SMALL_SRT, bigSrt: BIG_SRT, outSrt: OUT_SRT, outAss: OUT_ASS })
 const log = H.makeLogger(report, TAG)
@@ -243,6 +266,9 @@ H.app.whenReady().then(async () => {
     }
     await H.clickToolbarButton(win, '打开字幕')
     const loaded = await H.waitFor(win, (s) => (s.cueCount ?? 0) >= 3, 15000, '小样本字幕载入')
+    // 现行 UI 的 cue 全量列表在抽屉里（按需挂载）；后面步骤基于 .ed-cue-row 操作，先展开。
+    await H.clickToolbarButton(win, '展开时间轴')
+    await H.waitFor(win, (s) => (s.rowCount ?? 0) >= 3, 5000, '字幕抽屉展开')
     return { fps: ready.fps, aspect: ready.aspect, durationMs: ready.durationMs, cueCount: loaded.cueCount }
   })
 
@@ -385,7 +411,7 @@ H.app.whenReady().then(async () => {
     const bridge = await H.evalJs(win, `(async () => {
       if (typeof window.api?.composeRun !== 'function') return { ok: false, message: '桥未暴露 composeRun' };
       const res = await window.api.composeRun({
-        video: ${JSON.stringify(H.MEDIA)},
+        video: ${JSON.stringify(MEDIA)},
         sub: ${JSON.stringify(SMALL_SRT)},
         container: 'mp4', mode: 'soft', out: ${JSON.stringify(outMp4)}
       });
@@ -393,7 +419,7 @@ H.app.whenReady().then(async () => {
     })()`)
     await H.sleep(500)
     const produced = fs.existsSync(outMp4) ? fs.statSync(outMp4).size : 0
-    const sourceSize = fs.existsSync(H.MEDIA) ? fs.statSync(H.MEDIA).size : 0
+    const sourceSize = fs.existsSync(MEDIA) ? fs.statSync(MEDIA).size : 0
     const ok = produced > sourceSize
     if (!ok) throw new Error(`产出不达标：produced=${produced} source=${sourceSize} bridge=${JSON.stringify(bridge)}`)
     return { produced, sourceSize, bridgeOk: bridge && bridge.ok, bridgeOut: bridge && (bridge.result?.out || bridge.out) }
@@ -447,7 +473,7 @@ H.app.whenReady().then(async () => {
     // speed：重载样片复位播放头（守 EOF，绕过本地头与 daemon seek 不同步）；
     // 确认进入播放态后再开 1s 窗；1× d1 → 再次重载 → 2× d2。
     const reload = async () => {
-      dialogQueue.push(H.MEDIA)
+      dialogQueue.push(MEDIA)
       await H.clickToolbarButton(win, '打开视频')
       await H.waitFor(win, (s) => /就绪/.test(s.statusText), 20000, '重载复位')
       await H.sleep(400)

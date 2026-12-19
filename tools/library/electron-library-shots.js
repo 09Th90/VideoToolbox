@@ -60,7 +60,7 @@ fs.mkdirSync(FIX_EMPTY, { recursive: true })
 makeVideo(path.join(FIX_VID, 'clip-a.mp4'))
 makeVideo(path.join(FIX_VID, 'clip-b.mp4'))
 
-require('../../out/main/index.js')
+require(path.join(ROOT, 'apps', 'desktop', 'out', 'main', 'index.js'))
 
 const report = {
   startedAt: new Date().toISOString(),
