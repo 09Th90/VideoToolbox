@@ -5,34 +5,34 @@ chcp 936 >nul
 setlocal EnableExtensions
 cd /d "%~dp0"
 
-rem ---------- ï¿½ï¿½Ð¯ Node / ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½æ£ºÖ»Ð´ï¿½ï¿½Ä¿Ä¿Â¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È¾ÏµÍ³ï¿½ï¿½ ----------
+rem ---------- ±ãÐ¯ Node / ¹¹½¨»º´æ£ºÖ»Ð´ÏîÄ¿Ä¿Â¼£¬²»ÎÛÈ¾ÏµÍ³ÅÌ ----------
 if exist ".tools\node-v24.22.3-win-x64\node.exe" set "PATH=%CD%\.tools\node-v24.22.3-win-x64;%PATH%"
 if not defined npm_config_cache set "npm_config_cache=%CD%\.cache\npm"
 if not defined ELECTRON_CACHE set "ELECTRON_CACHE=%CD%\.cache\electron"
-title ï¿½ï¿½Æµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+title ÊÓÆµ¹¤¾ßÏä Æô¶¯Æ÷
 
 rem ==========================================================
-rem  ï¿½ï¿½Æµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Å±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¼ï¿½ï¿½ï¿½ï¿½ï¿½ GBK / cp936ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ UTF-8ï¿½ï¿½
+rem  ÊÓÆµ¹¤¾ßÏä Æô¶¯½Å±¾£¨±¾ÎÄ¼þ±£´æÎª GBK / cp936£¬²»ÊÇ UTF-8£©
 rem
-rem  Ë«ï¿½ï¿½ / ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½.bat dev        ï¿½ï¿½ï¿½ï¿½Ä£Ê½ï¿½ï¿½Vite HMR + Electron ï¿½È¸ï¿½ï¿½Â£ï¿½
-rem  ï¿½ï¿½ï¿½ï¿½.bat dev kill               ï¿½È½ï¿½ï¿½ï¿½Õ¼ï¿½ï¿½ 5173 ï¿½Ä¾ï¿½Êµï¿½ï¿½ï¿½ï¿½ï¿½Ù¿ï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½
-rem  ï¿½ï¿½ï¿½ï¿½.bat dev clean              ï¿½ï¿½ï¿½ï¿½ï¿½È¾ï¿½ã»ºï¿½æ£¨Cache/Code Cacheï¿½ï¿½ï¿½Ù¿ï¿½
-rem  ï¿½ï¿½ï¿½ï¿½.bat preview                Ô¤ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï£¨È± out / agent-host Ê±ï¿½Ô¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
-rem  ï¿½ï¿½ï¿½ï¿½.bat build                  Ç¿ï¿½ï¿½ï¿½ï¿½ï¿½Â¹ï¿½ï¿½ï¿½ï¿½ï¿½Ô¤ï¿½ï¿½
-rem  ï¿½ï¿½ï¿½ï¿½.bat check                  ï¿½ï¿½ï¿½ï¿½ï¿½Ô¼ì£¬ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ó¦ï¿½ï¿½
-rem  ï¿½ï¿½ï¿½ï¿½.bat clean                  ï¿½ï¿½ï¿½ï¿½È¾ï¿½ã»ºï¿½æ£¨ï¿½ï¿½ï¿½ï¿½ï¿½Ë³ï¿½Ó¦ï¿½Ã£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+rem  Ë«»÷ / ÔËÐÐ Æô¶¯.bat dev        ¿ª·¢Ä£Ê½£¨Vite HMR + Electron ÈÈ¸üÐÂ£©
+rem  Æô¶¯.bat dev kill              ÏÈ½áÊøÕ¼ÓÃ 5173 µÄ¾ÉÊµÀý£¬ÔÙ¿ª·¢Ä£Ê½
+rem  Æô¶¯.bat dev clean             ÏÈÇåäÖÈ¾²ã»º´æ£¨Cache/Code Cache£©£¬ÔÙ¿ª·¢
+rem  Æô¶¯.bat preview               Ô¤ÀÀ¹¹½¨²úÎï£¨È± out / agent-host Ê±×Ô¶¯²¹¹¹½¨£©
+rem  Æô¶¯.bat build                 Ç¿ÖÆÖØÐÂ¹¹½¨ºóÔ¤ÀÀ
+rem  Æô¶¯.bat check                 ½ö»·¾³×Ô¼ì£¬²»Æô¶¯Ó¦ÓÃ
+rem  Æô¶¯.bat clean                 ½öÇåäÖÈ¾²ã»º´æ£¨ÏÈÍË³öÓ¦ÓÃ£©£¬²»Æô¶¯
 rem
-rem  ï¿½ï¿½ï¿½ï¿½Ô¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¼ï¿½ï¿½ï¿½ï¿½ë±£ï¿½ï¿½Îª GBKï¿½ï¿½ï¿½ï¿½ BOMï¿½ï¿½+ CRLFï¿½ï¿½ï¿½ï¿½ï¿½ chcp 936ï¿½ï¿½
-rem  npm / Electron ï¿½ï¿½Ö¾ï¿½ï¿½ UTF-8ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È«ï¿½ï¿½ï¿½Ø¶ï¿½ï¿½ï¿½ logs\launcher.logï¿½ï¿½
-rem  ï¿½ï¿½ï¿½ï¿½Ì¨ï¿½ï¿½ï¿½Ù³ï¿½ï¿½ï¿½Ó¦ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ë²ï¿½ï¿½ï¿½Òªï¿½ï¿½ :NPM ï¿½ï¿½ï¿½Ð»ï¿½ï¿½ï¿½ï¿½ï¿½Ò³ï¿½ï¿½
+rem  ±àÂëÔ¼¶¨£º±¾ÎÄ¼þ±ØÐë±£´æÎª GBK£¨ÎÞ BOM£©+ CRLF£¬²¢ÅäºÏ chcp 936£»
+rem  npm / Electron ÈÕÖ¾Îª UTF-8£¬Í³Ò»È«²¿ÖØ¶¨Ïòµ½ logs\launcher.log¡£
+rem  ¿ØÖÆÌ¨²»ÔÙ³ÐÔØÓ¦ÓÃÊä³ö£¬ËùÒÔ :NPM Àï²»ÔÙÇÐ»»´úÂëÒ³¡£
 rem
-rem  ï¿½ï¿½ï¿½ï¿½Ì¨ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½2026-12-11ï¿½ï¿½ï¿½ï¿½Electron ï¿½ï¿½ï¿½ï¿½ï¿½Ìµï¿½ stdout/stderr ï¿½ï¿½Ö±ï¿½Ó¼Ì³ï¿½
-rem  ï¿½ï¿½ï¿½ï¿½Ì¨ï¿½ï¿½Windows ï¿½ï¿½ï¿½ï¿½ QuickEditï¿½ï¿½Ñ¡ï¿½ï¿½×´Ì¬Ê±ï¿½ï¿½Í¬ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì£ï¿½ï¿½ï¿½ï¿½Â´ï¿½ï¿½ï¿½
-rem  ï¿½É¼ï¿½ï¿½ï¿½ Responding=Falseï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ npm / Electron ï¿½ï¿½ï¿½Ò»ï¿½ï¿½Ð´ï¿½ï¿½Ö¾ï¿½Ä¼ï¿½ï¿½ï¿½
+rem  ¿ØÖÆÌ¨¶³½á£¨2026-12-11£©£ºElectron Ö÷½ø³ÌµÄ stdout/stderr ²»ÔÙÖ±½Ó¼Ì³Ð
+rem  ¿ØÖÆÌ¨£»Windows ¿ØÖÆÌ¨ QuickEdit Ñ¡ÖÐ×´Ì¬Ê±£¬Í¬²½Ð´Èë»á¹ÒÆð½ø³Ì£¬µ¼ÖÂ´°¿Ú
+rem  ¼ÙËÀ£¨Responding=False£©£»ÏÖÒÑ°Ñ npm / Electron Êä³öÍ³Ò»Ð´ÈëÈÕÖ¾ÎÄ¼þ¡£
 rem
-rem  ï¿½ï¿½Öªï¿½ï¿½Ê¾ï¿½ï¿½Ò³ï¿½æ±¨ï¿½ï¿½Î´ï¿½Òµï¿½ Host ï¿½ï¿½Ú£ï¿½agent-host.cjsï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É«ï¿½ï¿½ï¿½Ê±ï¿½ï¿½
-rem  ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È¾ bundle / ï¿½ï¿½Ö´ï¿½Ð°ï¿½×°ï¿½ï¿½ï¿½ÚµÄ¾É¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ç°Ô´ï¿½ï¿½ï¿½ï¿½ï¿½Þ´ï¿½ï¿½ï¿½ï¿½â¡£
-rem  ï¿½ï¿½dev cleanï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É¾ï¿½ï¿½ %CD%\userData\Cache ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Îºï¿½ï¿½ï¿½ï¿½Ý¡ï¿½
+rem  ÒÑÖªÌáÊ¾£ºÒ³Ãæ±¨¡¸Î´ÕÒµ½ Host Èë¿Ú£¨agent-host.cjs£©¡¹ºìÉ«ºá·ùÊ±£¬
+rem  ÄÇÊÇ¾ÉäÖÈ¾ bundle / ¾É°²×°°üÄÚµÄ¾É¹¹½¨²úÎï»òµ±Ç°Ô´ÂëÃ»ÓÐ¸ÃÈë¿Ú¡£
+rem  ´¦Àí£ºdev clean£¬»òÍË³öºóÉ¾³ý %CD%\userData\Cache Óë Code Cache¡£
 rem ==========================================================
 
 set "MODE=%~1"
@@ -40,25 +40,25 @@ set "SUB=%~2"
 if "%MODE%"=="" set "MODE=dev"
 set "RC=0"
 
-rem ---------- ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö¾ï¿½ï¿½ï¿½ï¿½ Electron ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ú¿ï¿½Ñ¡ï¿½ÐµÄ¿ï¿½ï¿½ï¿½Ì¨Ö®ï¿½ï¿½ ----------
+rem ---------- ÔËÐÐÈÕÖ¾£º±ÜÃâ Electron Êä³ö±»Ñ¡ÖÐµÄ¿ØÖÆÌ¨×èÈû ----------
 set "VT_LOG_DIR=%CD%\logs"
 set "VT_LOG=%VT_LOG_DIR%\launcher.log"
 if not exist "%VT_LOG_DIR%" mkdir "%VT_LOG_DIR%" >nul 2>nul
 if not exist "%VT_LOG%" type nul >> "%VT_LOG%"
 if exist "%VT_LOG%" for %%A in ("%VT_LOG%") do if %%~zA GTR 10485760 move /y "%VT_LOG%" "%VT_LOG%.1" >nul
-echo [ï¿½ï¿½Ö¾] ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð´ï¿½ï¿½ %VT_LOG%
+echo [ÈÕÖ¾] ÔËÐÐÈÕÖ¾Ð´Èë %VT_LOG%
 
 echo ==================================================
-echo   ï¿½ï¿½Æµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ - %CD%
+echo   ÊÓÆµ¹¤¾ßÏä - %CD%
 echo ==================================================
 echo.
 
-rem ---------- 0. ï¿½ï¿½ .nvmrc ï¿½ï¿½ Nodeï¿½ï¿½Ö»ï¿½Ä±ï¿½ï¿½á»° PATHï¿½ï¿½ ----------
+rem ---------- 0. °´ .nvmrc ¶¤ Node£¨Ö»¸Ä±¾»á»° PATH£© ----------
 set "VT_NODE_WANT="
 if not exist ".tools\node-v24.22.3-win-x64\node.exe" if exist ".nvmrc" set /p VT_NODE_WANT=<.nvmrc
 if not exist ".tools\node-v24.22.3-win-x64\node.exe" if defined VT_NODE_WANT if defined NVM_HOME if exist "%NVM_HOME%\v%VT_NODE_WANT%\node.exe" (
   set "PATH=%NVM_HOME%\v%VT_NODE_WANT%;%PATH%"
-  echo [ï¿½ï¿½ï¿½ï¿½] ï¿½Ñ°ï¿½ .nvmrc ï¿½Ð»ï¿½ Node: v%VT_NODE_WANT%ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½á»°ï¿½ï¿½
+  echo [»·¾³] ÒÑ°´ .nvmrc ¶¤ Node: v%VT_NODE_WANT%£¨½ö±¾»á»°£¬È«¾Ö²»±ä£©
 )
 
 rem ---------- 1. Node.js ----------
@@ -68,26 +68,26 @@ set "NODE_V=Î´Öª"
 set "NPM_V=Î´Öª"
 for /f "delims=" %%v in ('node -v 2^>nul') do set "NODE_V=%%v"
 for /f "delims=" %%v in ('npm -v 2^>nul') do set "NPM_V=%%v"
-echo [ï¿½ï¿½ï¿½ï¿½] Node %NODE_V%   npm %NPM_V%
-echo %NODE_V% | findstr /b /c:"v24." >nul || echo [ï¿½ï¿½ï¿½ï¿½] Node %NODE_V% ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ engines ^>=24 ^<25ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ nvm install %VT_NODE_WANT% ï¿½Ð»ï¿½
+echo [»·¾³] Node %NODE_V%   npm %NPM_V%
+echo %NODE_V% | findstr /b /c:"v24." >nul || echo [¾¯¸æ] Node %NODE_V% Óë engines ^>=24 ^<25 ²»·û£¬½¨Òé nvm install %VT_NODE_WANT% ºóÖØ¿ª
 
-rem ---------- 2. ï¿½ï¿½ï¿½ï¿½ ----------
+rem ---------- 2. ÒÀÀµ ----------
 if exist "node_modules\electron-vite" goto :DEPS_OK
-echo [ï¿½ï¿½ï¿½ï¿½] ï¿½×´ï¿½ï¿½ï¿½ï¿½Ð£ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½×°ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½×´Î»ï¿½ï¿½ï¿½ï¿½ï¿½ Electron Ô¼ 100MBï¿½ï¿½...
+echo [ÒÀÀµ] Ê×´ÎÔËÐÐ£¬¿ªÊ¼°²×°ÒÀÀµ£¨Ê×´Î»áÏÂÔØ Electron Ô¼ 100MB£©...
 call :NPM npm install
 if not "%RC%"=="0" goto :FAIL_INSTALL
-echo [ï¿½ï¿½ï¿½ï¿½] ï¿½ï¿½×°ï¿½ï¿½É¡ï¿½
+echo [ÒÀÀµ] °²×°Íê³É¡£
 :DEPS_OK
 
-rem ---------- 3. ï¿½Ö·ï¿½ ----------
+rem ---------- 3. ·Ö·¢ ----------
 if /i "%MODE%"=="check"   goto :RUN_CHECK
 if /i "%MODE%"=="dev"     goto :RUN_DEV
 if /i "%MODE%"=="preview" goto :RUN_PREVIEW
 if /i "%MODE%"=="build"   goto :RUN_BUILD
 if /i "%MODE%"=="clean"   goto :RUN_CLEAN
 
-echo [ï¿½ï¿½ï¿½ï¿½] Î´Öªï¿½ï¿½ï¿½ï¿½: %MODE%
-echo        ï¿½ï¿½ï¿½Ã²ï¿½ï¿½ï¿½: dev [kill^|clean] / preview / build / check / clean
+echo [´íÎó] Î´Öª²ÎÊý: %MODE%
+echo        ¿ÉÓÃ²ÎÊý: dev [kill^|clean] / preview / build / check / clean
 goto :FAIL
 
 rem ==========================================================
@@ -96,9 +96,9 @@ call :PORT_5173 %SUB%
 if not "%RC%"=="0" goto :FAIL
 if /i "%SUB%"=="clean" call :CLEAR_RENDERER_CACHE
 echo.
-echo [ï¿½ï¿½ï¿½ï¿½] ï¿½ï¿½ï¿½ï¿½Ä£Ê½ï¿½ï¿½ï¿½Ø±ï¿½Ó¦ï¿½Ã´ï¿½ï¿½Ú¼ï¿½ï¿½Ë³ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì¨ï¿½ï¿½ Ctrl+C ï¿½ï¿½Ç¿ï¿½ï¿½ï¿½Ð¶Ï¡ï¿½
-echo [ï¿½ï¿½Ê¾] ï¿½ï¿½ï¿½ï¿½ï¿½Ð¾ï¿½Ó¦ï¿½Ã´ï¿½ï¿½ï¿½Î´ï¿½Ø£ï¿½ï¿½ï¿½ï¿½Ü³ï¿½ï¿½Ö¾ï¿½ bundle ï¿½ï¿½ï¿½æµ¼ï¿½Âµï¿½Ò³ï¿½ï¿½ï¿½ì³£ï¿½ï¿½
-echo [ï¿½ï¿½Ê¾] Ò³ï¿½ï¿½Õ°×¿ï¿½ï¿½ï¿½Ö´ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½.bat dev clean ï¿½ï¿½ï¿½ï¿½È¾ï¿½ã»ºï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ô¡ï¿½
+echo [Æô¶¯] ¿ª·¢Ä£Ê½£º¹Ø±ÕÓ¦ÓÃ´°¿Ú¼´ÍË³ö£¬±¾´°¿Ú Ctrl+C ¿ÉÇ¿ÖÆÖÐ¶Ï¡£
+echo [ÌáÊ¾] ÈçÓÐ¾ÉÓ¦ÓÃ´°¿ÚÎ´¹Ø±Õ£¬¿ÉÄÜÈÔÅÜ¾É bundle µ¼ÖÂÒ³ÃæÏÔÊ¾Òì³£¡£
+echo [ÌáÊ¾] Ò³Ãæ°×ÆÁÇëÖ´ÐÐ Æô¶¯.bat dev clean ÇåäÖÈ¾²ã»º´æºóÖØÊÔ¡£
 echo.
 call :NPM npm run dev
 if not "%RC%"=="0" goto :FAIL_RUN
@@ -106,17 +106,17 @@ goto :END_OK
 
 :RUN_PREVIEW
 if exist "apps\desktop\out\main\index.js" goto :PREVIEW_OUT_OK
-echo [ï¿½ï¿½ï¿½ï¿½] Î´ï¿½Òµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï£¬ï¿½ï¿½Ö´ï¿½Ð¹ï¿½ï¿½ï¿½...
+echo [¹¹½¨] Î´ÕÒµ½¹¹½¨²úÎï£¬ÏÈÖ´ÐÐ¹¹½¨...
 call :NPM npm run build
 if not "%RC%"=="0" goto :FAIL_BUILD
 :PREVIEW_OUT_OK
 if exist "apps\agent-host\dist\agent-host.cjs" goto :PREVIEW_GO
-echo [ï¿½ï¿½ï¿½ï¿½] È±ï¿½ï¿½ Agent Host ï¿½ï¿½Ú£ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½...
+echo [¹¹½¨] È± Agent Host Èë¿Ú£¬¿ªÊ¼²¹¹¹½¨...
 call :NPM npm run build -w @vt/agent-host
 if not "%RC%"=="0" goto :FAIL_BUILD
 :PREVIEW_GO
 echo.
-echo [ï¿½ï¿½ï¿½ï¿½] Ô¤ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¡£
+echo [Æô¶¯] Ô¤ÀÀ¹¹½¨²úÎï
 echo.
 call :NPM npm start
 if not "%RC%"=="0" goto :FAIL_RUN
@@ -124,12 +124,12 @@ goto :END_OK
 
 :RUN_BUILD
 echo.
-echo [ï¿½ï¿½ï¿½ï¿½] ï¿½ï¿½ï¿½ï¿½Í¼ï¿½ï¿½ + ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È¾ï¿½ï¿½...
+echo [¹¹½¨] ÀàÐÍ¼ì²é + Èý¶ËÉú²ú¹¹½¨
 echo.
 call :NPM npm run build
 if not "%RC%"=="0" goto :FAIL_BUILD
 echo.
-echo [ï¿½ï¿½ï¿½ï¿½] Ô¤ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¡£
+echo [Æô¶¯] Ô¤ÀÀ¹¹½¨²úÎï
 echo.
 call :NPM npm start
 if not "%RC%"=="0" goto :FAIL_RUN
@@ -143,70 +143,70 @@ goto :END_OK
 rem ==========================================================
 :RUN_CHECK
 echo.
-echo [ï¿½Ô¼ï¿½] ï¿½ï¿½ï¿½ï¿½
+echo [×Ô¼ì] ÒÀÀµ
 if exist "node_modules\electron-vite"              (echo    - electron-vite: OK) else (echo    - electron-vite: È±Ê§)
-if exist "node_modules\electron\dist\electron.exe" (echo    - electron ï¿½ï¿½ï¿½ï¿½Ê±: OK) else (echo    - electron ï¿½ï¿½ï¿½ï¿½Ê±: È±Ê§)
-echo [ï¿½Ô¼ï¿½] ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+if exist "node_modules\electron\dist\electron.exe" (echo    - electron ÔËÐÐÊ±: OK) else (echo    - electron ÔËÐÐÊ±: È±Ê§)
+echo [×Ô¼ì] ¹¹½¨²úÎï
 if exist "apps\desktop\out\main\index.js"       (echo    - apps\desktop\out\main\index.js: OK) else (echo    - apps\desktop\out\main\index.js: È±Ê§)
 if exist "apps\desktop\out\preload\index.js"    (echo    - apps\desktop\out\preload\index.js: OK) else (echo    - apps\desktop\out\preload\index.js: È±Ê§)
 if exist "apps\desktop\out\renderer\index.html" (echo    - apps\desktop\out\renderer\index.html: OK) else (echo    - apps\desktop\out\renderer\index.html: È±Ê§)
-if exist "apps\agent-host\dist\agent-host.cjs"  (echo    - agent-host ï¿½ï¿½ï¿½: OK) else (echo    - agent-host ï¿½ï¿½ï¿½: È±Ê§ï¿½ï¿½ï¿½ï¿½Ö´ï¿½ï¿½ npm run build -w @vt/agent-host)
-if exist "apps\agent-host\dist\agent-host.sha256" (echo    - agent-host ï¿½ï¿½Ï£: OK) else (echo    - agent-host ï¿½ï¿½Ï£: È±Ê§)
-echo [ï¿½Ô¼ï¿½] ï¿½ï¿½ï¿½ï¿½ï¿½Ë¿ï¿½
-set "P5173=ï¿½ï¿½ï¿½ï¿½"
-for /f "tokens=5" %%p in ('netstat -ano ^| findstr /r /c:":5173 .*LISTENING"') do set "P5173=ï¿½ï¿½Õ¼ï¿½ï¿½ PID %%p"
+if exist "apps\agent-host\dist\agent-host.cjs"  (echo    - agent-host Èë¿Ú: OK) else (echo    - agent-host Èë¿Ú: È±Ê§£¨npm run build -w @vt/agent-host£©)
+if exist "apps\agent-host\dist\agent-host.sha256" (echo    - agent-host ¹þÏ£: OK) else (echo    - agent-host ¹þÏ£: È±Ê§)
+echo [×Ô¼ì] ¿ª·¢¶Ë¿Ú
+set "P5173=¿ÕÏÐ"
+for /f "tokens=5" %%p in ('netstat -ano ^| findstr /r /c:":5173 .*LISTENING"') do set "P5173=±»Õ¼ÓÃ PID %%p"
 echo    - 127.0.0.1:5173: %P5173%
-echo [ï¿½Ô¼ï¿½] ï¿½ï¿½È¾ï¿½ã»ºï¿½ï¿½
-if exist "%CD%\userData\Cache" echo    - ï¿½ï¿½ï¿½ï¿½ Cacheï¿½ï¿½ï¿½ï¿½Ò³ï¿½ï¿½ï¿½ì³£ï¿½ï¿½Ö´ï¿½ï¿½ clean ï¿½ï¿½ï¿½ï¿½
-if not exist "%CD%\userData\Cache" echo    - ï¿½ï¿½ Cache
-echo [ï¿½Ô¼ï¿½] Python ï¿½ï¿½ï¿½ï¿½Ê±
+echo [×Ô¼ì] äÖÈ¾»º´æ
+if exist "%CD%\userData\Cache" echo    - ´æÔÚ Cache£¨Ò³ÃæÒì³£ÇëÖ´ÐÐ clean ÇåÀí£©
+if not exist "%CD%\userData\Cache" echo    - ÎÞ Cache
+echo [×Ô¼ì] Python ÔËÐÐÊ±
 if defined VT_PYTHON_ROOT echo    - VT_PYTHON_ROOT: %VT_PYTHON_ROOT%
-if not defined VT_PYTHON_ROOT echo    - VT_PYTHON_ROOT: Î´ï¿½ï¿½ï¿½Ã£ï¿½ï¿½É³ï¿½ï¿½ò°´±ï¿½Ð¯Ä¿Â¼ï¿½Ô¶ï¿½ï¿½ï¿½ï¿½ï¿½
-set "PY_VER=Î´ï¿½ï¿½ PATH ï¿½ï¿½ï¿½Òµï¿½"
+if not defined VT_PYTHON_ROOT echo    - VT_PYTHON_ROOT: Î´ÉèÖÃ£¬½«°´±ãÐ¯Ä¿Â¼×Ô¶¯·¢ÏÖ
+set "PY_VER=Î´ÔÚ PATH ÖÐÕÒµ½"
 where python >nul 2>nul
 if not errorlevel 1 for /f "delims=" %%v in ('python --version 2^>^&1') do set "PY_VER=%%v"
-echo    - PATH ï¿½Ðµï¿½ python: %PY_VER%ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Õ£ï¿½Êµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½Ô³ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Îª×¼ï¿½ï¿½
+echo    - PATH ÖÐµÄ python: %PY_VER%£¨½ö¹©²Î¿¼£¬Êµ¼ÊÔËÐÐÊ±ÒÔ³ÌÐò×Ô´øÎª×¼£©
 echo.
-echo [ï¿½ï¿½ï¿½] ï¿½Ô¼ï¿½ï¿½ï¿½ï¿½
-echo [ï¿½ï¿½Ö¾] %VT_LOG%
+echo [Íê³É] ×Ô¼ì½áÊø
+echo [ÈÕÖ¾] %VT_LOG%
 pause
 exit /b 0
 
 rem ==========================================================
-rem  ï¿½Ó¹ï¿½ï¿½Ì£ï¿½dev ï¿½Ë¿ï¿½ 5173 ï¿½ï¿½Í»ï¿½ï¿½ï¿½ï¿½
-rem  %1=kill Ê±ï¿½Ô¶ï¿½ï¿½ï¿½ï¿½ï¿½Õ¼ï¿½Ã½ï¿½ï¿½Ì£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê¾ï¿½ï¿½ï¿½ï¿½Ö¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ strictPort Ê§ï¿½ï¿½Ö»Ê£ï¿½Õ´ï¿½ï¿½Ú¡ï¿½
+rem  ×Ó¹ý³Ì£ºdev ¶Ë¿Ú 5173 ³åÍ»´¦Àí£¨·Ç½»»¥£¬ÐÐÎªÈ·¶¨£©¡£
+rem  %1=kill Ê±×Ô¶¯½áÊøÕ¼ÓÃ½ø³ÌÊ÷£»·ñÔòÌáÊ¾ºóÖÐÖ¹£¬±ÜÃâÐÂÊµÀý strictPort Ê§°ÜÖ»Ê£¾É´°¿Ú¡£
 :PORT_5173
 set "RC=0"
 set "VT_PID="
 for /f "tokens=5" %%p in ('netstat -ano ^| findstr /r /c:":5173 .*LISTENING"') do set "VT_PID=%%p"
 if not defined VT_PID goto :EOF
-echo [ï¿½Ë¿ï¿½] ï¿½ï¿½ï¿½ï¿½ï¿½Ë¿ï¿½ 5173 ï¿½ï¿½ PID %VT_PID% Õ¼ï¿½Ã£ï¿½Í¨ï¿½ï¿½ï¿½ï¿½Î´ï¿½Ø±ÕµÄ¾ï¿½Êµï¿½ï¿½ï¿½ï¿½
+echo [¾¯¸æ] ¿ª·¢¶Ë¿Ú 5173 ±» PID %VT_PID% Õ¼ÓÃ£¨Í¨³£ÊÇÎ´¹Ø±ÕµÄ¾ÉÊµÀý£©¡£
 tasklist /fi "PID eq %VT_PID%" /fo table /nh
 if /i "%~1"=="kill" (
-  echo [ï¿½Ë¿ï¿½] ï¿½ï¿½ dev kill ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Êµï¿½ï¿½...
+  echo [»·¾³] °´ dev kill Ö¸Áî½áÊø¾ÉÊµÀý½ø³ÌÊ÷...
   taskkill /PID %VT_PID% /T /F >nul 2>nul
   timeout /t 2 /nobreak >nul
   set "VT_PID="
   for /f "tokens=5" %%p in ('netstat -ano ^| findstr /r /c:":5173 .*LISTENING"') do set "VT_PID=%%p"
   if defined VT_PID (
-    echo [ï¿½Ë¿ï¿½] 5173 ï¿½Ô±ï¿½Õ¼ï¿½Ã£ï¿½ï¿½ï¿½ï¿½Ö¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ô¡ï¿½
+    echo [´íÎó] ¶Ë¿Ú 5173 ÈÔ±»Õ¼ÓÃ£¬ÇëÊÖ¶¯¹Ø±ÕºóÖØÊÔ¡£
     set "RC=1"
   )
 )
 if /i not "%~1"=="kill" (
-  echo [ï¿½ï¿½Ê¾] ï¿½ï¿½Ø±ï¿½Õ¼ï¿½ï¿½ 5173 ï¿½Ä¾É´ï¿½ï¿½Úºï¿½ï¿½ï¿½ï¿½Ô£ï¿½ï¿½ï¿½Ö´ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½.bat dev kill ï¿½Ô¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Êµï¿½ï¿½ï¿½ï¿½
+  echo [ÌáÊ¾] Çë¹Ø±ÕÕ¼ÓÃ 5173 µÄ¾É´°¿ÚºóÖØÊÔ£»»òÖ´ÐÐ£ºÆô¶¯.bat dev kill ×Ô¶¯½áÊø¾ÉÊµÀý¡£
   set "RC=1"
 )
 goto :EOF
 
 rem ==========================================================
-rem  ï¿½Ó¹ï¿½ï¿½Ì£ï¿½ï¿½ï¿½ï¿½ï¿½È¾ï¿½ã»ºï¿½æ£¨Ö»É¾ Cache / Code Cacheï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Òµï¿½ï¿½ï¿½ï¿½ï¿½Ý£ï¿½
-rem  Ó¦ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð¾Ü¾ï¿½É¾ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Õ¼ï¿½ï¿½ï¿½Ðµï¿½ï¿½Ä¼ï¿½É¾ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+rem  ×Ó¹ý³Ì£ºÇåäÖÈ¾²ã¾É»º´æ£¨Ö»É¾ Cache / Code Cache£¬²»¶¯ÉèÖÃÓëÊý¾Ý£©¡£
+rem  Ó¦ÓÃÈôÔÚÔËÐÐÔò¾Ü¾ø£¬±ÜÃâÉ¾³ýÕ¼ÓÃÖÐµÄÎÄ¼þ¡£
 :CLEAR_RENDERER_CACHE
 set "RC=0"
 tasklist /fi "IMAGENAME eq electron.exe" /fo csv /nh | findstr /i "electron.exe" >nul
 if not errorlevel 1 (
-  echo [ï¿½ï¿½ï¿½ï¿½] ï¿½ï¿½âµ½Ó¦ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð£ï¿½ï¿½ï¿½ï¿½ï¿½È«ï¿½Ë³ï¿½ï¿½ï¿½Ö´ï¿½ï¿½ cleanï¿½ï¿½
+  echo [´íÎó] ¼ì²âµ½Ó¦ÓÃÈÔÔÚÔËÐÐ£¬ÇëÏÈÍêÈ«ÍË³öÔÙÖ´ÐÐ clean¡£
   set "RC=1"
   goto :EOF
 )
@@ -214,18 +214,18 @@ set "UD=%CD%\userData"
 if exist "%UD%\tmp" rmdir /s /q "%UD%\tmp"
 if exist "%UD%\Cache" (
   rmdir /s /q "%UD%\Cache"
-  echo [ï¿½ï¿½ï¿½ï¿½] ï¿½ï¿½É¾ï¿½ï¿½ %UD%\Cache
+  echo [ÇåÀí] ÒÑÉ¾³ý %UD%\Cache
 )
 if exist "%UD%\Code Cache" (
   rmdir /s /q "%UD%\Code Cache"
-  echo [ï¿½ï¿½ï¿½ï¿½] ï¿½ï¿½É¾ï¿½ï¿½ %UD%\Code Cache
+  echo [ÇåÀí] ÒÑÉ¾³ý %UD%\Code Cache
 )
-echo [ï¿½ï¿½ï¿½ï¿½] ï¿½ï¿½È¾ï¿½ã»ºï¿½æ´¦ï¿½ï¿½ï¿½ï¿½É£ï¿½ï¿½ï¿½ï¿½ï¿½/ï¿½ï¿½Ä»ï¿½ï¿½ï¿½ï¿½Î´ï¿½Ä¶ï¿½ï¿½ï¿½ï¿½ï¿½
+echo [ÇåÀí] äÖÈ¾»º´æ´¦ÀíÍê³É£¨ÉèÖÃ/Êý¾ÝÎ´¸Ä¶¯£©¡£
 goto :EOF
 
 rem ==========================================================
-rem  ï¿½Ó¹ï¿½ï¿½Ì£ï¿½Ö´ï¿½ï¿½ npm ï¿½ï¿½ï¿½î²¢ï¿½ï¿½ï¿½ï¿½ï¿½Ð´ï¿½ï¿½ï¿½ï¿½Ö¾
-rem  ï¿½Ø¶ï¿½ï¿½ò±£³ï¿½ï¿½Ö½ï¿½Ô­ï¿½ï¿½ï¿½ï¿½npm ï¿½ï¿½ UTF-8 ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ò³×ªï¿½ï¿½ï¿½ï¿½ï¿½ð»µ¡ï¿½
+rem  ×Ó¹ý³Ì£ºÖ´ÐÐ npm ÃüÁî²¢ÍêÕûÐ´ÈëÔËÐÐÈÕÖ¾
+rem  ÖØ¶¨Ïò±£³Ö×Ö½ÚÔ­Ñù£ºnpm ÊÇ UTF-8 Êä³ö£¬±ÜÃâ¿ØÖÆÌ¨×ªÂëËð»µ¡£
 :NPM
 echo.>>"%VT_LOG%"
 echo [%DATE% %TIME%] ==== >>"%VT_LOG%"
@@ -235,34 +235,34 @@ goto :EOF
 
 rem ==========================================================
 :NO_NODE
-echo [ï¿½ï¿½ï¿½ï¿½] Î´ï¿½ï¿½âµ½ Node.jsï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¿ engines Òªï¿½ï¿½ Node 24ï¿½ï¿½ï¿½ï¿½ .nvmrcï¿½ï¿½ï¿½ï¿½ï¿½Æ¼ï¿½ nvm install 24.22.3ï¿½ï¿½
-echo        ï¿½ï¿½ï¿½Øµï¿½Ö·: https://nodejs.org/
+echo [´íÎó] Î´¼ì²âµ½ Node.js¡£±¾¹¤³Ì engines ÒªÇó Node 24£¨¼û .nvmrc£©£¬ÍÆ¼ö nvm install 24.22.3¡£
+echo        ÏÂÔØµØÖ·: https://nodejs.org/
 goto :FAIL
 
 :FAIL_INSTALL
 echo.
-echo [ï¿½ï¿½ï¿½ï¿½] ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½×°Ê§ï¿½Ü¡ï¿½ï¿½É³ï¿½ï¿½ï¿½ï¿½Ð»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ô£ï¿½
+echo [´íÎó] ÒÀÀµ°²×°Ê§°Ü¡£ÍøÂçÊÜÏÞÊ±¿ÉÇÐ»»¾µÏñºóÖØÊÔ£º
 echo        npm config set registry https://registry.npmmirror.com
 echo        set ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/
 goto :FAIL
 
 :FAIL_BUILD
 echo.
-echo [ï¿½ï¿½ï¿½ï¿½] ï¿½ï¿½ï¿½ï¿½Ê§ï¿½Ü£ï¿½ï¿½ï¿½é¿´ï¿½Ï·ï¿½ tsc / vite ï¿½Ä±ï¿½ï¿½ï¿½ï¿½ï¿½Ï¢ï¿½ï¿½
+echo [´íÎó] ¹¹½¨Ê§°Ü£¬Çë²é¿´ÉÏ·½ tsc / vite µÄ±àÒëÐÅÏ¢¡£
 goto :FAIL
 
 :FAIL_RUN
 echo.
-echo [ï¿½ï¿½ï¿½ï¿½] Ó¦ï¿½ï¿½ï¿½ì³£ï¿½Ë³ï¿½ï¿½ï¿½ï¿½Ë³ï¿½ï¿½ï¿½ %RC%ï¿½ï¿½
+echo [´íÎó] Ó¦ÓÃÒì³£ÍË³ö£¬ÍË³öÂë %RC%¡£
 goto :FAIL
 
 :FAIL
 echo.
-echo [ï¿½ï¿½Ö¾] %VT_LOG%
+echo [ÈÕÖ¾] %VT_LOG%
 pause
 exit /b 1
 
 :END_OK
 echo.
-echo [ï¿½ï¿½ï¿½] Ó¦ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ë³ï¿½ï¿½ï¿½
+echo [Íê³É] Ó¦ÓÃÒÑÍË³ö¡£
 exit /b 0
