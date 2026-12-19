@@ -42,6 +42,10 @@ import {
   getPythonCliOverrides,
   killProcessTree
 } from './python-cli'
+import {
+  StdioDaemonSupervisor,
+  type DaemonReadyOutcome
+} from './stdio-daemon-supervisor'
 
 /** 崩溃重启上限（ADR D3：≤3 次，归 TS supervisor）。 */
 export const PIPELINE_RESTART_LIMIT = 3
@@ -664,22 +668,10 @@ function classifyClose(code: number | null): CloseVerdict {
 
 export class PipelineDaemonService {
   private readonly deps: PipelineDaemonInternalDeps
-  private readonly sleep: (ms: number) => Promise<void>
-  private transport: PipelineTransport | null = null
-  private currentState: PipelineDaemonState = 'idle'
+  private readonly supervisor: StdioDaemonSupervisor<NonNullable<ParsedPipelineFrame>, PipelineTransport, PipelineDaemonError>
   private errorMessage: string | null = null
   /** failed 终态对应的 supervisor 错误码（配置性失败透传 already-running / refuse-prod-state）。 */
   private failureCode: PipelineSupervisorErrorCode | null = null
-  private lineBuf = ''
-  private readonly waiters = new Map<string, PendingRequest>()
-  private restarts = 0
-  private terminating = false
-  /** 当前 spawn→ready 周期（含崩溃重启链）；终态 ready / failed 后保留，dispose 时清空。 */
-  private activeReady: Promise<void> | null = null
-  private readySettle: ((outcome: ReadyOutcome) => void) | null = null
-  private readyTimer: NodeJS.Timeout | null = null
-  /** 最近一次 close 退出码（startCycle 据此区分干净退出 / 配置性失败 / 崩溃）。 */
-  private lastCloseCode: number | null = null
   /** state 帧 seq 水位：乱序 / 过期帧丢弃（D9）；新 transport 周期复位。 */
   private lastStateSeq = 0
   /** 应用会话 id：本次 Electron 进程内固定，daemon 崩溃重启沿用；重开应用换新。 */
@@ -693,12 +685,114 @@ export class PipelineDaemonService {
       onState: deps.onState ?? (() => {}),
       onLog: deps.onLog ?? (() => {})
     }
-    this.sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
+    this.supervisor = new StdioDaemonSupervisor<NonNullable<ParsedPipelineFrame>, PipelineTransport, PipelineDaemonError>({
+      readyTimeoutMs: this.readyTimeoutMs,
+      restartLimit: this.restartLimit,
+      quitGraceMs: this.quitGraceMs,
+      postKillMs: TERMINATE_POST_KILL_MS,
+      sleep: deps.sleep,
+      createTransport: () =>
+        this.deps.transport ? this.deps.transport() : createChildTransport(this.launchConfig),
+      parseFrame: (line) => parsePipelineFrame(line),
+      inspectFrame: (frame) =>
+        frame.kind === 'resp'
+          ? {
+              isResponse: true,
+              requestId: frame.requestId === null ? null : frame.requestId
+            }
+          : { isResponse: false, requestId: null },
+      onEventFrame: (frame) => this.handleEventFrame(frame),
+      // 退出码 0 干净退出 / 2 already-running / 3 refuse-prod-state 不重启；1 及其他非零计崩溃。
+      shouldRestart: (exitCode) => classifyClose(exitCode).kind === 'crash',
+      onNonFrameLine: (text) => this.log('info', `[daemon] ${text}`),
+      onStderrLine: (line) => this.log('info', `[daemon] ${line}`),
+      onProcessError: (error) => this.log('error', `[流水线] daemon 进程错误：${error.message}`),
+      onResponseMissingId: () => this.log('info', '[daemon] 响应缺少关联 requestId，已丢弃。'),
+      onTransportAttached: () => {
+        this.lastStateSeq = 0
+      },
+      onReady: () => {
+        this.failureCode = null
+        const startup = this.startupMs === null ? '?' : `${this.startupMs}ms`
+        this.log(
+          'info',
+          `[流水线] daemon 已就绪（pid=${this.supervisor.transport?.pid ?? '?'}，启动耗时 ${startup}）。`
+        )
+      },
+      onStartRestart: (info) => {
+        this.log(
+          'warn',
+          `[流水线] daemon 未就绪（${this.describeOutcome(info.outcome)}，退出码 ${info.exitCode ?? 'null'}），第 ${info.restarts}/${info.limit} 次重启。`
+        )
+      },
+      makeNonRestartError: (exitCode) => {
+        const verdict = classifyClose(exitCode)
+        const reason = this.configFailureReason(verdict)
+        this.errorMessage = reason
+        this.failureCode = verdict.kind === 'config' ? verdict.errorCode : 'engine-error'
+        return new PipelineDaemonError(this.failureCode, reason)
+      },
+      makeExhaustedError: (info) => {
+        const reason = `流水线 daemon 连续 ${info.restarts + 1} 次未就绪（${this.describeOutcome(info.outcome)}，退出码 ${info.exitCode ?? 'null'}），已放弃自动重启。`
+        this.errorMessage = reason
+        this.failureCode = 'engine-error'
+        return new PipelineDaemonError('engine-error', reason)
+      },
+      onStartFailure: (error) => {
+        if (error instanceof PipelineDaemonError && !this.failureCode) {
+          this.failureCode = error.code
+        }
+        if (!this.errorMessage) {
+          this.errorMessage = error instanceof Error ? error.message : '流水线 daemon 启动失败。'
+        }
+      },
+      onRuntimeNonRestart: (exitCode) => {
+        const verdict = classifyClose(exitCode)
+        const reason = this.configFailureReason(verdict)
+        this.errorMessage = reason
+        this.failureCode = verdict.kind === 'config' ? verdict.errorCode : 'engine-error'
+        this.log('error', `[流水线] ${reason}`)
+      },
+      onRuntimeExhausted: (info) => {
+        const reason = `流水线进程崩溃且已达到重启上限（${info.limit} 次），不再自动重启。`
+        this.errorMessage = reason
+        this.failureCode = 'engine-error'
+        this.log('error', `[流水线] ${reason}`)
+      },
+      onRuntimeRestart: (info) => {
+        this.log(
+          'warn',
+          `[流水线] 进程崩溃（code=${info.exitCode ?? 'null'}），第 ${info.restarts}/${info.limit} 次自动重启。`
+        )
+      },
+      closedWaitersMessage: (exitCode, willRestart) =>
+        willRestart
+          ? `流水线进程已退出（code=${exitCode ?? 'null'}）。`
+          : `流水线 daemon 已退出（code=${exitCode ?? 'null'}）。`,
+      closingWaitersMessage: () => '流水线正在关闭，未完成的请求已丢弃。',
+      notReadyMessage: () => '流水线 daemon 未就绪。',
+      terminatingMessage: () => '流水线正在关闭，无法开始新的会话。',
+      failedMessage: () =>
+        '流水线 daemon 处于失败状态（已达崩溃重启上限或启动失败）；先 dispose 才能重新尝试。',
+      requestTimeoutMessage: (label, timeoutMs) =>
+        `流水线 daemon「${label}」请求超时（${timeoutMs} ms）。`,
+      writeFailedMessage: () => '流水线 daemon 管道写入失败（进程可能已退出）。',
+      makeError: (code, message) =>
+        new PipelineDaemonError(code === 'timeout' ? 'timeout' : 'daemon-down', message),
+      quitFrame: () =>
+        JSON.stringify({ version: '1.0.0', requestId: randomUUID(), op: 'pipeline.quit', params: {} }),
+      resetRestartsOnTerminate: true,
+      onDisposed: (reason) => {
+        this.errorMessage = null
+        this.failureCode = null
+        this.log('info', `[流水线] daemon 已终止（${reason}）。`)
+      }
+    })
   }
 
   /** 冻结门面：当前 daemon 状态。 */
   get state(): PipelineDaemonState {
-    return this.currentState
+    return this.supervisor.state as PipelineDaemonState
   }
 
   /** 冻结门面：最后一次失败原因（未失败为 null）。 */
@@ -707,199 +801,20 @@ export class PipelineDaemonService {
   }
 
   get ready(): boolean {
-    return this.currentState === 'ready'
+    return this.supervisor.state === 'ready'
   }
 
   get restartCount(): number {
-    return this.restarts
+    return this.supervisor.restartCount
   }
 
-  /** 就绪后返回 true；未就绪先走 spawn→ready 握手（单飞；含崩溃重启）。 */
-  private ensureStarted(): Promise<void> {
-    if (this.currentState === 'ready') return Promise.resolve()
-    if (this.terminating) {
-      return Promise.reject(new PipelineDaemonError('daemon-down', '流水线正在关闭，无法开始新的会话。'))
-    }
-    if (this.activeReady) return this.activeReady
-    if (this.currentState === 'failed') {
-      return Promise.reject(
-        new PipelineDaemonError(
-          'daemon-down',
-          '流水线 daemon 处于失败状态（已达崩溃重启上限或启动失败）；先 dispose 才能重新尝试。'
-        )
-      )
-    }
-    this.activeReady = this.startCycle()
-    return this.activeReady
-  }
-
-  /**
-   * 懒启动（幂等）：首屏后触发；失败降级不阻塞窗口，command() 随后返回失败信封。
-   */
+  /** 懒启动（幂等）：首屏后触发；失败降级不阻塞窗口，command() 随后返回失败信封。 */
   start(): void {
-    void this.ensureStarted().catch(() => {
-      /* 终态 failed；诊断已落 lastError / 主进程日志，不向上抛 */
-    })
+    this.supervisor.start()
   }
 
-  /**
-   * 崩溃重启上限内的 spawn→ready 循环。
-   * attachTransport 抛出的 not-configured / spawn-failed 不可恢复，直接置 failed。
-   */
-  private async startCycle(): Promise<void> {
-    const limit = this.restartLimit
-    try {
-      for (;;) {
-        const outcome = await this.spawnAndAwait()
-        if (outcome === 'ready') {
-          this.currentState = 'ready'
-          this.failureCode = null
-          const startup = this.startupMs === null ? '?' : `${this.startupMs}ms`
-          this.log('info', `[流水线] daemon 已就绪（pid=${this.transport?.pid ?? '?'}，启动耗时 ${startup}）。`)
-          return
-        }
-        if (this.terminating) return
-        const verdict = classifyClose(this.lastCloseCode)
-        if (verdict.kind === 'config' || verdict.kind === 'clean') {
-          this.currentState = 'failed'
-          const reason = this.configFailureReason(verdict)
-          this.errorMessage = reason
-          this.failureCode = verdict.kind === 'config' ? verdict.errorCode : 'engine-error'
-          throw new PipelineDaemonError(this.failureCode, reason)
-        }
-        if (this.restarts >= limit) {
-          this.currentState = 'failed'
-          const reason = `流水线 daemon 连续 ${this.restarts + 1} 次未就绪（${this.describeOutcome(outcome)}，退出码 ${this.lastCloseCode ?? 'null'}），已放弃自动重启。`
-          this.errorMessage = reason
-          this.failureCode = 'engine-error'
-          throw new PipelineDaemonError('engine-error', reason)
-        }
-        this.restarts += 1
-        this.log(
-          'warn',
-          `[流水线] daemon 未就绪（${this.describeOutcome(outcome)}，退出码 ${this.lastCloseCode ?? 'null'}），第 ${this.restarts}/${limit} 次重启。`
-        )
-        this.destroyTransport()
-      }
-    } catch (error) {
-      this.currentState = 'failed'
-      if (error instanceof PipelineDaemonError && !this.failureCode) {
-        this.failureCode = error.code
-      }
-      if (!this.errorMessage) {
-        this.errorMessage = error instanceof Error ? error.message : '流水线 daemon 启动失败。'
-      }
-      throw error
-    }
-  }
-
-  /** 单次 spawn + ready 握手；closed / timeout 返回给上层按重启处理。 */
-  private async spawnAndAwait(): Promise<ReadyOutcome> {
-    // transport 注入（fake 单测）时不解析环境；生产在此解析 launch 配置。
-    if (!this.deps.transport) this.resolveLaunch() // 提前把配置错误变成不可恢复失败
-    this.attachTransport()
-    this.currentState = 'starting'
-    return new Promise<ReadyOutcome>((resolve) => {
-      this.readySettle = resolve
-      const timeout = this.readyTimeoutMs
-      if (timeout > 0) {
-        // 定时器保持 ref 句柄：ready 帧到达 / 超时 / dispose 都会 clearReadyTimer，
-        // 不会残留；若 unref，fake transport 单测环境下事件循环提前排空，超时定时器永不触发。
-        this.readyTimer = setTimeout(() => {
-          this.readyTimer = null
-          const settle = this.readySettle
-          this.readySettle = null
-          settle?.('timeout')
-        }, timeout)
-      }
-    })
-  }
-
-  private attachTransport(): void {
-    const factory =
-      this.deps.transport ?? ((): PipelineTransport => createChildTransport(this.launchConfig))
-    this.lineBuf = ''
-    this.lastStateSeq = 0
-    this.lastCloseCode = null
-    const transport = factory()
-    this.transport = transport
-    // 数据 / stderr 回调同样按 transport 身份过滤，避免旧进程的残留帧污染新周期。
-    transport.onData((chunk) => {
-      if (transport === this.transport) this.consumeStdout(chunk)
-    })
-    transport.onStderr((line) => {
-      if (transport === this.transport) this.log('info', `[daemon] ${line}`)
-    })
-    transport.onError((error) => {
-      if (transport !== this.transport) return // 旧 transport 的迟来事件
-      this.log('error', `[流水线] daemon 进程错误：${error.message}`)
-      if (this.readySettle) {
-        const settle = this.readySettle
-        this.readySettle = null
-        this.clearReadyTimer()
-        settle('closed')
-      }
-    })
-    transport.onClose((code) => this.handleClose(transport, code))
-  }
-
-  private clearReadyTimer(): void {
-    if (this.readyTimer) {
-      clearTimeout(this.readyTimer)
-      this.readyTimer = null
-    }
-  }
-
-  private destroyTransport(): void {
-    const transport = this.transport
-    this.transport = null
-    if (!transport) return
-    try {
-      transport.end()
-    } catch {
-      /* 已退出 */
-    }
-    try {
-      transport.kill()
-    } catch {
-      /* 已退出 */
-    }
-  }
-
-  private consumeStdout(chunk: string): void {
-    this.lineBuf += chunk
-    let idx = this.lineBuf.indexOf('\n')
-    while (idx >= 0) {
-      const line = this.lineBuf.slice(0, idx).replace(/\r$/, '')
-      this.lineBuf = this.lineBuf.slice(idx + 1)
-      this.handleLine(line)
-      idx = this.lineBuf.indexOf('\n')
-    }
-    // 防御单帧无限增长（协议不该出现；只保留尾部 1 MiB）。
-    if (this.lineBuf.length > 1024 * 1024) this.lineBuf = this.lineBuf.slice(-1024 * 1024)
-  }
-
-  private handleLine(line: string): void {
-    const frame = parsePipelineFrame(line)
-    if (!frame) {
-      const text = line.trim()
-      if (text) this.log('info', `[daemon] ${text}`)
-      return
-    }
-
-    if (frame.kind === 'resp') {
-      if (frame.requestId === null) {
-        this.log('info', '[daemon] 响应缺少关联 requestId，已丢弃。')
-        return
-      }
-      const waiter = this.waiters.get(frame.requestId)
-      if (!waiter) return // fire-and-forget 响应：静默丢弃
-      this.waiters.delete(frame.requestId)
-      clearTimeout(waiter.timer)
-      waiter.resolve(frame)
-      return
-    }
-
+  private handleEventFrame(frame: NonNullable<ParsedPipelineFrame>): void {
+    if (frame.kind === 'resp') return
     if (frame.kind === 'bye') {
       // 诊断事件：只记一条日志，不映射进 pipeline:state。
       this.log('info', `[daemon] 收到 bye 诊断帧（${frame.clean ? '干净' : '异常'}退出），不转发 pipeline:state。`)
@@ -908,12 +823,7 @@ export class PipelineDaemonService {
 
     if (frame.kind === 'ready') {
       this.startupMs = frame.startupMs
-      const settle = this.readySettle
-      if (settle) {
-        this.readySettle = null
-        this.clearReadyTimer()
-        settle('ready')
-      }
+      this.supervisor.completeReady()
       return
     }
 
@@ -944,52 +854,6 @@ export class PipelineDaemonService {
     this.deps.onLog?.(payload)
   }
 
-  /** 就绪后崩溃 / 超宽限退出的统一入口（只处理当前 transport 的 close）。 */
-  private handleClose(transport: PipelineTransport, code: number | null): void {
-    if (transport !== this.transport) return // 旧 transport 的迟来 close，忽略
-    if (this.terminating) return // 退出流程自行收口
-    this.lastCloseCode = code
-
-    if (this.readySettle) {
-      const settle = this.readySettle
-      this.readySettle = null
-      this.clearReadyTimer()
-      settle('closed')
-      return
-    }
-    if (this.currentState !== 'ready' && this.currentState !== 'restarting') return
-
-    const verdict = classifyClose(code)
-    if (verdict.kind === 'config' || verdict.kind === 'clean') {
-      this.failWaiters(`流水线 daemon 已退出（code=${code ?? 'null'}）。`)
-      this.currentState = 'failed'
-      const reason = this.configFailureReason(verdict)
-      this.errorMessage = reason
-      this.failureCode = verdict.kind === 'config' ? verdict.errorCode : 'engine-error'
-      this.log('error', `[流水线] ${reason}`)
-      return
-    }
-
-    this.failWaiters(`流水线进程已退出（code=${code ?? 'null'}）。`)
-    const limit = this.restartLimit
-    if (this.restarts >= limit) {
-      this.currentState = 'failed'
-      const reason = `流水线进程崩溃且已达到重启上限（${limit} 次），不再自动重启。`
-      this.errorMessage = reason
-      this.failureCode = 'engine-error'
-      this.log('error', `[流水线] ${reason}`)
-      return
-    }
-    this.restarts += 1
-    this.currentState = 'restarting'
-    this.log('warn', `[流水线] 进程崩溃（code=${code ?? 'null'}），第 ${this.restarts}/${limit} 次自动重启。`)
-    const previous = this.activeReady ?? Promise.resolve()
-    this.activeReady = previous.then(
-      () => this.startCycle(),
-      () => this.startCycle()
-    )
-  }
-
   private configFailureReason(verdict: CloseVerdict): string {
     if (verdict.kind === 'config') {
       if (verdict.errorCode === 'already-running') {
@@ -1000,42 +864,20 @@ export class PipelineDaemonService {
     return `流水线 daemon 干净退出（code=${verdict.exitCode ?? 'null'}），不再自动重启。`
   }
 
-  private failWaiters(message: string): void {
-    for (const waiter of this.waiters.values()) {
-      clearTimeout(waiter.timer)
-      waiter.reject(new PipelineDaemonError('daemon-down', message))
-    }
-    this.waiters.clear()
-  }
-
   /* ---------------- 请求 / 响应关联（按 requestId） ---------------- */
 
-  private async rpc(
+  private rpc(
     op: PipelineOp,
     params: Record<string, unknown>,
     timeoutMs: number
   ): Promise<PipelineRespFrame> {
-    await this.ensureStarted()
-    const transport = this.transport
-    if (!transport || this.currentState !== 'ready') {
-      throw new PipelineDaemonError('daemon-down', '流水线 daemon 未就绪。')
-    }
     const requestId = randomUUID()
-    return new Promise<PipelineRespFrame>((resolve, reject) => {
-      // 保持 ref 句柄：响应到达 / 超时 / daemon-down 都会 clearTimeout；unref 会让
-      // fake transport 单测环境下超时定时器不触发（事件循环提前排空）。
-      const timer = setTimeout(() => {
-        this.waiters.delete(requestId)
-        reject(new PipelineDaemonError('timeout', `流水线 daemon「${op}」请求超时（${timeoutMs} ms）。`))
-      }, timeoutMs)
-      this.waiters.set(requestId, { resolve, reject, timer })
-      const sent = transport.write(JSON.stringify({ version: '1.0.0', requestId, op, params }))
-      if (!sent) {
-        this.waiters.delete(requestId)
-        clearTimeout(timer)
-        reject(new PipelineDaemonError('daemon-down', '流水线 daemon 管道写入失败（进程可能已退出）。'))
-      }
-    })
+    return this.supervisor.request(
+      op,
+      requestId,
+      () => JSON.stringify({ version: '1.0.0', requestId, op, params }),
+      timeoutMs
+    ) as Promise<PipelineRespFrame>
   }
 
   /* ---------------- 对外能力 ---------------- */
@@ -1089,44 +931,8 @@ export class PipelineDaemonService {
    * 退出收口（照 player-daemon / spike killPy）：quit 帧 → stdin EOF → 宽限 1.5s → killProcessTree。
    * 幂等：无 transport 且 idle 时为空操作；failed 状态也会复位到 idle。
    */
-  async dispose(reason = '应用退出'): Promise<void> {
-    const transport = this.transport
-    if (!transport && this.currentState === 'idle') return
-    this.terminating = true
-    if (this.readySettle) {
-      const settle = this.readySettle
-      this.readySettle = null
-      this.clearReadyTimer()
-      settle('closed')
-    }
-    this.failWaiters('流水线正在关闭，未完成的请求已丢弃。')
-    this.activeReady = null
-    if (transport) {
-      try {
-        transport.write(JSON.stringify({ version: '1.0.0', requestId: randomUUID(), op: 'pipeline.quit', params: {} }))
-      } catch {
-        /* 管道可能已断 */
-      }
-      try {
-        transport.end()
-      } catch {
-        /* stdin 可能已关 */
-      }
-      await this.sleep(this.quitGraceMs)
-      try {
-        transport.kill()
-      } catch {
-        /* 进程可能已退出 */
-      }
-      await this.sleep(TERMINATE_POST_KILL_MS)
-    }
-    this.transport = null
-    this.currentState = 'idle'
-    this.errorMessage = null
-    this.failureCode = null
-    this.restarts = 0
-    this.terminating = false
-    this.log('info', `[流水线] daemon 已终止（${reason}）。`)
+  dispose(reason = '应用退出'): Promise<void> {
+    return this.supervisor.terminate(reason)
   }
 
   /* ---------------- 私有杂项 ---------------- */
@@ -1157,7 +963,7 @@ export class PipelineDaemonService {
     return this.deps.quitGraceMs ?? PIPELINE_QUIT_GRACE_MS
   }
 
-  private describeOutcome(outcome: ReadyOutcome): string {
+  private describeOutcome(outcome: DaemonReadyOutcome): string {
     return outcome === 'timeout' ? '握手超时' : '进程提前退出'
   }
 
@@ -1165,8 +971,6 @@ export class PipelineDaemonService {
     this.deps.log?.('pipeline', text, level)
   }
 }
-
-/** 响应帧 → 命令信封；失败 error 结构缺省按 internal 兜底，绝不静默丢失败。 */
 function respToResult(resp: PipelineRespFrame): PipelineCommandResult {
   if (resp.ok) {
     return { ok: true, status: 'ok', error: null, result: (resp.result ?? null) as PipelineOpResult }

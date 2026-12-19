@@ -45,6 +45,10 @@ import {
   getPythonCliOverrides,
   killProcessTree
 } from './python-cli'
+import {
+  StdioDaemonSupervisor,
+  type DaemonReadyOutcome
+} from './stdio-daemon-supervisor'
 
 /** 崩溃重启上限（ADR：≤3 次，归 TS supervisor）。 */
 export const LIVE_RESTART_LIMIT = 3
@@ -703,22 +707,10 @@ function classifyClose(code: number | null): CloseVerdict {
 
 export class LiveDaemonService {
   private readonly deps: LiveDaemonInternalDeps
-  private readonly sleep: (ms: number) => Promise<void>
-  private transport: LiveTransport | null = null
-  private currentState: LiveDaemonState = 'idle'
+  private readonly supervisor: StdioDaemonSupervisor<ParsedLiveFrame, LiveTransport, LiveDaemonError>
   private errorMessage: string | null = null
   /** failed 终态对应的 supervisor 错误码（配置性失败透传 already-running）。 */
   private failureCode: LiveSupervisorErrorCode | null = null
-  private lineBuf = ''
-  private readonly waiters = new Map<string, PendingRequest>()
-  private restarts = 0
-  private terminating = false
-  /** 当前 spawn→ready 周期（含崩溃重启链）；终态 ready / failed 后保留，dispose 时清空。 */
-  private activeReady: Promise<void> | null = null
-  private readySettle: ((outcome: ReadyOutcome) => void) | null = null
-  private readyTimer: NodeJS.Timeout | null = null
-  /** 最近一次 close 退出码。 */
-  private lastCloseCode: number | null = null
   /** 各事件平面 seq 水位：乱序 / 过期帧丢弃；新 transport 周期复位。 */
   private lastStateSeq = 0
   private lastCuesSeq = 0
@@ -737,12 +729,122 @@ export class LiveDaemonService {
       onCues: deps.onCues ?? (() => {}),
       onLog: deps.onLog ?? (() => {})
     }
-    this.sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
+    this.supervisor = new StdioDaemonSupervisor<ParsedLiveFrame, LiveTransport, LiveDaemonError>({
+      readyTimeoutMs: this.readyTimeoutMs,
+      restartLimit: this.restartLimit,
+      quitGraceMs: this.quitGraceMs,
+      postKillMs: TERMINATE_POST_KILL_MS,
+      sleep: deps.sleep,
+      createTransport: () =>
+        this.deps.transport ? this.deps.transport() : createChildTransport(this.launchConfig),
+      parseFrame: (line) => parseLiveFrame(line),
+      inspectFrame: (frame) =>
+        frame && frame.kind === 'resp'
+          ? {
+              isResponse: true,
+              requestId: frame.requestId === null ? null : frame.requestId
+            }
+          : { isResponse: false, requestId: null },
+      onEventFrame: (frame) => this.handleEventFrame(frame),
+      onResponseFrame: (frame) => {
+        if (!frame || frame.kind !== 'resp') return
+        // 成功响应带回的状态快照入库，供 state 事件合并视图使用。
+        const status = normalizeStatus(frame.result)
+        if (status) this.lastStatus = status
+      },
+      // 退出码 0 干净退出 / 2 already-running / 3 refuse-prod-state 不重启；1 及其他非零计崩溃。
+      shouldRestart: (exitCode) => classifyClose(exitCode).kind === 'crash',
+      onNonFrameLine: (text) => this.log('info', `[daemon] ${text}`),
+      onStderrLine: (line) => this.log('info', `[daemon] ${line}`),
+      onProcessError: (error) => this.log('error', `[live] daemon 进程错误：${error.message}`),
+      onResponseMissingId: () => this.log('info', '[daemon] 响应缺少关联 requestId，已丢弃。'),
+      onTransportAttached: () => {
+        this.lastStateSeq = 0
+        this.lastCuesSeq = 0
+        this.lastLogSeq = 0
+      },
+      onReady: () => {
+        this.failureCode = null
+        const startup = this.startupMs === null ? '?' : `${this.startupMs}ms`
+        this.log(
+          'info',
+          `[live] daemon 已就绪（pid=${this.supervisor.transport?.pid ?? '?'}，启动耗时 ${startup}）。`
+        )
+      },
+      onStartRestart: (info) => {
+        this.log(
+          'warn',
+          `[live] daemon 未就绪（${this.describeOutcome(info.outcome)}，退出码 ${info.exitCode ?? 'null'}），第 ${info.restarts}/${info.limit} 次重启。`
+        )
+      },
+      makeNonRestartError: (exitCode) => {
+        const verdict = classifyClose(exitCode)
+        const reason = this.configFailureReason(verdict)
+        this.errorMessage = reason
+        this.failureCode = verdict.kind === 'config' ? verdict.errorCode : 'engine-error'
+        return new LiveDaemonError(this.failureCode, reason)
+      },
+      makeExhaustedError: (info) => {
+        const reason = `live daemon 连续 ${info.restarts + 1} 次未就绪（${this.describeOutcome(info.outcome)}，退出码 ${info.exitCode ?? 'null'}），已放弃自动重启。`
+        this.errorMessage = reason
+        this.failureCode = 'engine-error'
+        return new LiveDaemonError('engine-error', reason)
+      },
+      onStartFailure: (error) => {
+        if (error instanceof LiveDaemonError && !this.failureCode) {
+          this.failureCode = error.code
+        }
+        if (!this.errorMessage) {
+          this.errorMessage = error instanceof Error ? error.message : 'live daemon 启动失败。'
+        }
+      },
+      onRuntimeNonRestart: (exitCode) => {
+        const verdict = classifyClose(exitCode)
+        const reason = this.configFailureReason(verdict)
+        this.errorMessage = reason
+        this.failureCode = verdict.kind === 'config' ? verdict.errorCode : 'engine-error'
+        this.log('error', `[live] ${reason}`)
+      },
+      onRuntimeExhausted: (info) => {
+        const reason = `live 进程崩溃且已达到重启上限（${info.limit} 次），不再自动重启。`
+        this.errorMessage = reason
+        this.failureCode = 'engine-error'
+        this.log('error', `[live] ${reason}`)
+      },
+      onRuntimeRestart: (info) => {
+        this.log(
+          'warn',
+          `[live] 进程崩溃（code=${info.exitCode ?? 'null'}），第 ${info.restarts}/${info.limit} 次自动重启。`
+        )
+      },
+      closedWaitersMessage: (exitCode, willRestart) =>
+        willRestart
+          ? `live 进程已退出（code=${exitCode ?? 'null'}）。`
+          : `live daemon 已退出（code=${exitCode ?? 'null'}）。`,
+      closingWaitersMessage: () => 'live 正在关闭，未完成的请求已丢弃。',
+      notReadyMessage: () => 'live daemon 未就绪。',
+      terminatingMessage: () => '实时字幕正在关闭，无法开始新的会话。',
+      failedMessage: () =>
+        'live daemon 处于失败状态（已达崩溃重启上限或启动失败）；先 dispose 才能重新尝试。',
+      requestTimeoutMessage: (label, timeoutMs) =>
+        `live daemon「${label}」请求超时（${timeoutMs} ms）。`,
+      writeFailedMessage: () => 'live daemon 管道写入失败（进程可能已退出）。',
+      makeError: (code, message) =>
+        new LiveDaemonError(code === 'timeout' ? 'timeout' : 'daemon-down', message),
+      quitFrame: () =>
+        JSON.stringify({ version: '1.0.0', requestId: randomUUID(), op: 'live.quit', params: {} }),
+      resetRestartsOnTerminate: true,
+      onDisposed: (reason) => {
+        this.errorMessage = null
+        this.failureCode = null
+        this.log('info', `[live] daemon 已终止（${reason}）。`)
+      }
+    })
   }
 
   /** 冻结门面：当前 daemon 状态。 */
   get state(): LiveDaemonState {
-    return this.currentState
+    return this.supervisor.state as LiveDaemonState
   }
 
   /** 冻结门面：最后一次失败原因（未失败为 null）。 */
@@ -751,11 +853,11 @@ export class LiveDaemonService {
   }
 
   get ready(): boolean {
-    return this.currentState === 'ready'
+    return this.supervisor.state === 'ready'
   }
 
   get restartCount(): number {
-    return this.restarts
+    return this.supervisor.restartCount
   }
 
   /** 最近一次启动参数证据（解释器 / argv / 根目录）；未启动为 null。 */
@@ -768,186 +870,13 @@ export class LiveDaemonService {
     return this.lastStatus
   }
 
-  /** 就绪后返回 true；未就绪先走 spawn→ready 握手（单飞；含崩溃重启）。 */
-  private ensureStarted(): Promise<void> {
-    if (this.currentState === 'ready') return Promise.resolve()
-    if (this.terminating) {
-      return Promise.reject(new LiveDaemonError('daemon-down', '实时字幕正在关闭，无法开始新的会话。'))
-    }
-    if (this.activeReady) return this.activeReady
-    if (this.currentState === 'failed') {
-      return Promise.reject(
-        new LiveDaemonError(
-          'daemon-down',
-          'live daemon 处于失败状态（已达崩溃重启上限或启动失败）；先 dispose 才能重新尝试。'
-        )
-      )
-    }
-    this.activeReady = this.startCycle()
-    return this.activeReady
-  }
-
   /** 懒启动（幂等）：首屏后触发；失败降级不阻塞窗口，command() 随后返回失败信封。 */
   start(): void {
-    void this.ensureStarted().catch(() => {
-      /* 终态 failed；诊断已落 lastError / 主进程日志，不向上抛 */
-    })
+    this.supervisor.start()
   }
 
-  /** 崩溃重启上限内的 spawn→ready 循环。 */
-  private async startCycle(): Promise<void> {
-    const limit = this.restartLimit
-    try {
-      for (;;) {
-        const outcome = await this.spawnAndAwait()
-        if (outcome === 'ready') {
-          this.currentState = 'ready'
-          this.failureCode = null
-          const startup = this.startupMs === null ? '?' : `${this.startupMs}ms`
-          this.log('info', `[live] daemon 已就绪（pid=${this.transport?.pid ?? '?'}，启动耗时 ${startup}）。`)
-          return
-        }
-        if (this.terminating) return
-        const verdict = classifyClose(this.lastCloseCode)
-        if (verdict.kind === 'config' || verdict.kind === 'clean') {
-          this.currentState = 'failed'
-          const reason = this.configFailureReason(verdict)
-          this.errorMessage = reason
-          this.failureCode = verdict.kind === 'config' ? verdict.errorCode : 'engine-error'
-          throw new LiveDaemonError(this.failureCode, reason)
-        }
-        if (this.restarts >= limit) {
-          this.currentState = 'failed'
-          const reason = `live daemon 连续 ${this.restarts + 1} 次未就绪（${this.describeOutcome(outcome)}，退出码 ${this.lastCloseCode ?? 'null'}），已放弃自动重启。`
-          this.errorMessage = reason
-          this.failureCode = 'engine-error'
-          throw new LiveDaemonError('engine-error', reason)
-        }
-        this.restarts += 1
-        this.log(
-          'warn',
-          `[live] daemon 未就绪（${this.describeOutcome(outcome)}，退出码 ${this.lastCloseCode ?? 'null'}），第 ${this.restarts}/${limit} 次重启。`
-        )
-        this.destroyTransport()
-      }
-    } catch (error) {
-      this.currentState = 'failed'
-      if (error instanceof LiveDaemonError && !this.failureCode) {
-        this.failureCode = error.code
-      }
-      if (!this.errorMessage) {
-        this.errorMessage = error instanceof Error ? error.message : 'live daemon 启动失败。'
-      }
-      throw error
-    }
-  }
-
-  /** 单次 spawn + ready 握手；closed / timeout 返回给上层按重启处理。 */
-  private async spawnAndAwait(): Promise<ReadyOutcome> {
-    if (!this.deps.transport) this.resolveLaunch() // 提前把配置错误变成不可恢复失败
-    this.attachTransport()
-    this.currentState = 'starting'
-    return new Promise<ReadyOutcome>((resolve) => {
-      this.readySettle = resolve
-      const timeout = this.readyTimeoutMs
-      if (timeout > 0) {
-        this.readyTimer = setTimeout(() => {
-          this.readyTimer = null
-          const settle = this.readySettle
-          this.readySettle = null
-          settle?.('timeout')
-        }, timeout)
-      }
-    })
-  }
-
-  private attachTransport(): void {
-    const factory =
-      this.deps.transport ?? ((): LiveTransport => createChildTransport(this.launchConfig))
-    this.lineBuf = ''
-    this.lastStateSeq = 0
-    this.lastCuesSeq = 0
-    this.lastLogSeq = 0
-    this.lastCloseCode = null
-    const transport = factory()
-    this.transport = transport
-    transport.onData((chunk) => {
-      if (transport === this.transport) this.consumeStdout(chunk)
-    })
-    transport.onStderr((line) => {
-      if (transport === this.transport) this.log('info', `[daemon] ${line}`)
-    })
-    transport.onError((error) => {
-      if (transport !== this.transport) return
-      this.log('error', `[live] daemon 进程错误：${error.message}`)
-      if (this.readySettle) {
-        const settle = this.readySettle
-        this.readySettle = null
-        this.clearReadyTimer()
-        settle('closed')
-      }
-    })
-    transport.onClose((code) => this.handleClose(transport, code))
-  }
-
-  private clearReadyTimer(): void {
-    if (this.readyTimer) {
-      clearTimeout(this.readyTimer)
-      this.readyTimer = null
-    }
-  }
-
-  private destroyTransport(): void {
-    const transport = this.transport
-    this.transport = null
-    if (!transport) return
-    try {
-      transport.end()
-    } catch {
-      /* 已退出 */
-    }
-    try {
-      transport.kill()
-    } catch {
-      /* 已退出 */
-    }
-  }
-
-  private consumeStdout(chunk: string): void {
-    this.lineBuf += chunk
-    let idx = this.lineBuf.indexOf('\n')
-    while (idx >= 0) {
-      const line = this.lineBuf.slice(0, idx).replace(/\r$/, '')
-      this.lineBuf = this.lineBuf.slice(idx + 1)
-      this.handleLine(line)
-      idx = this.lineBuf.indexOf('\n')
-    }
-    if (this.lineBuf.length > 1024 * 1024) this.lineBuf = this.lineBuf.slice(-1024 * 1024)
-  }
-
-  private handleLine(line: string): void {
-    const frame = parseLiveFrame(line)
-    if (!frame) {
-      const text = line.trim()
-      if (text) this.log('info', `[daemon] ${text}`)
-      return
-    }
-
-    if (frame.kind === 'resp') {
-      if (frame.requestId === null) {
-        this.log('info', '[daemon] 响应缺少关联 requestId，已丢弃。')
-        return
-      }
-      const waiter = this.waiters.get(frame.requestId)
-      if (!waiter) return
-      this.waiters.delete(frame.requestId)
-      clearTimeout(waiter.timer)
-      // 成功响应带回的状态快照入库，供 state 事件合并视图使用。
-      const status = normalizeStatus(frame.result)
-      if (status) this.lastStatus = status
-      waiter.resolve(frame)
-      return
-    }
+  private handleEventFrame(frame: ParsedLiveFrame): void {
+    if (!frame || frame.kind === 'resp') return
 
     if (frame.kind === 'bye') {
       this.log('info', `[daemon] 收到 bye 诊断帧（${frame.clean ? '干净' : '异常'}退出），不转发 live 平面。`)
@@ -956,12 +885,7 @@ export class LiveDaemonService {
 
     if (frame.kind === 'ready') {
       this.startupMs = frame.startupMs
-      const settle = this.readySettle
-      if (settle) {
-        this.readySettle = null
-        this.clearReadyTimer()
-        settle('ready')
-      }
+      this.supervisor.completeReady()
       return
     }
 
@@ -1038,52 +962,6 @@ export class LiveDaemonService {
     this.deps.onState?.(payload)
   }
 
-  /** 就绪后崩溃 / 超宽限退出的统一入口（只处理当前 transport 的 close）。 */
-  private handleClose(transport: LiveTransport, code: number | null): void {
-    if (transport !== this.transport) return
-    if (this.terminating) return
-    this.lastCloseCode = code
-
-    if (this.readySettle) {
-      const settle = this.readySettle
-      this.readySettle = null
-      this.clearReadyTimer()
-      settle('closed')
-      return
-    }
-    if (this.currentState !== 'ready' && this.currentState !== 'restarting') return
-
-    const verdict = classifyClose(code)
-    if (verdict.kind === 'config' || verdict.kind === 'clean') {
-      this.failWaiters(`live daemon 已退出（code=${code ?? 'null'}）。`)
-      this.currentState = 'failed'
-      const reason = this.configFailureReason(verdict)
-      this.errorMessage = reason
-      this.failureCode = verdict.kind === 'config' ? verdict.errorCode : 'engine-error'
-      this.log('error', `[live] ${reason}`)
-      return
-    }
-
-    this.failWaiters(`live 进程已退出（code=${code ?? 'null'}）。`)
-    const limit = this.restartLimit
-    if (this.restarts >= limit) {
-      this.currentState = 'failed'
-      const reason = `live 进程崩溃且已达到重启上限（${limit} 次），不再自动重启。`
-      this.errorMessage = reason
-      this.failureCode = 'engine-error'
-      this.log('error', `[live] ${reason}`)
-      return
-    }
-    this.restarts += 1
-    this.currentState = 'restarting'
-    this.log('warn', `[live] 进程崩溃（code=${code ?? 'null'}），第 ${this.restarts}/${limit} 次自动重启。`)
-    const previous = this.activeReady ?? Promise.resolve()
-    this.activeReady = previous.then(
-      () => this.startCycle(),
-      () => this.startCycle()
-    )
-  }
-
   private configFailureReason(verdict: CloseVerdict): string {
     if (verdict.kind === 'config') {
       if (verdict.errorCode === 'already-running') {
@@ -1094,40 +972,20 @@ export class LiveDaemonService {
     return `live daemon 干净退出（code=${verdict.exitCode ?? 'null'}），不再自动重启。`
   }
 
-  private failWaiters(message: string): void {
-    for (const waiter of this.waiters.values()) {
-      clearTimeout(waiter.timer)
-      waiter.reject(new LiveDaemonError('daemon-down', message))
-    }
-    this.waiters.clear()
-  }
-
   /* ---------------- 请求 / 响应关联（按 requestId） ---------------- */
 
-  private async rpc(
+  private rpc(
     op: LiveOp,
     params: Record<string, unknown>,
     timeoutMs: number
   ): Promise<LiveRespFrame> {
-    await this.ensureStarted()
-    const transport = this.transport
-    if (!transport || this.currentState !== 'ready') {
-      throw new LiveDaemonError('daemon-down', 'live daemon 未就绪。')
-    }
     const requestId = randomUUID()
-    return new Promise<LiveRespFrame>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.waiters.delete(requestId)
-        reject(new LiveDaemonError('timeout', `live daemon「${op}」请求超时（${timeoutMs} ms）。`))
-      }, timeoutMs)
-      this.waiters.set(requestId, { resolve, reject, timer })
-      const sent = transport.write(JSON.stringify({ version: '1.0.0', requestId, op, params }))
-      if (!sent) {
-        this.waiters.delete(requestId)
-        clearTimeout(timer)
-        reject(new LiveDaemonError('daemon-down', 'live daemon 管道写入失败（进程可能已退出）。'))
-      }
-    })
+    return this.supervisor.request(
+      op,
+      requestId,
+      () => JSON.stringify({ version: '1.0.0', requestId, op, params }),
+      timeoutMs
+    ) as Promise<LiveRespFrame>
   }
 
   /* ---------------- 对外能力 ---------------- */
@@ -1179,44 +1037,8 @@ export class LiveDaemonService {
    * 退出收口：quit 帧 → stdin EOF → 宽限 1.5s → killProcessTree。
    * 幂等：无 transport 且 idle 时为空操作；failed 状态也会复位到 idle。
    */
-  async dispose(reason = '应用退出'): Promise<void> {
-    const transport = this.transport
-    if (!transport && this.currentState === 'idle') return
-    this.terminating = true
-    if (this.readySettle) {
-      const settle = this.readySettle
-      this.readySettle = null
-      this.clearReadyTimer()
-      settle('closed')
-    }
-    this.failWaiters('live 正在关闭，未完成的请求已丢弃。')
-    this.activeReady = null
-    if (transport) {
-      try {
-        transport.write(JSON.stringify({ version: '1.0.0', requestId: randomUUID(), op: 'live.quit', params: {} }))
-      } catch {
-        /* 管道可能已断 */
-      }
-      try {
-        transport.end()
-      } catch {
-        /* stdin 可能已关 */
-      }
-      await this.sleep(this.quitGraceMs)
-      try {
-        transport.kill()
-      } catch {
-        /* 进程可能已退出 */
-      }
-      await this.sleep(TERMINATE_POST_KILL_MS)
-    }
-    this.transport = null
-    this.currentState = 'idle'
-    this.errorMessage = null
-    this.failureCode = null
-    this.restarts = 0
-    this.terminating = false
-    this.log('info', `[live] daemon 已终止（${reason}）。`)
+  dispose(reason = '应用退出'): Promise<void> {
+    return this.supervisor.terminate(reason)
   }
 
   /* ---------------- 私有杂项 ---------------- */
@@ -1252,7 +1074,7 @@ export class LiveDaemonService {
     return this.deps.quitGraceMs ?? LIVE_QUIT_GRACE_MS
   }
 
-  private describeOutcome(outcome: ReadyOutcome): string {
+  private describeOutcome(outcome: DaemonReadyOutcome): string {
     return outcome === 'timeout' ? '握手超时' : '进程提前退出'
   }
 
@@ -1260,8 +1082,6 @@ export class LiveDaemonService {
     this.deps.log?.('live', text, level)
   }
 }
-
-/** 响应帧 → 命令信封；失败 error 结构缺省按 internal 兜底，绝不静默丢失败。 */
 function respToResult(resp: LiveRespFrame): LiveCommandResult {
   if (resp.ok) {
     return { ok: true, status: 'ok', error: null, result: (resp.result ?? null) as LiveOpResult }

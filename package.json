@@ -60,6 +60,7 @@
     "test:automation:ops": "node --import tsx --test tools/automation/automation-ops.test.ts",
     "test:agent:host": "node --import tsx --test tools/agent/agent-host-control.test.ts",
     "test:host-supervisor": "node --import tsx --test tools/agent/host-supervisor.test.ts",
+    "test:daemon:supervisor": "node --import tsx --test tools/daemon/stdio-daemon-supervisor.test.ts",
     "test:fake:bili": "node tools/fake-bili/selftest.mjs",
     "test:settings:real": "npm run build && electron tools/electron_settings_real_smoke.js",
     "test:settings:plug": "node tools/settings/settings-plug-test.mjs",

@@ -43,6 +43,7 @@ import {
   getPythonCliOverrides,
   killProcessTree
 } from './python-cli'
+import { StdioDaemonSupervisor } from './stdio-daemon-supervisor'
 
 /** 播放器 daemon 入口覆盖环境变量。 */
 export const PLAYER_SERVICE_ENTRY_ENV = 'VT_PLAYER_SERVICE_ENTRY'
@@ -472,18 +473,8 @@ interface PendingRequest {
 
 export class PlayerDaemonService {
   private readonly deps: PlayerDaemonDeps
-  private readonly sleep: (ms: number) => Promise<void>
-  private transport: PlayerTransport | null = null
-  private state: PlayerDaemonState = 'idle'
-  private lineBuf = ''
+  private readonly supervisor: StdioDaemonSupervisor<PlayerDaemonFrame, PlayerTransport, PlayerDaemonError>
   private nextId = 1
-  private readonly waiters = new Map<number, PendingRequest>()
-  private restarts = 0
-  private terminating = false
-  /** 当前 spawn→ready 周期（含崩溃重启链）；终态 ready / failed 后保留，terminate 时清空。 */
-  private activeReady: Promise<void> | null = null
-  private readySettle: ((outcome: ReadyOutcome) => void) | null = null
-  private readyTimer: NodeJS.Timeout | null = null
   /**
    * 最后一次合法 rect（物理像素）。sendRect 无论是否 ready 都只缓存这一份：
    * 未 ready 时缓存且不反向拉起 daemon；ready 握手完成前先 flush 再放行 activeReady
@@ -499,180 +490,86 @@ export class PlayerDaemonService {
 
   constructor(deps: PlayerDaemonDeps = {}) {
     this.deps = deps
-    this.sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
+    this.supervisor = new StdioDaemonSupervisor<PlayerDaemonFrame, PlayerTransport, PlayerDaemonError>({
+      readyTimeoutMs: this.readyTimeoutMs,
+      restartLimit: this.restartLimit,
+      quitGraceMs: this.quitGraceMs,
+      postKillMs: TERMINATE_POST_KILL_MS,
+      sleep: deps.sleep,
+      createTransport: () =>
+        this.deps.transport ? this.deps.transport() : createChildTransport(this.launchConfig),
+      parseFrame: (line) => parsePlayerDaemonFrame(line),
+      inspectFrame: (frame) =>
+        frame.kind === 'resp'
+          ? { isResponse: true, requestId: frame.id === null ? null : String(frame.id) }
+          : { isResponse: false, requestId: null },
+      onEventFrame: (frame) => this.handleEventFrame(frame),
+      onNonFrameLine: (text) => this.log('dim', `[daemon] ${text}`),
+      onStderrLine: (line) => this.log('dim', `[daemon] ${line}`),
+      onProcessError: (error) => this.log('err', `[播放器] daemon 进程错误：${error.message}`),
+      onResponseMissingId: () => this.log('dim', '[daemon] 响应缺少关联 id，已丢弃。'),
+      onTransportAttached: () => {
+        // pendingRect 跨重启保留：新 transport ready 后由 flushPendingRect 重套最后一次几何。
+        this.byeNoted = false
+      },
+      onReady: () => {
+        this.log('ok', `[播放器] daemon 已就绪（pid=${this.supervisor.transport?.pid ?? '?'}）。`)
+      },
+      onStartRestart: (info) => {
+        this.log(
+          'warn',
+          `[播放器] daemon 未就绪（${describeOutcome(info.outcome)}），第 ${info.restarts}/${info.limit} 次重启。`
+        )
+      },
+      onRuntimeRestart: (info) => {
+        this.log(
+          'warn',
+          `[播放器] 进程崩溃（code=${info.exitCode ?? 'null'}），第 ${info.restarts}/${info.limit} 次自动重启。`
+        )
+      },
+      onRuntimeExhausted: (info) => {
+        this.log('err', `[播放器] 进程崩溃且已达到重启上限（${info.limit} 次），不再自动重启。`)
+      },
+      makeExhaustedError: (info) =>
+        new PlayerDaemonError(
+          'spawn-failed',
+          `播放器 daemon 连续 ${info.restarts + 1} 次未就绪（${describeOutcome(info.outcome)}），已放弃自动重启。`
+        ),
+      closedWaitersMessage: (code) => `播放器进程已退出（code=${code ?? 'null'}）。`,
+      closingWaitersMessage: () => '播放器正在关闭，未完成的请求已丢弃。',
+      notReadyMessage: () => '播放器 daemon 未就绪。',
+      terminatingMessage: () => '播放器正在关闭，无法开始新的会话。',
+      failedMessage: () =>
+        '播放器 daemon 处于失败状态（已达崩溃重启上限或启动失败）；先 terminate 才能重新尝试。',
+      requestTimeoutMessage: (label, timeoutMs) =>
+        `播放器 daemon「${label}」请求超时（${timeoutMs} ms）。`,
+      writeFailedMessage: () => '播放器 daemon 管道写入失败（进程可能已退出）。',
+      makeError: (code, message) =>
+        new PlayerDaemonError(code === 'timeout' ? 'timeout' : 'daemon-down', message),
+      quitFrame: () => JSON.stringify({ id: this.nextId++, op: 'quit' as const }),
+      onDisposed: (reason) => this.log('dim', `[播放器] daemon 已终止（${reason}）。`)
+    })
   }
 
   get daemonState(): PlayerDaemonState {
-    return this.state
+    return this.supervisor.state as PlayerDaemonState
   }
 
   get ready(): boolean {
-    return this.state === 'ready'
+    return this.supervisor.state === 'ready'
   }
 
   get restartCount(): number {
-    return this.restarts
+    return this.supervisor.restartCount
   }
 
   /** 就绪后返回 true；未就绪先走 spawn→ready 握手（单飞；含崩溃重启）。 */
   ensureStarted(): Promise<void> {
-    if (this.state === 'ready') return Promise.resolve()
-    if (this.terminating) {
-      return Promise.reject(new PlayerDaemonError('daemon-down', '播放器正在关闭，无法开始新的会话。'))
-    }
-    if (this.activeReady) return this.activeReady
-    if (this.state === 'failed') {
-      return Promise.reject(
-        new PlayerDaemonError(
-          'daemon-down',
-          '播放器 daemon 处于失败状态（已达崩溃重启上限或启动失败）；先 terminate 才能重新尝试。'
-        )
-      )
-    }
-    this.activeReady = this.startCycle()
-    return this.activeReady
+    return this.supervisor.ensureStarted()
   }
 
-  /**
-   * 崩溃重启上限内的 spawn→ready 循环。
-   * attachTransport 抛出的 not-configured / spawn-failed 不可恢复，直接置 failed。
-   */
-  private async startCycle(): Promise<void> {
-    const limit = this.restartLimit
-    try {
-      for (;;) {
-        const outcome = await this.spawnAndAwait()
-        if (outcome === 'ready') {
-          this.state = 'ready'
-          this.log('ok', `[播放器] daemon 已就绪（pid=${this.transport?.pid ?? '?'}）。`)
-          return
-        }
-        if (this.terminating) return
-        if (this.restarts >= limit) {
-          this.state = 'failed'
-          throw new PlayerDaemonError(
-            'spawn-failed',
-            `播放器 daemon 连续 ${this.restarts + 1} 次未就绪（${describeOutcome(outcome)}），已放弃自动重启。`
-          )
-        }
-        this.restarts += 1
-        this.log(
-          'warn',
-          `[播放器] daemon 未就绪（${describeOutcome(outcome)}），第 ${this.restarts}/${limit} 次重启。`
-        )
-        this.destroyTransport()
-      }
-    } catch (error) {
-      this.state = 'failed'
-      throw error
-    }
-  }
-
-  /** 单次 spawn + ready 握手；closed / timeout 返回给上层按重启处理。 */
-  private async spawnAndAwait(): Promise<ReadyOutcome> {
-    // transport 注入（fake 单测）时不解析环境；生产在此解析 launch 配置。
-    if (!this.deps.transport) this.resolveLaunch() // 提前把配置错误变成不可恢复失败
-    this.attachTransport()
-    this.state = 'starting'
-    return new Promise<ReadyOutcome>((resolve) => {
-      this.readySettle = resolve
-      const timeout = this.readyTimeoutMs
-      if (timeout > 0) {
-        // 注意：定时器保持 ref 句柄。ready 帧到达 / 超时 / terminate 都会 clearReadyTimer，
-        // 不会残留；若 unref，fake transport 单测环境下事件循环提前排空，超时定时器永不触发。
-        this.readyTimer = setTimeout(() => {
-          this.readyTimer = null
-          const settle = this.readySettle
-          this.readySettle = null
-          settle?.('timeout')
-        }, timeout)
-      }
-    })
-  }
-
-  private attachTransport(): void {
-    const factory =
-      this.deps.transport ?? ((): PlayerTransport => createChildTransport(this.launchConfig))
-    this.lineBuf = ''
-    this.byeNoted = false
-    // pendingRect 跨重启保留：新 transport ready 后由 flushPendingRect 重套最后一次几何。
-    const transport = factory()
-    this.transport = transport
-    // 数据 / stderr 回调同样按 transport 身份过滤，避免旧进程的残留帧污染新周期。
-    transport.onData((chunk) => {
-      if (transport === this.transport) this.consumeStdout(chunk)
-    })
-    transport.onStderr((line) => {
-      if (transport === this.transport) this.log('dim', `[daemon] ${line}`)
-    })
-    transport.onError((error) => {
-      if (transport !== this.transport) return // 旧 transport 的迟来事件
-      this.log('err', `[播放器] daemon 进程错误：${error.message}`)
-      if (this.readySettle) {
-        const settle = this.readySettle
-        this.readySettle = null
-        this.clearReadyTimer()
-        settle('closed')
-      }
-    })
-    transport.onClose((code) => this.handleClose(transport, code))
-  }
-
-  private clearReadyTimer(): void {
-    if (this.readyTimer) {
-      clearTimeout(this.readyTimer)
-      this.readyTimer = null
-    }
-  }
-
-  private destroyTransport(): void {
-    const transport = this.transport
-    this.transport = null
-    if (!transport) return
-    try {
-      transport.end()
-    } catch {
-      /* 已退出 */
-    }
-    try {
-      transport.kill()
-    } catch {
-      /* 已退出 */
-    }
-  }
-
-  private consumeStdout(chunk: string): void {
-    this.lineBuf += chunk
-    let idx = this.lineBuf.indexOf('\n')
-    while (idx >= 0) {
-      const line = this.lineBuf.slice(0, idx).replace(/\r$/, '')
-      this.lineBuf = this.lineBuf.slice(idx + 1)
-      this.handleLine(line)
-      idx = this.lineBuf.indexOf('\n')
-    }
-    // 防御单帧无限增长（协议不该出现；只保留尾部 1 MiB）。
-    if (this.lineBuf.length > 1024 * 1024) this.lineBuf = this.lineBuf.slice(-1024 * 1024)
-  }
-
-  private handleLine(line: string): void {
-    const frame = parsePlayerDaemonFrame(line)
-    if (!frame) {
-      const text = line.trim()
-      if (text) this.log('dim', `[daemon] ${text}`)
-      return
-    }
-    if (frame.kind === 'resp') {
-      if (frame.id === null) {
-        this.log('dim', '[daemon] 响应缺少关联 id，已丢弃。')
-        return
-      }
-      const waiter = this.waiters.get(frame.id)
-      if (!waiter) return // rect 等/fire-and-forget 请求的响应：静默丢弃
-      this.waiters.delete(frame.id)
-      clearTimeout(waiter.timer)
-      waiter.resolve(frame)
-      return
-    }
+  private handleEventFrame(frame: PlayerDaemonFrame): void {
+    if (frame.kind === 'resp') return
     if (frame.event === 'pointer') {
       // 指针帧不进 player:state：它是输入通道，与播放状态无关。
       if (frame.pointer) this.deps.onPointer?.(frame.pointer)
@@ -692,85 +589,29 @@ export class PlayerDaemonService {
       return
     }
     if (frame.event === 'ready') {
-      const settle = this.readySettle
       // 先把缓存的最后一次 rect 写下去，再放行 activeReady：调用方 await ready 之后发出的
       // load 帧，一定排在 rect 帧之后到达 daemon（daemon 收到的第一帧 rect 在 load 之前）。
       this.flushPendingRect()
-      if (settle) {
-        this.readySettle = null
-        this.clearReadyTimer()
-        settle('ready')
-      }
+      this.supervisor.completeReady()
       return
     }
     this.deps.onEvent?.(statePayloadOf(frame))
   }
 
-  /** 就绪后崩溃 / 超宽限退出的统一入口（只处理当前 transport 的 close）。 */
-  private handleClose(transport: PlayerTransport, code: number | null): void {
-    if (transport !== this.transport) return // 旧 transport 的迟来 close，忽略
-    if (this.terminating) return // 退出流程自行收口
-    if (this.readySettle) {
-      const settle = this.readySettle
-      this.readySettle = null
-      this.clearReadyTimer()
-      settle('closed')
-      return
-    }
-    if (this.state !== 'ready' && this.state !== 'restarting') return
-    this.failWaiters(`播放器进程已退出（code=${code ?? 'null'}）。`)
-    const limit = this.restartLimit
-    if (this.restarts >= limit) {
-      this.state = 'failed'
-      this.log('err', `[播放器] 进程崩溃且已达到重启上限（${limit} 次），不再自动重启。`)
-      return
-    }
-    this.restarts += 1
-    this.state = 'restarting'
-    this.log('warn', `[播放器] 进程崩溃（code=${code ?? 'null'}），第 ${this.restarts}/${limit} 次自动重启。`)
-    const previous = this.activeReady ?? Promise.resolve()
-    this.activeReady = previous.then(
-      () => this.startCycle(),
-      () => this.startCycle()
-    )
-  }
-
-  private failWaiters(message: string): void {
-    for (const waiter of this.waiters.values()) {
-      clearTimeout(waiter.timer)
-      waiter.reject(new PlayerDaemonError('daemon-down', message))
-    }
-    this.waiters.clear()
-  }
-
   /* ---------------- 请求 / 响应关联（照 electron-s3.js waiters 口径） ---------------- */
 
-  private async rpc(
+  private rpc(
     op: PlayerDaemonOp,
     params: Omit<PlayerDaemonRequestFrame, 'id' | 'op'>,
     timeoutMs: number
   ): Promise<PlayerDaemonRespFrame> {
-    await this.ensureStarted()
-    const transport = this.transport
-    if (!transport || this.state !== 'ready') {
-      throw new PlayerDaemonError('daemon-down', '播放器 daemon 未就绪。')
-    }
     const id = this.nextId++
-    return new Promise<PlayerDaemonRespFrame>((resolve, reject) => {
-      // 保持 ref 句柄：响应到达 / 超时 / daemon-down 都会 clearTimeout；unref 会让
-      // fake transport 单测环境下超时定时器不触发（事件循环提前排空）。
-      const timer = setTimeout(() => {
-        this.waiters.delete(id)
-        reject(new PlayerDaemonError('timeout', `播放器 daemon「${op}」请求超时（${timeoutMs} ms）。`))
-      }, timeoutMs)
-      this.waiters.set(id, { resolve, reject, timer })
-      const sent = transport.write(JSON.stringify({ id, op, ...params }))
-      if (!sent) {
-        this.waiters.delete(id)
-        clearTimeout(timer)
-        reject(new PlayerDaemonError('daemon-down', '播放器 daemon 管道写入失败（进程可能已退出）。'))
-      }
-    })
+    return this.supervisor.request(
+      op,
+      String(id),
+      () => JSON.stringify({ id, op, ...params }),
+      timeoutMs
+    ) as Promise<PlayerDaemonRespFrame>
   }
 
   /* ---------------- 对外能力 ---------------- */
@@ -830,17 +671,17 @@ export class PlayerDaemonService {
       this.lastLoggedRect = { ...rect }
       this.log(
         'dim',
-        `[播放器] rect ${rect.w}x${rect.h}@${rect.x},${rect.y} state=${this.state}` +
+        `[播放器] rect ${rect.w}x${rect.h}@${rect.x},${rect.y} state=${this.supervisor.state}` +
           (rect.w <= 0 || rect.h <= 0 ? '（零矩形→隐藏子窗）' : '')
       )
     }
-    if (this.state !== 'ready' || !this.transport) return
+    if (this.supervisor.state !== 'ready' || !this.supervisor.transport) return
     this.writeRect(rect)
   }
 
   /** 把一份物理像素 rect 帧写给当前 transport（调用方需保证 transport 存在）。 */
   private writeRect(rect: { x: number; y: number; w: number; h: number }): void {
-    const transport = this.transport
+    const transport = this.supervisor.transport
     if (!transport) return
     const sent = transport.write(JSON.stringify({ id: this.nextId++, op: 'rect' as const, ...rect }))
     if (!sent) this.log('dim', '[播放器] 几何同步写入失败（daemon 可能刚退出）。')
@@ -848,7 +689,7 @@ export class PlayerDaemonService {
 
   /** ready 握手 / 重启就绪后重套最后一次缓存 rect（无缓存或无 transport 时为空操作）。 */
   private flushPendingRect(): void {
-    if (!this.pendingRect || !this.transport) return
+    if (!this.pendingRect || !this.supervisor.transport) return
     this.writeRect(this.pendingRect)
   }
 
@@ -856,43 +697,10 @@ export class PlayerDaemonService {
    * 退出收口（照 spike killPy）：quit 帧 → stdin EOF → 宽限 1.5s → killProcessTree。
    * 幂等：无 transport 且 idle 时为空操作；failed 状态也会复位到 idle。
    */
-  async terminate(reason = '应用退出'): Promise<void> {
-    const transport = this.transport
-    if (!transport && this.state === 'idle') return
-    this.terminating = true
-    if (this.readySettle) {
-      const settle = this.readySettle
-      this.readySettle = null
-      this.clearReadyTimer()
-      settle('closed')
-    }
-    this.failWaiters('播放器正在关闭，未完成的请求已丢弃。')
-    this.activeReady = null
-    if (transport) {
-      try {
-        transport.write(JSON.stringify({ id: this.nextId++, op: 'quit' as const }))
-      } catch {
-        /* 管道可能已断 */
-      }
-      try {
-        transport.end()
-      } catch {
-        /* stdin 可能已关 */
-      }
-      await this.sleep(this.quitGraceMs)
-      try {
-        transport.kill()
-      } catch {
-        /* 进程可能已退出 */
-      }
-      await this.sleep(TERMINATE_POST_KILL_MS)
-    }
-    this.transport = null
-    this.state = 'idle'
-    this.terminating = false
+  terminate(reason = '应用退出'): Promise<void> {
     // pendingRect 保留最后一份：terminate 后重新 spawn / load 时复用，由 ready flush 重套；
     // 新的 sendRect 到达时覆盖。
-    this.log('dim', `[播放器] daemon 已终止（${reason}）。`)
+    return this.supervisor.terminate(reason)
   }
 
   /* ---------------- 私有杂项 ---------------- */
@@ -938,7 +746,6 @@ export class PlayerDaemonService {
     this.deps.onLog?.(PLAYER_LOG_SCOPE, text, level)
   }
 }
-
 function describeOutcome(outcome: ReadyOutcome): string {
   return outcome === 'timeout' ? '握手超时' : '进程提前退出'
 }
