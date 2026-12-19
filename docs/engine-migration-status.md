@@ -1,3 +1,5 @@
+<!-- @version 4.24.0 -->
+
 # 引擎迁移状态与双栈收口清单（v4.24.0）
 
 本文件记录 TS 主进程内 Python / Native 双栈的迁移终态、废弃回退开关与清理计划，避免后续维护者把已切换的实现当成默认路径，也避免把老客户端遗留通道误认为主干同步源。
@@ -33,7 +35,23 @@
 - `_SYNC_CONN_DEFAULTS`（`github_proxy.yaml` 缺失时的兜底默认）当前指向 `09Th90/VideoToolbox@main`，目标文件为 `subtitle_calib_merged.py` 与 `subtitle_learned_kb.json`。
 - 用途：仅为老版本客户端的整文件拉取/回写兼容（三方合并整文件），**不代表仓库主干当前仍在为老版本提供整文件同步源**。
 - 与 2.1 的区别：整文件快照 vs 条目级 JSONL 增量；直接写 GitHub 文件 vs 哑存储 inbox；无冲突隔离/三道门条目级校验。
-- 退场计划：等老客户端迁移到独立同步仓或 v4.x JSONL 增量通道后移除；本轮仓库瘦身是否移出 `engine/subtitle_calib_merged.py` 的跟踪，取决于旧客户端 `github_proxy.yaml` 的前置核查结论（见构建说明文档）。
+- 退场计划：等老客户端迁移到独立同步仓或 v4.x JSONL 增量通道后移除。
+
+### 2.3 旧客户端 `github_proxy.yaml` 前置核查结论（2026-12-19）
+
+- 仓库内当前没有受跟踪的 `github_proxy.yaml`；离线安装包脚本 `engine/packaging/视频工具箱.iss` 已注明该文件自 2026-10-04 起不再随离线包分发。
+- 在本机旧版分发工程目录 `D:\Agent Work\软件开发\视频工具箱\github_proxy.yaml` 找到历史分发副本，其 `vt-github` 段为：`owner: 09Th90`、`repo: VideoToolbox`、`branch: main`、`files: ["subtitle_calib_merged.py", "subtitle_learned_kb.json"]`（旧仓库布局为根目录文件，对应现仓库的 `engine/subtitle_calib_merged.py`）。
+- 结论：**是** —— 历史老客户端仍指向 `09Th90/VideoToolbox@main` 的校准单体文件。按保守口径，本次**保留** `engine/subtitle_calib_merged.py` 的 git 跟踪，不从 `main` 移出；仅补充 `build_calib_monolith.py --check` 一致性门禁（CI 与 `npm run calib:monolith:check`，因 source 侧存在既有 5 条术语冲突基线，使用 `--gate-warn-only` 只放行既有告警）。
+- 待老客户端迁移到独立同步仓或 v4.x JSONL 增量通道后，再执行 `git rm --cached` + 构建期生成 + `.gitignore` 的瘦身步骤。
+- 本地改了 `engine/src/calib_core` 后，需重新生成单体再提交：
+
+  ```bash
+  python engine/scripts/dev/build_calib_monolith.py --out engine/subtitle_calib_merged.py
+  npm run calib:monolith:check
+  ```
+
+  克隆仓库后若只跑 Python 且不跑 `npm run build` / `predev`，也按上面命令生成/刷新本地单体（当前仓库仍跟踪该文件，克隆后已存在）。
+- 本次暂不移出跟踪，因此无需在 `predev` / `build` / 打包前置接入生成步骤；待未来移出跟踪时再接入 `ensure-calib-monolith.mjs`。
 
 ## 3. 清理里程碑
 

@@ -180,3 +180,7 @@ node node_modules/electron/install.js
 - [安装与打包](docs/release/packaging.md)
 - [Wiki 原生化](docs/wiki-crawl.md)
 - [流水线下载修复](docs/pipeline-download-fix-2026-12-08/REPORT.md)
+
+## 许可
+
+本项目采用 [MIT License](LICENSE) 开源许可（Copyright (c) 2026 VideoToolbox contributors）。

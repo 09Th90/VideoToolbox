@@ -2,10 +2,12 @@
 
 name: CI
 
-# 三道低成本、高价值的门禁：
+# 门禁：
 #   1. 所有受跟踪的 .py 能过 AST 解析（防手滑提交半截文件）
 #   2. 版本号与《文件版本清单》的 blob SHA 一致（防版本漂移）
 #   3. 已跟踪文件里没有明文 API Key（2026-10-22 泄露事件后补）
+#   4. Node 24 类型检查 / workspace 图 / 纯 Node 核心契约单测
+#   5. 校准单体与 engine/src/calib_core 真源一致
 # 不做导入冒烟与 Electron 构建：CI 只跑跨平台可复现的静态检查；
 # 安装包与运行时回归在本地 Windows 环境完成。
 
@@ -26,6 +28,10 @@ jobs:
   checks:
     name: 语法、版本与密钥门禁
     runs-on: ubuntu-latest
+    env:
+      # ubuntu-latest 只跑 typecheck / 纯 Node 单测，不需要 Electron 可执行文件；
+      # 跳过 npm ci 阶段 Electron 100+ MB 二进制下载，减少网络抖动失败。
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
@@ -58,6 +64,25 @@ jobs:
               sys.exit(1)
           print(f"OK: {len(files)} tracked .py files")
           PY
+
+      - name: 安装 Node 依赖（跳过 Electron 二进制）
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+        run: npm ci
+
+      - name: TypeScript 类型检查（含 workspace 预构建）
+        run: npm run typecheck
+
+      - name: workspace 依赖图校验
+        run: npm run test:workspace:graph
+
+      - name: 纯 Node 核心契约单测
+        run: npm run test:node:core
+
+      - name: 校准单体与 calib_core 真源一致
+        # calib_core 既有 5 条术语前后缀冲突基线（另行治理），--gate-warn-only 只放行这些既有告警；
+        # 生成物与真源不一致仍会非 0 退出。
+        run: python engine/scripts/dev/build_calib_monolith.py --check --gate-warn-only
 
       - name: 版本与文件清单一致性
         run: node tools/release/stamp-versions.mjs --check
