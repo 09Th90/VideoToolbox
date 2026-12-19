@@ -1,4 +1,4 @@
-<!-- @version 4.25.0 -->
+<!-- @version 4.26.0 -->
 
 # ADR-106：一个校准 run 一个 Python MCP 进程
 

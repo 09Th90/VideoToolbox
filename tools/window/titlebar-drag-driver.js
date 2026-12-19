@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 // 标题栏真实拖动驱动：只在 titlebar-dblclick-check.js --real-drag 时由父进程拉起。
 // 做一件事：把光标挪到起点、按下左键、分步拖到终点、松开。窗口几何由父进程断言。

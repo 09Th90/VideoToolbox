@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 /** MediaWiki API 客户端（检索 / wikitext / 分类成员 / 前缀），对齐原版两处实现。 */
 import { MAX_RESULTS } from './constants.js'

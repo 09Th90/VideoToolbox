@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 import type { EventStore } from './event-store.js'
 import type { LlmProvider } from './llm.js'
@@ -112,8 +112,14 @@ export class AgentRuntime {
       }
 
       if (response.usage) {
-        this.policy?.recordTokens(response.usage.promptTokens + response.usage.completionTokens)
-        this.telemetry?.observe('llm.tokens', response.usage.promptTokens + response.usage.completionTokens)
+        const totalTokens = response.usage.promptTokens + response.usage.completionTokens
+        try {
+          this.policy?.recordTokens(totalTokens)
+        } catch (error) {
+          // 运行级 token 预算超限：明确失败，避免继续烧预算。
+          return finish('failed', error instanceof Error ? error.message : String(error))
+        }
+        this.telemetry?.observe('llm.tokens', totalTokens)
       }
 
       const assistant: AgentMessage = {
@@ -158,31 +164,47 @@ export class AgentRuntime {
     signal: AbortSignal,
     emit: (type: AgentEventType, data?: unknown) => AgentEvent
   ): Promise<ToolResult[]> {
-    for (const call of calls) {
-      this.policy?.checkTool(call.name, call.arguments)
-      emit('tool.called', { id: call.id, name: call.name, arguments: call.arguments })
-    }
-    const outcomes = await this.scheduler.schedule(
-      calls.map((call) => ({
-        id: call.id,
-        run: async (taskSignal: AbortSignal) => {
-          const result = await this.tools.invoke(call.name, call.arguments, {
-            runId,
-            callId: call.id,
-            signal: taskSignal
-          })
-          return result
-        }
-      })),
-      {
-        mode: this.toolConcurrency === 1 ? 'serial' : 'parallel',
-        concurrency: this.toolConcurrency,
-        timeoutMs: this.toolTimeoutMs,
-        signal
-      }
-    )
-    return outcomes.map((outcome, index) => {
+    // 策略拒绝（工具越权 / 调用预算 / 重复调用）以工具错误回给模型，
+    // 让模型基于已有证据收束，而不是因为一次越界调用直接判整块失败。
+    const outcomesByIndex: ToolResult[] = new Array(calls.length)
+    const allowed: Array<{ call: ToolCall; index: number }> = []
+    for (let index = 0; index < calls.length; index += 1) {
       const call = calls[index]
+      try {
+        this.policy?.checkTool(call.name, call.arguments)
+        emit('tool.called', { id: call.id, name: call.name, arguments: call.arguments })
+        allowed.push({ call, index })
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        const rejected: ToolResult = { callId: call.id, name: call.name, ok: false, error: message, durationMs: 0 }
+        outcomesByIndex[index] = rejected
+        this.telemetry?.increment('tool.rejected')
+        emit('tool.result', { id: rejected.callId, name: rejected.name, ok: false, error: message, durationMs: 0 })
+      }
+    }
+    const outcomes = allowed.length
+      ? await this.scheduler.schedule(
+          allowed.map(({ call }) => ({
+            id: call.id,
+            run: async (taskSignal: AbortSignal) => {
+              const result = await this.tools.invoke(call.name, call.arguments, {
+                runId,
+                callId: call.id,
+                signal: taskSignal
+              })
+              return result
+            }
+          })),
+          {
+            mode: this.toolConcurrency === 1 ? 'serial' : 'parallel',
+            concurrency: this.toolConcurrency,
+            timeoutMs: this.toolTimeoutMs,
+            signal
+          }
+        )
+      : []
+    outcomes.forEach((outcome, offset) => {
+      const { call, index } = allowed[offset]!
       const value = outcome.value as ToolResult | undefined
       const result: ToolResult =
         value ??
@@ -193,6 +215,7 @@ export class AgentRuntime {
           error: outcome.error ?? '工具未返回结果',
           durationMs: outcome.durationMs
         } as ToolResult)
+      outcomesByIndex[index] = result
       this.telemetry?.increment('tool.calls')
       this.telemetry?.observe('tool.duration_ms', result.durationMs)
       emit('tool.result', {
@@ -202,7 +225,7 @@ export class AgentRuntime {
         ...(result.ok ? { output: result.output } : { error: result.error }),
         durationMs: result.durationMs
       })
-      return result
     })
+    return outcomesByIndex
   }
 }

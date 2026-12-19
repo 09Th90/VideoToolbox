@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.25.0
+# @version 4.26.0
 """waveform —— ffmpeg 波形峰值提取（Round7/I5 P1 提取副本，纯 stdlib 无 Qt）。
 
 从 ``features/subtitle_edit/subtitle_editor_media.py`` L76-253 **提取副本**，

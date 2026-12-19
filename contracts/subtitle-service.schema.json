@@ -229,6 +229,71 @@
           "items": { "$ref": "#/$defs/TranscribeFile" }
         },
         "language": { "type": ["string", "null"], "default": null, "description": "ISO 码或引擎标签；null/空=自动检测。" },
+        "strategy": {
+          "type": ["object", "null"],
+          "default": null,
+          "additionalProperties": false,
+          "description": "内部路由字段（不进 UI）：缺省=data/asr_agent.json 或代码默认决定的引擎（完整验收后缺省 agent）；engine=agent 走 20 节点离线 ASR 链路，engine=legacy 为内部回退旧链。非法值报 invalid-request。契约详见 contracts/asr-agent.v1.schema.json#/$defs/Strategy。",
+          "properties": {
+            "engine": { "enum": ["legacy", "agent"] },
+            "topology": { "enum": ["cascade", "consensus", "single"] },
+            "workId": { "type": ["string", "null"] },
+            "language": { "type": ["string", "null"] },
+            "budget": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "maxCloudRatio": { "type": "number", "minimum": 0, "maximum": 1 },
+                "maxArbitratePerChunk": { "type": "integer", "minimum": 0, "maximum": 5 },
+                "localConcurrency": { "type": "integer", "minimum": 1, "maximum": 8 },
+                "cloudConcurrency": { "type": "integer", "minimum": 1, "maximum": 16 },
+                "maxCloudRetries": { "type": "integer", "minimum": 0, "maximum": 5 }
+              }
+            },
+            "hotwords": {
+              "oneOf": [
+                { "type": "null" },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "terms": { "type": "array", "items": { "type": "string", "minLength": 1 }, "maxItems": 200 },
+                    "weight": { "type": "number", "minimum": 0.1, "maximum": 3.0 }
+                  }
+                }
+              ]
+            },
+            "modelB": {
+              "oneOf": [
+                { "type": "null" },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "engine": { "enum": ["local", "cloud"] },
+                    "model": { "type": ["string", "null"] }
+                  }
+                }
+              ]
+            },
+            "voiceprint": {
+              "oneOf": [
+                { "type": "null" },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["templates"],
+                  "properties": {
+                    "templates": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 },
+                    "mode": { "enum": ["precision", "recall"] },
+                    "threshold": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+                    "low": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+                  }
+                }
+              ]
+            }
+          }
+        },
         "outputPolicy": { "$ref": "#/$defs/OutputPolicy" },
         "timeoutMs": { "$ref": "#/$defs/TimeoutMs" }
       }
@@ -504,7 +569,19 @@
         "count": { "type": ["integer", "null"], "minimum": 0 },
         "language": { "type": ["string", "null"] },
         "durationSec": { "type": ["number", "null"], "minimum": 0 },
-        "error": { "type": ["string", "null"] }
+        "error": { "type": ["string", "null"] },
+        "agent": {
+          "type": ["object", "null"],
+          "description": "仅 engine=agent 成功时出现：新链路本次运行摘要（runId / 产物路径 / 降级标记）。旧链不返回此键。",
+          "additionalProperties": false,
+          "properties": {
+            "runId": { "type": "string", "minLength": 1 },
+            "jsonl": { "$ref": "#/$defs/NullablePath" },
+            "bill": { "$ref": "#/$defs/NullablePath" },
+            "result": { "$ref": "#/$defs/NullablePath" },
+            "degraded": { "type": "array", "items": { "type": "string" } }
+          }
+        }
       }
     },
     "TranscribeActive": {

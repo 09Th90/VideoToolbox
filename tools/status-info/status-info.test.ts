@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 /**
  * status / info 真实只读测试（第三轮）。

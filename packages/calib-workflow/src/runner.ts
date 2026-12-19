@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 import { createHash, randomUUID } from 'node:crypto'
 import fs from 'node:fs'
@@ -17,7 +17,9 @@ import {
 } from '@vt/calib-memory'
 import { mergeCandidates, sedimentTerms } from '@vt/calib-learning'
 import { WorkflowEventLog, type WorkflowEvent } from './events.js'
+import { isDeterministicallyCleanCues } from './fast-path.js'
 import { normalizeCueText } from './llm-proposer.js'
+import { ProposeCache } from './propose-cache.js'
 import type { CalibToolPort } from './mcp-client.js'
 import type {
   CalibCue,
@@ -91,6 +93,14 @@ export interface WorkflowOptions {
   onEvent?: (event: WorkflowEvent) => void
   /** v3 W8.1：轮尾术语沉淀（只产候选、不入库）；缺省关，v2 行为不变。 */
   sediment?: boolean
+  /** 块级结果缓存：默认开启；false 关闭。 */
+  proposeCache?: boolean
+  /** 缓存文件路径；缺省 workDir/propose-cache.json。 */
+  proposeCachePath?: string
+  /** 缓存盐值（模型/提示词版本变化隔离旧缓存）；缺省读 VT_CALIB_CACHE_SALT，其次 VT_CALIB_MODEL_LABEL。 */
+  proposeCacheSalt?: string
+  /** 运行级 token 硬上限（prompt+completion 累计）；超限后停止剩余块并产出部分结果。 */
+  maxTotalTokens?: number
 }
 
 export interface WorkflowReport {
@@ -174,6 +184,12 @@ export interface WorkflowReport {
     source: 'mcp' | 'deterministic'
     cursor: number
   }
+  /** 0-Token 快路径：无可校准文字、零改动直接提交的块与 cue 数。 */
+  fastPath?: { chunks: number; cues: number }
+  /** 块级结果缓存命中统计。 */
+  proposeCache?: { hits: number; misses: number; writes: number }
+  /** 运行级 token 预算：超限时为 true，剩余块未处理（输出为部分结果）。 */
+  budget?: { maxTotalTokens: number; usedTokens: number; exhausted: boolean; skippedChunks: string[] }
 }
 
 interface SessionOpenResult {
@@ -223,6 +239,10 @@ interface PreparedChunk {
   profile?: ProposeProfile | null
   error?: string
   window?: { start: number; size: number }
+  fastPath?: boolean
+  cacheHit?: boolean
+  cacheKey?: string
+  budgetSkipped?: boolean
 }
 
 interface ConsistencyFinding {
@@ -321,6 +341,16 @@ export class CalibWorkflow {
   private chunksTotal = 0
   private checkedChunks = 0
   private checkedCues = 0
+  private fastPathChunks = 0
+  private fastPathCues = 0
+  private readonly fastPathSeen = new Set<string>()
+  private readonly proposeCache?: ProposeCache
+  private cacheHits = 0
+  private cacheMisses = 0
+  private cacheWrites = 0
+  private readonly maxTotalTokens?: number
+  /** 运行级预算耗尽后未处理的块（不写入 chunk.skipped，续跑可重试）。 */
+  private readonly budgetSkippedChunks: Array<{ chunkId: string; cues: number }> = []
   private officialMatchedCues = new Set<number>()
   private readonly official?: OfficialReference
   private readonly officialWarning?: string
@@ -329,7 +359,7 @@ export class CalibWorkflow {
     this.runId = options.runId ?? randomUUID()
     const configuredConcurrency = options.chunkConcurrency ?? 1
     const requestedConcurrency = Number.isFinite(configuredConcurrency)
-      ? Math.max(1, Math.min(4, Math.floor(configuredConcurrency)))
+      ? Math.max(1, Math.min(6, Math.floor(configuredConcurrency)))
       : 1
     // 没有 proposer 工厂时不能把同一个实例并发使用（lastEvidence/usage 会串块）。
     this.chunkConcurrency = requestedConcurrency > 1 && !options.createProposer ? 1 : requestedConcurrency
@@ -338,6 +368,14 @@ export class CalibWorkflow {
     )
     const workDir = path.resolve(options.workDir)
     fs.mkdirSync(workDir, { recursive: true })
+    if (options.proposeCache !== false) {
+      const cachePath = options.proposeCachePath ?? path.join(workDir, 'propose-cache.json')
+      const salt =
+        options.proposeCacheSalt ?? process.env.VT_CALIB_CACHE_SALT ?? process.env.VT_CALIB_MODEL_LABEL ?? ''
+      this.proposeCache = new ProposeCache(cachePath, { salt })
+    }
+    const budget = options.maxTotalTokens
+    this.maxTotalTokens = typeof budget === 'number' && Number.isFinite(budget) && budget > 0 ? Math.floor(budget) : undefined
     this.eventLog = new WorkflowEventLog(options.eventLogPath ?? path.join(workDir, 'run.events.jsonl'))
     this.reportPath = options.reportPath ?? path.join(workDir, 'workflow-report.json')
     this.outPath = options.outPath ?? path.join(workDir, `${path.basename(options.sourcePath, path.extname(options.sourcePath))}.calib.srt`)
@@ -437,6 +475,27 @@ export class CalibWorkflow {
     if (this.skippedChunks.length > cap) {
       throw new WorkflowInvariantError(`跳过块过多（${this.skippedChunks.length}/${this.chunksTotal}），疑似系统性故障：${reason}`)
     }
+  }
+
+  private usedTokens(): number {
+    const usage = aggregateUsage(this.proposers)
+    let total = 0
+    for (const item of Object.values(usage.llm ?? {})) total += item.promptTokens + item.completionTokens
+    return total
+  }
+
+  /** 运行级 token 预算是否已耗尽（只在配置了 maxTotalTokens 时生效）。 */
+  private budgetExhausted(): boolean {
+    if (this.maxTotalTokens === undefined) return false
+    return this.usedTokens() >= this.maxTotalTokens
+  }
+
+  /** 预算耗尽导致的未处理块：只记录在本次报告，不写成持久化的 chunk.skipped。 */
+  private noteBudgetSkipped(chunk: PlanChunk): void {
+    if (this.budgetSkippedChunks.some((item) => item.chunkId === chunk.chunkId)) return
+    const cues = Math.max(1, chunk.cueCount ?? chunk.endIndex - chunk.startIndex + 1)
+    this.budgetSkippedChunks.push({ chunkId: chunk.chunkId, cues })
+    this.append({ type: 'chunk.budget_skipped', chunkId: chunk.chunkId, data: { reason: 'budget_exhausted' } })
   }
 
   /** 滚动快照：每提交一块就落一份全量 SRT，进程崩了也只丢当前块。
@@ -593,6 +652,10 @@ export class CalibWorkflow {
       const canPrefetch = this.chunkConcurrency > 1
       if (!canPrefetch) {
         for (let index = resumeIndex; index < plan.chunks.length; index += 1) {
+          if (this.budgetExhausted()) {
+            for (let rest = index; rest < plan.chunks.length; rest += 1) this.noteBudgetSkipped(plan.chunks[rest])
+            break
+          }
           await this.runChunk(port, session.sessionId, plan.chunks[index], index)
         }
       } else {
@@ -603,8 +666,16 @@ export class CalibWorkflow {
         )
         for (let start = resumeIndex; start < plan.chunks.length; start += this.windowSize) {
           this.throwIfAborted()
+          if (this.budgetExhausted()) {
+            for (let rest = start; rest < plan.chunks.length; rest += 1) this.noteBudgetSkipped(plan.chunks[rest])
+            break
+          }
           if (this.prefetchDisabled) {
             for (let index = start; index < plan.chunks.length; index += 1) {
+              if (this.budgetExhausted()) {
+                for (let rest = index; rest < plan.chunks.length; rest += 1) this.noteBudgetSkipped(plan.chunks[rest])
+                break
+              }
               await this.runChunk(port, session.sessionId, plan.chunks[index], index)
             }
             break
@@ -722,7 +793,7 @@ export class CalibWorkflow {
         outputSha256: finalized.sha256,
         cueCount: finalized.cueCount,
         chunkCount: plan.chunks.length,
-        committedChunks: plan.chunks.length - this.skippedChunks.length,
+        committedChunks: plan.chunks.length - this.skippedChunks.length - this.budgetSkippedChunks.length,
         changedCues: finalized.changedCues,
         verify: { ok: verify.ok, errors: verify.errors },
         invariants: {
@@ -758,11 +829,25 @@ export class CalibWorkflow {
             ? { official: { path: this.options.officialPath ?? '', total: 0, matched: 0, warning: this.officialWarning } }
             : {}),
         coverage: {
-          checkedChunks: Math.max(0, this.checkedChunks - this.skippedChunks.length),
-          checkedCues: this.checkedCues,
+          checkedChunks: Math.max(0, this.checkedChunks - this.skippedChunks.length - this.budgetSkippedChunks.length),
+          checkedCues: Math.max(0, this.checkedCues - this.budgetSkippedChunks.reduce((sum, item) => sum + item.cues, 0)),
           totalChunks: plan.chunks.length,
           totalCues: session.cueCount
         },
+        ...(this.fastPathChunks > 0 ? { fastPath: { chunks: this.fastPathChunks, cues: this.fastPathCues } } : {}),
+        ...(this.proposeCache
+          ? { proposeCache: { hits: this.cacheHits, misses: this.cacheMisses, writes: this.cacheWrites } }
+          : {}),
+        ...(this.maxTotalTokens !== undefined
+          ? {
+              budget: {
+                maxTotalTokens: this.maxTotalTokens,
+                usedTokens: this.usedTokens(),
+                exhausted: this.budgetExhausted(),
+                skippedChunks: this.budgetSkippedChunks.map((item) => item.chunkId)
+              }
+            }
+          : {}),
         ...(consistency ? { consistency } : {}),
         ...(audit ? { audit } : {}),
         ...(sediment ? { sediment } : {})
@@ -850,23 +935,63 @@ export class CalibWorkflow {
           const item = prepared[index]!
           item.window = window
           const chunkId = item.context.chunkId
+          // 0-Token 确定性快路径：整块没有可校准文字，不调 LLM，直接零改动提交。
+          if (isDeterministicallyCleanCues(item.context.cues as CalibCue[])) {
+            item.changes = []
+            item.fastPath = true
+            this.append({
+              type: 'chunk.propose.finished',
+              chunkId,
+              data: { window, worker: workerIndex, ok: true, changes: 0, fastPath: true }
+            })
+            continue
+          }
+          // 运行级 token 预算耗尽：不再发起新的 LLM 调用，块留给报告/续跑。
+          if (this.budgetExhausted()) {
+            item.budgetSkipped = true
+            this.append({
+              type: 'chunk.propose.finished',
+              chunkId,
+              data: { window, worker: workerIndex, ok: false, budgetSkipped: true }
+            })
+            continue
+          }
+          const input: ProposeInput = {
+            mode: this.options.mode,
+            chunk: item.context,
+            round: 0,
+            calibRound: this.options.roundNo ?? 1,
+            ...(this.options.resumeFrom ? { resumeFrom: this.options.resumeFrom } : {}),
+            ...(item.official.length ? { official: item.official } : {}),
+            feedback: [],
+            previousChanges: item.previousChanges,
+            ...(digest ? { digest } : {}),
+            sourceName: this.options.sourcePath ? path.basename(this.options.sourcePath) : undefined,
+            signal: this.options.signal
+          }
+          // 块级哈希缓存：输入上下文完全一致且未过期时直接复用上次提议，跳过 LLM。
+          if (this.proposeCache) {
+            const cacheKey = this.proposeCache.keyFor(input)
+            item.cacheKey = cacheKey
+            const cached = this.proposeCache.get(cacheKey)
+            if (cached) {
+              this.cacheHits += 1
+              item.changes = cached
+              item.cacheHit = true
+              this.append({
+                type: 'chunk.propose.finished',
+                chunkId,
+                data: { window, worker: workerIndex, ok: true, changes: cached.length, cacheHit: true }
+              })
+              continue
+            }
+            this.cacheMisses += 1
+          }
           // 真实提议区间留痕：并发段不经过状态机，这里按块记起止时间戳，
           // 验收时据此计算块区间重叠（串行归位时刻另见 runChunk 的 PROPOSE 事件）。
           this.append({ type: 'chunk.propose.started', chunkId, data: { window, worker: workerIndex } })
           try {
-            const changes = await proposer.propose({
-              mode: this.options.mode,
-              chunk: item.context,
-              round: 0,
-              calibRound: this.options.roundNo ?? 1,
-              ...(this.options.resumeFrom ? { resumeFrom: this.options.resumeFrom } : {}),
-              ...(item.official.length ? { official: item.official } : {}),
-              feedback: [],
-              previousChanges: item.previousChanges,
-              ...(digest ? { digest } : {}),
-              sourceName: this.options.sourcePath ? path.basename(this.options.sourcePath) : undefined,
-              signal: this.options.signal
-            })
+            const changes = await proposer.propose(input)
             item.changes = changes
             item.evidence = proposer.evidenceStats?.() ?? null
             item.profile = proposer.lastProfile?.() ?? null
@@ -919,6 +1044,17 @@ export class CalibWorkflow {
       cueCount: (context.cues as CalibCue[]).length,
       prefetched: Boolean(prepared)
     })
+    // 并发窗口内预算耗尽：本块不再提交，留在报告里，续跑时可重试。
+    if (prepared?.budgetSkipped) {
+      this.noteBudgetSkipped(chunk)
+      this.enter('PROPOSE')
+      this.finish('PROPOSE', {
+        chunkId: chunk.chunkId,
+        budgetSkipped: true,
+        ...(prepared.window ? { window: prepared.window } : {})
+      })
+      return
+    }
 
     const previousChanges =
       prepared?.previousChanges ??
@@ -938,32 +1074,63 @@ export class CalibWorkflow {
     const acceptedOverrides: AcceptedOverride[] = []
     let adjudicationCalls = 0
     let official: ReturnType<typeof officialForChunk> = []
+    let round0CacheKey: string | undefined
+    let round0CacheHit = false
+    let round0FastPath = false
     for (;;) {
       this.enter('PROPOSE')
-      const prefetchedChanges = round === 0 ? prepared?.changes : undefined
+      // 0-Token 快路径：整块没有任何可校准文字，直接零改动，不调 LLM。
+      const fastPathRound0 = round === 0 && isDeterministicallyCleanCues(context.cues as CalibCue[])
+      if (fastPathRound0) round0FastPath = true
+      const prefetchedChanges = round === 0 && !fastPathRound0 ? prepared?.changes : undefined
       official =
         round === 0 && prepared ? prepared.official : officialForChunk(this.official, context.cues as CalibCue[])
       for (const item of official) this.officialMatchedCues.add(item.cueIndex)
       let proposed: ProposedChange[]
-      if (prefetchedChanges !== undefined) {
+      if (fastPathRound0) {
+        if (!this.fastPathSeen.has(chunk.chunkId)) {
+          this.fastPathSeen.add(chunk.chunkId)
+          this.fastPathChunks += 1
+          this.fastPathCues += (context.cues as CalibCue[]).length
+        }
+        proposed = []
+      } else if (prefetchedChanges !== undefined) {
         proposed = prefetchedChanges
         this.prefetchHits += 1
+        if (round === 0) {
+          round0CacheHit = prepared?.cacheHit === true
+          round0CacheKey = prepared?.cacheKey
+        }
       } else {
         if (prepared && round === 0) this.prefetchFallbacks += 1
+        const input: ProposeInput = {
+          mode: this.options.mode,
+          chunk: context,
+          round,
+          calibRound: this.options.roundNo ?? 1,
+          ...(this.options.resumeFrom ? { resumeFrom: this.options.resumeFrom } : {}),
+          ...(official.length ? { official } : {}),
+          feedback,
+          previousChanges,
+          ...(this.runMemory ? { digest: this.runMemory.semanticDigest() } : {}),
+          sourceName: this.options.sourcePath ? path.basename(this.options.sourcePath) : undefined,
+          signal: this.options.signal
+        }
         try {
-          proposed = await this.proposeWithRetry({
-            mode: this.options.mode,
-            chunk: context,
-            round,
-            calibRound: this.options.roundNo ?? 1,
-            ...(this.options.resumeFrom ? { resumeFrom: this.options.resumeFrom } : {}),
-            ...(official.length ? { official } : {}),
-            feedback,
-            previousChanges,
-            ...(this.runMemory ? { digest: this.runMemory.semanticDigest() } : {}),
-            sourceName: this.options.sourcePath ? path.basename(this.options.sourcePath) : undefined,
-            signal: this.options.signal
-          })
+          if (round === 0 && this.proposeCache) {
+            round0CacheKey = this.proposeCache.keyFor(input)
+            const cached = this.proposeCache.get(round0CacheKey)
+            if (cached) {
+              proposed = cached
+              round0CacheHit = true
+              this.cacheHits += 1
+            } else {
+              this.cacheMisses += 1
+              proposed = await this.proposeWithRetry(input)
+            }
+          } else {
+            proposed = await this.proposeWithRetry(input)
+          }
         } catch (error) {
           if (this.options.signal?.aborted) throw error
           // 单块提不出改动（max-turns / 空终答 / 接口抖动）→ 跳过该块保持原文，
@@ -990,6 +1157,8 @@ export class CalibWorkflow {
         round,
         changes,
         rewritten: changes.length,
+        ...(fastPathRound0 ? { fastPath: true } : {}),
+        ...(round0CacheHit ? { cacheHit: true } : {}),
         // 可见性：模型名 + 校准库命中数，用来证明这一轮真的调了 AI、真的用了术语库。
         model: process.env.VT_CALIB_MODEL_LABEL ?? '',
         termHits: (context.glossary ?? []).length,
@@ -1029,6 +1198,7 @@ export class CalibWorkflow {
       let lastAdjudication: { decision: 'override' | 'revise'; errors: string[] } | undefined
       while (
         adjudicationEnabled &&
+        !this.budgetExhausted() &&
         adjudicationCalls < 2 &&
         !validation.ok &&
         Array.isArray(validation.violations) &&
@@ -1173,6 +1343,11 @@ export class CalibWorkflow {
         ...(acceptedOverrides.length ? { overrides: acceptedOverrides.length } : {})
       })
       if (validation.ok) break
+      // 缓存命中的提议被权威引擎拒绝：失效该条目，下一轮重新问模型。
+      if (round === 0 && round0CacheHit && round0CacheKey) {
+        this.proposeCache?.delete(round0CacheKey)
+        round0CacheHit = false
+      }
       if (round >= maxRounds) {
         // 连续多轮都被权威引擎拒绝：本块保持原文跳过，别让一块校验死锁毁掉整份。
         this.skipChunk(chunk, `连续 ${round + 1} 轮校验未通过：${validation.errors.join('；')}`)
@@ -1202,6 +1377,11 @@ export class CalibWorkflow {
       return
     }
     this.recordCommit(chunk, chunkInfo?.textHash, changes)
+    // 校验通过后才写缓存：只缓存已被权威引擎接受的提议。
+    if (round0CacheKey && this.proposeCache && !round0FastPath) {
+      this.proposeCache.set(round0CacheKey, changes)
+      this.cacheWrites += 1
+    }
     await this.writeSnapshot(port, sessionId)
     this.updateRunDigest(chunk, context, chunkInfo, changes, digestRejected)
     const event = this.append({
@@ -1249,11 +1429,17 @@ export class CalibWorkflow {
     }
     this.finish('CONSISTENCY', { ...empty, findings: findings.length })
     if (!findings.length) return empty
+    if (this.budgetExhausted()) {
+      const skipped = 'budget_exhausted'
+      this.finish('CONSISTENCY', { ...empty, findings: findings.length, skipped })
+      return { ...empty, skipped }
+    }
 
     const targets = this.groupConsistencyTargets(plan.chunks, findings)
     let repairedChunks = 0
     let repairedCues = 0
     for (const target of targets.slice(0, 5)) {
+      if (this.budgetExhausted()) break
       let repaired = 0
       try {
         repaired = await this.repairChunk(port, sessionId, target)
@@ -1308,11 +1494,24 @@ export class CalibWorkflow {
     const omissionFindings = findings.filter((item) => item.kind === 'omission_suspect').length
     this.finish('CONSISTENCY', { ...empty, phase: 'audit', findings: findings.length, termsFindings, omissionFindings })
     if (!findings.length) return { ...empty, termsFindings, omissionFindings }
+    if (this.budgetExhausted()) {
+      const skipped = 'budget_exhausted'
+      this.finish('CONSISTENCY', {
+        ...empty,
+        phase: 'audit',
+        findings: findings.length,
+        termsFindings,
+        omissionFindings,
+        skipped
+      })
+      return { ...empty, termsFindings, omissionFindings, skipped }
+    }
 
     const targets = this.groupConsistencyTargets(plan.chunks, findings)
     let repairedChunks = 0
     let repairedCues = 0
     for (const target of targets.slice(0, 20)) {
+      if (this.budgetExhausted()) break
       let repaired = 0
       try {
         repaired = await this.repairChunk(port, sessionId, target)

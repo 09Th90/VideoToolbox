@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 /**
  * schema 校验问题的可见化。

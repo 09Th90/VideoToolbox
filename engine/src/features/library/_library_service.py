@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.25.0
+# @version 4.26.0
 """library-service —— 无 Qt 视频库服务（Round8 A-1，两类操作）。
 
 协议（contracts/library-service.schema.json，docs/round8/library-adr.md）

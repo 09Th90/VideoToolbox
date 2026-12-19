@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 /**
  * v3 W3：Main → Agent Host 的校准作业 RPC 契约。
@@ -37,6 +37,8 @@ export interface CalibHostProposerParams {
   evidenceTools?: string[]
   maxTurns?: number
   maxToolCalls?: number
+  /** 单 chunk token 上限（prompt+completion）；缺省读 VT_CALIB_MAX_TOKENS_PER_CHUNK。 */
+  maxTokensPerChunk?: number
   budgetMs?: number
   /** Phase 3：unresolved=0 的块走 single-shot；缺省读 VT_CALIB_SINGLE_SHOT（非 0 即开）。 */
   singleShot?: boolean
@@ -74,6 +76,8 @@ export interface CalibHostLineageStartParams {
   chunkConcurrency?: number
   /** 每个窗口的 chunk 数；缺省 chunkConcurrency * 3。 */
   prefetchWindow?: number
+  /** 运行级 token 硬上限（prompt+completion 累计）；缺省读 VT_CALIB_MAX_TOTAL_TOKENS。 */
+  maxTotalTokens?: number
   /** 跑到该轮（含）后停；缺省 R2（SUMMARY 由 W7 接入）。 */
   stopAfter?: 'R1' | 'R2' | 'SUMMARY'
 }
@@ -114,6 +118,8 @@ export interface CalibHostStartParams {
   chunkConcurrency?: number
   /** 每个窗口的 chunk 数；缺省 chunkConcurrency * 3。 */
   prefetchWindow?: number
+  /** 运行级 token 硬上限（prompt+completion 累计）；缺省读 VT_CALIB_MAX_TOTAL_TOKENS。 */
+  maxTotalTokens?: number
   runId?: string
   parentRunId?: string
   lineageId?: string

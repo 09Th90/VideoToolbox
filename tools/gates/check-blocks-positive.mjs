@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.25.0
+// @version 4.26.0
 
 /**
  * blocks 假绿正向门禁：在 `apps/desktop/src` 布局下放一个已知违规，

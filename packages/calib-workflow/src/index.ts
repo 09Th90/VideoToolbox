@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 export * from './state-machine.js'
 export * from './events.js'
@@ -9,3 +9,5 @@ export * from './llm-proposer.js'
 export * from './agent-proposer.js'
 export * from './runner.js'
 export * from './official.js'
+export * from './fast-path.js'
+export * from './propose-cache.js'

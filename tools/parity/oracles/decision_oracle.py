@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.25.0
+# @version 4.26.0
 
 """决策模式纯函数的 oracle：从 settings_page.py 里按 AST 抽出函数定义再执行。
 

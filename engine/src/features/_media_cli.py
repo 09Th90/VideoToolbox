@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.25.0
+# @version 4.26.0
 """media-service CLP 壳：注册 ``agent_cli.py media-service``。
 
 本模块 **不 import** ``_media_service`` 的实现（避免在 agent_cli 启动阶段

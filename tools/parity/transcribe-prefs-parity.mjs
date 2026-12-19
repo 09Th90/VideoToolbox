@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.25.0
+// @version 4.26.0
 
 /**
  * W2 转录页偏好差分门禁：Python v3.4.0 是行为基准，TS 是待验收实现。

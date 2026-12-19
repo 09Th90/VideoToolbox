@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.25.0
+# @version 4.26.0
 """AI 校准 Agent 自检（离线，不联网、不调用真实 LLM）。
 
 覆盖：
@@ -464,6 +464,22 @@ def test_long_and_rewrite():
                                      "少女与卡提希娅\n相遇在鸣潮",
                                      rules, excludes, canonicals)
     check("多行重写行数一致时接受", ok, why)
+
+    # 官方名恰为更长规则错形子串：规则已生效的替换不算改坏官方名（pgr chunk-051）
+    sub_rules = [("斯普林菲尔德", "春田步枪")]
+    sub_canon = {"菲尔德"}
+    ok, why, _ = ag.validate_rewrite("她一只手拿着斯普林菲尔德，什么", "她一只手拿着春田步枪，什么",
+                                     sub_rules, [], sub_canon)
+    check("官方名被规则错形整段覆盖时放行", ok, why)
+    ok, why, _ = ag.validate_rewrite("她一只手拿着斯普林菲尔德，什么", "她一只手拿着春田步枪，什么",
+                                     sub_rules, [], {"斯普林", "菲尔德"})
+    check("覆盖范围内多个子串官方名同样放行", ok, why)
+    ok, why, _ = ag.validate_rewrite("菲尔德和斯普林菲尔德", "春田步枪",
+                                     sub_rules, [], sub_canon)
+    check("未被规则覆盖的官方名仍拒绝", (not ok) and ("改坏了官方名" in why), why)
+    ok, why, _ = ag.validate_rewrite("她一只手拿着斯普林菲尔德，什么", "她一只手拿着步枪，什么",
+                                     sub_rules, [], sub_canon)
+    check("规则未真正生效时仍保护官方名", (not ok) and ("改坏了官方名" in why), why)
 
     # 6.4 整句重写端到端（含行宽体检 + 人工复核节）
     with tempfile.TemporaryDirectory() as d:

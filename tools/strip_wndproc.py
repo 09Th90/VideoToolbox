@@ -1,4 +1,4 @@
-# @version 4.25.0
+# @version 4.26.0
 
 from pathlib import Path
 p = Path(r'D:\Agent Work\软件开发\视频工具箱-TypeScript\apps\desktop\src\main\index.ts')

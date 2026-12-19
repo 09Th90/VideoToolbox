@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 import { createHash } from 'node:crypto'
 import type { LlmGateway } from '@vt/agent-core'

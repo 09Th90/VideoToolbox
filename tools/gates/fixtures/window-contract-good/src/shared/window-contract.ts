@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 export const WINDOW_SEND_CHANNELS = {
   minimize: 'win:minimize',

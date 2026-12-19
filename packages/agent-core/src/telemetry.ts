@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 export interface Span {
   name: string

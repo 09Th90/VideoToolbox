@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 /**
  * live 实时字幕 daemon 客户端（常驻 stdio JSON 行协议；Round9 I7）。

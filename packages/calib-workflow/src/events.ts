@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -11,6 +11,8 @@ export type WorkflowEventType =
   | 'step.finished'
   | 'resume.replay'
   | 'chunk.skipped'
+  // 运行级 token 预算耗尽导致的跳过（不写入 chunk.skipped 检查点，续跑可重试）。
+  | 'chunk.budget_skipped'
   | 'validation.adjudicated'
   // 窗口化并发：proposeWindow 里每个 worker 真实提议的起止（带 window/worker）。
   // 与 runChunk 提交阶段的 step.finished PROPOSE 区分——后者是串行归位时刻，

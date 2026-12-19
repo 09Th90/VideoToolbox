@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 /** Python 纯函数对拍：查询归一/相关性/分级/wikitext/签名/标题规范化/站点识别。 */
 import assert from 'node:assert/strict'

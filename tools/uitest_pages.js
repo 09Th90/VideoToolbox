@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 // 逐页布局体检：滚动溢出、关键区块 rect、设置入口网格。
 const { app, BrowserWindow } = require('electron')

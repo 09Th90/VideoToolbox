@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.25.0
+# @version 4.26.0
 """mpv-loader —— libmpv 延迟加载（Round7/I5 P1 提取副本，无 Qt 依赖）。
 
 从 ``features/subtitle_edit/subtitle_editor_media.py`` L28-73 **提取副本**

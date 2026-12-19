@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.25.0
+// @version 4.26.0
 
 /** 为 Host bundle 生成启动时校验用的 SHA256 文件（与 agent-host.cjs 同目录）。 */
 import { createHash } from 'node:crypto'

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.25.0
+# @version 4.26.0
 """块级并发度 env 钳制单测（无 Qt / 无真实 LLM / 无真实校准）。
 
 运行：

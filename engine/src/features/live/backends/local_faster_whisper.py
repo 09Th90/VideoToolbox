@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.25.0
+# @version 4.26.0
 """本地 faster-whisper 后端：CrispASR 不可分发 / 未安装时的离线兜底。
 
 设计边界

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.25.0
+# @version 4.26.0
 
 # 由 tools/wiki/apply-knowledge.ts 生成；请改 wiki_knowledge.json 后重跑，不要手改本文件。
 """Wiki 补全实体：角色/NPC/歌曲的官方名、外文名与来源。

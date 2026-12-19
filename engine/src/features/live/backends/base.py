@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.25.0
+# @version 4.26.0
 """后端契约：一段 PCM 进，一组 Cue 出。
 
 本地 Index-Echo 是「ASR + 翻译一体」（一次调用返回两行），云端则是

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.25.0
+# @version 4.26.0
 """subtitle-service —— 无 Qt 字幕服务（R4-00a 契约 / 五类操作）。
 
 协议（contracts/subtitle-service.schema.json）
@@ -469,7 +469,7 @@ def _validate_translate(part):
 
 def _validate_transcribe(part):
     part = _obj(part, "params")
-    _reject_unknown(part, ("files", "language", "outputPolicy", "timeoutMs"))
+    _reject_unknown(part, ("files", "language", "outputPolicy", "timeoutMs", "strategy"))
     files = part.get("files")
     if not isinstance(files, list) or not files:
         _invalid("files 必须是非空数组", "files")
@@ -482,8 +482,16 @@ def _validate_transcribe(part):
             "out": _read_path(item, "out"),
         })
     language = _read_str(part, "language", None, nullable=True, allow_empty=True)
+    strategy = part.get("strategy")
+    if strategy is not None:
+        from features.transcribe.agent import contracts as agent_contracts  # noqa: PLC0415
+        try:
+            strategy = agent_contracts.validate_strategy(strategy)
+        except agent_contracts.StrategyError as e:
+            _invalid(str(e), "strategy")
     return {
         "files": normalized, "language": language or None,
+        "strategy": strategy,
         "output_policy": _read_policy(part), "timeout_ms": _read_timeout(part),
     }
 
@@ -1076,8 +1084,10 @@ def _op_transcribe(p, emitter, _secrets, deadline):
             tempdir = _temp_dir(final_out, ".vt_transcribe_")
             temp_out = os.path.join(tempdir, os.path.basename(final_out))
             from features._api.commands import transcribe as transcribe_cmd  # noqa: PLC0415
-            res = transcribe_cmd.run({"file": src, "lang": language or "",
-                                      "out": temp_out}, emitter.log)
+            run_params = {"file": src, "lang": language or "", "out": temp_out}
+            if p.get("strategy"):
+                run_params["strategy"] = p["strategy"]
+            res = transcribe_cmd.run(run_params, emitter.log)
             if res.get("code") == "settings-not-ready":
                 raise ServiceError("settings-not-ready", res.get("error") or
                                    "ASR 配置未就绪")
@@ -1107,6 +1117,10 @@ def _op_transcribe(p, emitter, _secrets, deadline):
         job["output"] = final_out
         job["count"] = _count_cues(final_out)
         job["language"] = res.get("language")
+        if isinstance(res.get("agent"), dict):
+            agent_info = dict(res["agent"])
+            # 临时目录里的字幕会搬到 final_out；agent 产物在 run 目录，路径同步写回
+            job["agent"] = agent_info
         active = {"name": name, "source": src, "output": final_out}
         jobs.append(job)
         emitter.log("转录完成（%d/%d）：%s" % (i, total, final_out), "ok")

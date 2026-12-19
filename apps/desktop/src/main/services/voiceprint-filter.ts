@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 /**
  * 主播声纹筛选执行链（Round13 / W2 补齐）：转录成功后，按 `selection.json`
@@ -474,4 +474,374 @@ export async function runVoiceprintFilter(
   } catch (error) {
     return fail('engine-error', `声纹筛选执行异常：${(error as Error).message}`)
   }
+}
+
+/* ------------------------------------------------------------------ *
+ * 新链路（ASR Agent JSONL）0 重转写重算（节点 16/17）
+ *
+ * 新链路转写时声纹流已与转写并行跑完，`subtitle.agent.jsonl` 每行都带
+ * `simScore` / `speakerId` / `flags`。此处只读 JSONL 重算 keep/review/drop，
+ * 不再解码音频、不再起 Python 进程——调阈值或切 precision/recall 都是毫秒级。
+ * 语义与 Python `speaker_voiceprint.filter_srt` 对齐：
+ * - score >= threshold → keep；score < low → drop；其余（含无分数 / NaN）→ review；
+ * - precision：成品只留 keep，review 另存 `_待复核.srt`；recall：成品留 keep+review；
+ * - keepRatio < minKeepRatio → 熔断：原成品不动，候选另存 `_疑似误杀.srt`。
+ * ------------------------------------------------------------------ */
+
+export const REFILTER_DEFAULT_THRESHOLD = 0.55
+export const REFILTER_DEFAULT_LOW = 0.45
+export const REFILTER_DEFAULT_MIN_KEEP_RATIO = 0.05
+
+/** JSONL 里重算需要的最小行结构（其余字段原样忽略，不丢行）。 */
+export interface RefilterSubtitleRow {
+  id: number
+  startMs: number
+  endMs: number
+  text: string
+  simScore: number | null
+  speakerId: string | null
+}
+
+/** 重算策略：默认值全可覆写；`thresholdOverride` 供交互式微调（不改 selection.json）。 */
+export interface VoiceprintRefilterPolicy {
+  /** agent 链路产出的成品 SRT（用于推导默认输出路径）。 */
+  srtPath?: string | null
+  /** 缺省 `<srt stem>_主播.srt`。 */
+  outPath?: string | null
+  templates: string[]
+  mode?: VoiceprintFilterMode
+  threshold?: number | null
+  low?: number | null
+  /** 缺省 0.05；传 0 关闭熔断。 */
+  minKeepRatio?: number
+  /** 声纹目录（`selection.json` 的 `threshold_override` 与模板 `calib` 所在）。 */
+  voiceprintDir?: string | null
+  thresholdOverride?: { threshold?: number | null; low?: number | null } | null
+}
+
+export interface VoiceprintRefilterDecision {
+  id: number
+  startMs: number
+  endMs: number
+  state: 'keep' | 'review' | 'drop'
+  score: number | null
+  speakerId: string | null
+  text: string
+}
+
+export type VoiceprintRefilterResult =
+  | {
+      ok: true
+      stats: VoiceprintFilterStats
+      decisions: VoiceprintRefilterDecision[]
+      kept: RefilterSubtitleRow[]
+      review: RefilterSubtitleRow[]
+      dropped: RefilterSubtitleRow[]
+    }
+  | { ok: false; code: 'invalid-request' | 'engine-error'; error: string; detail?: string | null }
+
+export interface ResolvedThresholds {
+  threshold: number
+  low: number
+  source: 'explicit' | 'global_override' | 'template_calib' | 'factory'
+}
+
+type ThresholdResolve =
+  | ({ ok: true } & ResolvedThresholds)
+  | { ok: false; error: string }
+
+function finiteOrNull(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null
+  const n = Number(value)
+  return Number.isFinite(n) ? n : null
+}
+
+function readTemplateCalib(dir: string, name: string): { threshold: number | null; low: number | null } {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(path.join(dir, `${name}.json`), 'utf8')) as unknown
+    if (!parsed || typeof parsed !== 'object') return { threshold: null, low: null }
+    const calib = (parsed as Record<string, unknown>).calib
+    if (!calib || typeof calib !== 'object') return { threshold: null, low: null }
+    const c = calib as Record<string, unknown>
+    return { threshold: finiteOrNull(c.threshold), low: finiteOrNull(c.low) }
+  } catch {
+    return { threshold: null, low: null }
+  }
+}
+
+function readGlobalThresholdOverride(dir: string): { threshold: number | null; low: number | null } {
+  const read = readSelectionRaw(dir)
+  if (read.status !== 'ok') return { threshold: null, low: null }
+  const ov = read.obj.threshold_override
+  if (!ov || typeof ov !== 'object' || Array.isArray(ov)) return { threshold: null, low: null }
+  const o = ov as Record<string, unknown>
+  return { threshold: finiteOrNull(o.threshold), low: finiteOrNull(o.low) }
+}
+
+/**
+ * 阈值解析，优先级与 Python `resolve_thresholds` 对齐：
+ * explicit（策略显式 / 交互微调）> selection.json `threshold_override` > 模板 `calib`（多模板取窄：threshold 取最小、low 取最大）> 出厂 0.55/0.45。
+ * 只给一个键时，另一个按键位同规则从模板 calib / 出厂补齐。
+ */
+export function resolveRefilterThresholds(policy: VoiceprintRefilterPolicy): ThresholdResolve {
+  const calibs: Array<{ threshold: number; low: number }> = []
+  const vpDir = (policy.voiceprintDir || '').trim()
+  if (vpDir) {
+    for (const name of cleanTemplateNames(policy.templates)) {
+      const c = readTemplateCalib(vpDir, name)
+      if (c.threshold !== null && c.low !== null && c.low > 0 && c.threshold <= 1 && c.low <= c.threshold) {
+        calibs.push({ threshold: c.threshold, low: c.low })
+      }
+    }
+  }
+  const calibThr = calibs.length ? Math.min(...calibs.map((c) => c.threshold)) : null
+  const calibLow = calibs.length ? Math.max(...calibs.map((c) => c.low)) : null
+
+  let threshold: number | null = null
+  let low: number | null = null
+  let source: ResolvedThresholds['source'] = 'factory'
+
+  const explicit = policy.thresholdOverride ?? {
+    threshold: policy.threshold ?? null,
+    low: policy.low ?? null
+  }
+  const exT = finiteOrNull(explicit.threshold)
+  const exL = finiteOrNull(explicit.low)
+  if (exT !== null || exL !== null) {
+    threshold = exT
+    low = exL
+    source = 'explicit'
+  }
+  if (source === 'factory' && vpDir) {
+    const ov = readGlobalThresholdOverride(vpDir)
+    if (ov.threshold !== null || ov.low !== null) {
+      threshold = ov.threshold
+      low = ov.low
+      source = 'global_override'
+    }
+  }
+  if (source === 'factory' && calibs.length) {
+    threshold = calibThr
+    low = calibLow
+    source = 'template_calib'
+  }
+  if (source === 'factory') {
+    threshold = REFILTER_DEFAULT_THRESHOLD
+    low = REFILTER_DEFAULT_LOW
+  }
+  if (threshold === null) threshold = calibThr ?? REFILTER_DEFAULT_THRESHOLD
+  if (low === null) low = calibLow ?? REFILTER_DEFAULT_LOW
+  if (!(low > 0 && low <= threshold && threshold <= 1)) {
+    return {
+      ok: false,
+      error: `阈值非法（应满足 0 < low <= threshold <= 1）：threshold=${threshold} low=${low}（来源 ${source}）`
+    }
+  }
+  return { ok: true, threshold, low, source }
+}
+
+/** 解析 `subtitle.agent.jsonl`；坏行（非法 JSON / 非对象）直接报错，不静默丢行。 */
+export function parseSubtitleAgentJsonl(text: string): RefilterSubtitleRow[] {
+  const rows: RefilterSubtitleRow[] = []
+  const lines = text.split(/\r?\n/)
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim()
+    if (!line) continue
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(line)
+    } catch (error) {
+      throw new Error(`第 ${i + 1} 行不是合法 JSON：${(error as Error).message}`)
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error(`第 ${i + 1} 行不是对象。`)
+    }
+    const obj = parsed as Record<string, unknown>
+    const startMs = finiteOrNull(obj.startMs)
+    const endMs = finiteOrNull(obj.endMs)
+    if (startMs === null || endMs === null) {
+      throw new Error(`第 ${i + 1} 行缺少 startMs / endMs。`)
+    }
+    rows.push({
+      id: finiteOrNull(obj.id) ?? rows.length + 1,
+      startMs,
+      endMs,
+      text: typeof obj.text === 'string' ? obj.text : String(obj.text ?? ''),
+      simScore: finiteOrNull(obj.simScore),
+      speakerId: typeof obj.speakerId === 'string' && obj.speakerId.trim() ? obj.speakerId : null
+    })
+  }
+  return rows
+}
+
+function refilterOutPath(policy: VoiceprintRefilterPolicy): string | null {
+  if (policy.outPath) return policy.outPath
+  const srt = (policy.srtPath || '').trim()
+  if (!srt) return null
+  const ext = path.extname(srt) || '.srt'
+  return path.join(path.dirname(srt), `${path.basename(srt, path.extname(srt))}_主播${ext}`)
+}
+
+/** 与 Python `_suspect_path` / `_review_path` 同规则：`<stem><suffix><ext>`，已存在加 `_1`、`_2`。 */
+function siblingWithSuffix(outPath: string, suffix: string): string {
+  const ext = path.extname(outPath)
+  const stem = path.basename(outPath, ext)
+  const dir = path.dirname(outPath)
+  let candidate = path.join(dir, `${stem}${suffix}${ext}`)
+  let seq = 0
+  while (fs.existsSync(candidate)) {
+    seq += 1
+    candidate = path.join(dir, `${stem}${suffix}_${seq}${ext}`)
+  }
+  return candidate
+}
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0')
+}
+
+/** SRT 时间戳 `HH:MM:SS,mmm`（与 `ASRData.to_srt` 的 `to_srt_ts` 一致）。 */
+export function formatSrtTimestamp(ms: number): string {
+  const total = Math.max(0, Math.round(ms))
+  const h = Math.floor(total / 3_600_000)
+  const m = Math.floor((total % 3_600_000) / 60_000)
+  const s = Math.floor((total % 60_000) / 1000)
+  const rem = total % 1000
+  return `${pad2(h)}:${pad2(m)}:${pad2(s)},${String(rem).padStart(3, '0')}`
+}
+
+/** 与 `ASRData.to_srt` 同版式：块间空行、块尾换行、LF、无 BOM、序号从 1 连续。 */
+export function renderRowsSrt(rows: Array<Pick<RefilterSubtitleRow, 'startMs' | 'endMs' | 'text'>>): string {
+  const blocks = rows.map(
+    (row, index) =>
+      `${index + 1}\n${formatSrtTimestamp(row.startMs)} --> ${formatSrtTimestamp(row.endMs)}\n${row.text}\n`
+  )
+  return blocks.join('\n')
+}
+
+/**
+ * 纯函数重算（不碰磁盘、不起进程）：读入 JSONL 行，按策略给出每条 keep/review/drop 与统计。
+ * `stats.out` / `stats.keptPath` 只是按命名规则推导的**目标路径**；实际落盘路径由 `refilterFromJsonl` 回填。
+ */
+export function summarizeRefilter(
+  rows: RefilterSubtitleRow[],
+  policy: VoiceprintRefilterPolicy
+): VoiceprintRefilterResult {
+  const resolved = resolveRefilterThresholds(policy)
+  if (!resolved.ok) return { ok: false, code: 'invalid-request', error: resolved.error }
+  const { threshold, low, source } = resolved
+  const mode: VoiceprintFilterMode = policy.mode === 'recall' ? 'recall' : 'precision'
+  const minKeepRatio =
+    typeof policy.minKeepRatio === 'number' && Number.isFinite(policy.minKeepRatio)
+      ? Math.max(0, policy.minKeepRatio)
+      : REFILTER_DEFAULT_MIN_KEEP_RATIO
+
+  const decisions: VoiceprintRefilterDecision[] = []
+  const kept: RefilterSubtitleRow[] = []
+  const review: RefilterSubtitleRow[] = []
+  const dropped: RefilterSubtitleRow[] = []
+  for (const row of rows) {
+    const score = row.simScore
+    let state: VoiceprintRefilterDecision['state']
+    if (score === null || !Number.isFinite(score)) state = 'review'
+    else if (score >= threshold) state = 'keep'
+    else if (score < low) state = 'drop'
+    else state = 'review'
+    decisions.push({
+      id: row.id,
+      startMs: row.startMs,
+      endMs: row.endMs,
+      state,
+      score,
+      speakerId: row.speakerId,
+      text: row.text
+    })
+    if (state === 'keep') kept.push(row)
+    else if (state === 'drop') dropped.push(row)
+    else {
+      review.push(row)
+      if (mode === 'recall') kept.push(row)
+    }
+  }
+  // 保持原时间顺序（recall 模式下 keep/review 交错进来）
+  kept.sort((a, b) => a.startMs - b.startMs || a.id - b.id)
+
+  const total = rows.length
+  const keepCount = decisions.filter((d) => d.state === 'keep').length
+  const reviewCount = review.length
+  const dropCount = dropped.length
+  const keptTotal = kept.length
+  const keepRatio = total > 0 ? keptTotal / total : 0
+  const aborted = minKeepRatio > 0 && keepRatio < minKeepRatio
+  const outPath = refilterOutPath(policy)
+
+  const stats: VoiceprintFilterStats = {
+    out: aborted || !outPath || keptTotal === 0 ? null : outPath,
+    total,
+    keep: keepCount,
+    review: reviewCount,
+    drop: dropCount,
+    keptTotal,
+    mode,
+    keepRatio,
+    minKeepRatio,
+    aborted,
+    keptPath: aborted && outPath && keptTotal > 0 ? siblingWithSuffix(outPath, '_疑似误杀') : null,
+    reviewPath: null,
+    threshold,
+    thresholdSource: source,
+    templates: cleanTemplateNames(policy.templates)
+  }
+  return { ok: true, stats, decisions, kept, review, dropped }
+}
+
+/**
+ * 节点 17 入口：从 agent JSONL 重算声纹筛选并落盘（0 重转写、0 子进程）。
+ * - fresh（非熔断）：写 `<stem>_主播.srt`；precision 且存在存疑行时另写 `<stem>_待复核.srt`；
+ * - 熔断（aborted）：**不写成品**，候选另写 `<stem>_疑似误杀.srt`，原 SRT 不动；
+ * - 任何失败只在返回值体现，不删除、不改写已存在的成品字幕。
+ */
+export function refilterFromJsonl(
+  jsonlPath: string,
+  policy: VoiceprintRefilterPolicy
+): VoiceprintRefilterResult {
+  const templates = cleanTemplateNames(policy.templates)
+  if (!templates.length) {
+    return { ok: false, code: 'invalid-request', error: '没有可用的声纹模板（先 enroll 录入）。' }
+  }
+  const cleanPolicy: VoiceprintRefilterPolicy = { ...policy, templates }
+  if (!jsonlPath || !fs.existsSync(jsonlPath)) {
+    return { ok: false, code: 'engine-error', error: `找不到 agent 字幕 JSONL：${jsonlPath || '(空路径)'}` }
+  }
+  let rows: RefilterSubtitleRow[]
+  try {
+    rows = parseSubtitleAgentJsonl(fs.readFileSync(jsonlPath, 'utf8'))
+  } catch (error) {
+    return { ok: false, code: 'engine-error', error: `解析 agent 字幕 JSONL 失败：${(error as Error).message}` }
+  }
+  const summary = summarizeRefilter(rows, cleanPolicy)
+  if (!summary.ok) return summary
+
+  const stats: VoiceprintFilterStats = { ...summary.stats }
+  try {
+    const outPath = refilterOutPath(cleanPolicy)
+    if (stats.aborted) {
+      if (outPath && summary.kept.length > 0) {
+        const suspect = siblingWithSuffix(outPath, '_疑似误杀')
+        fs.writeFileSync(suspect, renderRowsSrt(summary.kept), 'utf8')
+        stats.keptPath = suspect
+      }
+    } else if (outPath && summary.kept.length > 0) {
+      fs.writeFileSync(outPath, renderRowsSrt(summary.kept), 'utf8')
+      stats.out = outPath
+      if (stats.mode === 'precision' && summary.review.length > 0) {
+        const reviewPath = siblingWithSuffix(outPath, '_待复核')
+        fs.writeFileSync(reviewPath, renderRowsSrt(summary.review), 'utf8')
+        stats.reviewPath = reviewPath
+      }
+    }
+  } catch (error) {
+    return { ok: false, code: 'engine-error', error: `写入声纹筛选字幕失败：${(error as Error).message}` }
+  }
+  return { ...summary, stats }
 }

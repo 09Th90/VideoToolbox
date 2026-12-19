@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.25.0
+# @version 4.26.0
 """后端路由与降级状态机：CLOUD → LOCAL → PROBING → CLOUD。
 
 设计要点（源：vt-web-server/itxw/state.py，补两处合并期修复）：

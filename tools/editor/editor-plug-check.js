@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 /**
  * editor 整目录拔插轻量 Electron 检查器（P7-3 sidecar）。

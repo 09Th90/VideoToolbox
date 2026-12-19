@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.25.0
+// @version 4.26.0
 
 /**
  * 手动清理运行期临时残留（默认只处理本应用前缀 vt- / vt_）。

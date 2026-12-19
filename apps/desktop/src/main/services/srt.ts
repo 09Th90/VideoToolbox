@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 import { isUtf8 } from 'node:buffer'
 import fs from 'node:fs'

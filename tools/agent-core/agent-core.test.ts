@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -317,4 +317,49 @@ test('AgentRuntime：最后一轮强制禁工具收答，不再把预算花光�
   assert.equal(result.status, 'completed')
   assert.deepEqual(seenToolCounts, [0], '最后一轮必须不暴露任何工具')
   assert.equal(result.messages.at(-1)?.content, '最终答案')
+})
+
+test('AgentRuntime：PolicyGuard 拒绝（越权/同参重复）以工具错误回给模型，不终止整次运行', async () => {
+  const tools = new ToolRegistry()
+  let handlerCalls = 0
+  tools.register(
+    defineTool({
+      name: 'web_search',
+      description: 'search',
+      parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] },
+      handler: async (args) => {
+        handlerCalls += 1
+        return { query: (args as { query: string }).query }
+      }
+    })
+  )
+  const provider = new MockProvider([
+    {
+      content: '',
+      toolCalls: [
+        { id: 'c1', name: 'web_search', arguments: { query: 'PGR' } },
+        { id: 'c2', name: 'web_search', arguments: { query: 'PGR' } },
+        { id: 'c3', name: 'delete_everything', arguments: { all: true } }
+      ]
+    },
+    { content: '基于已有证据作答', toolCalls: [] }
+  ])
+  const runtime = new AgentRuntime({
+    provider,
+    tools,
+    policy: new PolicyGuard({ allowedTools: ['web_search'], maxToolCalls: 4, maxSameCall: 1 })
+  })
+  const result = await runtime.run({ runId: 'run-policy', messages: [{ role: 'user', content: '查 PGR' }] })
+
+  assert.equal(result.status, 'completed')
+  assert.equal(handlerCalls, 1, '同参重复与未授权工具都不应真正执行')
+  const toolMessages = result.messages.filter((message) => message.role === 'tool')
+  assert.equal(toolMessages.length, 3)
+  const rejected = toolMessages.map((message) => JSON.parse(message.content) as { ok: boolean; error?: string })
+  assert.equal(rejected[0]!.ok, true)
+  assert.equal(rejected[1]!.ok, false)
+  assert.match(rejected[1]!.error ?? '', /重复/)
+  assert.equal(rejected[2]!.ok, false)
+  assert.match(rejected[2]!.error ?? '', /白名单|工具/)
+  assert.equal(result.messages.at(-1)?.content, '基于已有证据作答')
 })

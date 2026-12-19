@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 import path from 'node:path'
 import os from 'node:os'
@@ -397,6 +397,7 @@ export class CalibHostService {
       maxChars: request.preset.chunkPolicy.maxChars,
       ...(params.chunkConcurrency ? { chunkConcurrency: params.chunkConcurrency } : {}),
       ...(params.prefetchWindow ? { prefetchWindow: params.prefetchWindow } : {}),
+      ...(params.maxTotalTokens ? { maxTotalTokens: params.maxTotalTokens } : {}),
       python: params.python,
       proposer: params.proposer ?? { kind: 'marker' }
     })
@@ -841,6 +842,14 @@ export class CalibHostService {
         evidencePreflight: true,
         maxTurns: preset.budget.maxTurns ?? config.maxTurns,
         maxToolCalls: preset.budget.maxToolCalls ?? config.maxToolCalls,
+        ...(Number.isFinite(Number(config.maxTokensPerChunk ?? process.env.VT_CALIB_MAX_TOKENS_PER_CHUNK ?? NaN)) &&
+        Number(config.maxTokensPerChunk ?? process.env.VT_CALIB_MAX_TOKENS_PER_CHUNK) > 0
+          ? {
+              maxTokensPerChunk: Math.floor(
+                Number(config.maxTokensPerChunk ?? process.env.VT_CALIB_MAX_TOKENS_PER_CHUNK)
+              )
+            }
+          : {}),
         budgetMs: preset.budget.budgetMs ?? config.budgetMs,
         singleShot: config.singleShot ?? process.env.VT_CALIB_SINGLE_SHOT !== '0',
         ...(roles.extractor ? { extractorRole: 'extractor' } : {}),
@@ -871,7 +880,7 @@ export class CalibHostService {
     const envConcurrency = Number(process.env.VT_CALIB_CHUNK_CONCURRENCY ?? NaN)
     const requestedConcurrency = params.chunkConcurrency ?? (Number.isFinite(envConcurrency) ? envConcurrency : 1)
     const chunkConcurrency = Number.isFinite(requestedConcurrency)
-      ? Math.max(1, Math.min(4, Math.floor(requestedConcurrency)))
+      ? Math.max(1, Math.min(6, Math.floor(requestedConcurrency)))
       : 1
     const envWindow = Number(process.env.VT_CALIB_PREFETCH_WINDOW ?? NaN)
     const prefetchWindow =
@@ -885,6 +894,15 @@ export class CalibHostService {
         outPath: record.status.outputPath,
         maxCues: params.maxCues ?? preset.chunkPolicy.maxCues,
         maxChars: params.maxChars ?? preset.chunkPolicy.maxChars,
+        ...(Number.isFinite(Number(params.maxTotalTokens ?? process.env.VT_CALIB_MAX_TOTAL_TOKENS ?? NaN)) &&
+        Number(params.maxTotalTokens ?? process.env.VT_CALIB_MAX_TOTAL_TOKENS) > 0
+          ? {
+              maxTotalTokens: Math.floor(
+                Number(params.maxTotalTokens ?? process.env.VT_CALIB_MAX_TOTAL_TOKENS)
+              )
+            }
+          : {}),
+        ...(process.env.VT_CALIB_PROPOSE_CACHE === '0' ? { proposeCache: false } : {}),
         maxRounds: preset.feedbackPolicy.maxRounds,
         adjudication: preset.validationPolicy.adjudication === 'soft',
         maxOverridesPerChunk: preset.validationPolicy.maxOverridesPerChunk,

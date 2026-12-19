@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 /**
  * test media-service（R5/P5a 前半）—— 真实 Python 端到端，不经 src/main 适配层。

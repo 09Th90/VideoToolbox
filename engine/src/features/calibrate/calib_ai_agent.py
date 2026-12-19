@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.25.0
+# @version 4.26.0
 """AI 校准 Agent —— Agent 级字幕术语校准（v1.11.0；v1.16.0 并发与提示词优化）。
 
 定位
@@ -1632,6 +1632,51 @@ _RE_LATIN_WORD = re.compile(r"[A-Za-z][A-Za-z0-9'’\-]*")
 _RE_TAG_ANY = re.compile(r"\[[^\[\]]{0,24}\]")
 _RE_LEAD_GT = re.compile(r"^\s*>>+\s*")
 
+#: 官方名被更长规则错形整段覆盖时的保护：不再误判「改坏了官方名」。
+def _rewrite_lost_canonicals(old: str, new: str, rules, canonicals) -> list:
+    """返回重写后真正被改坏的官方名列表。
+
+    原判定 `c in old and c not in new` 会把「官方名恰好是另一个专名的子串」
+    误判成改坏：例如 pgr 的规则「斯普林菲尔德 → 春田步枪」是合法替换，
+    但官方名集合里另有「菲尔德」，替换后 `c in new` 为假即被拒。
+    因此逐个检查 `old` 中 `c` 的出现：若某次出现完整落在一条**已生效规则**
+    （`w in old`、`w not in new`、右形 `r in new`）的错形区间内，这次出现
+    属于正常术语替换；只有存在未被规则合法覆盖的出现，才算改坏官方名。
+    """
+    lost = []
+    applied = [(w, r) for w, r in rules
+               if w and r and w != r and len(w) > 1 and w in old and w not in new and r in new]
+    for c in canonicals:
+        if len(c) < 2 or c not in old or c in new:
+            continue
+        start = 0
+        broken = False
+        while True:
+            idx = old.find(c, start)
+            if idx < 0:
+                break
+            end = idx + len(c)
+            covered = False
+            for w, _r in applied:
+                wstart = 0
+                while True:
+                    wi = old.find(w, wstart)
+                    if wi < 0:
+                        break
+                    if wi <= idx and wi + len(w) >= end:
+                        covered = True
+                        break
+                    wstart = wi + 1
+                if covered:
+                    break
+            if not covered:
+                broken = True
+                break
+            start = idx + 1
+        if broken:
+            lost.append(c)
+    return lost
+
 
 def validate_rewrite(old: str, new: str, rules, excludes, canonicals,
                      ref_line: str = "", width_limit: float = MAX_LINE_WIDTH,
@@ -1671,7 +1716,7 @@ def validate_rewrite(old: str, new: str, rules, excludes, canonicals,
     if kept:                                        # 3) 错形不得残留
         return False, "残留错形未替换（" + "、".join(kept[:3]) + "）", False
 
-    lost = [c for c in canonicals if len(c) >= 2 and c in old and c not in new]
+    lost = _rewrite_lost_canonicals(old, new, rules, canonicals)
     if lost:                                        # 4) 已有官方名不得改坏
         return False, "改坏了官方名（" + "、".join(lost[:3]) + "）", False
 

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.25.0
+# @version 4.26.0
 """player daemon 端到端测试（Round7/I5 P4，无 Electron 依赖）。
 
 运行：

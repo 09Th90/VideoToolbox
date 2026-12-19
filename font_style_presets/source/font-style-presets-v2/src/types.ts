@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 export type PresetCategory = 'none' | 'outline' | 'background_box' | 'drop_shadow';
 

@@ -1,6 +1,6 @@
 {
   "name": "video-toolbox",
-  "version": "4.25.0",
+  "version": "4.26.0",
   "private": true,
   "description": "视频工具箱：TypeScript + Node.js + Electron + React + Vite 架构的字幕工作台",
   "workspaces": [
@@ -131,6 +131,7 @@
     "test:host:kb": "node --import tsx --test tools/agent-host/calib-kb.test.ts",
     "test:calib:longrun": "node --import tsx --test tools/calib-workflow/longrun.test.ts",
     "test:calib:usage": "node --import tsx --test tools/calib-workflow/usage.test.ts",
+    "test:calib:optimization": "node --import tsx --test tools/calib-workflow/optimization.test.ts",
     "test:calib:registry": "node --import tsx --test tools/calib-registry/registry.test.ts tools/calib-registry/anchor.test.ts",
     "test:calib:workflow:memory": "node --import tsx --test tools/calib-workflow/workflow-memory.test.ts",
     "test:cockpit": "node --import tsx --test tools/cockpit/cockpit.test.ts",
@@ -163,6 +164,9 @@
     "test:compose": "node --import tsx --test tools/subtitle/compose-native.test.ts",
     "test:voiceprint": "node --import tsx --test tools/voiceprint/voiceprint.test.ts",
     "test:voiceprint:filter": "node --import tsx --test tools/voiceprint/filter-decide.test.ts tools/voiceprint/filter-run.test.ts tools/voiceprint/filter-real.test.ts tools/subtitle/voiceprint-chain.test.ts",
+    "test:voiceprint:refilter": "node --import tsx --test tools/voiceprint/refilter-jsonl.test.ts",
+    "test:asr:agent": "node --import tsx --test tools/subtitle/asr-agent.test.ts",
+    "test:asr:agent:python": "cd engine && set PYTHONUTF8=1 && tools\\python\\python.exe -m unittest tests.test_asr_agent",
     "test:sync:service": "node --import tsx --test tools/settings/sync-service.test.ts",
     "test:sync:calib": "node --import tsx --test tools/calib-sync/sync-bridge.test.ts",
     "test:sync:voiceprint": "node --import tsx --test tools/voiceprint/vp-bridge.test.ts",

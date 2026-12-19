@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.25.0
+// @version 4.26.0
 
 /**
  * Electron Host E2E 外层：启动 Electron，等待自然退出，再断言 utilityProcess 无残留。

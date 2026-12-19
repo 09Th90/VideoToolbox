@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 /**
  * 视频库本地格式化口径（与 Qt `features/library/page.py` 逐字对齐）。

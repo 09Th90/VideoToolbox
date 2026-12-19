@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.25.0
+// @version 4.26.0
 
 /**
  * P8 安装版烟测：通过 CDP 调用 preload `window.vt.calibAgent`，验证

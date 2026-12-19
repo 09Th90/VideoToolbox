@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 /** 站内优先检索编排（MediaWiki / fz / 库街区 / 森空岛 / site: 兜底）。 */
 import { BING_TIMEOUT, SITE_TIMEOUT_MS } from './constants.js'

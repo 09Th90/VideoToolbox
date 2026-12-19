@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.25.0
+# @version 4.26.0
 """弹幕任务的状态机与持久化（data/danmaku/jobs*）。
 
 目录口径（数据根 = VT_DATA_ROOT，CLI 在 import 引擎前注入，通常就是仓库根）：

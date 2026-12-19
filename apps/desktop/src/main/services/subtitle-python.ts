@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 /**
  * Python subtitle-service 主进程适配层（旧 calib / translate / transcribe 通道 + 新 compose）。
@@ -54,9 +54,18 @@ import { readSettingsStore } from './settings-store'
 import {
   resolveFilterDecision,
   runVoiceprintFilter,
+  refilterFromJsonl,
   type VoiceprintFilterRequest,
-  type VoiceprintFilterResult
+  type VoiceprintFilterResult,
+  type VoiceprintRefilterPolicy,
+  type VoiceprintRefilterResult
 } from './voiceprint-filter'
+import {
+  buildTranscribeStrategy,
+  parseAgentJobInfo,
+  type AgentStrategyInput,
+  type AsrAgentJobInfo
+} from './asr-agent'
 import {
   PYTHON_ROOT_ENV,
   PythonCliError,
@@ -289,6 +298,19 @@ export interface SubtitleAdapterDeps {
   voiceprintFilter?: (request: VoiceprintFilterRequest) => Promise<VoiceprintFilterResult>
   /** 覆盖声纹目录（测试用）；缺省 `voiceprintDir()`。 */
   voiceprintDir?: string
+  /**
+   * 新链路（ASR Agent）声纹 0 重转写重算执行器：读 `subtitle.agent.jsonl` 重算 keep/review/drop；
+   * 缺省走 `voiceprint-filter.refilterFromJsonl`（纯 TS、不起子进程）；单测可注入 fake。
+   */
+  refilterJsonl?: (
+    jsonlPath: string,
+    policy: VoiceprintRefilterPolicy
+  ) => Promise<VoiceprintRefilterResult> | VoiceprintRefilterResult
+  /**
+   * 主进程内部 strategy 覆盖（单测用，不来自 UI；整份覆盖、不回填语言/声纹；传 null 则不带 strategy）；
+   * 缺省按自动检测到的语言与声纹筛选决策自动组装。
+   */
+  agentStrategy?: AgentStrategyInput | null
 }
 
 /** 密钥脱敏：最长优先替换，避免短串先替换破坏长串匹配。 */
@@ -1238,10 +1260,40 @@ const IGNORED_ASR_OVERRIDES = [
  * 失败 / 熔断只落日志：绝不删除或改写已产出的 SRT（处置权在 Python `filter_srt`，
  * 熔断时它自己把候选写到 `_疑似误杀.srt`）。
  */
+/**
+ * 新链路（ASR Agent）：用 `jobs[i].agent.jsonl` 重算声纹筛选（0 重转写、0 子进程）。
+ * 阈值 / 熔断 / 输出命名与旧链 `filter_srt` 同一口径（见 voiceprint-filter.ts）。
+ */
+async function refilterAgentVoiceprint(
+  agent: AsrAgentJobInfo,
+  job: TranscribeJob,
+  dir: string,
+  decision: { templates: string[]; mode: 'precision' | 'recall' },
+  deps: SubtitleAdapterDeps
+): Promise<VoiceprintRefilterResult> {
+  const jsonl = agent.jsonl
+  if (!jsonl) {
+    return { ok: false, code: 'engine-error', error: `agent 运行 ${agent.runId} 缺少 subtitle.agent.jsonl` }
+  }
+  const policy: VoiceprintRefilterPolicy = {
+    srtPath: job.out,
+    templates: decision.templates,
+    mode: decision.mode,
+    voiceprintDir: dir
+  }
+  try {
+    if (deps.refilterJsonl) return await deps.refilterJsonl(jsonl, policy)
+    return refilterFromJsonl(jsonl, policy)
+  } catch (error) {
+    return { ok: false, code: 'engine-error', error: `声纹 JSONL 重算异常：${(error as Error).message}` }
+  }
+}
+
 async function applyVoiceprintFilter(
   files: string[],
   jobs: TranscribeJob[],
-  deps: SubtitleAdapterDeps
+  deps: SubtitleAdapterDeps,
+  agentByJob?: Map<string, AsrAgentJobInfo>
 ): Promise<void> {
   const scope: LogScope = 'transcribe'
   const env = process.env
@@ -1275,20 +1327,28 @@ async function applyVoiceprintFilter(
       continue
     }
 
+    const agent = agentByJob?.get(job.name)
+    const useAgentJsonl = Boolean(agent && agent.jsonl && fs.existsSync(agent.jsonl))
     deps.onLog?.(
       scope,
-      `[声纹] 开始筛选 ${job.name}（模板 ${decision.templates.length} 个 / ${decision.mode}）`,
+      `[声纹] 开始筛选 ${job.name}（模板 ${decision.templates.length} 个 / ${decision.mode}` +
+        `${useAgentJsonl ? ' / 新链路 JSONL 重算' : ''}）`,
       'dim'
     )
-    const request: VoiceprintFilterRequest = {
-      src,
-      srtPath: job.out,
-      templates: decision.templates,
-      mode: decision.mode
+    let result: VoiceprintFilterResult | VoiceprintRefilterResult
+    if (agent && useAgentJsonl) {
+      result = await refilterAgentVoiceprint(agent, job, dir, decision, deps)
+    } else {
+      const request: VoiceprintFilterRequest = {
+        src,
+        srtPath: job.out,
+        templates: decision.templates,
+        mode: decision.mode
+      }
+      result = deps.voiceprintFilter
+        ? await deps.voiceprintFilter(request)
+        : await runVoiceprintFilter(request)
     }
-    const result = deps.voiceprintFilter
-      ? await deps.voiceprintFilter(request)
-      : await runVoiceprintFilter(request)
 
     if (!result.ok) {
       deps.onLog?.(scope, `[声纹] 筛选失败（${result.code}）：${result.error}；原字幕保留未改动。`, 'warn')
@@ -1315,6 +1375,32 @@ async function applyVoiceprintFilter(
       'ok'
     )
   }
+}
+
+/**
+ * 主进程内部 strategy 组装（前端 UI 不变，不改请求 DTO）：
+ * - 语言：UI 语言下拉选中的 ISO 码带进 `strategy.language`（新链路按它强制语种）；
+ * - 声纹：声纹筛选开关开启且名单非空时带 `strategy.voiceprint`（新链路声纹流与转写并行吃同一份 PCM）。
+ * 两者都没有返回 null：请求里不带 strategy，由 Python 侧 `VT_ASR_AGENT_ENGINE` > `asr_agent.json` > 代码默认决定引擎。
+ */
+function resolveInternalAgentStrategy(
+  language: string | null,
+  deps: SubtitleAdapterDeps
+): Record<string, unknown> | null {
+  if (deps.agentStrategy !== undefined) {
+    return deps.agentStrategy ? buildTranscribeStrategy({ language, ...deps.agentStrategy }) : null
+  }
+  let voiceprint: AgentStrategyInput['voiceprint'] = null
+  try {
+    if ((process.env.VT_VOICEPRINT_FILTER || '').trim().toLowerCase() !== 'off') {
+      const dir = deps.voiceprintDir || voiceprintDir()
+      const decision = resolveFilterDecision(dir, process.env)
+      if (decision.run) voiceprint = { templates: decision.templates, mode: decision.mode }
+    }
+  } catch {
+    voiceprint = null
+  }
+  return buildTranscribeStrategy({ language, voiceprint })
 }
 
 export async function transcribeSubtitles(
@@ -1361,6 +1447,8 @@ export async function transcribeSubtitles(
     outputPolicy: 'unique',
     timeoutMs: SUBTITLE_OP_TIMEOUT_MS.transcribe
   }
+  const strategy = resolveInternalAgentStrategy(language, deps)
+  if (strategy) params.strategy = strategy
 
   deps.onLog?.(scope, `[转写] ${files.length} 个文件 / 语言: ${language || '自动检测'}`, 'dim')
 
@@ -1401,11 +1489,23 @@ export async function transcribeSubtitles(
 
   const data = envelope.result
   const jobs: TranscribeJob[] = []
+  const agentByJob = new Map<string, AsrAgentJobInfo>()
   for (const item of asArray(data.jobs)) {
     const job = asRecord(item)
     if (!job) continue
+    const name = asString(job.name)
+    const agent = parseAgentJobInfo(job.agent)
+    if (agent) {
+      agentByJob.set(name, agent)
+      deps.onLog?.(
+        scope,
+        `[新链路] ${name} → runId ${agent.runId}` +
+          (agent.degraded.length ? `，降级 ${agent.degraded.join(', ')}` : ''),
+        agent.degraded.length ? 'warn' : 'dim'
+      )
+    }
     jobs.push({
-      name: asString(job.name),
+      name,
       out: asNullableString(job.output) || undefined,
       count: job.count === null || job.count === undefined ? undefined : asInteger(job.count),
       language: asNullableString(job.language) || undefined,
@@ -1455,7 +1555,8 @@ export async function transcribeSubtitles(
   }
 
   // 声纹筛选执行链（Round13）：开关关闭 / 名单为空时零进程、零改动。
-  await applyVoiceprintFilter(files, jobs, deps)
+  // 新链路 job 带 `agent.jsonl` 时走 JSONL 0 重转写重算；旧链 job 仍走 filter_srt。
+  await applyVoiceprintFilter(files, jobs, deps, agentByJob)
 
   return result
 }

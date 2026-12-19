@@ -1,4 +1,4 @@
-# @version 4.25.0
+# @version 4.26.0
 """OpenAI 兼容 ASR 的 HTTP 传输层（自研）。
 
 P2 接缝配套模块：``engine_asr.WhisperAPI`` 只管协议语义（字段、缓存键、
@@ -84,8 +84,12 @@ def _multipart_body(fields, files):
 def post_transcription(base_url: str, api_key: str, model: str,
                        audio_bytes: bytes, prompt: str = "",
                        language: str = "", need_word_time_stamp: bool = False,
-                       timeout: int = 300) -> dict:
+                       timeout: int = 300, filename: str = "audio.mp3",
+                       mime: str = "audio/mpeg") -> dict:
     """POST /audio/transcriptions 并返回 ``verbose_json`` 字典。
+
+    `filename`/`mime` 可选（默认 audio.mp3 / audio/mpeg 与旧行为逐字节一致）：
+    离线 ASR Agent 按块上传 16k WAV 时传 audio.wav / audio/wav。
 
     失败一律抛 :class:`AsrHttpError`（含 status 与响应体片段）——
     绝不返回空 dict：那会让上层把「转写失败」当成「这段音频没有语音」，
@@ -107,7 +111,7 @@ def post_transcription(base_url: str, api_key: str, model: str,
         fields.append(("language", language))
 
     body, content_type = _multipart_body(
-        fields, [("file", "audio.mp3", audio_bytes, "audio/mpeg")])
+        fields, [("file", filename or "audio.mp3", audio_bytes, mime or "audio/mpeg")])
 
     req = urllib.request.Request(url, data=body, method="POST")
     req.add_header("Content-Type", content_type)

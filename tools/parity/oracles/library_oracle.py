@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.25.0
+# @version 4.26.0
 
 """library 原生迁移的 Python oracle（只读源仓实现，差分基准）。
 

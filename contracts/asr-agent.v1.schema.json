@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://video-toolbox.local/contracts/asr-agent.v1.schema.json",
+  "title": "VideoToolbox 离线语音识别 Agent 契约 v1",
+  "description": "20 节点离线 ASR 链路（导入与运行策略 → 解复用作流式切片 → 0-Token 声学预筛 → 有界微批调度 → 句级 LID → 热词 → Model A 主引擎 → 双模分歧判定 → Model B → 三语仲裁 SOP → 稀疏补丁 → 多信号断句 → 声纹流 → 角色绑定 → 轨道聚合 → 声纹策略 → 交互微调 → 质量门禁多原型 EMA → 导出 JSONL+账单 → 版本化缓存仓）的数据契约。产物落 <data>/asr_agent/runs/<runId>/{checkpoint.json,result.json,subtitle.agent.jsonl,bill.json}，账本落 <data>/asr_agent/ledger.jsonl，策略取 <data>/asr_agent.json。与 engine/src/features/transcribe/agent/contracts.py 的 SCHEMA_VERSION=1 对齐。",
+  "oneOf": [
+    { "$ref": "#/$defs/Strategy" },
+    { "$ref": "#/$defs/ChunkResult" },
+    { "$ref": "#/$defs/SubtitleRow" },
+    { "$ref": "#/$defs/RunManifest" },
+    { "$ref": "#/$defs/Bill" },
+    { "$ref": "#/$defs/LedgerEntry" }
+  ],
+  "$defs": {
+    "Strategy": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "transcribe 请求内的 strategy 对象（主进程内部字段，不进 UI）。缺省字段由 resolve_strategy 补默认值（缺省 engine=agent，即完整验收后的默认链路；legacy 仅作内部回退）。",
+      "properties": {
+        "engine": { "enum": ["legacy", "agent"], "default": "agent" },
+        "topology": { "enum": ["cascade", "consensus", "single"], "default": "cascade" },
+        "workId": { "type": ["string", "null"], "default": null, "description": "作品标识；缺省取输入文件名 stem。热词库按 <data>/hotwords/<workId>.json 读取。" },
+        "language": { "type": ["string", "null"], "default": null, "description": "用户强制语种（ISO 码）；null=句级 LID 自动。" },
+        "budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "maxCloudRatio": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.3 },
+            "maxArbitratePerChunk": { "type": "integer", "minimum": 0, "maximum": 5, "default": 1 },
+            "localConcurrency": { "type": "integer", "minimum": 1, "maximum": 8, "default": 1 },
+            "cloudConcurrency": { "type": "integer", "minimum": 1, "maximum": 16, "default": 2 },
+            "maxCloudRetries": { "type": "integer", "minimum": 0, "maximum": 5, "default": 1 }
+          }
+        },
+        "hotwords": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "terms": { "type": "array", "items": { "type": "string", "minLength": 1 }, "maxItems": 200 },
+                "weight": { "type": "number", "minimum": 0.1, "maximum": 3.0, "default": 1.0 }
+              }
+            }
+          ]
+        },
+        "modelB": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "engine": { "enum": ["local", "cloud"], "default": "cloud" },
+                "model": { "type": ["string", "null"], "default": null }
+              }
+            }
+          ]
+        },
+        "voiceprint": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["templates"],
+              "properties": {
+                "templates": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 },
+                "mode": { "enum": ["precision", "recall"], "default": "precision" },
+                "threshold": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "default": null },
+                "low": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "default": null }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "Word": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "startMs", "endMs"],
+      "properties": {
+        "text": { "type": "string" },
+        "startMs": { "type": "integer", "minimum": 0 },
+        "endMs": { "type": "integer", "minimum": 0 },
+        "confidence": { "type": ["number", "null"] }
+      }
+    },
+    "ChunkSegment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["startMs", "endMs", "text"],
+      "properties": {
+        "startMs": { "type": "integer", "minimum": 0, "description": "相对 chunk 起点的毫秒；聚合时加 chunk.startMs。" },
+        "endMs": { "type": "integer", "minimum": 0 },
+        "text": { "type": "string" },
+        "words": { "type": "array", "items": { "$ref": "#/$defs/Word" } },
+        "confidence": { "type": ["number", "null"] },
+        "avgLogprob": { "type": ["number", "null"] },
+        "noSpeechProb": { "type": ["number", "null"] },
+        "flags": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "ChunkResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "chunkId", "hash", "engine", "model", "segments", "latencyMs"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "chunkId": { "type": "string", "pattern": "^c[0-9]{4,}$" },
+        "hash": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "engine": { "type": "string" },
+        "model": { "type": "string" },
+        "langProbs": { "type": "object", "additionalProperties": { "type": "number" } },
+        "segments": { "type": "array", "items": { "$ref": "#/$defs/ChunkSegment" } },
+        "patches": { "type": "array", "items": { "type": "object" } },
+        "fromCache": { "type": "boolean" },
+        "degraded": { "type": ["string", "null"] },
+        "latencyMs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "SubtitleRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "id", "startMs", "endMs", "text", "chunkId"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "id": { "type": "integer", "minimum": 1 },
+        "startMs": { "type": "integer", "minimum": 0 },
+        "endMs": { "type": "integer", "minimum": 0 },
+        "text": { "type": "string" },
+        "lang": { "type": ["string", "null"] },
+        "chunkId": { "type": "string", "pattern": "^c[0-9]{4,}$" },
+        "engine": { "type": "string" },
+        "track": { "enum": ["PLOT", "COMMENTARY", "MIXED", null] },
+        "speakerId": { "type": ["string", "null"] },
+        "simScore": { "type": ["number", "null"] },
+        "cluster": { "type": ["string", "null"] },
+        "flags": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "RunManifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "runId", "source", "workId", "status", "strategy", "createdAt", "updatedAt"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "runId": { "type": "string", "minLength": 1 },
+        "source": { "type": "string" },
+        "workId": { "type": "string" },
+        "sourceHash": { "type": "string" },
+        "status": { "enum": ["running", "done", "partial", "failed", "cancelled"] },
+        "strategy": { "$ref": "#/$defs/Strategy" },
+        "degraded": { "type": "array", "items": { "type": "string" } },
+        "chunks": { "type": "integer", "minimum": 0 },
+        "rows": { "type": "integer", "minimum": 0 },
+        "durationSec": { "type": "number", "minimum": 0 },
+        "language": { "type": ["string", "null"] },
+        "files": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "产物路径：jsonl / bill / srt。"
+        },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      }
+    },
+    "Bill": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "runId", "totals", "byEngine", "byNode"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "runId": { "type": "string" },
+        "totals": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["chunks", "cloudChunks", "localChunks", "cachedChunks", "skippedChunks", "cloudRatio", "arbitratedSeconds", "degraded"],
+          "properties": {
+            "chunks": { "type": "integer", "minimum": 0 },
+            "cloudChunks": { "type": "integer", "minimum": 0 },
+            "localChunks": { "type": "integer", "minimum": 0 },
+            "cachedChunks": { "type": "integer", "minimum": 0 },
+            "skippedChunks": { "type": "integer", "minimum": 0 },
+            "cloudRatio": { "type": "number", "minimum": 0 },
+            "billableSeconds": { "type": "number", "minimum": 0 },
+            "arbitratedSeconds": { "type": "number", "minimum": 0 },
+            "degraded": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "byEngine": { "type": "object", "additionalProperties": { "type": "object" } },
+        "byNode": { "type": "object", "additionalProperties": { "type": "object" } }
+      }
+    },
+    "LedgerEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ts", "runId", "chunkId", "hash", "cacheKey", "status"],
+      "properties": {
+        "ts": { "type": "string" },
+        "runId": { "type": "string" },
+        "chunkId": { "type": "string" },
+        "hash": { "type": "string" },
+        "cacheKey": { "type": ["string", "null"] },
+        "status": { "enum": ["hit", "miss", "skipped", "error"] },
+        "engine": { "type": ["string", "null"] },
+        "seconds": { "type": ["number", "null"] },
+        "latencyMs": { "type": ["integer", "null"] },
+        "detail": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

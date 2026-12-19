@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.25.0
+// @version 4.26.0
 
 /**
  * P0 门禁总入口（G0）。
@@ -39,6 +39,9 @@ const SUITES = [
   'test:split:native',
   'test:library:native',
   'test:voiceprint:filter',
+  // 离线 ASR Agent（20 节点）：JSONL 0 重转写重算 + 主进程 strategy/导出接线
+  'test:voiceprint:refilter',
+  'test:asr:agent',
   'test:parity:merge',
   'test:parity:split',
   'test:parity:library',

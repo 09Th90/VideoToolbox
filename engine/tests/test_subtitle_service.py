@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.25.0
+# @version 4.26.0
 """subtitle-service 契约/行为测试（无 Qt、无外部网络、无真实供应商请求）。
 
 运行：

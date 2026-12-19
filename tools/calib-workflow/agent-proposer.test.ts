@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -303,8 +303,9 @@ test('AgentProposer：工具调用预算用尽 → 提示模型立即收尾', as
   const proposer = new AgentProposer({ gateway, port: fakePort(calls), maxToolCalls: 1 })
   const changes = await proposer.propose(makeInput())
   assert.deepEqual(changes, [])
-  // 第二次请求里的工具结果包含预算提示。
-  assert.ok(JSON.stringify(bodies[1]).includes('预算已用尽'))
+  // 超预算调用由 PolicyGuard 拦截并以工具错误回给模型，第二次请求里可见预算提示。
+  assert.ok(JSON.stringify(bodies[1]).includes('预算'))
+  assert.equal(calls.length, 1, '超出预算的 kb_lookup 不应真正执行')
 })
 
 test('AgentProposer：evidenceTools 白名单裁剪暴露给模型的工具', async () => {
@@ -449,4 +450,20 @@ test('AgentProposer：hard 违规拒绝裁断（不给模型放行结构错误�
       return true
     }
   )
+})
+
+test('AgentProposer：同参重复工具调用被 PolicyGuard 拦截并回给模型，整块仍能收束', async () => {
+  const calls: Array<{ name: string; args: Record<string, unknown> }> = []
+  const gateway = scriptedGateway([
+    toolCallResponse([
+      { id: 't1', name: 'context_pack', args: { sessionId: 's1', chunkId: 'c1' } },
+      { id: 't2', name: 'context_pack', args: { sessionId: 's1', chunkId: 'c1' } }
+    ]),
+    finalResponse('[]')
+  ])
+  const proposer = new AgentProposer({ gateway, port: fakePort(calls), maxToolCalls: 8 })
+  const changes = await proposer.propose(makeInput())
+  assert.deepEqual(changes, [])
+  assert.equal(calls.filter((call) => call.name === 'context_pack').length, 1, '重复的同参调用不应真正执行')
+  assert.equal(proposer.usage().toolCalls, 1)
 })

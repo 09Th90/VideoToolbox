@@ -1,7 +1,8 @@
-// @version 4.25.0
+// @version 4.26.0
 
 import {
   AgentRuntime,
+  PolicyGuard,
   ToolRegistry,
   type GatewayUsage,
   type JsonSchema,
@@ -41,6 +42,10 @@ export interface AgentProposerOptions {
   maxTurns?: number
   /** 单 chunk 工具调用预算。 */
   maxToolCalls?: number
+  /** 单 chunk token 预算（prompt+completion）；不设则只受网关/宿主约束。 */
+  maxTokensPerChunk?: number
+  /** 同一工具同参重复调用上限；默认 1（PolicyGuard 拦截，错误回给模型）。 */
+  maxSameCall?: number
   /** 单 chunk 墙钟预算。 */
   budgetMs?: number
   /** v3 W6：上下文预算组装器（缺省按 128k 窗口自建）。 */
@@ -372,9 +377,18 @@ export class AgentProposer implements CalibProposer {
       registry.register(definition)
     }
 
+    // 角色级最小权限：工具白名单 + 调用上限 + 同参去重 + 可选 token 上限。
+    // 越权/重复调用由 PolicyGuard 拦截并以工具错误回给模型，不直接终止整块。
+    const policy = new PolicyGuard({
+      allowedTools: registry.list().map((tool) => tool.name),
+      maxToolCalls,
+      maxSameCall: this.options.maxSameCall ?? 1,
+      ...(this.options.maxTokensPerChunk !== undefined ? { maxTokens: this.options.maxTokensPerChunk } : {})
+    })
     const runtime = new AgentRuntime({
       provider: this.options.gateway.providerFor(this.options.role ?? 'proposer'),
       tools: registry,
+      policy,
       maxTurns: this.options.maxTurns ?? 6,
       toolConcurrency: 2,
       toolTimeoutMs: 30_000

@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 /**
  * 状态服务：Python `status --json` → IPC 类型化快照（status:get）。

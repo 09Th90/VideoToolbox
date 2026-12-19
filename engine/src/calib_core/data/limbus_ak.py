@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.25.0
+# @version 4.26.0
 """《边狱公司×明日方舟》联动解析片术语/语境表（--limbus-ak，2026-12-12 二校沉淀）
 
 片源：D:\\原片\\The Perfect Collab Between Limbus Company and Arknights\\

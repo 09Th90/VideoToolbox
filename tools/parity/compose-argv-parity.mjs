@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.25.0
+// @version 4.26.0
 
 /**
  * W2 合成差分门禁：软封装 / 硬烧 / 带音轨四条分支的 argv 逐字节，

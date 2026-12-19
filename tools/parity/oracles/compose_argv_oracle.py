@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.25.0
+# @version 4.26.0
 
 """compose argv oracle：直接调用源仓的 argv 构造函数与进度/命名纯函数。
 

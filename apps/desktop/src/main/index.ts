@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 // 播放器子窗口可见性已改由 daemon 侧 rect 收口（w/h ≤ 0 → SWP_HIDEWINDOW），
 // 宿主不再依赖 CSS 黑底遮挡：子窗口永远绘制在 Chromium 合成层之上。

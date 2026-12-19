@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 /** 故意构造密钥泄漏夹具：日志 / stdout / stderr / argv / 异常都带明文。 */
 export function SettingsPage({ values, patch }: any) {

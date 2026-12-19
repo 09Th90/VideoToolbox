@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 /**
  * Round9 C-4 —— live 页面 / 悬浮窗截图（隔离 Electron；父子双角色）。

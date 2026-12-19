@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.25.0
+# @version 4.26.0
 """transcribe 命令编排（原 features/transcribe/cli.py cmd_transcribe，行为不变）。
 
 调用顺序冻结：prepare_runtime_env → ASR 协议补丁 → apply_asr_to_engine →
@@ -42,7 +42,7 @@ def _remove_tmp_audio(path, src):
 
 def _log_ignored(params, log):
     """旧覆盖键只记键名后忽略；未知键同样不静默改变行为。"""
-    allowed = {"file", "lang", "language", "out", "legacy_overrides"}
+    allowed = {"file", "lang", "language", "out", "legacy_overrides", "strategy"}
     names = [str(k) for k in params if k not in allowed]
     extra = params.get("legacy_overrides") or []
     if isinstance(extra, (list, tuple)):
@@ -54,7 +54,7 @@ def _log_ignored(params, log):
 
 #: 已登记、只记 override-ignored 的旧键（保留清单便于诊断与测试）。
 TENACITY_KEYS = ("file", "lang", "language", "out",
-                 "legacy_overrides") + LEGACY_OVERRIDE_KEYS
+                 "legacy_overrides", "strategy") + LEGACY_OVERRIDE_KEYS
 
 
 def run(params: dict, log) -> dict:
@@ -63,6 +63,18 @@ def run(params: dict, log) -> dict:
     if not os.path.isfile(src):
         return fail("文件不存在：%s" % src, code="not-found")
     _log_ignored(params, log)
+
+    # 运行策略：显式 strategy > data/asr_agent.json > 代码默认（完整验收后缺省 agent，
+    # legacy 仅作内部回退）。
+    # 必须在引擎配置检查之前校验：非法 strategy 是 invalid-request，与 ASR 是否
+    # 配置无关（也不该因为 settings-not-ready 掩盖请求本身的错误）。
+    from features.transcribe.agent import contracts as agent_contracts  # noqa: PLC0415
+    raw_strategy = params.get("strategy") if isinstance(params.get("strategy"), dict) else None
+    try:
+        strategy = agent_contracts.resolve_strategy(
+            raw_strategy, work_id=os.path.splitext(os.path.basename(src))[0])
+    except agent_contracts.StrategyError as e:
+        return fail("strategy 非法：%s" % e, code="invalid-request")
 
     # 引擎路径/配置重定向必须早于 videocaptioner 读盘：否则 cfg 会读
     # AppData 默认 settings，转录模型回落成 BIJIAN（与设置页不一致）。
@@ -93,6 +105,44 @@ def run(params: dict, log) -> dict:
 
     tmp_audio = None
     try:
+        # ③.5 新链路（engine=agent）：20 节点离线 ASR Agent，自己解码切片落 JSONL+账单
+        if strategy["engine"] == "agent":
+            from engine_task_factory import TaskFactory  # noqa: PLC0415
+            from features.transcribe.agent import lid as agent_lid  # noqa: PLC0415
+            from features.transcribe.agent import orchestrator as agent_orch  # noqa: PLC0415
+            # 配置以引擎 settings 为底（模型/云端凭据由 orchestrator 的适配器解析）
+            task = TaskFactory.create_transcribe_task(src, need_next_task=False)
+            config = task.transcribe_config
+            lang_override = params.get("lang") or params.get("language")
+            if lang_override:
+                code = _lang_code(lang_override)
+                if code is None:
+                    return fail("无法识别的语言：%r（可用 ISO 码或引擎标签，"
+                                "如 ja / en / zh / 日本語 / 英语）" % lang_override,
+                                code="invalid-request")
+                config.transcribe_language = code
+                log("[信息] language 覆盖：%s（引擎代码：%s）"
+                    % (lang_override, code or "自动检测"))
+            # 强制语种：strategy.language（主进程透传）优先，其次 CLI --lang / language 覆盖
+            forced = (agent_lid.normalize_lang(strategy.get("language"))
+                      or agent_lid.normalize_lang(config.transcribe_language))
+            if forced:
+                strategy = dict(strategy, language=forced)
+                config.transcribe_language = forced
+            log("[信息] ASR 引擎：agent（topology=%s / workId=%s / lang=%s）"
+                % (strategy.get("topology"), strategy.get("workId"), forced or "auto"))
+            try:
+                res = agent_orch.run_agent_transcribe(
+                    src, out_path, strategy=strategy, config=config, log=log,
+                    ffmpeg=ffmpeg_path)
+            except Exception as e:  # noqa: BLE001
+                return fail("转录失败：%s" % e, code="engine-error")
+            return {"ok": True, "source": src, "output": out_path,
+                    "language": res.get("language") or config.transcribe_language or "自动检测",
+                    "agent": {"runId": res.get("runId"), "jsonl": res.get("jsonl"),
+                              "bill": res.get("bill"), "result": res.get("result"),
+                              "degraded": res.get("degraded") or []}}
+
         if ext in ("flac", "m4a", "mp3", "wav"):
             audio_path = src
         else:

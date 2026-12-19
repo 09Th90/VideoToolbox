@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 import type { KnowledgeEntry, KnowledgeKind, KnowledgeSite } from './types.js'
 import { SKIP_TITLE_RE } from '../sites.js'

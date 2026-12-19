@@ -1,10 +1,10 @@
-<!-- @version 4.25.0 -->
+<!-- @version 4.26.0 -->
 
 # 视频工具箱
 
 视频工具箱是一款面向视频二创与字幕制作的 Windows 桌面应用，基于 TypeScript + Node.js + Electron + React + Vite 构建。功能覆盖视频下载、音画合并、视频切片、视频库、语音转录、字幕翻译、字幕校准、字幕编辑、实时字幕，以及 8 阶段自动化流水线。
 
-> 当前版本：**v4.25.0 开发版**。
+> 当前版本：**v4.26.0 开发版**。
 
 ## 版本与文件清单
 
@@ -131,7 +131,7 @@ node node_modules/electron/install.js
 - 字幕工作台：`useSubtitleWorkspace` 聚合转录/翻译/校准的文件、选项、日志、进度与动作；任务创建在首页，合成在字幕编辑页。
 - 不伪造空态/成功态：所有页面以 `ok/status/error` 信封为准，失败显示真实原因。
 
-## 功能现状（v4.25.0）
+## 功能现状（v4.26.0）
 
 | 能力 | 状态 | 说明 |
 | --- | --- | --- |
@@ -139,7 +139,7 @@ node node_modules/electron/install.js
 | 音画合并 | 真实 | 自动配对/手动；ASS 烧录/MKV/忽略；无配对预览 |
 | 视频切片 | 真实 | auto/points/durations；copy/auto/encode；无取消 |
 | 视频库 | 真实 | 扫描/缩略图/打开；依赖 Python library-service |
-| 语音转录 | 真实 | 本地 faster-whisper 或云端 Whisper 兼容；实际只落 SRT，VTT 未实现 |
+| 语音转录 | 真实 | 离线 ASR Agent 默认链路（切片/预筛/热词/双模型仲裁/声纹并行）；支持本地与云端；实际只落 SRT，VTT 未实现 |
 | 字幕翻译 | 真实 | 单文件/批量文件夹；只收 SRT；单例 FIFO |
 | 字幕校准 | 真实 | 脚本基线 + AI 复校；只改文本；Wiki 原生 |
 | 字幕编辑 | 真实 | mpv/波形/Cue/变换/导出/内嵌字幕 |
@@ -175,6 +175,7 @@ node node_modules/electron/install.js
 - [用户版](<docs/程序说明书(用户版).md>)
 - [开发版](<docs/程序说明书(开发版).md>)
 - [一页速查](<docs/使用说明.md>)
+- [v4.26.0 发布说明](docs/release/v4.26.0-dev.md)
 - [v4.25.0 发布说明](docs/release/v4.25.0-dev.md)
 - [v4.24.0 发布说明](docs/release/v4.24.0-dev.md)
 - [v4.22.5 发布说明](docs/release/v4.22.5-dev.md)

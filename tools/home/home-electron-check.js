@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 /**
  * home 导航 / 快捷入口 / 设置与字幕不回归的 Electron 检查器。

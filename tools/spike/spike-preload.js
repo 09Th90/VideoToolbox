@@ -1,4 +1,4 @@
-// @version 4.25.0
+// @version 4.26.0
 
 // Spike 专用 preload（仅实验，非生产；不进 build/tsconfig）
 const { contextBridge, ipcRenderer } = require('electron')
