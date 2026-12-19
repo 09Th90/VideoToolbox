@@ -23,6 +23,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawn, type ChildProcess } from 'node:child_process'
+import { StringDecoder } from 'node:string_decoder'
 
 import { programRoot } from './portable-paths'
 
@@ -215,22 +216,63 @@ export function resolvePythonCliConfig(env: NodeJS.ProcessEnv = process.env): Py
   }
 }
 
-/** 按字节上限追加；超限时返回截断文本并置 hit（调用方不得解析该文本）。 */
-function appendCappedBytes(
-  current: string,
-  chunk: string,
-  limitBytes: number
-): { text: string; hit: boolean } {
-  if (!chunk) return { text: current, hit: false }
-  const currentBytes = Buffer.byteLength(current, 'utf8')
-  if (currentBytes >= limitBytes) return { text: current, hit: true }
+/**
+ * 按 UTF-8 字节上限增量累积的缓冲：O(n) 追加，仅在读取时一次性解码。
+ * 超限后只保留上限内前缀并标记 limitHit；截断末尾若落在多字节字符中间，
+ * 会回退到完整字符边界，避免输出 U+FFFD 乱码。
+ */
+class CappedUtf8Buffer {
+  private readonly chunks: Buffer[] = []
+  private totalBytes = 0
+  private hit = false
 
-  const next = current + chunk
-  const nextBytes = Buffer.byteLength(next, 'utf8')
-  if (nextBytes <= limitBytes) return { text: next, hit: false }
+  constructor(private readonly limitBytes: number) {}
 
-  const cut = Buffer.from(next, 'utf8').subarray(0, limitBytes).toString('utf8')
-  return { text: cut, hit: true }
+  get limitHit(): boolean {
+    return this.hit
+  }
+
+  push(input: Buffer | string): void {
+    const chunk = typeof input === 'string' ? Buffer.from(input, 'utf8') : input
+    if (chunk.length === 0) return
+    if (this.totalBytes >= this.limitBytes) {
+      this.hit = true
+      return
+    }
+    const remaining = this.limitBytes - this.totalBytes
+    if (chunk.length <= remaining) {
+      this.chunks.push(chunk)
+      this.totalBytes += chunk.length
+      return
+    }
+    this.chunks.push(chunk.subarray(0, remaining))
+    this.totalBytes += remaining
+    this.hit = true
+  }
+
+  toString(): string {
+    if (this.chunks.length === 0) return ''
+    const all = Buffer.concat(this.chunks, this.totalBytes)
+    if (!this.hit) return all.toString('utf8')
+    let end = all.length
+    // 从末尾回退最多 3 个 continuation 字节，找到最后一个码点的起始字节。
+    let start = end - 1
+    let continuation = 0
+    while (start >= 0 && (all[start] & 0xc0) === 0x80 && continuation < 3) {
+      start -= 1
+      continuation += 1
+    }
+    if (start >= 0) {
+      const lead = all[start]
+      let expected = 0
+      if ((lead & 0x80) === 0) expected = 1
+      else if ((lead & 0xe0) === 0xc0) expected = 2
+      else if ((lead & 0xf0) === 0xe0) expected = 3
+      else if ((lead & 0xf8) === 0xf0) expected = 4
+      if (expected > 1 && end - start < expected) end = start
+    }
+    return all.subarray(0, end).toString('utf8')
+  }
 }
 
 /** 数值 PID 校验：只接受正整数，杜绝任何命令拼接。 */
@@ -357,10 +399,12 @@ function spawnPythonCli(
       return
     }
 
-    let stdout = ''
-    let stderr = ''
-    let stdoutLimitHit = false
+    const stdoutBuffer = new CappedUtf8Buffer(maxStdoutBytes)
+    const stderrResultBuffer = new CappedUtf8Buffer(DEFAULT_MAX_STDOUT_BYTES)
+    const stdoutStreamDecoder = new StringDecoder('utf8')
+    const stderrStreamDecoder = new StringDecoder('utf8')
     let stderrBuffer = ''
+    let materialized: { stdout: string; stderr: string; stdoutLimitHit: boolean } | null = null
     let settled = false
     let termination: 'hard' | 'idle' | 'cancel' | null = null
     let hardTimer: NodeJS.Timeout | undefined
@@ -374,6 +418,17 @@ function spawnPythonCli(
       idleTimer = undefined
     }
 
+    const materializeOutput = (): { stdout: string; stderr: string; stdoutLimitHit: boolean } => {
+      if (!materialized) {
+        materialized = {
+          stdout: stdoutBuffer.toString(),
+          stderr: stderrResultBuffer.toString(),
+          stdoutLimitHit: stdoutBuffer.limitHit
+        }
+      }
+      return materialized
+    }
+
     const finish = (outcome: PythonCliOutcome): void => {
       if (settled) return
       settled = true
@@ -382,16 +437,19 @@ function spawnPythonCli(
       resolve(outcome)
     }
 
-    const timeoutOutcome = (kind: 'hard' | 'idle' | 'cancel'): PythonCliOutcome => ({
-      code: null,
-      stdout,
-      stderr,
-      timedOut: kind !== 'cancel',
-      canceled: kind === 'cancel',
-      ...(kind === 'cancel' ? {} : { timeoutKind: kind }),
-      durationMs: Date.now() - startedAt,
-      ...(stdoutLimitHit ? { stdoutLimitHit: true } : {})
-    })
+    const timeoutOutcome = (kind: 'hard' | 'idle' | 'cancel'): PythonCliOutcome => {
+      const output = materializeOutput()
+      return {
+        code: null,
+        stdout: output.stdout,
+        stderr: output.stderr,
+        timedOut: kind !== 'cancel',
+        canceled: kind === 'cancel',
+        ...(kind === 'cancel' ? {} : { timeoutKind: kind }),
+        durationMs: Date.now() - startedAt,
+        ...(output.stdoutLimitHit ? { stdoutLimitHit: true } : {})
+      }
+    }
 
     /** 统一终止入口：先杀整棵树，再等 close；5s 内未 close 则强制返回。 */
     const beginTermination = (kind: 'hard' | 'idle' | 'cancel'): void => {
@@ -419,8 +477,11 @@ function spawnPythonCli(
       }
     }
 
-    const consumeStderr = (text: string): void => {
-      stderr = appendCappedBytes(stderr, text, DEFAULT_MAX_STDOUT_BYTES).text
+    const consumeStderr = (chunk: Buffer | string): void => {
+      const bytes = typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : chunk
+      stderrResultBuffer.push(bytes)
+      const text = stderrStreamDecoder.write(bytes)
+      if (!text) return
       stderrBuffer += text
       let newline = stderrBuffer.indexOf('\n')
       while (newline >= 0) {
@@ -436,6 +497,8 @@ function spawnPythonCli(
     }
 
     const flushStderr = (): void => {
+      const tail = stderrStreamDecoder.end()
+      if (tail) stderrBuffer += tail
       if (!stderrBuffer) return
       const line = stderrBuffer.replace(/\r$/, '')
       stderrBuffer = ''
@@ -443,23 +506,22 @@ function spawnPythonCli(
     }
 
     child.stdout?.on('data', (chunk: Buffer | string) => {
-      const text = chunk.toString()
+      const bytes = typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : chunk
       armIdle()
-      if (request.onStdout) {
+      const text = stdoutStreamDecoder.write(bytes)
+      if (request.onStdout && text) {
         try {
           request.onStdout(text)
         } catch {
           /* 观察者异常不影响缓冲 */
         }
       }
-      const appended = appendCappedBytes(stdout, text, maxStdoutBytes)
-      stdout = appended.text
-      if (appended.hit) stdoutLimitHit = true
+      stdoutBuffer.push(bytes)
     })
 
     child.stderr?.on('data', (chunk: Buffer | string) => {
       armIdle()
-      consumeStderr(chunk.toString())
+      consumeStderr(chunk)
     })
 
     child.on('error', (error: Error) => {
@@ -481,13 +543,14 @@ function spawnPythonCli(
         finish(timeoutOutcome(termination))
         return
       }
+      const output = materializeOutput()
       finish({
         code,
-        stdout,
-        stderr,
+        stdout: output.stdout,
+        stderr: output.stderr,
         timedOut: false,
         durationMs: Date.now() - startedAt,
-        ...(stdoutLimitHit ? { stdoutLimitHit: true } : {})
+        ...(output.stdoutLimitHit ? { stdoutLimitHit: true } : {})
       })
     })
 

@@ -55,6 +55,7 @@ import { installSafeConsole } from './safe-console'
 import { applyPortablePaths, programRoot, type PortablePaths } from './services/portable-paths'
 import { recordRendererCrash, resolveGpuMode } from './services/gpu-recovery'
 import { cleanupTempResidue } from './services/temp-cleanup'
+import { createQuitCleanup } from './services/quit-cleanup'
 
 // 必须在任何 console.* 之前装上：控制台 / 管道断开后写日志会抛 EPIPE 并弹主进程崩溃窗。
 installSafeConsole()
@@ -130,28 +131,71 @@ function parentHwndProvider(): string | null {
  * 之后 Aero Snap、贴边毛玻璃预览、四边缩放都回到系统处理。
  */
 
-/** user32 的窗口级原语：只 load 一次，拖动每次按下都用，不在热路径里重复载库。 */
+/** user32 的窗口级原语：koffi / user32 只 load 一次，拖动与厚边框补丁共用。 */
 type Win32ShellApi = {
   releaseCapture: () => boolean
   sendMessage: (hwnd: bigint, message: number, wParam: number, lParam: number) => number
   getKeyState: (key: number) => number
+  getWindowLong: (hwnd: bigint, index: number) => number | bigint
+  setWindowLong: (hwnd: bigint, index: number, value: number | bigint) => number | bigint
+  setWindowPos: (
+    hwnd: bigint,
+    after: number | bigint,
+    x: number,
+    y: number,
+    cx: number,
+    cy: number,
+    flags: number
+  ) => boolean
 }
 
+type Win32DwmApi = {
+  setBorderColor: (hwnd: bigint) => number
+}
+
+let koffiModule: typeof import('koffi') | null = null
 let win32ShellApi: Win32ShellApi | null = null
+let win32DwmApi: Win32DwmApi | null = null
+
+function loadKoffi(): typeof import('koffi') {
+  if (!koffiModule) koffiModule = require('koffi') as typeof import('koffi')
+  return koffiModule
+}
 
 function win32Shell(): Win32ShellApi {
   if (!win32ShellApi) {
-    const koffi = require('koffi') as typeof import('koffi')
-    const user32 = koffi.load('user32.dll')
+    const user32 = loadKoffi().load('user32.dll')
     win32ShellApi = {
       releaseCapture: user32.func('bool __stdcall ReleaseCapture()'),
       sendMessage: user32.func(
         'intptr_t __stdcall SendMessageW(intptr_t hWnd, uint32_t msg, uintptr_t wParam, intptr_t lParam)'
       ),
-      getKeyState: user32.func('short __stdcall GetKeyState(int nVirtKey)')
+      getKeyState: user32.func('short __stdcall GetKeyState(int nVirtKey)'),
+      getWindowLong: user32.func(
+        'intptr_t __stdcall GetWindowLongPtrW(intptr_t hWnd, int nIndex)'
+      ),
+      setWindowLong: user32.func(
+        'intptr_t __stdcall SetWindowLongPtrW(intptr_t hWnd, int nIndex, intptr_t value)'
+      ),
+      setWindowPos: user32.func(
+        'bool __stdcall SetWindowPos(intptr_t hWnd, intptr_t after, int x, int y, int cx, int cy, uint32_t flags)'
+      )
     }
   }
   return win32ShellApi
+}
+
+function win32Dwm(): Win32DwmApi {
+  if (!win32DwmApi) {
+    const dwmapi = loadKoffi().load('dwmapi.dll')
+    const setDwmAttribute = dwmapi.func(
+      'int __stdcall DwmSetWindowAttribute(intptr_t hWnd, uint32_t attribute, uint32_t *value, uint32_t size)'
+    )
+    win32DwmApi = {
+      setBorderColor: (hwnd) => setDwmAttribute(hwnd, 34, [0xfffffffe], 4) // DWMWA_BORDER_COLOR = NONE
+    }
+  }
+  return win32DwmApi
 }
 
 /**
@@ -161,36 +205,22 @@ function win32Shell(): Win32ShellApi {
 function enableThickFrame(win: BrowserWindow): void {
   if (process.platform !== 'win32' || win.isDestroyed()) return
   try {
-    const koffi = require('koffi') as typeof import('koffi')
-    const user32 = koffi.load('user32.dll')
-    const getWindowLong = user32.func(
-      'intptr_t __stdcall GetWindowLongPtrW(intptr_t hWnd, int nIndex)'
-    )
-    const setWindowLong = user32.func(
-      'intptr_t __stdcall SetWindowLongPtrW(intptr_t hWnd, int nIndex, intptr_t value)'
-    )
-    const setWindowPos = user32.func(
-      'bool __stdcall SetWindowPos(intptr_t hWnd, intptr_t after, int x, int y, int cx, int cy, uint32_t flags)'
-    )
+    const api = win32Shell()
     const hwnd = win.getNativeWindowHandle().readBigUInt64LE(0)
     const WS_THICKFRAME = 0x00040000
     // Electron 对 transparent 窗口会主动摘掉 WS_MAXIMIZEBOX（官方限制：透明窗口不能用
     // 系统菜单 / 双击标题栏最大化，见 PR #28207），系统那条路本来就关着。
     // 因此这里只补 WS_THICKFRAME 恢复四边缩放 / Aero Snap；最大化切换走渲染层双击
     // → win:toggle-maximize → Electron API（见 beginSystemMove 上方说明）。
-    const style = Number(getWindowLong(hwnd, -16))
+    const style = Number(api.getWindowLong(hwnd, -16))
     if ((style & WS_THICKFRAME) === 0) {
-      setWindowLong(hwnd, -16, style | WS_THICKFRAME)
+      api.setWindowLong(hwnd, -16, style | WS_THICKFRAME)
       // SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_FRAMECHANGED
-      setWindowPos(hwnd, 0, 0, 0, 0, 0, 0x0027)
+      api.setWindowPos(hwnd, 0, 0, 0, 0, 0, 0x0027)
     }
 
     // 去掉 Win11 给厚边框画的 1px DWM 外框，保持自绘界面像素干净。
-    const dwmapi = koffi.load('dwmapi.dll')
-    const setDwmAttribute = dwmapi.func(
-      'int __stdcall DwmSetWindowAttribute(intptr_t hWnd, uint32_t attribute, uint32_t *value, uint32_t size)'
-    )
-    setDwmAttribute(hwnd, 34, [0xfffffffe], 4) // DWMWA_BORDER_COLOR = NONE
+    win32Dwm().setBorderColor(hwnd)
   } catch (error) {
     console.warn('[window] 补厚边框失败:', error)
   }
@@ -737,21 +767,34 @@ app.whenReady().then(() => {
   })
 })
 
+// 退出收口：无论从 window-all-closed、菜单/快捷键 app.quit() 还是系统关机进入，
+// 都由 before-quit 统一触发一次（幂等 + 8s 全局超时兜底），不被卡住的清理拖死。
+const runQuitCleanup = createQuitCleanup([
+  () => cancelAllDownloads('应用退出'),
+  () => cancelAllTranslations('应用退出'),
+  () => terminatePlayerDaemon('应用退出'),
+  () => terminatePipelineDaemon('应用退出'),
+  () => terminateLiveDaemon('应用退出'),
+  () => terminateLiveOverlay(),
+  () => stopAgentHost(),
+  // 退出收口：两条同步通道各给 3s，超时即放弃，留待下次动作补传。
+  () => pushAllOnQuit()
+])
+let quitCleanupStarted = false
+let quitCleanupDone = false
+
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    // 退出前先收口：下载队列（取消排队 / 请求运行中取消，最多 5s）、播放器 daemon
-    // （quit → 1.5s 宽限 → killProcessTree，Qt 教训：不 terminate 临时目录删不掉）
-    // 与流水线 daemon（同口径 quit → 宽限 → 进程树回收）相互独立，并行收口后退出进程。
-    void Promise.allSettled([
-      cancelAllDownloads('应用退出'),
-      cancelAllTranslations('应用退出'),
-      terminatePlayerDaemon('应用退出'),
-      terminatePipelineDaemon('应用退出'),
-      terminateLiveDaemon('应用退出'),
-      Promise.resolve().then(() => terminateLiveOverlay()),
-      stopAgentHost(),
-      // 退出收口：两条同步通道各给 3s，超时即放弃，留待下次动作补传。
-      pushAllOnQuit()
-    ]).finally(() => app.quit())
+  if (process.platform !== 'darwin') app.quit()
+})
+
+app.on('before-quit', (event) => {
+  if (quitCleanupDone) return
+  event.preventDefault()
+  if (quitCleanupStarted) return
+  quitCleanupStarted = true
+  const finishQuit = (): void => {
+    quitCleanupDone = true
+    app.quit()
   }
+  void runQuitCleanup().then(finishQuit, finishQuit)
 })

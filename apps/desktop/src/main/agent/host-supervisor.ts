@@ -1,8 +1,11 @@
 // @version 4.24.0
 
-import { MessageChannelMain, utilityProcess, type MessagePortMain, type UtilityProcess } from 'electron'
+import type { MessagePortMain, UtilityProcess } from 'electron'
 import type { AgentHostPingResult, AgentHostStatus } from '../../shared/types'
 import { hostHashPathOf, verifyHostEntry } from './host-paths'
+
+/** 仅注入测试用的最小端口/通道形状（生产默认走 electron MessageChannelMain）。 */
+type HostChannel = { port1: MessagePortMain; port2: MessagePortMain }
 
 export interface HostSupervisorOptions {
   entry: string
@@ -13,8 +16,21 @@ export interface HostSupervisorOptions {
   pingTimeoutMs?: number
   maxRestarts?: number
   restartBaseMs?: number
+  /** ready 后持续稳定多久把重启预算归零（默认 60s；0 表示关闭）。 */
+  stableResetMs?: number
   /** 测试注入：替换 utilityProcess.fork。 */
-  fork?: typeof utilityProcess.fork
+  fork?: typeof import('electron').utilityProcess.fork
+  /** 测试注入：替换 MessageChannelMain 构造。 */
+  createChannel?: () => HostChannel
+  /** host.shutdown 请求超时（默认 500ms）。 */
+  shutdownRequestTimeoutMs?: number
+  /** 等待 Host 自行退出的宽限（默认 1500ms）。 */
+  shutdownGraceMs?: number
+}
+
+function electronRuntime(): typeof import('electron') {
+  // 延迟到真正启动时再取 electron，便于纯 Node 单测注入 fake fork/channel。
+  return require('electron') as typeof import('electron')
 }
 
 interface PendingRequest {
@@ -42,14 +58,19 @@ export class AgentHostSupervisor {
   private readonly pingTimeoutMs: number
   private readonly maxRestarts: number
   private readonly restartBaseMs: number
-  private readonly fork: typeof utilityProcess.fork
+  private readonly stableResetMs: number
+  private readonly shutdownRequestTimeoutMs: number
+  private readonly shutdownGraceMs: number
+  private readonly fork?: typeof import('electron').utilityProcess.fork
+  private readonly createChannel?: () => HostChannel
 
   private child: UtilityProcess | null = null
   private port: MessagePortMain | null = null
-  private channel: MessageChannelMain | null = null
+  private channel: HostChannel | null = null
   private pending = new Map<string, PendingRequest>()
   private requestSeq = 0
   private restartTimer: NodeJS.Timeout | null = null
+  private stableTimer: NodeJS.Timeout | null = null
   private readonly stderrTail: string[] = []
 
   private state: AgentHostStatus['state'] = 'stopped'
@@ -68,7 +89,11 @@ export class AgentHostSupervisor {
     this.pingTimeoutMs = options.pingTimeoutMs ?? 3000
     this.maxRestarts = options.maxRestarts ?? 3
     this.restartBaseMs = options.restartBaseMs ?? 500
-    this.fork = options.fork ?? utilityProcess.fork
+    this.stableResetMs = options.stableResetMs ?? 60_000
+    this.shutdownRequestTimeoutMs = options.shutdownRequestTimeoutMs ?? 500
+    this.shutdownGraceMs = options.shutdownGraceMs ?? 1500
+    this.fork = options.fork
+    this.createChannel = options.createChannel
   }
 
   status(): AgentHostStatus {
@@ -89,6 +114,7 @@ export class AgentHostSupervisor {
     this.stopping = false
     this.restarts = 0
     this.lastError = null
+    this.clearStableTimer()
     this.launch()
   }
 
@@ -105,12 +131,15 @@ export class AgentHostSupervisor {
 
     this.transition('starting')
     try {
-      this.channel = new MessageChannelMain()
-      this.port = this.channel.port1
+      const runtime = electronRuntime()
+      const channel = this.createChannel ? this.createChannel() : new runtime.MessageChannelMain()
+      this.channel = channel
+      this.port = channel.port1
       this.port.on('message', (event) => this.handlePortMessage(event.data))
       this.port.start()
 
-      const child = this.fork(this.entry, [], {
+      const fork = this.fork ?? runtime.utilityProcess.fork
+      const child = fork(this.entry, [], {
         serviceName: 'vt-agent-host',
         stdio: 'pipe',
         env: { ...process.env, VT_HOST_TRANSPORT: 'parent-port' }
@@ -142,6 +171,7 @@ export class AgentHostSupervisor {
         this.pid = child.pid ?? null
         this.readyAt = this.readyAt ?? Date.now()
         this.transition('ready')
+        this.armStableReset(child)
       })
       .catch(() => {
         if (this.child !== child || this.stopping) return
@@ -198,7 +228,8 @@ export class AgentHostSupervisor {
     return this.request(method, params, timeoutMs) as Promise<T>
   }
 
-  async ping(): Promise<AgentHostPingResult> {    const started = Date.now()
+  async ping(): Promise<AgentHostPingResult> {
+    const started = Date.now()
     const result = (await this.request('host.ping')) as { pong?: boolean; ts?: number; uptimeMs?: number }
     if (!result?.pong) throw new Error('Host ping 返回无效')
     this.lastPingMs = Date.now() - started
@@ -211,6 +242,7 @@ export class AgentHostSupervisor {
   }
 
   private handleExit(code: number | null): void {
+    this.clearStableTimer()
     this.cleanupPort()
     this.child = null
     this.pid = null
@@ -234,13 +266,39 @@ export class AgentHostSupervisor {
   }
 
   private fail(reason: string): void {
+    this.clearStableTimer()
     this.lastError = reason.slice(0, MAX_LAST_ERROR)
     this.transition('failed')
   }
 
   private transition(next: AgentHostStatus['state']): void {
     this.state = next
+    this.publishStatus()
+  }
+
+  private publishStatus(): void {
     this.onStatus(this.status())
+  }
+
+  private clearStableTimer(): void {
+    if (this.stableTimer) {
+      clearTimeout(this.stableTimer)
+      this.stableTimer = null
+    }
+  }
+
+  /** ready 后持续稳定一段时间，把历史偶发崩溃的重启计数归零。 */
+  private armStableReset(child: UtilityProcess): void {
+    this.clearStableTimer()
+    if (this.stableResetMs <= 0 || this.restarts === 0) return
+    this.stableTimer = setTimeout(() => {
+      this.stableTimer = null
+      if (this.child !== child || this.stopping || this.state !== 'ready') return
+      if (this.restarts === 0) return
+      this.restarts = 0
+      this.publishStatus()
+    }, this.stableResetMs)
+    this.stableTimer.unref?.()
   }
 
   private cleanupPort(): void {
@@ -264,33 +322,61 @@ export class AgentHostSupervisor {
     this.channel = null
   }
 
+  /** 等待指定 child 退出；超时返回 false。 */
+  private waitForChildExit(child: UtilityProcess, timeoutMs: number): Promise<boolean> {
+    if (this.child !== child) return Promise.resolve(true)
+    return new Promise((resolve) => {
+      let settled = false
+      const done = (exited: boolean): void => {
+        if (settled) return
+        settled = true
+        clearTimeout(timer)
+        resolve(exited)
+      }
+      const timer = setTimeout(() => done(false), timeoutMs)
+      child.once('exit', () => done(true))
+    })
+  }
+
   async stop(): Promise<void> {
     this.stopping = true
     if (this.restartTimer) {
       clearTimeout(this.restartTimer)
       this.restartTimer = null
     }
+    this.clearStableTimer()
     const child = this.child
-    this.cleanupPort()
     if (!child) {
-      this.transition('stopped')
+      this.cleanupPort()
+      this.child = null
+      this.pid = null
+      if (this.state !== 'stopped') this.transition('stopped')
       return
     }
-    await new Promise<void>((resolve) => {
-      const timer = setTimeout(resolve, 2000)
-      child.once('exit', () => {
-        clearTimeout(timer)
-        resolve()
-      })
+
+    // 先给 Host 发 host.shutdown（内部执行 calibService.dispose()），
+    // 留出落盘/释放时间；超时或失败再走清理与强杀。
+    const exitPromise = this.waitForChildExit(child, this.shutdownGraceMs)
+    if (this.port) {
+      try {
+        await this.request('host.shutdown', undefined, this.shutdownRequestTimeoutMs)
+      } catch {
+        /* Host 已退出 / 未响应：后面按退出宽限与 kill 兜底 */
+      }
+    }
+    let exited = await exitPromise
+    if (!exited && this.child === child) {
+      this.cleanupPort()
       try {
         child.kill()
       } catch {
-        clearTimeout(timer)
-        resolve()
+        /* 进程可能已退出 */
       }
-    })
+      exited = await this.waitForChildExit(child, 1500)
+    }
+    this.cleanupPort()
     this.child = null
     this.pid = null
-    this.transition('stopped')
+    if (this.state !== 'stopped') this.transition('stopped')
   }
 }
