@@ -110,6 +110,8 @@ export class StdioDaemonSupervisor<
   private readonly waiters = new Map<string, Waiter<TFrame, TError>>()
   private restarts = 0
   private terminating = false
+  private terminatePromise: Promise<void> | null = null
+  private closeNotice: ((code: number | null) => void) | null = null
   private activeReady: Promise<void> | null = null
   private readySettle: ((outcome: DaemonReadyOutcome) => void) | null = null
   private readyTimer: NodeJS.Timeout | null = null
@@ -331,12 +333,18 @@ export class StdioDaemonSupervisor<
 
   private consumeStdout(chunk: string): void {
     this.lineBuf += chunk
-    let idx = this.lineBuf.indexOf('\n')
-    while (idx >= 0) {
-      const line = this.lineBuf.slice(0, idx).replace(/\r$/, '')
-      this.lineBuf = this.lineBuf.slice(idx + 1)
-      this.handleLine(line)
-      idx = this.lineBuf.indexOf('\n')
+    // 游标扫描：多行单 chunk 只切片一次，避免逐行 slice 造成 O(n²) 拷贝。
+    let start = 0
+    try {
+      let idx = this.lineBuf.indexOf('\n', start)
+      while (idx >= 0) {
+        const line = this.lineBuf.slice(start, idx).replace(/\r$/, '')
+        start = idx + 1
+        idx = this.lineBuf.indexOf('\n', start)
+        this.handleLine(line)
+      }
+    } finally {
+      if (start > 0) this.lineBuf = this.lineBuf.slice(start)
     }
     // 防御单帧无限增长（协议不该出现；只保留尾部 1 MiB）。
     if (this.lineBuf.length > MAX_LINE_BUFFER_CHARS) {
@@ -371,7 +379,13 @@ export class StdioDaemonSupervisor<
   /** 就绪后崩溃 / 超宽限退出的统一入口（只处理当前 transport 的 close）。 */
   private handleClose(transport: TTransport, code: number | null): void {
     if (transport !== this.transportRef) return // 旧 transport 的迟来 close，忽略
-    if (this.terminating) return // 退出流程自行收口
+    if (this.terminating) {
+      // 退出流程先注册好的关闭通知：让 terminate 立即结束等待，不必等满宽限。
+      const notify = this.closeNotice
+      this.closeNotice = null
+      notify?.(code)
+      return
+    }
     this.lastCloseCode = code
     this.hooks.onCloseCode?.(code)
 
@@ -422,11 +436,21 @@ export class StdioDaemonSupervisor<
 
   /**
    * 退出收口：quit 帧 → stdin EOF → 宽限等待 → kill → 兜底等待。
-   * 幂等：无 transport 且 idle 时为空操作；failed 状态也会复位到 idle。
+   * 幂等：无 transport 且 idle 时为空操作；failed 状态也会复位到 idle；
+   * 并发调用共享同一个 Promise。
    */
-  async terminate(reason = '应用退出'): Promise<void> {
+  terminate(reason = '应用退出'): Promise<void> {
+    if (this.terminatePromise) return this.terminatePromise
     const transport = this.transportRef
-    if (!transport && this.currentState === 'idle') return
+    if (!transport && this.currentState === 'idle') return Promise.resolve()
+    const run = this.doTerminate(transport, reason).finally(() => {
+      this.terminatePromise = null
+    })
+    this.terminatePromise = run
+    return run
+  }
+
+  private async doTerminate(transport: TTransport | null, reason: string): Promise<void> {
     this.terminating = true
     if (this.readySettle) {
       const settle = this.readySettle
@@ -436,32 +460,60 @@ export class StdioDaemonSupervisor<
     }
     this.failWaiters(this.hooks.closingWaitersMessage())
     this.activeReady = null
-    if (transport) {
-      const quit = this.hooks.quitFrame()
-      if (quit) {
+    // 先注册「进程关闭通知 vs 计时器」竞速，再发 quit 帧 / end / kill：
+    // fake transport 或快退子进程在 end()/kill() 内同步触发 close 也能被接住。
+    const waitClosed = (ms: number): Promise<boolean> => {
+      let onClose: ((code: number | null) => void) | null = null
+      const closed = new Promise<boolean>((resolve) => {
+        onClose = () => {
+          if (this.closeNotice === onClose) this.closeNotice = null
+          resolve(true)
+        }
+        this.closeNotice = onClose
+      })
+      return Promise.race([
+        closed,
+        this.sleep(Math.max(0, ms)).then(() => {
+          if (this.closeNotice === onClose) this.closeNotice = null
+          return false
+        })
+      ])
+    }
+    try {
+      if (transport) {
+        const grace = waitClosed(this.hooks.quitGraceMs)
+        const quit = this.hooks.quitFrame()
+        if (quit) {
+          try {
+            transport.write(quit)
+          } catch {
+            /* 管道可能已断 */
+          }
+        }
         try {
-          transport.write(quit)
+          transport.end()
         } catch {
-          /* 管道可能已断 */
+          /* stdin 可能已关 */
+        }
+        const closedInGrace = await grace
+        if (!closedInGrace) {
+          // 同样先注册关闭通知再 kill，避免同步 close 漏接。
+          const killed = waitClosed(this.hooks.postKillMs ?? 300)
+          try {
+            transport.kill()
+          } catch {
+            /* 进程可能已退出 */
+          }
+          await killed
         }
       }
-      try {
-        transport.end()
-      } catch {
-        /* stdin 可能已关 */
-      }
-      await this.sleep(this.hooks.quitGraceMs)
-      try {
-        transport.kill()
-      } catch {
-        /* 进程可能已退出 */
-      }
-      await this.sleep(this.hooks.postKillMs ?? 300)
+    } finally {
+      this.closeNotice = null
+      this.transportRef = null
+      this.currentState = 'idle'
+      if (this.hooks.resetRestartsOnTerminate) this.restarts = 0
+      this.terminating = false
+      this.hooks.onDisposed?.(reason)
     }
-    this.transportRef = null
-    this.currentState = 'idle'
-    if (this.hooks.resetRestartsOnTerminate) this.restarts = 0
-    this.terminating = false
-    this.hooks.onDisposed?.(reason)
   }
 }

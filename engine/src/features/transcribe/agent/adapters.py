@@ -54,6 +54,37 @@ def classify_error(exc):
     return "other"
 
 
+def retry_after_seconds(exc):
+    """从异常里尽量读出服务端 Retry-After（秒）；没有/非法返回 None。
+
+    依次看 `exc.retry_after`（如 `AsrHttpError`）、`exc.headers`、
+    `exc.response.headers`；支持纯秒数与 HTTP-date 两种写法。
+    """
+    raw = getattr(exc, "retry_after", None)
+    if raw is None:
+        headers = getattr(exc, "headers", None)
+        if headers is None:
+            headers = getattr(getattr(exc, "response", None), "headers", None)
+        if headers is not None:
+            try:
+                raw = headers.get("Retry-After")
+            except Exception:  # noqa: BLE001
+                raw = None
+    if raw is None:
+        return None
+    try:
+        sec = float(str(raw).strip())
+    except (TypeError, ValueError):
+        try:
+            from email.utils import parsedate_to_datetime  # noqa: PLC0415
+            sec = parsedate_to_datetime(str(raw)).timestamp() - time.time()
+        except Exception:  # noqa: BLE001
+            return None
+    if not math.isfinite(sec):
+        return None
+    return max(0.0, float(sec))
+
+
 def _ms_from_sec(v, default=0):
     try:
         f = float(v)

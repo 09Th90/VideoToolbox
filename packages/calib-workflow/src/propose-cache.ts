@@ -21,6 +21,9 @@ import type { ProposeInput, ProposedChange } from './proposer.js'
 export const PROPOSE_CACHE_VERSION = 1
 export const DEFAULT_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000
 export const DEFAULT_MAX_CACHE_ENTRIES = 2000
+export const DEFAULT_FLUSH_DELAY_MS = 300
+/** 攒够这么多条脏数据就不等去抖计时器，立即落盘。 */
+const IMMEDIATE_FLUSH_DIRTY_COUNT = 20
 
 interface CacheEntry {
   changes: ProposedChange[]
@@ -39,6 +42,11 @@ export interface ProposeCacheOptions {
   maxEntries?: number
   /** 测试注入时钟。 */
   now?: () => number
+  /**
+   * 落盘去抖延迟（毫秒）。默认 300；`0` 表示每次 set/delete 同步直写（旧行为）。
+   * 进程结束处必须调用 `close()` / `flush()` 兜底，避免尾部条目只留在内存。
+   */
+  flushDelayMs?: number
 }
 
 function stable(value: unknown): unknown {
@@ -89,7 +97,11 @@ export class ProposeCache {
   private readonly ttlMs: number
   private readonly maxEntries: number
   private readonly now: () => number
+  private readonly flushDelayMs: number
   private loaded = false
+  private dirty = false
+  private dirtyCount = 0
+  private flushTimer: NodeJS.Timeout | null = null
 
   constructor(
     private readonly filePath: string,
@@ -99,6 +111,7 @@ export class ProposeCache {
     this.ttlMs = options.ttlMs ?? DEFAULT_CACHE_TTL_MS
     this.maxEntries = Math.max(1, options.maxEntries ?? DEFAULT_MAX_CACHE_ENTRIES)
     this.now = options.now ?? (() => Date.now())
+    this.flushDelayMs = Math.max(0, options.flushDelayMs ?? DEFAULT_FLUSH_DELAY_MS)
   }
 
   private load(): void {
@@ -136,9 +149,12 @@ export class ProposeCache {
     if (!entry) return undefined
     if (this.now() - entry.savedAt > this.ttlMs) {
       this.entries.delete(key)
-      this.persist()
+      this.markDirty()
       return undefined
     }
+    // 真正的 LRU：命中即刷新 Map 插入顺序（仅内存重排，不触发落盘）。
+    this.entries.delete(key)
+    this.entries.set(key, entry)
     return entry.changes.map((item) => ({ ...item }))
   }
 
@@ -148,18 +164,51 @@ export class ProposeCache {
       const oldest = this.entries.keys().next().value
       if (oldest !== undefined) this.entries.delete(oldest)
     }
+    this.entries.delete(key)
     this.entries.set(key, {
       changes: changes.map((item) => ({ cueIndex: item.cueIndex, text: item.text })),
       savedAt: this.now()
     })
-    this.persist()
+    this.markDirty()
   }
 
   delete(key: string): boolean {
     this.load()
     const removed = this.entries.delete(key)
-    if (removed) this.persist()
+    if (removed) this.markDirty()
     return removed
+  }
+
+  /** 立即落盘（清掉去抖计时器；无脏数据时为空操作）。 */
+  flush(): void {
+    if (this.flushTimer) {
+      clearTimeout(this.flushTimer)
+      this.flushTimer = null
+    }
+    if (!this.dirty) return
+    this.dirty = false
+    this.dirtyCount = 0
+    this.persist()
+  }
+
+  /** 进程结束 / 作业收尾调用：落盘并清计时器。 */
+  close(): void {
+    this.flush()
+  }
+
+  private markDirty(): void {
+    this.dirty = true
+    this.dirtyCount += 1
+    if (this.flushDelayMs <= 0 || this.dirtyCount >= IMMEDIATE_FLUSH_DIRTY_COUNT) {
+      this.flush()
+      return
+    }
+    if (this.flushTimer) return
+    this.flushTimer = setTimeout(() => {
+      this.flushTimer = null
+      this.flush()
+    }, this.flushDelayMs)
+    this.flushTimer.unref?.()
   }
 
   size(): number {

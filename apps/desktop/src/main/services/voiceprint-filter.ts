@@ -26,6 +26,7 @@ import { spawn } from 'node:child_process'
 import { VOICEPRINT_SELECTION_FILE } from '../../shared/voiceprint'
 import { programRoot } from './portable-paths'
 import { resolvePythonCliConfig } from './python-cli'
+import { writeTextAtomic } from './atomic-fs'
 
 export type VoiceprintFilterMode = 'precision' | 'recall'
 
@@ -721,7 +722,8 @@ export function renderRowsSrt(rows: Array<Pick<RefilterSubtitleRow, 'startMs' | 
 
 /**
  * 纯函数重算（不碰磁盘、不起进程）：读入 JSONL 行，按策略给出每条 keep/review/drop 与统计。
- * `stats.out` / `stats.keptPath` 只是按命名规则推导的**目标路径**；实际落盘路径由 `refilterFromJsonl` 回填。
+ * `stats.out` 只是按命名规则推导的**目标路径**；`stats.keptPath` / `stats.reviewPath` 恒为 null，
+ * 实际落盘路径（含已存在避让序号）由 `refilterFromJsonl` 写盘后回填。
  */
 export function summarizeRefilter(
   rows: RefilterSubtitleRow[],
@@ -786,7 +788,7 @@ export function summarizeRefilter(
     keepRatio,
     minKeepRatio,
     aborted,
-    keptPath: aborted && outPath && keptTotal > 0 ? siblingWithSuffix(outPath, '_疑似误杀') : null,
+    keptPath: null,
     reviewPath: null,
     threshold,
     thresholdSource: source,
@@ -828,15 +830,15 @@ export function refilterFromJsonl(
     if (stats.aborted) {
       if (outPath && summary.kept.length > 0) {
         const suspect = siblingWithSuffix(outPath, '_疑似误杀')
-        fs.writeFileSync(suspect, renderRowsSrt(summary.kept), 'utf8')
+        writeTextAtomic(suspect, renderRowsSrt(summary.kept))
         stats.keptPath = suspect
       }
     } else if (outPath && summary.kept.length > 0) {
-      fs.writeFileSync(outPath, renderRowsSrt(summary.kept), 'utf8')
+      writeTextAtomic(outPath, renderRowsSrt(summary.kept))
       stats.out = outPath
       if (stats.mode === 'precision' && summary.review.length > 0) {
         const reviewPath = siblingWithSuffix(outPath, '_待复核')
-        fs.writeFileSync(reviewPath, renderRowsSrt(summary.review), 'utf8')
+        writeTextAtomic(reviewPath, renderRowsSrt(summary.review))
         stats.reviewPath = reviewPath
       }
     }

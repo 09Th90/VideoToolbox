@@ -18,8 +18,10 @@ import os
 import shutil
 import sys
 import tempfile
+import threading
 import unittest
 import wave
+from unittest import mock
 
 import numpy as np
 
@@ -499,6 +501,49 @@ class SchedulerTest(_TmpDataRoot):
         self.assertEqual(list(out["failed"]), ["c0000"])
         self.assertEqual(out["results"], {})
 
+    def test_cloud_retry_backoff_jitter_and_retry_after(self):
+        chunks = self._chunks(1)
+
+        class RateLimited(RuntimeError):
+            def __init__(self, msg, retry_after=None):
+                super().__init__(msg)
+                self.retry_after = retry_after
+
+        # 429 连续 3 次后成功：等长抖动指数退避 1s→2s→4s（rand 固定 0.5 → 0.75/1.5/3.0）
+        sleeps = []
+        cloud = FakeAdapter("cloud", "C", fail=[
+            RateLimited("HTTP 429"), RateLimited("HTTP 429"), RateLimited("HTTP 429"), None])
+        out = scheduler.Scheduler(
+            local=None, cloud=cloud, ledger=None,
+            budget={"maxCloudRatio": 1.0, "maxCloudRetries": 3},
+            sleep_fn=sleeps.append, rand_fn=lambda: 0.5, prefer="cloud").run(chunks)
+        self.assertEqual(cloud.calls, 4)
+        self.assertEqual(len(sleeps), 3)
+        self.assertAlmostEqual(sleeps[0], 0.75)
+        self.assertAlmostEqual(sleeps[1], 1.5)
+        self.assertAlmostEqual(sleeps[2], 3.0)
+
+        # 响应头 Retry-After 优先于退避
+        sleeps2 = []
+        cloud2 = FakeAdapter("cloud", "C2", fail=[RateLimited("HTTP 429", retry_after=3.0), None])
+        scheduler.Scheduler(
+            local=None, cloud=cloud2, ledger=None,
+            budget={"maxCloudRatio": 1.0, "maxCloudRetries": 1},
+            sleep_fn=sleeps2.append, rand_fn=lambda: 0.5, prefer="cloud").run(chunks)
+        self.assertEqual(sleeps2, [3.0])
+
+        # headers / response.headers 也能读出 Retry-After；HTTP-date 过期按 0 处理
+        class HeaderErr(RuntimeError):
+            def __init__(self, headers):
+                super().__init__("HTTP 429")
+                self.response = type("R", (), {"headers": headers})()
+
+        self.assertEqual(A.retry_after_seconds(HeaderErr({"Retry-After": "2.5"})), 2.5)
+        self.assertEqual(
+            A.retry_after_seconds(HeaderErr({"Retry-After": "Wed, 21 Oct 2015 07:28:00 GMT"})),
+            0.0)
+        self.assertIsNone(A.retry_after_seconds(RuntimeError("HTTP 429")))
+
 
 # ================================================================ 节点 13 / 14 / 15 / 18
 class VoiceprintTracksPrototypeTest(_TmpDataRoot):
@@ -796,6 +841,89 @@ class OrchestratorE2ETest(_TmpDataRoot):
         rows1 = contracts.read_jsonl(res1["jsonl"])
         rows2 = contracts.read_jsonl(res2["jsonl"])
         self.assertEqual([r["text"] for r in rows2], [r["text"] for r in rows1])
+
+    def test_checkpoint_flush_is_throttled(self):
+        """每块只即时写 chunks/<id>.json；checkpoint.json 按「每 10 块 / 2s」节流，不再 O(n²) 重写。"""
+        if not os.path.isfile(FFMPEG):
+            self.skipTest("本机无 ffmpeg")
+        src = self._make_wav(8.0)
+        out_srt = os.path.join(self.tmp, "out", "throttle.srt")
+
+        def fake_split(_pcm):
+            out = []
+            for i in range(25):
+                p = voicelike(5.0) + np.float32(0.0001 * i)
+                out.append({"chunkId": "c%04d" % i, "index": i, "startMs": i * 5000,
+                            "endMs": (i + 1) * 5000, "durationSec": 5.0,
+                            "hash": audio.pcm_hash(p), "pcm": p})
+            return out
+
+        orig_save = ledger.save_checkpoint
+        saves = []
+
+        def counting(run_dir, state):
+            saves.append(list(state.get("done") or []))
+            return orig_save(run_dir, state)
+
+        local = FakeAdapter("local", "L", script=self._script_two_sentences)
+        with mock.patch.object(audio, "split_chunks", side_effect=fake_split), \
+                mock.patch.object(orchestrator, "CHECKPOINT_FLUSH_INTERVAL_SEC", 3600.0), \
+                mock.patch.object(ledger, "save_checkpoint", side_effect=counting):
+            res = orchestrator.run_agent_transcribe(
+                src, out_srt,
+                strategy={"engine": "agent", "workId": "workThrottle", "topology": "single",
+                          "budget": {"maxCloudRatio": 0.0}},
+                config=None, adapters={"local": local, "cloud": None, "modelB": None},
+                ffmpeg=FFMPEG, cache={})
+        self.assertTrue(res["ok"])
+        self.assertGreaterEqual(res["rows"], 25)
+        # 初始 1 + 第 10/20 块各 1 + 收尾 1 = 4（旧实现为 27 次全量重写）
+        self.assertEqual(len(saves), 4)
+        self.assertEqual([len(s) for s in saves], [0, 10, 20, 25])
+        ck = json.loads(open(os.path.join(apaths.run_dir(res["runId"]), "checkpoint.json"),
+                             encoding="utf-8").read())
+        self.assertEqual(len(ck["done"]), 25)
+
+    def test_voiceprint_timeout_degrades_without_blocking(self):
+        """声纹流超过等待上限：以锁内 box done 判定超时并记 voiceprint:timeout，主流程照常出字幕。"""
+        if not os.path.isfile(FFMPEG):
+            self.skipTest("本机无 ffmpeg")
+        src = self._make_wav(8.0)
+        out_srt = os.path.join(self.tmp, "out", "vp_timeout.srt")
+        release = threading.Event()
+
+        def slow_stream(*_args, **_kwargs):
+            release.wait(5.0)
+            return {"chunks": {}, "degraded": None, "threshold": 0.55, "low": 0.45,
+                    "thresholdSource": "default"}
+
+        local = FakeAdapter("local", "A", script=self._script_two_sentences)
+        try:
+            with mock.patch.object(vps, "run_voiceprint_stream", side_effect=slow_stream), \
+                    mock.patch.object(orchestrator, "_voiceprint_join_timeout", return_value=0.05):
+                res = orchestrator.run_agent_transcribe(
+                    src, out_srt,
+                    strategy={"engine": "agent", "workId": "workVpTimeout", "topology": "single",
+                              "budget": {"maxCloudRatio": 0.0},
+                              "voiceprint": {"templates": ["主播"], "mode": "precision"}},
+                    config=None,
+                    adapters={"local": local, "cloud": None, "modelB": None},
+                    encoder=FakeEncoder([1, 0, 0, 0]), ffmpeg=FFMPEG, cache={})
+        finally:
+            release.set()
+        self.assertTrue(res["ok"])
+        self.assertIn("voiceprint:timeout", res["degraded"])
+        manifest = json.loads(open(res["result"], encoding="utf-8").read())
+        self.assertIn("voiceprint:timeout", manifest["degraded"])
+        bill = json.loads(open(res["bill"], encoding="utf-8").read())
+        self.assertEqual(bill["byNode"]["13"]["degraded"], "timeout")
+        self.assertTrue(contracts.read_jsonl(res["jsonl"]))
+
+    def test_voiceprint_join_timeout_scales_with_duration(self):
+        self.assertEqual(orchestrator._voiceprint_join_timeout(0), 180.0)
+        self.assertEqual(orchestrator._voiceprint_join_timeout(600), 180.0)   # 600×0.25=150 → 取下限
+        self.assertEqual(orchestrator._voiceprint_join_timeout(3600), 900.0)
+        self.assertEqual(orchestrator._voiceprint_join_timeout(100000), 1800.0)
 
     def test_artifacts_match_json_schema(self):
         """真实产物逐类对 contracts/asr-agent.v1.schema.json 校验（oneOf 必须恰好命中对应分支）。"""

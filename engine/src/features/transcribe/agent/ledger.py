@@ -10,8 +10,10 @@
   不含任何密钥；
 - 只缓存**成功**的 ChunkResult；失败不写缓存；
 - 账本 `ledger.jsonl` 每次命中/未命中/预筛跳过/错误追加一行，只增不改；
-- `checkpoint.json` + `chunks/<chunkId>.json` 每块完成即落盘，进程中断后
-  同一 runId 可续跑（已完成的块直接读回，不再计费）。
+- `chunks/<chunkId>.json` 每块完成即落盘；`checkpoint.json` 由调用方按节流窗口
+  （每 N 块 / 每 T 秒，见 orchestrator 的 CHECKPOINT_FLUSH_*）重写完整快照。进程
+  中断后同一 runId 可续跑：已记入 `done` 的块直接读回、不再计费；崩溃最多重跑
+  最近未落盘的少量块，且这些块通常能命中缓存/账本。
 """
 from __future__ import annotations
 

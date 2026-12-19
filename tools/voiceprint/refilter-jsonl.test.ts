@@ -139,7 +139,26 @@ test('summarizeRefilter：显式阈值生效；keepRatio < minKeepRatio → abor
   assert.ok(Math.abs(res.stats.keepRatio - 1 / 3) < 1e-9)
   assert.equal(res.stats.aborted, true)
   assert.equal(res.stats.out, null)
-  assert.equal(res.stats.keptPath, path.join('X:', 'demo_主播_疑似误杀.srt'))
+  // 纯函数只做推导：keptPath 不预填（实际落盘路径由 refilterFromJsonl 写盘后回填）
+  assert.equal(res.stats.keptPath, null)
+})
+
+test('summarizeRefilter：纯函数不碰磁盘（不存在的目录下熔断分支照常计算）', () => {
+  const rows = [row(1, 0.9), row(2, 0.2), row(3, 0.1)]
+  const res = summarizeRefilter(
+    rows,
+    policy({
+      threshold: 0.8,
+      low: 0.5,
+      minKeepRatio: 0.5,
+      outPath: path.join('Q:', 'no-such-dir', 'demo_主播.srt')
+    })
+  )
+  assert.equal(res.ok, true)
+  if (!res.ok) return
+  assert.equal(res.stats.aborted, true)
+  assert.equal(res.stats.keptPath, null)
+  assert.equal(res.stats.reviewPath, null)
 })
 
 test('formatSrtTimestamp / renderRowsSrt 与 ASRData.to_srt 版式一致', () => {
@@ -178,6 +197,8 @@ test('refilterFromJsonl：precision 写 _主播.srt 与 _待复核.srt，原 SRT
   assert.equal(res.stats.reviewPath, reviewPath)
   assert.equal(fs.readFileSync(reviewPath, 'utf8'), '1\n00:00:04,000 --> 00:00:04,900\nline 3\n')
   assert.equal(fs.readFileSync(srt, 'utf8'), '原字幕原样保留')
+  // 原子写：落盘完成后不残留 .tmp- 临时文件
+  assert.deepEqual(fs.readdirSync(dir).filter((name) => name.includes('.tmp-')), [])
 
   // 再跑一次（改阈值）：_待复核 已存在 → 写 _待复核_1.srt，不覆盖上一份
   const again = refilterFromJsonl(jsonl, policy({ srtPath: srt, mode: 'precision', threshold: 0.555, low: 0.3 }))

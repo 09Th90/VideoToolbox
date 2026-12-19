@@ -118,7 +118,7 @@
     "wiki:apply": "node --import tsx tools/wiki/apply-knowledge.ts",
     "test:calib:host": "node --import tsx --test tools/calib-mcp/host-mcp.test.ts",
     "test:calib:parity": "node --import tsx --test tools/calib-mcp/parity.test.ts",
-    "test:calib:workflow": "node --import tsx --test tools/calib-workflow/workflow.test.ts tools/calib-workflow/llm-proposer.test.ts tools/calib-workflow/adjudication.test.ts",
+    "test:calib:workflow": "node --import tsx --test tools/calib-workflow/workflow.test.ts tools/calib-workflow/llm-proposer.test.ts tools/calib-workflow/adjudication.test.ts tools/calib-workflow/propose-cache.test.ts",
     "test:calib:proposer": "node --import tsx --test tools/calib-workflow/agent-proposer.test.ts",
     "test:host:calib": "node --import tsx --test tools/agent-host/calib-host.test.ts",
     "test:host:lineage": "node --import tsx --test tools/agent-host/calib-lineage.test.ts",

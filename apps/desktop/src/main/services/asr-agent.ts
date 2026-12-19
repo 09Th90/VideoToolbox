@@ -19,6 +19,7 @@ import path from 'node:path'
 
 import { programRoot } from './portable-paths'
 import { parseSubtitleAgentJsonl, renderRowsSrt, type VoiceprintFilterMode } from './voiceprint-filter'
+import { copyFileAtomic, writeTextAtomic } from './atomic-fs'
 
 /** 与 Python `agent/contracts.py` 的 SCHEMA_VERSION 对齐。 */
 export const ASR_AGENT_SCHEMA_VERSION = 1
@@ -89,7 +90,7 @@ export function parseAgentJobInfo(raw: unknown, env?: NodeJS.ProcessEnv): AsrAge
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
   const obj = raw as Record<string, unknown>
   const runId = typeof obj.runId === 'string' ? obj.runId.trim() : ''
-  if (!runId) return null
+  if (!runId || !sanitizeAgentRunId(runId)) return null
   const strOrNull = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v : null)
   let jsonl = strOrNull(obj.jsonl)
   let bill = strOrNull(obj.bill)
@@ -124,10 +125,22 @@ export function agentRunsDir(env: NodeJS.ProcessEnv = process.env): string {
   return path.join(agentDir(env), 'runs')
 }
 
-/** `<data>/asr_agent/runs/<runId>`（runId 里的路径分隔符会被替换，防越界）。 */
-export function agentRunDir(runId: string, env: NodeJS.ProcessEnv = process.env): string {
+/** 清洗并校验 runId：替换路径非法字符后为空 / `.` / `..` 一律视为非法（返回 null）。 */
+export function sanitizeAgentRunId(runId: string): string | null {
   const safe = String(runId || '').replace(/[\\/:*?"<>|]/g, '_').trim()
-  return path.join(agentRunsDir(env), safe)
+  if (!safe || safe === '.' || safe === '..') return null
+  return safe
+}
+
+/** `<data>/asr_agent/runs/<runId>`（runId 非法时抛错，保证不越出 runs 目录）。 */
+export function agentRunDir(runId: string, env: NodeJS.ProcessEnv = process.env): string {
+  const safe = sanitizeAgentRunId(runId)
+  const root = path.resolve(agentRunsDir(env))
+  const dir = safe ? path.resolve(root, safe) : null
+  if (!safe || dir === null || path.dirname(dir) !== root) {
+    throw new Error(`非法 runId：${JSON.stringify(String(runId ?? ''))}`)
+  }
+  return dir
 }
 
 export interface AgentRunFiles {
@@ -292,18 +305,6 @@ export interface AgentExportResult {
   files?: { jsonl: string; bill: string | null; result: string | null; srt: string }
 }
 
-function writeTextAtomic(file: string, text: string): void {
-  const tmp = `${file}.tmp-${process.pid}-${Date.now()}`
-  fs.writeFileSync(tmp, text, 'utf8')
-  fs.renameSync(tmp, file)
-}
-
-function copyFileAtomic(src: string, dest: string): void {
-  const tmp = `${dest}.tmp-${process.pid}-${Date.now()}`
-  fs.copyFileSync(src, tmp)
-  fs.renameSync(tmp, dest)
-}
-
 /**
  * 把一次 agent 运行导出到 `destDir`（文件名规则：`<workId>.agent.jsonl` / `.bill.json` / `.result.json` / `.srt`）：
  * - JSONL / bill / result 原样字节拷贝（临时文件 + rename 原子替换）；
@@ -314,6 +315,9 @@ export function exportAgentRun(
   destDir: string,
   env: NodeJS.ProcessEnv = process.env
 ): AgentExportResult {
+  if (!sanitizeAgentRunId(runId)) {
+    return { ok: false, runId, error: `非法 runId：${JSON.stringify(String(runId ?? ''))}` }
+  }
   const files = resolveAgentRunFiles(runId, env)
   if (!files.jsonl) {
     return { ok: false, runId, error: `运行 ${runId} 缺少 subtitle.agent.jsonl，无法导出。` }

@@ -15,14 +15,16 @@
 5. **溢出/回退**：
    - 本地块失败（OOM / GPU / CUDA 等）→ 若云端可用则溢出到云端（degraded=
      `local-overflow-cloud`），否则记失败；
-   - 云端块失败：限流/超时按 `maxCloudRetries` 重试云端；仍失败或鉴权类错误 →
-     有本地则回退本地（degraded=`cloud-fallback-local`），否则记失败；
+   - 云端块失败：限流/超时按 `maxCloudRetries` 重试云端（等待优先用响应头
+     Retry-After，否则带抖动的指数退避 1s→2s→4s，封顶 retry_max_sec）；仍失败或
+     鉴权类错误 → 有本地则回退本地（degraded=`cloud-fallback-local`），否则记失败；
 6. **账本**：每块命中/未命中/跳过/错误各记一行；成功的 ChunkResult 写缓存与
    `chunks/<chunkId>.json`（由 `on_chunk_saved` 回调交给 orchestrator）。
 """
 from __future__ import annotations
 
 import math
+import random
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -32,11 +34,16 @@ from features.transcribe.agent import prefilter as prefilter_mod
 from features.transcribe.agent.ledger import chunk_cache_key
 from features.transcribe.agent.contracts import DEFAULT_BUDGET
 
+DEFAULT_RETRY_BASE_SEC = 1.0
+DEFAULT_RETRY_MAX_SEC = 8.0
+RETRY_AFTER_MAX_SEC = 60.0
+
 
 class Scheduler:
     def __init__(self, *, local=None, cloud=None, ledger=None, budget=None,
                  prompt="", language=None, on_chunk_saved=None, sleep_fn=None,
-                 prefer="local"):
+                 prefer="local", retry_base_sec=DEFAULT_RETRY_BASE_SEC,
+                 retry_max_sec=DEFAULT_RETRY_MAX_SEC, rand_fn=None):
         self.local = local
         self.cloud = cloud
         self.ledger = ledger
@@ -47,9 +54,23 @@ class Scheduler:
         self.language = language or None
         self.on_chunk_saved = on_chunk_saved
         self._sleep = sleep_fn or time.sleep
+        self._retry_base_sec = max(0.0, float(retry_base_sec))
+        self._retry_max_sec = max(self._retry_base_sec, float(retry_max_sec))
+        self._rand = rand_fn or random.random
         self._lock = threading.Lock()
         self._local_sem = threading.BoundedSemaphore(int(self.budget["localConcurrency"]))
         self._cloud_sem = threading.BoundedSemaphore(int(self.budget["cloudConcurrency"]))
+
+    def _retry_delay(self, attempt, exc):
+        """限流/超时后的等待秒数：优先 Retry-After，否则带抖动的指数退避。"""
+        retry_after = adapters_mod.retry_after_seconds(exc)
+        if retry_after is not None:
+            return min(max(0.0, float(retry_after)), RETRY_AFTER_MAX_SEC)
+        ceiling = self._retry_max_sec
+        if self._retry_base_sec > 0:
+            ceiling = min(self._retry_max_sec,
+                          self._retry_base_sec * (2 ** max(0, attempt - 1)))
+        return ceiling * (0.5 + 0.5 * float(self._rand()))
 
     # ---------- 单次调用 ----------
     def _invoke(self, adapter, chunk):
@@ -101,7 +122,7 @@ class Scheduler:
                             self.cloud.engine,
                             "%s: %s" % (last_kind, str(exc)[:180]))
                 if last_kind in ("rate_limit", "timeout") and attempt <= retries:
-                    self._sleep(min(0.2, 0.05 * attempt))
+                    self._sleep(self._retry_delay(attempt, exc))
                     continue
                 break
         if allow_local and self.local is not None:

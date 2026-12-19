@@ -77,6 +77,7 @@ interface Harness {
   supervisor: AgentHostSupervisor
   children: FakeChild[]
   shutdownCalls: string[]
+  pings: number[]
   statuses: string[]
   entry: string
 }
@@ -89,14 +90,18 @@ function createHarness(
     maxRestarts?: number
     shutdownRequestTimeoutMs?: number
     shutdownGraceMs?: number
+    pingTimeoutMs?: number
+    pingMode?: 'reply' | 'drop'
   } = {}
 ): Harness {
   const entry = makeEntry()
   const children: FakeChild[] = []
   const shutdownCalls: string[] = []
+  const pings: number[] = []
   const statuses: string[] = []
   let pid = 1000
   const mode = options.shutdownMode ?? 'exit'
+  const pingMode = options.pingMode ?? 'reply'
 
   const supervisor = new AgentHostSupervisor({
     entry,
@@ -105,6 +110,7 @@ function createHarness(
     stableResetMs: options.stableResetMs ?? 60_000,
     shutdownRequestTimeoutMs: options.shutdownRequestTimeoutMs ?? 500,
     shutdownGraceMs: options.shutdownGraceMs ?? 1500,
+    pingTimeoutMs: options.pingTimeoutMs ?? 3000,
     onStatus: (status) => statuses.push(status.state),
     fork: (() => {
       const child = new FakeChild((pid += 1))
@@ -115,6 +121,10 @@ function createHarness(
       const port = new FakePort()
       port.onPost = (message) => {
         if (message.method === 'host.ping') {
+          if (pingMode === 'drop') {
+            pings.push(Date.now())
+            return
+          }
           port.emitMessage({ id: message.id, result: { pong: true, ts: Date.now(), uptimeMs: 5 } })
           return
         }
@@ -133,7 +143,7 @@ function createHarness(
       return { port1: port as never, port2: new FakePort() as never }
     }
   })
-  return { supervisor, children, shutdownCalls, statuses, entry }
+  return { supervisor, children, shutdownCalls, pings, statuses, entry }
 }
 
 async function waitFor(predicate: () => boolean, timeoutMs = 2000): Promise<void> {
@@ -205,4 +215,29 @@ test('超过 maxRestarts 进入 failed', async () => {
   h.children[1].exit(1)
   await waitFor(() => h.supervisor.status().state === 'failed')
   assert.equal(h.supervisor.status().state, 'failed')
+})
+
+test('stop() 并发幂等：并发调用共享同一个 Promise，只发一次 host.shutdown', async () => {
+  const h = createHarness({ shutdownMode: 'exit' })
+  h.supervisor.start()
+  await waitFor(() => h.supervisor.status().state === 'ready')
+  const p1 = h.supervisor.stop()
+  const p2 = h.supervisor.stop()
+  assert.equal(p1, p2)
+  await Promise.all([p1, p2])
+  assert.deepEqual(h.shutdownCalls, ['host.shutdown'])
+  assert.equal(h.supervisor.status().state, 'stopped')
+})
+
+test('probeReady 重试定时器：stop() 清理后不再发起新的 host.ping', async () => {
+  const h = createHarness({ shutdownMode: 'exit', pingMode: 'drop', pingTimeoutMs: 15 })
+  h.supervisor.start()
+  await waitFor(() => h.pings.length === 1)
+  // 等首次 ping 超时（15ms）并挂上 200ms 重试定时器
+  await new Promise((resolve) => setTimeout(resolve, 40))
+  await h.supervisor.stop()
+  const afterStop = h.pings.length
+  await new Promise((resolve) => setTimeout(resolve, 320))
+  assert.equal(h.pings.length, afterStop)
+  assert.equal(h.supervisor.status().state, 'stopped')
 })

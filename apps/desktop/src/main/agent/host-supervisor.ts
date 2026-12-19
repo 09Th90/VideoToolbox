@@ -71,6 +71,8 @@ export class AgentHostSupervisor {
   private requestSeq = 0
   private restartTimer: NodeJS.Timeout | null = null
   private stableTimer: NodeJS.Timeout | null = null
+  private probeTimer: NodeJS.Timeout | null = null
+  private stopPromise: Promise<void> | null = null
   private readonly stderrTail: string[] = []
 
   private state: AgentHostStatus['state'] = 'stopped'
@@ -119,6 +121,7 @@ export class AgentHostSupervisor {
   }
 
   private launch(): void {
+    this.clearProbeTimer()
     const verified = verifyHostEntry(this.entry)
     if (!verified.ok) {
       const reason =
@@ -179,7 +182,10 @@ export class AgentHostSupervisor {
           this.fail('Host 启动超时：15 次 ping 未收到 pong')
           return
         }
-        setTimeout(() => this.probeReady(child, attempt + 1), 200)
+        this.probeTimer = setTimeout(() => {
+          this.probeTimer = null
+          this.probeReady(child, attempt + 1)
+        }, 200)
       })
   }
 
@@ -242,6 +248,7 @@ export class AgentHostSupervisor {
   }
 
   private handleExit(code: number | null): void {
+    this.clearProbeTimer()
     this.clearStableTimer()
     this.cleanupPort()
     this.child = null
@@ -266,6 +273,7 @@ export class AgentHostSupervisor {
   }
 
   private fail(reason: string): void {
+    this.clearProbeTimer()
     this.clearStableTimer()
     this.lastError = reason.slice(0, MAX_LAST_ERROR)
     this.transition('failed')
@@ -284,6 +292,13 @@ export class AgentHostSupervisor {
     if (this.stableTimer) {
       clearTimeout(this.stableTimer)
       this.stableTimer = null
+    }
+  }
+
+  private clearProbeTimer(): void {
+    if (this.probeTimer) {
+      clearTimeout(this.probeTimer)
+      this.probeTimer = null
     }
   }
 
@@ -338,8 +353,19 @@ export class AgentHostSupervisor {
     })
   }
 
-  async stop(): Promise<void> {
+  /** 退出 Host；并发调用共享同一个 Promise（幂等）。 */
+  stop(): Promise<void> {
+    if (this.stopPromise) return this.stopPromise
+    const run = this.doStop().finally(() => {
+      this.stopPromise = null
+    })
+    this.stopPromise = run
+    return run
+  }
+
+  private async doStop(): Promise<void> {
     this.stopping = true
+    this.clearProbeTimer()
     if (this.restartTimer) {
       clearTimeout(this.restartTimer)
       this.restartTimer = null

@@ -17,7 +17,7 @@
 
 产物落盘（`<base>/data/asr_agent/runs/<runId>/`）：
 
-    checkpoint.json          续传状态（同 sourceHash 重跑：已完成块直接读回）
+    checkpoint.json          续传状态（同 sourceHash 重跑：已完成块直接读回；按窗口节流落盘）
     chunks/<chunkId>.json    每块 ChunkResult（含 patches）
     result.json              运行清单（RunManifest）
     subtitle.agent.jsonl     字幕行（SubtitleRow 一行一条）
@@ -45,6 +45,26 @@ from features.transcribe.agent import scheduler as scheduler_mod
 from features.transcribe.agent import splitter as splitter_mod
 from features.transcribe.agent import tracks as tracks_mod
 from features.transcribe.agent import voiceprint_stream as vp_stream_mod
+
+# 声纹并行流等待上限：按音频时长放宽（长视频的声纹流可能远超固定 180s）。
+VP_WAIT_MIN_SEC = 180.0
+VP_WAIT_RATIO = 0.25
+VP_WAIT_MAX_SEC = 1800.0
+
+# checkpoint 节流：每 N 块或距上次落盘 ≥ T 秒才重写一次完整快照（chunks/<id>.json 仍每块即写）。
+CHECKPOINT_FLUSH_EVERY = 10
+CHECKPOINT_FLUSH_INTERVAL_SEC = 2.0
+
+
+def _voiceprint_join_timeout(total_sec):
+    """声纹线程 join 等待上限：min(MAX, max(MIN, 音频时长 × RATIO))。"""
+    try:
+        dur = float(total_sec or 0.0)
+    except (TypeError, ValueError):
+        dur = 0.0
+    if dur <= 0.0:
+        return VP_WAIT_MIN_SEC
+    return min(VP_WAIT_MAX_SEC, max(VP_WAIT_MIN_SEC, dur * VP_WAIT_RATIO))
 
 
 def _noop_log(_msg):
@@ -219,30 +239,49 @@ def run_agent_transcribe(src, out_path, *, strategy, config=None, log=None,
     }
     ledger_mod.save_checkpoint(rdir, state)
     ck_lock = threading.Lock()
+    ck_flush = {"pending": 0, "last": time.monotonic()}
+
+    def _save_checkpoint_locked():
+        """拷贝快照并原子落盘；调用方必须已持有 ck_lock（避免并发抢 .tmp.<pid>）。"""
+        snapshot = dict(state)
+        snapshot["done"] = list(state["done"])
+        ledger_mod.save_checkpoint(rdir, snapshot)
+        ck_flush["pending"] = 0
+        ck_flush["last"] = time.monotonic()
 
     def _on_chunk_saved(chunk, rec):
         ledger_mod.save_chunk_result(rdir, chunk["chunkId"], rec)
         with ck_lock:
             if chunk["chunkId"] not in state["done"]:
                 state["done"].append(chunk["chunkId"])
-            ledger_mod.save_checkpoint(rdir, state)
+                ck_flush["pending"] += 1
+            if (ck_flush["pending"] >= CHECKPOINT_FLUSH_EVERY
+                    or (time.monotonic() - ck_flush["last"]) >= CHECKPOINT_FLUSH_INTERVAL_SEC):
+                _save_checkpoint_locked()
 
     ledger = ledger_mod.Ledger(run_id, cache=cache, path=ledger_path)
 
     # ---------- 声纹并行流（与转写同时跑，共享同一份 PCM） ----------
     vp_cfg = strategy.get("voiceprint") or None
-    vp_result = {"chunks": {}, "degraded": None, "threshold": None, "low": None,
-                 "thresholdSource": None}
+    vp_default = {"chunks": {}, "degraded": None, "threshold": None, "low": None,
+                  "thresholdSource": None}
+    vp_result = dict(vp_default)
     vp_thread = None
+    vp_lock = threading.Lock()
+    vp_box = {"done": False, "result": None, "error": None}
     if vp_cfg and vp_cfg.get("templates"):
         def _vp_work():
+            r, err = None, None
             try:
                 r = vp_stream_mod.run_voiceprint_stream(
                     pcm, chunks, vp_cfg.get("templates"), encoder=encoder,
                     threshold=vp_cfg.get("threshold"), low=vp_cfg.get("low"))
-                vp_result.update(r)
             except Exception as exc:  # noqa: BLE001
-                vp_result["degraded"] = "voiceprint-error: %s" % str(exc)[:140]
+                err = "voiceprint-error: %s" % str(exc)[:140]
+            with vp_lock:
+                vp_box["result"] = r
+                vp_box["error"] = err
+                vp_box["done"] = True
         vp_thread = threading.Thread(target=_vp_work, daemon=True)
         vp_thread.start()
 
@@ -253,9 +292,25 @@ def run_agent_transcribe(src, out_path, *, strategy, config=None, log=None,
         prefer=prefer)
     sched = sch.run(chunks, checkpoint_results=checkpoint_results)
     if vp_thread is not None:
-        vp_thread.join(timeout=180)
-    if vp_result.get("degraded"):
-        degraded.add("voiceprint:" + str(vp_result["degraded"]).split(":")[0])
+        vp_wait = _voiceprint_join_timeout(total_sec)
+        vp_thread.join(timeout=vp_wait)
+        with vp_lock:
+            vp_done = bool(vp_box["done"])
+            vp_snap = vp_box["result"] if vp_done else None
+            vp_err = vp_box["error"] if vp_done else None
+        if not vp_done:
+            # 以结果箱 done 为准（不依赖 is_alive：避免 join 返回与检查之间线程刚结束的竞态）
+            log("[agent] 声纹并行流等待超时（上限 %.0fs / 音频 %.0fs / 仍存活=%s），按降级跳过声纹归属"
+                % (vp_wait, total_sec, vp_thread.is_alive()))
+            vp_result = dict(vp_default, degraded="timeout")
+            degraded.add("voiceprint:timeout")
+        else:
+            if vp_snap:
+                vp_result.update(vp_snap)
+            if vp_err:
+                vp_result["degraded"] = vp_err
+            if vp_result.get("degraded"):
+                degraded.add("voiceprint:" + str(vp_result["degraded"]).split(":")[0])
     results = sched["results"]
     stats = sched["stats"]
     degraded.update(sched.get("degraded") or [])
@@ -415,7 +470,7 @@ def run_agent_transcribe(src, out_path, *, strategy, config=None, log=None,
     state["status"] = manifest["status"]
     state["rows"] = len(rows)
     with ck_lock:
-        ledger_mod.save_checkpoint(rdir, state)
+        _save_checkpoint_locked()
 
     elapsed = time.monotonic() - t_start
     log("[agent] 完成：%d 行 / %d 块（%.1fs），降级=%s" % (

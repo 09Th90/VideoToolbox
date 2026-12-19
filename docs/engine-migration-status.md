@@ -1,6 +1,6 @@
 <!-- @version 4.26.0 -->
 
-# 引擎迁移状态与双栈收口清单（v4.24.0）
+# 引擎迁移状态与双栈收口清单（v4.26.0）
 
 本文件记录 TS 主进程内 Python / Native 双栈的迁移终态、废弃回退开关与清理计划，避免后续维护者把已切换的实现当成默认路径，也避免把老客户端遗留通道误认为主干同步源。
 
@@ -18,7 +18,7 @@
 ### 1.1 废弃时间表
 
 - **v4.24.0（本轮）**：`VT_MEDIA_ENGINE=python`、`VT_LIBRARY_ENGINE=python` 标记 `@deprecated`，显式通过环境变量回退时每进程打印一次 `console.warn`；测试注入 `deps.runner` / `deps.engine` 不告警，保留差分对照。
-- **v4.26.0**：移除上述两个 Python 回退环境开关与对应旧适配分支；若届时仍需对照，改为仅在测试中注入旧 runner 的契约测试，不再作为运行时入口。
+- **v4.26.0（未完成，延期）**：原计划移除上述两个 Python 回退环境开关与对应旧适配分支，本轮未执行——`media-python.ts`（`resolveMediaEngine`）与 `library-python.ts`（`resolveLibraryEngine`）仍保留 `VT_MEDIA_ENGINE=python` / `VT_LIBRARY_ENGINE=python` 回退并打印废弃告警；延期至下一版本，移除前不得宣称已收口。
 - 责任人：项目维护者（发布前在版本说明中确认开关清理情况）。
 
 ## 2. 校准同步通道：两套通道的区别

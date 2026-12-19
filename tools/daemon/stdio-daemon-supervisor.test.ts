@@ -17,6 +17,7 @@ class FakeTransport implements StdioDaemonTransport {
   written: string[] = []
   ended = false
   killed = false
+  onEnd: (() => void) | null = null
   private dataCb: ((chunk: string) => void) | null = null
   private closeCb: ((code: number | null) => void) | null = null
   private stderrCb: ((line: string) => void) | null = null
@@ -28,6 +29,7 @@ class FakeTransport implements StdioDaemonTransport {
   }
   end(): void {
     this.ended = true
+    this.onEnd?.()
   }
   kill(): void {
     this.killed = true
@@ -192,4 +194,58 @@ test('请求/响应关联与超时 reject，terminate 走 quit→EOF→宽限→
   assert.equal(h.transports[0].killed, true)
   assert.equal(h.supervisor.state, 'idle')
   assert.ok(h.transports[0].written.some((line) => line.includes('"other"')))
+})
+
+test('terminate 并发幂等：并发调用共享同一个 Promise 与同一次退出序列', async () => {
+  const h = makeSupervisor({ quitGraceMs: 5 })
+  h.supervisor.start()
+  await waitFor(() => h.transports.length === 1)
+  h.transports[0].emitData('{"kind":"ready"}\n')
+  await waitFor(() => h.supervisor.state === 'ready')
+
+  const p1 = h.supervisor.terminate('a')
+  const p2 = h.supervisor.terminate('b')
+  assert.equal(p1, p2)
+  await Promise.all([p1, p2])
+  const quitLines = h.transports[0].written.filter((line) => line.includes('"other"'))
+  assert.equal(quitLines.length, 1)
+  assert.equal(h.transports[0].ended, true)
+  assert.equal(h.transports[0].killed, true)
+  assert.equal(h.supervisor.state, 'idle')
+})
+
+test('terminate：end() 内同步触发 close 时立即结束等待，不白等宽限也不 kill', async () => {
+  const h = makeSupervisor({ quitGraceMs: 500 })
+  h.supervisor.start()
+  await waitFor(() => h.transports.length === 1)
+  h.transports[0].emitData('{"kind":"ready"}\n')
+  await waitFor(() => h.supervisor.state === 'ready')
+  h.transports[0].onEnd = () => h.transports[0].emitClose(0)
+
+  const started = Date.now()
+  await h.supervisor.terminate('fast-close')
+  const elapsed = Date.now() - started
+  assert.ok(elapsed < 200, `应提前结束等待，实际 ${elapsed}ms`)
+  assert.equal(h.transports[0].ended, true)
+  assert.equal(h.transports[0].killed, false)
+  assert.equal(h.supervisor.state, 'idle')
+})
+
+test('consumeStdout：单 chunk 多行按序解析并完成多个请求，半行残留跨 chunk 拼接', async () => {
+  const h = makeSupervisor({ quitGraceMs: 5 })
+  h.supervisor.start()
+  await waitFor(() => h.transports.length === 1)
+  const t = h.transports[0]
+  t.emitData('{"kind":"ready"}\n')
+  await waitFor(() => h.supervisor.state === 'ready')
+
+  const r1 = h.supervisor.request('a', 'id-1', () => '{"kind":"other"}', 500)
+  const r2 = h.supervisor.request('b', 'id-2', () => '{"kind":"other"}', 500)
+  await waitFor(() => t.written.length === 2)
+  t.emitData('{"kind":"resp","id":"id-1"}\n{"kind":"resp","id":"id-2"}\n{"kind":"ot')
+  assert.equal((await r1).id, 'id-1')
+  assert.equal((await r2).id, 'id-2')
+  t.emitData('her"}\r\n') // 补齐半行 + CRLF：不抛异常、不影响已就绪状态
+  assert.equal(h.supervisor.state, 'ready')
+  await h.supervisor.terminate('done')
 })

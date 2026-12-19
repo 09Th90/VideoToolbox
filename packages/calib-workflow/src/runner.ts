@@ -862,6 +862,7 @@ export class CalibWorkflow {
       this.append({ type: 'run.finished', data: { ...report } })
       return report
     } finally {
+      this.proposeCache?.close()
       await port.close().catch(() => undefined)
     }
   }

@@ -180,6 +180,25 @@ test('parseAgentJobInfo：缺 runId → null；字段透传；缺路径按 runs/
   assert.deepEqual(resolveAgentRunFiles('no-such-run', env).jsonl, null)
 })
 
+test('runId 边界：. / .. / 空串 → agentRunDir 抛错，parse 与 export 优雅拒绝', () => {
+  const dataRoot = tempDir('boundary')
+  const env = { ...process.env, VT_DATA_ROOT: dataRoot }
+  for (const bad of ['.', '..', '', '   ']) {
+    assert.throws(() => agentRunDir(bad, env), /非法 runId/)
+  }
+  // 含分隔符的输入会被清洗成普通目录名，仍固定在 runs/ 下一层
+  const normalized = agentRunDir('../x', env)
+  assert.equal(path.dirname(normalized), path.resolve(agentRunsDir(env)))
+  const good = agentRunDir('ep01-ok', env)
+  assert.equal(path.dirname(good), path.resolve(agentRunsDir(env)))
+  // 恶意 payload：解析返回 null、导出返回 ok:false，均不抛异常
+  assert.equal(parseAgentJobInfo({ runId: '..' }, env), null)
+  assert.equal(parseAgentJobInfo({ runId: '.' }, env), null)
+  const res = exportAgentRun('..', path.join(dataRoot, 'exports'), env)
+  assert.equal(res.ok, false)
+  assert.match(String(res.error), /非法 runId/)
+})
+
 test('listAgentRuns / summarizeAgentBill：按 updatedAt 倒序汇总 result.json 与 bill.json', () => {
   const dataRoot = tempDir('runs')
   const env = { ...process.env, VT_DATA_ROOT: dataRoot }

@@ -42,10 +42,11 @@ class AsrHttpError(RuntimeError):
     同时保留 ``status`` / ``body`` 供日志定位。
     """
 
-    def __init__(self, message, status=None, body=""):
+    def __init__(self, message, status=None, body="", retry_after=None):
         super().__init__(message)
         self.status = status
         self.body = body
+        self.retry_after = retry_after
 
 
 def transcription_url(base_url: str) -> str:
@@ -127,13 +128,20 @@ def post_transcription(base_url: str, api_key: str, model: str,
             raw = r.read()
     except urllib.error.HTTPError as e:
         detail = ""
+        retry_after = None
         try:
             detail = e.read().decode("utf-8", "replace")[:500]
         except Exception:  # noqa: BLE001
             pass
+        try:
+            raw_ra = e.headers.get("Retry-After") if e.headers else None
+            if raw_ra is not None:
+                retry_after = float(str(raw_ra).strip())
+        except (TypeError, ValueError):
+            retry_after = None
         raise AsrHttpError(
             "ASR 服务返回 HTTP %s：%s" % (e.code, detail),
-            status=e.code, body=detail) from e
+            status=e.code, body=detail, retry_after=retry_after) from e
     except urllib.error.URLError as e:
         raise AsrHttpError("ASR 服务不可达：%s" % e.reason) from e
     except OSError as e:
