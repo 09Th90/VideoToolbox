@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.26.0
+// @version 4.26.1
 
 /** G6（P6 校准作业）：作业服务/事件桥、IPC 契约、桌面构建、密钥扫描。 */
 import { spawn } from 'node:child_process'

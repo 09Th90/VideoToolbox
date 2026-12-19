@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 
 """C-1 live daemon 自检（Round9 I7 · Python 单源壳）。
 

@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * 下载并发热更新总线（无副作用，供 config:set 与 download 功能解耦）。

@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 // P6-3 编辑页 Electron 冒烟：进编辑页、装配完整、consoleErrors=0、未开视频时不伪造播放态。
 // 运行：npm run build && npx electron tools/editor/electron-edit-smoke.js

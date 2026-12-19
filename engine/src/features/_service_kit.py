@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 """service-kit —— 一次一进程服务壳的共享骨架（Round7/I5 P1）。
 
 从 ``features/_media_service.py`` **提取副本**（引擎零改动红线下的服务壳复用），

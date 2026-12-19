@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * 模型自动识别服务测试（ZCode 化 M4）：纯 Node + tsx，不出真实网络。

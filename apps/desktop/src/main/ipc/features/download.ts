@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * 功能：视频下载（download:probe / download:start / download:cancel）。

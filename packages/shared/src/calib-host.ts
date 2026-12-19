@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * v3 W3：Main → Agent Host 的校准作业 RPC 契约。

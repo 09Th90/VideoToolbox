@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * pipeline-daemon 主进程 supervisor 单元测试（fake transport，不 spawn 真 Python）。

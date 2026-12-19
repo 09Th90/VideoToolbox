@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 """节点 3：0-Token 声学预筛（silence / bgm / overlap / speech）。
 
 判据直接复用声纹模块的 `spectral_frame_features`（谱平坦度 + 4k–8k 高频衰减

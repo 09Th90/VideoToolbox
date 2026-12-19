@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 """publish 功能清单：发布素材生成（10 段时间轴 + 10 tag + 中文标题）。"""
 from features._registry import CliCommand, FeatureSpec
 

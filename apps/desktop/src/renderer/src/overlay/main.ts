@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * 悬浮窗渲染入口（独立 HTML 入口，隔离主应用 CSS / React 树）。

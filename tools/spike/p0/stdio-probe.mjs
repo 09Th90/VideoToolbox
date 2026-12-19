@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * P0 headless 探针：直接以 stdio 启动真实 agent-host 产物，验证 RPC 契约。

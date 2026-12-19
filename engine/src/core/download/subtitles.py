@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 """字幕拉取/补拉/归一化（core/download 内部模块）。
 
 关键约束：

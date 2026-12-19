@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 import test from 'node:test'
 import assert from 'node:assert/strict'

@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 import { useEffect, useState } from 'react'
 import type { FeaturePageProps } from '../../app/feature-types'

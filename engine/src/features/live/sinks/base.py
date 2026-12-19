@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 """输出广播契约：每个 Sink 接收终版 Cue，自己决定如何落盘/上屏。"""
 from __future__ import annotations
 

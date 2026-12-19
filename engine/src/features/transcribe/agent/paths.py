@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 """离线 ASR Agent 的落盘路径（全部在数据根 `<base>/data` 下）。
 
 目录布局（与声纹 `data/voiceprint` 同级，均取 `core.shared.paths.DATA_DIR`）：

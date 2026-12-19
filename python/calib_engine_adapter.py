@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# @version 4.26.0
+# @version 4.26.1
 
 """v3 W4：权威引擎薄适配器。
 

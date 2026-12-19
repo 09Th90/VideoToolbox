@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 """离线 ASR Agent 自检入口（离线：真实 ffmpeg 解码 + 假适配器 / 假编码器，不联网、不读模型）。
 
 运行：tools/python/python.exe src/_selftest_asr_agent.py

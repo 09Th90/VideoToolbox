@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 """节点 18：声纹质量门禁 + 多原型 EMA（版本化 revision 快照）。
 
 - **质量门禁**：每个候选片段先过 `speaker_voiceprint.assess_material`（素材体检：

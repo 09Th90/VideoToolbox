@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 """节点 20 + 4：哈希账本、chunk 级结果缓存与 checkpoint 续传。
 
 缓存键（行为契约，与旧链 `WhisperAPI:{crc32}-...` 完全隔离）：

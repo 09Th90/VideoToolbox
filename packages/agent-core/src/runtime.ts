@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 import type { EventStore } from './event-store.js'
 import type { LlmProvider } from './llm.js'

@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * v3 W8.1：显式 promote 筛选（引擎 _promote_session_canonicals 语义的 TS 侧前置闸）。

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 
 """P6-5 隔离 spike：裸 Win32 顶层窗嵌入 libmpv，区分三层问题（非生产，不进 build/tsconfig）。
 

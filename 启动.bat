@@ -1,5 +1,5 @@
 @echo off
-rem @version 4.26.0
+rem @version 4.26.1
 
 chcp 936 >nul
 setlocal EnableExtensions

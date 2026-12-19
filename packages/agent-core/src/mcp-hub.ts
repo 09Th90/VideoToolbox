@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 export interface McpToolInfo {
   name: string

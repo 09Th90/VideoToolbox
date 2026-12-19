@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 """实时声纹过滤自检（零模型、零网络、零 Qt）。
 
 覆盖：

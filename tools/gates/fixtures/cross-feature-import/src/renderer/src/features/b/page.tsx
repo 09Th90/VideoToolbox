@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 export default function CrossFeatureBPage({ active }: { active: boolean }) {
   return <section className={`page${active ? ' active' : ''}`}>积木乙页面</section>

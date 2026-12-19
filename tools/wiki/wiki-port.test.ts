@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /** ToolPort 包装：原生优先、0 命中/异常回落 Python，VT_WIKI_NATIVE=0 整体回退。 */
 import assert from 'node:assert/strict'

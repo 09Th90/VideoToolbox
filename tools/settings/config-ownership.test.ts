@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * 配置所有权：AI / ASR / dirs 已迁移到 Python 设置服务，config:set 不得再写。

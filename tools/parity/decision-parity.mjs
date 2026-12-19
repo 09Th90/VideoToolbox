@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * 决策模式纯函数的差分门禁：Python oracle vs TS 实现。

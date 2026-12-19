@@ -1,5 +1,5 @@
 @echo off
-rem @version 4.26.0
+rem @version 4.26.1
 rem ============================================================
 rem  Restart Video Toolbox so that the edits in src\ take effect.
 rem

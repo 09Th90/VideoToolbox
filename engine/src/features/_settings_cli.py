@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 """settings 子命令参数壳（无 Qt）。业务在 ``features/_settings_service.py``。
 
 契约（与 contracts/settings-service.schema.json 同源）::

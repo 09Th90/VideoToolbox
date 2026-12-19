@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * AgentHostSupervisor 生命周期单测（纯 Node，注入 fake fork / channel）。

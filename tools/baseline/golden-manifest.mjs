@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * 黄金语料基线清单（P0-T12）。

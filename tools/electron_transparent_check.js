@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 // test:transparent —— 透明主窗口专项检查（P6-2 / P6-5 透明回归口径）。
 //

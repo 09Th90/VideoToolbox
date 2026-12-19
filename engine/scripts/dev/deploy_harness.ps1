@@ -1,4 +1,4 @@
-# @version 4.26.0
+# @version 4.26.1
 <#
 .SYNOPSIS
     一键部署 / 升级 AI 托管引擎（deepseek-harness）到 <程序根>\harness。

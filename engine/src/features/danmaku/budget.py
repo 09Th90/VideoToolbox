@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 """体积预算与回退：拿已完成段的平均码率外推全片，超了就升 CRF 重跑。
 
 口径与 renderer 的 ``--target-size-gb`` 完全一致：**按 5 小时成片折算**。

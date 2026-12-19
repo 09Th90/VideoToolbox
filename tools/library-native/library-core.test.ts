@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * library-core 纯函数单测：扩展名表 / 命名 / 扫描收集 / 展示名 / argv 拼装。

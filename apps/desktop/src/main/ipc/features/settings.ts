@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * 功能：设置（settings:get / settings:patch / settings:test / settings:pickDirectory）。

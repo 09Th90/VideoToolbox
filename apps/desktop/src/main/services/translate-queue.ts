@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * 字幕翻译队列：单例 FIFO，所有 translate:run 都从这里走。

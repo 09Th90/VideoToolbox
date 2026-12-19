@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * ZCode 式模型服务卡（ZCode 化 M3）：归位「全局 AI」组顶部。

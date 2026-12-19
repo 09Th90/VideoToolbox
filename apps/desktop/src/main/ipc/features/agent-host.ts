@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /** 功能：Agent Host 健康检查与生命周期（agentHost:ping / status / control）。 */
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'

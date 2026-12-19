@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 import { WINDOW_EVENT_CHANNELS, WINDOW_SEND_CHANNELS } from '../shared/window-contract'
 

@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /** 站内适配器单测：MediaWiki / 库街区 / 森空岛 / fz sitemap / Bing+DDG 兜底。 */
 import assert from 'node:assert/strict'

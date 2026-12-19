@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * 流水线 B-3 七页巡检 + 拔插相位检查器（隔离 Electron；仿 tools/library/electron-library-pages.js）。

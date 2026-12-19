@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * W8 退出门禁（plan v2 §8.5）：学习闭环 / 评测扩展 / 安全混沌性能 / Electron 四形态（含回滚演练）。

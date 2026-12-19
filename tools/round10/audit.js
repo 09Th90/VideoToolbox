@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 // Round10 审计：按 1360×900 / DPR1 逐页截图 + 采关键几何，输出 docs/round10/{shots,geometry.json}
 // 运行：npx electron tools/round10/audit.js

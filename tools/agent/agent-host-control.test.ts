@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * agentHost:control 通道透传单测（纯 Node / 假 control 依赖）。

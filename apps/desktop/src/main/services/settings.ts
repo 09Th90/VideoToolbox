@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * 设置服务：原生 settings-store ↔ 渲染层设置视图的适配层（W1.3 起不再依赖 Python）。

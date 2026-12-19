@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * merge-run 差分门禁：Python oracle golden vs TS merge-core 实际值。

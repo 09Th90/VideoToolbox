@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 
 """Round14 设计令牌抽取器（只读源仓）。
 

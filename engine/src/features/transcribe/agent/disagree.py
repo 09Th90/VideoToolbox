@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 """节点 8：双模分流——分歧判定（只把有分歧的 span 送 Model B，不整块重跑）。
 
 触发 Model B 的信号（任一命中即把该句/块列为分歧 span）：

@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /** 抓取：URL -> 站点识别 -> MediaWiki / 森空岛 / 普通 HTML 三路。 */
 import { MAX_FETCH_CHARS, RENDER_SHELL_CHARS } from './constants.js'

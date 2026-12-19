@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /** 故意构造 calib 双写夹具：calib 六字段绕过 settings:patch，回落到 config 写回。 */
 import { updateConfig } from '../../services/config'

@@ -1,4 +1,4 @@
-<!-- @version 4.26.0 -->
+<!-- @version 4.26.1 -->
 
 # font_style_presets（字幕样式预设库）
 

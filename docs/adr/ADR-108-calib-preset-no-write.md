@@ -1,4 +1,4 @@
-<!-- @version 4.26.0 -->
+<!-- @version 4.26.1 -->
 
 # ADR-108：校准 preset 无 shell / 文件写工具；commit 不对模型暴露
 

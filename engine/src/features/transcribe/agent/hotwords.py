@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 """节点 6：热词注入（作品级热词库 + 运行级覆盖 + 提示词/后处理两条腿）。
 
 热词库：`<data>/hotwords/<workId>.json`，支持两种写法：

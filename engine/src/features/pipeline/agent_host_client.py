@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 
 """Python 流水线到 TS Agent Host 的 stdio NDJSON 客户端。"""
 from __future__ import annotations

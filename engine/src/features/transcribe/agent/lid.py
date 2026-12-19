@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 """节点 5：句级语种识别（LID）——确定性 Unicode 脚本计数，0 Token、无模型。
 
 Whisper 的块级 language 只是一次贪心采样（块内混语句子会被整块带偏），

@@ -1,4 +1,4 @@
-<!-- @version 4.26.0 -->
+<!-- @version 4.26.1 -->
 
 # ADR-102：Agent Host 跑在 `utilityProcess`，不跑在 Electron Main
 

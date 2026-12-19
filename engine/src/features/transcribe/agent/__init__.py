@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 """离线语音识别 Agent（20 节点）子包。
 
 只被 `features._api.commands.transcribe` 与 `features.transcribe.agent.orchestrator`

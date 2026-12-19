@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * 合规夹具：页面通过 api.infoProbe 使用宿主服务，

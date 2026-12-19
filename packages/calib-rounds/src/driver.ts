@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 import { CalibRegistry, RegistryError } from '@vt/calib-registry'
 import type { RoundKind, RoundRecord, Reservation } from '@vt/calib-registry'

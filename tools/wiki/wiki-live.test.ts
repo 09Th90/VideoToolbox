@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /** 活网冒烟（默认跳过；VT_WIKI_LIVE=1 开启）：真实站点检索/抓取可用性。 */
 import assert from 'node:assert/strict'

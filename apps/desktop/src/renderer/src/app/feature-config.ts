@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * 把 ConfigProvider 收窄成积木可用的 config 接口。

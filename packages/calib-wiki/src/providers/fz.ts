@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /** fz.wiki sitemap 标题索引（正文客户端渲染，只有发现能力）。 */
 import { MAX_RESULTS } from '../constants.js'

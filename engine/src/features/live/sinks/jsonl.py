@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 """JSONL 输出：每行一条终版 Cue，便于事后回放/统计。"""
 from __future__ import annotations
 

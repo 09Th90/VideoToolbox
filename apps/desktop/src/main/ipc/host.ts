@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 /**
  * Electron 运行时绑定：把注册器接到真实的 `ipcMain`，并对外暴露单例。

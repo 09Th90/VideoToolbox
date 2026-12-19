@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 """_player_daemon —— 常驻 libmpv 播放子进程（Round7/I5 Phase 3 · P4）。
 
 ADR-0003 §10（播放器冻结协议）的 Python 侧实现。由 TS 主进程直接

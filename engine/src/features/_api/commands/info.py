@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 """info 命令编排（原 features/info/cli.py cmd_info + 三辅助，行为不变）。"""
 from __future__ import annotations
 

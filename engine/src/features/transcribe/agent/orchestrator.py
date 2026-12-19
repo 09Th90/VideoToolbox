@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 """离线语音识别 Agent 主编排（节点 1 → 19，产物 JSONL + 账单 + 字幕）。
 
     [1] 导入与运行策略（strategy / 热词库 / 预算 / 降级清单）

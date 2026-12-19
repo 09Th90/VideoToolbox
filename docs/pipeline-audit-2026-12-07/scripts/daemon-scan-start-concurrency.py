@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 
 """补充探针：scan 发现、start 点火、慢链并发/延迟清空。全部临时数据根。"""
 import json, os, queue, shutil, subprocess, sys, tempfile, threading, time, uuid

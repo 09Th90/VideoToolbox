@@ -1,4 +1,4 @@
-// @version 4.26.0
+// @version 4.26.1
 
 import type { JsonSchema, ToolContext, ToolDefinition, ToolResult } from './types.js'
 

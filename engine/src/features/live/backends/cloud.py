@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.0
+# @version 4.26.1
 """云端后端：Qwen-Audio ASR（百炼原生协议）→ 翻译前单行粗校 → Edge 翻译。
 
 翻译完成的终版再由 LiveService._emit 做一次双语对粗校（中文行术语/语境 +
