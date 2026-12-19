@@ -61,78 +61,29 @@ import {
   normalizeCues,
   speakerCount
 } from '../model'
+import {
+  clampPlayerSpeed,
+  useEditorPlayback,
+  type PlayerStatus
+} from './useEditorPlayback'
+import { useEditorHistory } from './useEditorHistory'
+
+export {
+  PLAYER_SPEEDS,
+  clampPlayerSpeed,
+  describePlayerStatus,
+  firstFrameArrived,
+  isLatePosition,
+  isStepTransient
+} from './useEditorPlayback'
+export type { PlayerStatus } from './useEditorPlayback'
 
 const UNDO_DEPTH = 100
 const LOG_LIMIT = 300
 const DEFAULT_FRAME_MS = 1000 / 30
 
-/* ---------------- 播放器时序窗口（P6-3 口径） ---------------- */
-
-/** seek 本地立即落地后，合并下发命令的防抖窗口。 */
 const SEEK_MERGE_MS = 33
-/** seek 后的防回跳窗口：窗口内且未播放时，忽略迟到的 position 帧。 */
-const SEEK_GUARD_MS = 250
-/** step 后的瞬变忽略窗口：步进瞬间 daemon 可能回推旧 pause 状态。 */
-const STEP_TRANSIENT_MS = 150
-/** load 受理后首帧兜底：duration/position 均未到时按兜底放行，播放头不自行前进。 */
-const FIRST_FRAME_FALLBACK_MS = 400
-/**
- * 波形提取的延后窗口：波形要整轨解码，长片（数小时）会瞬间吃满 CPU 与磁盘，
- * 与 libmpv 的解码线程抢资源，首帧与播放会抖。先让播放通路稳定，再排波形。
- */
 const WAVEFORM_DELAY_MS = 2500
-/**
- * 预览字幕下推的合并窗口：cues / style 一变就整份重灌 ASS（daemon 侧
- * render_ass 全量重建，5805 条约 600 KB）。样式滑块是连续 onChange，
- * 260 ms 合并一次足够跟手，又不会把 IPC 与 mpv sub-reload 打爆。
- */
-const SUB_PUSH_DELAY_MS = 260
-
-/** 冻结倍速集合（0.5 / 1 / 1.5 / 2）；其余值归一到 1。 */
-export const PLAYER_SPEEDS = [0.5, 1, 1.5, 2] as const
-
-/** 播放器会话状态机；不伪造 ready：失败 / 桥缺失只能落到 failed / unavailable。 */
-export type PlayerStatus = 'idle' | 'loading' | 'ready' | 'failed' | 'unavailable'
-
-/** 倍速钳制到冻结集合；非法值归一到 1。 */
-export function clampPlayerSpeed(rate: number): number {
-  const candidate = Math.round(rate * 100) / 100
-  return (PLAYER_SPEEDS as readonly number[]).includes(candidate) ? candidate : 1
-}
-
-/** 首帧判定：真实 duration（>0）或非负 position 到达才算首帧；清零帧不算。 */
-export function firstFrameArrived(payload: PlayerStatePayload): boolean {
-  return (
-    (typeof payload.durationMs === 'number' && payload.durationMs > 0) ||
-    (typeof payload.positionMs === 'number' && payload.positionMs >= 0)
-  )
-}
-
-/** 防回跳：刚 seek 250ms 内且当前未播放，忽略迟到 position。 */
-export function isLatePosition(opts: { sinceSeekMs: number; playing: boolean }): boolean {
-  return !opts.playing && opts.sinceSeekMs >= 0 && opts.sinceSeekMs < SEEK_GUARD_MS
-}
-
-/** step 后 150ms 内的 pause 瞬变忽略。 */
-export function isStepTransient(sinceStepMs: number): boolean {
-  return sinceStepMs >= 0 && sinceStepMs < STEP_TRANSIENT_MS
-}
-
-/** 状态栏状态文案（展示口径，非错误码）。 */
-export function describePlayerStatus(status: PlayerStatus): string {
-  switch (status) {
-    case 'idle':
-      return '未打开视频'
-    case 'loading':
-      return '加载中…'
-    case 'ready':
-      return '就绪'
-    case 'failed':
-      return '播放失败'
-    case 'unavailable':
-      return '播放器桥不可用'
-  }
-}
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -306,42 +257,7 @@ export function useEditorWorkspace({
   const [playing, setPlaying] = useState(false)
   const playingRef = useRef(false)
 
-  /* ---------------- 播放器会话状态（P6-3） ---------------- */
-
-  const [playerStatus, setPlayerStatus] = useState<PlayerStatus>('idle')
-  const [playerError, setPlayerError] = useState<string | null>(null)
-  const [aspect, setAspect] = useState<number | null>(null)
-  const [playerDurationMs, setPlayerDurationMs] = useState<number | null>(null)
-  const [speed, setSpeedState] = useState(1)
-  // container-fps 来自播放器 state 帧；不可用（0/缺省）时帧步进退回 30fps。
-  const [fps, setFps] = useState<number | null>(null)
-
-  const statusRef = useRef<PlayerStatus>('idle')
-  const playerErrorRef = useRef<string | null>(null)
-  const fpsRef = useRef<number | null>(null)
-  const lastSeekAtRef = useRef(0)
-  const lastStepAtRef = useRef(0)
-  /** 加载会话代际：换源 / 关闭时作废在途 load 异步结果。 */
-  const sessionRef = useRef(0)
-  const seekTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const watchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const setStatus = useCallback((next: PlayerStatus) => {
-    statusRef.current = next
-    setPlayerStatus(next)
-  }, [])
-  const setError = useCallback((message: string | null) => {
-    playerErrorRef.current = message
-    setPlayerError(message)
-  }, [])
-  const [follow, setFollow] = useState(true)
-  const followRef = useRef(true)
-  const setFollowState = useCallback((value: boolean) => {
-    followRef.current = value
-    setFollow(value)
-  }, [])
-
-  const [pxPerSec, setPxPerSec] = useState(100)
+const [pxPerSec, setPxPerSec] = useState(100)
   const [offsetMs, setOffsetMs] = useState(0)
   const [viewportWidth, setViewportWidth] = useState(960)
 
@@ -356,202 +272,37 @@ export function useEditorWorkspace({
     []
   )
 
-  /* ---------------- 播放器状态帧接入（P6-3） ---------------- */
-
-  const clearWatchdog = useCallback(() => {
-    if (watchdogRef.current) {
-      clearTimeout(watchdogRef.current)
-      watchdogRef.current = null
-    }
-  }, [])
-
-  /**
-   * player:state 增量帧落地：fps / aspect / duration / pause / position 各自独立更新；
-   * position 受 seek 防回跳窗口保护，pause 受 step 瞬变窗口保护。
-   * 不伪造 ready：只有真实首帧（duration>0 或 position>=0）才把 loading 推进到 ready。
-   */
-  const applyPlayerState = useCallback(
-    (payload: PlayerStatePayload) => {
-      const now = Date.now()
-
-      if (payload.fps !== undefined) {
-        const value = payload.fps
-        if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
-          fpsRef.current = value
-          setFps(value)
-        } else {
-          fpsRef.current = null
-          setFps(null)
-        }
-      }
-      if (payload.aspect !== undefined) {
-        const value = payload.aspect
-        setAspect(typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null)
-      }
-      if (payload.durationMs !== undefined) {
-        const duration = payload.durationMs
-        if (typeof duration === 'number' && Number.isFinite(duration) && duration >= 0) {
-          setPlayerDurationMs(duration)
-        }
-      }
-      if (payload.pause !== undefined) {
-        if (!isStepTransient(now - lastStepAtRef.current)) {
-          const nextPlaying = !payload.pause
-          playingRef.current = nextPlaying
-          setPlaying(nextPlaying)
-        }
-      }
-      if (payload.positionMs !== undefined) {
-        const ms = payload.positionMs
-        if (typeof ms === 'number' && Number.isFinite(ms) && ms >= 0) {
-          if (!isLatePosition({ sinceSeekMs: now - lastSeekAtRef.current, playing: playingRef.current })) {
-            const clamped = Math.round(ms)
-            positionRef.current = clamped
-            setPositionMs(clamped)
-          }
-        }
-      }
-      if (statusRef.current === 'loading' && firstFrameArrived(payload)) {
-        clearWatchdog()
-        setStatus('ready')
-        pushLog('edit', '[播放器] 首帧已到达。', 'dim')
-      }
-    },
-    [clearWatchdog, pushLog, setStatus]
-  )
-
-  // 订阅独立平面状态帧；卸载时退订。桥缺失时为空操作（状态机落到 unavailable）。
-  useEffect(() => {
-    const controls = getPlayerControls()
-    if (!controls) return
-    const off = controls.onPlayerState((payload) => applyPlayerState(payload))
-    return () => {
-      off()
-    }
-  }, [applyPlayerState])
-
-  const resetPlayerSession = useCallback(() => {
-    setStatus('idle')
-    setError(null)
-    playingRef.current = false
-    setPlaying(false)
-    fpsRef.current = null
-    setFps(null)
-    setAspect(null)
-    setPlayerDurationMs(null)
-    setSpeedState(1)
-    positionRef.current = 0
-    setPositionMs(0)
-    lastSeekAtRef.current = 0
-    lastStepAtRef.current = 0
-  }, [setError, setStatus])
-
-  /**
-   * videoPath 生命周期：open → 桥校验 → loading → load 命令受理 → 首帧 / 400ms 兜底 → ready；
-   * 命令失败 / 异常 → failed（可读中文错误）；桥缺失 → unavailable。
-   * 换源重走 load；在途异步结果由 session 代际作废。
-   */
-  useEffect(() => {
-    if (!videoPath) {
-      resetPlayerSession()
-      return
-    }
-    const session = ++sessionRef.current
-    const api = playerApiRef.current
-    const controls = getPlayerControls()
-    if (!api || !controls) {
-      setStatus('unavailable')
-      setError('当前宿主未暴露播放器桥（playerCommand / playerControls）；本地字幕编辑仍可用。')
-      pushLog('edit', '[播放器] 桥不可用，不伪造 ready。', 'err')
-      return
-    }
-
-    setStatus('loading')
-    setError(null)
-    playingRef.current = false
-    setPlaying(false)
-    fpsRef.current = null
-    setFps(null)
-    setAspect(null)
-    setPlayerDurationMs(null)
-    setSpeedState(1)
-    positionRef.current = 0
-    setPositionMs(0)
-    lastSeekAtRef.current = 0
-    lastStepAtRef.current = 0
-
-    let cancelled = false
-    void (async () => {
-      let result: PlayerCommandResult
-      try {
-        result = await api.playerCommand({ action: 'load', file: videoPath })
-      } catch (error) {
-        if (cancelled || sessionRef.current !== session) return
-        setStatus('failed')
-        const message = '加载视频异常：' + errorText(error)
-        setError(message)
-        pushLog('edit', '[播放器] ' + message, 'err')
-        return
-      }
-      if (cancelled || sessionRef.current !== session) return
-      if (!result.ok) {
-        const message = result.error?.message ?? '加载视频失败'
-        setStatus('failed')
-        setError(message)
-        pushLog('edit', '[播放器] 加载失败：' + message, 'err')
-        return
-      }
-      // 首帧兜底：load 已受理但属性帧延迟时，400ms 后放行；播放头不会自行前进。
-      watchdogRef.current = setTimeout(() => {
-        watchdogRef.current = null
-        if (cancelled || sessionRef.current !== session) return
-        if (statusRef.current === 'loading') {
-          setStatus('ready')
-          pushLog('edit', '[播放器] 首帧属性延迟，按 400ms 兜底放行；播放头不会自行前进。', 'dim')
-        }
-      }, FIRST_FRAME_FALLBACK_MS)
-    })()
-
-    return () => {
-      cancelled = true
-      clearWatchdog()
-    }
-  }, [videoPath, playerApiRef, pushLog, resetPlayerSession, setError, setStatus, clearWatchdog])
-
-  // 卸载收口：清掉合并防抖与首帧看门狗，不留 ref 定时器。
-  useEffect(() => {
-    return () => {
-      if (seekTimerRef.current) clearTimeout(seekTimerRef.current)
-      if (watchdogRef.current) clearTimeout(watchdogRef.current)
-    }
-  }, [])
-
-  /**
-   * 预览字幕下发（v1.15.10）。
-   *
-   * 视频是 libmpv 的 WS_CHILD 原生子窗，和 Chromium 的合成平面同父同级，
-   * **永远盖住视频区那块像素**——DOM 的 SubtitleOverlay 画得再对也看不见。
-   * 所以预览字幕改由 mpv 的 libass 画：把 cues + style 交给 daemon，daemon
-   * 调 render_ass（与导出/烧录同一份实现）落临时 ASS 再 sub-add。双语两行
-   * 靠 `\N` 断行，中英各一行，和烧录出来的成片一致。
-   *
-   * 依赖里带 playerStatus：loadfile 会清空全部字幕轨，必须等本轮 load 的
-   * status 帧（ready）到了再挂一次，否则会挂在已经被清掉的旧轨上。
-   */
-  useEffect(() => {
-    if (!videoPath) return
-    const api = playerApiRef.current
-    if (!api) return
-    const timer = setTimeout(() => {
-      void api
-        .playerCommand({ action: 'sub', cues: cuesRef.current, style: styleRef.current })
-        .catch(() => {
-          /* 预览字幕失败不影响剪辑；不刷错误条，避免播放中抖动 */
-        })
-    }, SUB_PUSH_DELAY_MS)
-    return () => clearTimeout(timer)
-  }, [videoPath, cues, style, playerStatus, playerApiRef])
-
+  /* ---------------- 播放器会话子域（useEditorPlayback） ---------------- */
+  const {
+    playerStatus,
+    playerError,
+    aspect,
+    playerDurationMs,
+    speed,
+    setSpeedState,
+    fps,
+    fpsRef,
+    follow,
+    followRef,
+    setFollowState,
+    statusRef,
+    playerErrorRef,
+    lastSeekAtRef,
+    lastStepAtRef,
+    seekTimerRef
+  } = useEditorPlayback({
+    playerApiRef,
+    videoPath,
+    cues,
+    style,
+    cuesRef,
+    styleRef,
+    positionRef,
+    setPositionMs,
+    playingRef,
+    setPlaying,
+    pushLog
+  })
   /* ---------------- 脏退出 / 替换确认（P6-4） ---------------- */
 
   const requestDiscard = useCallback((label: string, run: () => void | Promise<void>) => {
@@ -588,53 +339,13 @@ export function useEditorWorkspace({
     return () => window.removeEventListener('beforeunload', handler)
   }, [])
 
-  /* ---------------- 撤销 / 重做（本地快照栈，depth 100） ---------------- */
-
-  const undoStackRef = useRef<EditorUndoEntry[]>([])
-  const redoStackRef = useRef<EditorUndoEntry[]>([])
-  const [undoTop, setUndoTop] = useState<EditorUndoEntry | null>(null)
-  const [redoTop, setRedoTop] = useState<EditorUndoEntry | null>(null)
-
-  const syncUndoTops = useCallback(() => {
-    setUndoTop(undoStackRef.current[undoStackRef.current.length - 1] ?? null)
-    setRedoTop(redoStackRef.current[redoStackRef.current.length - 1] ?? null)
-  }, [])
-
-  const pushUndo = useCallback(
-    (label: string, base: EditorCue[]) => {
-      undoStackRef.current.push({ label, cues: copyCues(base) })
-      if (undoStackRef.current.length > UNDO_DEPTH) undoStackRef.current.shift()
-      redoStackRef.current = []
-      syncUndoTops()
-    },
-    [syncUndoTops]
-  )
-
-  const undo = useCallback(() => {
-    const entry = undoStackRef.current.pop()
-    if (!entry) {
-      pushLog('edit', '没有可撤销的操作', 'warn')
-      return
-    }
-    redoStackRef.current.push({ label: entry.label, cues: copyCues(cuesRef.current) })
-    applyCues(copyCues(entry.cues))
-    setDirty(true)
-    syncUndoTops()
-    pushLog('edit', `已撤销：${entry.label}`, 'dim')
-  }, [applyCues, pushLog, syncUndoTops])
-
-  const redo = useCallback(() => {
-    const entry = redoStackRef.current.pop()
-    if (!entry) {
-      pushLog('edit', '没有可重做的操作', 'warn')
-      return
-    }
-    undoStackRef.current.push({ label: entry.label, cues: copyCues(cuesRef.current) })
-    applyCues(copyCues(entry.cues))
-    setDirty(true)
-    syncUndoTops()
-    pushLog('edit', `已重做：${entry.label}`, 'dim')
-  }, [applyCues, pushLog, syncUndoTops])
+/* ---------------- 撤销 / 重做子域（useEditorHistory） ---------------- */
+  const { undoTop, redoTop, pushUndo, undo, redo } = useEditorHistory({
+    cuesRef,
+    applyCues,
+    setDirty,
+    pushLog
+  })
 
   /* ---------------- 权威变换（串行队列 + 信封透传） ---------------- */
 
