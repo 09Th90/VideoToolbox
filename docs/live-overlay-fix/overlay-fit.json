@@ -1,0 +1,185 @@
+{
+  "tag": "overlay-fit-check",
+  "at": "2026-12-11T11:12:20.708Z",
+  "electron": "45.5.0",
+  "stateFile": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-overlay-fit-t1ghGz\\live_overlay.json",
+  "checks": [
+    {
+      "name": "overlay-window",
+      "status": "pass",
+      "detail": {
+        "url": "file:///D:/Agent%20Work/%E8%BD%AF%E4%BB%B6%E5%BC%80%E5%8F%91/%E8%A7%86%E9%A2%91%E5%B7%A5%E5%85%B7%E7%AE%B1-TypeScript/apps/desktop/out/renderer/overlay.html"
+      }
+    },
+    {
+      "name": "baseline-content-not-clipped",
+      "status": "pass",
+      "detail": {
+        "heightOk": true,
+        "linesOk": true,
+        "scrollOk": true,
+        "needed": 232.8854217529297,
+        "innerH": 234,
+        "contentH": 180.8854217529297,
+        "lines": [
+          {
+            "id": "ov-history",
+            "h": 25,
+            "font": "19px"
+          },
+          {
+            "id": "ov-main",
+            "h": 83,
+            "font": "32px"
+          },
+          {
+            "id": "ov-sub",
+            "h": 65,
+            "font": "25px"
+          }
+        ]
+      }
+    },
+    {
+      "name": "baseline-history-present",
+      "status": "pass",
+      "detail": {
+        "history": "这段是前一条终版字幕，用来占住 history 行并验证长句换行。  ·  第二条终版字幕也应当出现在 history 里，两条之间用间隔符连接。"
+      }
+    },
+    {
+      "name": "narrow-width-applied",
+      "status": "pass",
+      "detail": {
+        "from": 2048,
+        "to": 600
+      }
+    },
+    {
+      "name": "narrow-auto-grew",
+      "status": "pass",
+      "detail": {
+        "baselineH": 234,
+        "narrowH": 440,
+        "contentH": 386.2708435058594,
+        "heightOk": true,
+        "linesOk": true,
+        "scrollOk": true,
+        "needed": 438.2708435058594
+      }
+    },
+    {
+      "name": "interim-history-kept",
+      "status": "pass",
+      "detail": {
+        "history": "第二条终版字幕也应当出现在 history 里，两条之间用间隔符连接。  ·  所以你可以去做你的事了，三十分钟后我们再回来继续这张专辑的讨论；接下来这一段故意写得很长，用来验证悬浮窗会自动长高而不会把第二行裁掉。",
+        "main": "这半句还在识别中"
+      }
+    },
+    {
+      "name": "bounds-persisted",
+      "status": "pass",
+      "detail": {
+        "file": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-overlay-fit-t1ghGz\\live_overlay.json",
+        "bounds": {
+          "x": -856,
+          "y": 1168,
+          "w": 600,
+          "h": 233
+        }
+      }
+    }
+  ],
+  "observations": {
+    "baseline": {
+      "innerW": 2048,
+      "innerH": 234,
+      "contentH": 180.8854217529297,
+      "rootH": 234,
+      "padT": 26,
+      "padB": 26,
+      "scrollH": 234,
+      "lines": [
+        {
+          "id": "ov-history",
+          "text": "这段是前一条终版字幕，用来占住 history 行并验证长句换行。  ·  第二条终版字幕也应当出现在 history 里，两条之间用间隔符连接。",
+          "display": "block",
+          "top": 27.11458396911621,
+          "bottom": 51.81250190734863,
+          "height": 24.697917938232422,
+          "fontSize": "19px"
+        },
+        {
+          "id": "ov-main",
+          "text": "所以你可以去做你的事了，三十分钟后我们再回来继续这张专辑的讨论；接下来这一段故意写得很长，用来验证悬浮窗会自动长高而不会把第二行裁掉。",
+          "display": "block",
+          "top": 55.8125,
+          "bottom": 139,
+          "height": 83.1875,
+          "fontSize": "32px"
+        },
+        {
+          "id": "ov-sub",
+          "text": "So you can go do your thing and we will be back in about thirty minutes to continue this album breakdown, with a deliberately long English line that must wrap instead of being clipped by the overlay.",
+          "display": "block",
+          "top": 143,
+          "bottom": 208,
+          "height": 65,
+          "fontSize": "25px"
+        }
+      ]
+    },
+    "narrow": {
+      "innerW": 600,
+      "innerH": 440,
+      "contentH": 386.2708435058594,
+      "rootH": 440,
+      "padT": 26,
+      "padB": 26,
+      "scrollH": 440,
+      "lines": [
+        {
+          "id": "ov-history",
+          "text": "这段是前一条终版字幕，用来占住 history 行并验证长句换行。  ·  第二条终版字幕也应当出现在 history 里，两条之间用间隔符连接。",
+          "display": "block",
+          "top": 27.729167938232422,
+          "bottom": 77.12500381469727,
+          "height": 49.395835876464844,
+          "fontSize": "19px"
+        },
+        {
+          "id": "ov-main",
+          "text": "所以你可以去做你的事了，三十分钟后我们再回来继续这张专辑的讨论；接下来这一段故意写得很长，用来验证悬浮窗会自动长高而不会把第二行裁掉。",
+          "display": "block",
+          "top": 81.125,
+          "bottom": 247.5,
+          "height": 166.375,
+          "fontSize": "32px"
+        },
+        {
+          "id": "ov-sub",
+          "text": "So you can go do your thing and we will be back in about thirty minutes to continue this album breakdown, with a deliberately long English line that must wrap instead of being clipped by the overlay.",
+          "display": "block",
+          "top": 251.5,
+          "bottom": 414,
+          "height": 162.5,
+          "fontSize": "25px"
+        }
+      ]
+    },
+    "shot": {
+      "file": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\docs\\live-overlay-fix\\overlay-fit.png",
+      "width": 900,
+      "height": 351
+    },
+    "display": {
+      "workArea": {
+        "x": -2560,
+        "y": 0,
+        "width": 2560,
+        "height": 1440
+      },
+      "scaleFactor": 1.5
+    }
+  }
+}

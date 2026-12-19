@@ -1,4 +1,4 @@
-<!-- @version 4.22.5 -->
+<!-- @version 4.24.0 -->
 
 # P0 安全审计（Electron 边界）
 

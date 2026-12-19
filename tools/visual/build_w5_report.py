@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.22.5
+# @version 4.24.0
 
 """生成 docs/round14/w5-report.md：把台账（visual-diff-ledger.json）、补充指标
 （ssim-supplement.json）、门禁结果（docs/baseline/p0-gate-results.json）合成一份可交付报告。

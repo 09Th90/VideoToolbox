@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 播放器 daemon 客户端（常驻 stdio JSON-RPC；工程内第一个常驻子进程）。
@@ -33,6 +33,7 @@ import {
   type PlayerDaemonOp,
   type PlayerDaemonRequestFrame,
   type PlayerDaemonRespFrame,
+  type PlayerDropPayload,
   type PlayerStatePayload
 } from '../../shared/player-contract'
 import type { LogLevel, LogScope, PlayerCommandAction, PlayerCommandResult, PlayerServiceErrorCode } from '../../shared/types'
@@ -47,6 +48,18 @@ import {
 export const PLAYER_SERVICE_ENTRY_ENV = 'VT_PLAYER_SERVICE_ENTRY'
 /** libmpv 目录覆盖环境变量（默认 <Python root>/tools/mpv，与 spike 同布局）。 */
 export const PLAYER_MPV_DIR_ENV = 'VT_MPV_DIR'
+/** 数据包字体目录环境变量（daemon 读它传给 libmpv 的 sub-fonts-dir）。 */
+export const PLAYER_FONTS_DIR_ENV = 'VT_PLAYER_FONTS_DIR'
+
+/**
+ * 把数据包字体目录注入 daemon 启动环境（VT_PLAYER_FONTS_DIR）。
+ * 空白/未配置时原样返回（不改动 config.env）；已有 env 时合并不覆盖其它键。
+ */
+export function applyFontsDir(config: PlayerLaunchConfig, fontsDir?: string): PlayerLaunchConfig {
+  const dir = (fontsDir ?? '').trim()
+  if (!dir) return config
+  return { ...config, env: { ...(config.env ?? {}), [PLAYER_FONTS_DIR_ENV]: dir } }
+}
 
 /** daemon 日志固定落 edit scope（ADR D11：播放器不新增 scope）。 */
 const PLAYER_LOG_SCOPE: LogScope = 'edit'
@@ -57,6 +70,12 @@ export const PLAYER_READY_TIMEOUT_MS = 15000
 export const PLAYER_REQUEST_TIMEOUT_MS = 8000
 /** load 涉及打开媒体文件，单独放宽。 */
 export const PLAYER_LOAD_TIMEOUT_MS = 15000
+/**
+ * sub 要在 daemon 侧渲整份 ASS 再写盘 + sub-add：5805 条片源实测
+ * render_ass 约 30 ms、写 600 KB 约 5 ms，8 s 余量足够；放宽只是为了让
+ * 「第一次挂轨」（libass 初始化字体）不被误判成超时。
+ */
+export const SUB_ATTACH_TIMEOUT_MS = 20000
 /** 崩溃重启上限（ADR §10.3：≤3 次）。 */
 export const PLAYER_RESTART_LIMIT = 3
 /**
@@ -141,6 +160,25 @@ export interface PlayerDaemonDeps {
   quitGraceMs?: number
   /** daemon 事件 → 渲染层转发（index.ts 注入 emitToFocusedPlayer）。 */
   onEvent?: (payload: PlayerStatePayload) => void
+  /**
+   * mpv 子窗的鼠标事件（daemon `pointer` 帧）→ index.ts 用 sendInputEvent 注回渲染层。
+   *
+   * 为什么必须走这条路：子窗是 daemon 进程创建的原生子窗，永远盖在 Chromium 之上，
+   * 鼠标点击由它捕获；跨进程的 `HTTRANSPARENT` 不被系统尊重（实测 hittest 仍命中子窗），
+   * 于是 DOM 收不到任何 pointer/click。Win32 层面的 PostMessage 转发也只到窗口过程，
+   * 不能保证 Chromium 生成 DOM 事件；`sendInputEvent` 直接进渲染层的输入管线，链路确定。
+   */
+  onPointer?: (payload: { kind: string; x: number; y: number; dpr: number; delta?: number }) => void
+  /**
+   * mpv 子窗的原生拖放（daemon `drop` 帧 → 拖到视频区松手的文件路径）→ 渲染层
+   * `player:drop`，由编辑页按扩展名分发（视频 / 字幕 / 弹幕 JSON）。
+   */
+  onDrop?: (payload: PlayerDropPayload) => void
+  /**
+   * 数据包字体目录（<programRoot>/font_style_presets/fonts）：非空时经
+   * VT_PLAYER_FONTS_DIR 传给 daemon，libmpv 用 sub-fonts-dir 找数据包字体。
+   */
+  fontsDir?: string
   /** 日志出口（scope 固定 edit）。 */
   onLog?: (scope: LogScope, text: string, level: LogLevel) => void
   /** 等待实现（terminate 收口；测试注入 0ms 立即返回）。 */
@@ -375,13 +413,45 @@ function parseCommand(
     }
     case 'close':
       return { ok: true, op: 'close', params: {}, timeoutMs: defaultTimeoutMs }
+    case 'sub': {
+      // 预览字幕：整份 cues 一次送过去（daemon 侧 render_ass 全量重建）。
+      // 上限 5 万条只为挡住畸形载荷；本机 5805 条的片源约 600 KB，按
+      // 「改文本 / 改样式 / 换片」这类低频事件发送，不需要增量协议。
+      const cues = Array.isArray(action.cues) ? action.cues : null
+      if (!cues) {
+        return { ok: false, error: failedResult('failed', 'invalid-request', 'sub 命令的 cues 必须是数组。', false) }
+      }
+      if (cues.length > 50000) {
+        return { ok: false, error: failedResult('failed', 'invalid-request', 'sub 命令的 cues 超过 5 万条上限。', false) }
+      }
+      for (const cue of cues) {
+        if (
+          !cue ||
+          typeof cue !== 'object' ||
+          typeof cue.startMs !== 'number' ||
+          typeof cue.endMs !== 'number' ||
+          typeof cue.text !== 'string'
+        ) {
+          return {
+            ok: false,
+            error: failedResult('failed', 'invalid-request', 'sub 命令的每条字幕需要 startMs / endMs / text。', false)
+          }
+        }
+      }
+      return {
+        ok: true,
+        op: 'sub',
+        params: { cues, ...(action.style ? { style: { ...action.style } as Record<string, unknown> } : {}) },
+        timeoutMs: SUB_ATTACH_TIMEOUT_MS
+      }
+    }
     default:
       return {
         ok: false,
         error: failedResult(
           'failed',
           'invalid-request',
-          '未知的播放器命令 action（冻结集：load / play / pause / seek / step / speed / close）。',
+          '未知的播放器命令 action（冻结集：load / play / pause / seek / step / speed / close / sub）。',
           false
         )
       }
@@ -422,6 +492,8 @@ export class PlayerDaemonService {
    * 新的 sendRect 覆盖它。
    */
   private pendingRect: { x: number; y: number; w: number; h: number } | null = null
+  /** 上一次打进日志的几何：只在变化时落一条，避免 rAF 帧刷屏。 */
+  private lastLoggedRect: { x: number; y: number; w: number; h: number } | null = null
   /** bye 诊断帧只记一条 dim 日志，重复到达不刷屏；新 transport 周期复位。 */
   private byeNoted = false
 
@@ -601,6 +673,16 @@ export class PlayerDaemonService {
       waiter.resolve(frame)
       return
     }
+    if (frame.event === 'pointer') {
+      // 指针帧不进 player:state：它是输入通道，与播放状态无关。
+      if (frame.pointer) this.deps.onPointer?.(frame.pointer)
+      return
+    }
+    if (frame.event === 'drop') {
+      // 子窗原生拖放（WM_DROPFILES）：同样不进 player:state，只转发给渲染层分发。
+      if (frame.paths && frame.paths.length) this.deps.onDrop?.({ paths: frame.paths })
+      return
+    }
     if (frame.event === 'bye') {
       // 诊断事件：只记一条 dim 日志，不映射进 player:state，也不新增通道；重复到达不刷屏。
       if (!this.byeNoted) {
@@ -735,6 +817,23 @@ export class PlayerDaemonService {
    */
   sendRect(rect: { x: number; y: number; w: number; h: number }): void {
     this.pendingRect = { x: rect.x, y: rect.y, w: rect.w, h: rect.h }
+    // 几何只在变化时留一条日志：子窗残留这类问题全都表现为「最后一次几何是谁发的」，
+    // 没有这条记录只能靠猜（用户报「首页浮着视频」时无法区分是漏发零矩形还是 daemon 收到没执行）。
+    const previous = this.lastLoggedRect
+    if (
+      !previous ||
+      previous.x !== rect.x ||
+      previous.y !== rect.y ||
+      previous.w !== rect.w ||
+      previous.h !== rect.h
+    ) {
+      this.lastLoggedRect = { ...rect }
+      this.log(
+        'dim',
+        `[播放器] rect ${rect.w}x${rect.h}@${rect.x},${rect.y} state=${this.state}` +
+          (rect.w <= 0 || rect.h <= 0 ? '（零矩形→隐藏子窗）' : '')
+      )
+    }
     if (this.state !== 'ready' || !this.transport) return
     this.writeRect(rect)
   }
@@ -799,15 +898,20 @@ export class PlayerDaemonService {
   /* ---------------- 私有杂项 ---------------- */
 
   private resolveLaunch(): PlayerLaunchConfig {
-    if (this.deps.launch) return this.deps.launch
-    const parentHwnd = this.deps.parentHwndProvider?.() ?? null
-    if (!parentHwnd) {
-      throw new PlayerDaemonError(
-        'not-configured',
-        '主窗口原生句柄不可用（窗口尚未创建或已销毁），无法挂载播放器子窗口。'
-      )
+    let config: PlayerLaunchConfig
+    if (this.deps.launch) {
+      config = this.deps.launch
+    } else {
+      const parentHwnd = this.deps.parentHwndProvider?.() ?? null
+      if (!parentHwnd) {
+        throw new PlayerDaemonError(
+          'not-configured',
+          '主窗口原生句柄不可用（窗口尚未创建或已销毁），无法挂载播放器子窗口。'
+        )
+      }
+      config = resolvePlayerLaunchConfig(parentHwnd)
     }
-    return resolvePlayerLaunchConfig(parentHwnd)
+    return applyFontsDir(config, this.deps.fontsDir)
   }
 
   private get launchConfig(): PlayerLaunchConfig {

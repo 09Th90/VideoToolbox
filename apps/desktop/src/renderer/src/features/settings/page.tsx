@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 设置积木（id = settings，接管旧设置页）。

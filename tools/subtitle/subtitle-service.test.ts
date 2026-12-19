@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * Python subtitle-service 适配层测试（纯 Node / fake runner，不请求真实模型）。
@@ -686,5 +686,32 @@ test('入口解析：默认和 env 候选都不存在时抛 missing-entry，错�
   } finally {
     resetPythonCliConfig()
     cleanup(root)
+  }
+})
+
+test('composeSubtitles：removeSubAfter 只清理临时 .ass（含校验失败路径），不碰用户的 srt / 普通 ass', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-compose-cleanup-'))
+  try {
+    const missingVideo = path.join(root, 'missing.mp4')
+    // 1) 带 removeSubAfter 的临时 .ass：即使参数校验提前失败（视频不存在）也要被删除。
+    const tempAss = path.join(root, '.vt_edit_burn_test.ass')
+    fs.writeFileSync(tempAss, '[Script Info]\n')
+    const r1 = await composeSubtitles({ video: missingVideo, sub: tempAss, mode: 'burn', removeSubAfter: true })
+    assert.equal(r1.ok, false)
+    assert.equal(fs.existsSync(tempAss), false, '临时 .ass 应被清理')
+    // 2) 同 flag 但 sub 是 .srt：不得删除用户字幕。
+    const srt = path.join(root, 'user.srt')
+    fs.writeFileSync(srt, '1\n00:00:00,000 --> 00:00:01,000\nhi\n')
+    const r2 = await composeSubtitles({ video: missingVideo, sub: srt, mode: 'burn', removeSubAfter: true })
+    assert.equal(r2.ok, false)
+    assert.equal(fs.existsSync(srt), true, '不得删除 .srt')
+    // 3) 未带 flag 的普通 .ass：按用户文件保留。
+    const keepAss = path.join(root, 'user.ass')
+    fs.writeFileSync(keepAss, '[Script Info]\n')
+    const r3 = await composeSubtitles({ video: missingVideo, sub: keepAss, mode: 'burn' })
+    assert.equal(r3.ok, false)
+    assert.equal(fs.existsSync(keepAss), true, '未带 removeSubAfter 时 .ass 应保留')
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
   }
 })

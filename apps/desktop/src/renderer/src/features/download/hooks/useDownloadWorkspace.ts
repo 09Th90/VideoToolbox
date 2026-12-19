@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 下载工作区状态机（视频处理宿主页）。
@@ -117,6 +117,8 @@ export interface DownloadWorkspace {
   selectQuality: (index: number) => void
   withSubs: boolean
   setWithSubs: (value: boolean) => void
+  withDanmaku: boolean
+  setWithDanmaku: (value: boolean) => void
   saveDir: string
   setSaveDirDraft: (value: string) => void
   commitSaveDir: (value?: string) => Promise<void>
@@ -158,6 +160,7 @@ export function useDownloadWorkspace({
   const [detectedUrl, setDetectedUrl] = useState('')
   const [selectedQuality, setSelectedQuality] = useState(-1)
   const [withSubs, setWithSubs] = useState(true)
+  const [withDanmaku, setWithDanmaku] = useState(true)
   const [saveDir, setSaveDir] = useState('')
   const [tasks, setTasks] = useState<DownloadTaskRow[]>([])
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null)
@@ -441,8 +444,9 @@ export function useDownloadWorkspace({
     setTasks((previous) => [...previous, row])
     setSelectedJobId(jobId)
     const subNote = withSubs ? '（含字幕）' : ''
+    const dmNote = withDanmaku ? '（含弹幕 JSON）' : ''
     pushLog(
-      `[任务 ${jobId}] ${chosen.format.height}p 已加入队列${subNote}${saveDir ? ` → ${saveDir}` : ''}`,
+      `[任务 ${jobId}] ${chosen.format.height}p 已加入队列${subNote}${dmNote}${saveDir ? ` → ${saveDir}` : ''}`,
       'dim'
     )
     pushLog('[提示] 达到并发上限后会等待槽位；可继续检测并添加下一个视频', 'dim')
@@ -456,6 +460,7 @@ export function useDownloadWorkspace({
       // legacy download_dir 已不同源，只传 null 会让引擎落回 data/downloads。
       dir: saveDir.trim() || null,
       withSubs,
+      withDanmaku,
       timeoutMs: 0
     })
 
@@ -550,6 +555,8 @@ export function useDownloadWorkspace({
     selectQuality: setSelectedQuality,
     withSubs,
     setWithSubs,
+    withDanmaku,
+    setWithDanmaku,
     saveDir,
     setSaveDirDraft: setSaveDir,
     commitSaveDir,

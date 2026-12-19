@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 音源选择器：loopback / mic / wav 三选，设备下拉 + 刷新，WAV 路径回填。

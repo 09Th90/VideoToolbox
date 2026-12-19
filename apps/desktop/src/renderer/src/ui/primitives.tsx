@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 import {
   createContext,
@@ -136,7 +136,10 @@ export function Combo({
   displayText?: string
 }) {
   const [open, setOpen] = useState(false)
-  const selected = options.find((option) => option.value === value) || options[0]
+  // 当前值不在选项里时如实显示当前值（如 ASS 里的「微软雅黑」），不能回落成
+  // 第一项——否则触发器显示 A 实际样式是 B，改色校字时会被误导。
+  const matched = options.find((option) => option.value === value)
+  const selected = matched || (value ? { value, label: value } : options[0])
 
   useEffect(() => {
     if (!open) return

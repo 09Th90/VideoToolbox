@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 任务输入卡：链接 / 保存位置 / 画质 / 字幕开关 / 加入并行下载。
@@ -31,6 +31,8 @@ export function DownloadForm({
     detect,
     withSubs,
     setWithSubs,
+    withDanmaku,
+    setWithDanmaku,
     selectedProgress,
     canStart,
     addDownload,
@@ -98,6 +100,16 @@ export function DownloadForm({
           title="下载可用字幕并自动转 SRT；字幕失败不阻断视频"
         />
         <span className="switch-state">{withSubs ? 'On' : 'Off'}</span>
+      </div>
+
+      <div className="hrow">
+        <span className="field-note">同时下载弹幕 JSON（YouTube 直播聊天回放，落盘「视频名_弹幕.live_chat.json」）</span>
+        <Switch
+          checked={withDanmaku}
+          onChange={setWithDanmaku}
+          title="下载直播聊天弹幕 JSON 到视频文件夹，可在「字幕编辑」中导入；无聊天回放或失败不阻断视频"
+        />
+        <span className="switch-state">{withDanmaku ? 'On' : 'Off'}</span>
       </div>
 
       <div className="hrow">

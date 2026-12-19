@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 import assert from 'node:assert/strict'
 import fs from 'node:fs'

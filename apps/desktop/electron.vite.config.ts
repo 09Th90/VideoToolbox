@@ -1,8 +1,20 @@
-// @version 4.22.5
+// @version 4.24.0
 
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import react from '@vitejs/plugin-react'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+
+/**
+ * 应用版本的唯一来源：本工作区 package.json 的 version。
+ * 主进程 app.getVersion() 读的是同一份包元信息（开发态读 apps/desktop，打包态读 productVersion），
+ * 构建期把它注入渲染层 `__APP_VERSION__`，界面上不再保留任何手写的版本号副本。
+ */
+const APP_VERSION: string = (() => {
+  const raw = readFileSync(resolve(__dirname, 'package.json'), 'utf8')
+  const parsed = JSON.parse(raw) as { version?: unknown }
+  return typeof parsed.version === 'string' ? parsed.version : '0.0.0'
+})()
 
 /**
  * 桌面端构建配置。工作区根为 apps/desktop：
@@ -58,6 +70,8 @@ export default defineConfig({
   },
   renderer: {
     root: rendererRoot,
+    // 版本号构建期注入（见文件头 APP_VERSION）：渲染层只认 __APP_VERSION__。
+    define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
     plugins: [react(), productionCspPlugin],
     server: {
       // Vite 默认 host=localhost，Windows 下 Node 会解析到 ::1 并只监听 IPv6，

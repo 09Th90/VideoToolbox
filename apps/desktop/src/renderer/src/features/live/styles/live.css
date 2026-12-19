@@ -1,4 +1,4 @@
-/* @version 4.22.5 */
+/* @version 4.24.0 */
 
 /* ============================================================
  * 实时字幕积木私有样式
@@ -60,6 +60,7 @@
 .lv-section-2 { height: 109px; }
 .lv-section-3 { height: 326px; }
 .lv-section-4 { height: 134px; }
+.lv-section-vp { height: 176px; }
 .lv-section-3 .card-caption { margin-top: 8px; }
 
 /* ---------------- 表单行 ---------------- */
@@ -143,6 +144,21 @@
   line-height: 1.5;
 }
 
+/* 声纹过滤卡：默认关闭的增量选项，不挤压原有四块高度。 */
+.lv-vp-row { margin-top: 2px; }
+.lv-vp-hint {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-dim, #9ba0a8);
+  line-height: 1.5;
+}
+.lv-vp-status {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--text-faint, #82898f);
+  line-height: 1.5;
+}
+
 .lv-disabled {
   pointer-events: none;
   opacity: 0.5;
@@ -202,9 +218,30 @@
 
 .lv-overlay { margin-top: 8px; }
 
+/* 悬浮窗尺寸控件：字号 / 宽度微调 + 当前几何回显（高度随内容自适应）。 */
+.lv-overlay-size {
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.lv-size-btn {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+  flex: none;
+}
+
+.lv-overlay-tip {
+  margin-top: 4px;
+  color: var(--text-faint, #82898f);
+}
+
 .lv-through {
   margin-top: 4px;
   color: #d69a2d;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 /* ---------------- 字幕表 ---------------- */

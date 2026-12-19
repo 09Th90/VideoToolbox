@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 const winControls: WinControlsApi = {
   minimize: () => ipcRenderer.send('win:minimize'),

@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 翻译产物排布：Python `translate` 命令固定「原文在上」，TS 壳按 config.subtitle.layout 重排。

@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * test:voiceprint:filter-run —— 筛选执行链（runVoiceprintFilter）。

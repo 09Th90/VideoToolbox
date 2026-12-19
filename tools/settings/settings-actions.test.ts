@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * settings-actions 服务单测（纯 Node / 假 deps，不碰真机对话框、文件系统与网络）。

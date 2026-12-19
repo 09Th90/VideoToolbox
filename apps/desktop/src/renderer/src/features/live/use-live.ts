@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 实时字幕工作区状态机（Round9 C-3）。
@@ -86,6 +86,7 @@ const OP_TITLE: Record<string, string> = {
   status: '状态刷新',
   config: '配置回读',
   calib: '校准模式',
+  voiceprint: '声纹设置',
   devices: '设备刷新',
   deps: '组件补装',
   mode: '后端模式'
@@ -105,6 +106,11 @@ export interface LiveWorkspace {
   wavPath: string
   calibMode: string
   srtEnabled: boolean
+  /** 已有声纹模板（只读列表；目标由本页选择）。 */
+  voiceprintTemplates: string[]
+  voiceprintEnabled: boolean
+  voiceprintName: string
+  voiceprintBusy: boolean
   backendMode: 'local' | 'cloud'
   deps: LiveDepsStatus | null
   depsProgress: LiveDepsProgress | null
@@ -126,9 +132,19 @@ export interface LiveWorkspace {
   browseWav: () => Promise<void>
   setWavPath: (path: string) => void
   selectCalib: (mode: string) => void
+  /** 写声纹开关/目标；运行中由页面禁用，停止态写入下次启动生效。 */
+  selectVoiceprint: (enabled: boolean, name: string) => Promise<void>
+  /** 重新读已有声纹模板（录入新声纹后手动刷新）。 */
+  refreshVoiceprints: () => Promise<void>
   selectBackendMode: (mode: 'local' | 'cloud') => Promise<void>
   installDeps: (component: LiveDepsComponentKind) => Promise<boolean>
   toggleOverlay: () => void
+  /** 悬浮窗字号 ±2。 */
+  overlayFontStep: (delta: number) => void
+  /** 悬浮窗宽度 ±80px（居中扩缩）。 */
+  overlayWidthStep: (delta: number) => void
+  /** 关闭鼠标穿透（穿透态下悬浮窗点不到，页面是唯一出口）。 */
+  overlayDisableClickThrough: () => void
   openOutDir: () => Promise<void>
 }
 
@@ -148,6 +164,10 @@ export function useLiveWorkspace({ api, events }: WorkspaceDeps): LiveWorkspace 
   const [wavPath, setWavPath] = useState('')
   const [calibMode, setCalibMode] = useState('bi')
   const [srtEnabled, setSrtEnabled] = useState(true)
+  const [voiceprintTemplates, setVoiceprintTemplates] = useState<string[]>([])
+  const [voiceprintEnabled, setVoiceprintEnabled] = useState(false)
+  const [voiceprintName, setVoiceprintName] = useState('')
+  const [voiceprintBusy, setVoiceprintBusy] = useState(false)
   const [backendMode, setBackendModeState] = useState<'local' | 'cloud'>('local')
   const [deps, setDeps] = useState<LiveDepsStatus | null>(null)
   const [depsProgress, setDepsProgress] = useState<LiveDepsProgress | null>(null)
@@ -194,6 +214,17 @@ export function useLiveWorkspace({ api, events }: WorkspaceDeps): LiveWorkspace 
     return () => window.clearTimeout(timer)
   }, [notice])
 
+  /** 读已有声纹库；只回填模板列表，不自动启用、不改任何当前字幕。 */
+  const refreshVoiceprints = useCallback(async () => {
+    const result = await liveApi.voiceprintStatus()
+    if (!result.ok || !result.status) {
+      if (result.error) pushLog('warn', `声纹库不可用：${result.error}`)
+      return
+    }
+    const names = result.status.templates ?? []
+    setVoiceprintTemplates(names)
+  }, [liveApi, pushLog])
+
   /** 回读配置快照，回填音源 / 设备 / WAV / 校准模式 / SRT 开关（只读回填，不写回）。 */
   const backfillConfig = useCallback(async () => {
     if (configLoadedRef.current) return
@@ -207,6 +238,11 @@ export function useLiveWorkspace({ api, events }: WorkspaceDeps): LiveWorkspace 
     setWavPath(snapshot.source.wav)
     setCalibMode(snapshot.calib.mode)
     setSrtEnabled(snapshot.srt.enabled)
+    const vp = snapshot.voiceprint
+    if (vp) {
+      setVoiceprintEnabled(Boolean(vp.enabled))
+      setVoiceprintName(String(vp.name || ''))
+    }
     setBackendModeState(snapshot.backend.mode === 'cloud' ? 'cloud' : 'local')
     setTextDir(snapshot.sinks.text_dir)
   }, [liveApi])
@@ -229,7 +265,8 @@ export function useLiveWorkspace({ api, events }: WorkspaceDeps): LiveWorkspace 
     }
     setConn('ready')
     void backfillConfig()
-  }, [liveApi, applyStatus, pushLog, backfillConfig])
+    void refreshVoiceprints()
+  }, [liveApi, applyStatus, pushLog, backfillConfig, refreshVoiceprints])
 
   // 订阅三平面 + 悬浮窗平面；首拉全量。卸载只退订，不 quit。
   useEffect(() => {
@@ -303,6 +340,24 @@ export function useLiveWorkspace({ api, events }: WorkspaceDeps): LiveWorkspace 
   )
 
   const start = useCallback(async () => {
+    if (voiceprintEnabled && !voiceprintName.trim()) {
+      pushLog('warn', '声纹过滤已开启，但未选择目标声纹。')
+      showNotice({
+        title: '未选择目标声纹',
+        message: '请选择已有声纹模板，或先到「语音转录 → 主播声纹」录入。',
+        kind: 'warning'
+      })
+      return
+    }
+    if (voiceprintEnabled && status && !status.stats.voiceprint) {
+      pushLog('warn', '当前实时字幕 daemon 不支持声纹过滤。')
+      showNotice({
+        title: '声纹不可用',
+        message: '当前运行的是旧版实时字幕 daemon；请更新/重启后再开始。',
+        kind: 'warning'
+      })
+      return
+    }
     if (sourceKind === 'wav') {
       const path = wavPath.trim()
       if (!path) {
@@ -321,7 +376,7 @@ export function useLiveWorkspace({ api, events }: WorkspaceDeps): LiveWorkspace 
       params: { source: sourceKind, device: device.trim(), wav: wavPath.trim() }
     })
     if (ok) showNotice({ title: '实时字幕已开始', message: '字幕流与日志将通过事件平面实时推送。', kind: 'success' })
-  }, [run, sourceKind, device, wavPath, pushLog, showNotice])
+  }, [run, sourceKind, device, wavPath, pushLog, showNotice, voiceprintEnabled, voiceprintName, status])
 
   const stop = useCallback(async () => {
     await run('stop', { op: 'live.stop' })
@@ -394,6 +449,57 @@ export function useLiveWorkspace({ api, events }: WorkspaceDeps): LiveWorkspace 
       }
     },
     [run]
+  )
+
+  const selectVoiceprint = useCallback(
+    async (enabled: boolean, name: string) => {
+      if (statusRef.current?.running) {
+        showNotice({
+          title: '运行中不可切换声纹',
+          message: '请先停止实时字幕，再选择目标声纹；新设置从下次开始生效。',
+          kind: 'warning'
+        })
+        return
+      }
+      if (statusRef.current && !statusRef.current.stats.voiceprint) {
+        showNotice({
+          title: '声纹不可用',
+          message: '当前实时字幕 daemon 不支持声纹过滤；请更新/重启后再设置。',
+          kind: 'warning'
+        })
+        return
+      }
+      if (enabled && !name.trim()) {
+        showNotice({
+          title: '未选择目标声纹',
+          message: '请先选择已有声纹模板；没有模板时到「语音转录 → 主播声纹」录入。',
+          kind: 'warning'
+        })
+        return
+      }
+      const previous = { enabled: voiceprintEnabled, name: voiceprintName }
+      setVoiceprintEnabled(enabled)
+      setVoiceprintName(name)
+      setVoiceprintBusy(true)
+      try {
+        const ok = await run('voiceprint', {
+          op: 'live.config.set',
+          params: {
+            patch: {
+              'voiceprint.enabled': enabled,
+              'voiceprint.name': name
+            }
+          }
+        })
+        if (!ok) {
+          setVoiceprintEnabled(previous.enabled)
+          setVoiceprintName(previous.name)
+        }
+      } finally {
+        setVoiceprintBusy(false)
+      }
+    },
+    [run, showNotice, voiceprintEnabled, voiceprintName]
   )
 
   const selectBackendMode = useCallback(
@@ -484,6 +590,27 @@ export function useLiveWorkspace({ api, events }: WorkspaceDeps): LiveWorkspace 
     }
   }, [liveApi, overlay])
 
+  /** 悬浮窗字号 ±2（页面按钮入口，与滚轮 / 右键菜单同源）。 */
+  const overlayFontStep = useCallback(
+    (delta: number) => {
+      liveApi.overlaySetFontSize(delta)
+    },
+    [liveApi]
+  )
+
+  /** 悬浮窗宽度 ±80px（页面按钮入口，居中扩缩；拖左右边缘仍可自由调宽）。 */
+  const overlayWidthStep = useCallback(
+    (delta: number) => {
+      liveApi.overlayResizeWidth(delta)
+    },
+    [liveApi]
+  )
+
+  /** 穿透态下悬浮窗收不到鼠标，页面按钮是唯一恢复入口。 */
+  const overlayDisableClickThrough = useCallback(() => {
+    liveApi.overlaySetClickThrough(false)
+  }, [liveApi])
+
   const openOutDir = useCallback(async () => {
     const srt = statusRef.current?.srt_path?.trim() ?? ''
     const sep = Math.max(srt.lastIndexOf('/'), srt.lastIndexOf('\\'))
@@ -515,6 +642,10 @@ export function useLiveWorkspace({ api, events }: WorkspaceDeps): LiveWorkspace 
     wavPath,
     calibMode,
     srtEnabled,
+    voiceprintTemplates,
+    voiceprintEnabled,
+    voiceprintName,
+    voiceprintBusy,
     backendMode,
     deps,
     depsProgress,
@@ -536,9 +667,14 @@ export function useLiveWorkspace({ api, events }: WorkspaceDeps): LiveWorkspace 
     browseWav,
     setWavPath: setWavPathHandler,
     selectCalib,
+    selectVoiceprint,
+    refreshVoiceprints,
     selectBackendMode,
     installDeps,
     toggleOverlay,
+    overlayFontStep,
+    overlayWidthStep,
+    overlayDisableClickThrough,
     openOutDir
   }
 }

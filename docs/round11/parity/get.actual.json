@@ -8,16 +8,16 @@
   },
   "asr": {
     "mode": "local",
-    "baseUrl": "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
-    "model": "qwen-audio-3.0-asr-flash",
+    "baseUrl": "https://api.siliconflow.cn/v1",
+    "model": "FunAudioLLM/SenseVoiceSmall",
     "prompt": "",
     "protocol": "auto",
-    "language": "中文",
+    "language": "自动检测",
     "diarize": true,
     "separate": false,
     "localModel": "large-v3",
     "localModelDir": "",
-    "keyConfigured": true
+    "keyConfigured": false
   },
   "calib": {
     "chunkCues": 400,

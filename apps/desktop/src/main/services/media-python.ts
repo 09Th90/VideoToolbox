@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * Python media-service 主进程适配层（download-probe / download-run / download-cancel / merge-run / split-run）。
@@ -795,6 +795,7 @@ export async function downloadRun(
     height: nullableNumber(options.height),
     dir: nullableString(options.dir),
     withSubs: options.withSubs === true,
+    withDanmaku: options.withDanmaku === true,
     timeoutMs
   }
 

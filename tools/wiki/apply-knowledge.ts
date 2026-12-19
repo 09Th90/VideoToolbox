@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 审核后落盘：把 `wiki_knowledge.json` / `wiki_lyrics.json` 生成

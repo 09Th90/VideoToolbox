@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * test:voiceprint:filter-real —— TS 真实 spawn 路径 + 证据文件一致性。

@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 import { createHash, randomUUID } from 'node:crypto'
 import fs from 'node:fs'
@@ -849,6 +849,10 @@ export class CalibWorkflow {
           if (index >= prepared.length) return
           const item = prepared[index]!
           item.window = window
+          const chunkId = item.context.chunkId
+          // 真实提议区间留痕：并发段不经过状态机，这里按块记起止时间戳，
+          // 验收时据此计算块区间重叠（串行归位时刻另见 runChunk 的 PROPOSE 事件）。
+          this.append({ type: 'chunk.propose.started', chunkId, data: { window, worker: workerIndex } })
           try {
             const changes = await proposer.propose({
               mode: this.options.mode,
@@ -866,11 +870,21 @@ export class CalibWorkflow {
             item.changes = changes
             item.evidence = proposer.evidenceStats?.() ?? null
             item.profile = proposer.lastProfile?.() ?? null
+            this.append({
+              type: 'chunk.propose.finished',
+              chunkId,
+              data: { window, worker: workerIndex, ok: true, changes: changes.length }
+            })
           } catch (error) {
             if (this.options.signal?.aborted) throw error
             item.error = error instanceof Error ? error.message : String(error)
             item.evidence = proposer.evidenceStats?.() ?? null
             item.profile = proposer.lastProfile?.() ?? null
+            this.append({
+              type: 'chunk.propose.finished',
+              chunkId,
+              data: { window, worker: workerIndex, ok: false, error: item.error }
+            })
           }
         }
       })()

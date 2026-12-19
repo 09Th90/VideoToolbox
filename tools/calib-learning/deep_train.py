@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# @version 4.22.5
+# @version 4.24.0
 
 """灵感叶子字幕语料 → 学习库深度训练。
 

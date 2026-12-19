@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /// <reference types="vite/client" />
 import type {
@@ -16,6 +16,9 @@ import type {
 } from '../../shared/types'
 
 declare global {
+  /** 构建期由 electron.vite.config.ts 注入的应用版本（源：apps/desktop/package.json）。 */
+  const __APP_VERSION__: string
+
   interface Window {
     api: SubtitleApi & PipelineApi & { live: LiveApi }
     winControls: WinControlsApi
@@ -48,7 +51,11 @@ declare global {
     appearance: AppearanceApi
     /** 字幕校准作业 API（window.vt.calibAgent）。 */
     vt: { calibAgent: CalibAgentApi }
-    filePath?: { forFile(file: File): string }
+    filePath?: {
+      forFile(file: File): string
+      /** 编辑页激活期间由 preload 在隔离世界捕获文件拖放（File 不经 contextBridge）。 */
+      setEditDropCapture?(enabled: boolean): void
+    }
     /** P6-4 读取的关闭旁路标记：closeWindowNow() 置位后，beforeunload 确认逻辑放行关闭。 */
     __playerCloseBypass?: boolean
   }

@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 功能积木的公共类型。
@@ -177,6 +177,12 @@ export interface FeatureShellContext {
    * 直接渲染积木（无壳层）时可能缺省，调用方应退化为「无法读取路径」。
    */
   filePathForDroppedFile?: (file: File) => string
+  /**
+   * 开关「编辑页文件拖放捕获」：由壳层转调 preload 隔离世界的捕获监听
+   * （拖放时直接对原生 File 调 webUtils.getPathForFile，再经 player:drop 回投）。
+   * 缺省（旧 preload / 无壳层）时页面退回主世界 DOM drop 兜底。
+   */
+  setEditDropCapture?: (enabled: boolean) => void
 }
 
 /** 壳层对外暴露的页面元数据；不包含渲染实现与服务细节。 */

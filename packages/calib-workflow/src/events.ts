@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -12,6 +12,11 @@ export type WorkflowEventType =
   | 'resume.replay'
   | 'chunk.skipped'
   | 'validation.adjudicated'
+  // 窗口化并发：proposeWindow 里每个 worker 真实提议的起止（带 window/worker）。
+  // 与 runChunk 提交阶段的 step.finished PROPOSE 区分——后者是串行归位时刻，
+  // 前者才是 LLM 实际在飞区间，用于按块区间时间戳验证并发重叠。
+  | 'chunk.propose.started'
+  | 'chunk.propose.finished'
   | 'run.finished'
 
 export interface WorkflowEvent {

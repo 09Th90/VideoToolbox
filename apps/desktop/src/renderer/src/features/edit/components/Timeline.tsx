@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * Canvas 虚拟化时间轴（标尺 + 波形 + cue 轨 + 播放头）。
@@ -268,6 +268,11 @@ export function Timeline(props: TimelineProps) {
 
     const cues = previewRef.current ?? state.cues
     const selection = new Set(state.selection)
+    // 颜色只在绘制开头读一次：getComputedStyle 是同步样式计算，放进逐条循环
+    // 会在整片适配（6704 条全在视口内）× 播放期每帧重绘时把渲染进程拖死。
+    const colorAccentSelected = colorAccent + '66'
+    const colorAccentSoft2 = cssVar('--accent-soft-2', 'rgba(69,200,119,0.3)')
+    const colorAccentRing = cssVar('--accent-ring', 'rgba(69,200,119,0.45)')
     let drawn = 0
     if (cues.length > 0) {
       let i = firstVisibleIndex(cues, fromMs)
@@ -282,17 +287,22 @@ export function Timeline(props: TimelineProps) {
         drawn += 1
         const selected = selection.has(i)
         const isCurrent = state.currentIndex === i
-        context.fillStyle = selected
-          ? colorAccent + '66'
-          : cssVar('--accent-soft-2', 'rgba(69,200,119,0.3)')
-        context.strokeStyle = selected ? colorAccent : cssVar('--accent-ring', 'rgba(69,200,119,0.45)')
+        const blockWidth = right - left
+        // 缩得很小时整屏几千条：不圆角、不描边、不写字，直接 1px 细条。
+        if (blockWidth < 3 && !selected) {
+          context.fillStyle = isCurrent ? colorAccent : colorAccentSoft2
+          context.fillRect(left, trackTop + 6, Math.max(1, blockWidth), trackBottom - trackTop - 12)
+          continue
+        }
+        context.fillStyle = selected ? colorAccentSelected : colorAccentSoft2
+        context.strokeStyle = selected ? colorAccent : colorAccentRing
         // 当前 cue：accent 虚线描边；选中态优先（实线 + 实心）。
         if (isCurrent && !selected) context.setLineDash([4, 3])
-        roundRect(context, left, trackTop + 5, right - left, trackBottom - trackTop - 10, 4)
+        roundRect(context, left, trackTop + 5, blockWidth, trackBottom - trackTop - 10, 4)
         context.fill()
         context.stroke()
         context.setLineDash([])
-        if (right - left > 20) {
+        if (blockWidth > 20) {
           context.fillStyle = colorText
           context.textBaseline = 'top'
           context.font = '10px sans-serif'
@@ -309,6 +319,13 @@ export function Timeline(props: TimelineProps) {
       context.font = '12px sans-serif'
       context.textBaseline = 'middle'
       context.fillText('没有字幕 —— 打开字幕（Ctrl+Shift+O）或用「插入」新建一条', 12, (trackTop + trackBottom) / 2)
+    } else if (drawn === 0) {
+      // 有字幕但一条都没落进视口：不提示的话很容易被当成「字幕丢了」。
+      // 超长片源（几小时）默认 100 px/s 只能看 10 秒，一打开就是空白区间很常见。
+      context.fillStyle = colorDim
+      context.font = '12px sans-serif'
+      context.textBaseline = 'middle'
+      context.fillText('当前视图内没有字幕 —— Ctrl+0 适配全部，或拖动下方滚动', 12, (trackTop + trackBottom) / 2)
     }
 
     /* 框选高亮 */

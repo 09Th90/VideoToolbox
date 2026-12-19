@@ -1,10 +1,10 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 主进程 / preload / 渲染层共享的数据契约。
  * 只放纯类型与常量，不引入任何 Electron、Node 或 DOM 依赖。
  */
-import type { PlayerRectPayload, PlayerStatePayload } from './player-contract'
+import type { PlayerDropPayload, PlayerPointerPayload, PlayerRectPayload, PlayerStatePayload } from './player-contract'
 import type {
   CalibAdvancedSection,
   DecisionSection,
@@ -29,7 +29,7 @@ export type {
 export type { TranscribeSection } from './transcribe-prefs'
 
 /** 播放器独立平面的载荷类型一并从这里暴露（定义本体在 player-contract.ts）。 */
-export type { PlayerRectPayload, PlayerStatePayload } from './player-contract'
+export type { PlayerDropPayload, PlayerPointerPayload, PlayerRectPayload, PlayerStatePayload } from './player-contract'
 
 export type ThemeMode = 'dark' | 'light'
 export type LogLevel = 'dim' | 'info' | 'ok' | 'err' | 'warn'
@@ -439,8 +439,8 @@ export type MediaFileKind = 'video' | 'audio' | 'subtitle'
 export interface PickMediaOptions {
   title?: string
   defaultPath?: string
-  /** media（默认）= 视频/音频/字幕；image = 仅图片（界面背景用）。 */
-  kind?: 'media' | 'image'
+  /** media（默认）= 视频/音频/字幕；image = 仅图片（界面背景用）；danmaku = 仅弹幕 JSON（.json/.jsonl）。 */
+  kind?: 'media' | 'image' | 'danmaku'
 }
 
 /**
@@ -752,6 +752,26 @@ export interface ComposeRunOptions {
   audioCodec?: 'aac' | 'copy'
   /** mkv 是 Python 的独立软字幕封装模式（等价于 container=mkv + soft）。 */
   mode?: 'soft' | 'burn' | 'mkv'
+  /**
+   * 硬烧（mode=burn）的压缩配方。缺省 libx264 / crf 22 / preset medium ——
+   * 与弹幕线 encode_burn 同一套「低码率、保清晰」的思路，不再用 crf 18
+   * （那档会把已压过的源撑成 2~4 倍）。soft / mkv 下这些字段无效。
+   */
+  encoder?: 'libx264' | 'libx265' | 'nvenc'
+  /** 质量档 0~51（NVENC 下当 CQ）；缺省 22。 */
+  crf?: number
+  /** 编码 preset；NVENC 用 p1~p7，其余用 x264/x265 档位名。 */
+  preset?: string
+  /** 目标码率 kbps；0 = 不封顶（纯 CRF / CQ）。 */
+  bitrate?: number
+  /** 10bit（仅 libx265 / nvenc）。 */
+  tenBit?: boolean
+  /**
+   * 仅主进程消费：合成结束（含失败）后删除 `sub` 指向的临时字幕文件。
+   * 编辑页硬字幕烧录会在合成前用当前字幕 + 当前样式实时渲染一份 `.ass`，靠它清理；
+   * 仅当 `sub` 是绝对路径且扩展名为 `.ass` 时才生效，不会误删用户的 srt。
+   */
+  removeSubAfter?: boolean
 }
 
 export interface ComposeRunResult {
@@ -798,6 +818,8 @@ export interface DownloadStartOptions {
   height?: number | null
   dir?: string | null
   withSubs?: boolean
+  /** true=同时下载直播聊天弹幕 JSON（YouTube live_chat 回放）。缺省 false。 */
+  withDanmaku?: boolean
   timeoutMs?: number
 }
 
@@ -962,6 +984,65 @@ export interface AssStyle {
   back_color: string
   pos_x: number | null
   pos_y: number | null
+}
+
+/**
+ * 字幕样式预设（字幕编辑「轨道样式」下拉的数据源）。
+ * 只携带外观字段：字体/字号/边距/对齐保持用户当前值，套用时按 patch 合并。
+ */
+export interface StylePreset {
+  id: string
+  name: string
+  nameEn?: string
+  category: 'none' | 'outline' | 'background_box' | 'drop_shadow'
+  /** 仅含 color / outline_color / outline / shadow / border_style / back_color 等外观键。 */
+  style: Partial<AssStyle>
+  /** 来源数据包名（zip 文件名）。 */
+  source: string
+  /** 该预设无法在 ASS 中表达的属性（圆角、模糊等），导入时记录。 */
+  notes?: string[]
+  /**
+   * 像素基准字号（同源 V2 包 = 60）：`style` 里的 outline / shadow 是这一字号下
+   * 的实测值，套用到别的字号时按 `当前字号 / basisSize` 等比换算。
+   * 老数据包/ASS 导入没有该字段，按绝对像素直接套用。
+   */
+  basisSize?: number
+}
+
+/** 数据包附带字体（已复制进库；`family` 来自字体 name 表，ASS Fontname 用它）。 */
+export interface StylePresetFont {
+  file: string
+  family: string
+  fullName: string
+}
+
+/** edit:presets.list 结果。 */
+export interface StylePresetsListResult {
+  ok: boolean
+  presets: StylePreset[]
+  /** 数据包内附带的字体（已复制进库，UI 可提示）。 */
+  fonts: StylePresetFont[]
+  /** 预设库目录（排查用）。 */
+  dir: string
+  error?: string
+}
+
+/** edit:presets.import 结果。 */
+export interface StylePresetsImportResult {
+  ok: boolean
+  canceled?: boolean
+  imported: number
+  skipped: number
+  warnings: string[]
+  presets: StylePreset[]
+  error?: string
+}
+
+/** edit:presets.remove 结果。 */
+export interface StylePresetsRemoveResult {
+  ok: boolean
+  presets: StylePreset[]
+  error?: string
 }
 
 /** 编辑档统计。 */
@@ -1240,6 +1321,10 @@ export interface SubtitleApi {
   translateRun(opts: TranslateRunOptions): Promise<TranslateRunResult>
   transcribeRun(opts: TranscribeRunOptions): Promise<TranscribeRunResult>
   composeRun(opts: ComposeRunOptions): Promise<ComposeRunResult>
+  /** 字幕样式预设库（字幕编辑「轨道样式」）：列表 / 导入 zip / 删除。可选，宿主未接时 UI 降级。 */
+  editPresetsList?(): Promise<StylePresetsListResult>
+  editPresetsImport?(): Promise<StylePresetsImportResult>
+  editPresetsRemove?(id: string): Promise<StylePresetsRemoveResult>
   /** 声纹面板：查询 / 名单 / 开关 / 录入 / 删除（录入复用 Python 声纹引擎）。 */
   voiceprintCall(request: VoiceprintAction): Promise<VoiceprintCallResult>
   onLog(cb: (payload: LogPayload) => void): () => void
@@ -1315,6 +1400,11 @@ export interface PlayerServiceError {
  * player:command 动作联合（ADR §10.3 ops 逐字）：
  * load {file} / play / pause / seek {ms, exact?} / step {n} / speed {rate} / close。
  * 音量、info、截图等不在冻结集内的能力一律不扩。
+ *
+ * `sub`（v1.15.10 扩）：预览字幕。视频是 libmpv 的 WS_CHILD 原生子窗，
+ * 与 Chromium 合成平面同父同级，DOM 覆盖层永远被它盖住——字幕只能交给
+ * mpv 的 libass 画。载荷是 cues + style（daemon 侧调 render_ass 渲染，
+ * 与导出/烧录同一份实现），空 cues = 摘轨。
  */
 export type PlayerCommandAction =
   | { action: 'load'; file: string }
@@ -1324,6 +1414,7 @@ export type PlayerCommandAction =
   | { action: 'step'; n: number }
   | { action: 'speed'; rate: number }
   | { action: 'close' }
+  | { action: 'sub'; cues: EditorCue[]; style: AssStyle | null }
 
 /**
  * player:command 结果：无 partial（命令要么受理要么失败）；
@@ -1345,6 +1436,16 @@ export interface PlayerApi {
 export interface PlayerControlsApi {
   playerRect(rect: PlayerRectPayload): void
   onPlayerState(cb: (payload: PlayerStatePayload) => void): () => void
+  /**
+   * 视频区鼠标动作（mpv 子窗捕获后由主进程转发）。返回取消订阅函数。
+   * 宿主未接这条通道时页面降级为「视频区不可交互」，不伪造点击。
+   */
+  onPlayerPointer?(cb: (payload: PlayerPointerPayload) => void): () => void
+  /**
+   * 视频区原生拖放（mpv 子窗 WM_DROPFILES → 主进程 → 渲染层）：文件路径列表。
+   * 拖到视频画面松手时 DOM 收不到 drop，这条路保证仍能导入视频 / 字幕 / 弹幕 JSON。
+   */
+  onPlayerDrop?(cb: (payload: PlayerDropPayload) => void): () => void
 }
 
 /* ------------------------------------------------------------------ *
@@ -1479,8 +1580,12 @@ export interface PipelineJob {
   sourcePath?: string
   sourceRoot?: string
   skipPackage?: boolean
-  /** 下载进度 0–100。 */
+  /** 下载进度 0–100（校准链不写该字段，恒 0；块进度看 chunkDone/chunkTotal）。 */
   progress: number
+  /** 校准块已完成数（来自 run.events.jsonl 的 COMMIT 事件；非校准任务为 0）。 */
+  chunkDone?: number
+  /** 校准块总数（来自 run.events.jsonl 的 PLAN 事件；非校准任务为 0）。 */
+  chunkTotal?: number
   stages: PipelineStage[]
 }
 
@@ -1708,6 +1813,7 @@ export type LiveErrorCode =
   | 'asr-unavailable'
   | 'backend-unavailable'
   | 'engine-error'
+  | 'voiceprint-unavailable'
   | 'already-running'
   | 'timeout'
   | 'internal'
@@ -1811,6 +1917,29 @@ export interface LiveCalibStats {
   error: string | null
 }
 
+/** 实时声纹过滤统计；旧 daemon 可能缺省整个字段。 */
+export interface LiveVoiceprintStats {
+  enabled: boolean
+  name: string
+  ready: boolean
+  model_present: boolean
+  threshold: number | null
+  low: number | null
+  source: string
+  policy: string
+  skip_interim: boolean
+  on_error: string
+  seen: number
+  kept: number
+  dropped: number
+  review_kept: number
+  errors: number
+  last_score: number | null
+  last_state: string
+  last_ms: number
+  last_error: string | null
+}
+
 export interface LiveSinksStats {
   sinks: Array<{ name: string; records: number }>
 }
@@ -1824,6 +1953,8 @@ export interface LiveStats {
   local: LiveLocalStats
   cloud: LiveCloudStats
   calib: LiveCalibStats
+  /** 实时声纹过滤；旧 daemon / 测试桩可能缺省。 */
+  voiceprint?: LiveVoiceprintStats
   sinks: LiveSinksStats
   srt: { path: string; records: number }
   asr_configured: boolean
@@ -1947,6 +2078,16 @@ export interface LiveConfigSnapshot {
     retries: number
   }
   calib: { enabled: boolean; mode: string; extra_terms: Record<string, string> }
+  /** 实时声纹过滤；旧 daemon 快照可能缺省。 */
+  voiceprint?: {
+    enabled: boolean
+    name: string
+    review_policy: 'strict' | 'balanced' | 'recall'
+    min_speech_ms: number
+    review_min_s: number
+    skip_interim: boolean
+    on_error: 'drop' | 'pass'
+  }
   state: {
     fail_threshold: number
     local_min_hold_s: number
@@ -2089,6 +2230,9 @@ export interface OverlayState {
   bounds: OverlayBounds | null
 }
 
+/** 宽度调整锚点：left = 左边缘固定（向右扩），right = 右边缘固定（向左扩），center = 两边分摊。 */
+export type OverlayResizeAnchor = 'left' | 'right' | 'center'
+
 /**
  * live daemon 独立平面订阅（口径同 PipelineControlsApi）：
  * state / cues / log 三平面事件；不走 invoke 白名单、不计业务通道。
@@ -2109,6 +2253,12 @@ export interface OverlayApi {
   setClickThrough(enabled: boolean): void
   /** 字号微调；delta 通常为 ±2；主进程执行 main 14–72 钳制与 sub 派生。 */
   setFontSize(delta: number): void
+  /** 宽度增量；anchor 决定固定边（默认 center）。高度由内容实测自动决定。 */
+  resizeWidth(delta: number, anchor?: OverlayResizeAnchor): void
+  /** 渲染层实测内容高度上报（自动高度，防止换行被裁）。 */
+  reportContentHeight(height: number): void
+  /** 自绘拖动：按屏幕像素增量移动窗口。 */
+  moveBy(dx: number, dy: number): void
   /** 取当前悬浮窗状态快照。 */
   getState(): OverlayState
   /** 订阅状态变化；返回取消函数。 */

@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * IPC 功能模块共用的主进程运行时助手：
@@ -44,10 +44,20 @@ export function emitToRenderer<C extends IpcEventChannel>(
 
 /**
  * player:state 独立平面（不进 IpcEventContract，同 win: 口径）：
- * 向当前聚焦窗口推送播放器状态增量；无窗口时静默丢弃。
+ * 向**所有存活窗口**广播播放器状态增量。
+ *
+ * 早期实现只发聚焦窗口（`focusedWindow()`）；直播 overlay 悬浮窗存在时，
+ * `getAllWindows()` 顺序不保证主窗在前，状态帧可能落进 overlay，主编缉页
+ * 收不到 → playerStatus 永远 loading → 视频区保持 #000 不透明，表现为
+ * 「有声音、时间轴在走，但画面全黑」。广播后由各窗口自行订阅，overlay 的
+ * preload 不订阅该通道，事件直接丢弃，无副作用。
+ *
+ * 函数名保留（历史调用点不改），语义已是广播。
  */
 export function emitToFocusedPlayer(channel: PlayerEventChannel, payload: PlayerStatePayload): void {
-  sendToWindow(focusedWindow(), channel, payload)
+  for (const win of BrowserWindow.getAllWindows()) {
+    sendToWindow(win, channel, payload)
+  }
 }
 
 export function log(scope: LogScope, text: string, level: LogLevel = 'dim'): void {

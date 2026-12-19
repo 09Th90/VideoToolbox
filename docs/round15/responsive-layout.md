@@ -159,7 +159,7 @@ npx electron tools/visual/responsive-audit.js --sizes=1180x729,1920x1080 --only=
 | --- | --- | --- | --- |
 | 构建 | `node tools/visual/locked.mjs npm run build -w @vt/desktop` | **PASS**（tsc + vite，无 error） | `.cache/w5-build.log` |
 | 类型检查 | `npm run typecheck` | **PASS**（exit 0） | `.cache/w5-typecheck.log` |
-| 双击最大化 | `npx electron tools/window/titlebar-dblclick-check.js` | **PASS**（`win:maximized` 事件 [true,false]） | `.cache/w5-dblclick.log` |
+| 双击最大化 | `npx electron tools/window/titlebar-dblclick-check.js` | **PASS**（`win:maximized` 事件 [true,false]；**2026-12-15 更正**：旧版这条是假阳性，见 6.3） | `.cache/w5-dblclick.log` |
 | UI 冒烟 | `npm run test:ui` | **PASS**（exit 0） | `.cache/w5-test-ui.log` |
 | 视频库冒烟 | `npm run test:library:smoke` | **PASS**（exit 0） | `.cache/w5-test-library-smoke.log` |
 | 透明窗口 | `npm run test:transparent` | **FAIL（= 改动前基线，非本轮引入）** 19 条，见 6.2 | `.cache/w5-test-transparent.log`、`.cache/r15-ab/transparent-head.log`、`.cache/r15-ab/transparent-r15-rerun.log` |
@@ -181,6 +181,33 @@ npx electron tools/visual/responsive-audit.js --sizes=1180x729,1920x1080 --only=
   说明 2× 切换没作用到播放位置，属播放器通道问题，和布局无关（`.ed-video-host` 尺寸变化不影响 `positionMs`）。
 
 两项都需要单独一轮修（前者是检查器口径 vs `.page-backdrop` 分层，后者是倍速下发），不在本轮响应式范围内。
+
+### 6.3 更正：双击最大化这条曾经的 PASS 是假阳性（2026-12-15）
+
+现象：真实双击顶栏没有任何反应，但检查器一直 PASS。
+
+三个叠加原因：
+
+1. `.shell-top` 当时挂着 `-webkit-app-region: drag`。Chromium 把拖拽区当非客户区（命中测试 `HTCAPTION`），**整个顶栏的指针事件被系统拿走**，渲染层收不到 `dblclick`。
+2. 主窗是 `transparent: true`，Electron 对透明窗口摘掉 `WS_MAXIMIZEBOX`（PR #28207，官方文档明写「透明窗口不能双击标题栏最大化」），系统那条 `SC_MAXIMIZE` 本来就被关掉。
+3. 旧检查器用 `SendMessageW(WM_NCLBUTTONDBLCLK)` 手工投消息，绕过了命中测试与真实输入链；而兜底的 `hookWindowMessage` 只吃得到 `SendMessage` 投递的消息，真实双击是 posted 消息，钩子收不到。
+
+改法与现在的口径：
+
+- 顶栏去掉 drag 区，拖动/双击改由渲染层 `useTitlebarGesture` 接管：位移 ≥4px 发 `win:start-system-move`（主进程 `ReleaseCapture` + `WM_SYSCOMMAND(SC_MOVE|HTCAPTION)` 进系统移动循环），双击发 `win:toggle-maximize`。
+- 检查器改用 `webContents.sendInputEvent`（第二轮 `clickCount=2`）造**真实 DOM 双击**，并加一条守卫断言：`.shell-top` 的计算 `-webkit-app-region` 不能是 `drag`。
+- 拖动另有一档 `--real-drag`：真实 OS 输入压住左键拖 60 DIP，断言窗口跟手（会真的动一下鼠标，约 1.5 秒，只在人工验收时跑）。2026-12-15 实测位移 53px（差值来自 4px 阈值与首帧延迟）。
+
+### 6.4 补正：`sendInputEvent` 还漏了「顶边缩放热区」（2026-12-15 下午）
+
+用户反馈「双击顶部依旧失败」。用真实 OS 输入复测（`--real-dblclick`）后定位到第三条独立原因：
+
+- `sendInputEvent` 绕过 Windows 命中测试，所以顶边那段探不到。补 `WS_THICKFRAME` 之后，窗口**最上沿约 4 DIP 是原生缩放边框**（命中测试 `HTTOP`），指针事件归系统，DOM 收不到 `dblclick`；而最大化后「双击顶部还原」正是点在屏幕顶边上。
+- 修法：最大化 / 还原事件里 `setResizable(!isMaximized())`。Chromium 的命中测试看 `resizable` 标志而不是窗口样式位，最大化时关掉可缩放就把这条热区收掉，双击回到客户区；还原时再开回来，四边缩放与 Aero Snap 不受影响。
+- 另补一条「满屏但没最大化」的兜底：用户把窗口拖到铺满工作区时 `isMaximized()` 仍是 `false`，此时 `maximize()` 画面毫无变化（看起来就是双击没反应）；`toggleMaximizeWindow` 遇到这种状态先还原成 1180×729 基线尺寸。
+- 门禁新增 `--real-dblclick`：真实 OS 输入先在面包屑双击断言最大化，再在**窗口最上沿 y=2 DIP** 双击断言还原，并断言还原后 `isResizable()` 已恢复。`sendInputEvent` 那条继续跑，两条互补。
+
+启动方式也顺带记一笔：仓根 `electron .` 会报 `Unable to find Electron app`（根 `package.json` 没有 `main`），桌面端要从 `apps/desktop` 起（`npm start -w @vt/desktop`）。
 
 ## 7. 已知行为变化与风险
 

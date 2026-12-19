@@ -1,7 +1,7 @@
-// @version 4.22.5
+// @version 4.24.0
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ComponentProps, ReactElement } from 'react'
+import type { ComponentProps, MouseEvent as ReactMouseEvent, ReactElement } from 'react'
 import { ConfigProvider } from './store/config'
 import { ToastProvider } from './ui/primitives'
 import { Icon } from './ui/Icon'
@@ -25,8 +25,8 @@ import appIcon from './assets/app-icon.png'
 /** FeaturePageHost 的 props；panel 元素按同一签名注入。 */
 type PanelHostProps = ComponentProps<typeof FeaturePageHost>
 
-/** 与 package.json 同步的应用版本（顶栏与状态栏同源）。 */
-const APP_VERSION = '4.22.5'
+/** 应用版本：构建期由 electron.vite.config.ts 从 package.json 注入，不再手写。 */
+const APP_VERSION = __APP_VERSION__
 
 /** 页面 → 背景配置字段（未单独设置时回落到全局背景）。 */
 const PAGE_BG_KEY = {
@@ -40,6 +40,72 @@ const PAGE_BG_KEY = {
 
 /** 顶部导航里的分组分隔线（基线：实时字幕与字幕处理之间有一条 1px 分隔线）。 */
 const NAV_SEPARATOR_BEFORE: ReadonlySet<string> = new Set(['subtitle'])
+
+/** 顶栏里这些元素自己吃鼠标：命中它们时不做拖动 / 双击最大化。 */
+const TITLEBAR_INTERACTIVE = 'button, a, input, select, textarea, [data-no-drag]'
+
+/** 按住后位移超过这个像素才算拖动，避免单击 / 双击被误判成拖窗。 */
+const TITLEBAR_DRAG_THRESHOLD = 4
+
+function isTitlebarInteractive(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(TITLEBAR_INTERACTIVE) !== null
+}
+
+/**
+ * 顶栏手势：拖动 + 双击最大化。
+ *
+ * 为什么不用 CSS 的 `-webkit-app-region: drag`：拖拽区会被 Chromium 当非客户区
+ * （命中测试返回 HTCAPTION），整个顶栏的指针事件被系统拿走，渲染层收不到 dblclick；
+ * 而透明窗口又被 Electron 摘掉 WS_MAXIMIZEBOX，系统那条双击最大化本来就是关的。
+ * 所以这里自己采集位移，交给主进程进系统移动循环（拖动 / 贴边手感与原生一致），
+ * 双击则在渲染层直接走 win:toggle-maximize。
+ */
+function useTitlebarGesture(): {
+  onMouseDown: (event: ReactMouseEvent<HTMLDivElement>) => void
+  onDoubleClick: (event: ReactMouseEvent<HTMLDivElement>) => void
+} {
+  const press = useRef<{ x: number; y: number; moved: boolean } | null>(null)
+  // 拖动过的手势会置位：紧接着系统可能仍按 clickCount=2 派发 dblclick，这里压掉一次。
+  const suppressDoubleClick = useRef(false)
+
+  useEffect(() => {
+    const onMove = (event: MouseEvent): void => {
+      const state = press.current
+      if (!state || state.moved) return
+      const dx = Math.abs(event.clientX - state.x)
+      const dy = Math.abs(event.clientY - state.y)
+      if (dx < TITLEBAR_DRAG_THRESHOLD && dy < TITLEBAR_DRAG_THRESHOLD) return
+      state.moved = true
+      suppressDoubleClick.current = true
+      window.winControls?.startSystemMove()
+    }
+    const onUp = (): void => {
+      // 干净的单击（没位移）才解除抑制：这样「点一下再拖」不会被当成双击。
+      if (press.current && !press.current.moved) suppressDoubleClick.current = false
+      press.current = null
+    }
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+    window.addEventListener('blur', onUp)
+    return () => {
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+      window.removeEventListener('blur', onUp)
+    }
+  }, [])
+
+  const onMouseDown = useCallback((event: ReactMouseEvent<HTMLDivElement>): void => {
+    if (event.button !== 0 || isTitlebarInteractive(event.target)) return
+    press.current = { x: event.clientX, y: event.clientY, moved: false }
+  }, [])
+
+  const onDoubleClick = useCallback((event: ReactMouseEvent<HTMLDivElement>): void => {
+    if (isTitlebarInteractive(event.target) || suppressDoubleClick.current) return
+    window.winControls?.toggleMaximize()
+  }, [])
+
+  return { onMouseDown, onDoubleClick }
+}
 
 export default function App() {
   return (
@@ -63,6 +129,7 @@ function Shell() {
   const snapTimer = useRef<number | null>(null)
 
   const featureConfig = useFeatureConfig()
+  const titlebarGesture = useTitlebarGesture()
   const featureEvents = useMemo(() => createFeatureEvents(), [])
   const navigation = useMemo(() => buildNavigation(), [])
   // 主题 / 主题色 / 缩放现在以 config.json 的 ui 分区为唯一真源：
@@ -89,6 +156,10 @@ function Shell() {
     const fromBridge = window.filePath?.forFile(file) || ''
     const fallback = (file as File & { path?: string }).path || ''
     return fromBridge || fallback
+  }, [])
+  // 编辑页拖放捕获由 preload 隔离世界接管（原生 File 直接取路径）。
+  const setEditDropCapture = useCallback((enabled: boolean): void => {
+    window.filePath?.setEditDropCapture?.(enabled)
   }, [])
   // 主题 / 主题色属于壳层运行态；统一打包后同时给旧页面与积木页注入。
   const panelElements = useRef(
@@ -134,10 +205,12 @@ function Shell() {
         panelElements.current.set(slotKey, { element, props })
         return element
       },
-      filePathForDroppedFile
+      filePathForDroppedFile,
+      // 只在 preload 真提供捕获能力时才注入：旧 preload 下页面据此自动退回 DOM drop 兜底。
+      ...(typeof window.filePath?.setEditDropCapture === 'function' ? { setEditDropCapture } : {})
     }
     return context
-  }, [page, themeMode, accent, navigate, filePathForDroppedFile, featureConfig, featureEvents])
+  }, [page, themeMode, accent, navigate, filePathForDroppedFile, setEditDropCapture, featureConfig, featureEvents])
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: light)')
@@ -229,6 +302,15 @@ function Shell() {
     if (page && !findPageDefinition(page)) setPage(resolvePageId(page))
   }, [page])
 
+  // 离开编辑页兜底收起原生播放子窗：mpv 是 daemon 进程建的原生 `WS_CHILD`，
+  // 不随 React 卸载消失，只能靠零矩形让它隐藏。编辑页内部的 usePlayerRect 已经
+  // 覆盖 active 变化与卸载两条路径，这里再兜一层——页面切换过程中任何一次漏发
+  // 都会表现为「停在首页，中间浮着一块视频画面压在内容上」。
+  useEffect(() => {
+    if (page === 'edit') return
+    window.playerControls?.playerRect?.({ x: 0, y: 0, w: 0, h: 0, dpr: 1 })
+  }, [page])
+
   const renderPage = (definition: PageDefinition) => {
     if (!mountedPages.includes(definition.id)) return null
 
@@ -266,7 +348,11 @@ function Shell() {
 
   return (
     <div className="app-frame">
-      <div className="shell-top">
+      <div
+        className="shell-top"
+        onMouseDown={titlebarGesture.onMouseDown}
+        onDoubleClick={titlebarGesture.onDoubleClick}
+      >
         <div className="top-left">
           <button
             type="button"
@@ -284,7 +370,7 @@ function Shell() {
           <div className="shell-crumb">视频工具箱 / {currentLabel}</div>
         </header>
 
-        <div className="win-buttons" onMouseLeave={closeSnap}>
+        <div className="win-buttons" data-no-drag onMouseLeave={closeSnap}>
           <button
             type="button"
             className="win-btn"

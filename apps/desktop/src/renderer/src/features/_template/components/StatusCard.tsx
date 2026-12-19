@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 import type { ReactNode } from 'react'
 import { Card } from '../../../ui/primitives'

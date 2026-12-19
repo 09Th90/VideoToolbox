@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 import type { CalibHostAiRole } from '@vt/shared'
 import { fallbackCaps } from '../../shared/ai-model-caps'

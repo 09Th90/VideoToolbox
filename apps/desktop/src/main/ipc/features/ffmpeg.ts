@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /** 功能：外部依赖自检（ffmpeg:check）。 */
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'

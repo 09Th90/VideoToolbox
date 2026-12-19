@@ -1,0 +1,122 @@
+{
+  "command": "screen-shot",
+  "ts": "2026-12-04T19:48:10",
+  "dpiAwareness": "per-monitor-v2",
+  "hostPhysical": {
+    "x": 1436,
+    "y": 392,
+    "w": 1282,
+    "h": 722
+  },
+  "childPhysical": null,
+  "windowPhysical": null,
+  "childHwnd": null,
+  "mpvHwnd": null,
+  "fullShot": {
+    "path": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\docs\\round7\\spike-shots\\p6_live_transparent-live_screen_full.png",
+    "x": 0,
+    "y": 0,
+    "w": 3200,
+    "h": 2000,
+    "captured": true,
+    "saved": true
+  },
+  "cropShot": {
+    "path": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\docs\\round7\\spike-shots\\p6_live_transparent-live_screen_video_crop.png",
+    "x": 1435,
+    "y": 391,
+    "w": 1284,
+    "h": 724,
+    "captured": true,
+    "saved": true
+  },
+  "bitBlt": {
+    "imageSize": {
+      "w": 3200,
+      "h": 2000
+    },
+    "step": 4,
+    "tol": 15,
+    "barBBox": null,
+    "barPxInsideHost": 0,
+    "barPxOutsideHost": 0,
+    "barPxInsideChild": null,
+    "barPxOutsideChild": null,
+    "barPxInWindowOutsideHost": null,
+    "barPxOutsideWindow": null,
+    "barCountsPerColor": {
+      "red": 0,
+      "green": 0,
+      "blue": 0,
+      "yellow": 0,
+      "cyan": 0,
+      "magenta": 0
+    },
+    "edgeErrorHost": null,
+    "edgeErrorChild": null
+  },
+  "cropAnalysis": {
+    "imageSize": {
+      "w": 1284,
+      "h": 724
+    },
+    "step": 4,
+    "tol": 15,
+    "barBBox": null,
+    "barPxInsideHost": 0,
+    "barPxOutsideHost": 0,
+    "barPxInsideChild": null,
+    "barPxOutsideChild": null,
+    "barPxInWindowOutsideHost": null,
+    "barPxOutsideWindow": null,
+    "barCountsPerColor": {
+      "red": 0,
+      "green": 0,
+      "blue": 0,
+      "yellow": 0,
+      "cyan": 0,
+      "magenta": 0
+    },
+    "edgeErrorHost": null,
+    "edgeErrorChild": null,
+    "barRatioInsideHost": 0.0
+  },
+  "printWindow": null,
+  "hostPrintWindow": {
+    "shot": {
+      "path": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\docs\\round7\\spike-shots\\p6_live_transparent-live_host_print.png",
+      "x": 0,
+      "y": 0,
+      "w": 2160,
+      "h": 1440,
+      "captured": true,
+      "saved": true
+    },
+    "analysis": {
+      "imageSize": {
+        "w": 2160,
+        "h": 1440
+      },
+      "step": 4,
+      "tol": 15,
+      "barBBox": null,
+      "barPxInsideHost": 0,
+      "barPxOutsideHost": 0,
+      "barPxInsideChild": null,
+      "barPxOutsideChild": null,
+      "barPxInWindowOutsideHost": null,
+      "barPxOutsideWindow": null,
+      "barCountsPerColor": {
+        "red": 0,
+        "green": 0,
+        "blue": 0,
+        "yellow": 0,
+        "cyan": 0,
+        "magenta": 0
+      },
+      "edgeErrorHost": null,
+      "edgeErrorChild": null
+    },
+    "targetHwnd": 47390928
+  }
+}

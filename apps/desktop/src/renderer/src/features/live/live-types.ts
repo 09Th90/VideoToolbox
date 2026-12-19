@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 实时字幕积木的本地类型与常量。
@@ -137,6 +137,8 @@ export function errorCopy(code: LiveErrorCode, message: string): string {
       return '实时字幕已在运行'
     case 'engine-error':
       return '实时引擎出错'
+    case 'voiceprint-unavailable':
+      return message || '声纹过滤不可用：请检查目标声纹、模型文件与模板'
     case 'timeout':
       return '请求超时'
     case 'invalid-request':

@@ -1,4 +1,4 @@
-<!-- @version 4.22.5 -->
+<!-- @version 4.24.0 -->
 
 # features/edit —— 字幕编辑积木（Round7 / I5）
 
@@ -22,7 +22,7 @@ id=`edit`，order 40，nav「字幕编辑」（top）。legacy `pages/EditPage.t
 | --- | --- | --- |
 | set-text 原语 | transform 联合（12 action 冻结）无文本编辑 op；表格「改文本」走本地快照压栈（label「改文本」）+ dirty，随 edit:save 落盘 | 契约 §5.3 冻结无 set-text；文本属交互态（D4），不加第二套引擎 |
 | 纯「保存路径」对话框 | 另存 / 导出目标路径手输绝对路径（默认建议当前目录同名） | 宿主暂无 save-path 对话框；subtitle:saveSrt 会用 TS 引擎写文件（编辑域禁用，ADR §2.1） |
-| 内嵌字幕临时文件 | 字幕未保存时不写临时 embed.srt，直接提示「先保存」 | 渲染层禁 fs；Qt 版写临时文件依赖主进程能力，Phase 3 可经宿主服务补 |
+| 内嵌字幕临时文件 | soft / mkv 字幕未保存时仍不写临时 embed.srt，直接提示「先保存」；硬字幕烧录（burn）在合成前经 edit:save(export-ass) 把当前字幕 + 当前样式渲染成同目录 `.vt_edit_burn_<ts>.ass`（与预览同一份 render_ass），以 `.ass` 调 compose:run 并带 `removeSubAfter`，烧完由主进程清理 | 渲染层禁 fs；早期 burn 直接传 .srt，落进 compose-core 写死的 SRT_FORCE_STYLE（白字小号微软雅黑），与编辑页预览样式不一致 |
 | 播放同步 | positionMs / fps 经 daemon `player:state` 三方同步；Space 播放暂停、步进、倍速走真实控制链路 | live 播放器已接通（P6） |
 | 当前 cue 三方高亮 | 列表 / 时间轴 / 预览同步（indexAtMs 本地查询），播放头随 position 事件自动跟随 | live 播放器已接通（P6） |
 | 脏退出确认 | 离开页 / 关闭时弹脏退出确认模态（保留 / 放弃 / 取消）；状态栏「● 未保存」可见 | P6-4 已落地 |

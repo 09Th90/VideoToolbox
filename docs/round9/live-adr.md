@@ -595,6 +595,12 @@ export interface OverlayApi {
   setClickThrough(enabled: boolean): void
   /** 字号微调；delta 通常为 ±2；主进程执行 main 14–72 钳制与 sub 派生。 */
   setFontSize(delta: number): void
+  /** 宽度增量（2026-12-11 增补，见 A.12）；anchor 决定固定边，默认 center。 */
+  resizeWidth(delta: number, anchor?: 'left' | 'right' | 'center'): void
+  /** 渲染层实测内容高度（2026-12-11 增补，见 A.12）；自动高度唯一来源。 */
+  reportContentHeight(height: number): void
+  /** 自绘拖动位移增量（2026-12-11 增补，见 A.12）。 */
+  moveBy(dx: number, dy: number): void
   /** 取当前悬浮窗状态快照。 */
   getState(): OverlayState
   /** 订阅状态变化；返回取消函数。 */
@@ -649,3 +655,48 @@ export interface LivePlaneControlsApi {
 - `BackendConfig` 增加 `mode`（默认 `local`）、`local_model`、`local_model_dir`；`RouterStats` 增加 `mode`。`mode=local` 不 probe 云端；`mode=cloud` 且 key 完整才进云端，失败回退本地并标 `degraded`。
 - 许可门禁：CrispASR runtime MIT、Index-Echo Apache-2.0；`CRISPASR_DISTRIBUTION_ALLOWED=False` 时拒绝下载，默认走 faster-whisper。
 - 本修订以本附录 A.11 与 `contracts/live-service.schema.json` 为准；前文“7 op / 七种事件”为 I7-0 冻结时点记录，已被本节替代。
+
+## A.12 悬浮窗显示裁切 / 无法缩放修复（2026-12-11）
+
+现场问题：截图里三行字幕被压扁、长句第二行被裁；用户无法拖动或缩放悬浮窗。
+
+根因与口径修订：
+
+1. **高度必须由渲染层实测**：旧 `measureHeight = (history+main+sub)×1.35+28` 与 CSS 盒模型（`line-height 1.3` + 上下内边距 52 + 行距 8）不一致，默认字号下窗口约 131px、内容约 159px，且长句换行不会长高。现改为 overlay 渲染后上报 `overlay:content-height`（`#ov-content` 实测高度 + computed 内边距），主进程只做钳制（≥ 字号最小高度、≤ 工作区高−80）与锚定（下半屏保底边 / 上半屏保顶边）。`computeMinHeight()` 保留为字号变化 / 回底部 / 首显的最小高度。
+2. **尺寸交互自绘，不启用原生 resize**：透明无边框窗在 Windows 上原生 resize 不可靠，`resizable:false` 保持不变；新增左右 10px 热区拖宽（`overlay:resize-width`，payload `{delta, anchor: left|right|center}`）与卡片区域拖动（`overlay:move-by`，payload `{dx, dy}`）。页面“运行状态 → 尺寸”提供字号 ±2 与宽度 ±80 按钮，与滚轮 / 右键菜单同源。
+3. **首帧与 history**：主进程缓存最近一帧 `live:cues`（截最近 8 条），overlay `did-finish-load` / `show()` 时补发；最新 cue 为 interim 时 history 不再误删最后一条终版。
+4. **通道计数**：overlay 平面由 send 5 + event 1 扩为 send 8 + event 1（新增 `overlay:resize-width` / `overlay:content-height` / `overlay:move-by`），仍属独立窗口平面，不计业务通道（业务 35 不变），`test:live:contract` 同步为 9。
+
+验收：`tools/live/overlay-fit-check.js`（长双语字幕不溢出、600px 宽自动长高、宽度落盘、interim history 保留）+ `test:live:overlay-store`。
+
+## A.13 悬浮窗改为双语两行 + 拖动 / 拖宽二次修复（2026-12-11）
+
+本修订**覆盖 D-5 的三行口径**：用户明确要求「双语双行字幕」，悬浮层只显示两行——第一行译文（main）、第二行原文（sub），不再显示上一句 history。
+
+1. **两行口径**：`overlay.html` 移除 `#ov-history`；`composition.ts` 的 `deriveLines` 只派生 `main/sub/degraded/mainFont/subFont`，`HISTORY_CONNECTOR`、`HISTORY_MAX_CHARS`、history 字号一并删除；main 空仍退回 sub，sub==main 仍隐藏 sub，degraded 仍用 `#FFB86C`。
+2. **高度口径**：`computeMinHeight(main) = round((main+sub)×1.3) + 4 + 52`（两行之间只有一个 4px gap）；`OVERLAY_GAP_Y` 由 8 改为 4。默认 32/25 为 **130px**，14/12 为 **90px**；真实高度仍由 `overlay:content-height` 实测。
+3. **拖动可靠性**：顶部新增 14px 原生拖拽条 `#ov-drag`（`-webkit-app-region: drag`），由 Windows 命中测试处理，不依赖渲染层 pointer 事件；卡片其余区域保留自绘 pointer 拖动。非客户区右键经 `win.on('system-context-menu')` 拦截后弹同一菜单。
+4. **拖宽可发现性**：左右 10px 边条加 1.2% 白底，底部新增 18×18 斜角把手（左右各一，同样映射为宽度调整）；右键菜单新增「宽度 +80 / −80」。
+5. **穿透出口**：「运行状态」在 `clickThrough=true` 时显示「取消穿透」按钮。穿透态下悬浮窗收不到任何指针事件，页面是唯一恢复入口。
+6. **移动增量兜底**：`pointermove` 优先用 `movementX/Y`，`screenX/Y` 为 0 时仍能拖动；`screenX/Y` 差值保留为兜底。该改动在源码层，需下次构建/重启后生效。
+
+验收：`tools/live/overlay-fit-check.js` 增加「拖拽条 / 边条 / 斜角把手存在」「moveBy 端到端挪窗」「只显示两行、旧 history 文案不出现」三类断言；`test:live:overlay-store` 的 `computeMinHeight` 期望改为 130 / 90。由于用户要求不启动新程序，本轮未再运行 Electron 回归，需在重启后的构建上执行 `npm run test:live:overlay-fit` 复核。
+
+## A.14 实时字幕专有名词粗校 + 去除未翻译上屏（2026-12-11）
+
+1. **翻译前单行粗校**：`CloudBackend.produce` 在 ASR 出原文后、翻译前调 `Calibrator.calibrate(text)`。中文行先归正错形（`碎凯→隧铠`），英文行先修 ASR 断词/英文术语；错专名不能留到翻译后再补，否则译文已经被带偏。
+2. **输出前双语对粗校**：`LiveService._emit` 在去重前调 `Calibrator.calibrate_pair(main, sub)`。中文行套 `BILINGUAL_TERMS + CONTEXT_MAP（另一语言行作锚）+ WORD_MAP`；外文行套 `EN_ASR_SPLIT_FIXES + EN_LINE_TERM_FIXES`（仅 `bi` 模式）。本地/云端、预识别/终版统一走同一出口。
+3. **未翻译上屏**：删除 `CloudBackend.on_partial` 单语预上屏；`interim` 也先翻译，翻译失败直接返回 `[]`，不再显示「只有原文」的预识别行；终版翻译空时补一次 0.15s 重试；`EdgeTranslator.translate` 加 512 条 FIFO 缓存。
+4. **专名补充**：`BILINGUAL_TERMS` 增 `碎凯/遂凯/穗凯 → 隧铠`；`EN_LINE_TERM_FIXES` 增 `Sui Kai/Suikai/Sui-Kai → Mecha Suit`（4.0 穿戴式机甲官方英文名）。
+5. **生效条件**：Python 源码改动不需要重新构建 Electron，但运行中的实时字幕 Python 进程不会热加载；需在页面停止/启动实时字幕，或完全退出程序重开。当前遵守用户「不允许启动新的程序 / 不允许动电脑」约束，未做运行期验证。
+
+## A.15 实时字幕声纹过滤（只输出目标角色字幕，2026-12-11）
+
+1. **范围**：新增可选声纹过滤，只控制字幕，不改音频；不做源分离/回放路由，不做说话人分离和角色自动识别。默认 `voiceprint.enabled=false`，不改变现有字幕行为，只在下一次开始时生效。
+2. **复用**：过滤器 `features/live/voiceprint_filter.py` 复用 `features/voiceprint/speaker_voiceprint` 的 CAM++ `VoiceprintEncoder`、`load_template`、`resolve_thresholds`；实时页模板列表复用现有 `voiceprint:call`（`action=status`），不新建声纹库或 IPC 通道。
+3. **接点**：`LiveService._handle` 在 `router.produce` 前判定；非目标段不消耗 ASR。`start()` 在进入运行态前 `prepare()`，模型/模板/目标缺失抛 `LiveVoiceprintError`，daemon 映射为 `voiceprint-unavailable` 并保持停止态。
+4. **策略**：模板校准阈值；`keep` 保留，`drop` 丢弃，`review` 按 `review_policy`：strict 丢弃 / balanced 仅在片段不短于 `review_min_s` 保留 / recall 保留。默认 balanced、`review_min_s=0.8`。
+5. **interim**：启用声纹时默认 `skip_interim=true`。interim 用下一 seq 快照，终版若被判定非目标，现有 `_emit` 无撤回语义，错误半句会永久留在悬浮窗；因此只出终版。
+6. **运行中不改**：`apply_hot_update` 在运行中拒绝 `voiceprint.*`，页面禁用切换；停止后重新开始才读取新配置，当前已输出字幕不变。
+7. **兼容**：schema 的 `Stats.voiceprint` 为可选字段，旧 daemon 快照仍通过；`LiveVoiceprintStats` / `LiveConfigSnapshot.voiceprint` 在 TS 侧可选。
+8. **生效条件**：Python 源码改动需停止并重启实时字幕；React 卡片改动需重新构建 Electron。按用户约束本轮未启动程序、未构建、未做运行期验收。

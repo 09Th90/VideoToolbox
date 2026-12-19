@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 实时字幕积木页面（默认导出即被自动发现）。
@@ -16,6 +16,7 @@ import { Card } from '../../ui/primitives'
 import { useLiveWorkspace } from './use-live'
 import { SourcePicker } from './components/SourcePicker'
 import { ParamPanel } from './components/ParamPanel'
+import { VoiceprintCard } from './components/VoiceprintCard'
 import { ControlBar } from './components/ControlBar'
 import { DepsCard } from './components/DepsCard'
 import { StatusCard } from './components/StatusCard'
@@ -110,11 +111,25 @@ export function LiveFeaturePage({ active, api, config, events, shell = null }: F
                 />
               </Card>
 
+              <VoiceprintCard
+                templates={workspace.voiceprintTemplates}
+                enabled={workspace.voiceprintEnabled}
+                name={workspace.voiceprintName}
+                busy={workspace.voiceprintBusy || busy}
+                running={workspace.running}
+                stats={workspace.status?.stats.voiceprint}
+                onChange={(enabled, name) => void workspace.selectVoiceprint(enabled, name)}
+                onRefresh={() => void workspace.refreshVoiceprints()}
+              />
+
               <StatusCard
                 status={workspace.status}
                 statusText={statusText}
                 srtPath={workspace.srtPath}
                 overlay={workspace.overlay}
+                onFontStep={workspace.overlayFontStep}
+                onWidthStep={workspace.overlayWidthStep}
+                onDisableClickThrough={workspace.overlayDisableClickThrough}
                 className="lv-section lv-section-2"
               />
 

@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /** 森空岛公开签名接口（免密）：refresh 取 token，search / item info 取官方名与正文。 */
 import { createHash, createHmac } from 'node:crypto'

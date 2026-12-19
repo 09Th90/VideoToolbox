@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * Python subtitle-service 主进程适配层（旧 calib / translate / transcribe 通道 + 新 compose）。
@@ -39,6 +39,7 @@ import type {
 import { getConfig } from './config'
 import { readCalibContextTokens } from './calib-ai-config'
 import { runComposeNative } from './compose-native'
+import { describeBurnProfile, normalizeBurnProfile, type BurnProfileInput } from './compose-core'
 import { msToTimecode, parseCues } from './srt'
 import { siblingOutput, uniquePath } from './file-paths'
 import {
@@ -1465,7 +1466,35 @@ export async function transcribeSubtitles(
 
 const COMPOSE_CONTAINERS = new Set(['mp4', 'mkv'])
 
+/**
+ * 内嵌字幕入口。
+ *
+ * 编辑页的硬字幕烧录会在合成前用「当前字幕 + 当前样式」实时渲染一份临时 `.ass`，
+ * 并带 `removeSubAfter: true` 交给这里；无论合成成功、失败还是参数校验没过，
+ * 都在 finally 里把这份临时文件删掉，避免 `.vt_edit_burn_*.ass` 留在用户字幕目录里。
+ * 只删绝对路径且扩展名为 `.ass` 的 `sub`，不碰用户的 srt/ass 文件。
+ */
 export async function composeSubtitles(
+  options: ComposeRunOptions,
+  deps: SubtitleAdapterDeps = {}
+): Promise<ComposeRunResult> {
+  try {
+    return await composeSubtitlesInner(options, deps)
+  } finally {
+    if (options.removeSubAfter === true) {
+      const sub = (options.sub || '').trim()
+      if (sub && path.isAbsolute(sub) && path.extname(sub).toLowerCase() === '.ass') {
+        try {
+          fs.rmSync(sub, { force: true })
+        } catch (error) {
+          deps.onLog?.('compose', `[清理] 临时字幕删除失败：${(error as Error).message}`, 'warn')
+        }
+      }
+    }
+  }
+}
+
+async function composeSubtitlesInner(
   options: ComposeRunOptions,
   deps: SubtitleAdapterDeps = {}
 ): Promise<ComposeRunResult> {
@@ -1502,15 +1531,44 @@ export async function composeSubtitles(
       : requestedMode
   const targetContainer = mode === 'mkv' ? 'mkv' : container
 
+  // 编码覆盖：硬烧（burn，含带音轨的硬烧）真的会重编码，所以这些字段必须生效；
+  // soft / mkv 只搬轨道，编码参数无从谈起，仍然只记 override-ignored，不许假装生效。
+  const burnOverride: BurnProfileInput = {}
+  if (options.encoder) burnOverride.encoder = options.encoder
+  if (options.crf !== undefined) burnOverride.crf = options.crf
+  if (options.preset) burnOverride.preset = options.preset
+  if (options.bitrate !== undefined) burnOverride.bitrate = options.bitrate
+  if (options.tenBit !== undefined) burnOverride.tenBit = options.tenBit
+
   const ignored: string[] = []
-  if (options.videoCodec && options.videoCodec !== 'copy') ignored.push(`videoCodec=${options.videoCodec}`)
-  if (options.audioCodec && options.audioCodec !== 'aac') ignored.push(`audioCodec=${options.audioCodec}`)
-  if (ignored.length) {
-    deps.onLog?.(
-      scope,
-      `[override-ignored] 字幕服务契约未包含编码覆盖；忽略：${ignored.join(', ')}`,
-      'warn'
-    )
+  const willReencode = mode === 'burn' || Boolean(audio)
+  if (options.videoCodec) {
+    if (!willReencode) {
+      ignored.push(`videoCodec=${options.videoCodec}（${mode} 只搬轨道）`)
+    } else if (options.videoCodec === 'h265') {
+      if (!burnOverride.encoder) burnOverride.encoder = 'libx265'
+    } else if (options.videoCodec === 'h264') {
+      if (!burnOverride.encoder) burnOverride.encoder = 'libx264'
+    } else {
+      ignored.push('videoCodec=copy（硬烧必须重编码）')
+    }
+  }
+  if (options.audioCodec && options.audioCodec !== 'aac') {
+    ignored.push(`audioCodec=${options.audioCodec}`)
+  }
+  if (!willReencode) {
+    for (const key of ['encoder', 'crf', 'preset', 'bitrate', 'tenBit'] as const) {
+      if (burnOverride[key] !== undefined) ignored.push(`${key}（仅硬烧生效）`)
+    }
+    if (ignored.length) {
+      deps.onLog?.(
+        scope,
+        `[override-ignored] ${mode} 不重编码；忽略：${ignored.join(', ')}`,
+        'warn'
+      )
+    }
+  } else if (ignored.length) {
+    deps.onLog?.(scope, `[override-ignored] 忽略：${ignored.join(', ')}`, 'warn')
   }
 
   let out: string | null = null
@@ -1528,10 +1586,26 @@ export async function composeSubtitles(
 
   deps.onLog?.(scope, `[内嵌] ${mode} / ${targetContainer} / 视频: ${path.basename(video)}`, 'dim')
   if (out) deps.onLog?.(scope, `[内嵌] 输出: ${out}`, 'dim')
+  if (willReencode) {
+    // 配方打出来，成片体积异常时第一时间能对上「是什么参数出来的」。
+    try {
+      deps.onLog?.(scope, `[内嵌] 编码：${describeBurnProfile(normalizeBurnProfile(burnOverride))}`, 'dim')
+    } catch (error) {
+      return { ok: false, error: `编码参数非法：${(error as Error).message}` }
+    }
+  }
 
   // 合成已原生化（W2-3）：不再 spawn Python，行为照 _op_compose / compose.py。
   const native = await runComposeNative(
-    { video, sub, audio: audio || null, mode, out, outputPolicy: 'unique' },
+    {
+      video,
+      sub,
+      audio: audio || null,
+      mode,
+      out,
+      outputPolicy: 'unique',
+      burn: burnOverride
+    },
     {
       onProgress: (pct) => deps.onProgress?.(scope, '合成', pct)
     }

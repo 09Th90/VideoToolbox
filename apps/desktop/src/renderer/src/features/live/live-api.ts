@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 实时字幕积木的唯一宿主服务边界（Round9 C-3）。
@@ -26,7 +26,8 @@ import type {
   OverlayApi,
   OverlayState,
   PickMediaResult,
-  SubtitleApi
+  SubtitleApi,
+  VoiceprintCallResult
 } from '../../../../shared/types'
 
 type FullApi = SubtitleApi & Partial<LiveApi> & Partial<LibraryApi>
@@ -91,6 +92,8 @@ export interface LiveApiBoundary {
   overlayAvailable: boolean
   /** 下发 8 个 op 之一；返回 daemon 原样信封。 */
   command(action: LiveCommandAction): Promise<LiveCommandResult>
+  /** 读取已有声纹库（模板 / 启用名单）；复用 voiceprint:call，不新增通道。 */
+  voiceprintStatus(): Promise<VoiceprintCallResult>
   /** 订阅运行态 / 状态快照；事件流不可用时返回空取消函数。 */
   onState(cb: (payload: LiveStateEvent) => void): () => void
   /** 订阅字幕帧；事件流不可用时返回空取消函数。 */
@@ -101,6 +104,15 @@ export interface LiveApiBoundary {
   showOverlay(): void
   /** 隐藏悬浮窗（不销毁窗口）。 */
   hideOverlay(): void
+  /** 字号微调（±2）。 */
+  overlaySetFontSize(delta: number): void
+  /** 宽度增量（>0 变宽，<0 变窄）；锚点默认居中。 */
+  overlayResizeWidth(delta: number): void
+  /**
+   * 设置鼠标穿透。穿透态下悬浮窗收不到任何指针事件（拖不动、右键菜单也打不开），
+   * 页面必须保留一个「取消穿透」出口，避免用户把自己锁死。
+   */
+  overlaySetClickThrough(enabled: boolean): void
   /** 取当前悬浮窗状态快照；不可用时返回 null。 */
   overlayGetState(): OverlayState | null
   /** 订阅悬浮窗状态变化；平面不可用时返回空取消函数。 */
@@ -145,6 +157,17 @@ export function createLiveApi(bridge?: SubtitleApi): LiveApiBoundary {
       }
     },
 
+    async voiceprintStatus() {
+      if (typeof candidate?.voiceprintCall !== 'function') {
+        return { ok: false, error: '宿主未提供 voiceprint:call 通道；声纹库不可用。' }
+      }
+      try {
+        return await candidate.voiceprintCall({ action: 'status' })
+      } catch (error) {
+        return { ok: false, error: '读取声纹库失败：' + errorText(error) }
+      }
+    },
+
     onState(cb) {
       if (plane?.onLiveState) return plane.onLiveState(cb)
       return () => {}
@@ -166,6 +189,20 @@ export function createLiveApi(bridge?: SubtitleApi): LiveApiBoundary {
 
     hideOverlay() {
       overlay?.hide?.()
+    },
+
+    overlaySetFontSize(delta) {
+      if (!Number.isFinite(delta) || delta === 0) return
+      overlay?.setFontSize?.(delta)
+    },
+
+    overlayResizeWidth(delta) {
+      if (!Number.isFinite(delta) || delta === 0) return
+      overlay?.resizeWidth?.(delta, 'center')
+    },
+
+    overlaySetClickThrough(enabled) {
+      overlay?.setClickThrough?.(Boolean(enabled))
     },
 
     overlayGetState() {

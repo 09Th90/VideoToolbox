@@ -1,6 +1,6 @@
 {
   "name": "video-toolbox",
-  "version": "4.22.5",
+  "version": "4.24.0",
   "private": true,
   "description": "视频工具箱：TypeScript + Node.js + Electron + React + Vite 架构的字幕工作台",
   "workspaces": [
@@ -34,6 +34,7 @@
     "test:subtitle:prefs": "node --import tsx --test tools/subtitle/transcribe-prefs.test.ts",
     "test:smoke": "npm run build && electron tools/electron_smoke.js",
     "test:ui": "npm run build && electron tools/electron_ui_smoke.js",
+    "test:window:dblclick": "npm run build && electron tools/window/titlebar-dblclick-check.js",
     "test:settings": "node --import tsx --test tools/settings/settings-contract.test.ts tools/settings/settings-secret.test.ts tools/settings/python-runtime.test.ts tools/settings/config-ownership.test.ts tools/settings/portable-paths.test.ts tools/settings/settings-actions.test.ts tools/settings/dependency-paths.test.ts",
     "test:deps": "node --import tsx --test tools/settings/dependency-paths.test.ts tools/settings/python-runtime.test.ts tools/settings/portable-paths.test.ts",
     "test:settings:paths": "node --import tsx --test tools/settings/portable-paths.test.ts tools/settings/temp-cleanup.test.ts",
@@ -85,6 +86,7 @@
     "test:live:daemon": "node --import tsx --test tools/live/daemon.test.ts",
     "test:live:overlay-store": "node --import tsx --test tools/live/overlay-store.test.ts",
     "test:live:electron": "npm run build && electron tools/live/electron-overlay-check.js",
+    "test:live:overlay-fit": "npm run build && electron tools/live/overlay-fit-check.js",
     "test:live:shots": "npm run build && electron tools/live/electron-live-shots.js",
     "test:live:plug": "node tools/live/live-plug-test.mjs",
     "test:live:fingerprint": "node tools/live/fingerprint-delta.mjs",

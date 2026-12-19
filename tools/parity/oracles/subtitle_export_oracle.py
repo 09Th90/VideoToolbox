@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.22.5
+# @version 4.24.0
 
 """字幕导出 oracle：直接调用源仓 ASRData，产出 4 种排布 × 4 种格式的基准文本。
 

@@ -1,10 +1,10 @@
 {
-  "capturedAt": "2026-12-03T04:59:57.858Z",
+  "capturedAt": "2026-12-10T03:49:23.041Z",
   "prodState": {
-    "path": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\pipeline_state.json",
-    "sha256": "177A08BA9E834C3073F7399BB35B3922C20610574849412636CCD12D8E3A2EDA",
-    "size": "125792",
-    "mtimeNs": "1796223547969402400"
+    "path": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\data\\pipeline_state.json",
+    "sha256": "2B9EB91F0495DBFD3C42D09948557F45FBC07DD53B4C286DF68CDECE892C0902",
+    "size": "24968",
+    "mtimeNs": "1796874309734352100"
   },
   "markers": {
     "lock": false,

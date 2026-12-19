@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * P0 门禁总入口（G0）。

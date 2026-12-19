@@ -29,6 +29,12 @@
       "channel": "settings:pickDirectory",
       "optional": true,
       "purpose": "浏览选择下载目录（只回填输入框，不写回全局配置）"
+    },
+    {
+      "id": "dialog.pickMedia",
+      "channel": "dialog:pickMedia",
+      "optional": true,
+      "purpose": "选择单个媒体文件（视频 / 音频 / 字幕）作为流水线输入"
     }
   ],
   "settings": ["dirs.download"],

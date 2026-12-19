@@ -1,14 +1,14 @@
 {
   "mode": "nav",
   "fixture": {
-    "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-shots-nav-4twJC2",
-    "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-shots-nav-4twJC2\\data-root",
-    "pythonRoot": "D:\\Agent Work\\软件开发\\视频工具箱"
+    "tempRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-shots-nav-JX8TW2",
+    "dataRoot": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-pipe-shots-nav-JX8TW2\\data-root",
+    "pythonRoot": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\engine"
   },
-  "file": null,
-  "width": null,
-  "height": null,
-  "bytes": null,
+  "file": "docs\\round8\\spike-shots\\b-3-pipeline-nav.png",
+  "width": 2720,
+  "height": 1800,
+  "bytes": 210477,
   "consoleErrors": [],
   "observed": {
     "count": 10,
@@ -23,11 +23,10 @@
       "AI 托管",
       "自动化",
       "设置"
-    ]
+    ],
+    "mockTextHits": []
   },
-  "problems": [
-    "Error: 导航数=10，期望 7：[\"首页\",\"视频处理\",\"视频库\",\"实时字幕\",\"字幕处理\",\"字幕编辑\",\"流水线\",\"AI 托管\",\"自动化\",\"设置\"]\n    at D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\tools\\pipeline\\electron-pipeline-shots.js:284:34"
-  ],
-  "startedAt": "2026-12-02T12:59:06.148Z",
-  "finishedAt": "2026-12-02T12:59:06.961Z"
+  "problems": [],
+  "startedAt": "2026-12-09T01:31:11.620Z",
+  "finishedAt": "2026-12-09T01:31:12.959Z"
 }

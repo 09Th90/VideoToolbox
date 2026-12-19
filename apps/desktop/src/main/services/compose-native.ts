@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 字幕合成原生执行器（去 Python）。
@@ -22,8 +22,12 @@ import {
   buildSoftArgv,
   defaultComposeName,
   isSamePath,
+  normalizeBurnProfile,
   parseComposeProgress,
   resolveOutputPath,
+  DEFAULT_BURN_PROFILE,
+  type BurnProfile,
+  type BurnProfileInput,
   type ComposeMode,
   type MergeAssMode,
   type MergeAudioType,
@@ -32,6 +36,13 @@ import {
 } from './compose-core'
 import { probeDuration, resolveFfmpeg } from './ffmpeg'
 import { appTempDir } from './portable-paths'
+import { presetsDir } from './font-presets'
+
+/** 数据包字体目录（存在才返回；空/缺省时字幕滤镜不追加 fontsdir）。 */
+function presetFontsDir(): string | undefined {
+  const dir = path.join(presetsDir(), 'fonts')
+  return fs.existsSync(dir) ? dir : undefined
+}
 
 export interface NativeComposeRequest {
   video: string
@@ -42,6 +53,8 @@ export interface NativeComposeRequest {
   /** null = 服务默认目录 */
   out?: string | null
   outputPolicy?: OutputPolicy
+  /** 硬烧的压缩配方；缺省用 DEFAULT_BURN_PROFILE（H.264 / crf22 / medium）。 */
+  burn?: BurnProfileInput
 }
 
 export interface NativeComposeSuccess {
@@ -182,6 +195,14 @@ export async function runComposeNative(
   const mode: ComposeMode = request.mode
   const ffmpeg = deps.ffmpeg || resolveFfmpeg()
 
+  let burnProfile: BurnProfile = DEFAULT_BURN_PROFILE
+  try {
+    burnProfile = normalizeBurnProfile(request.burn)
+  } catch (error) {
+    // 编码参数错了会在跑完几十分钟后才暴露，这里直接拒。
+    return { ok: false, code: 'invalid-request', error: (error as Error).message }
+  }
+
   for (const [label, file] of [
     ['视频', video],
     ['字幕', sub]
@@ -269,7 +290,9 @@ export async function runComposeNative(
         subType,
         audioType,
         assMode,
-        output: effectiveOut
+        output: effectiveOut,
+        burnProfile,
+        fontsDir: presetFontsDir()
       })
       if (!argv) {
         return {
@@ -282,7 +305,7 @@ export async function runComposeNative(
       burnDir = fs.mkdtempSync(path.join(appTempDir(), 'vt_burn_'))
       const safeName = 'sub' + (ext || '.srt')
       fs.copyFileSync(sub, path.join(burnDir, safeName))
-      argv = buildBurnArgv(ffmpeg, video, safeName, tempOut)
+      argv = buildBurnArgv(ffmpeg, video, safeName, tempOut, burnProfile, presetFontsDir())
       cwd = burnDir
     } else {
       argv = buildSoftArgv(ffmpeg, video, sub, tempOut)

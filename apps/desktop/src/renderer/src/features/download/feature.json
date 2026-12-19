@@ -3,7 +3,7 @@
   "id": "download",
   "title": "视频处理",
   "version": "1.0.0",
-  "description": "视频下载 / 音画合并 / 视频切片的宿主页：链接探测画质、并行下载队列；merge 与 split 经 panel 机制装配为本页板块，本页不 import 兄弟积木。",
+  "description": "视频下载 / 音画合并 / 视频切片的宿主页：链接探测画质、并行下载队列（可选同时拉字幕与弹幕 JSON）；merge 与 split 经 panel 机制装配为本页板块，本页不 import 兄弟积木。",
   "nav": {
     "show": true,
     "section": "top",

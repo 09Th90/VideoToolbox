@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 // I5 spike S1/S2 主进程（仅实验，非生产；不进 build/tsconfig）。
 // SPIKE_MODE=child|direct 控制 Python 侧模式（S1=child 子窗口 / S2=direct 顶层直嵌）。

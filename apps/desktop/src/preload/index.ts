@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 渲染层桥接：只按 src/shared/ipc-contract.ts 的白名单暴露方法。
@@ -27,6 +27,8 @@ import {
 import {
   PLAYER_EVENT_CHANNELS,
   PLAYER_SEND_CHANNELS,
+  type PlayerDropPayload,
+  type PlayerPointerPayload,
   type PlayerStatePayload
 } from '../shared/player-contract'
 import { PIPELINE_EVENT_CHANNELS } from '../shared/pipeline-contract'
@@ -112,7 +114,13 @@ const winControls: WinControlsApi = {
 const playerControls: PlayerControlsApi = {
   playerRect: (rect) => ipcRenderer.send(PLAYER_SEND_CHANNELS.rect, rect),
   onPlayerState: (callback) =>
-    subscribeRaw<PlayerStatePayload>(PLAYER_EVENT_CHANNELS.state, callback)
+    subscribeRaw<PlayerStatePayload>(PLAYER_EVENT_CHANNELS.state, callback),
+  // 视频区鼠标：mpv 子窗独占鼠标，点击只能由 daemon 捕获后从这里送回渲染层。
+  onPlayerPointer: (callback) =>
+    subscribeRaw<PlayerPointerPayload>(PLAYER_EVENT_CHANNELS.pointer, callback),
+  // 视频区原生拖放：mpv 子窗的 WM_DROPFILES 路径 → 渲染层按扩展名导入。
+  onPlayerDrop: (callback) =>
+    subscribeRaw<PlayerDropPayload>(PLAYER_EVENT_CHANNELS.drop, callback)
 }
 
 /**
@@ -129,7 +137,7 @@ const pipelineControls: PipelineControlsApi = {
 /**
  * 悬浮窗独立平面（口径同 pipelineControls / playerControls）。
  * getState() 同步返回 preload 侧缓存：缓存由 overlay:state 事件刷新，
- * 主进程 did-finish-load 后会先推一帧；不为 getState 新增第 6 个 overlay 通道。
+ * 主进程 did-finish-load 后会先推一帧；不为 getState 新增 overlay 通道。
  */
 const overlayCache: OverlayState = {
   visible: false,
@@ -169,6 +177,13 @@ const liveControls: OverlayApi = {
   hide: () => ipcRenderer.send(OVERLAY_SEND_CHANNELS.hide),
   setClickThrough: (enabled) => ipcRenderer.send(OVERLAY_SEND_CHANNELS.setClickThrough, enabled === true),
   setFontSize: (delta) => ipcRenderer.send(OVERLAY_SEND_CHANNELS.setFontSize, delta),
+  resizeWidth: (delta, anchor) =>
+    ipcRenderer.send(OVERLAY_SEND_CHANNELS.resizeWidth, {
+      delta,
+      anchor: anchor === 'left' || anchor === 'right' ? anchor : 'center'
+    }),
+  reportContentHeight: (height) => ipcRenderer.send(OVERLAY_SEND_CHANNELS.contentHeight, height),
+  moveBy: (dx, dy) => ipcRenderer.send(OVERLAY_SEND_CHANNELS.moveBy, { dx, dy }),
   getState: () => cloneOverlayState(overlayCache),
   onState: (callback) =>
     subscribeRaw<OverlayState>(OVERLAY_EVENT_CHANNELS.state, (state) => callback(cloneOverlayState(state)))
@@ -235,6 +250,9 @@ const apiImpl: SubtitleApi &
   editSave: (options) => invoke(PRELOAD_INVOKE_CHANNELS.editSave, options),
   editTransform: (options) => invoke(PRELOAD_INVOKE_CHANNELS.editTransform, options),
   editWaveform: (options) => invoke(PRELOAD_INVOKE_CHANNELS.editWaveform, options),
+  editPresetsList: () => invoke(PRELOAD_INVOKE_CHANNELS.editPresetsList),
+  editPresetsImport: () => invoke(PRELOAD_INVOKE_CHANNELS.editPresetsImport),
+  editPresetsRemove: (id) => invoke(PRELOAD_INVOKE_CHANNELS.editPresetsRemove, id),
 
   playerCommand: (command) => invoke(PRELOAD_INVOKE_CHANNELS.playerCommand, command),
 
@@ -302,7 +320,60 @@ contextBridge.exposeInMainWorld('liveControls', Object.freeze(liveControls))
 contextBridge.exposeInMainWorld('livePlane', Object.freeze(livePlane))
 contextBridge.exposeInMainWorld('api', api)
 
-// Electron 32+ 已移除 File.path，拖拽文件需通过 webUtils 取真实路径
+// Electron 32+ 已移除 File.path，拖拽文件需通过 webUtils 取真实路径。
+// 编辑页文件拖放：拖放捕获由编辑页临时打开（setEditDropCapture），在 preload 隔离世界
+// 直接对原生 File 调 webUtils.getPathForFile——不把 File 经 contextBridge 传进 preload
+// （跨世界代理在原生拖放下不稳定），取到路径后走 player:drop-paths 回主进程，再由主进程
+// 统一以 player:drop 事件回投，和 mpv 子窗 WM_DROPFILES 共用渲染层的分发入口。
+let editDropCapture = false
+/** preload 的 tsconfig 不含 DOM lib：这里只声明拖放事件用到的结构化字段。 */
+interface DropEventLike {
+  dataTransfer?: {
+    files?: ArrayLike<unknown> | null
+    types?: ArrayLike<string> | null
+  } | null
+  preventDefault(): void
+  stopImmediatePropagation(): void
+}
+type DropListener = (event: DropEventLike) => void
+const dropWin = globalThis as unknown as {
+  addEventListener?: (type: string, listener: DropListener, capture: boolean) => void
+}
+const isFileDrag = (event: DropEventLike): boolean => {
+  const types = event.dataTransfer?.types
+  return !!types && Array.from(types).includes('Files')
+}
+dropWin.addEventListener?.(
+  'dragover',
+  (event) => {
+    if (!editDropCapture || !isFileDrag(event)) return
+    event.preventDefault()
+  },
+  true
+)
+dropWin.addEventListener?.(
+  'drop',
+  (event) => {
+    if (!editDropCapture) return
+    const files = event.dataTransfer?.files
+    if (!files || files.length === 0) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    const paths: string[] = []
+    for (const file of Array.from(files)) {
+      try {
+        const nativeFile = file as Parameters<typeof webUtils.getPathForFile>[0]
+        const path = (webUtils.getPathForFile(nativeFile) || '').trim()
+        if (path && !paths.includes(path)) paths.push(path)
+      } catch {
+        /* 非本机文件（如浏览器拖图）没有路径 */
+      }
+    }
+    ipcRenderer.send(PLAYER_SEND_CHANNELS.dropPaths, { paths: paths.slice(0, 64) })
+  },
+  true
+)
+
 contextBridge.exposeInMainWorld('filePath', {
   forFile: (file: Parameters<typeof webUtils.getPathForFile>[0]): string => {
     try {
@@ -310,5 +381,8 @@ contextBridge.exposeInMainWorld('filePath', {
     } catch {
       return ''
     }
+  },
+  setEditDropCapture: (enabled: boolean): void => {
+    editDropCapture = enabled === true
   }
 })

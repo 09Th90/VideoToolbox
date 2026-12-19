@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * P6-4 画面字幕覆盖层（DOM 预览）。
@@ -33,6 +33,12 @@ interface SubtitleOverlayProps {
   /** 当前 cue 是否在选中集合内（选中才显示把手）。 */
   selected: boolean
   onStyleChange: (patch: Partial<AssStyle>) => void
+  /**
+   * 视频是否由 libmpv 出画。为 true 时这层 DOM **整块被原生子窗盖住**：
+   * 画面上的字幕由 mpv 的 libass 画（见 useEditorWorkspace 的 sub 下发），
+   * 本层只剩「不可见却能拖」的误触风险，所以必须完全退出指针交互。
+   */
+  coveredByPlayer?: boolean
 }
 
 const HANDLES: Array<{ id: ScaleHandle; x: number; y: number }> = [
@@ -54,7 +60,14 @@ interface DragState {
   startPos: { x: number; y: number } | null
 }
 
-export function SubtitleOverlay({ cue, style, aspect, selected, onStyleChange }: SubtitleOverlayProps) {
+export function SubtitleOverlay({
+  cue,
+  style,
+  aspect,
+  selected,
+  onStyleChange,
+  coveredByPlayer = false
+}: SubtitleOverlayProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const textRef = useRef<HTMLDivElement>(null)
   const [rootSize, setRootSize] = useState({ w: 0, h: 0 })
@@ -218,8 +231,21 @@ export function SubtitleOverlay({ cue, style, aspect, selected, onStyleChange }:
   const avgScale = (scaleX + scaleY) / 2 / 100 || 1
   const handleScale = 1 / avgScale
 
+  // DOM 预览层与 libass 对齐：描边/阴影/底框宽度按内容区像素换算（PlayResY=1080）。
+  const unit = content.h > 0 ? content.h / PLAY_RES_Y : 1
+  const outlinePx = Math.max(0, base.outline) * unit
+  const shadowPx = Math.max(0, base.shadow) * unit
+  const isBox = base.border_style === 3
+  const fontFamily = `"${String(base.font || '').replace(/"/g, '')}", "Microsoft YaHei", sans-serif`
+  const textShadow =
+    !isBox && shadowPx > 0 ? `${shadowPx}px ${shadowPx}px 0 ${base.back_color}` : undefined
+
   return (
-    <div className="ed-overlay" ref={rootRef}>
+    <div
+      className={`ed-overlay${coveredByPlayer ? ' is-covered' : ''}`}
+      ref={rootRef}
+      aria-hidden={coveredByPlayer || undefined}
+    >
       <div
         className="ed-overlay-text"
         ref={textRef}
@@ -231,16 +257,23 @@ export function SubtitleOverlay({ cue, style, aspect, selected, onStyleChange }:
           left,
           top,
           fontSize: fontPx,
+          fontFamily,
+          letterSpacing: `${(base.spacing ?? 0) * unit}px`,
           color: base.color,
-          WebkitTextStroke: `${base.outline}px ${base.outline_color}`,
+          WebkitTextStroke: !isBox && outlinePx > 0 ? `${outlinePx}px ${base.outline_color}` : undefined,
+          background: isBox ? base.outline_color : undefined,
+          padding: isBox ? `${outlinePx}px` : undefined,
+          boxShadow: isBox && shadowPx > 0 ? `${shadowPx}px ${shadowPx}px 0 ${base.back_color}` : undefined,
+          textShadow,
           transform: `scale(${scaleX / 100}, ${scaleY / 100})`,
           fontWeight: base.bold ? 700 : 400,
           fontStyle: base.italic ? 'italic' : 'normal',
           textDecoration: [base.underline ? 'underline' : '', base.strikeout ? 'line-through' : '']
             .filter(Boolean)
-            .join(' ') || 'none'
+            .join(' ') || 'none',
+          pointerEvents: coveredByPlayer ? 'none' : undefined
         }}
-        onPointerDown={(event) => beginDrag(event, 'text')}
+        onPointerDown={coveredByPlayer ? undefined : (event) => beginDrag(event, 'text')}
       >
         {cue.text.split('\n').map((line, index) => (
           <span key={index}>
@@ -248,7 +281,7 @@ export function SubtitleOverlay({ cue, style, aspect, selected, onStyleChange }:
             {index < cue.text.split('\n').length - 1 ? <br /> : null}
           </span>
         ))}
-        {selected
+        {selected && !coveredByPlayer
           ? HANDLES.map((handle) => (
               <i
                 key={handle.id}

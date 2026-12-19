@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * live 实时字幕 + 悬浮窗独立平面契约（Round9 I7，口径同 player-contract.ts / pipeline-contract.ts）。
@@ -7,8 +7,9 @@
  *   动作 / 结果联合定义在 shared/types.ts；
  * - `live:state` / `live:cues` / `live:log` 为独立事件平面：同 pipeline:state / pipeline:log 口径，
  *   **不进** IpcContract / IpcEventContract，不计入业务通道计数，也不进 PRELOAD_EVENT_CHANNELS 白名单闸门；
- * - `overlay:show / hide / set-click-through / set-font-size / move-to-bottom` 为悬浮窗单向 send，
- *   `overlay:state` 为悬浮窗状态广播事件；同 win: / player:rect 口径，属独立窗口平面；
+ * - `overlay:show / hide / set-click-through / set-font-size / move-to-bottom / resize-width /
+ *   content-height / move-by` 为悬浮窗单向 send，`overlay:state` 为悬浮窗状态广播事件；
+ *   同 win: / player:rect 口径，属独立窗口平面；
  * - 通道字面量只允许出现在本文件，main / preload 必须引用这里的常量。
  */
 import type { LiveCuesEvent, LiveLogEvent, LiveStateEvent, OverlayState } from './types'
@@ -29,7 +30,13 @@ export const OVERLAY_SEND_CHANNELS = {
   hide: 'overlay:hide',
   setClickThrough: 'overlay:set-click-through',
   setFontSize: 'overlay:set-font-size',
-  moveToBottom: 'overlay:move-to-bottom'
+  moveToBottom: 'overlay:move-to-bottom',
+  /** 宽度增量（拖左右边缘 / 页面按钮）；anchor 决定固定边。 */
+  resizeWidth: 'overlay:resize-width',
+  /** 渲染层实测内容高度（自动高度，防换行裁字）。 */
+  contentHeight: 'overlay:content-height',
+  /** 自绘拖动位移增量。 */
+  moveBy: 'overlay:move-by'
 } as const
 
 export const OVERLAY_EVENT_CHANNELS = {
@@ -52,13 +59,16 @@ export const LIVE_EVENT_LIST: readonly LiveEventChannel[] = [
   LIVE_EVENT_CHANNELS.log
 ]
 
-/** 悬浮窗平面通道键清单（send 5 + event 1）。 */
+/** 悬浮窗平面通道键清单（send 8 + event 1）。 */
 export const OVERLAY_CHANNEL_LIST: readonly (OverlaySendChannel | OverlayEventChannel)[] = [
   OVERLAY_SEND_CHANNELS.show,
   OVERLAY_SEND_CHANNELS.hide,
   OVERLAY_SEND_CHANNELS.setClickThrough,
   OVERLAY_SEND_CHANNELS.setFontSize,
   OVERLAY_SEND_CHANNELS.moveToBottom,
+  OVERLAY_SEND_CHANNELS.resizeWidth,
+  OVERLAY_SEND_CHANNELS.contentHeight,
+  OVERLAY_SEND_CHANNELS.moveBy,
   OVERLAY_EVENT_CHANNELS.state
 ]
 

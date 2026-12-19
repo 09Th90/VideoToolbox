@@ -1,0 +1,380 @@
+{
+  "version": 2,
+  "presets": [
+    {
+      "id": "font_style_presets_datapack::preset_01",
+      "name": "无样式",
+      "nameEn": "None",
+      "category": "none",
+      "style": {
+        "color": "#FFFFFF",
+        "outline_color": "#000000",
+        "back_color": "#000000",
+        "outline": 0,
+        "shadow": 0,
+        "border_style": 1
+      },
+      "source": "font_style_presets_datapack"
+    },
+    {
+      "id": "font_style_presets_datapack::preset_02",
+      "name": "白字黑边",
+      "nameEn": "White Fill / Black Outline",
+      "category": "outline",
+      "style": {
+        "color": "#FFFFFF",
+        "outline_color": "#000000",
+        "back_color": "#000000",
+        "outline": 2,
+        "shadow": 0,
+        "border_style": 1
+      },
+      "source": "font_style_presets_datapack"
+    },
+    {
+      "id": "font_style_presets_datapack::preset_03",
+      "name": "黑字白边",
+      "nameEn": "Black Fill / White Outline",
+      "category": "outline",
+      "style": {
+        "color": "#000000",
+        "outline_color": "#FFFFFF",
+        "back_color": "#000000",
+        "outline": 2,
+        "shadow": 0,
+        "border_style": 1
+      },
+      "source": "font_style_presets_datapack"
+    },
+    {
+      "id": "font_style_presets_datapack::preset_04",
+      "name": "黄字黑边",
+      "nameEn": "Yellow Fill / Black Outline",
+      "category": "outline",
+      "style": {
+        "color": "#FFDE00",
+        "outline_color": "#000000",
+        "back_color": "#000000",
+        "outline": 2,
+        "shadow": 0,
+        "border_style": 1
+      },
+      "source": "font_style_presets_datapack"
+    },
+    {
+      "id": "font_style_presets_datapack::preset_05",
+      "name": "白字珊瑚红边",
+      "nameEn": "White Fill / Coral Outline",
+      "category": "outline",
+      "style": {
+        "color": "#FFFFFF",
+        "outline_color": "#FE8A80",
+        "back_color": "#000000",
+        "outline": 2,
+        "shadow": 0,
+        "border_style": 1
+      },
+      "source": "font_style_presets_datapack"
+    },
+    {
+      "id": "font_style_presets_datapack::preset_06",
+      "name": "浅蓝字黑边",
+      "nameEn": "Sky Blue Fill / Black Outline",
+      "category": "outline",
+      "style": {
+        "color": "#B7DCF6",
+        "outline_color": "#000000",
+        "back_color": "#000000",
+        "outline": 2,
+        "shadow": 0,
+        "border_style": 1
+      },
+      "source": "font_style_presets_datapack"
+    },
+    {
+      "id": "font_style_presets_datapack::preset_07",
+      "name": "浅粉字桃红边",
+      "nameEn": "Light Pink Fill / Hot Pink Outline",
+      "category": "outline",
+      "style": {
+        "color": "#FFD9E8",
+        "outline_color": "#FF619D",
+        "back_color": "#000000",
+        "outline": 2,
+        "shadow": 0,
+        "border_style": 1
+      },
+      "source": "font_style_presets_datapack"
+    },
+    {
+      "id": "font_style_presets_datapack::preset_08",
+      "name": "冰蓝字亮蓝边",
+      "nameEn": "Ice Blue Fill / Bright Blue Outline",
+      "category": "outline",
+      "style": {
+        "color": "#C0F1F5",
+        "outline_color": "#469DF3",
+        "back_color": "#000000",
+        "outline": 2,
+        "shadow": 0,
+        "border_style": 1
+      },
+      "source": "font_style_presets_datapack"
+    },
+    {
+      "id": "font_style_presets_datapack::preset_09",
+      "name": "芥末绿字墨绿边",
+      "nameEn": "Olive Green Fill / Dark Green Outline",
+      "category": "outline",
+      "style": {
+        "color": "#C3CF47",
+        "outline_color": "#3C5C37",
+        "back_color": "#000000",
+        "outline": 2,
+        "shadow": 0,
+        "border_style": 1
+      },
+      "source": "font_style_presets_datapack"
+    },
+    {
+      "id": "font_style_presets_datapack::preset_10",
+      "name": "灰蓝字深蓝灰边",
+      "nameEn": "Muted Blue Fill / Slate Outline",
+      "category": "outline",
+      "style": {
+        "color": "#90C2CD",
+        "outline_color": "#465773",
+        "back_color": "#000000",
+        "outline": 2,
+        "shadow": 0,
+        "border_style": 1
+      },
+      "source": "font_style_presets_datapack"
+    },
+    {
+      "id": "font_style_presets_datapack::preset_11",
+      "name": "白字正红边",
+      "nameEn": "White Fill / Crimson Red Outline",
+      "category": "outline",
+      "style": {
+        "color": "#FFFFFF",
+        "outline_color": "#FF1837",
+        "back_color": "#000000",
+        "outline": 2,
+        "shadow": 0,
+        "border_style": 1
+      },
+      "source": "font_style_presets_datapack"
+    },
+    {
+      "id": "font_style_presets_datapack::preset_12",
+      "name": "棕红字白边",
+      "nameEn": "Terracotta Fill / White Outline",
+      "category": "outline",
+      "style": {
+        "color": "#AB4A37",
+        "outline_color": "#FFFFFF",
+        "back_color": "#000000",
+        "outline": 2,
+        "shadow": 0,
+        "border_style": 1
+      },
+      "source": "font_style_presets_datapack"
+    },
+    {
+      "id": "font_style_presets_datapack::preset_13",
+      "name": "米黄字深棕边",
+      "nameEn": "Cream Fill / Dark Brown Outline",
+      "category": "outline",
+      "style": {
+        "color": "#F9F3C4",
+        "outline_color": "#4A4238",
+        "back_color": "#000000",
+        "outline": 2,
+        "shadow": 0,
+        "border_style": 1
+      },
+      "source": "font_style_presets_datapack"
+    },
+    {
+      "id": "font_style_presets_datapack::preset_14",
+      "name": "蜜桃粉字豆沙红边",
+      "nameEn": "Peach Fill / Mauve Rose Outline",
+      "category": "outline",
+      "style": {
+        "color": "#FFD9C6",
+        "outline_color": "#A74F59",
+        "back_color": "#000000",
+        "outline": 2,
+        "shadow": 0,
+        "border_style": 1
+      },
+      "source": "font_style_presets_datapack"
+    },
+    {
+      "id": "font_style_presets_datapack::preset_15",
+      "name": "黑底白字",
+      "nameEn": "White Text / Black Box",
+      "category": "background_box",
+      "style": {
+        "color": "#FFFFFF",
+        "outline_color": "#000000",
+        "back_color": "#000000",
+        "outline": 6,
+        "shadow": 0,
+        "border_style": 3
+      },
+      "source": "font_style_presets_datapack",
+      "notes": [
+        "背景圆角 ASS 不支持，已按直角处理"
+      ]
+    },
+    {
+      "id": "font_style_presets_datapack::preset_16",
+      "name": "白底黑字",
+      "nameEn": "Black Text / White Box",
+      "category": "background_box",
+      "style": {
+        "color": "#000000",
+        "outline_color": "#FFFFFF",
+        "back_color": "#000000",
+        "outline": 6,
+        "shadow": 0,
+        "border_style": 3
+      },
+      "source": "font_style_presets_datapack",
+      "notes": [
+        "背景圆角 ASS 不支持，已按直角处理"
+      ]
+    },
+    {
+      "id": "font_style_presets_datapack::preset_17",
+      "name": "黄底黑字",
+      "nameEn": "Black Text / Yellow Box",
+      "category": "background_box",
+      "style": {
+        "color": "#000000",
+        "outline_color": "#FFDE00",
+        "back_color": "#000000",
+        "outline": 6,
+        "shadow": 0,
+        "border_style": 3
+      },
+      "source": "font_style_presets_datapack",
+      "notes": [
+        "背景圆角 ASS 不支持，已按直角处理"
+      ]
+    },
+    {
+      "id": "font_style_presets_datapack::preset_18",
+      "name": "豆沙红底白字",
+      "nameEn": "White Text / Mauve Rose Box",
+      "category": "background_box",
+      "style": {
+        "color": "#FFFFFF",
+        "outline_color": "#A74F59",
+        "back_color": "#000000",
+        "outline": 6,
+        "shadow": 0,
+        "border_style": 3
+      },
+      "source": "font_style_presets_datapack",
+      "notes": [
+        "背景圆角 ASS 不支持，已按直角处理"
+      ]
+    },
+    {
+      "id": "font_style_presets_datapack::preset_19",
+      "name": "黑底薄荷绿字",
+      "nameEn": "Mint Green Text / Black Box",
+      "category": "background_box",
+      "style": {
+        "color": "#69F0AE",
+        "outline_color": "#000000",
+        "back_color": "#000000",
+        "outline": 6,
+        "shadow": 0,
+        "border_style": 3
+      },
+      "source": "font_style_presets_datapack",
+      "notes": [
+        "背景圆角 ASS 不支持，已按直角处理"
+      ]
+    },
+    {
+      "id": "font_style_presets_datapack::preset_20",
+      "name": "白字蓝色投影",
+      "nameEn": "White Text / Blue Drop Shadow",
+      "category": "drop_shadow",
+      "style": {
+        "color": "#FFFFFF",
+        "outline_color": "#000000",
+        "back_color": "#469DF3",
+        "outline": 0,
+        "shadow": 3,
+        "border_style": 1
+      },
+      "source": "font_style_presets_datapack"
+    },
+    {
+      "id": "font_style_presets_datapack::preset_21",
+      "name": "白字粉色投影",
+      "nameEn": "White Text / Pink Drop Shadow",
+      "category": "drop_shadow",
+      "style": {
+        "color": "#FFFFFF",
+        "outline_color": "#000000",
+        "back_color": "#FF619D",
+        "outline": 0,
+        "shadow": 3,
+        "border_style": 1
+      },
+      "source": "font_style_presets_datapack"
+    },
+    {
+      "id": "font_style_presets_datapack::preset_22",
+      "name": "米黄字珊瑚粉投影",
+      "nameEn": "Cream Text / Coral Drop Shadow",
+      "category": "drop_shadow",
+      "style": {
+        "color": "#F9F3C4",
+        "outline_color": "#000000",
+        "back_color": "#D47971",
+        "outline": 0,
+        "shadow": 3,
+        "border_style": 1
+      },
+      "source": "font_style_presets_datapack"
+    },
+    {
+      "id": "font_style_presets_datapack::preset_23",
+      "name": "金黄字暗红投影",
+      "nameEn": "Gold Text / Dark Red Drop Shadow",
+      "category": "drop_shadow",
+      "style": {
+        "color": "#FFBF17",
+        "outline_color": "#000000",
+        "back_color": "#B71C1C",
+        "outline": 0,
+        "shadow": 3,
+        "border_style": 1
+      },
+      "source": "font_style_presets_datapack"
+    },
+    {
+      "id": "font_style_presets_datapack::preset_24",
+      "name": "黑字荧光绿投影",
+      "nameEn": "Black Text / Neon Green Drop Shadow",
+      "category": "drop_shadow",
+      "style": {
+        "color": "#000000",
+        "outline_color": "#000000",
+        "back_color": "#34EE4E",
+        "outline": 0,
+        "shadow": 3,
+        "border_style": 1
+      },
+      "source": "font_style_presets_datapack"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * test:subtitle:contract —— 字幕服务契约与 4/21/10 基线静态校验。

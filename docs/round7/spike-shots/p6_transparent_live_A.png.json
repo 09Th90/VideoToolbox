@@ -1,0 +1,14 @@
+{
+  "command": "snap",
+  "ts": "2026-12-04T19:48:07",
+  "dpiAwareness": "per-monitor-v2",
+  "shot": {
+    "path": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\docs\\round7\\spike-shots\\p6_transparent_live_A.png",
+    "x": 48,
+    "y": 48,
+    "w": 2160,
+    "h": 1440,
+    "captured": true,
+    "saved": true
+  }
+}

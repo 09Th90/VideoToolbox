@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-# @version 4.22.5
+# @version 4.24.0
 
 """TS 侧同步桥（唯一入口，被 Electron 主进程以子进程方式调用）。
 

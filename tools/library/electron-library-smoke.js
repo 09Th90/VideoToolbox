@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * Round8 A-2 视频库 Electron 冒烟（只测本页，不动 editor / live 既有检查脚本）。

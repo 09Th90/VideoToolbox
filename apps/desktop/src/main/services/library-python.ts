@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * Python library-service 主进程适配层（library.scan / library.thumbs，Round8 A-2）。

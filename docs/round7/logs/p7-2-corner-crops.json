@@ -1,0 +1,114 @@
+{
+  "ok": true,
+  "image": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-editor-gvF0bm\\full-window.png",
+  "imageSize": [
+    2360,
+    1458
+  ],
+  "corners": {
+    "tl": {
+      "path": "p7_corner_tl.png",
+      "cssRect": [
+        403.0,
+        112.594,
+        411.0,
+        120.594
+      ],
+      "physRect": [
+        806,
+        225,
+        822,
+        241
+      ],
+      "cropSize": [
+        16,
+        16
+      ],
+      "upSize": [
+        320,
+        320
+      ],
+      "bytes": 1018,
+      "colors": 2,
+      "solid": false
+    },
+    "tr": {
+      "path": "p7_corner_tr.png",
+      "cssRect": [
+        717.0,
+        112.594,
+        725.0,
+        120.594
+      ],
+      "physRect": [
+        1434,
+        225,
+        1450,
+        241
+      ],
+      "cropSize": [
+        16,
+        16
+      ],
+      "upSize": [
+        320,
+        320
+      ],
+      "bytes": 1017,
+      "colors": 2,
+      "solid": false
+    },
+    "bl": {
+      "path": "p7_corner_bl.png",
+      "cssRect": [
+        403.0,
+        285.594,
+        411.0,
+        293.594
+      ],
+      "physRect": [
+        806,
+        571,
+        822,
+        587
+      ],
+      "cropSize": [
+        16,
+        16
+      ],
+      "upSize": [
+        320,
+        320
+      ],
+      "bytes": 1097,
+      "colors": 12,
+      "solid": false
+    },
+    "br": {
+      "path": "p7_corner_br.png",
+      "cssRect": [
+        717.0,
+        285.594,
+        725.0,
+        293.594
+      ],
+      "physRect": [
+        1434,
+        571,
+        1450,
+        587
+      ],
+      "cropSize": [
+        16,
+        16
+      ],
+      "upSize": [
+        320,
+        320
+      ],
+      "bytes": 1017,
+      "colors": 2,
+      "solid": false
+    }
+  }
+}

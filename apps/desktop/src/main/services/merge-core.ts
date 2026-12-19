@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 音画合并（merge-run）纯函数核心。
@@ -361,6 +361,8 @@ export interface MergeArgvInput {
   output: string
   /** 重试路径：视频强制 H.264 重编码（libx264 crf18 preset fast）；默认 copy。 */
   reencodeVideo?: boolean
+  /** ASS 硬烧时 libass 字体搜索目录（数据包字体目录；缺省不追加 fontsdir）。 */
+  fontsDir?: string
 }
 
 /** 生成最终产物路径；ass+mkv 分支把扩展名改写为 .mkv（与 Python 一致）。 */
@@ -421,7 +423,11 @@ export function buildMergeArgv(input: MergeArgvInput): string[] | null {
   // ASS 硬字幕烧录（视频必须重编码）
   if (subType === 'ass' && assMode === 'burn') {
     const subClean = path.resolve(subtitle).replace(/\\/g, '/').replace(/'/g, "\\'")
-    const vf = `subtitles='${subClean}'`
+    const fontsClean = (input.fontsDir || '')
+      .replace(/\\/g, '/')
+      .replace(/:/g, '\\:')
+      .replace(/'/g, "\\'")
+    const vf = `subtitles='${subClean}'` + (fontsClean ? `:fontsdir='${fontsClean}'` : '')
     return [
       ffmpeg, '-y',
       '-i', video,

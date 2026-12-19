@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /** 上下文窗口展示文案：128000 → 「128K」；非整千保留原值。 */
 export function contextLabel(tokens: number): string {

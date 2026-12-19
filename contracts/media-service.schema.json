@@ -228,6 +228,11 @@
           "default": false,
           "description": "true=同时下载可用字幕并做滚动字幕归一。"
         },
+        "withDanmaku": {
+          "type": "boolean",
+          "default": false,
+          "description": "true=同时下载直播聊天弹幕 JSON（YouTube live_chat 回放，落盘 <视频名>_弹幕.live_chat.json）；失败或无聊天回放不阻断视频。"
+        },
         "timeoutMs": {
           "$ref": "#/$defs/TimeoutMs",
           "default": 0,

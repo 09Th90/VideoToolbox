@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * automation-ops 服务单测（纯 Node / 假 deps，不启动 Python、不发网络请求）。

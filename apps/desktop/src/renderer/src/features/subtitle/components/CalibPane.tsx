@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 import { Btn, Combo, LogView, Progress, Switch } from '../../../ui/primitives'
 import type { SubtitleWorkspace } from '../hooks/useSubtitleWorkspace'

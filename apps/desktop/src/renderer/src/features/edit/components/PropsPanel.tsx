@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 属性面板（右栏）：轨道样式 / 文本 / 对齐并变换 / 外观 四组，骨架对齐
@@ -8,10 +8,10 @@
  * 对齐 1-9；样式改动只标记 styleDirty，随保存 persistStyle 落盘。无对应 AssStyle
  * 字段的槽位（轨道预设名 / 跟随对齐）保留本地展示态，不伪造后端通道。
  */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Btn, Combo, Slider, Spin } from '../../../ui/primitives'
-import type { AssStyle, EditorCue } from '../types'
-import { DEFAULT_ASS_STYLE } from '../model'
+import type { AssStyle, EditorCue, StylePreset, StylePresetFont } from '../types'
+import { DEFAULT_ASS_STYLE, scalePresetStyle } from '../model'
 
 interface PropsPanelProps {
   style: AssStyle | null
@@ -20,6 +20,15 @@ interface PropsPanelProps {
   positionMs: number
   stats: { nCues: number; totalChars: number }
   currentCue: EditorCue | null
+  /** 样式预设库（edit:presets-list）；空数组时下拉只有「不使用预设」。 */
+  presets: StylePreset[]
+  /** 数据包附带字体（family 已从字体 name 表解析）。 */
+  presetFonts: StylePresetFont[]
+  /** 宿主实际读取的库目录；列表为空时显示，便于定位「目录不对」。 */
+  presetDir: string
+  presetBusy: boolean
+  presetMessage: string | null
+  onImportPresets: () => void
   onSelectPrev: () => void
   onSelectNext: () => void
   onExport: () => void
@@ -41,14 +50,17 @@ const WEIGHTS = [
   { value: 'Italic', label: 'Italic' }
 ]
 
-const STYLE_PRESETS = [
-  { value: 'none', label: '无' },
-  { value: 'default', label: '默认样式' },
-  { value: 'outline', label: '描边样式' }
-]
+const STYLE_PRESETS_FALLBACK = [{ value: '', label: '不使用预设' }]
 
+/** `<input type="color">` 只接受 6 位 hex：3 位展开、8 位取前 6 位，非法才回落黑。 */
 function normalizeHex(value: string): string {
-  return /^#[0-9a-fA-F]{6}$/.test(value) ? value : '#000000'
+  const raw = String(value || '').trim().replace(/^#/, '')
+  if (/^[0-9a-fA-F]{3}$/.test(raw)) {
+    return ('#' + raw[0] + raw[0] + raw[1] + raw[1] + raw[2] + raw[2]).toUpperCase()
+  }
+  if (/^[0-9a-fA-F]{6}$/.test(raw)) return '#' + raw.toUpperCase()
+  if (/^[0-9a-fA-F]{8}$/.test(raw)) return '#' + raw.slice(0, 6).toUpperCase()
+  return '#000000'
 }
 
 export function PropsPanel({
@@ -58,6 +70,12 @@ export function PropsPanel({
   positionMs,
   stats,
   currentCue,
+  presets,
+  presetFonts,
+  presetDir,
+  presetBusy,
+  presetMessage,
+  onImportPresets,
   onSelectPrev,
   onSelectNext,
   onExport,
@@ -67,9 +85,43 @@ export function PropsPanel({
   const selIndex = selection.length === 1 ? selection[0] : -1
   const previewText = currentCue ? currentCue.text.replace(/\n/g, ' ') : '（当前时间点没有字幕）'
 
-  const [preset, setPreset] = useState('none')
+  const [preset, setPreset] = useState('')
   const [followAlign, setFollowAlign] = useState(true)
   const [weight, setWeight] = useState('Regular')
+  // 选色按钮只是触发隐藏的 <input type="color">，避免两个假的死按钮。
+  const colorInputRef = useRef<HTMLInputElement>(null)
+  const outlineInputRef = useRef<HTMLInputElement>(null)
+  const backInputRef = useRef<HTMLInputElement>(null)
+
+  const presetOptions = presets.length
+    ? [
+        ...STYLE_PRESETS_FALLBACK,
+        ...presets.map((item) => ({
+          value: item.id,
+          label: `${item.name}${item.nameEn ? ` · ${item.nameEn}` : ''}`
+        }))
+      ]
+    : STYLE_PRESETS_FALLBACK
+
+  // 数据包字体用字体 name 表的 family 作为 Fontname（libass 按 family 匹配）；
+  // 与内置字体同族时不重复列出。
+  const fontOptions = [
+    ...FONTS,
+    ...presetFonts
+      .filter((font) => !FONTS.some((builtin) => builtin.value === font.family))
+      .map((font) => {
+        const base = font.file.replace(/\.[^.]+$/, '')
+        const label =
+          font.family === base ? `${font.family}（数据包）` : `${font.family}（数据包 · ${font.file}）`
+        return { value: font.family, label }
+      })
+  ]
+
+  const applyPreset = (id: string): void => {
+    setPreset(id)
+    const hit = presets.find((item) => item.id === id)
+    if (hit) onStyleChange(scalePresetStyle(hit.style, hit.basisSize, current.size))
+  }
 
   const toggleFlag = (key: 'bold' | 'italic' | 'underline' | 'strikeout'): void => {
     onStyleChange({ [key]: !current[key] } as Partial<AssStyle>)
@@ -99,10 +151,24 @@ export function PropsPanel({
         <div className="props-section">
           <div className="ps-head non-collapse">
             <span className="ps-title">轨道样式</span>
-            <Btn small title="新增样式">+</Btn>
+            <Btn
+              small
+              title={presetBusy ? '正在导入…' : '导入样式数据包（zip）'}
+              disabled={presetBusy}
+              onClick={onImportPresets}
+            >
+              {presetBusy ? '…' : '+'}
+            </Btn>
           </div>
           <div className="ps-body">
-            <Combo value={preset} options={STYLE_PRESETS} onChange={setPreset} />
+            <Combo value={preset} options={presetOptions} onChange={applyPreset} />
+            {presetMessage ? (
+              <div className="ps-hint">{presetMessage}</div>
+            ) : presets.length ? null : (
+              <div className="ps-hint">
+                预设库为空{presetDir ? `（${presetDir}）` : ''}：点「+」导入 zip，或检查该目录下的 presets.json
+              </div>
+            )}
           </div>
         </div>
 
@@ -112,7 +178,7 @@ export function PropsPanel({
             <span className="ps-title">文本</span>
           </div>
           <div className="ps-body">
-            <Combo value={current.font} options={FONTS} onChange={(value) => onStyleChange({ font: value })} />
+            <Combo value={current.font} options={fontOptions} onChange={(value) => onStyleChange({ font: value })} />
             <Combo value={weightValue} options={WEIGHTS} onChange={applyWeight} />
             <div className="fmt-row">
               <button type="button" className={`fmt-btn${current.bold ? ' on' : ''}`} title="粗体" onClick={() => toggleFlag('bold')}>B</button>
@@ -164,7 +230,7 @@ export function PropsPanel({
               <span>纵向</span>
               <Spin value={current.scale_y} min={20} max={400} onChange={(scale_y) => onStyleChange({ scale_y })} />
               <span>描边</span>
-              <Spin value={current.outline} min={0} max={10} step={0.5} onChange={(outline) => onStyleChange({ outline })} />
+              <Spin value={current.outline} min={0} max={24} step={0.5} onChange={(outline) => onStyleChange({ outline })} />
             </div>
           </div>
         </div>
@@ -175,31 +241,90 @@ export function PropsPanel({
             <span className="ps-title">外观</span>
           </div>
           <div className="ps-body">
+            {/* BorderStyle：1=描边+阴影，3=不透明底框。libass 底框用 OutlineColour
+                当填充色、Outline 当内边距，BackColour 只画阴影。 */}
+            <div className="color-row" title="BorderStyle：描边（OutlineColour=描边色）或 底框（OutlineColour=底框填充色）">
+              <button
+                type="button"
+                className={`fmt-btn${current.border_style === 3 ? '' : ' on'}`}
+                onClick={() => onStyleChange({ border_style: 1 })}
+              >
+                描边
+              </button>
+              <button
+                type="button"
+                className={`fmt-btn${current.border_style === 3 ? ' on' : ''}`}
+                onClick={() => onStyleChange({ border_style: 3 })}
+              >
+                底框
+              </button>
+            </div>
             <div className="color-row">
               <span className="color-swatch" style={{ background: current.color }} title="填充">
                 <input type="color" value={normalizeHex(current.color)} onChange={(e) => onStyleChange({ color: e.target.value })} />
               </span>
-              <Btn small>填充</Btn>
+              <Btn small onClick={() => colorInputRef.current?.click()}>填充</Btn>
+              <input
+                ref={colorInputRef}
+                type="color"
+                aria-hidden="true"
+                tabIndex={-1}
+                style={{ display: 'none' }}
+                value={normalizeHex(current.color)}
+                onChange={(e) => onStyleChange({ color: e.target.value })}
+              />
             </div>
             <div className="color-row">
-              <span className="color-swatch" style={{ background: current.outline_color }} title="描边">
+              <span
+                className="color-swatch"
+                style={{ background: current.outline_color }}
+                title={current.border_style === 3 ? '底框色（OutlineColour）' : '描边色（OutlineColour）'}
+              >
                 <input type="color" value={normalizeHex(current.outline_color)} onChange={(e) => onStyleChange({ outline_color: e.target.value })} />
               </span>
-              <Btn small>描边</Btn>
+              <Btn small onClick={() => outlineInputRef.current?.click()}>
+                {current.border_style === 3 ? '底框色' : '描边'}
+              </Btn>
             </div>
             <div className="color-row">
-              <label className="ed-toggle">
-                <input type="checkbox" checked={current.back_color !== '#000000'} onChange={(e) => onStyleChange({ back_color: e.target.checked ? '#808080' : '#000000' })} />
-                背景
+              <label className="ed-toggle" title="不透明底框（BorderStyle=3）：底色用上面的底框色，描边数值作框内边距">
+                <input
+                  type="checkbox"
+                  checked={current.border_style === 3}
+                  onChange={(e) => onStyleChange({ border_style: e.target.checked ? 3 : 1 })}
+                />
+                底框
               </label>
-              <Btn small>选色</Btn>
+              <Btn small onClick={() => outlineInputRef.current?.click()}>选色</Btn>
+              <input
+                ref={outlineInputRef}
+                type="color"
+                aria-hidden="true"
+                tabIndex={-1}
+                style={{ display: 'none' }}
+                value={normalizeHex(current.outline_color)}
+                onChange={(e) => onStyleChange({ outline_color: e.target.value })}
+              />
             </div>
             <div className="color-row">
               <label className="ed-toggle">
-                <input type="checkbox" checked={current.shadow > 0} onChange={(e) => onStyleChange({ shadow: e.target.checked ? 2 : 0 })} />
+                <input
+                  type="checkbox"
+                  checked={current.shadow > 0}
+                  onChange={(e) => onStyleChange({ shadow: e.target.checked ? 2 : 0 })}
+                />
                 阴影
               </label>
-              <Btn small>选色</Btn>
+              <Btn small onClick={() => backInputRef.current?.click()}>选色</Btn>
+              <input
+                ref={backInputRef}
+                type="color"
+                aria-hidden="true"
+                tabIndex={-1}
+                style={{ display: 'none' }}
+                value={normalizeHex(current.back_color)}
+                onChange={(e) => onStyleChange({ back_color: e.target.value })}
+              />
               <Spin value={current.shadow} min={0} max={10} step={0.5} onChange={(shadow) => onStyleChange({ shadow })} />
             </div>
           </div>

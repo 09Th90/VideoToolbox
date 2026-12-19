@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 // 首页带入核验：URL → 视频处理输入框；设置详情返回。
 const { app, BrowserWindow } = require('electron')

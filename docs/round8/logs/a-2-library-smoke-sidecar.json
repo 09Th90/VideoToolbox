@@ -1,15 +1,15 @@
 {
   "tag": "library-smoke",
-  "startedAt": "2026-12-02T12:53:58.084Z",
+  "startedAt": "2026-12-04T11:43:15.320Z",
   "paths": {
     "PYTHON_ROOT": "D:\\Agent Work\\软件开发\\视频工具箱",
     "PYTHON_EXE": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\python\\python.exe",
     "FFMPEG": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\ffmpeg.exe"
   },
   "fixtures": {
-    "videos": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-XBjGWc\\videos",
-    "empty": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-XBjGWc\\empty",
-    "missing": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-XBjGWc\\does-not-exist-1796216037691"
+    "videos": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-12lMzl\\videos",
+    "empty": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-12lMzl\\empty",
+    "missing": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-lib-12lMzl\\does-not-exist-1796384595085"
   },
   "checks": {
     "page-mounted": {
@@ -71,25 +71,11 @@
       }
     },
     "residual-process": {
-      "status": "red",
+      "status": "pass",
       "detail": {
         "baseline": [],
-        "after": [
-          {
-            "pid": 33588,
-            "name": "python.exe",
-            "cmdline": "",
-            "attribution": "unknown"
-          }
-        ],
-        "leaked": [
-          {
-            "pid": 33588,
-            "name": "python.exe",
-            "cmdline": "",
-            "attribution": "unknown"
-          }
-        ],
+        "after": [],
+        "leaked": [],
         "daemonWait": {
           "gone": true,
           "remain": [],
@@ -102,7 +88,11 @@
         },
         "activeResources": [
           "PipeWrap",
-          "PipeWrap"
+          "PipeWrap",
+          "PipeWrap",
+          "PipeWrap",
+          "PipeWrap",
+          "ProcessWrap"
         ]
       }
     }
@@ -111,21 +101,16 @@
   "residual": {
     "activeResources": [
       "PipeWrap",
-      "PipeWrap"
+      "PipeWrap",
+      "PipeWrap",
+      "PipeWrap",
+      "PipeWrap",
+      "ProcessWrap"
     ],
     "timeouts": 0,
-    "processes": [
-      {
-        "pid": 61380,
-        "name": "python.exe",
-        "cmdline": "",
-        "attribution": "unknown"
-      }
-    ],
-    "pythonLikeProcs": [
-      "\"python.exe\",\"61380\",\"unknown\""
-    ]
+    "processes": [],
+    "pythonLikeProcs": []
   },
   "problems": [],
-  "finishedAt": "2026-12-02T12:54:21.457Z"
+  "finishedAt": "2026-12-04T11:43:31.580Z"
 }

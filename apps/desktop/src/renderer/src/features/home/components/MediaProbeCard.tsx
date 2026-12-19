@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 媒体信息卡：dialog.pickMedia → info.probe 的完整状态机。

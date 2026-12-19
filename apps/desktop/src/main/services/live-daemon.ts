@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * live 实时字幕 daemon 客户端（常驻 stdio JSON 行协议；Round9 I7）。
@@ -93,6 +93,7 @@ const LIVE_ERROR_CODES: ReadonlySet<string> = new Set([
   'engine-error',
   'already-running',
   'timeout',
+  'voiceprint-unavailable',
   'internal'
 ])
 

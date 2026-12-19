@@ -1,4 +1,4 @@
-/* @version 4.22.5 */
+/* @version 4.24.0 */
 
 /* ============================================================
  * 窗口外壳：48px 顶行（home + 标识 + 面包屑 + 窗口按钮）、
@@ -18,6 +18,10 @@
 }
 
 /* ---------------- 顶行：48px，横跨整窗 ---------------- */
+/* 这里刻意不写 -webkit-app-region: drag：拖拽区会被系统当非客户区（HTCAPTION），
+ * 整个顶栏收不到任何指针事件，双击最大化就没法在渲染层处理。
+ * 拖动改由 App.tsx 的 useTitlebarGesture 采集位移后经 win:start-system-move
+ * 交给主进程进系统移动循环；把 drag 加回来会让双击重新变成哑巴。 */
 .shell-top {
   grid-column: 1 / 3;
   grid-row: 1;
@@ -26,7 +30,6 @@
   background: var(--nav-bg);
   border-bottom: 1px solid var(--card-border);
   min-width: 0;
-  -webkit-app-region: drag;
   user-select: none;
   cursor: default;
 }

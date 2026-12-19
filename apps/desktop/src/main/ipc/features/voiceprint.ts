@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 功能：主播声纹（voiceprint:call），归属 transcribe 功能。

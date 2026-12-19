@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 主进程 / preload 之间的 IPC 契约（唯一事实来源）。
@@ -104,6 +104,9 @@ import type {
   SplitRunOptions,
   SplitRunResult,
   StatusGetResult,
+  StylePresetsImportResult,
+  StylePresetsListResult,
+  StylePresetsRemoveResult,
   SubtitleApi,
   SubtitleSummaryRunOptions,
   SubtitleSummaryRunResult,
@@ -158,6 +161,9 @@ export interface IpcContract {
   'edit:save': { args: [options: EditorSaveOptions]; result: EditorSaveResult }
   'edit:transform': { args: [options: EditorTransformOptions]; result: EditorTransformResult }
   'edit:waveform': { args: [options: EditorWaveformOptions]; result: EditorWaveformResult }
+  'edit:presets-list': { args: []; result: StylePresetsListResult }
+  'edit:presets-import': { args: []; result: StylePresetsImportResult }
+  'edit:presets-remove': { args: [id: string]; result: StylePresetsRemoveResult }
 
   'player:command': { args: [command: PlayerCommandAction]; result: PlayerCommandResult }
 
@@ -226,6 +232,9 @@ export const IPC_CHANNELS = {
   editSave: 'edit:save',
   editTransform: 'edit:transform',
   editWaveform: 'edit:waveform',
+  editPresetsList: 'edit:presets-list',
+  editPresetsImport: 'edit:presets-import',
+  editPresetsRemove: 'edit:presets-remove',
   playerCommand: 'player:command',
   libraryScan: 'library:scan',
   libraryThumbs: 'library:thumbs',
@@ -272,7 +281,16 @@ export const FEATURE_IPC_CHANNELS = {
   download: ['download:probe', 'download:start', 'download:cancel'],
   merge: ['merge:run'],
   split: ['split:run'],
-  edit: ['edit:load', 'edit:save', 'edit:transform', 'edit:waveform', 'player:command'],
+  edit: [
+    'edit:load',
+    'edit:save',
+    'edit:transform',
+    'edit:waveform',
+    'edit:presets-list',
+    'edit:presets-import',
+    'edit:presets-remove',
+    'player:command'
+  ],
   library: ['library:scan', 'library:thumbs'],
   shell: ['shell:open'],
   pipeline: ['pipeline:command'],
@@ -339,6 +357,9 @@ export const PRELOAD_INVOKE_CHANNELS = {
   editSave: IPC_CHANNELS.editSave,
   editTransform: IPC_CHANNELS.editTransform,
   editWaveform: IPC_CHANNELS.editWaveform,
+  editPresetsList: IPC_CHANNELS.editPresetsList,
+  editPresetsImport: IPC_CHANNELS.editPresetsImport,
+  editPresetsRemove: IPC_CHANNELS.editPresetsRemove,
   playerCommand: IPC_CHANNELS.playerCommand,
   libraryScan: IPC_CHANNELS.libraryScan,
   libraryThumbs: IPC_CHANNELS.libraryThumbs,

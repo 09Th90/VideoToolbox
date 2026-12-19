@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 功能：字幕编辑（edit:load / edit:save / edit:transform / edit:waveform）。
@@ -24,7 +24,13 @@ import type {
   PlayerCommandResult
 } from '../../../shared/types'
 import type { FeatureIpcHandlers } from '../registry'
-import { log, progress } from '../runtime'
+import { log, progress, showOpen } from '../runtime'
+import { importPack, listPresets, removePreset } from '../../services/font-presets'
+import type {
+  StylePresetsImportResult,
+  StylePresetsListResult,
+  StylePresetsRemoveResult
+} from '../../../shared/types'
 
 const deps = { onLog: log, onProgress: progress }
 
@@ -46,5 +52,39 @@ export const editHandlers = {
   [IPC_CHANNELS.playerCommand]: async (
     _event,
     command: PlayerCommandAction
-  ): Promise<PlayerCommandResult> => playerCommand(command)
+  ): Promise<PlayerCommandResult> => playerCommand(command),
+
+  /* 字幕样式预设库：列表 / 导入 zip（主进程自己弹对话框）/ 删除 */
+  [IPC_CHANNELS.editPresetsList]: async (): Promise<StylePresetsListResult> => listPresets(),
+
+  [IPC_CHANNELS.editPresetsImport]: async (): Promise<StylePresetsImportResult> => {
+    const picked = await showOpen({
+      title: '选择字体样式数据包（zip）',
+      filters: [{ name: '样式数据包', extensions: ['zip'] }],
+      properties: ['openFile']
+    })
+    const file = picked.canceled ? '' : (picked.filePaths[0] ?? '')
+    if (!file) {
+      return {
+        ok: false,
+        canceled: true,
+        imported: 0,
+        skipped: 0,
+        warnings: [],
+        presets: listPresets().presets
+      }
+    }
+    const result = importPack(file)
+    log(
+      'edit',
+      result.ok
+        ? `样式预设导入：${result.imported} 条（跳过 ${result.skipped}）`
+        : `样式预设导入失败：${result.error ?? '未知原因'}`,
+      result.ok ? 'ok' : 'warn'
+    )
+    return result
+  },
+
+  [IPC_CHANNELS.editPresetsRemove]: async (_event, id: string): Promise<StylePresetsRemoveResult> =>
+    removePreset(id)
 } satisfies FeatureIpcHandlers

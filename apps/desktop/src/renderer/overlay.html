@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @version 4.22.5 -->
+<!-- @version 4.24.0 -->
 
 <html lang="zh-CN">
   <head>
@@ -12,10 +12,18 @@
   </head>
   <body>
     <div id="live-overlay-root">
-      <div class="ov-history" id="ov-history"></div>
-      <div class="ov-main" id="ov-main"></div>
-      <div class="ov-sub" id="ov-sub"></div>
+      <!-- 顶部原生拖拽条（app-region: drag）：不依赖渲染层 pointer 事件，是无边框窗最稳的拖动入口。 -->
+      <div id="ov-drag" aria-hidden="true"><span id="ov-drag-grip"></span></div>
+      <div id="ov-content">
+        <div class="ov-main" id="ov-main"></div>
+        <div class="ov-sub" id="ov-sub"></div>
+      </div>
     </div>
+    <!-- 左右拖宽热区 + 底部两个斜角把手：透明窗原生 resize 不可靠，自绘指针拖动（穿透态自然失效）。 -->
+    <div class="ov-resize ov-resize-left" data-edge="left" aria-hidden="true"></div>
+    <div class="ov-resize ov-resize-right" data-edge="right" aria-hidden="true"></div>
+    <div class="ov-corner ov-corner-left" data-edge="left" aria-hidden="true"></div>
+    <div class="ov-corner ov-corner-right" data-edge="right" aria-hidden="true"></div>
     <script type="module" src="/src/overlay/main.ts"></script>
   </body>
 </html>

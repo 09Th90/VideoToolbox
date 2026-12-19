@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 桩扫描门禁：renderer 里不允许出现「未接入 / 演示 / 占位」这类可见文案。

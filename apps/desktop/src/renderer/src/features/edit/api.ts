@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 编辑积木的唯一宿主服务边界。
@@ -25,9 +25,14 @@ import type {
   EditorWaveformResult,
   PlayerApi,
   PlayerControlsApi,
+  StylePreset,
+  StylePresetsImportResult,
+  StylePresetsListResult,
+  StylePresetsRemoveResult,
   SubtitleApi
 } from '../../../../shared/types'
 import type { ComposeInputs, ComposeStatus } from './types'
+import { baseName } from './model'
 
 /* ------------------------------------------------------------------ */
 /* 桥接：props.api（SubtitleApi 形状）→ EditorApi                       */
@@ -108,6 +113,60 @@ function failure(message: string): { ok: false; status: 'failed'; error: EditorS
 }
 
 /* ------------------------------------------------------------------ */
+/* 样式预设库（edit:presets.*）                                          */
+/* ------------------------------------------------------------------ */
+
+export interface PresetsApi {
+  editPresetsList(): Promise<StylePresetsListResult>
+  editPresetsImport(): Promise<StylePresetsImportResult>
+  editPresetsRemove(id: string): Promise<StylePresetsRemoveResult>
+}
+
+export function resolvePresetsApi(api: SubtitleApi): PresetsApi | null {
+  if (
+    typeof api.editPresetsList === 'function' &&
+    typeof api.editPresetsImport === 'function' &&
+    typeof api.editPresetsRemove === 'function'
+  ) {
+    return api as PresetsApi
+  }
+  return null
+}
+
+export async function listStylePresets(api: SubtitleApi): Promise<StylePresetsListResult> {
+  const presets = resolvePresetsApi(api)
+  if (!presets) return { ok: false, presets: [], fonts: [], dir: '', error: '宿主未接 edit:presets.*' }
+  try {
+    return await presets.editPresetsList()
+  } catch (error) {
+    return { ok: false, presets: [], fonts: [], dir: '', error: '读取预设失败：' + errorText(error) }
+  }
+}
+
+export async function importStylePresets(api: SubtitleApi): Promise<StylePresetsImportResult> {
+  const presets = resolvePresetsApi(api)
+  if (!presets) {
+    return { ok: false, imported: 0, skipped: 0, warnings: [], presets: [], error: '宿主未接 edit:presets.*' }
+  }
+  try {
+    return await presets.editPresetsImport()
+  } catch (error) {
+    return {
+      ok: false,
+      imported: 0,
+      skipped: 0,
+      warnings: [],
+      presets: [],
+      error: '导入失败：' + errorText(error)
+    }
+  }
+}
+
+export function findPreset(presets: StylePreset[], id: string): StylePreset | null {
+  return presets.find((preset) => preset.id === id) ?? null
+}
+
+/* ------------------------------------------------------------------ */
 /* 文件对话框（dialog:pickMedia）                                       */
 /* ------------------------------------------------------------------ */
 
@@ -120,9 +179,13 @@ export interface PickOutcome {
   error?: string
 }
 
-export async function pickMediaFile(api: SubtitleApi, title: string): Promise<PickOutcome> {
+export async function pickMediaFile(
+  api: SubtitleApi,
+  title: string,
+  kind?: 'media' | 'image' | 'danmaku'
+): Promise<PickOutcome> {
   try {
-    const result = await api.pickMedia({ title })
+    const result = await api.pickMedia(kind ? { title, kind } : { title })
     if (result.canceled) return { ok: true, canceled: true }
     if (!result.ok || !result.path) {
       return { ok: false, canceled: false, error: result.error || '文件选择失败' }
@@ -137,6 +200,36 @@ export async function pickMediaFile(api: SubtitleApi, title: string): Promise<Pi
 /* 内嵌字幕（compose:run，复用共享契约；不 import 兄弟积木）              */
 /* ------------------------------------------------------------------ */
 
+/**
+ * 自动输出文件名：`<视频名>.composed.<mp4|mkv>`（与 compose-core 的
+ * defaultComposeName 同口径；没有视频时返回空串，UI 留占位提示）。
+ */
+export function autoComposeName(video: string, mode: ComposeInputs['mode']): string {
+  const stem = baseName(video).replace(/\.[^.]+$/, '')
+  if (!stem) return ''
+  return `${stem}.composed${mode === 'mkv' ? '.mkv' : '.mp4'}`
+}
+
+/**
+ * 「输出文件夹 + 文件名」→ compose:run 的 out 绝对路径。
+ * 文件夹留空返回空串（服务默认 data/agent_out/<时间戳>/）。
+ * 文件名缺省时按视频名自动生成，扩展名强制跟随 mode（soft / burn = .mp4，mkv = .mkv）。
+ */
+export function composeOutPath(inputs: ComposeInputs): string {
+  const dir = inputs.outDir.trim()
+  if (!dir) return ''
+  const ext = inputs.mode === 'mkv' ? '.mkv' : '.mp4'
+  const raw = inputs.outName.trim() || autoComposeName(inputs.video, inputs.mode)
+  if (!raw) return ''
+  const stem = raw
+    .replace(/\.(mp4|mkv)$/i, '')
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')
+    .trim()
+  if (!stem) return ''
+  const sep = dir.includes('\\') ? '\\' : '/'
+  return /[\\/]$/.test(dir) ? `${dir}${stem}${ext}` : `${dir}${sep}${stem}${ext}`
+}
+
 export function buildComposeRequest(inputs: ComposeInputs): ComposeRunOptions {
   const container = inputs.mode === 'mkv' ? 'mkv' : 'mp4'
   const request: ComposeRunOptions = {
@@ -147,8 +240,9 @@ export function buildComposeRequest(inputs: ComposeInputs): ComposeRunOptions {
   }
   const audio = inputs.audio.trim()
   if (audio) request.audio = audio
-  const out = inputs.out.trim()
+  const out = composeOutPath(inputs)
   if (out) request.out = out
+  if (inputs.removeSubAfter === true) request.removeSubAfter = true
   return request
 }
 

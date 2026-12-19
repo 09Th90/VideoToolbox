@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * P6-4 视频区几何巡检：active && live 时 rAF 巡检 host 矩形，
@@ -21,6 +21,16 @@ interface UsePlayerRectOptions {
   active: boolean
   /** 播放器是否 live（ready）；非 live 发零矩形并清 shield 变量。 */
   live: boolean
+  /**
+   * 是否有 DOM 浮层要盖住视频区（导出模态等）。
+   *
+   * 为什么要单独一个开关：mpv 是**原生子窗**，它和 Chromium 的合成平面同父同级，
+   * CSS 的 z-index 对它完全无效——模态再怎么抬 z-index 也照样被视频画面压住。
+   * 唯一可行的遮挡方式是让子窗自己消失（发零矩形 → daemon SetWindowPos 隐藏）。
+   * 注意此分支**不清** stage 变量：那些变量是 `.ed-shield` 挖洞用的，清掉会让
+   * 页面级遮罩铺满整页、连工具栏和模态一起盖住。
+   */
+  obscured?: boolean
   /** 视频宽高比（state 帧 aspect；null 时内容区填满 host）。 */
   aspect: number | null
 }
@@ -54,7 +64,13 @@ function clearStageVars(el: HTMLElement): void {
   el.style.setProperty('--stage-h', '0px')
 }
 
-export function usePlayerRect({ hostRef, active, live, aspect }: UsePlayerRectOptions): void {
+export function usePlayerRect({
+  hostRef,
+  active,
+  live,
+  obscured = false,
+  aspect
+}: UsePlayerRectOptions): void {
   const lastSentRef = useRef<PlayerRectPayload | null>(null)
   const rafRef = useRef<number | null>(null)
 
@@ -78,7 +94,13 @@ export function usePlayerRect({ hostRef, active, live, aspect }: UsePlayerRectOp
           dpr
         }
         const previous = lastSentRef.current
-        if (!previous || !sameRect(previous, rect)) {
+        if (obscured) {
+          // 浮层期间让子窗彻底隐藏；几何变量照写，恢复时按下面的 sameRect 立即重发。
+          if (previous) {
+            controls.playerRect({ ...ZERO_RECT })
+            lastSentRef.current = null
+          }
+        } else if (!previous || !sameRect(previous, rect)) {
           controls.playerRect(rect)
           lastSentRef.current = rect
         }
@@ -113,6 +135,43 @@ export function usePlayerRect({ hostRef, active, live, aspect }: UsePlayerRectOp
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
       rafRef.current = null
+      // 卸载时补发零矩形：mpv 是原生子窗，不随 DOM 一起消失，漏这一步它就会停在
+      // 最后一个位置、压在别的页面上（用户实测：切到首页仍能看到编辑页的视频画面）。
+      if (lastSentRef.current) {
+        lastSentRef.current = null
+        controls.playerRect({ ...ZERO_RECT })
+      }
     }
-  }, [hostRef, active, live, aspect])
+  }, [hostRef, active, live, obscured, aspect])
+
+  /**
+   * DOM 可见性兜底（独立于 `active`）：视频区真的被藏起来或移出视口时收起原生子窗。
+   *
+   * 为什么要第二道：`active` 是业务状态，页面骨架不在本组件手里——只要上层漏传一次
+   * 或渲染顺序变了，`inspect()` 就会继续按「可见」发真实几何，子窗便停在原地压住
+   * 别的页面（首页中央浮着一块视频画面）。IntersectionObserver 直接看布局结果，
+   * 与状态无关。收起时清空 `lastSentRef`，下一帧 rAF 会立刻把真实几何重发回来。
+   */
+  useEffect(() => {
+    const host = hostRef.current
+    const controls = getPlayerControls()
+    if (!host || !controls || !live) return
+    let visible = true
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1]
+        if (!entry) return
+        const next = entry.isIntersecting && entry.intersectionRatio > 0.01
+        if (next === visible) return
+        visible = next
+        if (!next && lastSentRef.current) {
+          lastSentRef.current = null
+          controls.playerRect({ ...ZERO_RECT })
+        }
+      },
+      { threshold: [0, 0.01, 0.5, 1] }
+    )
+    observer.observe(host)
+    return () => observer.disconnect()
+  }, [hostRef, live])
 }

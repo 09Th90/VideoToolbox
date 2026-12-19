@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 import { MessageChannelMain, utilityProcess, type MessagePortMain, type UtilityProcess } from 'electron'
 import type { AgentHostPingResult, AgentHostStatus } from '../../shared/types'

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.22.5
+# @version 4.24.0
 
 """把 refs/<id>.json 的可见控件压成「行表」，用于逐行复刻几何。
 

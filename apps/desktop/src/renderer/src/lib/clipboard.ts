@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 渲染层剪贴板共享助手（download / merge / split 等积木共用）。

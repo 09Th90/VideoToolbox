@@ -1,0 +1,571 @@
+{
+  "tag": "editor-check",
+  "cueCount": 2000,
+  "startedAt": "2026-12-04T11:47:07.813Z",
+  "paths": {
+    "PYTHON_ROOT": "D:\\Agent Work\\软件开发\\视频工具箱",
+    "PYTHON_EXE": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\python\\python.exe",
+    "MPV_DIR": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\mpv",
+    "MEDIA": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\tmp\\spike_media\\gen.mp4"
+  },
+  "display": {
+    "scaleFactor": 2,
+    "sizeCss": {
+      "width": 1600,
+      "height": 1000
+    }
+  },
+  "checks": {
+    "1-open-media": {
+      "status": "pass",
+      "detail": {
+        "fps": 25,
+        "aspect": 1.78,
+        "durationMs": 2000,
+        "cueCount": 3
+      }
+    },
+    "2-shift-split": {
+      "status": "pass",
+      "detail": {
+        "before": 3,
+        "afterShift": 3,
+        "dStart": 100,
+        "dEnd": 100,
+        "afterSplit": 4
+      }
+    },
+    "3-insert-delete": {
+      "status": "pass",
+      "detail": {
+        "before": 4,
+        "afterInsert": 5,
+        "afterDelete": 4
+      }
+    },
+    "4-undo-redo": {
+      "status": "pass",
+      "detail": {
+        "snapshot": 4,
+        "undone": 4,
+        "redone": 3
+      }
+    },
+    "5-export-srt-ass": {
+      "status": "pass",
+      "detail": {
+        "srtBytes": 163,
+        "srtBlocks": 3,
+        "firstTimecode": "00:00:00,840 --> 00:00:12,100",
+        "assBytes": 747,
+        "assHeader": true,
+        "dialogueCount": 2,
+        "assBridgeOk": true
+      }
+    },
+    "6-compose": {
+      "status": "pass",
+      "detail": {
+        "produced": 17654,
+        "sourceSize": 17012,
+        "bridgeOk": true,
+        "bridgeOut": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-editor-gvF0bm\\composed.mp4"
+      }
+    },
+    "7-live-controls": {
+      "status": "red",
+      "detail": {
+        "error": "Error: 倍速比 0.08 < 1.4（d1=1000, d2=80）\n    at D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\tools\\editor\\electron-editor-check.js:480:32\n    at async step (D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\tools\\editor\\electron-editor-check.js:148:20)\n    at async D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\tools\\editor\\electron-editor-check.js:401:3"
+      }
+    },
+    "4-corner-crops": {
+      "status": "pass",
+      "detail": {
+        "liveState": {
+          "playerReady": true,
+          "hostRect": true,
+          "stageVars": true
+        },
+        "host": {
+          "x": 240,
+          "y": 112.59375,
+          "w": 648,
+          "h": 181.40625,
+          "dpr": 2
+        },
+        "stage": {
+          "x": 403,
+          "y": 112.59375,
+          "w": 322,
+          "h": 181
+        },
+        "corners": {
+          "tl": {
+            "bytes": 1018,
+            "colors": 2,
+            "solid": false,
+            "cropSize": [
+              16,
+              16
+            ],
+            "upSize": [
+              320,
+              320
+            ],
+            "physRect": [
+              806,
+              225,
+              822,
+              241
+            ],
+            "cssRect": [
+              403,
+              112.594,
+              411,
+              120.594
+            ]
+          },
+          "tr": {
+            "bytes": 1017,
+            "colors": 2,
+            "solid": false,
+            "cropSize": [
+              16,
+              16
+            ],
+            "upSize": [
+              320,
+              320
+            ],
+            "physRect": [
+              1434,
+              225,
+              1450,
+              241
+            ],
+            "cssRect": [
+              717,
+              112.594,
+              725,
+              120.594
+            ]
+          },
+          "bl": {
+            "bytes": 1097,
+            "colors": 12,
+            "solid": false,
+            "cropSize": [
+              16,
+              16
+            ],
+            "upSize": [
+              320,
+              320
+            ],
+            "physRect": [
+              806,
+              571,
+              822,
+              587
+            ],
+            "cssRect": [
+              403,
+              285.594,
+              411,
+              293.594
+            ]
+          },
+          "br": {
+            "bytes": 1017,
+            "colors": 2,
+            "solid": false,
+            "cropSize": [
+              16,
+              16
+            ],
+            "upSize": [
+              320,
+              320
+            ],
+            "physRect": [
+              1434,
+              571,
+              1450,
+              587
+            ],
+            "cssRect": [
+              717,
+              285.594,
+              725,
+              293.594
+            ]
+          }
+        }
+      }
+    },
+    "5-page-inspection": {
+      "status": "pass",
+      "detail": {
+        "pages": [
+          {
+            "label": "首页",
+            "id": "page-home",
+            "textLength": 1117,
+            "style": {
+              "bg": "rgb(23, 24, 27)",
+              "color": "rgb(232, 234, 237)",
+              "height": 689,
+              "display": "flex"
+            }
+          },
+          {
+            "label": "视频处理",
+            "id": "page-download",
+            "textLength": 721,
+            "style": {
+              "bg": "rgb(23, 24, 27)",
+              "color": "rgb(232, 234, 237)",
+              "height": 689,
+              "display": "flex"
+            }
+          },
+          {
+            "label": "视频库",
+            "id": "page-library",
+            "textLength": 102,
+            "style": {
+              "bg": "rgb(23, 24, 27)",
+              "color": "rgb(232, 234, 237)",
+              "height": 689,
+              "display": "flex"
+            }
+          },
+          {
+            "label": "字幕处理",
+            "id": "page-subtitle",
+            "textLength": 1588,
+            "style": {
+              "bg": "rgb(23, 24, 27)",
+              "color": "rgb(232, 234, 237)",
+              "height": 689,
+              "display": "flex"
+            }
+          },
+          {
+            "label": "字幕编辑",
+            "id": "page-edit",
+            "textLength": 1238,
+            "style": {
+              "bg": "rgba(0, 0, 0, 0)",
+              "color": "rgb(232, 234, 237)",
+              "height": 689,
+              "display": "flex"
+            }
+          },
+          {
+            "label": "流水线",
+            "id": "page-pipeline",
+            "textLength": 337,
+            "style": {
+              "bg": "rgb(23, 24, 27)",
+              "color": "rgb(232, 234, 237)",
+              "height": 689,
+              "display": "flex"
+            }
+          },
+          {
+            "label": "实时字幕",
+            "id": "page-live",
+            "textLength": 98,
+            "style": {
+              "bg": "rgb(23, 24, 27)",
+              "color": "rgb(232, 234, 237)",
+              "height": 689,
+              "display": "flex"
+            }
+          },
+          {
+            "label": "设置",
+            "id": "page-settings",
+            "textLength": 3767,
+            "style": {
+              "bg": "rgb(23, 24, 27)",
+              "color": "rgb(232, 234, 237)",
+              "height": 689,
+              "display": "flex"
+            }
+          }
+        ],
+        "editPresent": true,
+        "newConsoleErrors": 0,
+        "pagesCssTouched": false
+      }
+    },
+    "8-perf-2000": {
+      "status": "pass",
+      "detail": {
+        "frames": 494,
+        "elapsedMs": 3003,
+        "avgFps": 164.53,
+        "p95Ms": 6.2,
+        "maxMs": 7.5
+      }
+    },
+    "10-residual": {
+      "status": "pass",
+      "detail": {
+        "activeResources": [
+          "PipeWrap",
+          "PipeWrap",
+          "PipeWrap",
+          "PipeWrap",
+          "ProcessWrap",
+          "PipeWrap",
+          "PipeWrap",
+          "PipeWrap",
+          "PipeWrap",
+          "ProcessWrap",
+          "PipeWrap",
+          "PipeWrap",
+          "PipeWrap",
+          "ProcessWrap"
+        ],
+        "timeouts": 0,
+        "total": 14
+      }
+    },
+    "console-errors": {
+      "status": "pass",
+      "detail": {
+        "real": [],
+        "passiveWarningCount": 0,
+        "liveErrors": []
+      }
+    },
+    "9-dirty-exit": {
+      "status": "pass",
+      "detail": {
+        "cancelAlive": true,
+        "discardClosed": true,
+        "dirtyDiag": {
+          "found": true,
+          "value": "P7-2 脏退出测试文本"
+        },
+        "unloadFires": 2,
+        "sub": {
+          "cancel": {
+            "ok": true,
+            "alive": true,
+            "modalClosed": true,
+            "unloadFires": 1,
+            "cancelRect": {
+              "x": 815,
+              "y": 412.5,
+              "width": 56,
+              "height": 32,
+              "text": "取消"
+            }
+          },
+          "discard": {
+            "ok": true,
+            "pendingClose": false,
+            "unloadFires": 2,
+            "discardRect": {
+              "x": 879,
+              "y": 412.5,
+              "width": 82,
+              "height": 32,
+              "text": "放弃改动"
+            },
+            "closed": true
+          }
+        }
+      }
+    }
+  },
+  "observations": [],
+  "screenshots": [],
+  "perf": {
+    "frames": 494,
+    "elapsedMs": 3003,
+    "avgFps": 164.53,
+    "p95Ms": 6.2,
+    "maxMs": 7.5
+  },
+  "residual": {
+    "activeResources": [
+      "PipeWrap",
+      "PipeWrap",
+      "PipeWrap",
+      "PipeWrap",
+      "ProcessWrap",
+      "PipeWrap",
+      "PipeWrap",
+      "PipeWrap",
+      "PipeWrap",
+      "ProcessWrap",
+      "PipeWrap",
+      "PipeWrap",
+      "PipeWrap",
+      "ProcessWrap",
+      "Timeout"
+    ],
+    "timeouts": 1,
+    "total": 15
+  },
+  "problems": [],
+  "finishedAt": null,
+  "smallSrt": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-editor-gvF0bm\\small-3.srt",
+  "bigSrt": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-editor-gvF0bm\\big-2000.srt",
+  "outSrt": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-editor-gvF0bm\\export.srt",
+  "outAss": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-editor-gvF0bm\\export.ass",
+  "cornerCrops": {
+    "ok": true,
+    "image": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-editor-gvF0bm\\full-window.png",
+    "imageSize": [
+      2360,
+      1458
+    ],
+    "corners": {
+      "tl": {
+        "path": "p7_corner_tl.png",
+        "cssRect": [
+          403,
+          112.594,
+          411,
+          120.594
+        ],
+        "physRect": [
+          806,
+          225,
+          822,
+          241
+        ],
+        "cropSize": [
+          16,
+          16
+        ],
+        "upSize": [
+          320,
+          320
+        ],
+        "bytes": 1018,
+        "colors": 2,
+        "solid": false
+      },
+      "tr": {
+        "path": "p7_corner_tr.png",
+        "cssRect": [
+          717,
+          112.594,
+          725,
+          120.594
+        ],
+        "physRect": [
+          1434,
+          225,
+          1450,
+          241
+        ],
+        "cropSize": [
+          16,
+          16
+        ],
+        "upSize": [
+          320,
+          320
+        ],
+        "bytes": 1017,
+        "colors": 2,
+        "solid": false
+      },
+      "bl": {
+        "path": "p7_corner_bl.png",
+        "cssRect": [
+          403,
+          285.594,
+          411,
+          293.594
+        ],
+        "physRect": [
+          806,
+          571,
+          822,
+          587
+        ],
+        "cropSize": [
+          16,
+          16
+        ],
+        "upSize": [
+          320,
+          320
+        ],
+        "bytes": 1097,
+        "colors": 12,
+        "solid": false
+      },
+      "br": {
+        "path": "p7_corner_br.png",
+        "cssRect": [
+          717,
+          285.594,
+          725,
+          293.594
+        ],
+        "physRect": [
+          1434,
+          571,
+          1450,
+          587
+        ],
+        "cropSize": [
+          16,
+          16
+        ],
+        "upSize": [
+          320,
+          320
+        ],
+        "bytes": 1017,
+        "colors": 2,
+        "solid": false
+      }
+    }
+  },
+  "consoleErrors": {
+    "real": [],
+    "passiveWarnings": [],
+    "liveErrors": []
+  },
+  "dirtyExit": {
+    "cancel": {
+      "ok": true,
+      "alive": true,
+      "modalClosed": true,
+      "unloadFires": 1,
+      "cancelRect": {
+        "x": 815,
+        "y": 412.5,
+        "width": 56,
+        "height": 32,
+        "text": "取消"
+      }
+    },
+    "discard": {
+      "modal2Open": true,
+      "modal2Title": "有未保存的改动",
+      "unloadBefore": 1,
+      "ok": true,
+      "pendingClose": true,
+      "unloadFires": 2,
+      "discardRect": {
+        "x": 879,
+        "y": 412.5,
+        "width": 82,
+        "height": 32,
+        "text": "放弃改动"
+      }
+    }
+  }
+}

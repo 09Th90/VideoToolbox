@@ -1,12 +1,15 @@
-// @version 4.22.5
+// @version 4.24.0
 
+// 播放器子窗口可见性已改由 daemon 侧 rect 收口（w/h ≤ 0 → SWP_HIDEWINDOW），
+// 宿主不再依赖 CSS 黑底遮挡：子窗口永远绘制在 Chromium 合成层之上。
 import path from 'node:path'
-import { app, BrowserWindow, ipcMain, Menu, screen, shell } from 'electron'
+import { app, BrowserWindow, crashReporter, ipcMain, Menu, screen, shell } from 'electron'
 import { WINDOW_EVENT_CHANNELS, WINDOW_SEND_CHANNELS } from '../shared/window-contract'
 import {
   PLAYER_EVENT_CHANNELS,
   PLAYER_SEND_CHANNELS,
-  physicalRectOf
+  physicalRectOf,
+  type PlayerDropPayload
 } from '../shared/player-contract'
 import { PIPELINE_EVENT_CHANNELS, type PipelineEventChannel } from '../shared/pipeline-contract'
 import { LIVE_EVENT_CHANNELS, OVERLAY_EVENT_CHANNELS } from '../shared/live-contract'
@@ -27,6 +30,7 @@ import { probeDependencies, summarizeDependencyReport } from './services/depende
 import { pushAllOnQuit } from './services/sync-runtime'
 import { verifyCalibRuntime } from './services/calib-runtime'
 import { configurePlayerDaemon, getPlayerDaemon, terminatePlayerDaemon } from './services/player-daemon'
+import { presetsDir as fontPresetsDir } from './services/font-presets'
 import {
   configurePipelineDaemon,
   getPipelineDaemon,
@@ -49,6 +53,7 @@ import { cancelAllTranslations } from './ipc/features/translate'
 import { emitToFocusedPlayer, log } from './ipc/runtime'
 import { installSafeConsole } from './safe-console'
 import { applyPortablePaths, programRoot, type PortablePaths } from './services/portable-paths'
+import { recordRendererCrash, resolveGpuMode } from './services/gpu-recovery'
 import { cleanupTempResidue } from './services/temp-cleanup'
 
 // 必须在任何 console.* 之前装上：控制台 / 管道断开后写日志会抛 EPIPE 并弹主进程崩溃窗。
@@ -69,11 +74,35 @@ try {
 
 let mainWindow: BrowserWindow | null = null
 
-// 显卡驱动异常（虚拟显示器 / 远程桌面掉设备）时的排障开关：
-// 设 VT_DISABLE_GPU=1 可关闭硬件加速兜底；必须在 app ready 之前调用，默认路径不变。
-if (process.env['VT_DISABLE_GPU'] === '1') {
-  app.disableHardwareAcceleration()
-  console.warn('[gpu] 已按 VT_DISABLE_GPU=1 关闭硬件加速')
+const userDataDir = portablePaths?.userData ?? app.getPath('userData')
+
+// 显卡驱动异常（虚拟显示器 / 远程桌面掉设备 / 崩溃循环）时的兜底：
+// - VT_DISABLE_GPU=1 强制关闭硬件加速；
+// - VT_FORCE_GPU=1 强制开启（覆盖自动降级）；
+// - 10 分钟内渲染进程非正常退出 ≥2 次 → 下次启动自动关闭硬件加速（gpu-recovery.json）。
+// 必须在 app ready 之前调用，默认路径不变。
+try {
+  const gpuMode = resolveGpuMode(userDataDir)
+  if (gpuMode.disableHardwareAcceleration) {
+    app.disableHardwareAcceleration()
+    if (gpuMode.reason === 'env') {
+      console.warn('[gpu] 已按 VT_DISABLE_GPU=1 关闭硬件加速')
+    } else {
+      console.warn('[gpu] 检测到渲染进程反复崩溃，已自动关闭硬件加速（软件渲染兜底）')
+    }
+  } else if (gpuMode.reason === 'force-gpu') {
+    console.info('[gpu] 已按 VT_FORCE_GPU=1 强制开启硬件加速，忽略自动降级状态')
+  }
+} catch (error) {
+  console.warn('[gpu] 解析硬件加速策略失败，按默认（开启）继续：', (error as Error).message)
+}
+
+// 渲染进程 / GPU 等子进程原生崩溃时把 minidump 落到已收口的 <userData>/crashDumps，
+// 不联网上传。必须在创建窗口之前启动，之后创建的子进程才会被 Crashpad 监控。
+try {
+  crashReporter.start({ uploadToServer: false, compress: false })
+} catch (error) {
+  console.warn('[crash] 启动崩溃转储失败：', (error as Error).message)
 }
 
 // GPU / utility 子进程异常退出只记录、不打断主流程：
@@ -101,6 +130,30 @@ function parentHwndProvider(): string | null {
  * 之后 Aero Snap、贴边毛玻璃预览、四边缩放都回到系统处理。
  */
 
+/** user32 的窗口级原语：只 load 一次，拖动每次按下都用，不在热路径里重复载库。 */
+type Win32ShellApi = {
+  releaseCapture: () => boolean
+  sendMessage: (hwnd: bigint, message: number, wParam: number, lParam: number) => number
+  getKeyState: (key: number) => number
+}
+
+let win32ShellApi: Win32ShellApi | null = null
+
+function win32Shell(): Win32ShellApi {
+  if (!win32ShellApi) {
+    const koffi = require('koffi') as typeof import('koffi')
+    const user32 = koffi.load('user32.dll')
+    win32ShellApi = {
+      releaseCapture: user32.func('bool __stdcall ReleaseCapture()'),
+      sendMessage: user32.func(
+        'intptr_t __stdcall SendMessageW(intptr_t hWnd, uint32_t msg, uintptr_t wParam, intptr_t lParam)'
+      ),
+      getKeyState: user32.func('short __stdcall GetKeyState(int nVirtKey)')
+    }
+  }
+  return win32ShellApi
+}
+
 /**
  * 透明窗口会被 Electron 去掉 WS_THICKFRAME，导致四边不能缩放、也不参与 Aero Snap。
  * 这里只补窗口样式位，不接管窗口过程，避免原生消息回调带来的稳定性问题。
@@ -122,9 +175,9 @@ function enableThickFrame(win: BrowserWindow): void {
     const hwnd = win.getNativeWindowHandle().readBigUInt64LE(0)
     const WS_THICKFRAME = 0x00040000
     // Electron 对 transparent 窗口会主动摘掉 WS_MAXIMIZEBOX（官方限制：透明窗口不能用
-    // 系统菜单 / 双击标题栏最大化，见 PR #28207）。实测只补样式位时 DefWindowProc
-    // 仍不接管 WM_NCLBUTTONDBLCLK，因此最大化切换改由 createWindow 的消息钩子处理；
-    // 这里只保留 WS_THICKFRAME，恢复四边缩放 / Aero Snap。
+    // 系统菜单 / 双击标题栏最大化，见 PR #28207），系统那条路本来就关着。
+    // 因此这里只补 WS_THICKFRAME 恢复四边缩放 / Aero Snap；最大化切换走渲染层双击
+    // → win:toggle-maximize → Electron API（见 beginSystemMove 上方说明）。
     const style = Number(getWindowLong(hwnd, -16))
     if ((style & WS_THICKFRAME) === 0) {
       setWindowLong(hwnd, -16, style | WS_THICKFRAME)
@@ -143,10 +196,87 @@ function enableThickFrame(win: BrowserWindow): void {
   }
 }
 
+/**
+ * 让窗口进入系统移动循环：拖动、贴边预览、拖到屏幕顶边最大化都由 Windows 处理。
+ *
+ * 顶栏在渲染层是普通 DOM（拖拽区会吞掉指针事件，双击就没法做了），所以按下并
+ * 位移超过阈值后由渲染层发 win:start-system-move，这里补一条等价的系统命令：
+ * 先 ReleaseCapture 把鼠标从渲染层收回，再发 WM_SYSCOMMAND + SC_MOVE|HTCAPTION。
+ *
+ * 不用 WM_NCLBUTTONDOWN + HTCAPTION：实测这个 Chromium 窗口收到后不进移动循环
+ * （见 tools/window/titlebar-dblclick-check.js --real-drag），SC_MOVE 才真的拖动。
+ * 用 SendMessage 而不是 PostMessage：同线程 SendMessage 立即进窗口过程，保证左键
+ * 还按着；异步投递在快速拖动里可能赶在松手之后。代价是这个 IPC 调用一直挂到松手，
+ * 与改之前 CSS 拖拽区走的同一条系统移动循环，主线程阻塞口径一致。
+ *
+ * 左键已松开时直接跳过：SC_MOVE 在无按键时会进键盘移动模式，窗口会黏在光标上。
+ * VT_NO_SYSTEM_MOVE=1 只做聚焦不发消息，给自动化测试用（移动循环会卡住脚本线程）。
+ */
+function beginSystemMove(win: BrowserWindow): void {
+  if (process.platform !== 'win32' || win.isDestroyed()) return
+  if (process.env['VT_NO_SYSTEM_MOVE'] === '1') return
+  try {
+    const hwnd = win.getNativeWindowHandle().readBigUInt64LE(0)
+    const api = win32Shell()
+    if (api.getKeyState(0x01 /* VK_LBUTTON */) >= 0) return
+    api.releaseCapture()
+    api.sendMessage(hwnd, 0x0112 /* WM_SYSCOMMAND */, 0xf012 /* SC_MOVE | HTCAPTION */, 0)
+  } catch (error) {
+    console.warn('[window] 发起系统拖动失败:', error)
+  }
+}
+
+/** 主窗基线尺寸：首屏与「还原」都回到这里，保证双击在满屏状态下也有可见变化。 */
+const MAIN_WINDOW_WIDTH = 1180
+const MAIN_WINDOW_HEIGHT = 729
+
+/**
+ * 双击标题栏 = 最大化 / 还原。
+ *
+ * 两条入口共用这里：渲染层 dblclick（客户区）与窗口按钮的 win:toggle-maximize。
+ * 额外兜一层：透明无边框窗被用户拖到铺满工作区时 `isMaximized()` 仍是 false，
+ * 直接 `maximize()` 画面完全没变化，看起来就像「双击没反应」；这种满屏态先还原成基线尺寸。
+ */
+function toggleMaximizeWindow(win: BrowserWindow): void {
+  if (win.isDestroyed()) return
+  if (win.isMaximized()) {
+    win.unmaximize()
+    return
+  }
+  const bounds = win.getBounds()
+  const workArea = screen.getDisplayMatching(bounds).workArea
+  const coversWorkArea =
+    bounds.width >= workArea.width - 8 && bounds.height >= workArea.height - 8
+  if (coversWorkArea) {
+    win.setBounds({
+      x: Math.round(workArea.x + (workArea.width - MAIN_WINDOW_WIDTH) / 2),
+      y: Math.round(workArea.y + (workArea.height - MAIN_WINDOW_HEIGHT) / 2),
+      width: Math.min(MAIN_WINDOW_WIDTH, workArea.width),
+      height: Math.min(MAIN_WINDOW_HEIGHT, workArea.height)
+    })
+    return
+  }
+  win.maximize()
+}
+
+/**
+ * 最大化期间关掉「可缩放」。
+ *
+ * 原因（实测定论，见 tools/window/titlebar-dblclick-check.js --real-dblclick）：
+ * 补过 WS_THICKFRAME 之后，窗口顶上 ~4 DIP 是原生缩放热区（命中测试 HTTOP），
+ * 这一条的指针事件归系统管，渲染层收不到 dblclick——而「双击顶部还原」最容易点在最上沿
+ * （最大化后就是屏幕顶边）。Chromium 命中测试看的是 resizable 标志而不是窗口样式位，
+ * 所以最大化时 setResizable(false) 就能把这条热区收掉，双击回到客户区；还原时再开回来。
+ */
+function syncResizableWithMaximized(win: BrowserWindow): void {
+  if (win.isDestroyed()) return
+  win.setResizable(!win.isMaximized())
+}
+
 function createWindow(): void {
   mainWindow = new BrowserWindow({
-    width: 1180,
-    height: 729,
+    width: MAIN_WINDOW_WIDTH,
+    height: MAIN_WINDOW_HEIGHT,
     minWidth: 880,
     minHeight: 620,
     frame: false,
@@ -166,20 +296,21 @@ function createWindow(): void {
     }
   })
 
+  // 窗口标题由主进程统一给出，版本取 app.getVersion()（= package.json 的 version）。
+  // 不依赖渲染层 index.html 的 <title>：那样每升一版都要手工改一次文案，漏改就停在旧版本号。
+  mainWindow.setTitle(`视频工具箱 v${app.getVersion()}`)
+  // 页面里的 document.title 不再覆盖原生窗口标题（任务栏 / Alt+Tab 跟版本走）。
+  mainWindow.on('page-title-updated', (event) => event.preventDefault())
+
   enableThickFrame(mainWindow)
 
-  // 透明窗口拿不到系统默认的标题栏双击最大化（Electron 摘掉 WS_MAXIMIZEBOX），
-  // 这里在窗口过程里接管 WM_NCLBUTTONDBLCLK：只有命中 HTCAPTION 时才切换最大化，
-  // 拖动、四边缩放、Aero Snap、窗口按钮都不受影响。
-  if (process.platform === 'win32') {
-    mainWindow.hookWindowMessage(0x00a3 /* WM_NCLBUTTONDBLCLK */, (wParam) => {
-      if (!mainWindow || mainWindow.isDestroyed()) return
-      const hit = wParam.length >= 4 ? wParam.readUInt32LE(0) : 0
-      if (hit !== 2 /* HTCAPTION */) return
-      if (mainWindow.isMaximized()) mainWindow.unmaximize()
-      else mainWindow.maximize()
-    })
-  }
+  // 最大化态把顶边缩放热区让给渲染层（见 syncResizableWithMaximized），还原时恢复四边缩放。
+  mainWindow.on('maximize', () => {
+    if (mainWindow) syncResizableWithMaximized(mainWindow)
+  })
+  mainWindow.on('unmaximize', () => {
+    if (mainWindow) syncResizableWithMaximized(mainWindow)
+  })
 
   // 可编辑区域（输入框 / textarea / contenteditable）的右键菜单：
   // 渲染层没有默认菜单，统一在主进程用原生 role 兜底。
@@ -217,6 +348,18 @@ function createWindow(): void {
   mainWindow.webContents.on('render-process-gone', (_event, details) => {
     console.error(`[window] 渲染进程退出：reason=${details.reason} exitCode=${details.exitCode}`)
     if (!mainWindow || mainWindow.isDestroyed() || details.reason === 'clean-exit') return
+    const crashReasons = new Set(['crashed', 'oom', 'abnormal-exit', 'launch-failed'])
+    if (crashReasons.has(details.reason)) {
+      try {
+        const result = recordRendererCrash(userDataDir)
+        console.warn(
+          `[gpu] 最近 10 分钟渲染进程非正常退出 ${result.count} 次` +
+            (result.gpuDisabled ? '（已达阈值，下次启动自动关闭硬件加速）' : '')
+        )
+      } catch (error) {
+        console.warn('[gpu] 记录渲染进程崩溃失败：', (error as Error).message)
+      }
+    }
     const now = Date.now()
     for (let i = recoveries.length - 1; i >= 0; i -= 1) {
       if (now - recoveries[i] > 60_000) recoveries.splice(i, 1)
@@ -282,22 +425,23 @@ function createWindow(): void {
 ipcMain.on(WINDOW_SEND_CHANNELS.minimize, () => mainWindow?.minimize())
 ipcMain.on(WINDOW_SEND_CHANNELS.toggleMaximize, () => {
   if (!mainWindow) return
-  if (mainWindow.isMaximized()) mainWindow.unmaximize()
-  else mainWindow.maximize()
+  toggleMaximizeWindow(mainWindow)
 })
 ipcMain.on(WINDOW_SEND_CHANNELS.close, () => mainWindow?.close())
 
 /**
- * 系统级拖动通道的兜底处理。
+ * 系统级拖动通道：渲染层按下顶栏、位移超过阈值后发来。
  *
- * Electron 没有跨平台的 startSystemMove（Windows 下窗口拖动由渲染层的
- * `-webkit-app-region: drag` 接管），所以这里不做人工位移，只在收到请求时
- * 把主窗口拉到前台，避免透明无边框窗口在拖拽竞争里失去焦点后「拖不动」。
+ * Electron 没有跨平台的 startSystemMove，Windows 下由这里补一条系统移动命令
+ * 进系统移动循环（见 beginSystemMove）。先 focus 是兜底：透明无边框窗口
+ * 在拖拽竞争里容易失去焦点。窗口按事件来源解析，主窗与悬浮窗共用同一通道。
  * 声明、preload 发送与主进程监听三方必须一一对应，缺一个就是契约缺口。
  */
-ipcMain.on(WINDOW_SEND_CHANNELS.startSystemMove, () => {
-  if (!mainWindow || mainWindow.isDestroyed()) return
-  mainWindow.focus()
+ipcMain.on(WINDOW_SEND_CHANNELS.startSystemMove, (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender)
+  if (!win || win.isDestroyed()) return
+  win.focus()
+  beginSystemMove(win)
 })
 
 /**
@@ -340,6 +484,23 @@ ipcMain.on(PLAYER_SEND_CHANNELS.rect, (_event, payload: unknown) => {
   ensurePlayerDaemon().sendRect(rect)
 })
 
+// player:drop-paths 独立平面（渲染 → 主，单向 send）：
+// preload 在隔离世界用 webUtils.getPathForFile 直接从原生 drop 事件取路径（不经
+// contextBridge 传 File），主进程校验后统一走 player:drop 回投给对应窗口的编辑页。
+ipcMain.on(PLAYER_SEND_CHANNELS.dropPaths, (event, payload: unknown) => {
+  const record = payload && typeof payload === 'object' ? (payload as { paths?: unknown }) : null
+  const raw = Array.isArray(record?.paths) ? record.paths : []
+  const paths = raw
+    .filter((item): item is string => typeof item === 'string')
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0)
+    .slice(0, 64)
+  if (!paths.length) return
+  const win = BrowserWindow.fromWebContents(event.sender)
+  if (!win || win.isDestroyed()) return
+  sendToWindow(win, PLAYER_EVENT_CHANNELS.drop, { paths })
+})
+
 let playerDaemonConfigured = false
 
 /**
@@ -351,11 +512,46 @@ function ensurePlayerDaemon() {
     configurePlayerDaemon({
       parentHwndProvider,
       onEvent: (payload) => emitToFocusedPlayer(PLAYER_EVENT_CHANNELS.state, payload),
+      onPointer: injectPointerEvent,
+      onDrop: forwardPlayerDrop,
+      fontsDir: path.join(fontPresetsDir(), 'fonts'),
       onLog: (scope, text, level) => log(scope, text, level)
     })
     playerDaemonConfigured = true
   }
   return getPlayerDaemon()
+}
+
+/**
+ * mpv 子窗指针事件 → 渲染层（`player:pointer`）。
+ *
+ * 为什么不用 `webContents.sendInputEvent`：子窗是 daemon 进程创建的原生 `WS_CHILD`，
+ * 永远盖在 Chromium 之上，鼠标由它独占；跨进程 `HTTRANSPARENT` 不生效，注入事件的
+ * 命中结果也由 Chromium 的命中测试决定，实测点视频区仍无反应。直接发语义事件，
+ * 由页面决定「点画面选中当前字幕 / 双击切播放」，整条链路每一段都确定。
+ *
+ * 载荷保留原始物理像素与 dpr，渲染层需要落点时可自行折算。
+ */
+function injectPointerEvent(payload: {
+  kind: string
+  x: number
+  y: number
+  dpr: number
+  delta?: number
+}): void {
+  const win = mainWindow
+  if (!win || win.isDestroyed()) return
+  sendToWindow(win, PLAYER_EVENT_CHANNELS.pointer, payload)
+}
+
+/**
+ * mpv 子窗原生拖放（WM_DROPFILES）→ 渲染层（`player:drop`）。
+ * 视频区被 mpv 子窗盖住时 DOM 收不到 drop，这条通道保证把文件拖到画面上也能导入。
+ */
+function forwardPlayerDrop(payload: PlayerDropPayload): void {
+  const win = mainWindow
+  if (!win || win.isDestroyed()) return
+  sendToWindow(win, PLAYER_EVENT_CHANNELS.drop, payload)
 }
 
 let pipelineDaemonConfigured = false
@@ -426,7 +622,11 @@ function ensureLiveDaemon() {
   if (!liveDaemonConfigured) {
     configureLiveDaemon({
       onState: (payload: LiveStateEvent) => broadcastLiveEvent(LIVE_EVENT_CHANNELS.state, payload),
-      onCues: (payload: LiveCuesEvent) => broadcastLiveEvent(LIVE_EVENT_CHANNELS.cues, payload),
+      onCues: (payload: LiveCuesEvent) => {
+        broadcastLiveEvent(LIVE_EVENT_CHANNELS.cues, payload)
+        // 悬浮窗懒创建 / 重新显示 / 页面重载时补发最近一帧，避免首帧空白。
+        getLiveOverlay().setCues(payload)
+      },
       onLog: handleLiveLogEvent,
       log: (_scope, text, level) => {
         if (level === 'error') console.warn(text)
@@ -529,8 +729,9 @@ app.whenReady().then(() => {
   // 首次 pipeline:command 经 ensureStarted() 懒启动；失败降级为 failed，不阻塞窗口。
   ensurePipelineDaemon()
   // live daemon 只配置依赖（首次 live:command 懒启动）；悬浮窗懒创建，仅订阅状态广播。
-  ensureLiveDaemon()
+  // 先配悬浮窗：daemon 的首帧 cues 会写进 overlay 缓存，避免懒创建出未配置实例。
   ensureLiveOverlay()
+  ensureLiveDaemon()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })

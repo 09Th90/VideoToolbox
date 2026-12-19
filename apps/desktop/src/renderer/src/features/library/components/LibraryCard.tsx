@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 import type { LibraryEntry } from '../types'
 import { formatDuration, formatSize } from '../format'

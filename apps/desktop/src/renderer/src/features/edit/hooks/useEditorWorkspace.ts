@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 编辑工作区状态机（ADR-0003 D4/D5/D6）。
@@ -52,9 +52,12 @@ import type {
 import {
   DEFAULT_ASS_STYLE,
   POS_KEYS,
+  buildEditorBurnAssPath,
+  classifyDroppedPath,
   computeDisplayStats,
   copyCues,
   cuesEndMs,
+  indexAtMs,
   normalizeCues,
   speakerCount
 } from '../model'
@@ -73,6 +76,17 @@ const SEEK_GUARD_MS = 250
 const STEP_TRANSIENT_MS = 150
 /** load 受理后首帧兜底：duration/position 均未到时按兜底放行，播放头不自行前进。 */
 const FIRST_FRAME_FALLBACK_MS = 400
+/**
+ * 波形提取的延后窗口：波形要整轨解码，长片（数小时）会瞬间吃满 CPU 与磁盘，
+ * 与 libmpv 的解码线程抢资源，首帧与播放会抖。先让播放通路稳定，再排波形。
+ */
+const WAVEFORM_DELAY_MS = 2500
+/**
+ * 预览字幕下推的合并窗口：cues / style 一变就整份重灌 ASS（daemon 侧
+ * render_ass 全量重建，5805 条约 600 KB）。样式滑块是连续 onChange，
+ * 260 ms 合并一次足够跟手，又不会把 IPC 与 mpv sub-reload 打爆。
+ */
+const SUB_PUSH_DELAY_MS = 260
 
 /** 冻结倍速集合（0.5 / 1 / 1.5 / 2）；其余值归一到 1。 */
 export const PLAYER_SPEEDS = [0.5, 1, 1.5, 2] as const
@@ -167,15 +181,19 @@ export interface EditorWorkspace {
   composeInputs: ComposeInputs
   setComposeInput: (patch: Partial<ComposeInputs>) => void
   composeStatus: ComposeStatus
-  exportOpen: false | 'save' | 'export-srt' | 'export-ass'
-  openExport: (mode: 'save' | 'export-srt' | 'export-ass') => void
+  exportOpen: false | 'choice' | 'save' | 'export-srt' | 'export-ass'
+  openExport: (mode: 'choice' | 'save' | 'export-srt' | 'export-ass') => void
   closeExport: () => void
   pushLog: (scope: EditLogScope, text: string, level?: 'dim' | 'info' | 'ok' | 'warn' | 'err') => void
   openVideo: () => Promise<void>
   closeVideo: () => void
   openSubtitle: () => Promise<void>
+  /** 导入弹幕 JSON（YouTube live_chat / 标准化 jsonl）为可编辑字幕条。 */
+  importDanmaku: () => Promise<void>
   newSubtitle: () => void
   handleDrop: (files: readonly File[]) => Promise<void>
+  /** 直接按本机路径导入（mpv 子窗原生拖放 / DOM drop 解析后共用）。 */
+  handleDropPaths: (paths: readonly string[]) => void
   discardOpen: boolean
   discardLabel: string
   confirmDiscard: () => void
@@ -507,6 +525,32 @@ export function useEditorWorkspace({
       if (watchdogRef.current) clearTimeout(watchdogRef.current)
     }
   }, [])
+
+  /**
+   * 预览字幕下发（v1.15.10）。
+   *
+   * 视频是 libmpv 的 WS_CHILD 原生子窗，和 Chromium 的合成平面同父同级，
+   * **永远盖住视频区那块像素**——DOM 的 SubtitleOverlay 画得再对也看不见。
+   * 所以预览字幕改由 mpv 的 libass 画：把 cues + style 交给 daemon，daemon
+   * 调 render_ass（与导出/烧录同一份实现）落临时 ASS 再 sub-add。双语两行
+   * 靠 `\N` 断行，中英各一行，和烧录出来的成片一致。
+   *
+   * 依赖里带 playerStatus：loadfile 会清空全部字幕轨，必须等本轮 load 的
+   * status 帧（ready）到了再挂一次，否则会挂在已经被清掉的旧轨上。
+   */
+  useEffect(() => {
+    if (!videoPath) return
+    const api = playerApiRef.current
+    if (!api) return
+    const timer = setTimeout(() => {
+      void api
+        .playerCommand({ action: 'sub', cues: cuesRef.current, style: styleRef.current })
+        .catch(() => {
+          /* 预览字幕失败不影响剪辑；不刷错误条，避免播放中抖动 */
+        })
+    }, SUB_PUSH_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [videoPath, cues, style, playerStatus, playerApiRef])
 
   /* ---------------- 脏退出 / 替换确认（P6-4） ---------------- */
 
@@ -977,7 +1021,10 @@ export function useEditorWorkspace({
       setWaveform(null)
       return
     }
-    void loadWaveform()
+    const timer = window.setTimeout(() => {
+      void loadWaveform()
+    }, WAVEFORM_DELAY_MS)
+    return () => window.clearTimeout(timer)
     // eslint 不在工程内；依赖 videoPath 即可。
   }, [videoPath, loadWaveform])
 
@@ -1002,6 +1049,60 @@ export function useEditorWorkspace({
     requestDiscard('替换当前字幕将丢弃未保存改动', () => void loadSubtitleFrom(target))
   }, [api, loadSubtitleFrom, pushLog, requestDiscard])
 
+  /**
+   * 导入弹幕 JSON（YouTube live_chat / 标准化 jsonl）。
+   * 解析与「每条弹幕 → 字幕条（start=t_ms，显示 4 秒）」在 Python editor-service
+   * 的 editor.load 里完成；这里只换原文的载入日志，便于和普通字幕区分。
+   */
+  const loadDanmakuFrom = useCallback(
+    async (path: string) => {
+      const current = editorRef.current
+      if (!current) {
+        pushLog('edit', '[等待] 宿主未提供 edit:load；无法导入弹幕。', 'warn')
+        return
+      }
+      setBusy((previous) => ({ ...previous, load: true }))
+      try {
+        const result = await editLoad(current, path)
+        if (!result.ok) {
+          pushLog('edit', '[失败] ' + (result.error?.message || '导入弹幕失败'), 'err')
+          return
+        }
+        applyCues(normalizeCues(result.cues))
+        adoptMeta(result.meta)
+        adoptStyle(result.style || { ...DEFAULT_ASS_STYLE })
+        setStyleDirty(false)
+        setDirty(false)
+        setSelection([])
+        setAnchor(null)
+        pushLog(
+          'edit',
+          `已导入弹幕 ${result.stats.nCues} 条（每条显示 4 秒，可像字幕一样编辑 / 导出）` +
+            (result.meta.skippedLines > 0 ? `；跳过 ${result.meta.skippedLines} 条非聊天内容` : ''),
+          'ok'
+        )
+      } finally {
+        setBusy((previous) => ({ ...previous, load: false }))
+      }
+    },
+    [adoptMeta, adoptStyle, applyCues, pushLog]
+  )
+
+  const importDanmaku = useCallback(async () => {
+    const result = await pickMediaFile(api, '选择弹幕 JSON（YouTube live_chat / 标准化 jsonl）', 'danmaku')
+    if (result.canceled) return
+    if (!result.ok || !result.path) {
+      pushLog('edit', result.error || '选择弹幕 JSON 失败', 'err')
+      return
+    }
+    const target = result.path
+    if (!/\.(json|jsonl)$/i.test(target)) {
+      pushLog('edit', '请选择 .live_chat.json 或 .jsonl 弹幕文件：' + target, 'warn')
+      return
+    }
+    requestDiscard('导入弹幕将替换当前字幕（丢弃未保存改动）', () => void loadDanmakuFrom(target))
+  }, [api, loadDanmakuFrom, pushLog, requestDiscard])
+
   const newSubtitle = useCallback(() => {
     requestDiscard('新建空字幕将丢弃当前改动', () => {
       applyCues([])
@@ -1015,6 +1116,40 @@ export function useEditorWorkspace({
     })
   }, [adoptMeta, adoptStyle, applyCues, pushLog, requestDiscard])
 
+  /**
+   * 拖入本机路径（DOM drop 解析出的路径，或 mpv 子窗 WM_DROPFILES 报上来的路径）：
+   * 按扩展名分发——视频 / 字幕（srt·ass·txt）/ 弹幕 JSON（.json·.jsonl）。
+   * 每一条成功或失败都写 edit 日志，拖入无反应时能直接从日志判断事件有没有到。
+   */
+  const handleDropPaths = useCallback(
+    (paths: readonly string[]) => {
+      const clean = paths.map((item) => String(item || '').trim()).filter(Boolean)
+      if (!clean.length) {
+        pushLog('edit', '拖入未取得任何本机文件路径。', 'warn')
+        return
+      }
+      pushLog('edit', `收到拖入 ${clean.length} 个文件：${clean.join('；')}`, 'dim')
+      for (const path of clean) {
+        const kind = classifyDroppedPath(path)
+        if (kind === 'subtitle') {
+          requestDiscard('载入字幕将丢弃未保存改动', () => void loadSubtitleFrom(path))
+          return
+        }
+        if (kind === 'danmaku') {
+          requestDiscard('载入弹幕将丢弃未保存改动', () => void loadDanmakuFrom(path))
+          return
+        }
+        if (kind === 'video') {
+          setVideoPath(path)
+          pushLog('edit', '[视频] ' + path, 'dim')
+          return
+        }
+      }
+      pushLog('edit', '拖入的文件不是可识别的视频、字幕或弹幕 JSON：' + clean.join('；'), 'warn')
+    },
+    [loadDanmakuFrom, loadSubtitleFrom, pushLog, requestDiscard]
+  )
+
   const handleDrop = useCallback(
     async (files: readonly File[]) => {
       const resolve = shell?.filePathForDroppedFile
@@ -1022,28 +1157,29 @@ export function useEditorWorkspace({
         pushLog('edit', '拖拽未取得本机路径：请确认应用由 Electron 壳启动。', 'warn')
         return
       }
+      const names = files.map((file) => file.name).join('；')
+      const paths: string[] = []
       for (const file of files) {
         const path = resolve(file).trim()
-        if (!path) continue
-        if (/\.(srt|ass|txt)$/i.test(path)) {
-          requestDiscard('载入字幕将丢弃未保存改动', () => void loadSubtitleFrom(path))
-          return
-        }
-        if (/\.(mp4|mkv|mov|webm|avi|m4v|flv|ts|wmv)$/i.test(path)) {
-          setVideoPath(path)
-          pushLog('edit', '[视频] ' + path, 'dim')
-          return
-        }
+        if (path) paths.push(path)
       }
-      pushLog('edit', '拖入的文件不是可识别的视频或字幕', 'warn')
+      if (!paths.length) {
+        pushLog(
+          'edit',
+          `拖入文件未取到本机路径（${names || '未知文件'}）：请从资源管理器中直接拖入，或改用工具栏「导入弹幕 JSON」按钮。`,
+          'warn'
+        )
+        return
+      }
+      handleDropPaths(paths)
     },
-    [loadSubtitleFrom, pushLog, requestDiscard, shell]
+    [handleDropPaths, pushLog, shell]
   )
 
   /* ---------------- 保存 / 导出 ---------------- */
 
-  const [exportOpen, setExportOpen] = useState<false | 'save' | 'export-srt' | 'export-ass'>(false)
-  const openExport = useCallback((mode: 'save' | 'export-srt' | 'export-ass') => {
+  const [exportOpen, setExportOpen] = useState<false | 'choice' | 'save' | 'export-srt' | 'export-ass'>(false)
+  const openExport = useCallback((mode: 'choice' | 'save' | 'export-srt' | 'export-ass') => {
     setExportOpen(mode)
   }, [])
   const closeExport = useCallback(() => setExportOpen(false), [])
@@ -1130,7 +1266,9 @@ export function useEditorWorkspace({
       return
     }
     const path = metaRef.current?.path
-    if (!path) {
+    // 弹幕 JSON 导入等非 SRT 来源没有可原地覆盖的 .srt：直接进另存为，
+    // 避免 Ctrl+S 撞「SRT 目标必须使用 .srt 扩展名」的校验。
+    if (!path || !/\.srt$/i.test(path)) {
       setExportOpen('save')
       return
     }
@@ -1142,13 +1280,19 @@ export function useEditorWorkspace({
   const splitAt = useCallback(
     async (ms: number) => {
       const selectionNow = selection
+      // 优先切「选中且播放头落在里面」的条；没有选区就切播放头所在的那条——
+      // Ctrl+K 在打轴时绝大多数情况都没有选区，要求先选中等于让快捷键失灵。
       let index = selectionNow.find((i) => {
         const cue = cuesRef.current[i]
         return cue && ms > cue.startMs && ms < cue.endMs
       })
       if (index === undefined) {
-        pushLog('edit', '没有可切分的条目', 'warn')
-        return
+        const hit = indexAtMs(cuesRef.current, ms)
+        if (hit < 0) {
+          pushLog('edit', '播放头不在任何字幕内，无法切分', 'warn')
+          return
+        }
+        index = hit
       }
       const result = await enqueueTransform({ type: 'split', index, atMs: Math.round(ms) })
       if (result?.ok && result.changed) selectOnly(index)
@@ -1269,7 +1413,8 @@ export function useEditorWorkspace({
     sub: '',
     audio: '',
     mode: 'soft',
-    out: ''
+    outDir: '',
+    outName: ''
   })
   const [composeStatus, setComposeStatus] = useState<ComposeStatus>({
     phase: 'idle',
@@ -1278,7 +1423,8 @@ export function useEditorWorkspace({
   })
 
   useEffect(() => {
-    setComposeInputs((previous) => ({ ...previous, video: videoPath ?? '' }))
+    // 换视频后文件名回到自动值（<新视频名>.composed.<mp4|mkv>），避免沿用上一个视频的手填名。
+    setComposeInputs((previous) => ({ ...previous, video: videoPath ?? '', outName: '' }))
   }, [videoPath])
 
   useEffect(() => {
@@ -1290,17 +1436,64 @@ export function useEditorWorkspace({
   }, [])
 
   const runComposeAction = useCallback(async () => {
+    const inputs = composeInputs
+    const fail = (message: string): void => {
+      setComposeStatus({ phase: 'failed', pct: 0, label: '合成失败', message })
+      pushLog('compose', '[失败] ' + message, 'err')
+    }
     setBusy((previous) => ({ ...previous, compose: true }))
     setComposeStatus({ phase: 'running', pct: 0, label: '正在合成…' })
     try {
-      const status = await runCompose(api, composeInputs)
+      let effective: ComposeInputs = inputs
+      if (inputs.mode === 'burn') {
+        // 硬字幕：compose 对 .srt 只会套 compose-core 里写死的默认白字小号样式，
+        // 所以先用编辑服务（与预览同一份 render_ass）把「当前 cues + 当前样式」
+        // 渲染成一份临时 ASS，再交给 compose:run 烧录（.ass → subtitles=sub.ass）。
+        const currentEditor = editorRef.current
+        const cuesNow = cuesRef.current
+        if (!currentEditor) {
+          fail('宿主未提供 edit:save，无法生成硬字幕 ASS')
+          return
+        }
+        if (!cuesNow.length) {
+          fail('当前没有可烧录的字幕')
+          return
+        }
+        const base = metaRef.current?.path || videoPath || inputs.video
+        const tempAss = buildEditorBurnAssPath(base, Date.now())
+        if (!tempAss) {
+          fail('无法确定临时 ASS 的位置：请先打开字幕或视频')
+          return
+        }
+        const sourceMeta = metaRef.current
+        pushLog('compose', '[硬字幕] 按当前编辑内容 + 当前样式渲染临时 ASS：' + tempAss, 'dim')
+        const saved = await editSave(currentEditor, {
+          file: tempAss,
+          cues: cuesNow,
+          meta: {
+            newline: sourceMeta?.newline ?? '\r\n',
+            hasBom: sourceMeta?.hasBom ?? false
+          },
+          mode: 'export-ass',
+          speakerMode: 'merged',
+          ...(styleRef.current ? { style: styleRef.current } : {}),
+          // 临时 ASS 只为烧录，不回写 subtitle_style.json
+          persistStyle: false
+        })
+        if (!saved.ok) {
+          fail('硬字幕 ASS 生成失败：' + (saved.error?.message || '写出字幕失败'))
+          return
+        }
+        effective = { ...inputs, sub: tempAss, removeSubAfter: true }
+      }
+      const status = await runCompose(api, effective)
       setComposeStatus(status)
       if (status.phase === 'success') pushLog('compose', '[完成] ' + (status.result?.out || ''), 'ok')
       else pushLog('compose', '[失败] ' + (status.message || '合成失败'), 'err')
     } finally {
       setBusy((previous) => ({ ...previous, compose: false }))
     }
-  }, [api, composeInputs, pushLog])
+  }, [api, composeInputs, pushLog, videoPath])
 
   /* ---------------- 服务事件（scope=edit 复用 subtitle:log/progress） ---------------- */
 
@@ -1374,8 +1567,10 @@ export function useEditorWorkspace({
     openVideo,
     closeVideo,
     openSubtitle,
+    importDanmaku,
     newSubtitle,
     handleDrop,
+    handleDropPaths,
     discardOpen: pendingDiscard !== null,
     discardLabel: pendingDiscard?.label ?? '',
     confirmDiscard,

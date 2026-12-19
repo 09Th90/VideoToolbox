@@ -1,4 +1,4 @@
-<!-- @version 4.22.5 -->
+<!-- @version 4.24.0 -->
 
 # ADR-105：JSONL 为事实源 + SQLite 为索引；优先 `node:sqlite`
 

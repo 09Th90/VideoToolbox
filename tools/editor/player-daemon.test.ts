@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * player-daemon 单元测试（fake transport，不 spawn 真 Python；P4 daemon 在途，真联调归集成轮）。
@@ -20,6 +20,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
+  applyFontsDir,
+  PLAYER_FONTS_DIR_ENV,
   PLAYER_QUIT_GRACE_MS,
   PlayerDaemonError,
   PlayerDaemonService,
@@ -734,4 +736,60 @@ test('resolvePlayerLaunchConfig：根缺失 / mpv 缺失 / 入口缺失 → 显�
   } finally {
     cleanupDir(rootNoEntry)
   }
+})
+
+/* ------------------------------------------------------------------ *
+ * drop 帧（mpv 子窗 WM_DROPFILES → player:drop）
+ * ------------------------------------------------------------------ */
+
+test('parse drop frame：paths 过滤非字符串/空白串并截断 ≤64；空数组或非数组返回 null', () => {
+  const ok = parsePlayerDaemonFrame(
+    JSON.stringify({ event: 'drop', paths: ['  D:/a.json  ', '', 42, 'D:/b.mp4'] })
+  )
+  assert.ok(ok && ok.event === 'drop')
+  assert.deepEqual(ok.paths, ['D:/a.json', 'D:/b.mp4'])
+
+  assert.equal(parsePlayerDaemonFrame(JSON.stringify({ event: 'drop', paths: [] })), null)
+  assert.equal(parsePlayerDaemonFrame(JSON.stringify({ event: 'drop', paths: 'D:/a.json' })), null)
+  assert.equal(parsePlayerDaemonFrame(JSON.stringify({ event: 'drop' })), null)
+
+  const many = Array.from({ length: 80 }, (_, i) => `D:/f${i}.json`)
+  const capped = parsePlayerDaemonFrame(JSON.stringify({ event: 'drop', paths: many }))
+  assert.ok(capped && capped.event === 'drop')
+  assert.equal(capped.paths?.length, 64)
+  assert.equal(capped.paths?.[0], 'D:/f0.json')
+})
+
+test('drop 帧经服务层：onDrop 收到 paths，不进 player:state 事件流', async () => {
+  const drops: Array<{ paths: string[] }> = []
+  const harness = makeHarness({ onDrop: (payload) => drops.push(payload) })
+  await startReady(harness)
+
+  harness.transports[0].emitLine({ event: 'drop', paths: ['D:/弹幕.json'] })
+  await waitFor(() => drops.length === 1)
+  assert.deepEqual(drops[0], { paths: ['D:/弹幕.json'] })
+  assert.equal(harness.events.length, 0, 'drop 是输入通道，不映射成播放状态')
+
+  harness.transports[0].emitLine({ event: 'drop', paths: [] })
+  await sleep(20)
+  assert.equal(drops.length, 1, '空 paths 不触发 onDrop')
+})
+
+test('applyFontsDir：注入 VT_PLAYER_FONTS_DIR 并保留原有 env；空白/未配置不改动配置', () => {
+  const base = {
+    root: 'C:/py-root',
+    entry: 'C:/py-root/src/features/_player_daemon.py',
+    executable: 'C:/py-root/tools/python/python.exe',
+    mpvDir: 'C:/py-root/tools/mpv',
+    parentHwnd: '100',
+    env: { VT_OTHER: '1' }
+  }
+  const withFonts = applyFontsDir(base, 'D:/vt/font_style_presets/fonts')
+  assert.equal(withFonts.env?.[PLAYER_FONTS_DIR_ENV], 'D:/vt/font_style_presets/fonts')
+  assert.equal(withFonts.env?.VT_OTHER, '1', '原有 env 键保留')
+  assert.equal(base.env?.[PLAYER_FONTS_DIR_ENV], undefined, '不修改入参对象')
+
+  assert.equal(applyFontsDir(base, ''), base)
+  assert.equal(applyFontsDir(base, '   '), base)
+  assert.equal(applyFontsDir(base, undefined), base)
 })

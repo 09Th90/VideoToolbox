@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 import { app, BrowserWindow } from 'electron'
 import { IPC_CHANNELS } from '../../shared/ipc-contract'

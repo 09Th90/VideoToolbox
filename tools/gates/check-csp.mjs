@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 生产 CSP 门禁：检查 `npm run build` 产出的 renderer HTML。

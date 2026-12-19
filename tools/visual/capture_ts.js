@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 // Round14 渲染层截图：1180×729 内容区，逐屏 capturePage + 关键控件盒采集。
 //

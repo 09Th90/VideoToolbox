@@ -58,6 +58,7 @@
         "asr-unavailable",
         "backend-unavailable",
         "engine-error",
+        "voiceprint-unavailable",
         "already-running",
         "timeout",
         "internal"
@@ -248,6 +249,31 @@
       },
       "additionalProperties": false
     },
+    "VoiceprintStats": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "name": { "type": "string" },
+        "ready": { "type": "boolean" },
+        "model_present": { "type": "boolean" },
+        "threshold": { "type": ["number", "null"] },
+        "low": { "type": ["number", "null"] },
+        "source": { "type": "string" },
+        "policy": { "type": "string" },
+        "skip_interim": { "type": "boolean" },
+        "on_error": { "type": "string" },
+        "seen": { "type": "integer", "minimum": 0 },
+        "kept": { "type": "integer", "minimum": 0 },
+        "dropped": { "type": "integer", "minimum": 0 },
+        "review_kept": { "type": "integer", "minimum": 0 },
+        "errors": { "type": "integer", "minimum": 0 },
+        "last_score": { "type": ["number", "null"] },
+        "last_state": { "type": "string" },
+        "last_ms": { "type": "number", "minimum": 0 },
+        "last_error": { "type": ["string", "null"] }
+      },
+      "additionalProperties": true
+    },
     "SinkRecord": {
       "type": "object",
       "required": ["name", "records"],
@@ -282,6 +308,7 @@
         "local": { "$ref": "#/$defs/LocalStats" },
         "cloud": { "$ref": "#/$defs/CloudStats" },
         "calib": { "$ref": "#/$defs/CalibStats" },
+        "voiceprint": { "$ref": "#/$defs/VoiceprintStats" },
         "sinks": { "$ref": "#/$defs/SinksStats" },
         "srt": {
           "type": "object",

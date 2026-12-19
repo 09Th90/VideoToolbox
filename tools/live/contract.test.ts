@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * test:live:contract —— Round9 C-4 live 契约静态校验。
@@ -129,7 +129,7 @@ test('6. live:state / live:cues / live:log 不在 IpcEventContract（独立平�
 
 test('7. overlay:* 为悬浮窗独立平面，不计业务通道、不进事件契约', () => {
   const overlayAll = [...Object.values(OVERLAY_SEND_CHANNELS), ...Object.values(OVERLAY_EVENT_CHANNELS)]
-  assert.equal(overlayAll.length, 6) // send 5 + event 1
+  assert.equal(overlayAll.length, 9) // send 8 + event 1（2026-12-11 增 resize-width / content-height / move-by）
   const business = new Set(Object.values(IPC_CHANNELS))
   const eventValues = Object.values(IPC_EVENTS)
   for (const ch of overlayAll) {
@@ -137,6 +137,28 @@ test('7. overlay:* 为悬浮窗独立平面，不计业务通道、不进事件�
     assert.ok(!eventValues.includes(ch), `${ch} 不应进入 IpcEventContract`)
   }
   assert.deepEqual([...OVERLAY_CHANNEL_LIST].sort(), [...overlayAll].sort())
+})
+
+test('8. 声纹扩展为 Stats 可选字段，旧 daemon 快照仍兼容', () => {
+  const schema = JSON.parse(fs.readFileSync(SCHEMA_FILE, 'utf8'))
+  const stats = schema.$defs.Stats
+  assert.ok(stats.properties.voiceprint, 'Stats 必须声明可选 voiceprint')
+  assert.ok(!stats.required.includes('voiceprint'), 'voiceprint 不得进入 required')
+  assert.ok(
+    schema.$defs.LiveErrorCode.enum.includes('voiceprint-unavailable'),
+    '错误码必须包含 voiceprint-unavailable'
+  )
+  const src = fs.readFileSync(TYPES_FILE, 'utf8')
+  assert.ok(src.includes('export interface LiveVoiceprintStats'))
+  assert.ok(src.includes("'voiceprint-unavailable'"))
+  const daemonSrc = fs.readFileSync(
+    path.join(TS_ROOT, 'apps', 'desktop', 'src', 'main', 'services', 'live-daemon.ts'),
+    'utf8'
+  )
+  assert.ok(
+    daemonSrc.includes("'voiceprint-unavailable'"),
+    '主进程错误码白名单必须接受 voiceprint-unavailable'
+  )
 })
 
 function fromChannelsIncludes(record: Record<string, string>, ch: string) {

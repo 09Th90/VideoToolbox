@@ -3,7 +3,7 @@
   "id": "edit",
   "title": "字幕编辑",
   "version": "1.0.0",
-  "description": "字幕编辑工作台：波形时间轴 / Cue 列表 / 属性面板 / 撤销重做 / 导出 SRT-ASS / 内嵌字幕。权威变换与读写走 Python editor 服务（subtitle_editor_core 单源），TS 只持交互态与撤销快照。",
+  "description": "字幕编辑工作台：波形时间轴 / Cue 列表 / 属性面板 / 撤销重做 / 导出 SRT-ASS / 内嵌字幕 / 导入弹幕 JSON（YouTube live_chat → 字幕条）。权威变换与读写走 Python editor 服务（subtitle_editor_core 单源），TS 只持交互态与撤销快照。",
   "nav": {
     "show": true,
     "section": "top",
@@ -35,6 +35,24 @@
       "channel": "edit:waveform",
       "optional": true,
       "purpose": "ffmpeg 波形峰值（200pps，磁盘缓存，进度 scope=edit）"
+    },
+    {
+      "id": "edit.presets.list",
+      "channel": "edit:presets-list",
+      "optional": true,
+      "purpose": "字幕样式预设库：列出本机已装预设与可用字体"
+    },
+    {
+      "id": "edit.presets.import",
+      "channel": "edit:presets-import",
+      "optional": true,
+      "purpose": "导入样式预设包（zip / ASS / JSON），落盘到用户数据目录"
+    },
+    {
+      "id": "edit.presets.remove",
+      "channel": "edit:presets-remove",
+      "optional": true,
+      "purpose": "删除一个已安装的样式预设"
     },
     {
       "id": "compose.run",

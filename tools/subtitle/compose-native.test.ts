@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * W2 合成原生执行器：纯函数口径 + 真实 ffmpeg 冒烟。
@@ -20,6 +20,7 @@ import {
   buildMergeArgv,
   buildSoftArgv,
   defaultComposeName,
+  normalizeBurnProfile,
   parseComposeProgress,
   resolveOutputPath
 } from '../../apps/desktop/src/main/services/compose-core'
@@ -51,13 +52,31 @@ test('soft argv：mp4=mov_text / mkv=srt，含 progress 与 language=chi', () =>
   assert.throws(() => buildSoftArgv('ff', VIDEO, SUB, 'D:\\out\\a.avi'), /只支持 \.mp4 \/ \.mkv/)
 })
 
-test('burn argv：字幕只给安全相对名，cwd 由执行器提供', () => {
+test('burn argv：字幕只给安全相对名，cwd 由执行器提供；编码走压缩配方而非 crf18', () => {
   assert.deepEqual(buildBurnArgv('ff', VIDEO, 'sub.ass', 'D:\\out\\a.mp4'), [
     'ff', '-y', '-nostdin', '-i', VIDEO,
     '-vf', 'subtitles=sub.ass',
-    '-c:v', 'libx264', '-crf', '18', '-preset', 'fast', '-c:a', 'copy',
+    '-map', '0:v:0', '-map', '0:a?',
+    '-c:v', 'libx264', '-preset', 'medium', '-crf', '22', '-pix_fmt', 'yuv420p',
+    '-c:a', 'copy', '-movflags', '+faststart',
     'D:\\out\\a.mp4'
   ])
+  // mkv 不吃 movflags
+  const mkv = buildBurnArgv('ff', VIDEO, 'sub.ass', 'D:\\out\\a.mkv')
+  assert.equal(mkv.includes('-movflags'), false)
+  // SRT 没有样式，补一份与编辑页默认字号（46/1080 → 12/288）对齐的 force_style
+  const srt = buildBurnArgv('ff', VIDEO, 'sub.srt', 'D:\\out\\a.mp4')
+  const vf = String(srt[srt.indexOf('-vf') + 1])
+  assert.ok(vf.startsWith("subtitles=sub.srt:force_style='Fontname=Microsoft YaHei,Fontsize=12"))
+  // 覆盖档位：NVENC 只认 p1~p7，非 pN 一律落 p5
+  const nv = buildBurnArgv('ff', VIDEO, 'sub.ass', 'D:\\out\\a.mp4', {
+    encoder: 'nvenc', crf: 28, preset: 'medium', bitrate: 2200, tenBit: true
+  })
+  assert.ok(nv.includes('hevc_nvenc'))
+  assert.equal(nv[nv.indexOf('-preset') + 1], 'p5')
+  assert.ok(nv.includes('2200k') && nv.includes('main10'))
+  assert.throws(() => normalizeBurnProfile({ crf: 99 }), /crf/)
+  assert.throws(() => normalizeBurnProfile({ encoder: 'libx264', tenBit: true }), /10bit/)
 })
 
 test('merge argv：srt 走 mov_text；ass+burn 转义引号与反斜杠；ass+mkv 才允许封装', () => {

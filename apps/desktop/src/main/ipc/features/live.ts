@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 功能：live 实时字幕（live:command，Round9 I7）。
@@ -30,8 +30,8 @@ export const liveHandlers = {
 } satisfies FeatureIpcHandlers
 
 /**
- * 悬浮窗独立平面监听：5 个单向 send 转 overlay 门面。
- * 穿透 / 字号 / 位置的状态由 overlay 记账并经 overlay:state 广播。
+ * 悬浮窗独立平面监听：8 个单向 send 转 overlay 门面。
+ * 穿透 / 字号 / 尺寸 / 位置的状态由 overlay 记账并经 overlay:state 广播。
  */
 export function registerOverlayIpc(): void {
   // 每个回调内懒解析当前单例：ensureLiveOverlay() 可能在 IPC 注册之后才注入带日志
@@ -45,4 +45,27 @@ export function registerOverlayIpc(): void {
     getLiveOverlay().setFontSize(typeof delta === 'number' ? delta : 0)
   })
   ipcMain.on(OVERLAY_SEND_CHANNELS.moveToBottom, () => getLiveOverlay().moveToBottom())
+  ipcMain.on(OVERLAY_SEND_CHANNELS.resizeWidth, (_event, payload: unknown) => {
+    const record =
+      payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null
+    const delta = Number(record?.delta)
+    if (!Number.isFinite(delta)) return
+    const anchor = record?.anchor
+    getLiveOverlay().resizeWidth(
+      delta,
+      anchor === 'left' || anchor === 'right' ? anchor : 'center'
+    )
+  })
+  ipcMain.on(OVERLAY_SEND_CHANNELS.contentHeight, (_event, height: unknown) => {
+    const measured = Number(height)
+    if (Number.isFinite(measured)) getLiveOverlay().setContentHeight(measured)
+  })
+  ipcMain.on(OVERLAY_SEND_CHANNELS.moveBy, (_event, payload: unknown) => {
+    const record =
+      payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null
+    const dx = Number(record?.dx)
+    const dy = Number(record?.dy)
+    if (!Number.isFinite(dx) || !Number.isFinite(dy)) return
+    getLiveOverlay().moveBy(dx, dy)
+  })
 }

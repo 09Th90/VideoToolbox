@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 import type { LibraryStatus } from '../types'
 import { Btn, Icon } from './ui'

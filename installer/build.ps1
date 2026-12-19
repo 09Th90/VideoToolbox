@@ -1,5 +1,5 @@
 ﻿#requires -Version 5.1
-# @version 4.22.5
+# @version 4.24.0
 
 <#
     视频工具箱 TypeScript 版 —— 自研安装程序构建脚本

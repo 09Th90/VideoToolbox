@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * P6-3 编辑积木模型 / 播放器会话纯逻辑单测（fake transport，不 spawn 真 Python）。
@@ -16,6 +16,7 @@ import assert from 'node:assert/strict'
 
 import {
   alignmentAnchor,
+  buildEditorBurnAssPath,
   contentToPlayRes,
   indexAtMs,
   playResToContent,
@@ -212,6 +213,31 @@ test('PlayRes ↔ 内容区换算：1920×1080 映射到内容矩形，往返一
   assert.deepEqual(inContent, { x: 480, y: 270 })
   const back = contentToPlayRes(inContent.x, inContent.y, content)
   assert.deepEqual(back, { x: 960, y: 540 })
+})
+
+/* ------------------------------------------------------------------ *
+ * 2c. 硬字幕烧录临时 ASS 路径（burn 前 edit:save(export-ass) 的目标）
+ * ------------------------------------------------------------------ */
+
+test('buildEditorBurnAssPath：与源文件同目录、隐藏名、.ass 扩展名；时间戳可区分', () => {
+  const now = 1_800_000_000_000
+  const win = buildEditorBurnAssPath('D:\\原片\\SILVER PALACE!\\SILVER PALACE!.mp4', now)
+  assert.equal(win, `D:\\原片\\SILVER PALACE!\\.vt_edit_burn_${now.toString(36)}.ass`)
+  assert.ok(win.endsWith('.ass'))
+  // 同一目录、不同时间戳 → 不同文件名（连续两次合成不会互相覆盖）。
+  assert.notEqual(buildEditorBurnAssPath('D:\\片\\a.srt', now), buildEditorBurnAssPath('D:\\片\\a.srt', now + 1))
+  // 正斜杠路径保持正斜杠。
+  assert.equal(buildEditorBurnAssPath('/data/sub/a.srt', 1000), `/data/sub/.vt_edit_burn_${(1000).toString(36)}.ass`)
+  // 末尾多余分隔符不影响目录解析；根目录下的文件落在根目录。
+  assert.equal(buildEditorBurnAssPath('D:\\a.srt', 1000), `D:\\.vt_edit_burn_${(1000).toString(36)}.ass`)
+})
+
+test('buildEditorBurnAssPath：空值 / 相对路径无目录 → 返回空串，调用方如实失败', () => {
+  assert.equal(buildEditorBurnAssPath('', 1000), '')
+  assert.equal(buildEditorBurnAssPath(null, 1000), '')
+  assert.equal(buildEditorBurnAssPath(undefined, 1000), '')
+  assert.equal(buildEditorBurnAssPath('only-name.srt', 1000), '')
+  assert.equal(buildEditorBurnAssPath('   ', 1000), '')
 })
 
 /* ------------------------------------------------------------------ *

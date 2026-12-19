@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 编辑积木的纯模型工具：时间换算、cue 查询、本地展示统计。
@@ -41,6 +41,35 @@ export const DEFAULT_ASS_STYLE: AssStyle = {
   back_color: '#000000',
   pos_x: null,
   pos_y: null
+}
+
+/* ------------------------------------------------------------------ */
+/* 预设套用                                                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 把像素类预设参数换算到当前字号。
+ *
+ * 同源 V2 的 outline / shadow / 底框内边距是按 `basisSize`（60px）实测的；
+ * ASS 里这些值不随 Fontsize 缩放，所以套用时要按 `当前字号 / basisSize` 等比
+ * 换算，否则 46px 字下 5px 描边会比 60px 下看起来更粗。
+ * 老数据包/ASS 导入没有 basisSize，按绝对像素原样返回。
+ */
+export function scalePresetStyle(
+  style: Partial<AssStyle>,
+  basisSize: number | undefined,
+  fontSize: number
+): Partial<AssStyle> {
+  if (!basisSize || !Number.isFinite(basisSize) || basisSize <= 0) return style
+  if (!Number.isFinite(fontSize) || fontSize <= 0) return style
+  const k = fontSize / basisSize
+  if (Math.abs(k - 1) < 0.01) return style
+  const scaled: Partial<AssStyle> = { ...style }
+  for (const key of ['outline', 'shadow'] as const) {
+    const value = scaled[key]
+    if (typeof value === 'number') scaled[key] = Math.round(value * k * 2) / 2
+  }
+  return scaled
 }
 
 /* ------------------------------------------------------------------ */
@@ -109,6 +138,25 @@ export function msToDuration(ms: number): string {
     String(s).padStart(2, '0') + ',' +
     String(rest).padStart(3, '0')
   )
+}
+
+/* ------------------------------------------------------------------ */
+/* 拖入路径分类（DOM drop 与 mpv 子窗原生拖放共用）                      */
+/* ------------------------------------------------------------------ */
+
+export type DroppedFileKind = 'video' | 'subtitle' | 'danmaku' | 'other'
+
+const VIDEO_EXT_RE = /\.(mp4|mkv|mov|webm|avi|m4v|flv|ts|wmv)$/i
+const SUBTITLE_EXT_RE = /\.(srt|ass|txt)$/i
+const DANMAKU_EXT_RE = /\.(json|jsonl)$/i
+
+/** 编辑页拖入文件按扩展名分类：视频 / 字幕 / 弹幕 JSON（.json .jsonl）/ 其它。 */
+export function classifyDroppedPath(path: string): DroppedFileKind {
+  const p = String(path || '').trim()
+  if (VIDEO_EXT_RE.test(p)) return 'video'
+  if (SUBTITLE_EXT_RE.test(p)) return 'subtitle'
+  if (DANMAKU_EXT_RE.test(p)) return 'danmaku'
+  return 'other'
 }
 
 /* ------------------------------------------------------------------ */
@@ -451,4 +499,20 @@ export function baseName(path: string | null | undefined): string {
   const trimmed = path.replace(/[\\/]+$/, '')
   const index = Math.max(trimmed.lastIndexOf('\\'), trimmed.lastIndexOf('/'))
   return index >= 0 ? trimmed.slice(index + 1) : trimmed
+}
+
+/**
+ * 编辑页硬字幕烧录用的临时 ASS 路径：与字幕（或视频）同目录、点开头的隐藏名，
+ * 合成结束由主进程删除（ComposeRunOptions.removeSubAfter）。
+ * baseFile 为空或没有目录部分时返回 ''（调用方如实失败，不瞎编目录）。
+ */
+export function buildEditorBurnAssPath(baseFile: string | null | undefined, now: number): string {
+  const source = (baseFile ?? '').trim().replace(/[\\/]+$/, '')
+  if (!source) return ''
+  const index = Math.max(source.lastIndexOf('\\'), source.lastIndexOf('/'))
+  if (index < 0) return ''
+  const dir = source.slice(0, index).replace(/[\\/]+$/, '')
+  const sep = source.includes('\\') ? '\\' : '/'
+  const stamp = Math.max(0, Math.floor(now)).toString(36)
+  return `${dir}${sep}.vt_edit_burn_${stamp}.ass`
 }

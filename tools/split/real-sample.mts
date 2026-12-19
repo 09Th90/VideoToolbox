@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 真实 ffmpeg 样本证据：生成 4 秒素材 → 走 runSplitNative（copy + encode 各一遍），

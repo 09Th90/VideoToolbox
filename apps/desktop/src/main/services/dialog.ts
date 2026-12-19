@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 跨功能壳层服务：`dialog:pickMedia`。
@@ -9,9 +9,11 @@
  * - 不依赖任何页面 / 功能，属于跨功能壳层服务；
  * - 对话框实现可注入，单元测试不弹真实窗口。
  */
+import fs from 'node:fs'
 import path from 'node:path'
 import { BrowserWindow, dialog } from 'electron'
 import type { MediaFileKind, PickMediaOptions, PickMediaResult } from '../../shared/types'
+import { programRoot } from './portable-paths'
 
 export const VIDEO_EXTENSIONS = [
   'mp4', 'mkv', 'mov', 'avi', 'flv', 'ts', 'webm', 'm4v', 'wmv'
@@ -68,10 +70,34 @@ const IMAGE_FILTERS: Electron.FileFilter[] = [
   { name: '所有文件', extensions: ['*'] }
 ]
 
+/** 弹幕 JSON（YouTube live_chat / 标准化 jsonl）过滤器。 */
+export const DANMAKU_EXTENSIONS = ['json', 'jsonl']
+const DANMAKU_FILTERS: Electron.FileFilter[] = [
+  { name: '弹幕 JSON（.live_chat.json / .jsonl）', extensions: [...DANMAKU_EXTENSIONS] },
+  { name: '所有文件', extensions: ['*'] }
+]
+
 /**
  * 打开媒体文件选择框。
  * 取消路径不携带 path / name / kind，调用方不会误触发 probe 或写配置。
  */
+/**
+ * 弹幕 JSON 选择框的起始目录：`<数据根>/data/danmaku_test`（存在时）→ `data/danmaku` → 无。
+ * 不传 defaultPath 时 Windows 会记住上次别的功能打开的目录（常见是空的「下载」），
+ * 文件过滤器一挡看起来就是「没有可选的 json」。
+ */
+export function defaultDanmakuDir(root: string = programRoot()): string | undefined {
+  try {
+    for (const rel of [path.join('data', 'danmaku_test'), path.join('data', 'danmaku')]) {
+      const dir = path.join(root, rel)
+      if (fs.existsSync(dir) && fs.statSync(dir).isDirectory()) return dir
+    }
+  } catch {
+    /* 目录探测失败按未指定处理 */
+  }
+  return undefined
+}
+
 export async function pickMediaFile(
   options: PickMediaOptions = {},
   deps: MediaDialogDeps = {}
@@ -79,13 +105,18 @@ export async function pickMediaFile(
   const raw = options && typeof options === 'object' ? options : {}
   const show = deps.showOpen ?? defaultShowOpen
   const wantImage = raw.kind === 'image'
+  const wantDanmaku = raw.kind === 'danmaku'
+  const defaultTitle = wantImage ? '选择图片' : wantDanmaku ? '选择弹幕 JSON' : '选择媒体文件'
+  const filters = wantImage ? IMAGE_FILTERS : wantDanmaku ? DANMAKU_FILTERS : PICK_MEDIA_FILTERS
+  const defaultPath =
+    optionalText(raw.defaultPath) ?? (wantDanmaku ? defaultDanmakuDir() : undefined)
 
   try {
     const result = await show({
-      title: optionalText(raw.title) || (wantImage ? '选择图片' : '选择媒体文件'),
-      defaultPath: optionalText(raw.defaultPath),
+      title: optionalText(raw.title) || defaultTitle,
+      defaultPath,
       properties: ['openFile'],
-      filters: wantImage ? IMAGE_FILTERS : PICK_MEDIA_FILTERS
+      filters
     })
 
     if (result.canceled || !result.filePaths || !result.filePaths[0]) {

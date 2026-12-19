@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.22.5
+# @version 4.24.0
 
 """split 纯函数 oracle：直接调用源仓 `features/split/video_split.py`。
 

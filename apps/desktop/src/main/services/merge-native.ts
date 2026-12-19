@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 音画合并原生执行器（去 Python）。
@@ -38,6 +38,13 @@ import {
   type MergePairRow
 } from './merge-core'
 import { resolveFfmpeg, resolveFfprobe } from './ffmpeg'
+import { presetsDir } from './font-presets'
+
+/** 数据包字体目录（存在才返回；缺省字幕硬烧不追加 fontsdir）。 */
+function presetFontsDir(): string | undefined {
+  const dir = path.join(presetsDir(), 'fonts')
+  return fs.existsSync(dir) ? dir : undefined
+}
 
 const MEDIA_SCOPE: LogScope = 'download'
 
@@ -324,6 +331,7 @@ export async function runMergeNative(options: MergeRunOptions, deps: MergeNative
     let finalOut: string | null = null
 
     try {
+      const fontsDir = presetFontsDir()
       const firstArgv = buildMergeArgv({
         ffmpeg: ffmpegPath,
         video: mp4,
@@ -332,13 +340,14 @@ export async function runMergeNative(options: MergeRunOptions, deps: MergeNative
         subtitle: sub,
         subType: st,
         assMode,
-        output: outPath
+        output: outPath,
+        fontsDir
       })
       if (firstArgv === null) {
         ok = false
         finalOut = null
       } else {
-        const input = { ffmpeg: ffmpegPath, video: mp4, audio, audioType: row.audioType, subtitle: sub, subType: st, assMode, output: outPath }
+        const input = { ffmpeg: ffmpegPath, video: mp4, audio, audioType: row.audioType, subtitle: sub, subType: st, assMode, output: outPath, fontsDir }
         const first = await run(firstArgv[0], patchBurnArgv(firstArgv).slice(1))
         ok = first.code === 0
         finalOut = finalMergeOutput(input)

@@ -1,0 +1,302 @@
+{
+  "mode": "copy",
+  "startedAt": "2026-12-02T12:50:08.340Z",
+  "root": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript",
+  "workPath": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-edit-plug-Dokf83",
+  "copyPath": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-edit-plug-Dokf83\\app",
+  "copySizeBytes": 1235676620,
+  "junction": {
+    "type": "junction",
+    "target": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\node_modules",
+    "link": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-edit-plug-Dokf83\\app\\node_modules"
+  },
+  "backup": null,
+  "restore": {
+    "verified": true,
+    "attempts": 1,
+    "mismatches": [],
+    "backupKept": null
+  },
+  "preCheck": null,
+  "degraded": false,
+  "degradationReason": null,
+  "phases": [
+    {
+      "phase": "baseline",
+      "build": {
+        "modules": 285,
+        "status": 0
+      },
+      "check": {
+        "phase": "baseline",
+        "expectEdit": true,
+        "expectNav": null,
+        "navCount": 10,
+        "navLabels": [
+          "首页",
+          "视频处理",
+          "视频库",
+          "实时字幕",
+          "字幕处理",
+          "字幕编辑",
+          "流水线",
+          "AI 托管",
+          "自动化",
+          "设置"
+        ],
+        "editNavPresent": true,
+        "editPagePresent": true,
+        "editPageText": 715,
+        "editVisited": {
+          "label": "字幕编辑",
+          "id": "page-edit",
+          "textLength": 715
+        },
+        "startupId": "page-home",
+        "visited": [
+          {
+            "label": "首页",
+            "id": "page-home",
+            "textLength": 333
+          },
+          {
+            "label": "视频处理",
+            "id": "page-download",
+            "textLength": 733
+          },
+          {
+            "label": "视频库",
+            "id": "page-library",
+            "textLength": 42
+          },
+          {
+            "label": "实时字幕",
+            "id": "page-live",
+            "textLength": 483
+          },
+          {
+            "label": "字幕处理",
+            "id": "page-subtitle",
+            "textLength": 1190
+          },
+          {
+            "label": "字幕编辑",
+            "id": "page-edit",
+            "textLength": 715
+          },
+          {
+            "label": "流水线",
+            "id": "page-pipeline",
+            "textLength": 410
+          },
+          {
+            "label": "AI 托管",
+            "id": "page-harness",
+            "textLength": 564
+          },
+          {
+            "label": "自动化",
+            "id": "page-automation",
+            "textLength": 473
+          },
+          {
+            "label": "设置",
+            "id": "page-settings",
+            "textLength": 296
+          }
+        ],
+        "consoleErrors": []
+      }
+    },
+    {
+      "phase": "without-edit",
+      "build": {
+        "modules": 269,
+        "status": 0
+      },
+      "check": {
+        "phase": "without-edit",
+        "expectEdit": false,
+        "expectNav": 9,
+        "navCount": 9,
+        "navLabels": [
+          "首页",
+          "视频处理",
+          "视频库",
+          "实时字幕",
+          "字幕处理",
+          "流水线",
+          "AI 托管",
+          "自动化",
+          "设置"
+        ],
+        "editNavPresent": false,
+        "editPagePresent": false,
+        "editPageText": 0,
+        "editVisited": null,
+        "startupId": "page-home",
+        "visited": [
+          {
+            "label": "首页",
+            "id": "page-home",
+            "textLength": 333
+          },
+          {
+            "label": "视频处理",
+            "id": "page-download",
+            "textLength": 733
+          },
+          {
+            "label": "视频库",
+            "id": "page-library",
+            "textLength": 42
+          },
+          {
+            "label": "实时字幕",
+            "id": "page-live",
+            "textLength": 483
+          },
+          {
+            "label": "字幕处理",
+            "id": "page-subtitle",
+            "textLength": 1190
+          },
+          {
+            "label": "流水线",
+            "id": "page-pipeline",
+            "textLength": 410
+          },
+          {
+            "label": "AI 托管",
+            "id": "page-harness",
+            "textLength": 564
+          },
+          {
+            "label": "自动化",
+            "id": "page-automation",
+            "textLength": 473
+          },
+          {
+            "label": "设置",
+            "id": "page-settings",
+            "textLength": 296
+          }
+        ],
+        "consoleErrors": []
+      }
+    },
+    {
+      "phase": "restored",
+      "build": {
+        "modules": 285,
+        "status": 0
+      },
+      "check": {
+        "phase": "restored",
+        "expectEdit": true,
+        "expectNav": 10,
+        "navCount": 10,
+        "navLabels": [
+          "首页",
+          "视频处理",
+          "视频库",
+          "实时字幕",
+          "字幕处理",
+          "字幕编辑",
+          "流水线",
+          "AI 托管",
+          "自动化",
+          "设置"
+        ],
+        "editNavPresent": true,
+        "editPagePresent": true,
+        "editPageText": 715,
+        "editVisited": {
+          "label": "字幕编辑",
+          "id": "page-edit",
+          "textLength": 715
+        },
+        "startupId": "page-home",
+        "visited": [
+          {
+            "label": "首页",
+            "id": "page-home",
+            "textLength": 333
+          },
+          {
+            "label": "视频处理",
+            "id": "page-download",
+            "textLength": 733
+          },
+          {
+            "label": "视频库",
+            "id": "page-library",
+            "textLength": 42
+          },
+          {
+            "label": "实时字幕",
+            "id": "page-live",
+            "textLength": 483
+          },
+          {
+            "label": "字幕处理",
+            "id": "page-subtitle",
+            "textLength": 1190
+          },
+          {
+            "label": "字幕编辑",
+            "id": "page-edit",
+            "textLength": 715
+          },
+          {
+            "label": "流水线",
+            "id": "page-pipeline",
+            "textLength": 410
+          },
+          {
+            "label": "AI 托管",
+            "id": "page-harness",
+            "textLength": 564
+          },
+          {
+            "label": "自动化",
+            "id": "page-automation",
+            "textLength": 473
+          },
+          {
+            "label": "设置",
+            "id": "page-settings",
+            "textLength": 296
+          }
+        ],
+        "consoleErrors": []
+      }
+    }
+  ],
+  "manifest": {
+    "beforeCount": 19,
+    "afterCount": 19,
+    "mismatches": []
+  },
+  "nav": {
+    "baseline": 10,
+    "without": 9,
+    "restored": 10
+  },
+  "build": {
+    "baseline": {
+      "modules": 285,
+      "status": 0
+    },
+    "without": {
+      "modules": 269,
+      "status": 0
+    },
+    "restored": {
+      "modules": 285,
+      "status": 0
+    }
+  },
+  "finishedAt": "2026-12-02T12:53:27.592Z",
+  "exitCode": 0
+}

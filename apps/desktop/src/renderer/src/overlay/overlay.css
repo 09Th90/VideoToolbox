@@ -1,8 +1,17 @@
-/* @version 4.22.5 */
+/* @version 4.24.0 */
 
 /*
  * 悬浮窗独立样式（隔离主应用 CSS：本入口只加载本文件，不引入 base.css / tokens.css）。
  * 窗口背景全透明；卡片底色 rgba(#101010, alpha)，alpha 0.88 钳 0.3–1（JS 写入 --ov-alpha）。
+ *
+ * 高度口径（2026-12-11 修复）：窗口高度由主进程按 #ov-content 实测高度 + 本文件内边距结算，
+ * 根节点 height:auto + min-height:100% 只负责铺满窗口；两行（原文 + 译文）不再 overflow:hidden，
+ * 长句换行时整条自动长高，不再压扁 / 裁字。
+ *
+ * 交互口径（2026-12-11 二次修复）：
+ * - 顶部 14px 拖拽条走 -webkit-app-region: drag，由系统原生处理，不依赖 pointer 事件；
+ * - 卡片其余区域仍保留自绘 pointer 拖动，两者互不冲突（drag 区不派发指针事件）；
+ * - 左右 10px 边条 + 底部 18px 斜角把手都是**有绘制像素**的热区，避免透明像素命中测试落空。
  */
 
 :root {
@@ -26,41 +35,162 @@ body {
 }
 
 #live-overlay-root {
+  position: relative;
   box-sizing: border-box;
   width: 100%;
-  height: 100%;
+  height: auto;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: 4px;
   padding: 26px 16px 26px 14px;
   background: rgba(16, 16, 16, var(--ov-alpha));
   border-radius: 12px;
   color: var(--ov-fg-main);
   text-align: center;
   user-select: none;
+  cursor: grab;
 }
 
-.ov-history,
+#live-overlay-root.ov-dragging {
+  cursor: grabbing;
+}
+
+/*
+ * 顶部原生拖拽条：14px 高，正好落在卡片 26px 上内边距里，不压字幕。
+ * app-region: drag 由 Windows 命中测试接管（HTCAPTION），即使 focusable:false 也能拖动。
+ */
+#ov-drag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 14px;
+  -webkit-app-region: drag;
+  cursor: move;
+}
+
+#ov-drag-grip {
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  width: 36px;
+  height: 3px;
+  margin-left: -18px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+#ov-content {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .ov-main,
 .ov-sub {
   line-height: 1.3;
   word-break: break-word;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ov-history {
-  /* D-5：history 固定半透明白 rgba(255,255,255,120)（120/255 ≈ 0.47）。 */
-  color: rgba(255, 255, 255, 0.47);
+  overflow-wrap: anywhere;
 }
 
 .ov-sub {
   color: var(--ov-fg-sub);
 }
 
-.ov-history:empty,
 .ov-main:empty,
 .ov-sub:empty {
   display: none;
+}
+
+/*
+ * 左右拖宽热区：10px 宽、贯穿整条。
+ * 不设纯透明：1.2% 白底保证分层窗命中测试有像素可测；hover 再亮起 2px 竖条。
+ */
+.ov-resize {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  z-index: 10;
+  cursor: ew-resize;
+  background: rgba(255, 255, 255, 0.012);
+  -webkit-app-region: no-drag;
+}
+
+.ov-resize-left {
+  left: 0;
+}
+
+.ov-resize-right {
+  right: 0;
+}
+
+.ov-resize::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 36px;
+  margin-top: -18px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0);
+  transition: background 0.12s ease;
+}
+
+.ov-resize-left::after {
+  left: 3px;
+}
+
+.ov-resize-right::after {
+  right: 3px;
+}
+
+.ov-resize:hover::after {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+/*
+ * 底部左右斜角把手：18×18，比 10px 边条好点中；拖动同样映射为宽度调整（高度由内容决定）。
+ */
+.ov-corner {
+  position: fixed;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  z-index: 11;
+  background: rgba(255, 255, 255, 0.02);
+  -webkit-app-region: no-drag;
+}
+
+.ov-corner::after {
+  content: '';
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid rgba(255, 255, 255, 0.32);
+  border-bottom: 2px solid rgba(255, 255, 255, 0.32);
+  border-bottom-right-radius: 1px;
+}
+
+.ov-corner-left {
+  left: 0;
+  cursor: nesw-resize;
+}
+
+.ov-corner-left::after {
+  right: auto;
+  left: 4px;
+  border-right: none;
+  border-left: 2px solid rgba(255, 255, 255, 0.32);
+  border-bottom-left-radius: 1px;
+  border-bottom-right-radius: 0;
+}
+
+.ov-corner-right {
+  right: 0;
+  cursor: nwse-resize;
 }

@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * Python editor-service 主进程适配层（editor.load / editor.save / editor.transform / editor.waveform）。

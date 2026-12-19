@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 单条任务卡片：名称 / 大类 / 总状态 / 进度 / 阶段轨道 / 重试按钮。
@@ -6,6 +6,8 @@
  *
  * 完成度口径：后端 `progress` 仅上报下载阶段进度，终态任务 progress 归 0；
  * 因此卡片完成度由 stages 计数派生（done / failed / skipped），不伪造后端 progress。
+ * 校准链另有一条真实进度：daemon 从 run.events.jsonl 统计的 chunkDone/chunkTotal
+ * （22 块里做完几块），running 时优先展示它，下载任务回退到 progress 百分比。
  */
 import type { PipelineJob, PipelineStageKey } from '../../../../../shared/types'
 import { Btn, Progress } from '../../../ui/primitives'
@@ -46,13 +48,22 @@ export function TaskCard({ job, busy, onRetry, onStop, onJump }: TaskCardProps) 
   const statusLabel = job.statusText || STAGE_STATE_LABEL[job.status]
   // 后端上报值（仅下载阶段）；running 态原样保留，终态不拿它当完成度。
   const backendProgress = Math.max(0, Math.min(100, Math.round(job.progress || 0)))
+  // 校准块进度：daemon 从 run.events.jsonl 的 PLAN/COMMIT 事件统计。
+  // 非校准任务（下载/转录）没有块概念，chunkTotal 为 0，走下面的百分比回退。
+  const chunkTotal = Math.max(0, Math.round(job.chunkTotal || 0))
+  const chunkDone = Math.max(0, Math.min(chunkTotal, Math.round(job.chunkDone || 0)))
+  const chunkPct = chunkTotal > 0 ? Math.round((chunkDone / chunkTotal) * 100) : 0
   const { total, done, derived } = stageSummary(job)
 
-  // 进度条数值：running 用后端上报值；failed/cancelled 按阶段派生；done 视为 100%。
-  const progressValue = running ? backendProgress : failed || cancelled ? derived : doneJob ? 100 : derived
+  // 进度条数值：running 优先校准块进度，其次后端下载百分比；
+  // failed/cancelled 按阶段派生；done 视为 100%。
+  const runningPct = chunkTotal > 0 ? chunkPct : backendProgress
+  const progressValue = running ? runningPct : failed || cancelled ? derived : doneJob ? 100 : derived
   let progressText: string | null = null
   if (running) {
-    progressText = `${backendProgress}%`
+    progressText = chunkTotal > 0
+      ? `${chunkDone}/${chunkTotal} 块 · ${chunkPct}%`
+      : `${backendProgress}%`
   } else if (doneJob) {
     progressText = `${done}/${total} 阶段完成`
   } else if (failed) {

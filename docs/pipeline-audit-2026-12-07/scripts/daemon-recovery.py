@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.22.5
+# @version 4.24.0
 
 """第三支探针：崩溃残留锁绕过后的恢复语义 / EOF / RUNNING 恢复 / igniteExisting。"""
 import json, os, queue, subprocess, sys, tempfile, threading, time, uuid

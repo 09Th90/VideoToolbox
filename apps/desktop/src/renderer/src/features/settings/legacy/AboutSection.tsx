@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 更新与关于（几何对齐 refs/settings-about 行表）：
@@ -24,7 +24,7 @@ export function AboutSection({ service, api }: AboutSectionProps) {
   const [message, setMessage] = useState<string>('')
   const [level, setLevel] = useState<'ok' | 'err' | 'info'>('info')
 
-  const currentVersion = update?.current || '4.22.5'
+  const currentVersion = update?.current || __APP_VERSION__
 
   const checkUpdate = async (): Promise<void> => {
     if (!service) return

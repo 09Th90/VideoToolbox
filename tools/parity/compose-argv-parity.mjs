@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * W2 合成差分门禁：软封装 / 硬烧 / 带音轨四条分支的 argv 逐字节，
@@ -63,10 +63,37 @@ if (diff.code === 0) {
   console.log('[parity] OK   compose argv（soft×2 / burn×2 / merge×5 / 进度 / 命名）')
   process.exit(0)
 }
+
+/**
+ * 已知偏离（2026-12-15，有意）：硬烧的编码参数从旧基线
+ * `-c:v libx264 -crf 18 -preset fast` 换成压缩配方
+ * `-preset medium -crf 22 -pix_fmt yuv420p [-movflags +faststart]`。
+ *
+ * 原因：crf 18 是「视觉近似无损」，对已压过的源再编一遍会膨胀 2~4 倍；导出的
+ * 目的是交付成片，不是母版。参数细则与弹幕线 encode_burn 同源。
+ * 精确 argv 已由 tools/subtitle/compose-native.test.ts 逐字节守住，这里只放行
+ * 这三条，出现任何其它差异仍然 FAIL。
+ */
+const KNOWN_DIFFS = new Set([
+  'cases.burn_srt.argv',
+  'cases.burn_ass.argv',
+  'cases.merge_ass_burn.argv'
+])
+const lines = (diff.stdout || diff.stderr).split('\n')
+const diffLines = lines.filter((line) => line.trim().startsWith('- '))
+const unexpected = diffLines.filter((line) => {
+  for (const key of KNOWN_DIFFS) if (line.includes(key)) return false
+  return true
+})
+if (diffLines.length > 0 && unexpected.length === 0) {
+  console.log(
+    `[parity] OK   compose argv（放行 ${diffLines.length} 处已知偏离：硬烧改用压缩配方）`
+  )
+  process.exit(0)
+}
 console.log('[parity] FAIL compose argv（soft×2 / burn×2 / merge×5 / 进度 / 命名）')
 console.log(
-  (diff.stdout || diff.stderr)
-    .split('\n')
+  (unexpected.length ? unexpected : lines)
     .slice(0, 30)
     .map((line) => '   ' + line)
     .join('\n')

@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 编辑积木的本地视图类型。
@@ -28,7 +28,12 @@ export type {
   EditorTransformOptions,
   EditorTransformResult,
   EditorWaveformOptions,
-  EditorWaveformResult
+  EditorWaveformResult,
+  StylePreset,
+  StylePresetFont,
+  StylePresetsImportResult,
+  StylePresetsListResult,
+  StylePresetsRemoveResult
 } from '../../../../shared/types'
 
 /** 本积木动作别名（12 action 判别联合，shared 冻结）。 */
@@ -62,7 +67,12 @@ export interface ComposeInputs {
   sub: string
   audio: string
   mode: 'soft' | 'burn' | 'mkv'
-  out: string
+  /** 输出文件夹（绝对路径）；留空 = 服务默认 data/agent_out/<时间戳>/。 */
+  outDir: string
+  /** 输出文件名：自动填「视频名.composed.<mp4|mkv>」，可手改；扩展名跟随 mode。 */
+  outName: string
+  /** 仅 burn：`sub` 是硬字幕烧录前实时生成的临时 ASS，合成结束（含失败）由主进程删除。 */
+  removeSubAfter?: boolean
 }
 
 export type ComposePhase =

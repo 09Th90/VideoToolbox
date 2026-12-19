@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * IPC 契约测试：旧 12 个业务通道 + settings 4 个通道 + 跨功能服务 3 个通道
@@ -314,7 +314,7 @@ test('settings 6 通道：契约、常量、归属表、preload 方法四重一�
     aiDiscover: PRELOAD_INVOKE_CHANNELS.aiDiscover
   }
   assert.deepEqual(sorted(Object.values(preloadSettings)), sorted(SETTINGS_CHANNELS))
-  assert.equal(Object.keys(PRELOAD_INVOKE_CHANNELS).length, 45, 'preload 白名单应为 45 个 invoke 方法')
+  assert.equal(Object.keys(PRELOAD_INVOKE_CHANNELS).length, 48, 'preload 白名单应为 48 个 invoke 方法')
 })
 
 test('settings 6 通道：settings 功能挂载后注册 6 个，旧通道不被覆盖', () => {
@@ -492,7 +492,16 @@ test('12 / settings 4 / compose 1 / 服务 3 / 媒体 5 / 编辑 4 / 视频库 2
   const composeMethods = ['composeRun']
   const voiceprintMethods = ['voiceprintCall']
   const mediaMethods = ['downloadProbe', 'downloadStart', 'downloadCancel', 'mergeRun', 'splitRun']
-  const editMethods = ['editLoad', 'editSave', 'editTransform', 'editWaveform', 'playerCommand']
+  const editMethods = [
+    'editLoad',
+    'editSave',
+    'editTransform',
+    'editWaveform',
+    'editPresetsList',
+    'editPresetsImport',
+    'editPresetsRemove',
+    'playerCommand'
+  ]
   const libraryMethods = ['libraryScan', 'libraryThumbs']
   const shellMethods = ['shellOpen']
   const pipelineMethods = ['pipelineCommand']
@@ -562,7 +571,12 @@ test('窗口 send 通道仍是契约外平面：不混入 40 通道、不归属�
     sendCount,
     '主进程必须逐条监听 WINDOW_SEND_CHANNELS'
   )
-  assert.equal(countMatches(main, /\bwebContents\.send\(\s*WINDOW_EVENT_CHANNELS\.maximized/g), 1)
+  // 「最大化状态」必须只发一次。允许两种写法：直发 webContents.send，或走
+  // sendToWindow 封装（后者会先判 destroyed，是更稳的形态）。
+  const maximizedSends =
+    countMatches(main, /\bwebContents\.send\(\s*WINDOW_EVENT_CHANNELS\.maximized/g) +
+    countMatches(main, /\bsendToWindow\([^)]*WINDOW_EVENT_CHANNELS\.maximized/g)
+  assert.equal(maximizedSends, 1, '最大化状态必须发一次 WINDOW_EVENT_CHANNELS.maximized')
 
   const contract = source('src/shared/window-contract.ts')
   assert.deepEqual(

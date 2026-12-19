@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 主进程 → 渲染层的统一出口。
@@ -23,6 +23,9 @@ export function sendToWindow(
   if (!win || win.isDestroyed()) return
   const contents = win.webContents
   if (!contents || contents.isDestroyed()) return
+  // 渲染进程崩溃后到整页重载前的窗口期：Electron 内部 send 会持续打印
+  // `Error sending from webContents: Render frame was disposed...`，直接静默丢弃。
+  if (contents.isCrashed()) return
   try {
     contents.send(channel, payload)
   } catch (error) {

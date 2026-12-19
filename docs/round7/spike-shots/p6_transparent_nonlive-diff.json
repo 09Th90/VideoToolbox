@@ -1,0 +1,30 @@
+{
+  "command": "diff",
+  "ts": "2026-12-04T19:48:05",
+  "dpiAwareness": "per-monitor-v2",
+  "imageA": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\docs\\round7\\spike-shots\\p6_transparent_nonlive_A.png",
+  "imageB": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\docs\\round7\\spike-shots\\p6_transparent_nonlive_B.png",
+  "analysis": {
+    "imageSize": {
+      "w": 2160,
+      "h": 1440
+    },
+    "step": 4,
+    "tolPx": 2,
+    "tolBar": 15,
+    "hole": null,
+    "diffTotal": 0,
+    "diffOutsideHole": 0,
+    "diffInsideHole": 0,
+    "barPxInsideHole": 0,
+    "barCountsPerColor": {
+      "red": 0,
+      "green": 0,
+      "blue": 0,
+      "yellow": 0,
+      "cyan": 0,
+      "magenta": 0
+    },
+    "barBBox": null
+  }
+}

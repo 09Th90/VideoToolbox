@@ -1,16 +1,24 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * 内嵌字幕面板（复用共享 compose:run 契约；不 import 兄弟积木）。
  *
- * 视频 = 当前编辑的视频；字幕 = 当前编辑的字幕文件（未保存时提示先保存，
- * 渲染层无 fs，不能写临时 embed.srt —— 契约裁剪记入 README）。
+ * 视频 = 当前编辑的视频；soft / mkv 字幕 = 当前编辑的字幕文件（未保存时提示先保存，
+ * 渲染层无 fs）。
+ * burn（硬字幕重编码）= 合成前用 edit:save(export-ass) 把「当前字幕 + 当前样式」
+ * 实时渲染成一份临时 ASS（与预览同一份 render_ass），再由主进程烧录并在合成后清理，
+ * 不再套 compose-core 里写死的 SRT 默认样式（契约裁剪记入 README）。
  * 宿主 api 由页面注入（唯一 IPC 边界仍是积木 api.ts）。
+ *
+ * 输出位置按「文件夹 + 自动文件名」两行填写：文件夹留空 = 服务默认
+ * data/agent_out/<时间戳>/；文件名默认 `<视频名>.composed.<mp4|mkv>`，
+ * 扩展名始终跟随合成模式（soft / burn = .mp4，mkv = .mkv）。
  */
 import { Btn, Combo, LogView, Modal, Progress } from '../../../ui/primitives'
+import { DirField } from '../../../ui/DirField'
 import type { SubtitleApi } from '../../../../../shared/types'
 import type { EditorWorkspace } from '../hooks/useEditorWorkspace'
-import { pickMediaFile } from '../api'
+import { autoComposeName, composeOutPath, pickMediaFile } from '../api'
 
 const MODES = [
   { value: 'soft', label: '软字幕封装（MP4，字幕可开关）' },
@@ -53,8 +61,55 @@ export function ComposePanel({ open, api, workspace, onClose }: ComposePanelProp
     workspace.setComposeInput({ audio: result.path })
   }
 
+  const isBurn = inputs.mode === 'burn'
+  const autoName = autoComposeName(inputs.video, inputs.mode)
+  // 未选文件夹时 out 交给服务默认生成，显示也必须回自动名，避免「看到的名字不生效」。
+  const hasOutDir = Boolean(inputs.outDir.trim())
+  const nameValue = hasOutDir ? inputs.outName || autoName : autoName
+  const outPath = composeOutPath(inputs)
+  const subNote = isBurn
+    ? '硬字幕：按编辑页当前内容（含未保存改动）与当前样式（字体/字号/颜色/描边/位置）实时生成临时 ASS 烧录，与预览一致；合成结束自动清理。'
+    : inputs.sub
+      ? ''
+      : '当前字幕尚未保存到文件：先 Ctrl+S 保存后再内嵌。'
+
+  /** 模式决定容器扩展名：自动名跟着模式走；手改过的名字只对齐扩展名。 */
+  const changeMode = (next: 'soft' | 'burn' | 'mkv'): void => {
+    const current = inputs.outName.trim()
+    const previousAuto = autoComposeName(inputs.video, inputs.mode)
+    if (!current || current === previousAuto) {
+      workspace.setComposeInput({ mode: next, outName: '' })
+      return
+    }
+    const ext = next === 'mkv' ? '.mkv' : '.mp4'
+    workspace.setComposeInput({
+      mode: next,
+      outName: current.replace(/\.(mp4|mkv)$/i, '') + ext
+    })
+  }
+
+  /** 失焦 / 回车把文件名补成与当前容器一致的扩展名（未选文件夹时文件名不生效）。 */
+  const commitName = (): void => {
+    if (!inputs.outDir.trim()) return
+    const ext = inputs.mode === 'mkv' ? '.mkv' : '.mp4'
+    const raw = nameValue.trim()
+    if (!raw) return
+    const fixed =
+      raw
+        .replace(/\.(mp4|mkv)$/i, '')
+        .replace(/[<>:"/\\|?*]/g, '_')
+        .replace(/[. ]+$/, '') + ext
+    if (fixed !== inputs.outName) workspace.setComposeInput({ outName: fixed })
+  }
+
+  const canRun =
+    workspace.composeReady &&
+    !workspace.busy.compose &&
+    Boolean(inputs.video) &&
+    (isBurn ? workspace.cues.length > 0 : Boolean(inputs.sub))
+
   return (
-    <Modal open={open} title="内嵌字幕（软封装 copy，不重编码）" onClose={onClose} width={560}>
+    <Modal open={open} title="内嵌字幕（软封装 copy / 硬字幕重编码）" onClose={onClose} width={560}>
       <p className="field-note">
         视频 + 当前字幕 + 可选音轨 → 单个容器；字幕用当前编辑的这份。
         {!workspace.videoPath ? '内嵌字幕需要一段视频：请先打开视频（Ctrl+O）。' : ''}
@@ -73,14 +128,12 @@ export function ComposePanel({ open, api, workspace, onClose }: ComposePanelProp
           <input
             className="input grow mono"
             readOnly
-            value={inputs.sub}
-            placeholder="先保存当前字幕（内嵌需要字幕文件）"
+            value={isBurn ? (inputs.sub || '（当前编辑页字幕 + 当前样式，自动生成 ASS）') : inputs.sub}
+            placeholder={isBurn ? '（当前编辑页字幕 + 当前样式，自动生成 ASS）' : '先保存当前字幕（内嵌需要字幕文件）'}
           />
         </div>
-        <div className="field-note">
-          {inputs.sub ? '' : '当前字幕尚未保存到文件：先 Ctrl+S 保存后再内嵌。'}
-        </div>
       </div>
+      {subNote ? <p className="field-note">{subNote}</p> : null}
 
       <div className="field-row">
         <span className="field-label">音轨（可选）</span>
@@ -97,23 +150,59 @@ export function ComposePanel({ open, api, workspace, onClose }: ComposePanelProp
           <Combo
             value={inputs.mode}
             options={MODES}
-            onChange={(mode) => workspace.setComposeInput({ mode: mode as 'soft' | 'burn' | 'mkv' })}
+            onChange={(mode) => changeMode(mode as 'soft' | 'burn' | 'mkv')}
           />
+        </div>
+      </div>
+      {isBurn ? (
+        <p className="field-note">硬字幕会重编码（默认 libx264 / crf 22 / medium）；长片耗时较长。</p>
+      ) : null}
+
+      <div className="field-row">
+        <span className="field-label">输出文件夹</span>
+        <div className="ctl">
+          <DirField
+            api={api}
+            label="输出文件夹"
+            value={inputs.outDir}
+            onChange={(path) => workspace.setComposeInput({ outDir: path })}
+            placeholder="留空 = 服务默认 data/agent_out/<时间戳>"
+            onNotify={(text, tone) => workspace.pushLog('compose', text, tone)}
+          />
+          {inputs.outDir ? (
+            <Btn icon="trash" onClick={() => workspace.setComposeInput({ outDir: '', outName: '' })}>清除</Btn>
+          ) : null}
         </div>
       </div>
 
       <div className="field-row">
-        <span className="field-label">输出位置</span>
+        <span className="field-label">文件名</span>
         <div className="ctl">
           <input
             className="input grow mono"
-            value={inputs.out}
-            onChange={(event) => workspace.setComposeInput({ out: event.target.value })}
-            placeholder="留空 = 服务默认 agent_out/<时间戳>/<stem>.composed.mp4"
+            value={nameValue}
+            disabled={!inputs.outDir.trim()}
+            onChange={(event) => workspace.setComposeInput({ outName: event.target.value })}
+            onBlur={commitName}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') commitName()
+            }}
+            placeholder={inputs.outDir ? '按视频名自动填写，可手改' : '先选输出文件夹'}
           />
+          {inputs.outDir.trim() && inputs.outName ? (
+            <Btn onClick={() => workspace.setComposeInput({ outName: '' })}>恢复自动</Btn>
+          ) : null}
         </div>
-        <div className="field-note">soft / burn 需 .mp4；mkv 需 .mkv；输出必须是绝对路径。</div>
       </div>
+
+      {/* 说明独立成行：塞进 field-row 会作为第三个 flex 子项挤占控件宽度（文字压住输入框）。 */}
+      <p className="field-note">
+        {outPath
+          ? `将输出：${outPath}`
+          : '输出文件夹留空 = 服务默认 data/agent_out/<时间戳>/，文件名由服务按视频名生成。'}
+        {outPath ? ' 扩展名按合成模式对齐。' : ''}
+        {` soft / burn 输出 .mp4，mkv 输出 .mkv。`}
+      </p>
 
       <div className={`sub-compose-status is-${status.phase}`}>
         <div className="sub-status-head">
@@ -138,7 +227,7 @@ export function ComposePanel({ open, api, workspace, onClose }: ComposePanelProp
         <Btn
           primary
           icon="play"
-          disabled={!workspace.composeReady || workspace.busy.compose || !inputs.video || !inputs.sub}
+          disabled={!canRun}
           onClick={() => void workspace.runCompose()}
         >
           开始合成

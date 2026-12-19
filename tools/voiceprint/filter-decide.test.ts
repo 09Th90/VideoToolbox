@@ -1,4 +1,4 @@
-// @version 4.22.5
+// @version 4.24.0
 
 /**
  * test:voiceprint:filter-decide —— 筛选触发决策（resolveFilterDecision / readSelectionState）。

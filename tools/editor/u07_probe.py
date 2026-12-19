@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# @version 4.22.5
+# @version 4.24.0
 
 """U-07 系统级 Win32 探针（独立可复跑，非生产；不进 build/tsconfig）。
 
