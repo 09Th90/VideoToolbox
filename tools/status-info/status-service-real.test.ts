@@ -69,6 +69,7 @@ function discoverPythonProject(): PythonProject | null {
 }
 
 const PROJECT = discoverPythonProject()
+const needProject = PROJECT ? false : '需要本地 Python 工程（engine/tools/python/python.exe + engine/src/agent_cli.py）'
 
 function safeHash(file: string): string {
   try {
@@ -89,7 +90,7 @@ function configOf(project: PythonProject): PythonCliConfig {
   }
 }
 
-test('TS status 服务 → 真实 Python：20 个注册功能（19 在位），probe=find_spec', async () => {
+test('TS status 服务 → 真实 Python：20 个注册功能（19 在位），probe=find_spec', { skip: needProject }, async () => {
   assert.ok(PROJECT, '未找到 Python 工程；请设置 VT_PYTHON_ROOT')
   const before = safeHash(PROJECT.config)
 
@@ -118,7 +119,7 @@ test('TS status 服务 → 真实 Python：20 个注册功能（19 在位），p
   assert.equal(safeHash(PROJECT.config), before, 'status 不得修改真实 ai_config.json')
 })
 
-test('TS status 服务：连续两次真实调用归一化结果一致', async () => {
+test('TS status 服务：连续两次真实调用归一化结果一致', { skip: needProject }, async () => {
   assert.ok(PROJECT, '未找到 Python 工程；请设置 VT_PYTHON_ROOT')
   const config = configOf(PROJECT)
   const first = await getStatus({ config })
@@ -128,7 +129,7 @@ test('TS status 服务：连续两次真实调用归一化结果一致', async (
   assert.deepEqual(second.status, first.status, 'status 连续两次归一化结果必须一致')
 })
 
-test('TS info 服务 → 真实 Python：fixture 仍为 142 cue，文件不变', async () => {
+test('TS info 服务 → 真实 Python：fixture 仍为 142 cue，文件不变', { skip: needProject }, async () => {
   assert.ok(PROJECT, '未找到 Python 工程；请设置 VT_PYTHON_ROOT')
   assert.ok(isFile(FIXTURE), `缺少夹具：${FIXTURE}`)
   const beforeFixture = safeHash(FIXTURE)
@@ -151,7 +152,7 @@ test('TS info 服务 → 真实 Python：fixture 仍为 142 cue，文件不变',
   assert.equal(safeHash(PROJECT.config), beforeConfig, 'info 不得修改真实 ai_config.json')
 })
 
-test('TS info 服务 → 真实 ffprobe：音频媒体返回 codec / channels / sample_rate', async (t) => {
+test('TS info 服务 → 真实 ffprobe：音频媒体返回 codec / channels / sample_rate', { skip: needProject }, async (t) => {
   assert.ok(PROJECT, '未找到 Python 工程；请设置 VT_PYTHON_ROOT')
   if (!isFile(WINDOWS_WAV)) {
     t.skip('本机缺少 Windows 示例 WAV，跳过真实 ffprobe 断言')
@@ -171,7 +172,7 @@ test('TS info 服务 → 真实 ffprobe：音频媒体返回 codec / channels / 
   assert.ok((info.sizeBytes ?? 0) > 0, '文件大小')
 })
 
-test('TS info 服务：缺失文件在启动 Python 前拒绝（真实 runner 调用次数 0）', async () => {
+test('TS info 服务：缺失文件在启动 Python 前拒绝（真实 runner 调用次数 0）', { skip: needProject }, async () => {
   assert.ok(PROJECT, '未找到 Python 工程；请设置 VT_PYTHON_ROOT')
   const missing = path.join(ROOT, 'tools', 'fixtures', 'round3-integration-missing.srt')
   assert.equal(fs.existsSync(missing), false, '前置：临时缺失文件不应存在')

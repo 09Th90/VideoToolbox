@@ -67,6 +67,7 @@ function discoverPythonProject(): PythonProject | null {
 }
 
 const PROJECT = discoverPythonProject()
+const needProject = PROJECT ? false : '需要本地 Python 工程（engine/tools/python/python.exe + engine/src/agent_cli.py）'
 
 function sha256(file: string): string {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')
@@ -137,13 +138,13 @@ function featureIds(payload: Record<string, unknown>): string[] {
     .map((item) => String(item.id || ''))
 }
 
-test('Python 工程可发现（只读测试前置）', () => {
+test('Python 工程可发现（只读测试前置）', { skip: needProject }, () => {
   assert.ok(PROJECT, '未找到 <root>/tools/python/python.exe + src/agent_cli.py')
   assert.ok(isFile(FIXTURE), `缺少夹具：${FIXTURE}`)
   assert.ok(isFile(PROJECT.cli), `缺少 CLI：${PROJECT.cli}`)
 })
 
-test('status --json 返回 20 个注册功能（19 可用）且连续两次一致', () => {
+test('status --json 返回 20 个注册功能（19 可用）且连续两次一致', { skip: needProject }, () => {
   const first = runCli(['status', '--json'])
   const payload = assertJsonEnvelope(first, true, 'status 第一次')
 
@@ -180,7 +181,7 @@ test('status --json 返回 20 个注册功能（19 可用）且连续两次一�
   assert.deepEqual(again, payload, 'status 连续两次输出必须一致')
 })
 
-test('info fixture_bi.srt = 142 cue，且文件哈希前后不变', () => {
+test('info fixture_bi.srt = 142 cue，且文件哈希前后不变', { skip: needProject }, () => {
   const before = sha256(FIXTURE)
   const configBefore = safeHash(PROJECT!.config)
 
@@ -200,7 +201,7 @@ test('info fixture_bi.srt = 142 cue，且文件哈希前后不变', () => {
   assert.equal(safeHash(PROJECT!.config), configBefore, 'info 不得修改 Python ai_config.json')
 })
 
-test('info 失败路径：文件不存在，连续两次错误一致', () => {
+test('info 失败路径：文件不存在，连续两次错误一致', { skip: needProject }, () => {
   const missing = path.join(os.tmpdir(), `vt-round3-missing-${process.pid}.srt`)
   assert.equal(fs.existsSync(missing), false, '测试前置：临时文件不应存在')
 
@@ -215,7 +216,7 @@ test('info 失败路径：文件不存在，连续两次错误一致', () => {
   assert.deepEqual(again, payload, '失败信封连续两次必须一致')
 })
 
-test('info 失败路径：不支持的扩展名，连续两次错误一致', () => {
+test('info 失败路径：不支持的扩展名，连续两次错误一致', { skip: needProject }, () => {
   const readme = path.join(ROOT, 'README.md')
   assert.ok(isFile(readme), '测试前置：README.md 必须存在')
   const before = sha256(readme)

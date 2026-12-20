@@ -8,13 +8,18 @@ import test from 'node:test'
 import { resolveDependencyPaths, resolveTool } from '../../apps/desktop/src/main/services/dependency-resolver'
 import { probeDependencies, summarizeDependencyReport } from '../../apps/desktop/src/main/services/dependency-probe'
 
+// 虚拟绝对根目录：两端都按绝对路径语义解析，不依赖盘符或真实磁盘。
+const FAKE_ROOT = path.resolve(path.sep, 'vt-dependency-test')
+const FFMPEG_EXE = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg'
+const FFPROBE_EXE = process.platform === 'win32' ? 'ffprobe.exe' : 'ffprobe'
+
 test('开发态：不写死目录名，能扫到同级任意名字的引擎根', () => {
-  const appPath = path.join('D:', 'work', '视频工具箱-TypeScript', 'apps', 'desktop')
-  const engine = path.join('D:', 'work', '引擎-随便叫什么')
+  const appPath = path.join(FAKE_ROOT, 'work', '视频工具箱-TypeScript', 'apps', 'desktop')
+  const engine = path.join(FAKE_ROOT, 'work', '引擎-随便叫什么')
   const entry = path.join(engine, 'src', 'agent_cli.py')
   const listing: Record<string, string[]> = {
-    [path.join('D:', 'work', '视频工具箱-TypeScript')]: ['apps', 'docs'],
-    [path.join('D:', 'work')]: ['视频工具箱-TypeScript', '引擎-随便叫什么']
+    [path.join(FAKE_ROOT, 'work', '视频工具箱-TypeScript')]: ['apps', 'docs'],
+    [path.join(FAKE_ROOT, 'work')]: ['视频工具箱-TypeScript', '引擎-随便叫什么']
   }
   const resolved = resolveDependencyPaths({
     appPath,
@@ -27,7 +32,7 @@ test('开发态：不写死目录名，能扫到同级任意名字的引擎根',
 })
 
 test('打包态：resources/python 优先于扫描', () => {
-  const resources = path.join('D:', 'app', 'resources')
+  const resources = path.join(FAKE_ROOT, 'app', 'resources')
   const appPath = path.join(resources, 'app.asar')
   const engine = path.join(resources, 'python')
   const resolved = resolveDependencyPaths({
@@ -43,10 +48,10 @@ test('打包态：resources/python 优先于扫描', () => {
 })
 
 test('显式配置优先于环境变量', () => {
-  const explicitEngine = path.join('D:', 'explicit')
-  const envEngine = path.join('D:', 'from-env')
+  const explicitEngine = path.join(FAKE_ROOT, 'explicit')
+  const envEngine = path.join(FAKE_ROOT, 'from-env')
   const resolved = resolveDependencyPaths({
-    appPath: path.join('D:', 'repo', 'apps', 'desktop'),
+    appPath: path.join(FAKE_ROOT, 'repo', 'apps', 'desktop'),
     env: { VT_PYTHON_ROOT: envEngine } as NodeJS.ProcessEnv,
     explicit: { engineRoot: explicitEngine },
     existsSync: (candidate) => candidate.endsWith('agent_cli.py'),
@@ -57,11 +62,11 @@ test('显式配置优先于环境变量', () => {
 })
 
 test('VT_TOOLS_ROOT 覆盖引擎自带的 tools', () => {
-  const toolsRoot = path.join('D:', 'shared-tools')
+  const toolsRoot = path.join(FAKE_ROOT, 'shared-tools')
   const resolved = resolveDependencyPaths({
-    appPath: path.join('D:', 'repo', 'apps', 'desktop'),
-    env: { VT_TOOLS_ROOT: toolsRoot, VT_PYTHON_ROOT: path.join('D:', 'engine') } as NodeJS.ProcessEnv,
-    existsSync: (candidate) => candidate === path.join('D:', 'engine', 'src', 'agent_cli.py') || candidate === toolsRoot,
+    appPath: path.join(FAKE_ROOT, 'repo', 'apps', 'desktop'),
+    env: { VT_TOOLS_ROOT: toolsRoot, VT_PYTHON_ROOT: path.join(FAKE_ROOT, 'engine') } as NodeJS.ProcessEnv,
+    existsSync: (candidate) => candidate === path.join(FAKE_ROOT, 'engine', 'src', 'agent_cli.py') || candidate === toolsRoot,
     readdirSync: () => []
   })
   assert.equal(resolved.toolsRoot, toolsRoot)
@@ -70,7 +75,7 @@ test('VT_TOOLS_ROOT 覆盖引擎自带的 tools', () => {
 
 test('找不到引擎根时返回 null，不退回裸命令', () => {
   const resolved = resolveDependencyPaths({
-    appPath: path.join('D:', 'nowhere', 'apps', 'desktop'),
+    appPath: path.join(FAKE_ROOT, 'nowhere', 'apps', 'desktop'),
     env: {} as NodeJS.ProcessEnv,
     existsSync: () => false,
     readdirSync: () => []
@@ -81,12 +86,12 @@ test('找不到引擎根时返回 null，不退回裸命令', () => {
 })
 
 test('工具解析：直接命中与 tools/<name>/ 嵌套布局都支持', () => {
-  const direct = resolveTool({ toolsRoot: path.join('D:', 't') }, 'ffmpeg', (candidate) => candidate.endsWith('ffmpeg.exe'))
-  const nested = resolveTool({ toolsRoot: path.join('D:', 't') }, 'ffmpeg', (candidate) =>
-    candidate.endsWith(path.join('ffmpeg', 'ffmpeg.exe'))
+  const direct = resolveTool({ toolsRoot: path.join(FAKE_ROOT, 't') }, 'ffmpeg', (candidate) => candidate.endsWith(FFMPEG_EXE))
+  const nested = resolveTool({ toolsRoot: path.join(FAKE_ROOT, 't') }, 'ffmpeg', (candidate) =>
+    candidate.endsWith(path.join('ffmpeg', FFMPEG_EXE))
   )
-  assert.ok(direct?.endsWith('ffmpeg.exe'))
-  assert.ok(nested?.endsWith(path.join('ffmpeg', 'ffmpeg.exe')))
+  assert.ok(direct?.endsWith(FFMPEG_EXE))
+  assert.ok(nested?.endsWith(path.join('ffmpeg', FFMPEG_EXE)))
   assert.equal(resolveTool({ toolsRoot: null }, 'ffmpeg', () => true), null)
 })
 
@@ -94,12 +99,12 @@ test('体检：全绿时 ok=true，摘要包含各项状态', async () => {
   const report = await probeDependencies({
     checkDataDir: () => true,
     paths: {
-      engineRoot: path.join('D:', 'engine'),
+      engineRoot: path.join(FAKE_ROOT, 'engine'),
       engineSource: 'explicit',
-      pythonExe: path.join('D:', 'engine', 'tools', 'python', 'python.exe'),
-      toolsRoot: path.join('D:', 'engine', 'tools'),
+      pythonExe: path.join(FAKE_ROOT, 'engine', 'tools', 'python', 'python.exe'),
+      toolsRoot: path.join(FAKE_ROOT, 'engine', 'tools'),
       toolsSource: 'engine',
-      dataRoot: path.join('D:', 'data'),
+      dataRoot: path.join(FAKE_ROOT, 'data'),
       resourcesRoot: null
     },
     run: async () => ({ code: 0, stdout: '3.12.10', stderr: '' }),
@@ -114,19 +119,19 @@ test('体检：缺 ffmpeg 时只标红该项，其余不受影响', async () => 
   const report = await probeDependencies({
     checkDataDir: () => true,
     paths: {
-      engineRoot: path.join('D:', 'engine'),
+      engineRoot: path.join(FAKE_ROOT, 'engine'),
       engineSource: 'explicit',
-      pythonExe: path.join('D:', 'engine', 'tools', 'python', 'python.exe'),
-      toolsRoot: path.join('D:', 'engine', 'tools'),
+      pythonExe: path.join(FAKE_ROOT, 'engine', 'tools', 'python', 'python.exe'),
+      toolsRoot: path.join(FAKE_ROOT, 'engine', 'tools'),
       toolsSource: 'engine',
-      dataRoot: path.join('D:', 'data'),
+      dataRoot: path.join(FAKE_ROOT, 'data'),
       resourcesRoot: null
     },
     run: async (file, args) => {
       if (args[0] === '-version' || args[0] === '--version') return { code: 0, stdout: 'ok', stderr: '' }
       return { code: 0, stdout: 'Python 3.12.10', stderr: '' }
     },
-    existsSync: (candidate) => !candidate.endsWith('ffmpeg.exe') && !candidate.endsWith('ffprobe.exe')
+    existsSync: (candidate) => !candidate.endsWith(FFMPEG_EXE) && !candidate.endsWith(FFPROBE_EXE)
   })
   assert.equal(report.ok, false)
   assert.deepEqual(report.missing, ['ffmpeg', 'ffprobe'])
@@ -137,12 +142,12 @@ test('体检：解释器启动失败时轮子检查也跟着红', async () => {
   const report = await probeDependencies({
     checkDataDir: () => true,
     paths: {
-      engineRoot: path.join('D:', 'engine'),
+      engineRoot: path.join(FAKE_ROOT, 'engine'),
       engineSource: 'explicit',
-      pythonExe: path.join('D:', 'engine', 'tools', 'python', 'python.exe'),
+      pythonExe: path.join(FAKE_ROOT, 'engine', 'tools', 'python', 'python.exe'),
       toolsRoot: null,
       toolsSource: 'none',
-      dataRoot: path.join('D:', 'data'),
+      dataRoot: path.join(FAKE_ROOT, 'data'),
       resourcesRoot: null
     },
     run: async () => ({ code: 1, stdout: '', stderr: 'boom' }),
