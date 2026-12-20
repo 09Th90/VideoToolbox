@@ -7,7 +7,7 @@
  *   （tool-missing）→ 递归收集 → 逐项 stat / probeDuration / 缩略图缓存判定；
  * - `runLibraryThumbs` ↔ `_op_thumbs`：缓存存在即命中（不校验大小/解码）→
  *   缺 ffmpeg 单项 ok:false → 时长 ≥12s 才 `-ss 5`，失败回退 0s 重试一次；
- * - 返回 DTO 与 `library-python.ts` 的 `libraryScan` / `libraryThumbs` 完全同构，
+ * - 返回 DTO 与 Python library-service 的 library.scan / library.thumbs 完全同构，
  *   含 `dataUrl`；日志 / 进度 scope 固定 `'library'`。
  *
  * 边界：
@@ -256,7 +256,7 @@ function readThumbDataUrl(thumbPath: string): string | null {
 }
 
 /* ------------------------------------------------------------------ *
- * 错误信封（与 library-python.ts DTO 同构；仅 timeout 可重试）
+ * 错误信封（与 Python library-service DTO 同构；仅 timeout 可重试）
  * ------------------------------------------------------------------ */
 
 function failureError(code: LibraryErrorCode, message: string): LibraryServiceError {

@@ -341,7 +341,7 @@ export function parsePipelineFrame(line: string): ParsedPipelineFrame {
 }
 
 /* ------------------------------------------------------------------ *
- * 启动参数解析（照 player-daemon / library-python 入口候选模式；不写死本机路径）
+ * 启动参数解析（照 player-daemon 入口候选模式；不写死本机路径）
  * ------------------------------------------------------------------ */
 
 interface EntryCandidate {
