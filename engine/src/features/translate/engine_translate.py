@@ -114,11 +114,13 @@ class BaseSubtitleTranslator:
 
     def __init__(self, thread_num=1, batch_num=1, target_language=None,
                  update_callback=None, endpoint=None, api_key=None,
-                 deepl_pro=False):
+                 deepl_pro=False, pacer=None):
         self.thread_num = int(thread_num or 1)
         self.batch_num = int(batch_num or 1)
         self.target_language = target_language
         self.update_callback = update_callback
+        #: 线程安全的请求节流器（RequestPacer）；None 表示不限速（单测假翻译器）。
+        self._pacer = pacer
         #: 服务层（subtitle-service）一次性传入的草稿密钥，只留内存；
         #: 不写日志、不进 argv/env、不落配置文件。
         self._api_key = str(api_key or "")
@@ -128,6 +130,12 @@ class BaseSubtitleTranslator:
         self._custom_endpoint = str(endpoint or "")
         self.session = self._make_session()
         self.headers = dict(self._default_headers())
+
+    def _pace(self):
+        """每次实际 HTTP 请求前领取一个 RPM 槽位（未注入 pacer 时无操作）。"""
+        pacer = getattr(self, "_pacer", None)
+        if pacer is not None:
+            pacer.wait()
 
     # ---------- 会话 ----------
     @staticmethod
@@ -198,6 +206,7 @@ class BaseSubtitleTranslator:
             return False, "未配置端点"
         try:
             data = self._probe_payload(sample)
+            self._pace()
             r = self.session.post(
                 self.endpoint, params=self._probe_params(),
                 json=data, headers=self._probe_headers(), timeout=10)
@@ -245,6 +254,7 @@ class BingTranslator(BaseSubtitleTranslator):
         texts = _chunk_texts(chunk)
         if not texts:
             return chunk
+        self._pace()
         r = self.session.post(
             self.endpoint,
             params={"to": self._target_lang_code(), "api-version": "3.0"},
@@ -321,7 +331,8 @@ class GoogleTranslator(BaseSubtitleTranslator):
         if c is None:
             c = GtxBatchClient(self.session, self.endpoint, self.headers,
                                self._target_lang_code(), timeout=self.timeout,
-                               label="自研线")
+                               label="自研线",
+                               pacer=getattr(self, "_pacer", None))
             self._vt_gtx_client = c
         return c
 
@@ -364,7 +375,7 @@ class DeepLxTranslator(BaseSubtitleTranslator):
 
     def __init__(self, thread_num=1, batch_num=1, target_language=None,
                  update_callback=None, endpoint=None, api_key=None,
-                 deepl_pro=False):
+                 deepl_pro=False, pacer=None):
         # 自定义 endpoint 必须**显式**传入；不传时保持类默认远程端点。
         # 旧 TS 默认 http://127.0.0.1:1188，服务/CLI 传进来即按原样使用，
         # 绝不静默改回 api.deeplx.org。
@@ -373,7 +384,7 @@ class DeepLxTranslator(BaseSubtitleTranslator):
         super().__init__(thread_num=thread_num, batch_num=batch_num,
                          target_language=target_language,
                          update_callback=update_callback, endpoint=None,
-                         api_key=api_key, deepl_pro=deepl_pro)
+                         api_key=api_key, deepl_pro=deepl_pro, pacer=pacer)
 
     @staticmethod
     def _default_headers():
@@ -388,6 +399,7 @@ class DeepLxTranslator(BaseSubtitleTranslator):
         texts = _chunk_texts(chunk)
         if not texts:
             return chunk
+        self._pace()
         r = self.session.post(self.endpoint, json={"text": texts},
                               headers=self.headers, timeout=self.timeout)
         r.raise_for_status()
@@ -445,7 +457,7 @@ class DeepLTranslator(BaseSubtitleTranslator):
 
     def __init__(self, thread_num=1, batch_num=1, target_language=None,
                  update_callback=None, api_key=None, deepl_pro=False,
-                 endpoint=None):
+                 endpoint=None, pacer=None):
         self._deepl_key = str(api_key or "")
         self.deepl_pro = bool(deepl_pro)
         self.endpoint = (str(endpoint) if endpoint else
@@ -454,7 +466,8 @@ class DeepLTranslator(BaseSubtitleTranslator):
         super().__init__(thread_num=thread_num, batch_num=batch_num,
                          target_language=target_language,
                          update_callback=update_callback, endpoint=None,
-                         api_key=self._deepl_key, deepl_pro=self.deepl_pro)
+                         api_key=self._deepl_key, deepl_pro=self.deepl_pro,
+                         pacer=pacer)
 
     @staticmethod
     def _default_headers():
@@ -472,6 +485,7 @@ class DeepLTranslator(BaseSubtitleTranslator):
         data = [("auth_key", self._deepl_key),
                 ("target_lang", self._target_lang_code())]
         data.extend(("text", t) for t in texts)
+        self._pace()
         r = self.session.post(self.endpoint, data=data, headers=self.headers,
                               timeout=self.timeout)
         if r.status_code != 200:
@@ -522,19 +536,28 @@ _BY_CODE = {
 
 def make_translator(kind, thread_num=1, batch_num=1, target_language=None,
                     update_callback=None, endpoint=None, api_key=None,
-                    deepl_pro=False):
+                    deepl_pro=False, rpm=60, pacer=None):
     """按服务标签或简码构造翻译器。未知标签抛 ``KeyError``。
 
     ``endpoint`` 只对 DeepLx 生效；``api_key`` 只对 DeepL 官方生效。
+    ``pacer`` 可注入共享 ``RequestPacer``；缺省按 ``rpm``（默认 60）创建。
     """
     cls = TRANSLATOR_PROBES.get(kind) or _BY_CODE.get(str(kind).lower())
     if cls is None:
         raise KeyError("未知翻译服务: %r（可用: %s）"
                        % (kind, ", ".join(sorted(TRANSLATOR_PROBES))))
+    if pacer is None:
+        try:
+            rate = int(rpm)
+        except (TypeError, ValueError):
+            rate = 0
+        if rate > 0:
+            from core.shared.request_pacer import RequestPacer  # noqa: PLC0415
+            pacer = RequestPacer(rate)
     return cls(thread_num=thread_num, batch_num=batch_num,
                target_language=target_language,
                update_callback=update_callback, endpoint=endpoint,
-               api_key=api_key, deepl_pro=deepl_pro)
+               api_key=api_key, deepl_pro=deepl_pro, pacer=pacer)
 
 
 def probe_translator(kind, target_language=None):

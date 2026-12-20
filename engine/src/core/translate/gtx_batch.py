@@ -149,7 +149,8 @@ class GtxBatchClient:
     """
 
     def __init__(self, session, endpoint, headers, target_lang,
-                 timeout=None, throttle=None, max_items=None, label=""):
+                 timeout=None, throttle=None, max_items=None, label="",
+                 pacer=None):
         self.session = session
         self.endpoint = endpoint
         self.headers = headers
@@ -158,6 +159,9 @@ class GtxBatchClient:
         self.throttle = throttle or _throttle
         self.max_items = max_items or MAX_ITEMS_PER_REQUEST
         self.label = label
+        #: 共享 RPM 节流器（RequestPacer）；每次实际 HTTP 请求（含 429 重试、
+        #: 拆组与逐条回退）都经 _request 领取槽位，避免只在 chunk 层限速漏算。
+        self.pacer = pacer
         self._oversize_streak = 0
         self.stats = {
             "batch_req": 0,      # 批量请求次数
@@ -195,6 +199,8 @@ class GtxBatchClient:
         status = 0
         for attempt in range(RATE_LIMIT_RETRIES):
             self.throttle()
+            if self.pacer is not None:
+                self.pacer.wait()
             t0 = time.time()
             try:
                 r = self.session.get(self.endpoint, params=self._params(texts),

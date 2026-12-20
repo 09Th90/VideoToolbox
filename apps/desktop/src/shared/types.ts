@@ -734,6 +734,8 @@ export interface TranslateRunResult {
   errors?: number
   total?: number
   cues?: CueDto[]
+  /** 失败时可能已留下输出文件（半成品）；队列据此禁止自动重试。 */
+  partialOutput?: boolean
   batch?: TranslateBatchInfo
 }
 

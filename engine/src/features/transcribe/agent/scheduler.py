@@ -32,10 +32,12 @@ from features.transcribe.agent import adapters as adapters_mod
 from features.transcribe.agent import prefilter as prefilter_mod
 from features.transcribe.agent.ledger import chunk_cache_key
 from features.transcribe.agent.contracts import DEFAULT_BUDGET
-
-DEFAULT_RETRY_BASE_SEC = 1.0
-DEFAULT_RETRY_MAX_SEC = 8.0
-RETRY_AFTER_MAX_SEC = 60.0
+from core.shared.retry_backoff import (
+    DEFAULT_RETRY_BASE_SEC,
+    DEFAULT_RETRY_MAX_SEC,
+    RETRY_AFTER_MAX_SEC,
+    retry_delay_seconds,
+)
 
 
 class Scheduler:
@@ -62,14 +64,13 @@ class Scheduler:
 
     def _retry_delay(self, attempt, exc):
         """限流/超时后的等待秒数：优先 Retry-After，否则带抖动的指数退避。"""
-        retry_after = adapters_mod.retry_after_seconds(exc)
-        if retry_after is not None:
-            return min(max(0.0, float(retry_after)), RETRY_AFTER_MAX_SEC)
-        ceiling = self._retry_max_sec
-        if self._retry_base_sec > 0:
-            ceiling = min(self._retry_max_sec,
-                          self._retry_base_sec * (2 ** max(0, attempt - 1)))
-        return ceiling * (0.5 + 0.5 * float(self._rand()))
+        return retry_delay_seconds(
+            attempt,
+            exc,
+            base_sec=self._retry_base_sec,
+            max_sec=self._retry_max_sec,
+            rand_fn=self._rand,
+        )
 
     # ---------- 单次调用 ----------
     def _invoke(self, adapter, chunk):

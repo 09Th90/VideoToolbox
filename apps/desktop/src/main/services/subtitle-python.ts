@@ -288,6 +288,10 @@ export interface SubtitleAdapterDeps {
   onProgress?: (scope: LogScope, label: string, pct: number) => void
   /** 取消信号：由批量队列注入，最终传给 python-cli 终止进程树。 */
   signal?: AbortSignal
+  /** 队列按并发槽静态切分的请求 RPM 预算（内部参数，不来自渲染层 DTO）。 */
+  translateRpm?: number
+  /** 队列配置的翻译分块重试上限（内部参数，不来自渲染层 DTO）。 */
+  translateMaxRetries?: number
   now?: () => Date
   requestId?: () => string
   /**
@@ -662,7 +666,7 @@ function failureEnvelope(
 
 /** 服务失败时统一转旧 DTO 的 error 文本，并把半成品情况写进日志。 */
 function reportFailure(
-  result: { ok: boolean; error?: string; errorCode?: string },
+  result: { ok: boolean; error?: string; errorCode?: string; partialOutput?: boolean },
   envelope: SubtitleEnvelope,
   scope: LogScope,
   deps: SubtitleAdapterDeps,
@@ -675,6 +679,7 @@ function reportFailure(
     deps.onLog?.(scope, redactSecrets(envelope.error.detail, secrets), 'dim')
   }
   if (envelope.error?.partialOutput) {
+    result.partialOutput = true
     deps.onLog?.(
       scope,
       `[半成品] 失败时可能已留下输出文件（${envelope.error.code}）；不会视为成功，请检查后重试。`,
@@ -1151,6 +1156,8 @@ export async function translateSubtitle(
     outputPolicy = 'unique'
   }
 
+  const rpm = clampInt(deps.translateRpm, 1, 600, 60)
+  const maxRetries = clampInt(deps.translateMaxRetries, 0, 5, 2)
   const params: Record<string, unknown> = {
     src,
     out,
@@ -1162,10 +1169,12 @@ export async function translateSubtitle(
     deeplPro: planned.plan.deeplPro,
     deeplxEndpoint: engine === 'deeplx' ? null : null,
     secret,
+    rpm,
+    maxRetries,
     timeoutMs: SUBTITLE_OP_TIMEOUT_MS.translate
   }
 
-  deps.onLog?.(scope, `[翻译] 引擎: ${engine} / 目标: ${target} / 线程: ${threads}`, 'dim')
+  deps.onLog?.(scope, `[翻译] 引擎: ${engine} / 目标: ${target} / 线程: ${threads}（限速 ${rpm} RPM，分块重试 ${maxRetries} 次）`, 'dim')
   deps.onLog?.(scope, `[翻译] 输出: ${out}`, 'dim')
 
   const { envelope } = await invokeSubtitleService('translate', params, deps, {
@@ -1176,7 +1185,10 @@ export async function translateSubtitle(
   if (!envelope.result) {
     const result: TranslateRunResult = { ok: false }
     reportFailure(result, envelope, scope, deps, secret ? [secret.deeplKey] : [])
-    if (envelope.error?.partialOutput) result.out = out
+    if (envelope.error?.partialOutput) {
+      result.partialOutput = true
+      result.out = out
+    }
     return result
   }
 

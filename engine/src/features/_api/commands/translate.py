@@ -1,14 +1,110 @@
 # -*- coding: utf-8 -*-
-"""translate 命令编排（原 features/translate/cli.py cmd_translate，行为不变）。"""
+"""translate 命令编排（原 features/translate/cli.py cmd_translate，行为不变）。
+
+新增能力（v4.26.1）：
+- 请求级 RPM 节流：``RequestPacer`` 注入翻译器，Bing / Google / DeepLx / DeepL
+  的每次实际 HTTP 请求（含 Google 拆组与逐条回退）都按 ``60000/rpm`` ms 严格间隔；
+- 分块重试：chunk 失败（429/5xx/超时/连接错误，或仍有译文为 ERROR）按共享
+  退避函数等待后仅重试仍失败的条目，次数上限 ``maxRetries``（默认 2，0 关闭）。
+  已成功译文不重复请求/覆盖；最终仍失败的条目不伪装成功。
+"""
 from __future__ import annotations
 
 import os
+import random
+import time
 
+from core.shared.request_pacer import RequestPacer
+from core.shared.retry_backoff import retry_delay_seconds
 from features._api.errors import fail
 from features._api.runtime import _agent_out_dir
 
 
-def run(params: dict, log) -> dict:
+def _clamp_int(value, default, minimum, maximum):
+    try:
+        if isinstance(value, bool) or value is None:
+            return default
+        num = int(value)
+    except (TypeError, ValueError):
+        return default
+    return max(minimum, min(maximum, num))
+
+
+def _needs_translation(item):
+    zh = (getattr(item, "translated_text", "") or "").strip()
+    return not zh or zh == "ERROR"
+
+
+def _mark_items_error(items):
+    for item in items:
+        try:
+            item.translated_text = "ERROR"
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def _is_retryable_failure(exc):
+    """异常是否可重试；``exc is None`` 表示执行器未抛异常但译文仍为 ERROR。"""
+    if exc is None:
+        return True
+    status = getattr(exc, "status_code", None)
+    if status is None:
+        status = getattr(getattr(exc, "response", None), "status_code", None)
+    if isinstance(status, int):
+        return status == 429 or 500 <= status <= 599
+    try:
+        import requests  # noqa: PLC0415
+        if isinstance(exc, (requests.exceptions.Timeout,
+                            requests.exceptions.ConnectionError)):
+            return True
+    except Exception:  # noqa: BLE001
+        pass
+    name = type(exc).__name__.lower()
+    if "timeout" in name or "connection" in name:
+        return True
+    text = str(exc).lower()
+    return any(key in text for key in (
+        "429", "rate limit", "too many requests", "限流", "timeout",
+        "timed out", "超时", "connection", "econn", "network", "http 5",
+    ))
+
+
+def translate_chunk_with_retry(translator, chunk, max_retries, log,
+                               sleep_fn=None, rand_fn=None):
+    """翻译一个 chunk；失败可重试时只重试仍失败的条目。返回是否全部成功。"""
+    sleep = sleep_fn or time.sleep
+    rand = rand_fn or random.random
+    retries = 0
+    while True:
+        pending = [item for item in chunk if _needs_translation(item)]
+        if not pending:
+            return True
+        exc = None
+        try:
+            runner = getattr(translator, "_translate_chunk", None)
+            if callable(runner):
+                runner(pending)
+            else:
+                translator.translate(pending)
+        except Exception as e:  # noqa: BLE001
+            exc = e
+            _mark_items_error(pending)
+        still_bad = [item for item in pending if _needs_translation(item)]
+        if not still_bad:
+            return True
+        if not _is_retryable_failure(exc):
+            return False
+        if retries >= max_retries:
+            return False
+        retries += 1
+        delay = retry_delay_seconds(retries, exc, rand_fn=rand)
+        log("[重试] 第 %d/%d 次，%.2fs 后重试（剩余 %d 条失败）"
+            % (retries, max_retries, delay, len(still_bad)))
+        sleep(delay)
+
+
+def run(params: dict, log, *, translator=None, rpm=None, max_retries=None,
+        sleep_fn=None, rand_fn=None) -> dict:
     # 翻译两补丁（路由钉死 + 去 AI）：CLI 路径不经 GUI 预热，这里显式装一次
     # （幂等；2026-10-20 起不再在 prepare_runtime_env 里装）。
     try:
@@ -40,17 +136,25 @@ def run(params: dict, log) -> dict:
     if engine_name == "deepl" and not str(params.get("api_key") or ""):
         return fail("DeepL 缺少草稿密钥（只允许经 stdin 的 secret.deeplKey）",
                     code="secret-missing")
-    threads = int(params.get("threads", 4))
-    batch = int(params.get("batch", 20))
-    try:
-        translator = make_translator(
-            engine_name, thread_num=threads, batch_num=batch,
-            target_language=target,
-            endpoint=params.get("deeplx_endpoint") or None,
-            api_key=params.get("api_key") or None,
-            deepl_pro=bool(params.get("deepl_pro", False)))
-    except KeyError as e:
-        return fail(str(e), code="engine-unavailable")
+    threads = max(1, _clamp_int(params.get("threads", 4), 4, 1, 16))
+    batch = max(1, _clamp_int(params.get("batch", 20), 20, 1, 100))
+    rate = _clamp_int(rpm if rpm is not None else params.get("rpm", 60),
+                      60, 1, 600)
+    retries = _clamp_int(
+        max_retries if max_retries is not None
+        else params.get("maxRetries", params.get("max_retries", 2)),
+        2, 0, 5)
+    if translator is None:
+        try:
+            translator = make_translator(
+                engine_name, thread_num=threads, batch_num=batch,
+                target_language=target,
+                endpoint=params.get("deeplx_endpoint") or None,
+                api_key=params.get("api_key") or None,
+                deepl_pro=bool(params.get("deepl_pro", False)),
+                pacer=RequestPacer(rate))
+        except KeyError as e:
+            return fail(str(e), code="engine-unavailable")
     if params.get("probe", True):
         ok, why = translator.probe()
         if not ok:
@@ -71,15 +175,22 @@ def run(params: dict, log) -> dict:
 
     from concurrent.futures import ThreadPoolExecutor, as_completed  # noqa: PLC0415
     chunks = [items[i:i + batch] for i in range(0, len(items), batch)]
-    log("[信息] %d 条 cue → %d 块（%s → %s，%d 线程）"
-        % (len(segs), len(chunks), engine_name, target, threads))
+    log("[信息] %d 条 cue → %d 块（%s → %s，%d 线程，rpm=%d，maxRetries=%d）"
+        % (len(segs), len(chunks), engine_name, target, threads, rate, retries))
     failed = 0
+    total_retries = 0
     with ThreadPoolExecutor(max_workers=threads) as pool:
-        futs = {pool.submit(translator.translate, c): c for c in chunks}
+        futs = {
+            pool.submit(translate_chunk_with_retry, translator, c, retries,
+                        log, sleep_fn=sleep_fn, rand_fn=rand_fn): c
+            for c in chunks
+        }
         for i, fut in enumerate(as_completed(futs), 1):
             try:
-                fut.result()
+                ok = bool(fut.result())
             except Exception:  # noqa: BLE001
+                ok = False
+            if not ok:
                 failed += 1
             log("[%d/%d] 块完成" % (i, len(chunks)))
     segments = []

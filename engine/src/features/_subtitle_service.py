@@ -271,6 +271,16 @@ def _read_int(obj, key, default=None, minimum=None, maximum=None):
     return val
 
 
+def _read_clamped_int(obj, key, default, minimum, maximum):
+    """读取整数并夹取到 [minimum, maximum]；非整数（含 bool）仍判非法。"""
+    if key not in obj or obj[key] is None:
+        return default
+    val = obj[key]
+    if isinstance(val, bool) or not isinstance(val, int):
+        _invalid("必须是整数", key)
+    return max(minimum, min(maximum, val))
+
+
 def _read_str(obj, key, default=None, *, nullable=False, allow_empty=False):
     if key not in obj:
         return default
@@ -427,7 +437,7 @@ def _validate_translate(part):
     part = _obj(part, "params")
     _reject_unknown(part, ("src", "engine", "out", "outputPolicy", "target",
                            "threads", "batch", "deeplPro", "deeplxEndpoint",
-                           "secret", "timeoutMs"))
+                           "secret", "timeoutMs", "rpm", "maxRetries"))
     src = _read_path(part, "src", required=True, nullable=False)
     engine = _read_str(part, "engine", None, nullable=False)
     if engine not in TRANSLATE_ENGINES:
@@ -436,6 +446,9 @@ def _validate_translate(part):
     target = _read_str(part, "target", "简体中文", allow_empty=False)
     threads = _read_int(part, "threads", 4, minimum=1, maximum=16)
     batch = _read_int(part, "batch", 20, minimum=1, maximum=100)
+    # 内部限流/重试预算：队列传入静态切槽后的 RPM；越界夹取而不是拒绝。
+    rpm = _read_clamped_int(part, "rpm", 60, 1, 600)
+    max_retries = _read_clamped_int(part, "maxRetries", 2, 0, 5)
     deepl_pro = _read_bool(part, "deeplPro", False)
     # ADR §7.1：translate 显式 out 走旧 TS 的 overwrite 语义；未显式给 out
     # 时保持 unique，避免默认文件名撞车。
@@ -462,6 +475,7 @@ def _validate_translate(part):
         "output_policy": policy, "target": target,
         "threads": threads, "batch": batch, "deepl_pro": deepl_pro,
         "deeplx_endpoint": endpoint or None, "deepl_key": deepl_key,
+        "rpm": rpm, "max_retries": max_retries,
         "timeout_ms": _read_timeout(part),
     }
 
@@ -990,6 +1004,7 @@ def _op_translate(p, emitter, secrets, deadline):
             "threads": p["threads"], "batch": p["batch"], "out": temp_out,
             "deepl_pro": p["deepl_pro"], "deeplx_endpoint": p["deeplx_endpoint"],
             "api_key": p["deepl_key"],
+            "rpm": p["rpm"], "max_retries": p["max_retries"],
         }, emitter.log)
         if not _valid_output(temp_out):
             raise ServiceError(res.get("code") or "engine-error",
