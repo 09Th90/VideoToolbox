@@ -106,6 +106,17 @@ const normalizePaths = (value) => {
   return value
 }
 
+// 缩略图缓存名里的 8 位哈希来自视频绝对路径，跨平台必然不同；非 Windows
+// 比对时把哈希折叠为占位符（Windows 本地仍逐位校验冻结哈希）。
+const normalizeHashes = (value) => {
+  if (typeof value === 'string') return value.replace(/__[0-9a-f]{8}__/g, '__<HASH>__')
+  if (Array.isArray(value)) return value.map(normalizeHashes)
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, normalizeHashes(item)]))
+  }
+  return value
+}
+
 if (process.argv.includes('--record')) {
   const oracle = path.join(import.meta.dirname, 'oracles', 'library_oracle.py')
   const goldenRaw = run('python', [oracle], { cwd: pySrc })
@@ -120,10 +131,23 @@ const actualRaw = run(process.execPath, ['--import', 'tsx', path.join(import.met
 })
 fs.writeFileSync(actualPath, JSON.stringify(normalizePaths(JSON.parse(actualRaw)), null, 2) + '\n', 'utf8')
 
+let compareGoldenPath = goldenPath
+let compareActualPath = actualPath
+if (process.platform !== 'win32') {
+  const writeNormalized = (source, target) => {
+    const normalized = normalizeHashes(normalizePaths(JSON.parse(fs.readFileSync(source, 'utf8'))))
+    fs.writeFileSync(target, JSON.stringify(normalized, null, 2) + '\n', 'utf8')
+  }
+  compareGoldenPath = path.join(cacheRoot, 'library.golden.compare.json')
+  compareActualPath = path.join(cacheRoot, 'library.actual.compare.json')
+  writeNormalized(goldenPath, compareGoldenPath)
+  writeNormalized(actualPath, compareActualPath)
+}
+
 const compare = path.join(import.meta.dirname, 'compare.mjs')
 const result = spawnSync(
   process.execPath,
-  [compare, '--golden', goldenPath, '--actual', actualPath],
+  [compare, '--golden', compareGoldenPath, '--actual', compareActualPath],
   { encoding: 'utf8', cwd: repo }
 )
 process.stdout.write(result.stdout || '')
