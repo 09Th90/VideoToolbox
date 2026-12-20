@@ -89,7 +89,7 @@ function configOf(project: PythonProject): PythonCliConfig {
   }
 }
 
-test('TS status 服务 → 真实 Python：19/19 模块在位，probe=find_spec', async () => {
+test('TS status 服务 → 真实 Python：20 个注册功能（19 在位），probe=find_spec', async () => {
   assert.ok(PROJECT, '未找到 Python 工程；请设置 VT_PYTHON_ROOT')
   const before = safeHash(PROJECT.config)
 
@@ -101,9 +101,16 @@ test('TS status 服务 → 真实 Python：19/19 模块在位，probe=find_spec'
   assert.equal(snapshot.probe, 'find_spec', 'TS DTO 必须固定标注 find_spec 探针')
   assert.equal(path.resolve(snapshot.appRoot), path.resolve(PROJECT.root), 'app_root')
   assert.equal(path.resolve(snapshot.python), path.resolve(PROJECT.python), 'python')
-  assert.equal(snapshot.features.length, 19, '功能清单应为 19 项')
-  assert.equal(new Set(snapshot.features.map((item) => item.id)).size, 19, '功能 id 不得重复')
-  assert.equal(snapshot.features.every((item) => item.available === true), true, '19/19 应 available=true')
+  assert.equal(snapshot.features.length, 20, '功能清单应为 20 项')
+  assert.equal(new Set(snapshot.features.map((item) => item.id)).size, 20, '功能 id 不得重复')
+  const workbench = snapshot.features.find((item) => item.id === 'workbench')
+  assert.equal(workbench?.available, false, '旧 Qt workbench 后端归档后应为 available=false')
+  assert.match(workbench?.detail || '', /缺少模块 vt_engine_ui/, 'workbench 应报告缺失 Qt 后端')
+  assert.equal(
+    snapshot.features.filter((item) => item.id !== 'workbench').every((item) => item.available === true),
+    true,
+    '除 workbench 外其余 19 项应 available=true'
+  )
   assert.ok(snapshot.features.some((item) => item.id === 'status'), 'status 必须在清单里')
   assert.ok(snapshot.features.some((item) => item.id === 'info'), 'info 必须在清单里')
   assert.equal(snapshot.ai.asr.mode === 'service' || snapshot.ai.asr.mode === 'local', true, 'ASR mode')

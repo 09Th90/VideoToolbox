@@ -110,9 +110,9 @@ app.whenReady().then(async () => {
       if (!home) throw new Error('首页未激活');
       const statusText = await waitFor(() => {
         const line = document.querySelector('#page-home .home-feature-line');
-        return line && line.textContent.includes('19/19') ? line.textContent.trim() : null;
+        return line && line.textContent.includes('19/20') ? line.textContent.trim() : null;
       }, 20000);
-      if (!statusText) throw new Error('首页未在 20s 内显示 19/19 功能状态');
+      if (!statusText) throw new Error('首页未在 20s 内显示 19/20 功能状态');
       return {
         startup: document.querySelector('.page.active')?.id || '',
         statusText,
@@ -125,7 +125,7 @@ app.whenReady().then(async () => {
 
     const failures = []
     if (result.startup !== 'page-home') failures.push('默认页不是首页：' + result.startup)
-    if (!result.statusText.includes('19/19')) failures.push('状态行未显示 19/19：' + result.statusText)
+    if (!result.statusText.includes('19/20')) failures.push('状态行未显示 19/20：' + result.statusText)
     if (!result.statusText.includes('find_spec')) failures.push('状态行未标注 find_spec：' + result.statusText)
     if (!result.hasStatusGet || !result.hasInfoProbe || !result.hasPickMedia) failures.push('preload 三个服务方法缺失')
     if (result.cardCount < 4) failures.push('首页卡片少于 4：' + result.cardCount)

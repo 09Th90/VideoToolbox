@@ -143,7 +143,7 @@ test('Python 工程可发现（只读测试前置）', () => {
   assert.ok(isFile(PROJECT.cli), `缺少 CLI：${PROJECT.cli}`)
 })
 
-test('status --json 返回 19/19 功能且连续两次一致', () => {
+test('status --json 返回 20 个注册功能（19 可用）且连续两次一致', () => {
   const first = runCli(['status', '--json'])
   const payload = assertJsonEnvelope(first, true, 'status 第一次')
 
@@ -153,13 +153,18 @@ test('status --json 返回 19/19 功能且连续两次一致', () => {
   assert.ok(typeof payload.data_root === 'string' && path.isAbsolute(payload.data_root), 'data_root 绝对路径')
 
   const ids = featureIds(payload)
-  assert.equal(ids.length, 19, '功能清单应为 19 项')
+  assert.equal(ids.length, 20, '功能清单应为 20 项')
   assert.equal(new Set(ids).size, ids.length, '功能 id 不得重复')
   assert.ok(ids.includes('status') && ids.includes('info'), 'status / info 必须在清单里')
 
   const features = payload.features as Array<Record<string, unknown>>
   for (const feature of features) {
-    assert.equal(feature.available, true, `功能 ${String(feature.id)} 应为 available=true`)
+    if (String(feature.id) === 'workbench') {
+      assert.equal(feature.available, false, '旧 Qt workbench 后端归档后应为 available=false')
+      assert.match(String(feature.detail || ''), /缺少模块 vt_engine_ui/, 'workbench 应报告缺失 Qt 后端')
+    } else {
+      assert.equal(feature.available, true, `功能 ${String(feature.id)} 应为 available=true`)
+    }
   }
 
   const ai = payload.ai as Record<string, unknown> | undefined
