@@ -344,7 +344,7 @@ export function buildMergeArgv(input: MergeArgvInput): string[] | null {
   }
   // ASS 硬烧（视频必须重编码）
   if (assMode === 'burn') {
-    const clean = path.resolve(subtitle).replace(/\\/g, '/').replace(/'/g, "\\'")
+    const clean = resolvePathLike(subtitle).replace(/\\/g, '/').replace(/'/g, "\\'")
     const fontsPart = fontsDir ? `:fontsdir='${escapeFilterPath(fontsDir)}'` : ''
     return [
       ffmpeg, '-y',
@@ -401,8 +401,18 @@ export function parseComposeProgress(line: string, totalMs: number): number | nu
 
 /** `<视频名去扩展名>.composed.<mp4|mkv>`（服务层默认输出文件名）。 */
 export function defaultComposeName(video: string, mode: ComposeMode): string {
-  const stem = path.basename(video, path.extname(video))
+  const isWinLike = process.platform !== 'win32' && (/^[A-Za-z]:[\\/]/.test(video) || video.includes('\\'))
+  const impl = isWinLike ? path.win32 : path
+  const stem = impl.basename(video, impl.extname(video))
   return `${stem}.composed${mode === 'mkv' ? '.mkv' : '.mp4'}`
+}
+
+/** 解析路径：Linux 单测/CI 收到 `D:\...` 这类 Windows 绝对路径时仍按 win32 语义解析。 */
+function resolvePathLike(value: string): string {
+  if (process.platform !== 'win32' && (/^[A-Za-z]:[\\/]/.test(value) || value.includes('\\'))) {
+    return path.win32.resolve(value)
+  }
+  return path.resolve(value)
 }
 
 /**

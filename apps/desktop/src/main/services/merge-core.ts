@@ -173,8 +173,23 @@ export function scanMediaDir(dir: string): ScanResult {
  * 配对（smart_pair）
  * ------------------------------------------------------------------ */
 
+/** 解析路径：Linux 单测/CI 收到 `D:\...` 这类 Windows 绝对路径时仍按 win32 语义解析。 */
+function resolvePathLike(value: string): string {
+  if (process.platform !== 'win32' && (/^[A-Za-z]:[\\/]/.test(value) || value.includes('\\'))) {
+    return path.win32.resolve(value)
+  }
+  return path.resolve(value)
+}
+
+function baseNameLike(value: string): string {
+  if (process.platform !== 'win32' && (/^[A-Za-z]:[\\/]/.test(value) || value.includes('\\'))) {
+    return path.win32.basename(value, path.win32.extname(value))
+  }
+  return path.basename(value, path.extname(value))
+}
+
 export function getBaseName(filepath: string): string {
-  return path.basename(filepath, path.extname(filepath))
+  return baseNameLike(filepath)
 }
 
 function findSubtitle(videoBase: string, srts: string[], asss: string[]): { sub: string | null; subType: MergeSubType | null } {
@@ -446,7 +461,7 @@ export function planMergeExecution(input: MergeArgvInput): MergeExecutionPlan {
 
   // ASS 硬字幕烧录（视频必须重编码）
   if (subType === 'ass' && assMode === 'burn') {
-    const subClean = path.resolve(subtitle).replace(/\\/g, '/').replace(/'/g, "\\'")
+    const subClean = resolvePathLike(subtitle).replace(/\\/g, '/').replace(/'/g, "\\'")
     const fontsClean = (input.fontsDir || '')
       .replace(/\\/g, '/')
       .replace(/:/g, '\\:')
