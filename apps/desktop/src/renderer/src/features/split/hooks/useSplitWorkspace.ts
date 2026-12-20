@@ -6,14 +6,16 @@
  *   - 不出现 window.* / Node / Electron；所有宿主调用经 ../api；
  *   - 无独立「解析预览」op（契约裁剪 3）：输入切点 / 时长 → 开始切片，
  *     解析错误（混用语法 / 越界等）由 split-run 信封原样回传展示；
- *   - R5 不支持外部取消 split（契约裁剪 5），无中止按钮；
- *   - 换源清空旧结果（防止拿旧段表切新视频，Qt 同语义）。
+ *   - 换源清空旧结果（防止拿旧段表切新视频，Qt 同语义）；
+ *   - 统一 Job 接入（ADR-110）：提交前生成 jobId 随 split:run 下发；运行中取消走
+ *     window.jobControls 的 `job:command cancel`；取消后保留已完成段并展示 canceled 态。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { LogLevel, SplitResultDto, SubtitleApi } from '../../../../../shared/types'
 import type { FeatureEventsApi } from '../../../app/feature-types'
 import type { LogEntry } from '../../../ui/primitives'
 import { nowClock } from '../../../lib/format'
+import { sendJobCommand, onJobEvent } from '../../../lib/job-controls'
 import { useToast } from '../../../ui/primitives'
 import { classifySpec, runSplit } from '../api'
 
@@ -22,7 +24,17 @@ const LOG_LIMIT = 600
 export type SplitSpecMode = 'auto' | 'points' | 'durations'
 export type SplitRunMode = 'copy' | 'auto' | 'encode'
 export type SplitVerifyMode = 'quick' | 'full'
-export type SplitRunState = 'idle' | 'running' | 'ok' | 'partial' | 'failed'
+export type SplitRunState = 'idle' | 'running' | 'ok' | 'partial' | 'canceled' | 'failed'
+
+let splitJobSeq = 0
+function newSplitJobId(): string {
+  const cryptoObj = globalThis.crypto as Crypto | undefined
+  if (cryptoObj && typeof cryptoObj.randomUUID === 'function') {
+    return `split-${cryptoObj.randomUUID()}`
+  }
+  splitJobSeq += 1
+  return `split-${Date.now().toString(36)}-${splitJobSeq}`
+}
 
 export interface SplitWorkspace {
   file: string
@@ -38,6 +50,7 @@ export interface SplitWorkspace {
   outDir: string
   setOutDir: (value: string) => void
   busy: boolean
+  canceling: boolean
   progress: { pct: number; label: string }
   runState: SplitRunState
   result: SplitResultDto | null
@@ -45,6 +58,7 @@ export interface SplitWorkspace {
   logs: LogEntry[]
   notify: (text: string, tone?: 'dim' | 'ok' | 'warn' | 'err') => void
   run: () => Promise<void>
+  cancel: () => Promise<void>
 }
 
 export function useSplitWorkspace({
@@ -64,6 +78,7 @@ export function useSplitWorkspace({
   const [outDir, setOutDir] = useState('')
 
   const [busy, setBusy] = useState(false)
+  const [canceling, setCanceling] = useState(false)
   const [progress, setProgress] = useState({ pct: 0, label: '' })
   const [runState, setRunState] = useState<SplitRunState>('idle')
   const [result, setResult] = useState<SplitResultDto | null>(null)
@@ -72,6 +87,7 @@ export function useSplitWorkspace({
 
   const busyRef = useRef(false)
   busyRef.current = busy
+  const activeJobIdRef = useRef<string | null>(null)
 
   const pushLog = useCallback((text: string, level: LogLevel = 'dim') => {
     setLogs((previous) => {
@@ -101,6 +117,19 @@ export function useSplitWorkspace({
       offProgress()
     }
   }, [events, pushLog])
+
+  /* Job 事件：仅跟当前切片 job；进入 canceling 时更新提示（进度仍由日志事件驱动）。 */
+  useEffect(() => {
+    const offJob = onJobEvent(({ snapshot }) => {
+      if (snapshot.kind !== 'split') return
+      if (!busyRef.current || snapshot.id !== activeJobIdRef.current) return
+      if (snapshot.status === 'canceling') {
+        setCanceling(true)
+        setProgress((prev) => ({ ...prev, label: '正在取消…' }))
+      }
+    })
+    return () => offJob()
+  }, [])
 
   /** 换源清空旧结果（Qt accept_media / pick_video 同语义）。 */
   const changeFile = (value: string): void => {
@@ -146,6 +175,9 @@ export function useSplitWorkspace({
       options = { points: specMode === 'points' ? text : null, durations: specMode === 'durations' ? text : null }
     }
 
+    const jobId = newSplitJobId()
+    activeJobIdRef.current = jobId
+    setCanceling(false)
     setBusy(true)
     setProgress({ pct: 0, label: '正在切片…' })
     setRunState('running')
@@ -163,8 +195,11 @@ export function useSplitWorkspace({
       mode: runMode,
       verify,
       out: outDir.trim() || null,
-      timeoutMs: 0
+      timeoutMs: 0,
+      jobId
     })
+
+    if (activeJobIdRef.current === jobId) activeJobIdRef.current = null
 
     if (envelope.ok) {
       setResult(envelope.result)
@@ -187,6 +222,26 @@ export function useSplitWorkspace({
       setErrorMessage(message)
       pushLog(`[部分成功] ${message}（已产出的段保留，不会视为完成）`, 'warn')
       toast('部分成功', `${envelope.result.segments}/${envelope.result.plannedSegments} 段成功；详见段表`, 'warning')
+    } else if (envelope.status === 'canceled') {
+      const partial = envelope.result
+      setResult(partial)
+      setRunState('canceled')
+      setErrorMessage(null)
+      const kept = partial ? partial.segments : 0
+      setProgress({
+        pct: partial && partial.plannedSegments > 0 ? Math.round((partial.segments / partial.plannedSegments) * 100) : 0,
+        label: '已取消'
+      })
+      if (partial && kept > 0) {
+        pushLog(`[已取消] 切片已取消，已保留 ${kept}/${partial.plannedSegments} 段已完成切片`, 'warn')
+      } else {
+        pushLog(`[已取消] ${envelope.error?.message || '切片已取消'}`, 'warn')
+      }
+      toast(
+        '切片已取消',
+        partial && kept > 0 ? `已保留 ${kept}/${partial.plannedSegments} 段已完成切片` : '未产出新的分段',
+        'warning'
+      )
     } else {
       setResult(null)
       setRunState('failed')
@@ -198,10 +253,28 @@ export function useSplitWorkspace({
       toast('切片失败', message.length > 200 ? message.slice(0, 200) : message, 'error')
     }
 
-    const warnings = envelope.ok || envelope.status === 'partial' ? envelope.result.warnings : []
+    const warnings =
+      (envelope.ok || envelope.status === 'partial' || envelope.status === 'canceled') && envelope.result
+        ? envelope.result.warnings
+        : []
     for (const warning of warnings) pushLog(`[信息] ${warning}`, 'dim')
 
+    setCanceling(false)
     setBusy(false)
+  }
+
+  const cancel = async (): Promise<void> => {
+    const jobId = activeJobIdRef.current
+    if (!jobId || !busyRef.current) return
+    setCanceling(true)
+    setProgress((prev) => ({ ...prev, label: '正在取消…' }))
+    pushLog('[取消] 正在取消切片…', 'warn')
+    const response = await sendJobCommand({ action: 'cancel', jobId })
+    if (!response.ok) {
+      setCanceling(false)
+      pushLog(`[X] 取消失败：${response.error.message}`, 'err')
+      toast('取消失败', response.error.message, 'error')
+    }
   }
 
   return {
@@ -218,13 +291,15 @@ export function useSplitWorkspace({
     outDir,
     setOutDir,
     busy,
+    canceling,
     progress,
     runState,
     result,
     errorMessage,
     logs,
     notify: pushLog,
-    run
+    run,
+    cancel
   }
 }
 

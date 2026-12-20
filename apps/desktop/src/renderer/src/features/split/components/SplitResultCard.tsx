@@ -20,14 +20,21 @@ export function SplitResultCard({
   if (runState === 'idle' || runState === 'running' || !result) return null
 
   const partial = runState === 'partial'
+  const canceled = runState === 'canceled'
+  const badgeClass = partial ? 'is-partial' : canceled ? 'is-canceled' : 'is-ok'
+  const badgeText = partial
+    ? '部分成功'
+    : canceled
+      ? result.segments > 0
+        ? `已取消 · 保留 ${result.segments} 段`
+        : '已取消'
+      : '完成'
 
   return (
     <div className="card">
       <div className="hrow">
         <strong>切片结果</strong>
-        <span className={`sp-badge ${partial ? 'is-partial' : 'is-ok'}`}>
-          {partial ? '部分成功' : '完成'}
-        </span>
+        <span className={`sp-badge ${badgeClass}`}>{badgeText}</span>
         <span className="field-note">
           {result.segments}/{result.plannedSegments} 段（已校验可播）
         </span>
@@ -43,6 +50,13 @@ export function SplitResultCard({
       {partial && errorMessage ? (
         <div className="sp-partial-banner" role="alert">
           部分成功：{errorMessage}（已产出的段保留，不会视为完成）
+        </div>
+      ) : null}
+
+      {canceled ? (
+        <div className="sp-partial-banner sp-canceled-banner" role="status">
+          已取消：{result.segments > 0 ? `已保留 ${result.segments}/${result.plannedSegments} 段已完成切片` : '未产出已完成分段'}
+          ；未完成的半成品已清理，后续段未执行。
         </div>
       ) : null}
 

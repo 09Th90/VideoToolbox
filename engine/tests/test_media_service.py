@@ -456,6 +456,24 @@ class ParamsValidationTest(SchemaCase):
             "verify": "quick"})
         self.assertEqual(e.code, "invalid-request")
 
+    def test_split_job_id_optional_and_validated(self):
+        p = msvc.validate_request({
+            "version": "1.0.0", "requestId": "pv-split-jobid", "op": "split-run",
+            "params": {"file": os.path.join(self.work, "a.mp4"),
+                       "points": "00:00:01", "durations": None,
+                       "jobId": "split-abc_123"}})[2]
+        self.assertEqual(p["job_id"], "split-abc_123")
+        p = msvc.validate_request({
+            "version": "1.0.0", "requestId": "pv-split-nojobid", "op": "split-run",
+            "params": {"file": os.path.join(self.work, "a.mp4"),
+                       "points": "00:00:01", "durations": None}})[2]
+        self.assertIsNone(p["job_id"])
+        e = self._validate("split-run", {
+            "file": os.path.join(self.work, "a.mp4"),
+            "points": "00:00:01", "durations": None, "jobId": "x" * 129})
+        self.assertEqual(e.code, "invalid-request")
+        self.assertIn("jobId", e.message)
+
 
 class ProbeTest(SchemaCase):
     """download-probe：本地 HLS mock / 直链 no-quality / 探测失败。"""
@@ -1097,6 +1115,124 @@ class SplitTest(SchemaCase):
                        "mode": "auto", "verify": "quick", "out": None,
                        "timeoutMs": 0}})
         self.assertEqual(response["error"]["code"], "not-found")
+
+
+class SplitCancelUnitTest(unittest.TestCase):
+    """切片取消：cancel.request 轮询、split_video 取消不重试/不记失败。"""
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix="vt_split_cancel_")
+        self.src = os.path.join(self.work, "x.mp4")
+        with open(self.src, "wb") as f:
+            f.write(b"fake")
+
+    def tearDown(self):
+        shutil.rmtree(self.work, ignore_errors=True)
+
+    def test_split_video_pre_canceled_returns_canceled_without_attempt(self):
+        import features.split.video_split as vsp
+        cancel = threading.Event()
+        cancel.set()
+        calls = []
+        with mock.patch.object(vsp, "probe_media",
+                               return_value={"has_video": True, "duration": 4.0}), \
+                mock.patch.object(vsp, "_run_ffmpeg",
+                                  side_effect=lambda *a, **k: calls.append(1)):
+            result = vsp.split_video(
+                self.src, [(0, 2), (2, 4)],
+                os.path.join(self.work, "out"), mode="auto",
+                ffmpeg="ffmpeg", ffprobe="ffprobe", cancel=cancel)
+        self.assertFalse(result["ok"])
+        self.assertTrue(result["canceled"])
+        self.assertEqual(result["outputs"], [])
+        self.assertEqual(result["failed"], [])
+        self.assertEqual(calls, [], "取消后不得启动任何 ffmpeg 尝试")
+        self.assertIn("取消", result["error"])
+
+    def test_split_video_cancel_mid_attempt_no_retry_no_failed_no_partial_file(self):
+        import features.split.video_split as vsp
+        cancel = threading.Event()
+        out_dir = os.path.join(self.work, "out")
+        calls = []
+
+        def fake_run(cmd, total=None, on_pct=None, cancel=None):
+            # 模拟 ffmpeg 刚写出半成品就被取消（返回非 0 rc）
+            out = cmd[-1]
+            with open(out, "wb") as f:
+                f.write(b"x" * 4096)
+            calls.append(out)
+            cancel.set()
+            return -1, "killed"
+
+        with mock.patch.object(vsp, "probe_media",
+                               return_value={"has_video": True, "duration": 4.0,
+                                             "vcodec": "h264", "has_audio": False}), \
+                mock.patch.object(vsp, "_run_ffmpeg", side_effect=fake_run):
+            result = vsp.split_video(
+                self.src, [(0, 2), (2, 4)],
+                out_dir, mode="auto", ffmpeg="ffmpeg", ffprobe="ffprobe",
+                cancel=cancel)
+        self.assertFalse(result["ok"])
+        self.assertTrue(result["canceled"])
+        self.assertEqual(len(calls), 1, "取消不得触发 copy→mkv→encode 回退重试")
+        self.assertEqual(result["failed"], [], "取消不得记入 failed")
+        self.assertEqual(result["outputs"], [])
+        self.assertEqual(os.listdir(out_dir), [], "在写半成品必须删除")
+
+    def test_op_split_run_polls_cancel_request_and_returns_canceled_envelope(self):
+        src = os.path.join(self.work, "src.mp4")
+        with open(src, "wb") as f:
+            f.write(b"fake")
+        job_id = "split-cancel-unit-1"
+        job_dir = msvc._job_dir(job_id)
+        out_dir = os.path.join(self.work, "split-out")
+        captured = {}
+
+        def fake_split_video(src_, segments, out_dir_, mode="auto", ffmpeg=None,
+                             ffprobe=None, on_event=None, cancel=None,
+                             verify_full=False, prefix=None):
+            # 运行中写 cancel.request，验证 _op_split_run 的守护线程轮询到并 set cancel
+            os.makedirs(job_dir, exist_ok=True)
+            with open(os.path.join(job_dir, "cancel.request"), "w",
+                      encoding="utf-8") as f:
+                f.write("{}")
+            deadline = time.time() + 5.0
+            while time.time() < deadline and not cancel.is_set():
+                time.sleep(0.05)
+            captured["cancel_set"] = cancel.is_set()
+            return {"ok": False, "canceled": True,
+                    "outputs": [{"index": 1, "path": os.path.join(out_dir_, "p1.mp4"),
+                                 "mode": "copy", "seconds": 2.0, "size": 2048,
+                                 "verified": True}],
+                    "failed": [], "warnings": ["用户取消切片，停在第 2/2 段"],
+                    "source": src_, "out_dir": out_dir_}
+
+        req = {"version": "1.0.0", "requestId": "split-cancel-op",
+               "op": "split-run",
+               "params": {"file": src, "points": "00:00:02", "durations": None,
+                          "mode": "copy", "verify": "quick", "out": out_dir,
+                          "timeoutMs": 0, "jobId": job_id}}
+        rid, op, params = msvc.validate_request(req)
+        emitter = msvc._Emitter(rid, op, stream=_ListWriter([]))
+        with mock.patch("core.download.deps.ensure_ffmpeg",
+                        return_value=("ffmpeg", "ffprobe")), \
+                mock.patch("features.split.video_split.probe_media",
+                           return_value={"duration": 4.0, "has_video": True}), \
+                mock.patch("features.split.video_split.plan_split",
+                           return_value={"segments": [{"index": 1}, {"index": 2}],
+                                         "warnings": []}), \
+                mock.patch("features.split.video_split.split_video",
+                           side_effect=fake_split_video):
+            response = msvc._dispatch(rid, op, params, emitter, None)
+        self.assertTrue(captured.get("cancel_set"), "轮询线程必须触发 cancel Event")
+        self.assertFalse(response["ok"])
+        self.assertEqual(response["status"], "canceled")
+        self.assertEqual(response["error"]["code"], "canceled")
+        result = response["result"]
+        self.assertEqual(result["segments"], 1)
+        self.assertEqual(len(result["outputs"]), 1)
+        self.assertTrue(result["outputs"][0]["verified"])
+        self.assertEqual(msvc._read_job_state(job_dir), "cancelled")
 
 
 class SchemaExamplesTest(unittest.TestCase):

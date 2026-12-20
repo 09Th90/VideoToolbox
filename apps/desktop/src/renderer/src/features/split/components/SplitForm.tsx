@@ -3,7 +3,7 @@
  * 切片表单：源视频槽 + 切分输入 + 模式 / 校验 + 输出目录 + 开始切片。
  *
  * 契约裁剪：无「解析预览」按钮与段表预览（冻结 op 集无解析 op），
- * 输入语法 / 越界等解析错误由 split-run 信封原样回传；无中止按钮（R5 不支持）。
+ * 输入语法 / 越界等解析错误由 split-run 信封原样回传；运行中可取消（统一 Job）。
  */
 import { Btn, Combo, FieldRow, Progress } from '../../../ui/primitives'
 import { FileSlot } from '../../../ui/FileSlot'
@@ -38,7 +38,7 @@ export function SplitForm({
   api: SubtitleApi
   shell: FeatureShellContext | null
 }) {
-  const { busy, run, progress } = workspace
+  const { busy, canceling, run, cancel, progress } = workspace
 
   return (
     <>
@@ -111,6 +111,11 @@ export function SplitForm({
       <div className="hrow sp-run-row">
         <Progress value={progress.pct} className="grow" />
         <span className="field-note">{busy ? progress.label || '正在切片…' : ''}</span>
+        {busy ? (
+          <Btn disabled={canceling} onClick={() => void cancel()}>
+            {canceling ? '正在取消…' : '取消切片'}
+          </Btn>
+        ) : null}
         <Btn primary disabled={busy} onClick={() => void run()}>
           开始切片
         </Btn>

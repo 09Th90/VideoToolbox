@@ -883,6 +883,8 @@ export interface SplitRunOptions {
   verify?: 'quick' | 'full'
   out?: string | null
   timeoutMs?: number
+  /** 统一 JobManager 的 jobId：Python 回退据此轮询 cancel.request 控制文件取消。 */
+  jobId?: string
 }
 
 export type DownloadProbeResult =
@@ -1022,6 +1024,7 @@ export interface SplitResultDto {
 export type SplitRunResult =
   | { ok: true; status: 'ok'; result: SplitResultDto; error: null }
   | { ok: false; status: 'partial'; result: SplitResultDto; error: MediaServiceError }
+  | { ok: false; status: 'canceled'; result: SplitResultDto | null; error: MediaServiceError }
   | { ok: false; status: 'failed' | 'timeout'; result: null; error: MediaServiceError }
 
 /* ------------------------------------------------------------------ *

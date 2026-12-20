@@ -509,7 +509,7 @@ def _validate_merge(part):
 def _validate_split(part):
     part = _obj(part, "params")
     _reject_unknown(part, ("file", "points", "durations", "mode", "verify",
-                           "out", "timeoutMs"))
+                           "out", "timeoutMs", "jobId"))
     file_path = _read_path(part, "file", required=True, nullable=False)
     points = _read_str(part, "points", None, nullable=True)
     durations = _read_str(part, "durations", None, nullable=True)
@@ -521,10 +521,13 @@ def _validate_split(part):
     verify = _read_str(part, "verify", "quick")
     if verify not in SPLIT_VERIFIES:
         _invalid("verify 只能是 quick/full", "verify")
+    job_id = _read_str(part, "jobId", None, nullable=True)
+    if job_id is not None and len(job_id) > 128:
+        _invalid("jobId 过长（上限 128 字符）", "jobId")
     return {
         "file": file_path, "points": points, "durations": durations,
         "mode": mode, "verify": verify, "out": _read_path(part, "out"),
-        "timeout_ms": _read_timeout(part, 0),
+        "timeout_ms": _read_timeout(part, 0), "job_id": job_id or None,
     }
 
 
@@ -1483,84 +1486,133 @@ def _op_split_run(p, emitter, deadline):
                            % _brief(str(e)))
     _deadline_check(deadline)
 
-    spec = p["points"] or p["durations"]
-    kind = "points" if p["points"] else "durations"
+    # 取消通道：与下载共用 data/media_jobs/<digest>/cancel.request 控制文件。
+    # download-cancel 只负责写文件，split 侧由守护线程轮询并触发 cancel Event。
+    job_id = p.get("job_id")
+    job_dir = _job_dir(job_id) if job_id else None
+    cancel = threading.Event()
+    stop_poll = threading.Event()
+    poller = None
+    terminal_state = "failed"
+    if job_dir is not None:
+        try:
+            os.makedirs(job_dir, exist_ok=True)
+            stale = os.path.join(job_dir, "cancel.request")
+            if os.path.isfile(stale):
+                os.remove(stale)
+        except OSError:
+            pass
+        _touch_job_json(job_dir, {"kind": "split", "state": "running"})
+
+        def _poll_cancel():
+            path = os.path.join(job_dir, "cancel.request")
+            while not stop_poll.is_set():
+                if os.path.isfile(path):
+                    cancel.set()
+                    return
+                stop_poll.wait(CANCEL_POLL_SECONDS)
+        poller = threading.Thread(target=_poll_cancel, daemon=True)
+        poller.start()
+
     try:
-        info = vsp.probe_media(ffprobe_path, src)
-        plan = vsp.plan_split(info["duration"], spec, kind)
-    except vsp.SplitError as e:  # noqa: BLE001
-        msg = str(e)
-        if "探测失败" in msg or "没有视频流" in msg:
-            raise ServiceError("unreadable", msg)
-        raise ServiceError("invalid-request", msg)
+        spec = p["points"] or p["durations"]
+        kind = "points" if p["points"] else "durations"
+        try:
+            info = vsp.probe_media(ffprobe_path, src)
+            plan = vsp.plan_split(info["duration"], spec, kind)
+        except vsp.SplitError as e:  # noqa: BLE001
+            msg = str(e)
+            if "探测失败" in msg or "没有视频流" in msg:
+                _deadline_check(deadline)
+                raise ServiceError("unreadable", msg)
+            raise ServiceError("invalid-request", msg)
 
-    stem = os.path.splitext(os.path.basename(src))[0]
-    out_dir = p["out"] or os.path.join(_resolve_data_root(), "data",
-                                       "agent_out", stem + "_split")
+        if cancel.is_set():
+            raise ServiceError("canceled", "切片已取消。", status="canceled")
 
-    def _evt(kind_, payload=None):
-        if kind_ == "log" and payload is not None:
-            if isinstance(payload, tuple):
-                msg = payload[0]
-                level = payload[1] if len(payload) > 1 \
-                    and payload[1] in _LOG_LEVELS else "info"
-            else:
-                msg, level = str(payload), "info"
-            emitter.log(str(msg), level)
-        elif kind_ == "progress" and payload is not None:
-            try:
-                pct = max(0, min(100, int(round(float(payload)))))
-            except (TypeError, ValueError):
-                return
-            emitter.progress("切片 %d%%" % pct, pct, 100)
+        stem = os.path.splitext(os.path.basename(src))[0]
+        out_dir = p["out"] or os.path.join(_resolve_data_root(), "data",
+                                           "agent_out", stem + "_split")
 
-    emitter.log("片长 %s，%d 段，模式 %s"
-                % (vsp.hms(info["duration"]), len(plan["segments"]),
-                   p["mode"]))
-    for w in plan.get("warnings") or []:
-        emitter.log("[方案] " + str(w), "dim")
-    try:
-        result = vsp.split_video(src, plan["segments"], out_dir, mode=p["mode"],
-                                 ffmpeg=ffmpeg_path, ffprobe=ffprobe_path,
-                                 on_event=_evt,
-                                 verify_full=(p["verify"] == "full"))
-    except Exception as e:  # noqa: BLE001
-        raise ServiceError("engine-error", "切片失败：%s" % _brief(str(e)))
+        def _evt(kind_, payload=None):
+            if kind_ == "log" and payload is not None:
+                if isinstance(payload, tuple):
+                    msg = payload[0]
+                    level = payload[1] if len(payload) > 1 \
+                        and payload[1] in _LOG_LEVELS else "info"
+                else:
+                    msg, level = str(payload), "info"
+                emitter.log(str(msg), level)
+            elif kind_ == "progress" and payload is not None:
+                try:
+                    pct = max(0, min(100, int(round(float(payload)))))
+                except (TypeError, ValueError):
+                    return
+                emitter.progress("切片 %d%%" % pct, pct, 100)
 
-    outputs = []
-    for o in result.get("outputs") or []:
-        outputs.append({
-            "index": int(o["index"]),
-            "path": o["path"],
-            "mode": o["mode"] if o["mode"] in ("copy", "encode") else "copy",
-            "seconds": round(float(o.get("seconds") or 0), 3),
-            "size": int(o.get("size") or 0),
-            "verified": True,
-        })
-    failed = []
-    for f in result.get("failed") or []:
-        failed.append({
-            "index": int(f["index"]),
-            "start": round(float(f.get("start") or 0), 3),
-            "end": round(float(f.get("end") or 0), 3),
-            "error": str(f.get("error") or "切片失败"),
-        })
-    warnings = [str(w) for w in result.get("warnings") or []]
-    planned = len(plan["segments"])
+        emitter.log("片长 %s，%d 段，模式 %s"
+                    % (vsp.hms(info["duration"]), len(plan["segments"]),
+                       p["mode"]))
+        for w in plan.get("warnings") or []:
+            emitter.log("[方案] " + str(w), "dim")
+        try:
+            result = vsp.split_video(src, plan["segments"], out_dir, mode=p["mode"],
+                                     ffmpeg=ffmpeg_path, ffprobe=ffprobe_path,
+                                     on_event=_evt, cancel=cancel,
+                                     verify_full=(p["verify"] == "full"))
+        except Exception as e:  # noqa: BLE001
+            raise ServiceError("engine-error", "切片失败：%s" % _brief(str(e)))
 
-    if failed and not outputs:
-        raise ServiceError("split-failed", "全部切片均未产出可播放文件。",
-                           detail=_brief(failed[0]["error"]))
-    result_dto = {
-        "source": src, "outDir": out_dir, "plannedSegments": planned,
-        "segments": len(outputs), "outputs": outputs, "warnings": warnings,
-        "failed": failed,
-    }
-    if failed:
-        return (result_dto, "partial",
-                "%d/%d 段未能产出可播放文件。" % (len(failed), planned),
-                _brief(failed[0]["error"]))
-    return result_dto
+        outputs = []
+        for o in result.get("outputs") or []:
+            outputs.append({
+                "index": int(o["index"]),
+                "path": o["path"],
+                "mode": o["mode"] if o["mode"] in ("copy", "encode") else "copy",
+                "seconds": round(float(o.get("seconds") or 0), 3),
+                "size": int(o.get("size") or 0),
+                "verified": True,
+            })
+        failed = []
+        for f in result.get("failed") or []:
+            failed.append({
+                "index": int(f["index"]),
+                "start": round(float(f.get("start") or 0), 3),
+                "end": round(float(f.get("end") or 0), 3),
+                "error": str(f.get("error") or "切片失败"),
+            })
+        warnings = [str(w) for w in result.get("warnings") or []]
+        planned = len(plan["segments"])
+
+        result_dto = {
+            "source": src, "outDir": out_dir, "plannedSegments": planned,
+            "segments": len(outputs), "outputs": outputs, "warnings": warnings,
+            "failed": failed,
+        }
+        if result.get("canceled") or cancel.is_set():
+            terminal_state = "cancelled"
+            detail = ("已保留 %d 段已完成切片" % len(outputs)) if outputs else None
+            return (result_dto, "canceled", "切片已取消。", detail)
+        if failed and not outputs:
+            raise ServiceError("split-failed", "全部切片均未产出可播放文件。",
+                               detail=_brief(failed[0]["error"]))
+        if failed:
+            terminal_state = "failed"
+            return (result_dto, "partial",
+                    "%d/%d 段未能产出可播放文件。" % (len(failed), planned),
+                    _brief(failed[0]["error"]))
+        terminal_state = "completed"
+        return result_dto
+    except ServiceError as e:
+        if e.status == "canceled":
+            terminal_state = "cancelled"
+        raise
+    finally:
+        stop_poll.set()
+        if poller is not None:
+            poller.join(timeout=1.0)
+        if job_dir is not None:
+            _touch_job_json(job_dir, {"state": terminal_state})
 
 
 _OP_RUNNERS = {
@@ -1593,6 +1645,16 @@ def _partial(request_id, op, result, message, detail=None):
             "result": result}
 
 
+def _canceled(request_id, op, result, message, detail=None):
+    return {"version": SERVICE_VERSION, "requestId": request_id, "op": op,
+            "ok": False, "status": "canceled",
+            "error": {"code": "canceled",
+                      "message": _sanitize_urls(message),
+                      "detail": _sanitize_urls(detail) if detail else detail,
+                      "retryable": False},
+            "result": result}
+
+
 def _failure(request_id, op, err: ServiceError, emitter=None):
     message = emitter.redact(err.message) if emitter else err.message
     detail = (emitter.redact(err.detail) if emitter and err.detail
@@ -1613,6 +1675,8 @@ def _dispatch(request_id, op, params, emitter, deadline):
     out = runner(params, emitter, deadline)
     if isinstance(out, tuple) and len(out) == 4:
         result, _status, message, detail = out
+        if _status == "canceled":
+            return _canceled(request_id, op, result, message, detail)
         return _partial(request_id, op, result, message, detail)
     return _success(request_id, op, out)
 

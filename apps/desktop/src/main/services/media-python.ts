@@ -1335,10 +1335,31 @@ function splitFailure(
       error: { ...error, code: 'partial', partialOutput: true }
     }
   }
+  if (envelope.status === 'canceled' && envelope.result) {
+    const result = splitResultFromWire(envelope.result)
+    if (result && result.segments === result.outputs.length) {
+      deps.onLog?.(
+        MEDIA_SCOPE,
+        `[取消] 切片已取消，已保留 ${result.segments}/${result.plannedSegments} 段`,
+        'warn'
+      )
+      return {
+        ok: false,
+        status: 'canceled',
+        result,
+        error: mediaErrorFromEnvelope(envelope.error)
+      }
+    }
+  }
   reportMediaFailure(envelope, deps)
   return {
     ok: false,
-    status: envelope.status === 'timeout' ? 'timeout' : 'failed',
+    status:
+      envelope.status === 'timeout'
+        ? 'timeout'
+        : envelope.status === 'canceled'
+          ? 'canceled'
+          : 'failed',
     result: null,
     error: mediaErrorFromEnvelope(envelope.error)
   }
@@ -1391,7 +1412,8 @@ function splitResultFromWire(data: Record<string, unknown>): SplitResultDto | nu
 
 export async function splitRun(
   options: SplitRunOptions,
-  deps: MediaAdapterDeps = {}
+  deps: MediaAdapterDeps = {},
+  signal?: AbortSignal
 ): Promise<SplitRunResult> {
   const requestId = deps.requestId?.() || randomUUID()
   const file = (options.file || '').trim()
@@ -1444,7 +1466,8 @@ export async function splitRun(
           ffmpeg: deps.ffmpeg,
           ffprobe: deps.ffprobe,
           dataRoot: deps.dataRoot
-        }
+        },
+        signal
       )
     } catch (error) {
       return {
@@ -1468,6 +1491,7 @@ export async function splitRun(
     typeof options.timeoutMs === 'number' && Number.isFinite(options.timeoutMs) && options.timeoutMs > 0
       ? Math.floor(options.timeoutMs)
       : MEDIA_BATCH_TIMEOUT_MS
+  const cancelJobId = (options.jobId || '').trim()
   const params: Record<string, unknown> = {
     file,
     points,
@@ -1475,7 +1499,8 @@ export async function splitRun(
     mode,
     verify,
     out: nullableString(options.out),
-    timeoutMs
+    timeoutMs,
+    ...(cancelJobId ? { jobId: cancelJobId } : {})
   }
 
   deps.onLog?.(
@@ -1484,7 +1509,29 @@ export async function splitRun(
     'dim'
   )
 
-  const { envelope } = await invokeMediaService('split-run', params, deps, { requestId, timeoutMs })
+  // Python 回退的取消：JobManager abort 时调用 download-cancel 写
+  // data/media_jobs/<jobId>/cancel.request，Python 侧 _op_split_run 轮询该文件。
+  let removeAbort: (() => void) | null = null
+  if (signal && cancelJobId) {
+    const requestCancel = (): void => {
+      void downloadCancel(
+        { jobId: cancelJobId, waitMs: 5000 },
+        { runner: deps.runner, config: deps.config, dataRoot: deps.dataRoot }
+      ).catch(() => undefined)
+    }
+    if (signal.aborted) requestCancel()
+    else {
+      signal.addEventListener('abort', requestCancel, { once: true })
+      removeAbort = () => signal.removeEventListener('abort', requestCancel)
+    }
+  }
+
+  let envelope: MediaEnvelope
+  try {
+    ;({ envelope } = await invokeMediaService('split-run', params, deps, { requestId, timeoutMs }))
+  } finally {
+    removeAbort?.()
+  }
 
   if (!envelope.ok) return splitFailure(envelope, deps)
 

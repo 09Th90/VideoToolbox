@@ -234,6 +234,99 @@ test('引擎不可用在预检阶段拦截：不建输出目录、不留半成�
   assert.ok(!fs.existsSync(outDir), '预检失败不得创建输出目录')
 })
 
+test('取消：第 1 段完成后取消 → status=canceled，保留已完成段、后续段不执行', { timeout: 120_000 }, async () => {
+  if (!HAS_FFMPEG) return
+  const src = makeSource('cancel-keep.mp4')
+  const outDir = path.join(tmp, 'cancel-keep-out')
+  const ac = new AbortController()
+  const logs: string[] = []
+  const result = await runSplitNative(
+    { file: src, points: '00:00:01, 00:00:02', mode: 'encode', out: outDir },
+    {
+      ffmpeg: FFMPEG,
+      ffprobe: FFPROBE,
+      onLog: (_s, text) => {
+        logs.push(text)
+        if (text.startsWith('[完成] 第 1/3 段')) ac.abort()
+      }
+    },
+    ac.signal
+  )
+  assert.equal(result.ok, false)
+  assert.equal(result.status, 'canceled')
+  assert.ok(result.error.code === 'canceled')
+  assert.ok(result.result, '探测/规划之后取消应带 partial result')
+  if (!result.result) return
+  assert.equal(result.result.plannedSegments, 3)
+  assert.equal(result.result.segments, result.result.outputs.length)
+  assert.equal(result.result.outputs.length, 1, '只保留第 1 段已完成切片')
+  assert.equal(result.result.failed.length, 0, '取消不得记成失败段')
+  const partFiles = fs.readdirSync(outDir).filter((name) => /_part\d+_/.test(name))
+  assert.equal(partFiles.length, 1, `输出目录不应留存未完成半成品：${partFiles.join(', ')}`)
+  assert.ok(fs.existsSync(result.result.outputs[0].path))
+  assert.ok(!logs.some((line) => line.includes('[进行] 第 2/3 段')), '取消后不得继续后续段')
+  assert.ok(result.result.warnings.some((w) => w.includes('取消')))
+})
+
+test('取消：正在写入的段被中止 → 杀子进程树并删除半成品，status=canceled 无 outputs', { timeout: 120_000 }, async () => {
+  if (!HAS_FFMPEG) return
+  const src = path.join(tmp, 'cancel-mid-src.mp4')
+  const gen = spawnSync(
+    FFMPEG,
+    [
+      '-y', '-f', 'lavfi', '-i', 'testsrc=duration=12:size=640x360:rate=24',
+      '-f', 'lavfi', '-i', 'sine=frequency=440:duration=12',
+      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', src
+    ],
+    { encoding: 'utf8', windowsHide: true }
+  )
+  assert.equal(gen.status, 0, (gen.stderr || '').slice(-300))
+  const outDir = path.join(tmp, 'cancel-mid-out')
+  const ac = new AbortController()
+  let abortedOnce = false
+  const result = await runSplitNative(
+    { file: src, points: '00:00:06', mode: 'encode', verify: 'full', out: outDir },
+    {
+      ffmpeg: FFMPEG,
+      ffprobe: FFPROBE,
+      onProgress: (_s, _label, _pct) => {
+        if (!abortedOnce) {
+          abortedOnce = true
+          ac.abort()
+        }
+      }
+    },
+    ac.signal
+  )
+  assert.equal(result.ok, false)
+  assert.equal(result.status, 'canceled')
+  assert.ok(result.result)
+  if (!result.result) return
+  assert.equal(result.result.outputs.length, 0, '未完成校验的在写段不得进入 outputs')
+  assert.equal(result.result.failed.length, 0, '取消不得记成失败段')
+  const leftovers = fs.existsSync(outDir)
+    ? fs.readdirSync(outDir).filter((name) => /_part\d+_/.test(name))
+    : []
+  assert.deepEqual(leftovers, [], '在写半成品必须删除')
+})
+
+test('取消：探测阶段先取消 → status=canceled 且 result=null，不建输出目录', { timeout: 60_000 }, async () => {
+  if (!HAS_FFMPEG) return
+  const src = makeSource('cancel-pre.mp4')
+  const outDir = path.join(tmp, 'cancel-pre-out')
+  const ac = new AbortController()
+  ac.abort()
+  const result = await runSplitNative(
+    { file: src, points: '00:00:02', mode: 'copy', out: outDir },
+    { ffmpeg: FFMPEG, ffprobe: FFPROBE },
+    ac.signal
+  )
+  assert.equal(result.ok, false)
+  assert.equal(result.status, 'canceled')
+  assert.equal(result.result, null)
+  assert.equal(fs.existsSync(outDir), false)
+})
+
 test('整条切片链路无 Python 进程参与（无父级为本进程的 python，日志无 python 字样）', { timeout: 120_000 }, async () => {
   if (!HAS_FFMPEG) return
   const src = makeSource('clean.mp4')

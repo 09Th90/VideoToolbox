@@ -39,6 +39,17 @@
   background: color-mix(in srgb, #f59e0b 16%, transparent);
 }
 
+.sp-badge.is-canceled {
+  color: var(--text-dim);
+  background: color-mix(in srgb, var(--text-dim) 16%, transparent);
+}
+
+.sp-canceled-banner {
+  border-color: var(--card-border);
+  background: color-mix(in srgb, var(--text-dim) 8%, var(--card));
+  color: var(--text-dim);
+}
+
 .sp-partial-banner {
   padding: 7px 10px;
   border: 1px solid color-mix(in srgb, #f59e0b 55%, var(--card-border));

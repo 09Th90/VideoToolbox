@@ -57,6 +57,10 @@ class SplitError(ValueError):
     """输入 / 方案层面的用户可见错误（GUI 直接弹提示，CLI 进 error 字段）。"""
 
 
+class _SplitCanceled(Exception):
+    """内部控制流：用户取消切片（不记失败、不重试回退）。"""
+
+
 # ============================================================
 # 一、输入解析
 # ============================================================
@@ -358,6 +362,8 @@ def _encode_cmd(ffmpeg, src, out, start, dur):
 
 def _run_ffmpeg(cmd, total=None, on_pct=None, cancel=None):
     """跑 ffmpeg，边读 `-progress` 边回调百分比。返回 (rc, stderr_text)。"""
+    if cancel is not None and cancel.is_set():
+        return -1, ""
     try:
         p = subprocess.Popen(cmd, stdout=subprocess.PIPE,
                              stderr=subprocess.PIPE, text=True,
@@ -473,8 +479,10 @@ def split_video(src, segments, out_dir, mode="auto", ffmpeg=None, ffprobe=None,
     for i, (start, end) in enumerate(segs, 1):
         seg_dur = max(0.05, end - start)
         tag = "第 %d/%d 段" % (i, n)
+        canceled = False
         if cancel is not None and cancel.is_set():
-            warnings.append("用户中止于第 %d 段" % i)
+            canceled = True
+            warnings.append("用户取消切片，停在第 %d/%d 段" % (i, n))
             break
         _emit("log", ("[进行] %s：%s → %s（%s）"
                       % (tag, hms(start, True), hms(end, True), hms(seg_dur)), "dim"))
@@ -485,13 +493,29 @@ def split_video(src, segments, out_dir, mode="auto", ffmpeg=None, ffprobe=None,
         produced = None       # (path, mode_used, report)
         tried = []
 
+        def _drop(path):
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+
+        def _check_cancel(out=None):
+            if cancel is not None and cancel.is_set():
+                if out:
+                    _drop(out)
+                raise _SplitCanceled()
+
         def _attempt(copy_mode, ext):
+            _check_cancel()
             out = _unique(os.path.join(
                 out_dir, "%s_part%02d_%s-%s%s"
                 % (base, i, stamp(start), stamp(end), ext)))
             cmd = (_copy_cmd(ffmpeg, src, out, start, seg_dur) if copy_mode
                    else _encode_cmd(ffmpeg, src, out, start, seg_dur))
             rc, err = _run_ffmpeg(cmd, total=seg_dur, on_pct=_pct, cancel=cancel)
+            # 用户取消：杀进程后的 rc!=0 是预期结果，删掉在写半成品，不记失败、
+            # 不触发 copy→mkv→encode 的回退重试。
+            _check_cancel(out)
             mode_used = "copy" if copy_mode else "encode"
             if rc != 0:
                 tried.append("%s/%s 失败：%s"
@@ -503,28 +527,35 @@ def split_video(src, segments, out_dir, mode="auto", ffmpeg=None, ffprobe=None,
                 except OSError:
                     pass
                 return None
+            _check_cancel(out)
             tol = max(1.5, min(5.0, seg_dur * 0.01)) if mode_used == "copy" else 1.0
             ok, rep = verify_segment(ffmpeg, ffprobe, out, seg_dur,
                                      full_decode=verify_full, tol=tol)
+            _check_cancel(out)
             if ok:
                 return (out, mode_used, rep)
             tried.append("%s/%s 校验不过：%s"
                          % (mode_used, ext, "；".join(rep["issues"])[:160]))
-            try:
-                os.remove(out)
-            except OSError:
-                pass
+            _drop(out)
             return None
 
-        if mode in ("copy", "auto"):
-            produced = _attempt(True, _target_ext(info))
-            if not produced and _target_ext(info) == ".mp4":
-                # mp4 装不下（字幕流 / 罕见编码）→ 先试 MKV 无损封装
-                _emit("log", ("[信息] %s：mp4 封装不成，改试 MKV 无损" % tag, "dim"))
-                produced = _attempt(True, ".mkv")
-        if not produced and mode in ("auto", "encode"):
-            _emit("log", ("[信息] %s：改走 H.264/AAC 重编码（会慢，但切点精确）" % tag, "dim"))
-            produced = _attempt(False, ".mp4")
+        try:
+            if mode in ("copy", "auto"):
+                produced = _attempt(True, _target_ext(info))
+                if not produced and _target_ext(info) == ".mp4":
+                    _check_cancel()
+                    # mp4 装不下（字幕流 / 罕见编码）→ 先试 MKV 无损封装
+                    _emit("log", ("[信息] %s：mp4 封装不成，改试 MKV 无损" % tag, "dim"))
+                    produced = _attempt(True, ".mkv")
+            if not produced and mode in ("auto", "encode"):
+                _check_cancel()
+                _emit("log", ("[信息] %s：改走 H.264/AAC 重编码（会慢，但切点精确）" % tag, "dim"))
+                produced = _attempt(False, ".mp4")
+        except _SplitCanceled:
+            canceled = True
+            warnings.append("用户取消切片，停在第 %d/%d 段" % (i, n))
+            _emit("log", ("[取消] 用户已取消切片（停在第 %d/%d 段）" % (i, n), "warn"))
+            break
 
         if not produced:
             failed.append({"index": i, "start": start, "end": end,
@@ -546,10 +577,15 @@ def split_video(src, segments, out_dir, mode="auto", ffmpeg=None, ffprobe=None,
                          "%0.1f MB" % (rep.get("size", 0) / 1048576)), "ok"))
         _emit("progress", (i / n) * 100.0)
 
-    result = {"ok": not failed, "duration": total,
+    canceled = bool(cancel is not None and cancel.is_set()) or locals().get("canceled", False)
+    result = {"ok": not failed and not canceled, "canceled": canceled,
+              "duration": total,
               "outputs": outputs, "warnings": warnings,
               "failed": failed, "source": src, "out_dir": out_dir}
-    if failed:
+    if canceled:
+        result["error"] = ("用户已取消切片，已完成 %d/%d 段；已完成的段保留。"
+                           % (len(outputs), n))
+    elif failed:
         result["error"] = ("%d/%d 段未能产出可播放文件：%s"
                            % (len(failed), n, failed[0]["error"]))
     return result

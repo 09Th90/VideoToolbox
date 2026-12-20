@@ -29,6 +29,7 @@ import {
   type SplitPlan
 } from './split-core'
 import { resolveFfmpeg, resolveFfprobe } from './ffmpeg'
+import { killProcessTree } from './python-cli'
 import type {
   LogLevel,
   LogScope,
@@ -122,6 +123,14 @@ function failError(
   }
 }
 
+/** 取消信号触发：内部异常，由 runSplitNative 转换为 status:'canceled' 结果。 */
+class SplitAbortedError extends Error {
+  constructor() {
+    super('已取消')
+    this.name = 'SplitAbortedError'
+  }
+}
+
 function failedResult(
   code: string,
   message: string,
@@ -136,6 +145,22 @@ function failedResult(
   }
 }
 
+/** 取消结果：已完成的段保留在 result.outputs；探测/规划阶段取消时 result 为 null。 */
+function canceledResult(result: SplitResultDto | null = null): SplitRunResult {
+  const kept = result?.outputs.length ?? 0
+  return {
+    ok: false,
+    status: 'canceled',
+    result,
+    error: failError(
+      'canceled',
+      kept > 0 ? `切片已取消，已保留 ${kept} 段已完成切片。` : '切片已取消。',
+      null,
+      false
+    )
+  }
+}
+
 /* ------------------------------------------------------------------ *
  * ffprobe 探测
  * ------------------------------------------------------------------ */
@@ -144,10 +169,15 @@ interface ProbeOutcome {
   code: number | null
   stdout: string
   stderr: string
+  aborted: boolean
 }
 
-function runProbe(ffprobe: string, args: string[]): Promise<ProbeOutcome> {
+function runProbe(ffprobe: string, args: string[], signal?: AbortSignal): Promise<ProbeOutcome> {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      resolve({ code: null, stdout: '', stderr: '', aborted: true })
+      return
+    }
     let child: ChildProcess
     try {
       child = spawn(ffprobe, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
@@ -157,33 +187,62 @@ function runProbe(ffprobe: string, args: string[]): Promise<ProbeOutcome> {
     }
     let stdout = ''
     let stderr = ''
+    let settled = false
+    let aborted = false
+    const onAbort = (): void => {
+      aborted = true
+      void killProcessTree(child)
+    }
+    const finish = (fn: () => void): void => {
+      if (settled) return
+      settled = true
+      signal?.removeEventListener('abort', onAbort)
+      fn()
+    }
+    signal?.addEventListener('abort', onAbort, { once: true })
     child.stdout?.on('data', (chunk: Buffer) => {
       stdout += chunk.toString('utf8')
     })
     child.stderr?.on('data', (chunk: Buffer) => {
       stderr += chunk.toString('utf8')
     })
-    child.on('error', (error) => reject(error))
-    child.on('close', (code) => resolve({ code, stdout, stderr }))
+    child.on('error', (error) =>
+      finish(() => {
+        if (aborted) resolve({ code: null, stdout, stderr, aborted: true })
+        else reject(error)
+      })
+    )
+    child.on('close', (code) => finish(() => resolve({ code, stdout, stderr, aborted })))
   })
 }
 
 /** ffprobe 探测：时长 / 视频编码 / 音频编码 / 分辨率 / 是否有音轨。对应 `probe_media`。 */
-export async function probeMedia(file: string, deps: SplitNativeDeps = {}): Promise<MediaInfo> {
+export async function probeMedia(
+  file: string,
+  deps: SplitNativeDeps = {},
+  signal?: AbortSignal
+): Promise<MediaInfo> {
+  if (signal?.aborted) throw new SplitAbortedError()
   const ffprobe = deps.ffprobe || resolveFfprobe()
   let raw: string
   try {
-    const outcome = await runProbe(ffprobe, [
-      '-v',
-      'error',
-      '-show_entries',
-      'format=duration:stream=codec_type,codec_name,width,height',
-      '-of',
-      'json',
-      file
-    ])
+    const outcome = await runProbe(
+      ffprobe,
+      [
+        '-v',
+        'error',
+        '-show_entries',
+        'format=duration:stream=codec_type,codec_name,width,height',
+        '-of',
+        'json',
+        file
+      ],
+      signal
+    )
+    if (outcome.aborted) throw new SplitAbortedError()
     raw = outcome.stdout
   } catch (error) {
+    if (error instanceof SplitAbortedError) throw error
     throw new SplitInputError(`ffprobe 探测失败：${path.basename(file)}（${(error as Error).message}）`)
   }
   let info: { streams?: Array<Record<string, unknown>>; format?: Record<string, unknown> }
@@ -225,21 +284,43 @@ interface DecodeCheck {
   argv: string[]
 }
 
-function runDecode(argv: string[]): Promise<{ code: number | null; stderr: string }> {
+function runDecode(
+  argv: string[],
+  signal?: AbortSignal
+): Promise<{ code: number | null; stderr: string; aborted: boolean }> {
   return new Promise((resolve) => {
+    if (signal?.aborted) {
+      resolve({ code: null, stderr: '', aborted: true })
+      return
+    }
     let child: ChildProcess
     try {
       child = spawn(argv[0], argv.slice(1), { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
     } catch (error) {
-      resolve({ code: null, stderr: (error as Error).message })
+      resolve({ code: null, stderr: (error as Error).message, aborted: false })
       return
     }
     let stderr = ''
+    let settled = false
+    let aborted = false
+    const onAbort = (): void => {
+      aborted = true
+      void killProcessTree(child)
+    }
+    const finish = (fn: () => void): void => {
+      if (settled) return
+      settled = true
+      signal?.removeEventListener('abort', onAbort)
+      fn()
+    }
+    signal?.addEventListener('abort', onAbort, { once: true })
     child.stderr?.on('data', (chunk: Buffer) => {
       stderr += chunk.toString('utf8')
     })
-    child.on('error', (error) => resolve({ code: null, stderr: (error as Error).message }))
-    child.on('close', (code) => resolve({ code, stderr }))
+    child.on('error', (error) =>
+      finish(() => resolve({ code: null, stderr: (error as Error).message, aborted }))
+    )
+    child.on('close', (code) => finish(() => resolve({ code, stderr, aborted })))
   })
 }
 
@@ -252,8 +333,10 @@ async function verifySegment(
   ffprobe: string,
   target: string,
   expectSeconds: number,
-  options: { fullDecode: boolean; tol: number | null; head?: number; tail?: number }
+  options: { fullDecode: boolean; tol: number | null; head?: number; tail?: number },
+  signal?: AbortSignal
 ): Promise<{ ok: boolean; report: VerifyReport }> {
+  if (signal?.aborted) throw new SplitAbortedError()
   const report: VerifyReport = { path: target, issues: [], duration: 0, ok: false }
   if (!fs.existsSync(target) || !fs.statSync(target).isFile()) {
     report.issues.push('文件不存在')
@@ -267,8 +350,9 @@ async function verifySegment(
   }
   let media: MediaInfo
   try {
-    media = await probeMedia(target, { ffprobe })
+    media = await probeMedia(target, { ffprobe }, signal)
   } catch (error) {
+    if (error instanceof SplitAbortedError) throw error
     report.issues.push((error as Error).message)
     return { ok: false, report }
   }
@@ -299,13 +383,15 @@ async function verifySegment(
     }
   }
   for (const check of checks) {
-    let outcome: { code: number | null; stderr: string }
+    if (signal?.aborted) throw new SplitAbortedError()
+    let outcome: { code: number | null; stderr: string; aborted: boolean }
     try {
-      outcome = await runDecode(check.argv)
+      outcome = await runDecode(check.argv, signal)
     } catch (error) {
       report.issues.push(`解码抽检异常：${(error as Error).message}`)
       continue
     }
+    if (outcome.aborted) throw new SplitAbortedError()
     const err = (outcome.stderr || '').trim()
     if (outcome.code !== 0 || err) {
       const lastLine = err.split(/\r?\n/).filter(Boolean).pop() || ''
@@ -323,22 +409,40 @@ async function verifySegment(
 interface FfmpegOutcome {
   code: number | null
   stderr: string
+  aborted: boolean
 }
 
 function runFfmpeg(
   argv: string[],
-  opts: { total?: number; onPct?: (pct: number) => void }
+  opts: { total?: number; onPct?: (pct: number) => void; signal?: AbortSignal }
 ): Promise<FfmpegOutcome> {
   return new Promise((resolve) => {
+    if (opts.signal?.aborted) {
+      resolve({ code: null, stderr: '', aborted: true })
+      return
+    }
     let child: ChildProcess
     try {
       child = spawn(argv[0], argv.slice(1), { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
     } catch (error) {
-      resolve({ code: -1, stderr: `ffmpeg 启动失败：${(error as Error).message}` })
+      resolve({ code: -1, stderr: `ffmpeg 启动失败：${(error as Error).message}`, aborted: false })
       return
     }
     let stderr = ''
     let pending = ''
+    let settled = false
+    let aborted = false
+    const onAbort = (): void => {
+      aborted = true
+      void killProcessTree(child)
+    }
+    const finish = (outcome: FfmpegOutcome): void => {
+      if (settled) return
+      settled = true
+      opts.signal?.removeEventListener('abort', onAbort)
+      resolve(outcome)
+    }
+    opts.signal?.addEventListener('abort', onAbort, { once: true })
     child.stdout?.on('data', (chunk: Buffer) => {
       const text = chunk.toString('utf8')
       if (!opts.onPct) return
@@ -360,8 +464,10 @@ function runFfmpeg(
     child.stderr?.on('data', (chunk: Buffer) => {
       stderr += chunk.toString('utf8')
     })
-    child.on('error', (error) => resolve({ code: null, stderr: (error as Error).message }))
-    child.on('close', (code) => resolve({ code, stderr }))
+    child.on('error', (error) =>
+      finish({ code: null, stderr: (error as Error).message, aborted })
+    )
+    child.on('close', (code) => finish({ code, stderr, aborted }))
   })
 }
 
@@ -374,12 +480,14 @@ function tailError(stderr: string, max = 140): string {
  * 引擎预检：`-version` 试跑 ffmpeg / ffprobe，任一启动失败或非 0 返回原因文案。
  * 对应 Python `ensure_ffmpeg()` 阶段，失败映射 `engine-unavailable`。
  */
-async function checkEngine(bin: string): Promise<string | null> {
+async function checkEngine(bin: string, signal?: AbortSignal): Promise<string | null> {
   try {
-    const r = await runProbe(bin, ['-version'])
+    const r = await runProbe(bin, ['-version'], signal)
+    if (r.aborted) throw new SplitAbortedError()
     if (r.code === 0) return null
     return r.stderr.trim() ? tailError(r.stderr) : `退出码 ${r.code}`
   } catch (error) {
+    if (error instanceof SplitAbortedError) throw error
     return (error as Error).message
   }
 }
@@ -390,7 +498,8 @@ async function checkEngine(bin: string): Promise<string | null> {
 
 export async function runSplitNative(
   options: SplitRunOptions,
-  deps: SplitNativeDeps = {}
+  deps: SplitNativeDeps = {},
+  signal?: AbortSignal
 ): Promise<SplitRunResult> {
   const file = (options.file || '').trim()
   if (!file) {
@@ -417,11 +526,7 @@ export async function runSplitNative(
     return failedResult('not-found', `源视频不存在：${src}`)
   }
 
-  // 对应 Python `ensure_ffmpeg()`：探测之前先确认引擎可启动，否则不进切片流程。
-  const engineReason = (await checkEngine(ffmpeg)) ?? (await checkEngine(ffprobe))
-  if (engineReason) {
-    return failedResult('engine-unavailable', `ffmpeg 不可用：${engineReason}`)
-  }
+  if (signal?.aborted) return canceledResult(null)
 
   const spec = points || durations
   const kind: 'points' | 'durations' = points ? 'points' : 'durations'
@@ -429,18 +534,27 @@ export async function runSplitNative(
   let info: MediaInfo
   let plan: SplitPlan
   try {
-    info = await probeMedia(src, { ffprobe })
+    // 对应 Python `ensure_ffmpeg()`：探测之前先确认引擎可启动，否则不进切片流程。
+    const engineReason = (await checkEngine(ffmpeg, signal)) ?? (await checkEngine(ffprobe, signal))
+    if (engineReason) {
+      return failedResult('engine-unavailable', `ffmpeg 不可用：${engineReason}`)
+    }
+    info = await probeMedia(src, { ffprobe }, signal)
+    if (signal?.aborted) throw new SplitAbortedError()
     if (!info.hasVideo) {
       throw new SplitInputError(`源文件没有视频流：${path.basename(src)}`)
     }
     plan = planSplit(info.duration, spec, kind)
   } catch (error) {
+    if (error instanceof SplitAbortedError) return canceledResult(null)
     const msg = (error as Error).message || String(error)
     if (msg.includes('探测失败') || msg.includes('没有视频流')) {
       return failedResult('unreadable', msg)
     }
     return failedResult('invalid-request', msg)
   }
+
+  if (signal?.aborted) return canceledResult(null)
 
   const stem = path.basename(src, path.extname(src))
   const outDir = options.out
@@ -477,6 +591,14 @@ export async function runSplitNative(
   const n = plan.segments.length
   let tried: string[] = []
 
+  const cleanupPartial = (out: string): void => {
+      try {
+        fs.rmSync(out, { force: true })
+      } catch {
+        /* 取消失败：半成品删不掉不掩盖取消结果 */
+      }
+    }
+
   const attempt = async (
     copyMode: boolean,
     ext: '.mp4' | '.mkv',
@@ -485,6 +607,7 @@ export async function runSplitNative(
     segDur: number,
     index: number
   ): Promise<{ path: string; used: 'copy' | 'encode'; report: VerifyReport } | null> => {
+    if (signal?.aborted) throw new SplitAbortedError()
     const out = uniquePath(
       path.join(outDir, `${stem}_part${String(index).padStart(2, '0')}_${stamp(start)}-${stamp(end)}${ext}`),
       (candidate) => fs.existsSync(candidate)
@@ -494,8 +617,14 @@ export async function runSplitNative(
       : buildEncodeArgv(ffmpeg, src, out, start, segDur)
     const outcome = await runFfmpeg(argv, {
       total: segDur,
-      onPct: (p) => progress(deps, ((index - 1) + Math.min(1, p / 100)) / n * 100)
+      onPct: (p) => progress(deps, ((index - 1) + Math.min(1, p / 100)) / n * 100),
+      signal
     })
+    if (outcome.aborted || signal?.aborted) {
+      // 取消：杀掉当前子进程树并删除正在写的半成品，不记失败、不重试回退。
+      cleanupPartial(out)
+      throw new SplitAbortedError()
+    }
     const used: 'copy' | 'encode' = copyMode ? 'copy' : 'encode'
     if (outcome.code !== 0) {
       const detail = outcome.stderr.trim() ? tailError(outcome.stderr) : `rc=${outcome.code}`
@@ -508,23 +637,40 @@ export async function runSplitNative(
       return null
     }
     const tol = copyMode ? Math.max(1.5, Math.min(5.0, segDur * 0.01)) : 1.0
-    const { ok, report } = await verifySegment(ffmpeg, ffprobe, out, segDur, {
-      fullDecode: verifyFull,
-      tol
-    })
+    let verified: { ok: boolean; report: VerifyReport }
+    try {
+      verified = await verifySegment(
+        ffmpeg,
+        ffprobe,
+        out,
+        segDur,
+        { fullDecode: verifyFull, tol },
+        signal
+      )
+    } catch (error) {
+      if (error instanceof SplitAbortedError) {
+        cleanupPartial(out)
+        throw error
+      }
+      throw error
+    }
+    const { ok, report } = verified
     if (ok) return { path: out, used, report }
     tried.push(`${used}/${ext} 校验不过：${report.issues.join('；').slice(0, 160)}`)
-    try {
-      fs.rmSync(out, { force: true })
-    } catch {
-      /* 校验不过的段必须删除，不得出现在 outputs */
-    }
+    cleanupPartial(out)
     return null
   }
 
+  let canceled = false
   for (let i = 0; i < plan.segments.length; i += 1) {
-    const seg = plan.segments[i]
     const index = i + 1
+    if (signal?.aborted) {
+      canceled = true
+      warnings.push(`用户取消切片，停在第 ${index}/${n} 段`)
+      log(deps, `[取消] 用户已取消切片（停在第 ${index}/${n} 段）`, 'warn')
+      break
+    }
+    const seg = plan.segments[i]
     const start = seg.start
     const end = seg.end
     const segDur = Math.max(0.05, end - start)
@@ -534,17 +680,29 @@ export async function runSplitNative(
     tried = []
     let produced: { path: string; used: 'copy' | 'encode'; report: VerifyReport } | null = null
 
-    if (mode === 'copy' || mode === 'auto') {
-      const ext = targetExt(info)
-      produced = await attempt(true, ext, start, end, segDur, index)
-      if (!produced && ext === '.mp4') {
-        log(deps, `[信息] ${tag}：mp4 封装不成，改试 MKV 无损`, 'dim')
-        produced = await attempt(true, '.mkv', start, end, segDur, index)
+    try {
+      if (mode === 'copy' || mode === 'auto') {
+        const ext = targetExt(info)
+        produced = await attempt(true, ext, start, end, segDur, index)
+        if (!produced && ext === '.mp4') {
+          if (signal?.aborted) throw new SplitAbortedError()
+          log(deps, `[信息] ${tag}：mp4 封装不成，改试 MKV 无损`, 'dim')
+          produced = await attempt(true, '.mkv', start, end, segDur, index)
+        }
       }
-    }
-    if (!produced && (mode === 'auto' || mode === 'encode')) {
-      log(deps, `[信息] ${tag}：改走 H.264/AAC 重编码（会慢，但切点精确）`, 'dim')
-      produced = await attempt(false, '.mp4', start, end, segDur, index)
+      if (!produced && (mode === 'auto' || mode === 'encode')) {
+        if (signal?.aborted) throw new SplitAbortedError()
+        log(deps, `[信息] ${tag}：改走 H.264/AAC 重编码（会慢，但切点精确）`, 'dim')
+        produced = await attempt(false, '.mp4', start, end, segDur, index)
+      }
+    } catch (error) {
+      if (error instanceof SplitAbortedError) {
+        canceled = true
+        warnings.push(`用户取消切片，停在第 ${index}/${n} 段`)
+        log(deps, `[取消] 用户已取消切片（停在第 ${index}/${n} 段）`, 'warn')
+        break
+      }
+      throw error
     }
 
     if (!produced) {
@@ -577,6 +735,8 @@ export async function runSplitNative(
     progress(deps, (index / n) * 100)
   }
 
+  if (signal?.aborted) canceled = true
+
   const planned = plan.segments.length
   const result: SplitResultDto = {
     source: src,
@@ -587,6 +747,8 @@ export async function runSplitNative(
     warnings,
     failed
   }
+
+  if (canceled) return canceledResult(result)
 
   if (failed.length > 0 && outputs.length === 0) {
     return {
