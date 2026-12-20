@@ -33,3 +33,6 @@ engine/subtitle_learned_kb.json
 /data/
 subtitle_learned_kb.json
 tools/shots/
+
+# 旧 Qt 前端 UI 构建归档：只忽略精确规则，不影响字体数据包等受跟踪 zip 资源
+/视频工具箱-前端UI-*.zip
