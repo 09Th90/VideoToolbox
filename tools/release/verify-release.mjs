@@ -26,7 +26,19 @@ export function versionFromTag(tag) {
 }
 
 export function sha256File(filePath) {
-  return crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex')
+  // 安装包超过 2 GiB，readFileSync 会抛 ERR_FS_FILE_TOO_LARGE；分块同步读取兼容现有同步调用方。
+  const hash = crypto.createHash('sha256')
+  const fd = fs.openSync(filePath, 'r')
+  try {
+    const chunk = Buffer.allocUnsafe(4 * 1024 * 1024)
+    let bytesRead = 0
+    while ((bytesRead = fs.readSync(fd, chunk, 0, chunk.length, null)) > 0) {
+      hash.update(chunk.subarray(0, bytesRead))
+    }
+  } finally {
+    fs.closeSync(fd)
+  }
+  return hash.digest('hex')
 }
 
 function readJson(filePath, label, errors) {
