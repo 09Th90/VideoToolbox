@@ -1,4 +1,3 @@
-// @version 4.26.1
 /**
  * 编辑页原生另存为（dialog:pickSaveFile）与导出模态纯函数测试。
  *

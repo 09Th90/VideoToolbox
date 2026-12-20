@@ -1,4 +1,3 @@
-// @version 4.26.1
 /**
  * 合并配对预览（previewMergeNative）：
  * - 自动模式扫描/配对摘要、force 过滤与 skipped

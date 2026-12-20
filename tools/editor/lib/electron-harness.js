@@ -90,6 +90,10 @@ function makeSrtFile(tempRoot, cueCount, { spanMs = 12000, gapMs = 1000, durMs =
 function installDialogQueue(files) {
   const queue = files
   dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [queue.shift()] })
+  dialog.showSaveDialog = async () => {
+    const filePath = queue.shift()
+    return filePath ? { canceled: false, filePath } : { canceled: true }
+  }
   return queue
 }
 

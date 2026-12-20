@@ -179,6 +179,20 @@
         "threads": { "type": "integer", "minimum": 1, "maximum": 16, "default": 4 },
         "batch": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 },
         "deeplPro": { "type": "boolean", "default": false, "description": "仅 engine=deepl 有意义；false=api-free.deepl.com，true=api.deepl.com。" },
+        "rpm": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600,
+          "default": 60,
+          "description": "内部请求限速预算（次/分钟）：由翻译队列按并发槽静态切分后写入；越界值由服务端夹取到 1–600。直接调用缺省 60。"
+        },
+        "maxRetries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5,
+          "default": 2,
+          "description": "内部分块重试上限：429/5xx/超时/连接错误或译文仍为 ERROR 时按共享退避重试仍失败条目；越界夹取到 0–5。"
+        },
         "deeplxEndpoint": {
           "type": ["string", "null"],
           "default": null,
@@ -294,6 +308,11 @@
             }
           }
         },
+        "format": {
+          "enum": ["srt", "vtt"],
+          "default": "srt",
+          "description": "转录输出格式：srt=SubRip；vtt=WebVTT（WEBVTT 头 + 点毫秒时间戳）。out 为空时按格式决定默认扩展名。"
+        },
         "outputPolicy": { "$ref": "#/$defs/OutputPolicy" },
         "timeoutMs": { "$ref": "#/$defs/TimeoutMs" }
       }
@@ -304,7 +323,7 @@
       "required": ["src"],
       "properties": {
         "src": { "$ref": "#/$defs/Path" },
-        "out": { "$ref": "#/$defs/NullablePath", "description": "省略=旧 TS 默认 <src dir>/<stem>.srt（unique）；Python 原生默认是 agent_out，旧通道必须覆盖。" }
+        "out": { "$ref": "#/$defs/NullablePath", "description": "省略=旧 TS 默认 <src dir>/<stem>.srt（format=vtt 时为 .vtt，unique）；Python 原生默认是 agent_out/<stem>.<format>，旧通道必须覆盖。" }
       }
     },
     "ComposeParams": {

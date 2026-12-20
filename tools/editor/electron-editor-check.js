@@ -352,10 +352,24 @@ H.app.whenReady().then(async () => {
     await H.clickToolbarButton(win, '保存（Ctrl+S）')
     await H.sleep(600)
 
-    // 5a. SRT：属性面板「导出」按钮走 export-srt 模态真实 UI。
+    // 5a. SRT：属性面板「导出」按钮走 export-srt 模态真实 UI；经原生另存为桩选路径。
     await clickPropsButton(win, '导出')
     await H.sleep(200)
-    await setModalInput(win, OUT_SRT)
+    dialogQueue.push(OUT_SRT)
+    await H.evalJs(win, `(() => {
+      const btn = Array.from(document.querySelectorAll('.modal-mask.open .btn'))
+        .find((b) => b.textContent.trim() === '选择位置…');
+      if (!btn) throw new Error('找不到选择位置按钮');
+      btn.click();
+    })()`)
+    await H.sleep(300)
+    const chosen = await H.evalJs(win, `(() => {
+      const input = document.querySelector('.modal-mask.open .input.mono');
+      return input ? { value: input.value, readOnly: input.readOnly } : null;
+    })()`)
+    if (!chosen || chosen.value !== OUT_SRT || !chosen.readOnly) {
+      throw new Error('另存为路径未回填或输入框非只读：' + JSON.stringify(chosen))
+    }
     await clickModalPrimary(win)
     await H.sleep(600)
 

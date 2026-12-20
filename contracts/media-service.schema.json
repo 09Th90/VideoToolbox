@@ -2,12 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://video-toolbox.local/contracts/media-service.schema.json",
   "title": "视频工具箱媒体服务契约 v1",
-  "description": "Round5 媒体服务内部契约（Python 无 Qt 服务）。五类操作：download-probe（画质探测）、download-run（单任务下载）、download-cancel（取消）、merge-run（音画合并）、split-run（视频切片）。信封语义与 subtitle-service 完全一致：调用方把 UTF-8 JSON 经 stdin 交给一次性子进程；stdout 恰好一个响应 JSON；stderr 一行一个 NDJSON 事件；version 固定 1.0.0；requestId 只用于关联；单条响应 32 MiB 上限。取消不是 daemon：download-run 在 <数据根>/data/media_jobs/<sha256(jobId)[:24]>/ 写 job.json，download-cancel 写 cancel.request，download-run 轮询后杀下载进程树并清理临时文件。本 schema 不含 25 个 IPC 通道的 TS DTO，通道映射见 docs/round5/media-adr.md §6。",
+  "description": "Round5 媒体服务内部契约（Python 无 Qt 服务）。七类操作：download-probe（画质探测）、download-run（单任务下载）、download-cancel（取消）、download-pause（暂停，可跨进程重启续传）、download-resume（恢复）、merge-run（音画合并）、split-run（视频切片，支持运行中取消并保留已完成分段）。信封语义与 subtitle-service 完全一致：调用方把 UTF-8 JSON 经 stdin 交给一次性子进程；stdout 恰好一个响应 JSON；stderr 一行一个 NDJSON 事件；version 固定 1.0.0；requestId 只用于关联；单条响应 32 MiB 上限。取消不是 daemon：download-run 在 <数据根>/data/media_jobs/<sha256(jobId)[:24]>/ 写 job.json，download-cancel / download-pause / download-resume 写 cancel.request / pause.request / resume.request，download-run 轮询后按需杀下载进程树、清理临时文件或停在暂停态等待续传。本 schema 不含 IPC 通道的 TS DTO，通道映射见 docs/round5/media-adr.md §6 与 docs/adr/ADR-110-unified-job-abstraction.md。",
   "oneOf": [
     { "$ref": "#/$defs/Request" },
     { "$ref": "#/$defs/ProbeSuccess" },
     { "$ref": "#/$defs/DownloadRunSuccess" },
     { "$ref": "#/$defs/DownloadCancelSuccess" },
+    { "$ref": "#/$defs/DownloadControlSuccess" },
     { "$ref": "#/$defs/MergeSuccess" },
     { "$ref": "#/$defs/MergePartial" },
     { "$ref": "#/$defs/SplitSuccess" },
@@ -22,6 +23,8 @@
         { "$ref": "#/$defs/ProbeRequest" },
         { "$ref": "#/$defs/DownloadRunRequest" },
         { "$ref": "#/$defs/DownloadCancelRequest" },
+        { "$ref": "#/$defs/DownloadPauseRequest" },
+        { "$ref": "#/$defs/DownloadResumeRequest" },
         { "$ref": "#/$defs/MergeRunRequest" },
         { "$ref": "#/$defs/SplitRunRequest" }
       ],
@@ -95,6 +98,44 @@
           "version": "1.0.0",
           "requestId": "cancel-001",
           "op": "download-cancel",
+          "params": { "jobId": "dl-20261128-001", "waitMs": 5000, "timeoutMs": 30000 }
+        }
+      ]
+    },
+    "DownloadPauseRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "download-pause" },
+        "params": { "$ref": "#/$defs/DownloadControlParams" }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "pause-001",
+          "op": "download-pause",
+          "params": { "jobId": "dl-20261128-001", "waitMs": 5000, "timeoutMs": 30000 }
+        }
+      ]
+    },
+    "DownloadResumeRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "params"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "const": "download-resume" },
+        "params": { "$ref": "#/$defs/DownloadControlParams" }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "resume-001",
+          "op": "download-resume",
           "params": { "jobId": "dl-20261128-001", "waitMs": 5000, "timeoutMs": 30000 }
         }
       ]
@@ -260,6 +301,26 @@
         }
       }
     },
+    "DownloadControlParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["jobId"],
+      "properties": {
+        "jobId": { "$ref": "#/$defs/RequestId" },
+        "waitMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30000,
+          "default": 5000,
+          "description": "等待任务进入目标态（pause=paused / resume=running）或终态的上限；超时返回 ok=true、accepted=true、state=pausing|resuming。"
+        },
+        "timeoutMs": {
+          "$ref": "#/$defs/TimeoutMs",
+          "default": 30000,
+          "description": "控制操作自身硬超时；默认 30000ms。"
+        }
+      }
+    },
     "MergeParams": {
       "type": "object",
       "additionalProperties": false,
@@ -412,6 +473,12 @@
           "$ref": "#/$defs/TimeoutMs",
           "default": 0,
           "description": "默认 0=不设整批硬截止；每段 ffmpeg 有 180s 无进展看门狗。"
+        },
+        "jobId": {
+          "type": ["string", "null"],
+          "maxLength": 128,
+          "default": null,
+          "description": "可选跨进程取消句柄：提供时服务在 <数据根>/data/media_jobs/<sha256(jobId)[:24]>/ 写 job.json 并轮询 cancel.request；取消返回 status=canceled 且 result 保留已完成分段。"
         }
       },
       "oneOf": [
@@ -656,6 +723,55 @@
           "status": "ok",
           "error": null,
           "result": { "jobId": "dl-never-started", "accepted": false, "state": "not-running" }
+        }
+      ]
+    },
+    "DownloadControlSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requestId", "op", "ok", "status", "error", "result"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Version" },
+        "requestId": { "$ref": "#/$defs/RequestId" },
+        "op": { "enum": ["download-pause", "download-resume"] },
+        "ok": { "const": true },
+        "status": { "const": "ok" },
+        "error": { "type": "null" },
+        "result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["jobId", "accepted", "state"],
+          "properties": {
+            "jobId": { "$ref": "#/$defs/RequestId" },
+            "accepted": {
+              "type": "boolean",
+              "description": "任务存在且非终态时为 true（已处于目标态或超时停在过渡态都算受理）；终态或任务不存在返回 false。"
+            },
+            "state": {
+              "enum": ["running", "paused", "pausing", "resuming", "cancelled", "completed", "failed", "not-running"],
+              "description": "pause 目标态 paused，resume 目标态 running；pausing/resuming=已受理但 waitMs 内未达目标态；not-running=无该任务目录（幂等）。"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "version": "1.0.0",
+          "requestId": "pause-001",
+          "op": "download-pause",
+          "ok": true,
+          "status": "ok",
+          "error": null,
+          "result": { "jobId": "dl-20261128-001", "accepted": true, "state": "paused" }
+        },
+        {
+          "version": "1.0.0",
+          "requestId": "resume-001",
+          "op": "download-resume",
+          "ok": true,
+          "status": "ok",
+          "error": null,
+          "result": { "jobId": "dl-20261128-001", "accepted": true, "state": "resuming" }
         }
       ]
     },
@@ -922,6 +1038,21 @@
         }
       ]
     },
+    "SplitCanceledBody": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "outDir", "plannedSegments", "segments", "outputs", "warnings", "failed"],
+      "description": "split-run 被取消时的 result：已完成分段保留（outputs 可为空，segments === outputs.length），不记 failed。",
+      "properties": {
+        "source": { "$ref": "#/$defs/Path" },
+        "outDir": { "$ref": "#/$defs/Path" },
+        "plannedSegments": { "type": "integer", "minimum": 1 },
+        "segments": { "type": "integer", "minimum": 0 },
+        "outputs": { "type": "array", "items": { "$ref": "#/$defs/SplitOutput" } },
+        "warnings": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "failed": { "type": "array", "items": { "$ref": "#/$defs/SplitFailure" } }
+      }
+    },
     "PartialError": {
       "type": "object",
       "additionalProperties": false,
@@ -941,11 +1072,17 @@
       "properties": {
         "version": { "$ref": "#/$defs/Version" },
         "requestId": { "$ref": "#/$defs/RequestId" },
-        "op": { "enum": ["download-probe", "download-run", "download-cancel", "merge-run", "split-run"] },
+        "op": { "enum": ["download-probe", "download-run", "download-cancel", "download-pause", "download-resume", "merge-run", "split-run"] },
         "ok": { "const": false },
         "status": { "enum": ["failed", "timeout", "canceled"] },
         "error": { "$ref": "#/$defs/ServiceError" },
-        "result": { "type": "null" }
+        "result": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/SplitCanceledBody" }
+          ],
+          "description": "普通失败 / download 取消为 null；split-run 取消可携带 SplitCanceledBody 以保留已完成分段。"
+        }
       },
       "examples": [
         {
@@ -1145,7 +1282,23 @@
         "label": { "type": "string", "minLength": 1 },
         "current": { "type": "integer", "minimum": 0 },
         "total": { "type": "integer", "minimum": 1 },
-        "pct": { "type": "integer", "minimum": 0, "maximum": 100 }
+        "pct": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "speed": {
+          "type": "number",
+          "minimum": 0,
+          "description": "可选即时速度（字节/秒，保留 1 位小数）；仅下载阶段有值。"
+        },
+        "eta": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "可选预计剩余秒数（整数）；未知时不出现。"
+        },
+        "stage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "可选阶段标签（如 download / extract）。"
+        }
       },
       "examples": [
         {

@@ -972,8 +972,8 @@ test('协议：未知字段 / 错误 version / 非法 requestId / 未知 op → 
 // ---------------------------------------------------------------------------
 // schema
 // ---------------------------------------------------------------------------
-test('契约 schema：26 条 examples 全部通过 jsonschema 校验', () => {
+test('契约 schema：30 条 examples 全部通过 jsonschema 校验', () => {
   const report = runSchemaValidator({ schemaPath: SCHEMA_PATH, mode: 'examples' })
-  assert.equal(report.total, 26, `契约 examples 总数应为 26，实际 ${report.total}`)
+  assert.equal(report.total, 30, `契约 examples 总数应为 30，实际 ${report.total}`)
   assert.deepEqual(report.failures, [])
 })
