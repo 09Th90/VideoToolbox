@@ -1,17 +1,13 @@
 
 /**
- * Python media-service 适配层 + 下载队列测试（纯 Node / fake runner，不依赖真实 Python）。
+ * Python media-service 下载适配层 + 下载队列测试（纯 Node / fake runner，不依赖真实 Python）。
  *
- * 覆盖（R5/P2 验收）：
+ * 覆盖：
  * 1. 信封校验负例：requestId / op 回显、ok 与 status / error / result 一致性、32 MiB 超限；
- * 2. partial 映射：merge / split 的 partial 保留 result 且 error.code='partial'、partialOutput:true，
- *    绝不当作成功；split 的 partial 信封同样校验 segments 与 outputs.length
- *    （不一致 → internal，F1 修复锁定）；
- * 3. 失败信封 result:null → jobId / error 提升顶层（DownloadRunResult / DownloadCancelResult）；
- * 4. split 校验：points/durations 二选一、缺省 mode='auto'/verify='quick' 必填化、
- *    segments 与 outputs.length 不等视为 internal；
- * 5. 超时 / 取消信封合成（idle 加固文案）；
- * 6. 队列：并发 / FIFO / 重复拒绝（duplicate-queue 不占槽）/ 排队取消（不 spawn）/
+ * 2. 失败信封 result:null → jobId / error 提升顶层（DownloadRunResult / DownloadCancelResult），
+ *    partial 信封对下载一律视为 failed；
+ * 3. 超时 / 取消信封合成（idle 加固文案）；
+ * 4. 队列：并发 / FIFO / 重复拒绝（duplicate-queue 不占槽）/ 排队取消（不 spawn）/
  *    调低并发不打断运行中（VT_DL_MAX_CONCURRENT）。
  *
  * 运行：node --import tsx --test tools/media/media-service.test.ts
@@ -28,8 +24,6 @@ import {
   downloadProbe,
   downloadResume,
   downloadRun,
-  mergeRun,
-  splitRun,
   type MediaServiceCall
 } from '../../apps/desktop/src/main/services/media-python'
 import {
@@ -47,9 +41,7 @@ import type {
   DownloadRunResult,
   DownloadStartOptions,
   LogLevel,
-  LogScope,
-  MergeRunOptions,
-  SplitRunOptions
+  LogScope
 } from '../../apps/desktop/src/shared/types'
 import type { PythonCliOutcome } from '../../apps/desktop/src/main/services/python-cli'
 
@@ -493,253 +485,6 @@ test('stderr progress 可选遥测：speed / eta / stage 透传，缺省不臆�
   })
 })
 
-const MERGE_BODY = {
-  mode: 'manual',
-  outDir: 'D:\\素材',
-  okCount: 1,
-  failCount: 0,
-  items: [
-    {
-      video: 'D:\\素材\\ep01.mp4',
-      audio: 'D:\\素材\\ep01.m4a',
-      subtitle: 'D:\\素材\\ep01.ass',
-      subtitleType: 'ass',
-      output: 'D:\\素材\\ep01_merged.mp4',
-      ok: true,
-      mode: 'copy',
-      durationSec: 142.5,
-      size: 73400320,
-      error: null
-    }
-  ],
-  warnings: []
-}
-
-const MERGE_MANUAL_OPTIONS: MergeRunOptions = {
-  mode: 'manual',
-  pairs: [
-    {
-      video: 'D:\\素材\\ep01.mp4',
-      audio: 'D:\\素材\\ep01.m4a',
-      subtitle: 'D:\\素材\\ep01.ssa',
-      audioType: 'auto'
-    }
-  ]
-}
-
-test('mergeRun：手动模式 SSA 归一 ass；成功 / partial / 全失败映射', async () => {
-  const logs = logDeps()
-  const { runner, calls } = fakeRunner((call) => envelopeOut(call, MERGE_BODY))
-  const ok = await mergeRun(MERGE_MANUAL_OPTIONS, { runner, onLog: logs.onLog })
-  assert.equal(ok.ok, true)
-  if (ok.ok) {
-    assert.equal(ok.status, 'ok')
-    assert.equal(ok.result.mode, 'manual')
-    assert.equal(ok.result.items[0].mode, 'copy')
-    assert.equal('error' in ok.result, false, 'MergeResultDto 不含 error 字段')
-  }
-  const params = calls[0].request.params as Record<string, unknown>
-  assert.deepEqual(params.selection, [])
-  assert.equal(params.assMode, 'burn', 'assMode 缺省 burn')
-  assert.equal(params.force, false)
-  assert.deepEqual(params.pairs, [
-    {
-      video: 'D:\\素材\\ep01.mp4',
-      audio: 'D:\\素材\\ep01.m4a',
-      subtitle: 'D:\\素材\\ep01.ssa',
-      subtitleType: 'ass',
-      audioType: 'auto'
-    }
-  ], 'SSA 必须归一为 ass')
-  assert.ok(logs.logs.every((line) => line.scope === 'download'))
-
-  // partial：保留 result，error.code 固定 partial、partialOutput:true，ok=false。
-  const partialRunner = fakeRunner((call) =>
-    partialOut(call, {
-      ...MERGE_BODY,
-      okCount: 1,
-      failCount: 1,
-      items: [
-        ...MERGE_BODY.items,
-        {
-          video: 'D:\\素材\\ep02.mp4',
-          audio: 'D:\\素材\\ep02.weba',
-          subtitle: null,
-          subtitleType: null,
-          output: null,
-          ok: false,
-          mode: 'none',
-          durationSec: null,
-          size: null,
-          error: 'ffmpeg copy 失败且重编码失败'
-        }
-      ]
-    }, '1/2 对合并失败，已产出的文件保留。')
-  )
-  const partial = await mergeRun(MERGE_MANUAL_OPTIONS, { runner: partialRunner.runner })
-  assert.equal(partial.ok, false, 'partial 绝不当作成功')
-  if (!partial.ok) {
-    assert.equal(partial.status, 'partial')
-    assert.equal(partial.result.items.length, 2)
-    assert.equal(partial.error.code, 'partial')
-    assert.equal(partial.error.partialOutput, true)
-  }
-
-  // 全失败：result:null。
-  const failedRunner = fakeRunner((call) =>
-    failureOut(call, 'failed', 'merge-failed', '全部配对均合并失败。')
-  )
-  const failed = await mergeRun(MERGE_MANUAL_OPTIONS, { runner: failedRunner.runner })
-  assert.deepEqual(failed, {
-    ok: false,
-    status: 'failed',
-    result: null,
-    error: { code: 'merge-failed', message: '全部配对均合并失败。', detail: null, retryable: false }
-  })
-})
-
-test('mergeRun：auto/manual 互斥字段本地校验，拒绝时不启动 Python', async () => {
-  let pythonCalls = 0
-  const counting = async (): Promise<PythonCliOutcome> => {
-    pythonCalls += 1
-    return outcome()
-  }
-
-  const autoNoDir = await mergeRun({ mode: 'auto' }, { runner: counting })
-  assert.equal(autoNoDir.ok, false)
-  if (!autoNoDir.ok) assert.equal(autoNoDir.error.code, 'invalid-request')
-
-  const autoWithPairs = await mergeRun({ mode: 'auto', inputDir: 'D:\\素材', pairs: MERGE_MANUAL_OPTIONS.pairs }, { runner: counting })
-  assert.equal(autoWithPairs.ok, false)
-
-  const manualWithDir = await mergeRun({ mode: 'manual', inputDir: 'D:\\素材', pairs: MERGE_MANUAL_OPTIONS.pairs }, { runner: counting })
-  assert.equal(manualWithDir.ok, false)
-
-  const manualWithSelection = await mergeRun(
-    { mode: 'manual', pairs: MERGE_MANUAL_OPTIONS.pairs, selection: ['D:\\素材\\ep01.mp4'] },
-    { runner: counting }
-  )
-  assert.equal(manualWithSelection.ok, false)
-
-  const manualWithForce = await mergeRun({ mode: 'manual', pairs: MERGE_MANUAL_OPTIONS.pairs, force: true }, { runner: counting })
-  assert.equal(manualWithForce.ok, false)
-
-  const manualEmpty = await mergeRun({ mode: 'manual' }, { runner: counting })
-  assert.equal(manualEmpty.ok, false)
-  assert.equal(pythonCalls, 0, '本地拒绝不得启动 Python')
-})
-
-test('splitRun：缺省 mode=auto/verify=quick 必填化；二选一校验；segments 不等视为 internal', async () => {
-  const splitBody = {
-    source: 'D:\\素材\\ep01.mp4',
-    outDir: 'D:\\Data\\data\\agent_out\\ep01_split',
-    plannedSegments: 2,
-    segments: 2,
-    outputs: [
-      { index: 1, path: 'D:\\Data\\data\\agent_out\\ep01_split\\p1.mp4', mode: 'copy', seconds: 750.04, size: 52428800, verified: true },
-      { index: 2, path: 'D:\\Data\\data\\agent_out\\ep01_split\\p2.mp4', mode: 'encode', seconds: 749.98, size: 51380224, verified: true }
-    ],
-    warnings: [],
-    failed: []
-  }
-  const { runner, calls } = fakeRunner((call) => envelopeOut(call, splitBody))
-  const ok = await splitRun({ file: 'D:\\素材\\ep01.mp4', points: '00:00:00, 00:12:30' }, { runner })
-
-  assert.equal(ok.ok, true)
-  if (ok.ok) {
-    assert.equal(ok.result.segments, 2)
-    assert.equal(ok.result.outputs.length, 2)
-    assert.equal(ok.result.outputs[0].verified, true)
-    assert.equal(ok.result.failed.length, 0)
-  }
-  const params = calls[0].request.params as Record<string, unknown>
-  assert.equal(params.file, 'D:\\素材\\ep01.mp4')
-  assert.equal(params.mode, 'auto', 'mode 缺省 auto 必填化发送')
-  assert.equal(params.verify, 'quick', 'verify 缺省 quick 必填化发送')
-  assert.equal(params.durations, null)
-  assert.equal(params.out, null)
-
-  // 二选一：两个都给 / 都不给 → invalid-request，不启动 Python。
-  let pythonCalls = 0
-  const counting = async (): Promise<PythonCliOutcome> => {
-    pythonCalls += 1
-    return outcome()
-  }
-  const both = await splitRun(
-    { file: 'D:\\素材\\ep01.mp4', points: '00:00:00', durations: '1h' },
-    { runner: counting }
-  )
-  assert.equal(both.ok, false)
-  if (!both.ok) assert.equal(both.error.code, 'invalid-request')
-  const neither = await splitRun({ file: 'D:\\素材\\ep01.mp4' }, { runner: counting })
-  assert.equal(neither.ok, false)
-  const noFile = await splitRun({ file: '', points: '00:00:00' }, { runner: counting })
-  assert.equal(noFile.ok, false)
-  assert.equal(pythonCalls, 0)
-
-  // segments 与 outputs.length 不一致（成功信封）→ internal，result 弃用。
-  const mismatched = fakeRunner((call) => envelopeOut(call, { ...splitBody, segments: 3 }))
-  const bad = await splitRun({ file: 'D:\\素材\\ep01.mp4', points: '00:00:00' }, { runner: mismatched.runner })
-  assert.equal(bad.ok, false)
-  if (!bad.ok) {
-    assert.equal(bad.status, 'failed')
-    assert.equal(bad.result, null)
-    assert.equal(bad.error.code, 'internal')
-    assert.match(bad.error.message, /segments/)
-  }
-
-  // partial：保留 result（segments 一致才放行），error.code 固定 partial。
-  const partialRunner = fakeRunner((call) => partialOut(call, {
-    ...splitBody,
-    plannedSegments: 2,
-    segments: 1,
-    outputs: [splitBody.outputs[0]],
-    failed: [{ index: 2, start: 750.0, end: 1500.0, error: 'copy 校验不过且重编码失败' }]
-  }, '1/2 段未能产出可播放文件。'))
-  const partial = await splitRun({ file: 'D:\\素材\\ep01.mp4', points: '00:00:00' }, { runner: partialRunner.runner })
-  assert.equal(partial.ok, false)
-  if (!partial.ok) {
-    assert.equal(partial.status, 'partial')
-    assert.equal(partial.result.outputs.length, 1)
-    assert.equal(partial.result.failed.length, 1)
-    assert.equal(partial.error.code, 'partial')
-    assert.equal(partial.error.partialOutput, true)
-  }
-
-  // partial 信封 segments 与 outputs.length 不一致 → 同样视为 internal，result 弃用
-  // （F1 修复锁定：splitFailure 与 ok 分支同口径，partial 不得绕过校验）。
-  const partialMismatchRunner = fakeRunner((call) => partialOut(call, {
-    ...splitBody,
-    plannedSegments: 2,
-    segments: 2,
-    outputs: [splitBody.outputs[0]],
-    failed: [{ index: 2, start: 750.0, end: 1500.0, error: 'copy 校验不过且重编码失败' }]
-  }, '1/2 段未能产出可播放文件。'))
-  const partialMismatch = await splitRun(
-    { file: 'D:\\素材\\ep01.mp4', points: '00:00:00' },
-    { runner: partialMismatchRunner.runner }
-  )
-  assert.equal(partialMismatch.ok, false)
-  if (!partialMismatch.ok) {
-    assert.equal(partialMismatch.status, 'failed', 'partial 信封 segments 不一致必须视为 internal')
-    assert.equal(partialMismatch.result, null, 'internal 时 result 必须弃用')
-    assert.equal(partialMismatch.error.code, 'internal')
-    assert.match(partialMismatch.error.message, /segments/)
-  }
-
-  // 全失败 → split-failed、result:null。
-  const failedRunner = fakeRunner((call) =>
-    failureOut(call, 'failed', 'split-failed', '全部切片均未产出可播放文件。')
-  )
-  const failed = await splitRun({ file: 'D:\\素材\\ep01.mp4', points: '00:00:00' }, { runner: failedRunner.runner })
-  assert.deepEqual(failed, {
-    ok: false,
-    status: 'failed',
-    result: null,
-    error: { code: 'split-failed', message: '全部切片均未产出可播放文件。', detail: null, retryable: false }
-  })
-})
-
 test('stderr NDJSON：seq 递增才进入日志/进度，scope 固定 download；非 JSON 行只作诊断日志', async () => {
   const seen: LogLine[] = []
   const progressLabels: string[] = []
@@ -775,16 +520,14 @@ test('stderr NDJSON：seq 递增才进入日志/进度，scope 固定 download�
   assert.ok(seen.every((line) => line.scope === 'download'), 'scope 固定 download')
 })
 
-test('常量冻结：32 MiB / 180s idle / 五类 op 超时表', () => {
+test('常量冻结：32 MiB / 180s idle / 下载 op 超时表', () => {
   assert.equal(MEDIA_MAX_STDOUT_BYTES, 32 * 1024 * 1024)
   assert.equal(MEDIA_IDLE_TIMEOUT_MS, 180_000)
-  assert.deepEqual(Object.keys(MEDIA_OP_TIMEOUT_MS), ['probe', 'run', 'cancel', 'control', 'merge', 'split'])
+  assert.deepEqual(Object.keys(MEDIA_OP_TIMEOUT_MS), ['probe', 'run', 'cancel', 'control'])
   assert.equal(MEDIA_OP_TIMEOUT_MS.probe, 120_000)
   assert.equal(MEDIA_OP_TIMEOUT_MS.run, 0)
   assert.equal(MEDIA_OP_TIMEOUT_MS.cancel, 30_000)
   assert.equal(MEDIA_OP_TIMEOUT_MS.control, 30_000)
-  assert.equal(MEDIA_OP_TIMEOUT_MS.merge, 0)
-  assert.equal(MEDIA_OP_TIMEOUT_MS.split, 0)
 })
 
 /* ------------------------------------------------------------------ *

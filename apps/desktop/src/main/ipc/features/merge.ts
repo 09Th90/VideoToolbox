@@ -1,24 +1,44 @@
 
 /**
  * 功能：音画合并（merge:run）。
- * Round13 起默认走进程内原生执行器（merge-native.ts，照 Python merge_pair 口径）；
- * `VT_MEDIA_ENGINE=python` 可回退到 Python media-service。
- * partial 由适配层保留 result 并固定 error.code='partial'，绝不当作成功。
+ * 固定走进程内原生执行器（merge-native.ts），无 Python 回退。
+ * partial 保留 result 并固定 error.code='partial'，绝不当作成功。
  */
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'
-import { mergeRun } from '../../services/media-python'
-import { previewMergeNative } from '../../services/merge-native'
+import {
+  previewMergeNative,
+  runMergeNative,
+  type MergeNativeDeps
+} from '../../services/merge-native'
 import type { MergePreviewResult, MergeRunOptions, MergeRunResult } from '../../../shared/types'
 import type { FeatureIpcHandlers } from '../registry'
 import { log, progress } from '../runtime'
 
-const deps = { onLog: log, onProgress: progress }
+const deps: MergeNativeDeps = { onLog: log, onProgress: progress }
+
+async function mergeRun(options: MergeRunOptions): Promise<MergeRunResult> {
+  try {
+    return await runMergeNative(options, deps)
+  } catch (error) {
+    return {
+      ok: false,
+      status: 'failed',
+      result: null,
+      error: {
+        code: 'internal',
+        message: `合并原生执行器异常：${error instanceof Error ? error.message : String(error)}`,
+        detail: null,
+        retryable: false
+      }
+    }
+  }
+}
 
 export const mergeHandlers = {
   [IPC_CHANNELS.mergeRun]: async (
     _event,
     options: MergeRunOptions
-  ): Promise<MergeRunResult> => mergeRun(options, deps),
+  ): Promise<MergeRunResult> => mergeRun(options),
   /** 只读配对预览：ffprobe 有界并发，不建目录、不写文件、不跑 ffmpeg。 */
   [IPC_CHANNELS.mergePreview]: async (
     _event,

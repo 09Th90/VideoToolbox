@@ -180,6 +180,26 @@ test('真实 ffmpeg：verify=full 全片解码抽检通过', { timeout: 120_000 
   }
 })
 
+test('入参校验：空文件 / points 与 durations 同时给或都不给 → invalid-request', async () => {
+  const dummy = path.join(tmp, 'dummy.mp4')
+
+  const emptyFile = await runSplitNative({ file: '', points: '00:00:02' })
+  assert.equal(emptyFile.ok, false)
+  assert.equal(emptyFile.status, 'failed')
+  assert.equal(emptyFile.error.code, 'invalid-request')
+  assert.match(emptyFile.error.message, /视频文件/)
+
+  const both = await runSplitNative({ file: dummy, points: '00:00:02', durations: '2s' })
+  assert.equal(both.ok, false)
+  assert.equal(both.error.code, 'invalid-request')
+  assert.match(both.error.message, /二选一/)
+
+  const neither = await runSplitNative({ file: dummy })
+  assert.equal(neither.ok, false)
+  assert.equal(neither.error.code, 'invalid-request')
+  assert.match(neither.error.message, /必须提供/)
+})
+
 test('错误映射：源文件不存在 → not-found', async () => {
   const result = await runSplitNative({ file: path.join(tmp, 'nope.mp4'), points: '00:00:02' })
   assert.equal(result.ok, false)

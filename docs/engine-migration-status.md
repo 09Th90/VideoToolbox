@@ -1,5 +1,5 @@
 
-# 引擎迁移状态与双栈收口清单（v4.26.0）
+# 引擎迁移状态与双栈收口清单
 
 本文件记录 TS 主进程内 Python / Native 双栈的迁移终态、废弃回退开关与清理计划，避免后续维护者把已切换的实现当成默认路径，也避免把老客户端遗留通道误认为主干同步源。
 
@@ -8,17 +8,23 @@
 | 服务 | 默认引擎 | Python 回退开关 / 状态 | 终态说明 |
 | --- | --- | --- | --- |
 | `compose`（字幕烧录/合成） | Native | 无（已收口） | `subtitle-python.ts` 仅保留 Python 侧 calib/translate/transcribe 等能力，compose 走原生实现 |
-| `merge` / `split`（媒体拼接/切片） | Native | `VT_MEDIA_ENGINE=python`（已废弃） | `media-python.ts` 中 `resolveMediaEngine()` 默认 native；回退仅用于一键回退与差分对照 |
-| `library`（媒体库扫描/缩略图） | Native | `VT_LIBRARY_ENGINE=python`（已废弃） | `library-python.ts` 中 `resolveLibraryEngine()` 默认 native；回退仅用于一键回退/对照 |
-| `download`（probe/run/cancel） | Python（唯一实现） | 无回退开关 | yt-dlp 生态绑定 Python，不在本轮迁移范围 |
+| `merge` / `split`（媒体拼接/切片） | Native（唯一实现） | 无（已收口） | `ipc/features/merge.ts` 与 `job-adapters/split.ts` 直连 `merge-native.ts` / `split-native.ts`；`media-python.ts` 仅保留 download-* |
+| `library`（媒体库扫描/缩略图） | Native（唯一实现） | 无（已收口） | `ipc/features/library.ts` 直连 `library-native.ts`；`library-python.ts` 已删除 |
+| `download`（probe/run/cancel/pause/resume） | Python（唯一实现） | 无回退开关 | yt-dlp 生态绑定 Python，不在本轮迁移范围 |
 | `transcribe` / `translate` / `calib` | Python（唯一实现） | 无回退开关 | 校准真源与 ASR/翻译依赖均在 Python 工程，短期不迁 |
 | `editor`（字幕读写/变换/波形） | Python（唯一实现） | 无回退开关 | editor 服务与 Python 侧模型强绑定，暂不迁 |
 
-### 1.1 废弃时间表
+### 1.1 收口时间线
 
-- **v4.24.0（本轮）**：`VT_MEDIA_ENGINE=python`、`VT_LIBRARY_ENGINE=python` 标记 `@deprecated`，显式通过环境变量回退时每进程打印一次 `console.warn`；测试注入 `deps.runner` / `deps.engine` 不告警，保留差分对照。
-- **v4.26.0（未完成，延期）**：原计划移除上述两个 Python 回退环境开关与对应旧适配分支，本轮未执行——`media-python.ts`（`resolveMediaEngine`）与 `library-python.ts`（`resolveLibraryEngine`）仍保留 `VT_MEDIA_ENGINE=python` / `VT_LIBRARY_ENGINE=python` 回退并打印废弃告警；延期至下一版本，移除前不得宣称已收口。
-- 责任人：项目维护者（发布前在版本说明中确认开关清理情况）。
+- **v4.24.0**：媒体与视频库曾临时提供 deprecated 的 Python 回退环境开关，用于回退与差分对照。
+- **v4.26.0**：原计划移除但延期，回退开关曾短暂保留。
+- **本轮收口（v4.26.1 之后）**：两个环境变量与对应旧适配分支已彻底移除，TS 主进程不再读取这两个开关，也不存在 Python 回退；merge/split/library 均直连 native 实现。重新引入隐式 Python 回退前必须单独提交 ADR 并更新本表。
+- 责任人：项目维护者（发布前核对本表与实际入口一致）。
+
+### 1.2 保留的无头 Python 服务
+
+- `agent_cli.py` 的 `media-service` / `library-service` 子命令与 `_media_service.py` / `_library_service.py` 仍保留，供外部 Agent、旧客户端和 Python 契约测试直接调用；它们不是桌面主进程的回退路径。
+- TS 主进程的 `media-python.ts` 只服务 download-*，不得再承接 merge/split。
 
 ## 2. 校准同步通道：两套通道的区别
 
@@ -54,6 +60,6 @@
 
 ## 3. 清理里程碑
 
-- 每个版本发布前核对本表与 `resolveMediaEngine` / `resolveLibraryEngine` 实际行为一致。
-- 新增引擎接缝必须在 PR 说明中登记到本文件，并标明废弃开关与移除版本。
-- 移除回退开关时同步删除对应测试中的环境变量分支，保留 native 默认路径断言。
+- 每个版本发布前核对上表与实际入口一致；merge/split/library 必须直连 native，不得回退 Python。
+- 新增引擎接缝必须在 PR 说明中登记到本文件，并标明废弃开关与移除版本；隐式双栈默认拒绝。
+- 已收口服务的环境变量分支与旧适配测试同步删除，保留 native 默认路径断言。

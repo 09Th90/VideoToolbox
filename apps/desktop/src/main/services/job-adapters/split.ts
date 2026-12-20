@@ -2,9 +2,8 @@
  * 切片 Job 适配器：把 split:run 接入统一 JobManager（pool=split，默认并发 1）。
  *
  * - jobId 由渲染层提交前生成（缺省 randomUUID）；运行中取消走 `job:command cancel`；
- * - 取消只依赖 JobManager.abortController → ctx.signal：native 由 split-native 杀掉
- *   当前子进程树、删除在写半成品并保留已完成分段；Python 回退由 media-python 写
- *   cancel.request，由 _op_split_run 轮询取消；
+ * - 取消只依赖 JobManager.abortController → ctx.signal：split-native 杀掉当前子进程树、
+ *   删除在写半成品并保留已完成分段；
  * - IPC 等 job completion 后映射为既有 SplitRunResult（ok / partial / canceled / failed），
  *   渲染层继续用同一信封渲染，无需理解 Job 快照细节。
  */
@@ -18,13 +17,13 @@ import type {
 } from '../../../shared/types'
 import type { JobError } from '../../../shared/job-contract'
 import type { JobCompletion, JobManager, JobRunner } from '../jobs/job-manager'
-import { splitRun, type MediaAdapterDeps } from '../media-python'
+import { runSplitNative, type SplitNativeDeps } from '../split-native'
 
 export interface SplitJobDeps {
   manager: JobManager
-  mediaDeps?: MediaAdapterDeps
+  mediaDeps?: SplitNativeDeps
   /** 测试注入：替换真实拆片执行器。 */
-  runSplit?: (options: SplitRunOptions, deps: MediaAdapterDeps, signal?: AbortSignal) => Promise<SplitRunResult>
+  runSplit?: (options: SplitRunOptions, deps: SplitNativeDeps, signal?: AbortSignal) => Promise<SplitRunResult>
 }
 
 function jobErrorToMedia(error: JobError | null, fallbackMessage: string): MediaServiceError {
@@ -113,7 +112,7 @@ export async function runSplitJob(
   const jobId = (options.jobId || '').trim() || `split-${randomUUID()}`
   const file = (options.file || '').trim()
   const title = `切片 ${path.basename(file) || '视频'}`
-  const exec = deps.runSplit ?? splitRun
+  const exec = deps.runSplit ?? runSplitNative
   const mediaDeps = deps.mediaDeps ?? {}
 
   const runner: JobRunner<SplitRunResult> = {

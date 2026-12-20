@@ -1,6 +1,6 @@
 
 /**
- * Python media-service 主进程适配层（download-probe / download-run / download-cancel / merge-run / split-run）。
+ * Python media-service 主进程适配层（仅 download：probe / run / cancel / pause / resume）。
  *
  * 分工与 subtitle-python.ts 一致：
  * - `python-cli.ts` 负责进程、stdin/stdout、stderr 流、超时与进程树终止；
@@ -8,15 +8,13 @@
  * - 下载队列（download-queue.ts）只编排 start/cancel 与并发，不解析信封；
  * - IPC handler 只做参数传递与 runtime 事件转发。
  *
+ * merge / split / library 已固定走进程内 native 实现，本文件不再提供 Python 回退。
+ *
  * ADR 冻结约束（docs/round5/media-adr.md §4–§6）：
- * 1. 五类 op 超时：probe 120s / run 0 / cancel 30s / merge 0 / split 0；idle 看门狗 180s；
+ * 1. 下载各 op 超时：probe 120s / run 0 / cancel 30s / pause·resume 30s；idle 看门狗 180s；
  * 2. stdout 单响应上限 32 MiB，超限一律 response-too-large，绝不解析截断 JSON；
  * 3. 失败信封 result:null 时，把 jobId / error 提升为 DTO 顶层字段（DownloadRunResult / DownloadCancelResult）；
- * 4. merge / split 的 partial 保留 result 且 error.code 固定 'partial'、partialOutput:true，
- *    绝不把 partial 当成功；
- * 5. split 结果 segments 必须等于 outputs.length，不等视为 internal（result 弃用）；
- * 6. 日志 / 进度事件固定 scope='download'（D11），不新增 merge/split scope；
- * 7. SplitRunOptions 缺省 mode='auto' / verify='quick'，必填化后再发送。
+ * 4. 日志 / 进度事件固定 scope='download'（D11），不新增其他 scope。
  */
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
@@ -35,17 +33,7 @@ import type {
   DownloadStartOptions,
   LogLevel,
   LogScope,
-  MediaServiceError,
-  MergeItemDto,
-  MergePairDto,
-  MergeResultDto,
-  MergeRunOptions,
-  MergeRunResult,
-  SplitFailureDto,
-  SplitOutputDto,
-  SplitResultDto,
-  SplitRunOptions,
-  SplitRunResult
+  MediaServiceError
 } from '../../shared/types'
 import {
   PYTHON_ROOT_ENV,
@@ -55,38 +43,6 @@ import {
   getPythonCliOverrides,
   type PythonCliOutcome
 } from './python-cli'
-import { runSplitNative } from './split-native'
-import { runMergeNative } from './merge-native'
-
-/**
- * 媒体引擎开关（Round13）：
- * - `native`（默认）：merge-run / split-run 走进程内原生执行器，不再起 Python 服务；
- * - `python`：回到 `_media_service.py`，用于一键回退与差分对照。
- *   **@deprecated** 仅保留回退与差分对照，计划 v4.26.0 移除；新代码一律走 native。
- *
- * 优先级：显式 deps.engine > 注入 deps.runner（等价 Python wire 路径，保住既有单测语义）
- * > 环境变量 `VT_MEDIA_ENGINE` > 默认 native。
- * 下载三链路（probe/run/cancel）不受此开关影响，始终走 Python（yt-dlp 生态，见决策文档）。
- */
-export const MEDIA_ENGINE_ENV = 'VT_MEDIA_ENGINE'
-export type MediaEngine = 'native' | 'python'
-let warnedMediaPythonFallback = false
-
-export function resolveMediaEngine(deps: MediaAdapterDeps = {}): MediaEngine {
-  if (deps.engine === 'native' || deps.engine === 'python') return deps.engine
-  if (deps.runner) return 'python'
-  const raw = (process.env[MEDIA_ENGINE_ENV] || '').trim().toLowerCase()
-  if (raw === 'python') {
-    if (!warnedMediaPythonFallback) {
-      warnedMediaPythonFallback = true
-      console.warn(
-        '[media] VT_MEDIA_ENGINE=python 已废弃（计划 v4.26.0 移除），仅保留回退/差分对照；默认走 native。'
-      )
-    }
-    return 'python'
-  }
-  return 'native'
-}
 
 /** 媒体服务入口（默认 <Python root>/src/features/_media_cli.py）。 */
 export const MEDIA_SERVICE_ENTRY_ENV = 'VT_MEDIA_SERVICE_ENTRY'
@@ -104,17 +60,13 @@ export type MediaOp =
   | 'download-cancel'
   | 'download-pause'
   | 'download-resume'
-  | 'merge-run'
-  | 'split-run'
 
 /** 各 op 的硬超时（0 = 不设硬截止，靠 15s 心跳 + 180s 看门狗；ADR §4.6）。 */
 export const MEDIA_OP_TIMEOUT_MS = {
   probe: 120_000,
   run: 0,
   cancel: 30_000,
-  control: 30_000,
-  merge: 0,
-  split: 0
+  control: 30_000
 } as const
 
 /** op → 超时表键。 */
@@ -129,15 +81,8 @@ function mediaOpTimeout(op: MediaOp): number {
     case 'download-pause':
     case 'download-resume':
       return MEDIA_OP_TIMEOUT_MS.control
-    case 'merge-run':
-      return MEDIA_OP_TIMEOUT_MS.merge
-    case 'split-run':
-      return MEDIA_OP_TIMEOUT_MS.split
   }
 }
-
-/** 合并 / 切片的默认整批超时（0 = 只靠心跳 / 看门狗）。 */
-export const MEDIA_BATCH_TIMEOUT_MS = 0
 
 export type MediaErrorCode =
   | 'invalid-request'
@@ -159,8 +104,6 @@ export type MediaErrorCode =
   | 'format-not-found'
   | 'download-failed'
   | 'duplicate-queue'
-  | 'merge-failed'
-  | 'split-failed'
 
 export interface MediaErrorPayload {
   code: MediaErrorCode
@@ -222,12 +165,6 @@ export interface MediaAdapterDeps {
   onProgress?: (scope: LogScope, label: string, pct: number, meta?: MediaProgressMeta) => void
   now?: () => Date
   requestId?: () => string
-  /** 引擎选择（缺省按 `resolveMediaEngine` 解析） */
-  engine?: MediaEngine
-  /** native 执行器的 ffmpeg / ffprobe / 数据根注入（测试用） */
-  ffmpeg?: string
-  ffprobe?: string
-  dataRoot?: string
 }
 
 function firstNonEmpty(values: Array<string | undefined>): string {
@@ -464,7 +401,7 @@ interface StderrState {
 
 const LOG_LEVELS = new Set(['dim', 'info', 'ok', 'warn', 'err'])
 
-/** 媒体服务三个功能的事件全部固定 scope='download'（ADR D11）。 */
+/** 媒体服务事件固定 scope='download'（ADR D11）。 */
 const MEDIA_SCOPE: LogScope = 'download'
 
 /**
@@ -703,13 +640,6 @@ function reportMediaFailure(envelope: MediaEnvelope, deps: MediaAdapterDeps): vo
     )
   }
   deps.onLog?.(MEDIA_SCOPE, `[失败] ${message}`, 'err')
-}
-
-/** partial 统一落日志：保留已成功产物，但绝不当作成功。 */
-function reportMediaPartial(envelope: MediaEnvelope, deps: MediaAdapterDeps): void {
-  const message = envelope.error?.message || '部分成功。'
-  if (envelope.error?.detail) deps.onLog?.(MEDIA_SCOPE, envelope.error.detail, 'dim')
-  deps.onLog?.(MEDIA_SCOPE, `[部分成功] ${message}（已产出的文件保留，不会视为完成）`, 'warn')
 }
 
 /* ------------------------------------------------------------------ *
@@ -1018,551 +948,4 @@ export function downloadResume(
   deps: MediaAdapterDeps = {}
 ): Promise<DownloadControlResult> {
   return downloadControl('download-resume', options, deps)
-}
-
-/* ------------------------------------------------------------------ *
- * merge-run（音画合并；partial 保留 result，绝不当成功）
- * ------------------------------------------------------------------ */
-
-function mergeFailure(
-  envelope: MediaEnvelope,
-  deps: MediaAdapterDeps
-): MergeRunResult {
-  if (envelope.status === 'partial' && envelope.result) {
-    const result = mergeResultFromWire(envelope.result)
-    if (!result) {
-      reportMediaFailure(envelope, deps)
-      return {
-        ok: false,
-        status: 'failed',
-        result: null,
-        error: { code: 'internal', message: '合并服务返回的 result 不符合契约。', detail: null, retryable: false }
-      }
-    }
-    reportMediaPartial(envelope, deps)
-    const error = mediaErrorFromEnvelope(envelope.error)
-    return {
-      ok: false,
-      status: 'partial',
-      result,
-      // ADR §6.2：partial 的 error.code 固定 'partial'、partialOutput:true。
-      error: { ...error, code: 'partial', partialOutput: true }
-    }
-  }
-  reportMediaFailure(envelope, deps)
-  return {
-    ok: false,
-    status: envelope.status === 'timeout' ? 'timeout' : 'failed',
-    result: null,
-    error: mediaErrorFromEnvelope(envelope.error)
-  }
-}
-
-function mergeResultFromWire(data: Record<string, unknown>): MergeResultDto | null {
-  const items: MergeItemDto[] = []
-  for (const item of asArray(data.items)) {
-    const rec = asRecord(item)
-    if (!rec) continue
-    items.push({
-      video: asString(rec.video),
-      audio: asString(rec.audio),
-      subtitle: asNullableString(rec.subtitle),
-      subtitleType: rec.subtitleType === 'srt' || rec.subtitleType === 'ass' ? rec.subtitleType : null,
-      output: asNullableString(rec.output),
-      ok: asBoolean(rec.ok),
-      mode: mergeItemMode(rec.mode),
-      durationSec: asNullableNumber(rec.durationSec),
-      size: asNullableInteger(rec.size),
-      error: asNullableString(rec.error)
-    })
-  }
-
-  const mode = data.mode === 'manual' ? 'manual' : 'auto'
-  const outDir = asString(data.outDir)
-  if (!outDir) return null
-  return {
-    mode,
-    outDir,
-    okCount: asInteger(data.okCount),
-    failCount: asInteger(data.failCount),
-    items,
-    warnings: asArray(data.warnings).filter((item): item is string => typeof item === 'string' && item.length > 0)
-  }
-}
-
-function mergeItemMode(value: unknown): MergeItemDto['mode'] {
-  return value === 'copy' || value === 'reencode' || value === 'mkv' || value === 'burn' ? value : 'none'
-}
-
-/** 手动模式字幕对：SSA 归一为 ass；其它扩展名视为无字幕并记 warning（schema 冻结口径）。 */
-function normalizeMergePair(
-  pair: MergePairDto,
-  deps: MediaAdapterDeps,
-  index: number
-): Record<string, unknown> | null {
-  const video = (pair.video || '').trim()
-  const audio = (pair.audio || '').trim()
-  if (!video || !audio) return null
-
-  const subtitleRaw = nullableString(pair.subtitle)
-  let subtitle: string | null = null
-  let subtitleType: 'srt' | 'ass' | null = null
-  if (subtitleRaw) {
-    const ext = path.extname(subtitleRaw).toLowerCase()
-    if (ext === '.srt') {
-      subtitle = subtitleRaw
-      subtitleType = pair.subtitleType === 'ass' || pair.subtitleType === 'srt' ? pair.subtitleType : 'srt'
-    } else if (ext === '.ass' || ext === '.ssa') {
-      subtitle = subtitleRaw
-      subtitleType = 'ass'
-    } else {
-      deps.onLog?.(
-        MEDIA_SCOPE,
-        `[合并] 第 ${index + 1} 对字幕 ${path.basename(subtitleRaw)} 不是 srt/ass，按无字幕处理。`,
-        'warn'
-      )
-    }
-  }
-
-  const audioType = pair.audioType === 'm4a' || pair.audioType === 'weba' ? pair.audioType : 'auto'
-  return { video, audio, subtitle, subtitleType, audioType }
-}
-
-export async function mergeRun(
-  options: MergeRunOptions,
-  deps: MediaAdapterDeps = {}
-): Promise<MergeRunResult> {
-  const requestId = deps.requestId?.() || randomUUID()
-  const mode = options.mode === 'manual' ? 'manual' : options.mode === 'auto' ? 'auto' : null
-  if (!mode) {
-    return {
-      ok: false,
-      status: 'failed',
-      result: null,
-      error: { code: 'invalid-request', message: '合并模式必须是 auto 或 manual。', detail: null, retryable: false }
-    }
-  }
-
-  const inputDir = nullableString(options.inputDir)
-  const pairOptions = Array.isArray(options.pairs) ? options.pairs : []
-  const selection = Array.isArray(options.selection)
-    ? options.selection.filter((item) => typeof item === 'string' && item.trim().length > 0)
-    : []
-
-  if (mode === 'auto') {
-    if (!inputDir) {
-      return {
-        ok: false,
-        status: 'failed',
-        result: null,
-        error: { code: 'invalid-request', message: '自动模式必须提供待合并目录 inputDir。', detail: null, retryable: false }
-      }
-    }
-    if (pairOptions.length > 0) {
-      return {
-        ok: false,
-        status: 'failed',
-        result: null,
-        error: { code: 'invalid-request', message: '自动模式不允许传入 pairs。', detail: null, retryable: false }
-      }
-    }
-  } else {
-    if (inputDir) {
-      return {
-        ok: false,
-        status: 'failed',
-        result: null,
-        error: { code: 'invalid-request', message: '手动模式不允许传入 inputDir。', detail: null, retryable: false }
-      }
-    }
-    if (pairOptions.length < 1) {
-      return {
-        ok: false,
-        status: 'failed',
-        result: null,
-        error: { code: 'invalid-request', message: '手动模式至少需要一对视频与音轨。', detail: null, retryable: false }
-      }
-    }
-    if (selection.length > 0) {
-      return {
-        ok: false,
-        status: 'failed',
-        result: null,
-        error: { code: 'invalid-request', message: '手动模式不允许传入 selection。', detail: null, retryable: false }
-      }
-    }
-    if (options.force === true) {
-      return {
-        ok: false,
-        status: 'failed',
-        result: null,
-        error: { code: 'invalid-request', message: '手动模式不允许 force=true。', detail: null, retryable: false }
-      }
-    }
-  }
-
-  // 原生引擎（Round13）：进程内直调 merge-native，不再起 Python 服务。
-  // 入参校验仍由上面的本地逻辑先做（与旧适配层文案一致），通过后再交原生执行器。
-  if (resolveMediaEngine(deps) === 'native') {
-    try {
-      return await runMergeNative(options, {
-        onLog: deps.onLog,
-        onProgress: deps.onProgress,
-        ffmpeg: deps.ffmpeg,
-        ffprobe: deps.ffprobe
-      })
-    } catch (error) {
-      return {
-        ok: false,
-        status: 'failed',
-        result: null,
-        error: {
-          code: 'internal',
-          message: `合并原生执行器异常：${errorMessage(error)}`,
-          detail: null,
-          retryable: false
-        }
-      }
-    }
-  }
-
-  const assMode = options.assMode === 'mkv' || options.assMode === 'ignore' ? options.assMode : 'burn'
-  const pairs: Record<string, unknown>[] = []
-  if (mode === 'manual') {
-    for (let index = 0; index < pairOptions.length; index += 1) {
-      const normalized = normalizeMergePair(pairOptions[index], deps, index)
-      if (!normalized) {
-        return {
-          ok: false,
-          status: 'failed',
-          result: null,
-          error: {
-            code: 'invalid-request',
-            message: `第 ${index + 1} 对缺少视频或音轨路径。`,
-            detail: null,
-            retryable: false
-          }
-        }
-      }
-      pairs.push(normalized)
-    }
-  }
-
-  const timeoutMs =
-    typeof options.timeoutMs === 'number' && Number.isFinite(options.timeoutMs) && options.timeoutMs > 0
-      ? Math.floor(options.timeoutMs)
-      : MEDIA_BATCH_TIMEOUT_MS
-  const params: Record<string, unknown> = {
-    mode,
-    inputDir,
-    pairs,
-    selection,
-    outDir: nullableString(options.outDir),
-    assMode,
-    force: options.force === true,
-    timeoutMs
-  }
-
-  deps.onLog?.(
-    MEDIA_SCOPE,
-    mode === 'auto'
-      ? `[合并] 自动配对：${inputDir}`
-      : `[合并] 手动配对：${pairs.length} 对`,
-    'dim'
-  )
-
-  const { envelope } = await invokeMediaService('merge-run', params, deps, { requestId, timeoutMs })
-
-  if (!envelope.ok) return mergeFailure(envelope, deps)
-
-  const result = envelope.result ? mergeResultFromWire(envelope.result) : null
-  if (!result) {
-    return {
-      ok: false,
-      status: 'failed',
-      result: null,
-      error: { code: 'internal', message: '合并服务返回的 result 不符合契约。', detail: null, retryable: false }
-    }
-  }
-
-  deps.onLog?.(
-    MEDIA_SCOPE,
-    `[完成] 合并 ${result.okCount}/${result.items.length} 对 → ${result.outDir}`,
-    'ok'
-  )
-  return { ok: true, status: 'ok', result, error: null }
-}
-
-/* ------------------------------------------------------------------ *
- * split-run（视频切片；segments 必须等于 outputs.length）
- * ------------------------------------------------------------------ */
-
-function splitFailure(
-  envelope: MediaEnvelope,
-  deps: MediaAdapterDeps
-): SplitRunResult {
-  if (envelope.status === 'partial' && envelope.result) {
-    const result = splitResultFromWire(envelope.result)
-    if (!result) {
-      reportMediaFailure(envelope, deps)
-      return {
-        ok: false,
-        status: 'failed',
-        result: null,
-        error: { code: 'internal', message: '切片服务返回的 result 不符合契约。', detail: null, retryable: false }
-      }
-    }
-    // ADR §6.2：segments 必须等于 outputs.length，partial 信封同样校验（与 ok 分支同口径）。
-    if (result.segments !== result.outputs.length) {
-      return {
-        ok: false,
-        status: 'failed',
-        result: null,
-        error: {
-          code: 'internal',
-          message: `切片服务返回的 segments（${result.segments}）与 outputs 数量（${result.outputs.length}）不一致。`,
-          detail: null,
-          retryable: false
-        }
-      }
-    }
-    reportMediaPartial(envelope, deps)
-    const error = mediaErrorFromEnvelope(envelope.error)
-    return {
-      ok: false,
-      status: 'partial',
-      result,
-      error: { ...error, code: 'partial', partialOutput: true }
-    }
-  }
-  if (envelope.status === 'canceled' && envelope.result) {
-    const result = splitResultFromWire(envelope.result)
-    if (result && result.segments === result.outputs.length) {
-      deps.onLog?.(
-        MEDIA_SCOPE,
-        `[取消] 切片已取消，已保留 ${result.segments}/${result.plannedSegments} 段`,
-        'warn'
-      )
-      return {
-        ok: false,
-        status: 'canceled',
-        result,
-        error: mediaErrorFromEnvelope(envelope.error)
-      }
-    }
-  }
-  reportMediaFailure(envelope, deps)
-  return {
-    ok: false,
-    status:
-      envelope.status === 'timeout'
-        ? 'timeout'
-        : envelope.status === 'canceled'
-          ? 'canceled'
-          : 'failed',
-    result: null,
-    error: mediaErrorFromEnvelope(envelope.error)
-  }
-}
-
-function splitResultFromWire(data: Record<string, unknown>): SplitResultDto | null {
-  const source = asString(data.source)
-  const outDir = asString(data.outDir)
-  if (!source || !outDir) return null
-
-  const outputs: SplitOutputDto[] = []
-  for (const item of asArray(data.outputs)) {
-    const rec = asRecord(item)
-    if (!rec) continue
-    // ADR §5.5：每段必须 verified:true；未过校验的段不得出现在 outputs。
-    if (rec.verified !== true) continue
-    const mode = rec.mode === 'encode' ? 'encode' : 'copy'
-    outputs.push({
-      index: asInteger(rec.index),
-      path: asString(rec.path),
-      mode,
-      seconds: asNumber(rec.seconds),
-      size: asInteger(rec.size),
-      verified: true
-    })
-  }
-
-  const failed: SplitFailureDto[] = []
-  for (const item of asArray(data.failed)) {
-    const rec = asRecord(item)
-    if (!rec) continue
-    failed.push({
-      index: asInteger(rec.index),
-      start: asNumber(rec.start),
-      end: asNumber(rec.end),
-      error: asString(rec.error)
-    })
-  }
-
-  return {
-    source,
-    outDir,
-    plannedSegments: asInteger(data.plannedSegments),
-    segments: asInteger(data.segments),
-    outputs,
-    warnings: asArray(data.warnings).filter((item): item is string => typeof item === 'string' && item.length > 0),
-    failed
-  }
-}
-
-export async function splitRun(
-  options: SplitRunOptions,
-  deps: MediaAdapterDeps = {},
-  signal?: AbortSignal
-): Promise<SplitRunResult> {
-  const requestId = deps.requestId?.() || randomUUID()
-  const file = (options.file || '').trim()
-  if (!file) {
-    return {
-      ok: false,
-      status: 'failed',
-      result: null,
-      error: { code: 'invalid-request', message: '请先选择要切片的视频文件。', detail: null, retryable: false }
-    }
-  }
-
-  const points = nullableString(options.points)
-  const durations = nullableString(options.durations)
-  if (points && durations) {
-    return {
-      ok: false,
-      status: 'failed',
-      result: null,
-      error: {
-        code: 'invalid-request',
-        message: 'points 与 durations 只能二选一，不能同时提供。',
-        detail: null,
-        retryable: false
-      }
-    }
-  }
-  if (!points && !durations) {
-    return {
-      ok: false,
-      status: 'failed',
-      result: null,
-      error: {
-        code: 'invalid-request',
-        message: '必须提供切点 points 或分段时长 durations 之一。',
-        detail: null,
-        retryable: false
-      }
-    }
-  }
-
-  // 原生引擎（Round13）：进程内直调 split-native，不再起 Python 服务。
-  if (resolveMediaEngine(deps) === 'native') {
-    try {
-      return await runSplitNative(
-        { ...options, file, points: points || null, durations: durations || null },
-        {
-          onLog: deps.onLog,
-          onProgress: deps.onProgress,
-          ffmpeg: deps.ffmpeg,
-          ffprobe: deps.ffprobe,
-          dataRoot: deps.dataRoot
-        },
-        signal
-      )
-    } catch (error) {
-      return {
-        ok: false,
-        status: 'failed',
-        result: null,
-        error: {
-          code: 'internal',
-          message: `切片原生执行器异常：${errorMessage(error)}`,
-          detail: null,
-          retryable: false
-        }
-      }
-    }
-  }
-
-  // 缺省必填化后再发送（ADR §5.5）：mode 默认 auto，verify 默认 quick。
-  const mode = options.mode === 'copy' || options.mode === 'encode' ? options.mode : 'auto'
-  const verify = options.verify === 'full' ? 'full' : 'quick'
-  const timeoutMs =
-    typeof options.timeoutMs === 'number' && Number.isFinite(options.timeoutMs) && options.timeoutMs > 0
-      ? Math.floor(options.timeoutMs)
-      : MEDIA_BATCH_TIMEOUT_MS
-  const cancelJobId = (options.jobId || '').trim()
-  const params: Record<string, unknown> = {
-    file,
-    points,
-    durations,
-    mode,
-    verify,
-    out: nullableString(options.out),
-    timeoutMs,
-    ...(cancelJobId ? { jobId: cancelJobId } : {})
-  }
-
-  deps.onLog?.(
-    MEDIA_SCOPE,
-    `[切片] ${path.basename(file)} / ${mode} / ${verify}${points ? ' / 切点' : ' / 时长'}`,
-    'dim'
-  )
-
-  // Python 回退的取消：JobManager abort 时调用 download-cancel 写
-  // data/media_jobs/<jobId>/cancel.request，Python 侧 _op_split_run 轮询该文件。
-  let removeAbort: (() => void) | null = null
-  if (signal && cancelJobId) {
-    const requestCancel = (): void => {
-      void downloadCancel(
-        { jobId: cancelJobId, waitMs: 5000 },
-        { runner: deps.runner, config: deps.config, dataRoot: deps.dataRoot }
-      ).catch(() => undefined)
-    }
-    if (signal.aborted) requestCancel()
-    else {
-      signal.addEventListener('abort', requestCancel, { once: true })
-      removeAbort = () => signal.removeEventListener('abort', requestCancel)
-    }
-  }
-
-  let envelope: MediaEnvelope
-  try {
-    ;({ envelope } = await invokeMediaService('split-run', params, deps, { requestId, timeoutMs }))
-  } finally {
-    removeAbort?.()
-  }
-
-  if (!envelope.ok) return splitFailure(envelope, deps)
-
-  const result = envelope.result ? splitResultFromWire(envelope.result) : null
-  if (!result) {
-    return {
-      ok: false,
-      status: 'failed',
-      result: null,
-      error: { code: 'internal', message: '切片服务返回的 result 不符合契约。', detail: null, retryable: false }
-    }
-  }
-  if (result.segments !== result.outputs.length) {
-    // ADR §6.2：split 的 segments 必须等于 outputs.length，不等视为内部错误。
-    return {
-      ok: false,
-      status: 'failed',
-      result: null,
-      error: {
-        code: 'internal',
-        message: `切片服务返回的 segments（${result.segments}）与 outputs 数量（${result.outputs.length}）不一致。`,
-        detail: null,
-        retryable: false
-      }
-    }
-  }
-
-  deps.onLog?.(
-    MEDIA_SCOPE,
-    `[完成] 切片 ${result.segments}/${result.plannedSegments} 段 → ${result.outDir}`,
-    'ok'
-  )
-  return { ok: true, status: 'ok', result, error: null }
 }

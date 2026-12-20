@@ -1,9 +1,8 @@
 /**
  * 功能：视频切片（split:run）。
- * Round13 起默认走进程内原生执行器（split-native.ts，照 Python split_video 口径）；
- * `VT_MEDIA_ENGINE=python` 可回退到 Python media-service。
+ * 固定走进程内原生执行器（split-native.ts），无 Python 回退。
  * 统一经 JobManager（pool=split，默认并发 1）：运行中取消走 `job:command cancel`；
- * partial 由适配层保留 result 并固定 error.code='partial'，绝不当作成功。
+ * partial 保留 result 并固定 error.code='partial'，绝不当作成功。
  */
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'
 import { getJobManager } from '../../services/jobs'
