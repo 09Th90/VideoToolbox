@@ -11,7 +11,14 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { BrowserWindow, dialog } from 'electron'
-import type { MediaFileKind, PickMediaOptions, PickMediaResult } from '../../shared/types'
+import type {
+  MediaFileKind,
+  PickMediaOptions,
+  PickMediaResult,
+  PickSaveFileFilter,
+  PickSaveFileOptions,
+  PickSaveFileResult
+} from '../../shared/types'
 import { programRoot } from './portable-paths'
 
 export const VIDEO_EXTENSIONS = [
@@ -51,6 +58,9 @@ export interface MediaDialogDeps {
   readonly showOpen?: (
     options: Electron.OpenDialogOptions
   ) => Promise<Electron.OpenDialogReturnValue>
+  readonly showSave?: (
+    options: Electron.SaveDialogOptions
+  ) => Promise<Electron.SaveDialogReturnValue>
 }
 
 function defaultShowOpen(
@@ -58,6 +68,13 @@ function defaultShowOpen(
 ): Promise<Electron.OpenDialogReturnValue> {
   const win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0] || null
   return win ? dialog.showOpenDialog(win, options) : dialog.showOpenDialog(options)
+}
+
+function defaultShowSave(
+  options: Electron.SaveDialogOptions
+): Promise<Electron.SaveDialogReturnValue> {
+  const win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0] || null
+  return win ? dialog.showSaveDialog(win, options) : dialog.showSaveDialog(options)
 }
 
 function optionalText(value: unknown): string | undefined {
@@ -130,5 +147,92 @@ export async function pickMediaFile(
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     return { ok: false, code: 'dialog-failed', error: '文件选择失败：' + message }
+  }
+}
+
+/** 另存为过滤器校验：只接受非空 name + 非空 extensions 数组，扩展名去前导点并规范化。 */
+function normalizeSaveFilters(
+  raw: unknown
+): { ok: true; filters: Electron.FileFilter[] } | { ok: false; error: string } {
+  if (raw == null) return { ok: true, filters: [] }
+  if (!Array.isArray(raw)) return { ok: false, error: 'filters 必须是数组' }
+  if (raw.length > 16) return { ok: false, error: 'filters 数量过多' }
+  const filters: Electron.FileFilter[] = []
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') {
+      return { ok: false, error: 'filters 项必须是对象' }
+    }
+    const candidate = item as Partial<PickSaveFileFilter>
+    const name = typeof candidate.name === 'string' ? candidate.name.trim() : ''
+    if (!name || name.length > 64) {
+      return { ok: false, error: 'filters.name 必须是非空字符串' }
+    }
+    if (!Array.isArray(candidate.extensions) || candidate.extensions.length === 0) {
+      return { ok: false, error: 'filters.extensions 必须是非空数组' }
+    }
+    if (candidate.extensions.length > 32) {
+      return { ok: false, error: 'filters.extensions 数量过多' }
+    }
+    const extensions: string[] = []
+    for (const ext of candidate.extensions) {
+      if (typeof ext !== 'string') {
+        return { ok: false, error: 'filters.extensions 项必须是字符串' }
+      }
+      const normalized = ext.trim().replace(/^\.+/, '').toLowerCase()
+      if (!normalized || !/^[a-z0-9*_-]+$/.test(normalized)) {
+        return { ok: false, error: 'filters.extensions 含非法扩展名' }
+      }
+      if (!extensions.includes(normalized)) extensions.push(normalized)
+    }
+    if (extensions.length === 0) {
+      return { ok: false, error: 'filters.extensions 必须是非空数组' }
+    }
+    filters.push({ name, extensions })
+  }
+  return { ok: true, filters }
+}
+
+/**
+ * 弹出系统另存为对话框并返回目标路径。
+ *
+ * 只显示对话框，不创建目录、不写文件、不修改任何状态；取消返回 `{ ok: true, canceled: true }`。
+ * 过滤器与默认路径先做校验，非法输入直接失败，不弹窗。
+ */
+export async function pickSaveFile(
+  options: PickSaveFileOptions = {},
+  deps: MediaDialogDeps = {}
+): Promise<PickSaveFileResult> {
+  const raw = options && typeof options === 'object' ? options : {}
+  const show = deps.showSave ?? defaultShowSave
+
+  if (raw.defaultPath !== undefined && raw.defaultPath !== null && typeof raw.defaultPath !== 'string') {
+    return { ok: false, canceled: false, error: '默认路径必须是字符串' }
+  }
+  const defaultPathRaw = optionalText(raw.defaultPath)
+  if (defaultPathRaw !== undefined && !path.isAbsolute(defaultPathRaw)) {
+    return { ok: false, canceled: false, error: '默认路径必须使用绝对路径' }
+  }
+  const checkedFilters = normalizeSaveFilters(raw.filters)
+  if (!checkedFilters.ok) {
+    return { ok: false, canceled: false, error: checkedFilters.error }
+  }
+
+  try {
+    const dialogOptions: Electron.SaveDialogOptions = {
+      title: optionalText(raw.title) || '另存为'
+    }
+    if (defaultPathRaw !== undefined) dialogOptions.defaultPath = defaultPathRaw
+    if (checkedFilters.filters.length > 0) dialogOptions.filters = checkedFilters.filters
+    const result = await show(dialogOptions)
+    if (result.canceled || !result.filePath) {
+      return { ok: true, canceled: true }
+    }
+    if (!path.isAbsolute(result.filePath)) {
+      return { ok: false, canceled: false, error: '另存为对话框返回了非绝对路径' }
+    }
+    return { ok: true, canceled: false, path: result.filePath }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    return { ok: false, canceled: false, error: '另存为对话框失败：' + message }
   }
 }

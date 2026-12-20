@@ -75,7 +75,7 @@
     "test:media:electron": "npm run build && electron tools/media/electron-ipc-check.js",
     "test:media:plug": "node tools/media/media-plug-test.mjs",
     "test:editor:python": "node --import tsx --test tools/editor/python.test.ts",
-    "test:editor:unit": "node --import tsx --test tools/editor/editor-service.test.ts tools/editor/player-daemon.test.ts tools/editor/overlay-model.test.ts",
+    "test:editor:unit": "node --import tsx --test tools/editor/editor-service.test.ts tools/editor/player-daemon.test.ts tools/editor/overlay-model.test.ts tools/editor/export-modal.test.ts",
     "test:editor:electron": "npm run build && electron tools/editor/electron-editor-check.js",
     "test:editor:plug": "node tools/editor/editor-plug-test.mjs",
     "test:library:python": "node --import tsx --test tools/library/python.test.ts",

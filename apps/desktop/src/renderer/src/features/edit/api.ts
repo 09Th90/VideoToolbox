@@ -24,6 +24,8 @@ import type {
   EditorWaveformResult,
   PlayerApi,
   PlayerControlsApi,
+  PickSaveFileOptions,
+  PickSaveFileResult,
   StylePreset,
   StylePresetsImportResult,
   StylePresetsListResult,
@@ -192,6 +194,36 @@ export async function pickMediaFile(
     return { ok: true, canceled: false, path: result.path, name: result.name, kind: result.kind }
   } catch (error) {
     return { ok: false, canceled: false, error: '文件选择失败：' + errorText(error) }
+  }
+}
+
+export interface PickSaveOutcome {
+  ok: boolean
+  canceled: boolean
+  path?: string
+  error?: string
+}
+
+/**
+ * 原生另存为包装（dialog:pickSaveFile）：只取路径，不写盘。
+ * 桥缺失返回可读失败；取消返回 `{ ok: true, canceled: true }`。
+ */
+export async function pickSavePath(
+  api: SubtitleApi,
+  options: PickSaveFileOptions = {}
+): Promise<PickSaveOutcome> {
+  if (typeof api.pickSaveFile !== 'function') {
+    return { ok: false, canceled: false, error: '宿主未接入原生另存为对话框（dialog:pickSaveFile）' }
+  }
+  try {
+    const result: PickSaveFileResult = await api.pickSaveFile(options)
+    if (result.canceled) return { ok: true, canceled: true }
+    if (!result.ok || !result.path) {
+      return { ok: false, canceled: false, error: result.error || '另存为对话框未返回路径' }
+    }
+    return { ok: true, canceled: false, path: result.path }
+  } catch (error) {
+    return { ok: false, canceled: false, error: '另存为对话框失败：' + errorText(error) }
   }
 }
 

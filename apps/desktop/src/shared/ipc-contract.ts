@@ -79,6 +79,8 @@ import type {
   PickDirectoryResult,
   PickMediaOptions,
   PickMediaResult,
+  PickSaveFileOptions,
+  PickSaveFileResult,
   PickSrtOptions,
   PickSrtResult,
   PlayerApi,
@@ -150,6 +152,7 @@ export interface IpcContract {
   'status:get': { args: []; result: StatusGetResult }
   'info:probe': { args: [path: string]; result: MediaProbeResult }
   'dialog:pickMedia': { args: [options?: PickMediaOptions]; result: PickMediaResult }
+  'dialog:pickSaveFile': { args: [options?: PickSaveFileOptions]; result: PickSaveFileResult }
 
   'download:probe': { args: [url: string]; result: DownloadProbeResult }
   'download:start': { args: [options: DownloadStartOptions]; result: DownloadRunResult }
@@ -224,6 +227,7 @@ export const IPC_CHANNELS = {
   statusGet: 'status:get',
   infoProbe: 'info:probe',
   pickMedia: 'dialog:pickMedia',
+  pickSaveFile: 'dialog:pickSaveFile',
   downloadProbe: 'download:probe',
   downloadStart: 'download:start',
   downloadCancel: 'download:cancel',
@@ -279,7 +283,7 @@ export const FEATURE_IPC_CHANNELS = {
   settings: ['settings:get', 'settings:patch', 'settings:test', 'settings:pickDirectory', 'settings:action', 'ai:discover'],
   status: ['status:get'],
   info: ['info:probe'],
-  dialog: ['dialog:pickMedia'],
+  dialog: ['dialog:pickMedia', 'dialog:pickSaveFile'],
   download: ['download:probe', 'download:start', 'download:cancel'],
   merge: ['merge:run', 'merge:preview'],
   split: ['split:run'],
@@ -350,6 +354,7 @@ export const PRELOAD_INVOKE_CHANNELS = {
   statusGet: IPC_CHANNELS.statusGet,
   infoProbe: IPC_CHANNELS.infoProbe,
   pickMedia: IPC_CHANNELS.pickMedia,
+  pickSaveFile: IPC_CHANNELS.pickSaveFile,
   downloadProbe: IPC_CHANNELS.downloadProbe,
   downloadStart: IPC_CHANNELS.downloadStart,
   downloadCancel: IPC_CHANNELS.downloadCancel,

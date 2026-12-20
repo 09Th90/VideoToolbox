@@ -456,6 +456,28 @@ export interface PickMediaResult {
   code?: 'dialog-failed'
 }
 
+/** 另存为对话框过滤器：name 非空，extensions 不带前导点。 */
+export interface PickSaveFileFilter {
+  name: string
+  extensions: string[]
+}
+
+/** dialog:pickSaveFile 入参：只显示系统另存为并回传路径，不写盘。 */
+export interface PickSaveFileOptions {
+  title?: string
+  /** 必须是绝对路径；仅作为对话框初始位置/文件名。 */
+  defaultPath?: string
+  filters?: PickSaveFileFilter[]
+}
+
+/** dialog:pickSaveFile 出参；取消返回 `{ ok: true, canceled: true }`。 */
+export interface PickSaveFileResult {
+  ok: boolean
+  canceled: boolean
+  path?: string
+  error?: string
+}
+
 /** status / info 两个只读 Python 服务共用的失败码（与设置服务同口径，不含设置专属码）。 */
 export type PythonServiceErrorCode =
   | 'python-not-configured'
@@ -1404,6 +1426,8 @@ export interface SubtitleApi {
   statusGet(): Promise<StatusGetResult>
   infoProbe(path: string): Promise<MediaProbeResult>
   pickMedia(options?: PickMediaOptions): Promise<PickMediaResult>
+  /** 原生另存为对话框：仅返回绝对路径，不写盘；取消返回 canceled。 */
+  pickSaveFile(options?: PickSaveFileOptions): Promise<PickSaveFileResult>
 
   ffmpegCheck(): Promise<FfmpegSelfCheck>
   calibModes(): Promise<CalibModeInfo[]>

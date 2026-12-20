@@ -430,6 +430,7 @@ export function EditFeaturePage({
       <ExportModal
         open={workspace.exportOpen}
         workspace={workspace}
+        api={api}
         onClose={workspace.closeExport}
         onOpenCompose={() => setComposeOpen(true)}
       />

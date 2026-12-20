@@ -83,7 +83,7 @@ const SETTINGS_CHANNELS = [
 ] as const
 
 /** 第三轮新增 3 个跨功能服务通道，逐字固化。 */
-const SERVICE_CHANNELS = ['status:get', 'info:probe', 'dialog:pickMedia'] as const
+const SERVICE_CHANNELS = ['status:get', 'info:probe', 'dialog:pickMedia', 'dialog:pickSaveFile'] as const
 
 /** 新增 compose 1 个通道。 */
 const COMPOSE_CHANNELS = ['compose:run'] as const
@@ -313,7 +313,7 @@ test('settings 6 通道：契约、常量、归属表、preload 方法四重一�
     aiDiscover: PRELOAD_INVOKE_CHANNELS.aiDiscover
   }
   assert.deepEqual(sorted(Object.values(preloadSettings)), sorted(SETTINGS_CHANNELS))
-  assert.equal(Object.keys(PRELOAD_INVOKE_CHANNELS).length, 49, 'preload 白名单应为 49 个 invoke 方法')
+  assert.equal(Object.keys(PRELOAD_INVOKE_CHANNELS).length, 50, 'preload 白名单应为 50 个 invoke 方法')
 })
 
 test('settings 6 通道：settings 功能挂载后注册 6 个，旧通道不被覆盖', () => {
@@ -487,7 +487,7 @@ test('12 / settings 4 / compose 1 / 服务 3 / 媒体 5 / 编辑 4 / 视频库 2
   assert.equal(all.size, IPC_CHANNEL_LIST.length, `当前契约应为 ${IPC_CHANNEL_LIST.length} 通道`)
 
   const settingsMethods = ['settingsGet', 'settingsPatch', 'settingsTest', 'pickDirectory', 'action', 'aiDiscover']
-  const serviceMethods = ['statusGet', 'infoProbe', 'pickMedia']
+  const serviceMethods = ['statusGet', 'infoProbe', 'pickMedia', 'pickSaveFile']
   const composeMethods = ['composeRun']
   const voiceprintMethods = ['voiceprintCall']
   const mediaMethods = ['downloadProbe', 'downloadStart', 'downloadCancel', 'mergeRun', 'mergePreview', 'splitRun']
@@ -619,6 +619,7 @@ test('preload invoke 全部走白名单常量，不手写 settings / 服务 / �
     'statusGet',
     'infoProbe',
     'pickMedia',
+    'pickSaveFile',
     'composeRun',
     'voiceprintCall',
     'downloadProbe',
@@ -674,17 +675,19 @@ test('主进程 ipc.ts 功能装配顺序固定：旧 7 项顺序不变、compos
   assert.match(text, /FEATURE_IPC_CHANNELS/)
 })
 
-test('新增 status / info / dialog 3 通道：契约、归属、preload 独立且不挤占旧 16', () => {
+test('status / info / dialog 4 通道：契约、归属、preload 独立且不挤占旧通道', () => {
   assert.deepEqual([...FEATURE_IPC_CHANNELS.status], ['status:get'])
   assert.deepEqual([...FEATURE_IPC_CHANNELS.info], ['info:probe'])
-  assert.deepEqual([...FEATURE_IPC_CHANNELS.dialog], ['dialog:pickMedia'])
+  assert.deepEqual([...FEATURE_IPC_CHANNELS.dialog], ['dialog:pickMedia', 'dialog:pickSaveFile'])
 
   assert.equal(IPC_CHANNELS.statusGet, 'status:get')
   assert.equal(IPC_CHANNELS.infoProbe, 'info:probe')
   assert.equal(IPC_CHANNELS.pickMedia, 'dialog:pickMedia')
+  assert.equal(IPC_CHANNELS.pickSaveFile, 'dialog:pickSaveFile')
   assert.equal(PRELOAD_INVOKE_CHANNELS.statusGet, 'status:get')
   assert.equal(PRELOAD_INVOKE_CHANNELS.infoProbe, 'info:probe')
   assert.equal(PRELOAD_INVOKE_CHANNELS.pickMedia, 'dialog:pickMedia')
+  assert.equal(PRELOAD_INVOKE_CHANNELS.pickSaveFile, 'dialog:pickSaveFile')
 
   const owned = new Set<string>(Object.values(FEATURE_IPC_CHANNELS).flat() as string[])
   assert.equal(owned.size, IPC_CHANNEL_LIST.length, `归属表应覆盖 ${IPC_CHANNEL_LIST.length} 通道`)
@@ -719,19 +722,19 @@ test('新增 status / info / dialog 3 通道：契约、归属、preload 独立�
   assert.equal(PRELOAD_INVOKE_CHANNELS.liveCommand, 'live:command')
 })
 
-test('新增 3 服务功能可独立挂载：先注册服务 3 个通道，settings 再挂载不受影响', () => {
+test('新增 status / info / dialog 服务功能可独立挂载：先注册服务 4 个通道，settings 再挂载不受影响', () => {
   const bus = new FakeIpcMain()
   const registry = new IpcFeatureRegistry(bus)
 
   registry.registerFeatureIpc('status', statusHandlers)
   registry.registerFeatureIpc('info', infoHandlers)
   registry.registerFeatureIpc('dialog', dialogHandlers)
-  assert.equal(bus.handlers.size, 3, '三个服务各注册 1 个通道')
+  assert.equal(bus.handlers.size, 4, '三个服务共注册 4 个通道（status 1 + info 1 + dialog 2）')
   assert.deepEqual(sorted(registry.registeredChannels()), sorted(SERVICE_CHANNELS))
 
   const { handlers: settingsCombined } = fakeSettingsDeps()
   registry.registerFeatureIpc('settings', settingsCombined)
-  assert.equal(bus.handlers.size, 3 + SETTINGS_CHANNELS.length, `服务 3 + settings ${SETTINGS_CHANNELS.length} 个`)
+  assert.equal(bus.handlers.size, 4 + SETTINGS_CHANNELS.length, `服务 4 + settings ${SETTINGS_CHANNELS.length} 个`)
   assert.deepEqual(sorted(Object.keys(settingsCombined)), sorted(SETTINGS_CHANNELS))
   for (const channel of SETTINGS_CHANNELS) {
     assert.equal(bus.handlers.has(channel), true, `settings 通道 ${channel} 应已注册`)

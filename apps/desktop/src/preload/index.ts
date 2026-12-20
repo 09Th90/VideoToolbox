@@ -230,6 +230,7 @@ const apiImpl: SubtitleApi &
   statusGet: () => invoke(PRELOAD_INVOKE_CHANNELS.statusGet),
   infoProbe: (path) => invoke(PRELOAD_INVOKE_CHANNELS.infoProbe, path),
   pickMedia: (options) => invoke(PRELOAD_INVOKE_CHANNELS.pickMedia, options),
+  pickSaveFile: (options) => invoke(PRELOAD_INVOKE_CHANNELS.pickSaveFile, options),
 
   ffmpegCheck: () => invoke(PRELOAD_INVOKE_CHANNELS.ffmpegCheck),
   calibModes: () => invoke(PRELOAD_INVOKE_CHANNELS.calibModes),
