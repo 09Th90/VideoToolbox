@@ -702,3 +702,15 @@ const panels = shell?.listPanels('download') ?? []
 - 未发起真实外网下载；只用本地 HTTP mock。
 - 未实现 download/merge/split 页面与队列；本 ADR 只冻结。
 - 未删除 `DownloadPage.tsx` mock；R5 实现任务接管 `download` 积木时删除。
+
+---
+
+## 13. 后续修订（ADR-110 / 体验补齐，2026-12-20）
+
+本轮经批准在既有冻结契约上做兼容性扩展，相应条目以本节为准：
+
+1. **D3（op 集合）**：新增 `download-pause`、`download-resume` 两个幂等 op，与 `download-cancel` 共用媒体任务目录控制文件（增加 `pause.request` / `resume.request`）；`split-run` 允许可选 `jobId`（Python 回退路径据此轮询取消文件）。
+2. **D5（队列）**：调度真源迁移为主进程统一 `JobManager`（见 `docs/adr/ADR-110-unified-job-abstraction.md`）；按 pool 分池，下载池仍默认 2、硬范围 1–6，调低不打断运行中任务；暂停释放槽位，恢复重新拿槽；重复 id 仍拒绝。
+3. **D11（事件平面）**：新增独立 `job:command` / `job:event` 平面，不计业务通道、不进 `IpcEventContract`；旧 `subtitle:log` / `subtitle:progress` 保留，进度事件新增可选 `speed` / `eta` / `stage` 字段（旧消费方可忽略）。
+4. **业务通道**：新增 `merge:preview`（只读配对预览）与 `dialog:pickSaveFile`（原生另存为路径选择，不写文件），同步更新 `contracts/media-service.schema.json`、`shared/ipc-contract.ts` 及 IPC 注册计数测试。
+5. **D13（失败语义）**：`split-run` 新增 `status: 'canceled'` 结果，取消保留已完成分段的 `result`；取消不等同于 `partial` 失败，也不当作成功。

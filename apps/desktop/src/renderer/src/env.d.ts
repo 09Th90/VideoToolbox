@@ -1,5 +1,6 @@
 
 /// <reference types="vite/client" />
+import type { JobControlsApi } from '../../shared/job-contract'
 import type {
   AgentHostApi,
   AppearanceApi,
@@ -48,6 +49,8 @@ declare global {
     agentHost: AgentHostApi
     /** 界面背景图读取：主进程缩放后回 data URL。 */
     appearance: AppearanceApi
+    /** 统一 Job 独立平面（job:command / job:event）；口径同 pipelineControls，不计业务通道。 */
+    jobControls: JobControlsApi
     /** 字幕校准作业 API（window.vt.calibAgent）。 */
     vt: { calibAgent: CalibAgentApi }
     filePath?: {

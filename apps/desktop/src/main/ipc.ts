@@ -54,6 +54,7 @@ import { transcribeHandlers } from './ipc/features/transcribe'
 import { translateHandlers } from './ipc/features/translate'
 import { voiceprintHandlers } from './ipc/features/voiceprint'
 import { ipcRegistry, registerFeatureIpc, unregisterFeatureIpc } from './ipc/host'
+import { registerJobIpc } from './ipc/job-plane'
 import type { FeatureIpcHandlers } from './ipc/registry'
 
 interface FeatureMount {
@@ -101,6 +102,8 @@ export function registerIpc(): void {
   }
   // 悬浮窗独立平面（5 个单向 send）：非契约业务通道，单独挂载。
   registerOverlayIpc()
+  // 统一 Job 独立平面（job:command / job:event）：非业务通道，不计入通道表。
+  registerJobIpc()
   assertAllChannelsRegistered()
 }
 

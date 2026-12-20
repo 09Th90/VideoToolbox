@@ -69,6 +69,7 @@
     "test:settings:real": "npm run build && electron tools/electron_settings_real_smoke.js",
     "test:settings:plug": "node tools/settings/settings-plug-test.mjs",
     "test:settings:electron": "npm run build && electron tools/electron_settings_smoke.js",
+    "test:jobs": "node --import tsx --test tools/jobs/job-manager.test.ts",
     "test:media:unit": "node --import tsx --test tools/media/media-service.test.ts",
     "test:media:python": "node --import tsx --test tools/media/python.test.ts",
     "test:media:electron": "npm run build && electron tools/media/electron-ipc-check.js",

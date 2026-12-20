@@ -37,6 +37,14 @@ import {
   OVERLAY_SEND_CHANNELS
 } from '../shared/live-contract'
 import { WINDOW_EVENT_CHANNELS, WINDOW_SEND_CHANNELS } from '../shared/window-contract'
+import {
+  JOB_COMMAND_CHANNEL,
+  JOB_EVENT_CHANNELS,
+  parseJobCommand,
+  type JobCommandResult,
+  type JobControlsApi,
+  type JobEvent
+} from '../shared/job-contract'
 import type {
   AgentHostApi,
   AgentHostStatus,
@@ -312,7 +320,32 @@ contextBridge.exposeInMainWorld(
   })
 )
 
+/**
+ * 统一 Job 独立平面（口径同 pipelineControls / playerControls）：
+ * job:command invoke + job:event 订阅。不进业务通道白名单，不计业务通道。
+ */
+const jobControls: JobControlsApi = {
+  command: (command) => {
+    const parsed = parseJobCommand(command)
+    if (!parsed) {
+      return Promise.resolve({
+        ok: false,
+        status: 'failed',
+        error: {
+          code: 'invalid-request',
+          message: '无效的 job 命令。',
+          detail: null,
+          retryable: false
+        }
+      } satisfies JobCommandResult)
+    }
+    return ipcRenderer.invoke(JOB_COMMAND_CHANNEL, parsed) as Promise<JobCommandResult>
+  },
+  onEvent: (callback) => subscribeRaw<JobEvent>(JOB_EVENT_CHANNELS.event, callback)
+}
+
 contextBridge.exposeInMainWorld('winControls', Object.freeze(winControls))
+contextBridge.exposeInMainWorld('jobControls', Object.freeze(jobControls))
 contextBridge.exposeInMainWorld('playerControls', Object.freeze(playerControls))
 contextBridge.exposeInMainWorld('pipelineControls', Object.freeze(pipelineControls))
 contextBridge.exposeInMainWorld('liveControls', Object.freeze(liveControls))
