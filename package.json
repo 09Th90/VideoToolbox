@@ -21,6 +21,8 @@
     "version:stamp": "node tools/release/stamp-versions.mjs --stamp",
     "version:manifest": "node tools/release/stamp-versions.mjs --manifest",
     "version:stamp:check": "node tools/release/stamp-versions.mjs --check",
+    "skills:sync": "node tools/skills/sync-agent-skills.mjs --sync",
+    "skills:check": "node tools/skills/sync-agent-skills.mjs --check",
     "test:p0": "node tools/gates/p0-gate.mjs",
     "gate:g1": "node tools/gates/g1-gate.mjs",
     "golden:manifest": "node tools/baseline/golden-manifest.mjs",

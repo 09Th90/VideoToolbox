@@ -79,6 +79,9 @@ jobs:
       - name: 纯 Node 核心契约单测
         run: npm run test:node:core
 
+      - name: 技能镜像与真源一致
+        run: npm run skills:check
+
       - name: 校准单体与 calib_core 真源一致
         run: python engine/scripts/dev/build_calib_monolith.py --check
 
