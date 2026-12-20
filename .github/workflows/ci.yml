@@ -4,11 +4,12 @@ name: CI
 
 # 门禁：
 #   1. 所有受跟踪的 .py 能过 AST 解析（防手滑提交半截文件）
-#   2. 版本号与《文件版本清单》的 blob SHA 一致（防版本漂移）
-#   3. 已跟踪文件里没有明文 API Key（2026-10-22 泄露事件后补）
-#   4. Node 24 类型检查 / workspace 图 / 纯 Node 核心契约单测
-#   5. 校准单体与 engine/src/calib_core 真源一致
-# 不做导入冒烟与 Electron 构建：CI 只跑跨平台可复现的静态检查；
+#   2. 已跟踪文件里没有明文 API Key（2026-10-22 泄露事件后补）
+#   3. Node 24 类型检查 / workspace 图 / 纯 Node 核心契约单测
+#   4. 7 组领域契约测试（含桌面渲染产物 CSP 校验与 Python MCP 契约）
+#   5. 技能镜像与真源一致
+#   6. 校准单体与 engine/src/calib_core 真源一致（术语硬冲突 0）
+# 不做 Electron 启动与安装包构建：桌面构建只生成 CSP 校验产物；
 # 安装包与运行时回归在本地 Windows 环境完成。
 
 on:
@@ -26,7 +27,7 @@ concurrency:
 
 jobs:
   checks:
-    name: 语法、版本与密钥门禁
+    name: 语法、构建、领域测试与密钥门禁
     runs-on: ubuntu-latest
     env:
       # ubuntu-latest 只跑 typecheck / 纯 Node 单测与桌面构建，不启动 Electron；
@@ -93,9 +94,6 @@ jobs:
 
       - name: 校准单体与 calib_core 真源一致
         run: python engine/scripts/dev/build_calib_monolith.py --check
-
-      - name: 版本与文件清单一致性
-        run: node tools/release/stamp-versions.mjs --check
 
       # 服务端唯一一道密钥门禁。GitHub 自带的 secret scanning 只认各厂商
       # 公开格式，sk-sp- 这类私有前缀不会告警（2026-10-15 事故正是如此）。

@@ -6,10 +6,11 @@
 
 > 当前版本：**v4.26.1 开发版**。
 
-## 版本与文件清单
+## 版本与发布校验
 
-- 全部已跟踪文件的归属版本、`@version` 标记与 git blob SHA-1 见 [`文件版本清单.md`](文件版本清单.md)。
-- 打标：`npm run version:stamp`；生成清单：`npm run version:manifest`；校验：`npm run version:stamp:check`。
+- 发布版本以 git tag `vX.Y.Z` 为准，源码版本保留在根 `package.json` 与 `apps/desktop/package.json`。
+- 发布目录随附 `runtime-manifest.json`，记录版本、`sourceCommit`、ASAR 与随包文件的 SHA-256。
+- 发布前用 `npm run release:verify -- --tag vX.Y.Z --manifest <runtime-manifest.json> --runtime-root <resources> --build-report <build-report.json> --installer <安装包.exe>` 校验 tag、版本与哈希是否一致。
 
 ## 程序说明书
 

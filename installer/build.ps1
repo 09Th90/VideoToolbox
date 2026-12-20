@@ -11,6 +11,7 @@
 
     产物：
       dist\installer\视频工具箱TS_Setup_v<版本>.exe
+      dist\installer\runtime-manifest.json
       dist\installer\SHA256SUMS.txt
 #>
 param(
@@ -49,6 +50,26 @@ $productName = "视频工具箱"
 $edition = "TypeScript 客户端 · 开发版"
 $displayName = "视频工具箱（TypeScript 版）"
 $version = [string]$packageJson.version
+
+$sourceCommit = ""
+$sourceTag = $null
+$sourceDirty = $null
+try {
+    & git -C $root rev-parse --is-inside-work-tree 2>$null | Out-Null
+    if ($LASTEXITCODE -eq 0) {
+        $commitText = (& git -C $root rev-parse HEAD 2>$null)
+        if ($LASTEXITCODE -eq 0 -and $commitText) { $sourceCommit = ([string]$commitText).Trim() }
+        $tagText = (& git -C $root describe --tags --exact-match 2>$null)
+        if ($LASTEXITCODE -eq 0 -and $tagText) { $sourceTag = ([string]$tagText).Trim() }
+        $statusText = @(& git -C $root status --porcelain 2>$null)
+        if ($LASTEXITCODE -eq 0) { $sourceDirty = [bool]($statusText | Where-Object { $_ -and $_.Trim() }) }
+    }
+} catch {
+    Write-Host ("  [warn] 无法读取 git 来源信息：{0}" -f $_.Exception.Message)
+}
+$manifestSourceCommit = $null
+if ($sourceCommit -ne "") { $manifestSourceCommit = $sourceCommit }
+
 $description = "视频工具箱：字幕 · 媒体 · 编辑 · 直播工作台"
 $publisher = "VideoToolbox"
 $appId = "{9A5C3F2E-7B14-4D68-8C0A-5E2F91B7D364}"
@@ -373,6 +394,9 @@ if ($bundleEngine) {
 $runtimeManifest = [ordered]@{
     version = $version
     generatedAt = (Get-Date -Format "yyyy-MM-ddTHH:mm:sszzz")
+    sourceCommit = $manifestSourceCommit
+    sourceTag = $sourceTag
+    sourceDirty = $sourceDirty
     files = $manifestFiles
 }
 $runtimeManifest | ConvertTo-Json -Depth 5 | Set-Content -Path (Join-Path $appTarget "runtime-manifest.json") -Encoding UTF8
@@ -432,6 +456,8 @@ $runtimeManifest["asar"] = [ordered]@{
     sha256 = $asarHash
 }
 $runtimeManifest | ConvertTo-Json -Depth 5 | Set-Content -Path (Join-Path $appUnpacked "runtime-manifest.json") -Encoding UTF8
+$outputManifest = Join-Path $OutputDir "runtime-manifest.json"
+Copy-Item (Join-Path $appUnpacked "runtime-manifest.json") $outputManifest -Force
 Remove-Item $appTarget -Recurse -Force
 
 # 卸载器随程序安装
@@ -477,7 +503,11 @@ $report = [ordered]@{
     engineBundle = $engineBundle
     engineRoot = $EngineRoot
     engineSnapshot = $engineSnapshot
+    sourceCommit = $manifestSourceCommit
+    sourceTag = $sourceTag
+    sourceDirty = $sourceDirty
     runtimeManifest = (Join-Path $appUnpacked "runtime-manifest.json")
+    releaseManifest = $outputManifest
     sha256 = $hash
     toolchain = "Windows .NET Framework csc 14.8 + 自研 PayloadBuilder / ResourcePatcher / IconBuilder"
 }

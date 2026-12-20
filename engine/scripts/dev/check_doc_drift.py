@@ -49,20 +49,20 @@ def read(path: str) -> str:
 
 
 def check_version_consistency(readme: str) -> None:
-    """README 顶部 @version 必须等于代码里的 VERSION。"""
+    """README 明示的版本行必须等于代码里的 VERSION。"""
     m_code = re.search(r'^VERSION\s*=\s*"([\d.]+)"', read(QT_ENTRY), re.MULTILINE)
-    m_doc = re.search(r"<!--\s*@version\s*([\d.]+)\s*-->", readme)
+    m_doc = re.search(r"(?:适用版本|Applies to|当前版本|Version)\s*[:：]?\s*\**v?([\d.]+)", readme)
     if not m_code:
         check(False, "版本号一致性", "src/video_toolbox_qt.py 里找不到 VERSION = \"x.y.z\"")
         return
     if not m_doc:
-        check(False, "版本号一致性", "README.md 顶部缺少 <!-- @version x.y.z --> 标记")
+        check(False, "版本号一致性", "README.md 缺少明示版本行（适用版本 / Applies to / 当前版本）")
         return
     code_v, doc_v = m_code.group(1), m_doc.group(1)
     check(
         code_v == doc_v,
         "版本号一致性",
-        f"代码 VERSION={code_v}，README @version={doc_v}",
+        f"代码 VERSION={code_v}，README 版本={doc_v}",
     )
 
 

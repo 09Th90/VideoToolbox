@@ -418,7 +418,6 @@ Type: files; Name: "{app}\src\_prof_gui.py"
 Type: files; Name: "{app}\src\check_deps.py"
 Type: files; Name: "{app}\src\check_names.py"
 Type: files; Name: "{app}\src\apply_version.py"
-Type: files; Name: "{app}\src\stamp_versions.py"
 Type: files; Name: "{app}\src\push_via_git_api.py"
 Type: files; Name: "{app}\src\fix_rolling_srt.py"
 
