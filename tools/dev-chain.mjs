@@ -92,8 +92,27 @@ function runCommand(command, args) {
   return result.status ?? 1
 }
 
+function resolveNpmInvocation(args) {
+  const candidates = []
+  if (process.env.npm_execpath && /^npm-cli\.(?:c?js|mjs)$/i.test(path.basename(process.env.npm_execpath))) {
+    candidates.push(process.env.npm_execpath)
+  }
+  if (process.platform === 'win32') {
+    // Windows 无法直接 spawn .cmd，优先用当前 Node 启动 npm 自带的 CLI 入口。
+    candidates.push(path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js'))
+  }
+  for (const cli of candidates) {
+    if (fs.existsSync(cli)) return { command: process.execPath, args: [cli, ...args] }
+  }
+  if (process.platform === 'win32') {
+    return { command: process.env.ComSpec || 'cmd.exe', args: ['/d', '/s', '/c', NPM_COMMAND, ...args] }
+  }
+  return { command: NPM_COMMAND, args }
+}
+
 function runNpm(args) {
-  return runCommand(NPM_COMMAND, args)
+  const invocation = resolveNpmInvocation(args)
+  return runCommand(invocation.command, invocation.args)
 }
 
 function buildPackages(order) {
