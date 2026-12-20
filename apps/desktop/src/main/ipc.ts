@@ -111,7 +111,7 @@ export function registerIpc(): void {
  * 启动自检口径 = 契约里的**全部通道**（当前 37 个）：
  * 1. 每个契约通道必须且只能归属一个功能；
  * 2. 每个契约通道必须真的挂到 ipcMain，且不得出现契约外的多余通道。
- * 旧 12 / 设置 4 / 服务 3 / compose 1 / 媒体 5 / 编辑 4 + 播放器 1 + 视频库 2 + shell 1 + 流水线 1 + 实时字幕 1 的逐项兼容断言分别在
+ * 50 个契约通道（旧 12 / 设置 6 / 服务 4 / compose 1 / 媒体 6 / 编辑 7 + 播放器 1 / 视频库 2 / shell 1 / 流水线 1 / 实时字幕 1 / Agent Host 3 / automation 1 / appearance 1 / summary 1 / calibAgent 1）的逐项兼容断言分别在
  * ipc-registry.test.ts 与 tools/settings/ipc-contract.test.ts 中固化。
  */
 function assertAllChannelsRegistered(): void {

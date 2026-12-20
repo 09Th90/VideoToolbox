@@ -4,9 +4,9 @@
  * 运行：npx tsx src/main/ipc/ipc-registry.test.ts
  *
  * 覆盖验收点：
- * A. 契约 37 通道 = 旧 12 逐字保留 + 设置 4 + 跨功能服务 3 + compose 1 + 媒体服务 5 + 编辑服务 4 + 播放器命令 1 + 视频库 2 + shell 1 + 流水线 1 + 实时字幕 1；归属唯一；
- * B. preload 39 个 invoke 方法，旧 12 方法名与通道映射不变；
- * C. 20 个功能挂载后恰好 37 通道；settings / status / info / dialog 均可独立注销；
+ * A. 契约 50 通道 = 旧 12 逐字保留 + summary 1 + compose 1 + 声纹 1 + 设置 6 + 跨功能服务 4 + 媒体服务 6 + 编辑服务 7 + 播放器命令 1 + 视频库 2 + shell 1 + 流水线 1 + 实时字幕 1 + Agent Host 3 + automation 1 + appearance 1 + calibAgent 1；归属唯一；
+ * B. preload 50 个 invoke 方法，旧 12 方法名与通道映射不变；
+ * C. 24 个功能挂载后恰好 50 通道；settings / status / info / dialog 均可独立注销；
  * D. 设置服务：fake runner 验证 stdin 补丁、secret 不入 argv / 不回传、非零退出码、超时；
  * E. settings:pickDirectory 取消与选中都不写配置（目录选择只回传路径）；
  * F. status 服务：fake runner 覆盖超时 / 非零退出 / 坏 JSON，DTO 明确 probe=find_spec；
@@ -44,6 +44,7 @@ import { translateHandlers } from './features/translate'
 import { transcribeHandlers } from './features/transcribe'
 import { voiceprintHandlers } from './features/voiceprint'
 import { createSettingsHandlers, settingsHandlers } from './features/settings'
+import { settingsActionHandlers } from './features/settings-actions'
 import { createStatusHandlers, statusHandlers } from './features/status'
 import { createInfoHandlers, infoHandlers } from './features/info'
 import { createDialogHandlers, dialogHandlers } from './features/dialog'
@@ -56,8 +57,10 @@ import { pipelineHandlers } from './features/pipeline'
 import { liveHandlers } from './features/live'
 import { shellHandlers } from './features/shell'
 import { agentHostHandlers } from './features/agent-host'
-import { createAppearanceHandlers } from './features/appearance'
+import { automationHandlers } from './features/automation'
+import { appearanceHandlers } from './features/appearance'
 import { calibAgentHandlers } from './features/calib-agent'
+import { summaryHandlers } from './features/summary'
 import { SECRET_MASK, getSettings, patchSettings, testSettings } from '../services/settings'
 import { invalidateSettingsStore } from '../services/settings-store'
 import { composeSubtitles } from '../services/subtitle-python'
@@ -92,16 +95,26 @@ const LEGACY_CHANNELS = [
   'transcribe:run'
 ] as const
 
-/** 新增的 4 个设置通道，顺序与 FEATURE_IPC_CHANNELS.settings 一致。 */
+/** 设置功能的 6 个通道，顺序与 FEATURE_IPC_CHANNELS.settings 一致（含设置页动作与 AI 模型发现）。 */
 const SETTINGS_CHANNELS = [
   'settings:get',
   'settings:patch',
   'settings:test',
-  'settings:pickDirectory'
+  'settings:pickDirectory',
+  'settings:action',
+  'ai:discover'
 ] as const
 
-/** 新增的 3 个跨功能服务通道，顺序与 FEATURE_IPC_CHANNELS 末尾一致。 */
-const SERVICE_CHANNELS = ['status:get', 'info:probe', 'dialog:pickMedia'] as const
+/** 设置功能真实处理器表：基础设置服务 + 设置页动作服务（生产装配同口径）。 */
+const SETTINGS_HANDLERS: FeatureIpcHandlers = { ...settingsHandlers, ...settingsActionHandlers }
+
+/** 跨功能服务的 4 个通道（status 1 + info 1 + dialog 2），顺序与归属表一致。 */
+const SERVICE_CHANNELS = [
+  'status:get',
+  'info:probe',
+  'dialog:pickMedia',
+  'dialog:pickSaveFile'
+] as const
 
 /** 新增的内嵌字幕通道。 */
 const COMPOSE_CHANNELS = ['compose:run'] as const
@@ -109,7 +122,7 @@ const COMPOSE_CHANNELS = ['compose:run'] as const
 /** 声纹（主播声纹）通道：一个通道承载 status / select / autoFilter / enroll / delete。 */
 const VOICEPRINT_CHANNELS = ['voiceprint:call'] as const
 
-/** Round5 媒体服务 5 个通道（download 3 + merge 1 + split 1）。 */
+/** Round5+ 媒体服务 6 个通道（download 3 + merge 2 + split 1）。 */
 const MEDIA_CHANNELS = [
   'download:probe',
   'download:start',
@@ -119,8 +132,19 @@ const MEDIA_CHANNELS = [
   'split:run'
 ] as const
 
-/** Round7 编辑服务 4 个通道。 */
-const EDIT_CHANNELS = ['edit:load', 'edit:save', 'edit:transform', 'edit:waveform'] as const
+/** 字幕发布总结 1 个通道。 */
+const SUMMARY_CHANNELS = ['summary:run'] as const
+
+/** Round7 编辑服务 7 个通道（基础 4 + 样式预设 3）。 */
+const EDIT_CHANNELS = [
+  'edit:load',
+  'edit:save',
+  'edit:transform',
+  'edit:waveform',
+  'edit:presets-list',
+  'edit:presets-import',
+  'edit:presets-remove'
+] as const
 
 /** Round7 Phase 3 播放器命令通道（归 edit 功能持有，ADR-0003 §10.5）。 */
 const PLAYER_CHANNELS = ['player:command'] as const
@@ -140,14 +164,18 @@ const APPEARANCE_CHANNELS = ['appearance:image'] as const
 /** 校准 Agent 1 个通道（多模态校准编排）。 */
 const CALIB_AGENT_CHANNELS = ['calibAgent:command'] as const
 
-/** AI 托管 2 个通道（事件通道 + 状态通道）。 */
-const AGENT_HOST_CHANNELS = ['agentHost:ping', 'agentHost:status'] as const
+/** AI 托管 3 个通道（事件通道 + 状态通道 + 生命周期 / RPC 控制通道）。 */
+const AGENT_HOST_CHANNELS = ['agentHost:ping', 'agentHost:status', 'agentHost:control'] as const
+
+/** Round14 自动化命令 1 个通道（投稿演练 / 视觉计划）。 */
+const AUTOMATION_CHANNELS = ['automation:command'] as const
 
 /** Round9 I7 实时字幕 1 个通道（常驻 Python daemon 门面；state / cues / log 为独立平面，不计入）。 */
 const LIVE_CHANNELS = ['live:command'] as const
 
 const ALL_CHANNELS = [
   ...LEGACY_CHANNELS,
+  ...SUMMARY_CHANNELS,
   ...SETTINGS_CHANNELS,
   ...COMPOSE_CHANNELS,
   ...VOICEPRINT_CHANNELS,
@@ -161,7 +189,8 @@ const ALL_CHANNELS = [
   ...LIVE_CHANNELS,
   ...APPEARANCE_CHANNELS,
   ...CALIB_AGENT_CHANNELS,
-  ...AGENT_HOST_CHANNELS
+  ...AGENT_HOST_CHANNELS,
+  ...AUTOMATION_CHANNELS
 ]
 
 /** 旧 6 个功能的通道清单（迁移前原样），用于逐项兼容断言。 */
@@ -175,11 +204,11 @@ const LEGACY_FEATURE_CHANNELS = [
   ['transcribe', ['transcribe:run', 'voiceprint:call']]
 ] as const
 
-/** 新增 3 个跨功能服务的通道清单（各 1 个，独立归属）。 */
+/** 跨功能服务的通道清单（status / info 各 1，dialog 2）。 */
 const SERVICE_FEATURE_CHANNELS = [
   ['status', ['status:get']],
   ['info', ['info:probe']],
-  ['dialog', ['dialog:pickMedia']]
+  ['dialog', ['dialog:pickMedia', 'dialog:pickSaveFile']]
 ] as const
 
 /** 旧 12 个 preload 方法名（迁移前原样），防止方法改名导致页面回归。 */
@@ -203,10 +232,11 @@ const REAL_FEATURES: ReadonlyArray<readonly [FeatureId, FeatureIpcHandlers]> = [
   ['ffmpeg', ffmpegHandlers],
   ['subtitle', subtitleHandlers],
   ['calib', calibHandlers],
+  ['calibAgent', calibAgentHandlers],
   ['translate', translateHandlers],
   ['transcribe', { ...transcribeHandlers, ...voiceprintHandlers }],
   ['compose', composeHandlers],
-  ['settings', settingsHandlers],
+  ['settings', SETTINGS_HANDLERS],
   ['status', statusHandlers],
   ['info', infoHandlers],
   ['dialog', dialogHandlers],
@@ -219,8 +249,9 @@ const REAL_FEATURES: ReadonlyArray<readonly [FeatureId, FeatureIpcHandlers]> = [
   ['pipeline', pipelineHandlers],
   ['live', liveHandlers],
   ['agentHost', agentHostHandlers],
-  ['calibAgent', calibAgentHandlers],
-  ['appearance', createAppearanceHandlers()]
+  ['automation', automationHandlers],
+  ['appearance', appearanceHandlers],
+  ['summary', summaryHandlers]
 ]
 
 /** 假 ipcMain：记录通道 → 监听器，可模拟挂载失败。 */
@@ -266,9 +297,9 @@ function stubs(featureId: FeatureId): FeatureIpcHandlers {
 // A. 契约与归属
 // ============================================================
 
-test('契约：41 通道 = 旧 12 逐字保留 + 设置 4 + compose 1 + 声纹 1 + 跨功能服务 3 + 媒体服务 6 + 编辑服务 4 + 播放器命令 1 + 视频库 2 + shell 1 + 流水线 1 + 实时字幕 1，归属唯一', () => {
+test('契约：50 通道 = 旧 12 逐字保留 + 新增业务 / 服务通道，归属唯一', () => {
   assert.deepEqual(sorted(IPC_CHANNEL_LIST), sorted(ALL_CHANNELS))
-  assert.equal(IPC_CHANNEL_LIST.length, 41)
+  assert.equal(IPC_CHANNEL_LIST.length, 50)
 
   for (const channel of LEGACY_CHANNELS) {
     assert.ok(
@@ -302,8 +333,8 @@ test('契约：41 通道 = 旧 12 逐字保留 + 设置 4 + compose 1 + 声纹 1
   }
 
   const owned = Object.values(FEATURE_IPC_CHANNELS).flat() as readonly string[]
-  assert.equal(owned.length, 41, '归属表通道总数应为 41')
-  assert.equal(new Set(owned).size, 41, '同一通道不得归属两个功能')
+  assert.equal(owned.length, 50, '归属表通道总数应为 50')
+  assert.equal(new Set(owned).size, 50, '同一通道不得归属两个功能')
   assert.deepEqual(sorted(owned), sorted(ALL_CHANNELS), '归属表必须覆盖全部契约通道')
 })
 
@@ -334,6 +365,11 @@ test('旧 12 通道逐项兼容：功能归属与声明顺序均未变', () => {
   for (const channel of LEGACY_CHANNELS) {
     assert.equal(featureOfChannel(channel), legacyOwners[channel], `旧通道「${channel}」归属变了`)
   }
+  assert.deepEqual(
+    [...(FEATURE_IPC_CHANNELS.settings as readonly string[])],
+    [...SETTINGS_CHANNELS],
+    '设置功能的通道清单被改动了'
+  )
   for (const channel of SETTINGS_CHANNELS) {
     assert.equal(featureOfChannel(channel), 'settings', `设置通道「${channel}」应归属 settings`)
   }
@@ -352,9 +388,9 @@ test('旧 12 通道逐项兼容：功能归属与声明顺序均未变', () => {
   }
 })
 
-test('preload 白名单：41 个 invoke 方法；旧 12 方法名与映射逐项不变', () => {
+test('preload 白名单：50 个 invoke 方法；旧 12 方法名与映射逐项不变', () => {
   assert.deepEqual(sorted(Object.values(PRELOAD_INVOKE_CHANNELS)), sorted(ALL_CHANNELS))
-  assert.equal(Object.keys(PRELOAD_INVOKE_CHANNELS).length, 41)
+  assert.equal(Object.keys(PRELOAD_INVOKE_CHANNELS).length, 50)
 
   for (const method of LEGACY_PRELOAD_METHODS) {
     assert.ok(method in PRELOAD_INVOKE_CHANNELS, `旧 preload 方法「${method}」不得删除或改名`)
@@ -369,17 +405,28 @@ test('preload 白名单：41 个 invoke 方法；旧 12 方法名与映射逐项
   assert.equal(PRELOAD_INVOKE_CHANNELS.settingsPatch, 'settings:patch')
   assert.equal(PRELOAD_INVOKE_CHANNELS.settingsTest, 'settings:test')
   assert.equal(PRELOAD_INVOKE_CHANNELS.pickDirectory, 'settings:pickDirectory')
+  assert.equal(PRELOAD_INVOKE_CHANNELS.action, 'settings:action')
+  assert.equal(PRELOAD_INVOKE_CHANNELS.aiDiscover, 'ai:discover')
   assert.equal(PRELOAD_INVOKE_CHANNELS.statusGet, 'status:get')
   assert.equal(PRELOAD_INVOKE_CHANNELS.infoProbe, 'info:probe')
   assert.equal(PRELOAD_INVOKE_CHANNELS.pickMedia, 'dialog:pickMedia')
+  assert.equal(PRELOAD_INVOKE_CHANNELS.pickSaveFile, 'dialog:pickSaveFile')
   assert.equal(PRELOAD_INVOKE_CHANNELS.composeRun, 'compose:run')
   assert.equal(PRELOAD_INVOKE_CHANNELS.voiceprintCall, 'voiceprint:call')
+  assert.equal(PRELOAD_INVOKE_CHANNELS.summaryRun, 'summary:run')
   assert.equal(PRELOAD_INVOKE_CHANNELS.downloadProbe, 'download:probe')
   assert.equal(PRELOAD_INVOKE_CHANNELS.downloadStart, 'download:start')
   assert.equal(PRELOAD_INVOKE_CHANNELS.downloadCancel, 'download:cancel')
   assert.equal(PRELOAD_INVOKE_CHANNELS.mergeRun, 'merge:run')
   assert.equal(PRELOAD_INVOKE_CHANNELS.mergePreview, 'merge:preview')
   assert.equal(PRELOAD_INVOKE_CHANNELS.splitRun, 'split:run')
+  assert.equal(PRELOAD_INVOKE_CHANNELS.editPresetsList, 'edit:presets-list')
+  assert.equal(PRELOAD_INVOKE_CHANNELS.editPresetsImport, 'edit:presets-import')
+  assert.equal(PRELOAD_INVOKE_CHANNELS.editPresetsRemove, 'edit:presets-remove')
+  assert.equal(PRELOAD_INVOKE_CHANNELS.control, 'agentHost:control')
+  assert.equal(PRELOAD_INVOKE_CHANNELS.run, 'automation:command')
+  assert.equal(PRELOAD_INVOKE_CHANNELS.calibAgentCommand, 'calibAgent:command')
+  assert.equal(PRELOAD_INVOKE_CHANNELS.appearanceImage, 'appearance:image')
   assert.deepEqual(Object.values(PRELOAD_EVENT_CHANNELS), [
     'subtitle:log',
     'subtitle:progress',
@@ -402,23 +449,6 @@ test('真实功能处理器表与归属表逐项一致（无遗漏、无改名�
 // A2. compose：完整契约独立断言
 // ============================================================
 
-function subtitleEnvelope(
-  call: { request: { requestId: string; op: string } },
-  body: Record<string, unknown>
-): PythonCliOutcome {
-  return outcome({
-    stdout: JSON.stringify({
-      version: '1.0.0',
-      requestId: call.request.requestId,
-      op: call.request.op,
-      ok: true,
-      status: 'ok',
-      error: null,
-      result: body
-    })
-  })
-}
-
 function tempComposePair(): { dir: string; video: string; sub: string } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-compose-'))
   const video = path.join(dir, 'ep01.mp4')
@@ -428,33 +458,28 @@ function tempComposePair(): { dir: string; video: string; sub: string } {
   return { dir, video, sub }
 }
 
-test('compose：成功时把 mode=mkv / 绝对 out 原样交给服务，结果按契约回填', async () => {
+test('compose：成功时把 mode=mkv / 绝对 out 原样交给原生执行器，结果按契约回填', async () => {
   const { dir, video, sub } = tempComposePair()
   try {
     let seen: any = null
-    const runner = async (call: any) => {
-      seen = call.request.params
-      return subtitleEnvelope(call, {
-        output: path.join(dir, 'ep01.composed.mkv'),
-        video,
-        subtitle: sub,
-        audio: null,
-        mode: 'mkv',
-        container: 'mkv'
-      })
-    }
     const logs: string[] = []
     const out = path.join(dir, 'ep01.composed.mkv')
     const result = await composeSubtitles(
       { video, sub, out, container: 'mkv', mode: 'soft' },
-      { runner, onLog: (_scope, text) => logs.push(text) }
+      {
+        composeNative: async (request) => {
+          seen = request
+          return { ok: true, output: out, mode: 'mkv', container: 'mkv' }
+        },
+        onLog: (_scope, text) => logs.push(text)
+      }
     )
 
     assert.equal(result.ok, true)
     assert.equal(result.out, out)
     assert.equal(result.mode, 'mkv')
     assert.equal(result.container, 'mkv')
-    assert.equal(seen?.mode, 'mkv', 'container=mkv + soft 应映射为服务既有的 mode=mkv')
+    assert.equal(seen?.mode, 'mkv', 'container=mkv + soft 应映射为原生执行器的 mode=mkv')
     assert.equal(seen?.audio, null)
     assert.equal(seen?.out, out)
     assert.equal(seen?.outputPolicy, 'unique')
@@ -468,39 +493,38 @@ test('compose：输出扩展名与容器不一致 / 编码覆盖 → 本地拒�
   const { dir, video, sub } = tempComposePair()
   try {
     let calls = 0
-    const runner = async () => {
+    const native = async () => {
       calls += 1
-      return outcome({ code: 0, stdout: '{}' })
+      return { ok: false as const, code: 'invalid-request', error: '不应调用原生执行器' }
     }
     const bad = await composeSubtitles(
       { video, sub, out: path.join(dir, 'ep01.avi'), container: 'mp4' },
-      { runner }
+      { composeNative: native }
     )
     assert.equal(bad.ok, false)
     assert.match(bad.error || '', /\.mp4 或 \.mkv/)
-    assert.equal(calls, 0, '非法输出路径不得启动 Python')
+    assert.equal(calls, 0, '非法输出路径不得启动原生执行器')
 
     const mismatch = await composeSubtitles(
       { video, sub, out: path.join(dir, 'ep01.mkv'), container: 'mp4' },
-      { runner }
+      { composeNative: native }
     )
     assert.equal(mismatch.ok, false)
     assert.match(mismatch.error || '', /容器不一致/)
     assert.equal(calls, 0)
 
     const logs: string[] = []
-    const okRunner = async (call: any) =>
-      subtitleEnvelope(call, {
-        output: path.join(dir, 'ep01.mp4'),
-        video,
-        subtitle: sub,
-        audio: null,
-        mode: 'soft',
-        container: 'mp4'
-      })
     const result = await composeSubtitles(
       { video, sub, videoCodec: 'h265', audioCodec: 'copy' },
-      { runner: okRunner, onLog: (_scope, text) => logs.push(text) }
+      {
+        composeNative: async () => ({
+          ok: true,
+          output: path.join(dir, 'ep01.mp4'),
+          mode: 'soft',
+          container: 'mp4'
+        }),
+        onLog: (_scope, text) => logs.push(text)
+      }
     )
     assert.equal(result.ok, true)
     assert.match(logs.join('\n'), /override-ignored/)
@@ -510,93 +534,102 @@ test('compose：输出扩展名与容器不一致 / 编码覆盖 → 本地拒�
   }
 })
 
-test('compose：失败信封保留 error / partialOutput，绝不伪报成功', async () => {
+test('compose：原生失败保留 error / partialOutput 与日志，绝不伪报成功', async () => {
   const { dir, video, sub } = tempComposePair()
   try {
     const out = path.join(dir, 'ep01.composed.mp4')
-    const runner = async (call: any) =>
-      outcome({
-        code: 1,
-        stdout: JSON.stringify({
-          version: '1.0.0',
-          requestId: call.request.requestId,
-          op: 'compose',
+    const logs: string[] = []
+    const result = await composeSubtitles(
+      { video, sub, out },
+      {
+        composeNative: async () => ({
           ok: false,
-          status: 'failed',
-          error: {
-            code: 'output-exists',
-            message: '输出已存在',
-            detail: null,
-            retryable: false,
-            partialOutput: true
-          },
-          result: null
-        })
-      })
-    const result = await composeSubtitles({ video, sub, out }, { runner })
+          code: 'output-conflict',
+          error: '输出已存在',
+          partialOutput: true
+        }),
+        onLog: (_scope, text) => logs.push(text)
+      }
+    )
 
     assert.equal(result.ok, false)
     assert.equal(result.error, '输出已存在')
-    assert.equal(result.code, 'output-exists')
+    assert.equal(result.code, 'output-conflict')
     assert.equal(result.partialOutput, true)
     assert.equal(result.out, out, '半成品路径应如实回传，供界面提示')
+    assert.ok(logs.some((line) => line.includes('[失败]')))
+    assert.ok(logs.some((line) => line.includes('[半成品]')))
   } finally {
     cleanupDir(dir)
   }
 })
 
-test('compose：独立音轨走 merge_pair，mode=mkv 显式映射且输出必须是 .mkv', async () => {
+test('compose：独立音轨模式透传 mode=mkv，输出扩展名必须与容器一致', async () => {
   const { dir, video, sub } = tempComposePair()
   try {
     const audio = path.join(dir, 'ep01.m4a')
     const out = path.join(dir, 'ep01.composed.mkv')
     fs.writeFileSync(audio, 'audio-fixture', 'utf8')
     let seen: any = null
-    const runner = async (call: any) => {
-      seen = call.request.params
-      return subtitleEnvelope(call, {
-        output: out,
-        video,
-        subtitle: sub,
-        audio,
-        mode: 'merge',
-        container: 'mkv'
-      })
-    }
     const result = await composeSubtitles(
       { video, sub, audio, out, mode: 'mkv' },
-      { runner }
+      {
+        composeNative: async (request) => {
+          seen = request
+          return { ok: true, output: out, mode: 'merge', container: 'mkv' }
+        }
+      }
     )
 
     assert.equal(result.ok, true)
     assert.equal(seen.audio, audio)
     assert.equal(seen.mode, 'mkv')
     assert.equal(seen.out, out)
-    assert.equal(result.mode, 'merge', '有独立音轨时服务回显 merge')
+    assert.equal(result.mode, 'merge', '有独立音轨时原生执行器回显 merge')
     assert.equal(result.container, 'mkv')
 
+    let calls = 0
     const bad = await composeSubtitles(
       { video, sub, audio, out: path.join(dir, 'ep01.mp4'), mode: 'mkv' },
-      { runner: async () => outcome({ code: 0, stdout: '{}' }) }
+      {
+        composeNative: async () => {
+          calls += 1
+          return { ok: false as const, code: 'invalid-request', error: '不应调用' }
+        }
+      }
     )
     assert.equal(bad.ok, false)
     assert.match(bad.error || '', /容器不一致/)
+    assert.equal(calls, 0, '容器不一致必须在调用原生执行器前拒绝')
   } finally {
     cleanupDir(dir)
   }
 })
 
-test('compose：超时信封只回 ok=false，不把半成品当成功', async () => {
+test('compose：原生 engine-error 失败只回 ok=false，保留半成品路径且不伪报成功', async () => {
   const { dir, video, sub } = tempComposePair()
   try {
     const out = path.join(dir, 'ep01.composed.mp4')
-    fs.writeFileSync(out, 'partial-fixture', 'utf8')
-    const runner = async () => outcome({ code: null, timedOut: true, timeoutKind: 'hard' })
-    const result = await composeSubtitles({ video, sub, out }, { runner })
+    const logs: string[] = []
+    const result = await composeSubtitles(
+      { video, sub, out },
+      {
+        composeNative: async () => ({
+          ok: false,
+          code: 'engine-error',
+          error: 'ffmpeg 退出码 1：模拟失败',
+          partialOutput: true
+        }),
+        onLog: (_scope, text) => logs.push(text)
+      }
+    )
 
     assert.equal(result.ok, false)
-    assert.match(result.error || '', /超时/)
+    assert.equal(result.code, 'engine-error')
+    assert.match(result.error || '', /模拟失败/)
     assert.equal(result.out, out)
+    assert.equal(result.partialOutput, true)
+    assert.ok(logs.some((line) => line.includes('[半成品]')))
   } finally {
     cleanupDir(dir)
   }
@@ -606,7 +639,7 @@ test('compose：超时信封只回 ok=false，不把半成品当成功', async (
 // B. 注册器行为
 // ============================================================
 
-test('21 个功能挂载后恰好注册 41 个通道', () => {
+test('24 个功能挂载后恰好注册 50 个通道', () => {
   const bus = new FakeIpcMain()
   const registry = new IpcFeatureRegistry(bus)
 
@@ -614,7 +647,7 @@ test('21 个功能挂载后恰好注册 41 个通道', () => {
     registry.registerFeatureIpc(featureId, handlers)
   }
 
-  assert.equal(bus.handlers.size, 41)
+  assert.equal(bus.handlers.size, 50)
   assert.deepEqual(sorted(registry.registeredChannels()), sorted(ALL_CHANNELS))
   for (const [featureId] of REAL_FEATURES) {
     assert.equal(registry.hasFeature(featureId), true, `功能「${featureId}」应处于挂载状态`)
@@ -706,12 +739,12 @@ test('注销只影响本功能，且可重新挂载', () => {
   assert.equal(registry.hasFeature('ffmpeg'), true)
 })
 
-test('settings 独立注销：只移除 4 个设置通道，旧通道原样保留', () => {
+test('settings 独立注销：只移除 6 个设置通道，旧通道原样保留', () => {
   const bus = new FakeIpcMain()
   const registry = new IpcFeatureRegistry(bus)
   registry.registerFeatureIpc('config', configHandlers)
-  registry.registerFeatureIpc('settings', settingsHandlers)
-  assert.equal(bus.handlers.size, 6)
+  registry.registerFeatureIpc('settings', SETTINGS_HANDLERS)
+  assert.equal(bus.handlers.size, 8)
 
   const removed = registry.unregisterFeatureIpc('settings')
   assert.deepEqual([...removed], [...SETTINGS_CHANNELS])
@@ -724,8 +757,8 @@ test('settings 独立注销：只移除 4 个设置通道，旧通道原样保�
   assert.equal(registry.hasFeature('settings'), false)
   assert.equal(registry.hasFeature('config'), true)
 
-  registry.registerFeatureIpc('settings', settingsHandlers)
-  assert.equal(bus.handlers.size, 6, 'settings 卸载后应能原位重挂')
+  registry.registerFeatureIpc('settings', SETTINGS_HANDLERS)
+  assert.equal(bus.handlers.size, 8, 'settings 卸载后应能原位重挂')
   assert.equal(registry.hasFeature('settings'), true)
 })
 
@@ -733,11 +766,11 @@ test('status / info / dialog 可独立注销，互不牵连 settings 与旧通�
   const bus = new FakeIpcMain()
   const registry = new IpcFeatureRegistry(bus)
   registry.registerFeatureIpc('config', configHandlers)
-  registry.registerFeatureIpc('settings', settingsHandlers)
+  registry.registerFeatureIpc('settings', SETTINGS_HANDLERS)
   registry.registerFeatureIpc('status', statusHandlers)
   registry.registerFeatureIpc('info', infoHandlers)
   registry.registerFeatureIpc('dialog', dialogHandlers)
-  assert.equal(bus.handlers.size, 9, '2 旧 + 4 设置 + 3 服务 = 9')
+  assert.equal(bus.handlers.size, 12, '2 旧 + 6 设置 + 4 服务 = 12')
 
   const remainingServices = new Set<string>(['status', 'info', 'dialog'])
   for (const featureId of ['status', 'info', 'dialog'] as const) {
@@ -750,7 +783,7 @@ test('status / info / dialog 可独立注销，互不牵连 settings 与旧通�
     assert.equal(registry.hasFeature(featureId), false)
     remainingServices.delete(featureId)
 
-    // 尚未注销的服务、settings 4 通道、旧通道全部保留。
+    // 尚未注销的服务、settings 6 通道、旧通道全部保留。
     for (const [otherId, channels] of SERVICE_FEATURE_CHANNELS) {
       if (!remainingServices.has(otherId)) continue
       for (const channel of channels) {
@@ -764,7 +797,7 @@ test('status / info / dialog 可独立注销，互不牵连 settings 与旧通�
     assert.equal(registry.hasFeature('settings'), true)
   }
 
-  assert.equal(bus.handlers.size, 6, '三个服务全部注销后只剩 2 旧 + 4 设置')
+  assert.equal(bus.handlers.size, 8, '三个服务全部注销后只剩 2 旧 + 6 设置')
   for (const [featureId, handlers] of [
     ['status', statusHandlers],
     ['info', infoHandlers],
@@ -772,7 +805,7 @@ test('status / info / dialog 可独立注销，互不牵连 settings 与旧通�
   ] as const) {
     registry.registerFeatureIpc(featureId, handlers)
   }
-  assert.equal(bus.handlers.size, 9, '服务卸载后应能原位重挂')
+  assert.equal(bus.handlers.size, 12, '服务卸载后应能原位重挂')
 })
 
 test('注销未挂载功能是空操作', () => {
@@ -1358,10 +1391,11 @@ test('dialog:pickMedia 支持视频 / 音频 / SRT，选中只回传路径与类
   for (const ext of ['mp4', 'mkv', 'mp3', 'wav', 'flac', 'srt']) {
     assert.ok(extensions.includes(ext), `过滤器应包含 ${ext}`)
   }
-  assert.ok(
-    (seen?.filters || []).some((filter) => filter.name.includes('SRT')),
-    '应有独立的 SRT 字幕过滤器'
-  )
+  const subtitleFilter = (seen?.filters || []).find((filter) => filter.name.includes('字幕'))
+  assert.ok(subtitleFilter, '应有独立的字幕过滤器')
+  for (const ext of ['srt', 'ass', 'ssa', 'vtt']) {
+    assert.ok(subtitleFilter.extensions.includes(ext), `字幕过滤器应包含 ${ext}`)
+  }
 })
 
 test('classifyMediaFile：扩展名归类视频 / 音频 / 字幕，未知返回 null', () => {

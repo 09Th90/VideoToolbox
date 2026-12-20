@@ -10,17 +10,15 @@
  * - 参数列表（args tuple）与返回值必须与迁移前逐个对齐；
  * - 事件通道（`IpcEventContract`）只增不改。
  *
- * 当前共 40 个通道 = 旧 12 个 + 设置服务 4 个（settings:get / patch / test / pickDirectory）
- * + 跨功能服务 3 个（status:get / info:probe / dialog:pickMedia）+ 内嵌字幕 1 个（compose:run）
- * + 媒体服务 5 个（download:probe / download:start / download:cancel / merge:run / split:run）
- * + 编辑服务 4 个（edit:load / edit:save / edit:transform / edit:waveform，Round7）
- * + 播放器命令 1 个（player:command，Round7 Phase 3，归 edit 功能持有）
- * + 视频库 2 个（library:scan / library:thumbs，Round8 A-2）+ shell 1 个（shell:open，Round8 A-2）
- * + 流水线命令 1 个（pipeline:command，Round8 B-2，归 pipeline 功能持有）
- * + 实时字幕命令 1 个（live:command，Round9 I7，归 live 功能持有）
- * + Agent Host 2 个（agentHost:ping / status，P1，归 agentHost 功能持有）
- * + Round14 三个单入口动作通道：settings:action（设置页一次性动作）、
- *   agentHost:control（Host 生命周期 + 只读 RPC 透传）、automation:command（投稿演练 / 视觉计划）。
+ * 当前共 50 个通道 = 旧 12 个 + summary:run 1 个
+ * + compose 1 个 + voiceprint:call 1 个 + 设置 6 个（settings:get / patch / test / pickDirectory / action + ai:discover）
+ * + 跨功能服务 4 个（status:get / info:probe / dialog:pickMedia / dialog:pickSaveFile）
+ * + 媒体服务 6 个（download:probe / start / cancel + merge:run / preview + split:run）
+ * + 编辑服务 7 个（edit:load / save / transform / waveform + presets-list / import / remove）
+ * + 播放器命令 1 个（player:command，归 edit 功能持有）
+ * + 视频库 2 个 + shell 1 个 + 流水线命令 1 个 + 实时字幕命令 1 个
+ * + Agent Host 3 个（ping / status / control）+ automation:command 1 个
+ * + appearance:image 1 个 + calibAgent:command 1 个。
  *
  * player:rect（send）/ player:state（event）与 pipeline:state / pipeline:log 是独立平面
  *（同 win: 口径），分别定义在 player-contract.ts / pipeline-contract.ts，
@@ -120,7 +118,7 @@ import type {
   WriteSrtResult
 } from './types'
 
-/** invoke 通道的签名契约：旧 12 个通道签名保持原样，设置 4 个、服务 3 个、compose 1 个、媒体 5 个、编辑 4 个、播放器 1 个为新增。 */
+/** invoke 通道的签名契约：旧 12 个通道签名保持原样，其余为新增（归属与完整清单见 FEATURE_IPC_CHANNELS）。 */
 export interface IpcContract {
   'config:get': { args: []; result: AppConfig }
   'config:set': { args: [patch: ConfigPatch]; result: AppConfig }
@@ -265,10 +263,10 @@ export const IPC_EVENTS = {
 /**
  * 功能 → 通道归属表。
  * 一个通道只能属于一个功能；表中重复即视为契约错误（注册时也会拦截）。
- * 旧 6 个功能的通道清单保持迁移前原样；settings 为设置功能，独占 4 个设置通道；
+ * 旧 6 个功能的通道清单保持迁移前原样；settings 独占 6 个设置相关通道；
  * compose 为新增业务功能（内嵌字幕），紧随 transcribe 之后；status / info / dialog
- * 为跨功能服务，各占 1 个通道；download 3 + merge 1 + split 1 为 Round5 媒体服务；
- * edit 4 个 + player:command 1 个为 Round7（ADR-0003 D10：播放器命令归 edit 功能持有），
+ * 为跨功能服务，各占 1 / 1 / 2 个通道；download 3 + merge 2 + split 1 为媒体服务；
+ * edit 7 个（含样式预设）+ player:command 1 个为 Round7（ADR-0003 D10：播放器命令归 edit 功能持有），
  * 追加在归属表末尾，不挤占旧通道。
  */
 export const FEATURE_IPC_CHANNELS = {
@@ -327,7 +325,7 @@ export type SubtitleInvokeMethod = Exclude<
 /**
  * preload 白名单：方法名 → 通道名。
  * 这里的键必须与 `SubtitleApi & MediaApi & EditorApi & PlayerApi & LibraryApi & PipelineApi & LiveApi` 的 invoke 方法完全一致（编译期约束），
- * 渲染层因此只可能触达契约里声明的 40 个通道。
+ * 渲染层因此只可能触达契约里声明的 50 个通道。
  */
 export const PRELOAD_INVOKE_CHANNELS = {
   configGet: IPC_CHANNELS.configGet,

@@ -310,6 +310,10 @@ export interface SubtitleAdapterDeps {
     policy: VoiceprintRefilterPolicy
   ) => Promise<VoiceprintRefilterResult> | VoiceprintRefilterResult
   /**
+   * 内嵌字幕原生执行器（单测注入 fake，避免真起 ffmpeg）；缺省 `runComposeNative`。
+   */
+  composeNative?: typeof runComposeNative
+  /**
    * 主进程内部 strategy 覆盖（单测用，不来自 UI；整份覆盖、不回填语言/声纹；传 null 则不带 strategy）；
    * 缺省按自动检测到的语言与声纹筛选决策自动组装。
    */
@@ -1710,7 +1714,7 @@ async function composeSubtitlesInner(
   }
 
   // 合成已原生化（W2-3）：不再 spawn Python，行为照 _op_compose / compose.py。
-  const native = await runComposeNative(
+  const native = await (deps.composeNative ?? runComposeNative)(
     {
       video,
       sub,
