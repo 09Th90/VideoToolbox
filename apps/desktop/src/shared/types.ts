@@ -828,6 +828,40 @@ export interface DownloadCancelOptions {
   timeoutMs?: number
 }
 
+/** download-pause / download-resume 的跨进程控制参数。 */
+export interface DownloadControlOptions {
+  jobId: string
+  waitMs?: number
+  timeoutMs?: number
+}
+
+export type DownloadControlState =
+  | 'queued'
+  | 'paused'
+  | 'pausing'
+  | 'running'
+  | 'resuming'
+  | 'cancelling'
+  | 'cancelled'
+  | 'completed'
+  | 'failed'
+  | 'not-running'
+
+export type DownloadControlResult =
+  | {
+      ok: true
+      jobId: string
+      accepted: boolean
+      state: DownloadControlState
+      error: null
+    }
+  | {
+      ok: false
+      status: 'failed' | 'timeout'
+      jobId: string
+      error: MediaServiceError
+    }
+
 export interface MergeRunOptions {
   mode: 'auto' | 'manual'
   inputDir?: string | null

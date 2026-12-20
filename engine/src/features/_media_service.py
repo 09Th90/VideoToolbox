@@ -46,6 +46,7 @@ JOB_UPDATE_SECONDS = 5          # job.json updatedAt 刷新周期
 CANCEL_POLL_SECONDS = 0.5       # cancel.request 轮询周期
 
 OPS = ("download-probe", "download-run", "download-cancel",
+       "download-pause", "download-resume",
        "merge-run", "split-run")
 REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 URL_RE = re.compile(r"^https?://", re.I)
@@ -206,7 +207,7 @@ class _Emitter:
         }
         self._write(event)
 
-    def progress(self, label, current, total):
+    def progress(self, label, current, total, *, speed=None, eta=None, stage=None):
         current = max(0, int(current))
         total = max(1, int(total))
         pct = max(0, min(100, int(round(current * 100.0 / total))))
@@ -221,6 +222,23 @@ class _Emitter:
             "total": total,
             "pct": pct,
         }
+        # 可选遥测：旧消费方可忽略；解析不到不写，不臆造。
+        if speed is not None:
+            try:
+                speed_value = float(speed)
+            except (TypeError, ValueError):
+                speed_value = -1.0
+            if speed_value >= 0 and speed_value == speed_value:
+                event["speed"] = round(speed_value, 1)
+        if eta is not None:
+            try:
+                eta_value = int(round(float(eta)))
+            except (TypeError, ValueError):
+                eta_value = -1
+            if eta_value >= 0:
+                event["eta"] = eta_value
+        if stage:
+            event["stage"] = str(stage)[:40]
         self._write(event)
 
 
@@ -409,6 +427,16 @@ def _validate_cancel(part):
     }
 
 
+def _validate_download_control(part):
+    part = _obj(part, "params")
+    _reject_unknown(part, ("jobId", "waitMs", "timeoutMs"))
+    return {
+        "job_id": _read_request_id(part, "jobId"),
+        "wait_ms": _read_int(part, "waitMs", 10000, minimum=0, maximum=30000),
+        "timeout_ms": _read_timeout(part, 30000),
+    }
+
+
 def _validate_merge_pair(item, idx):
     item = _obj(item, "pairs[%d]" % idx)
     _reject_unknown(item, ("video", "audio", "subtitle", "subtitleType",
@@ -504,6 +532,8 @@ _VALIDATORS = {
     "download-probe": _validate_probe,
     "download-run": _validate_download_run,
     "download-cancel": _validate_cancel,
+    "download-pause": _validate_download_control,
+    "download-resume": _validate_download_control,
     "merge-run": _validate_merge,
     "split-run": _validate_split,
 }
@@ -861,7 +891,8 @@ def _op_download_probe(p, emitter, deadline):
 # ============================================================
 def _op_download_run(p, emitter, deadline):
     from core.download.deps import ensure_ytdlp  # noqa: PLC0415
-    from core.download.job import run_download_job  # noqa: PLC0415
+    from core.download.job import (  # noqa: PLC0415
+        _cleanup_cancelled_artifacts, run_download_job)
     from core.download.session import build_download_session  # noqa: PLC0415
     from core.download.util import (  # noqa: PLC0415
         sanitize_folder_name, unique_folder)
@@ -887,6 +918,7 @@ def _op_download_run(p, emitter, deadline):
         raise ServiceError("internal", "无法创建任务目录：%s" % e)
 
     cancel_event = threading.Event()
+    pause_event = threading.Event()
     stopper = threading.Event()
     stop_reason = {}
     proc_ref = {"proc": None}
@@ -895,6 +927,14 @@ def _op_download_run(p, emitter, deadline):
 
     def register(proc):
         proc_ref["proc"] = proc
+
+    # 同一 jobId 可能被重试复用任务目录：清掉上一轮残留的控制文件，
+    # 否则旧的 cancel.request 会让新任务启动即被取消。
+    for stale_name in ("cancel.request", "pause.request", "resume.request"):
+        try:
+            os.remove(os.path.join(job_dir, stale_name))
+        except OSError:
+            pass
 
     _touch_job_json(job_dir, {
         "version": SERVICE_VERSION, "jobId": job_id,
@@ -913,13 +953,20 @@ def _op_download_run(p, emitter, deadline):
             _touch_job_json(job_dir, {"updatedAt": _now_iso()})
 
     def _poller():
-        request_path = os.path.join(job_dir, "cancel.request")
-        while not stopper.wait(CANCEL_POLL_SECONDS):
-            if os.path.isfile(request_path):
+        cancel_path = os.path.join(job_dir, "cancel.request")
+        pause_path = os.path.join(job_dir, "pause.request")
+        while not stopper.wait(0.25):
+            if os.path.isfile(cancel_path):
                 stop_reason["kind"] = "canceled"
+                pause_event.clear()
                 cancel_event.set()
                 kill_process_tree(proc_ref["proc"])
                 return
+            if os.path.isfile(pause_path) and not pause_event.is_set():
+                # 下载阶段暂停：杀掉当前 yt-dlp 进程树并保留 .part；
+                # 若此时正在提取信息，等提取返回后会在下载开始前停住。
+                pause_event.set()
+                kill_process_tree(proc_ref["proc"])
 
     def _watchdog():
         if deadline is None:
@@ -996,71 +1043,139 @@ def _op_download_run(p, emitter, deadline):
         def log_hook(message, level="dim"):
             emitter.log(str(message), level if level in _LOG_LEVELS else "info")
 
+        telemetry = {"speed": None, "eta": None}
+
         def progress_hook(pct):
             value = max(0, min(100, int(pct or 0)))
-            emitter.progress("下载 %d%%" % value, value, 100)
+            emitter.progress("下载 %d%%" % value, value, 100,
+                             speed=telemetry.get("speed"),
+                             eta=telemetry.get("eta"), stage="download")
 
-        # 2026-12-08 单源：与流水线链接任务共用同一会话装配（cancel/register、
-        # lock_proxy、原语言字幕、raw_info 复用全对齐）。字幕只拉视频原语言，
-        # 不再一次落 8 种；info.language 缺失时英文单语兜底。
-        spec, hooks = build_download_session(
-            p["url"], folder=folder, meta=meta, raw_info=raw,
-            max_height=int(p["height"] or 0),
-            with_subs=bool(p["with_subs"]),
-            with_danmaku=bool(p["with_danmaku"]),
-            cancel=cancel_event, register=register,
-            log=log_hook, progress=progress_hook,
-            detect_language=ai_detect_language,
-            normalize_srt=normalize_rolling_srt,
-            lock_proxy=True, require_video=True,
-        )
-        emitter.log("[2/3] 开始下载：%s" % title)
-        result = run_download_job(spec, hooks)
+        def progress_meta_hook(info):
+            if "speed" in info:
+                telemetry["speed"] = info["speed"]
+            if "eta" in info:
+                telemetry["eta"] = info["eta"]
+            if "pct" in info:
+                progress_hook(info["pct"])
 
-        if stop_reason.get("kind") == "timeout":
-            _set_terminal("failed")
-            raise ServiceError("timeout", "下载超过 timeoutMs 上限，已终止。",
-                               status="timeout",
-                               partial_output=_dir_nonempty(result.folder
-                                                            or folder))
-        if result.cancelled or (not result.ok and cancel_event.is_set()):
-            _set_terminal("cancelled")
-            raise ServiceError("canceled", "用户已取消下载，未完成文件已清理。",
-                               status="canceled",
-                               partial_output=_dir_nonempty(result.folder
-                                                            or folder))
-        if not result.ok:
-            _set_terminal("failed")
-            raise ServiceError("download-failed", "视频下载失败。",
-                               detail=_brief(result.error) if result.error else None,
-                               partial_output=_dir_nonempty(result.folder
-                                                            or folder))
-        _set_terminal("completed")
+        def wait_paused() -> str:
+            """暂停态等待循环：轮询 resume/cancel/deadline；返回 resume/cancel/timeout。"""
+            emitter.log("[暂停] 下载已暂停，分片已保留；等待恢复或取消。", "info")
+            while True:
+                if os.path.isfile(os.path.join(job_dir, "cancel.request")):
+                    return "cancel"
+                if os.path.isfile(os.path.join(job_dir, "resume.request")):
+                    return "resume"
+                if deadline is not None and time.monotonic() > deadline:
+                    return "timeout"
+                stopper.wait(0.2)
 
-        folder_out = result.folder or folder
-        try:
-            files = [n for n in os.listdir(folder_out)
-                     if os.path.isfile(os.path.join(folder_out, n))]
-        except OSError:
-            files = []
-        video = result.video or ""
-        if not video:
-            videos = [os.path.join(folder_out, n) for n in files
-                      if n.lower().endswith(_VIDEO_EXTS)]
-            video = videos[0] if videos else ""
-        if not video:
-            _set_terminal("failed")
-            raise ServiceError("download-failed", "下载完成但未找到视频文件。",
-                               partial_output=bool(files))
-        emitter.log("[3/3] 下载完成", "ok")
-        return {
-            "jobId": job_id,
-            "title": result.title or title,
-            "durationSec": duration,
-            "dir": folder_out,
-            "video": video,
-            "nFiles": max(1, len(files)),
-        }
+        resumed = False
+        while True:
+            # 每轮（首次 / 恢复）清掉暂停标志与上一轮控制文件；Task 的终态
+            # cancel.request 由 poller 消费，不在这里清。
+            pause_event.clear()
+            for control_name in ("pause.request", "resume.request"):
+                try:
+                    os.remove(os.path.join(job_dir, control_name))
+                except OSError:
+                    pass
+            telemetry["speed"] = None
+            telemetry["eta"] = None
+            # 2026-12-08 单源：与流水线链接任务共用同一会话装配（cancel/register、
+            # lock_proxy、原语言字幕、raw_info 复用全对齐）。字幕只拉视频原语言，
+            # 不再一次落 8 种；info.language 缺失时英文单语兜底。
+            spec, hooks = build_download_session(
+                p["url"], folder=folder, meta=meta, raw_info=raw,
+                max_height=int(p["height"] or 0),
+                with_subs=bool(p["with_subs"]),
+                with_danmaku=bool(p["with_danmaku"]),
+                cancel=cancel_event, pause=pause_event, register=register,
+                log=log_hook, progress=progress_hook,
+                progress_meta=progress_meta_hook,
+                detect_language=ai_detect_language,
+                normalize_srt=normalize_rolling_srt,
+                lock_proxy=True, require_video=True,
+            )
+            if resumed:
+                emitter.log("[2/3] 继续下载：%s" % title)
+            else:
+                emitter.log("[2/3] 开始下载：%s" % title)
+            result = run_download_job(spec, hooks)
+
+            if stop_reason.get("kind") == "timeout":
+                _set_terminal("failed")
+                raise ServiceError("timeout", "下载超过 timeoutMs 上限，已终止。",
+                                   status="timeout",
+                                   partial_output=_dir_nonempty(result.folder
+                                                                or folder))
+            if result.cancelled or (not result.ok and cancel_event.is_set()):
+                _set_terminal("cancelled")
+                raise ServiceError("canceled", "用户已取消下载，未完成文件已清理。",
+                                   status="canceled",
+                                   partial_output=_dir_nonempty(result.folder
+                                                                or folder))
+            if result.paused or (pause_event.is_set() and not result.ok):
+                pause_event.clear()
+                _touch_job_json(job_dir, {"state": "paused"})
+                outcome = wait_paused()
+                if outcome == "resume":
+                    try:
+                        os.remove(os.path.join(job_dir, "pause.request"))
+                    except OSError:
+                        pass
+                    try:
+                        os.remove(os.path.join(job_dir, "resume.request"))
+                    except OSError:
+                        pass
+                    _touch_job_json(job_dir, {"state": "running"})
+                    resumed = True
+                    continue
+                if outcome == "cancel":
+                    _set_terminal("cancelled")
+                    target_folder = result.folder or folder
+                    _cleanup_cancelled_artifacts(target_folder, log_hook)
+                    raise ServiceError("canceled", "用户已取消下载，未完成文件已清理。",
+                                       status="canceled",
+                                       partial_output=_dir_nonempty(target_folder))
+                _set_terminal("failed")
+                raise ServiceError("timeout", "下载超过 timeoutMs 上限，已终止。",
+                                   status="timeout",
+                                   partial_output=_dir_nonempty(result.folder
+                                                                or folder))
+            if not result.ok:
+                _set_terminal("failed")
+                raise ServiceError("download-failed", "视频下载失败。",
+                                   detail=_brief(result.error) if result.error else None,
+                                   partial_output=_dir_nonempty(result.folder
+                                                                or folder))
+            _set_terminal("completed")
+
+            folder_out = result.folder or folder
+            try:
+                files = [n for n in os.listdir(folder_out)
+                         if os.path.isfile(os.path.join(folder_out, n))]
+            except OSError:
+                files = []
+            video = result.video or ""
+            if not video:
+                videos = [os.path.join(folder_out, n) for n in files
+                          if n.lower().endswith(_VIDEO_EXTS)]
+                video = videos[0] if videos else ""
+            if not video:
+                _set_terminal("failed")
+                raise ServiceError("download-failed", "下载完成但未找到视频文件。",
+                                   partial_output=bool(files))
+            emitter.log("[3/3] 下载完成", "ok")
+            return {
+                "jobId": job_id,
+                "title": result.title or title,
+                "durationSec": duration,
+                "dir": folder_out,
+                "video": video,
+                "nFiles": max(1, len(files)),
+            }
     finally:
         stopper.set()
         for t in threads:
@@ -1103,6 +1218,43 @@ def _op_download_cancel(p, emitter, deadline):
             return {"jobId": job_id, "accepted": accepted,
                     "state": "cancelling"}
         time.sleep(0.25)
+
+
+# ============================================================
+# download-pause / download-resume（跨进程控制文件）
+# ============================================================
+def _op_download_control(p, emitter, deadline, action):
+    job_id = p["job_id"]
+    job_dir = _job_dir(job_id)
+    if not os.path.isdir(job_dir):
+        emitter.log("控制目标不存在（幂等返回 not-running）：%s" % job_dir, "dim")
+        return {"jobId": job_id, "accepted": False, "state": "not-running"}
+    state = _read_job_state(job_dir)
+    if state in TERMINAL_JOB_STATES:
+        emitter.log("任务已是终态 %s，%s 请求不生效" % (state, action), "dim")
+        return {"jobId": job_id, "accepted": False, "state": state}
+    target_states = ("paused",) if action == "pause" else ("running",)
+    if state in target_states:
+        return {"jobId": job_id, "accepted": True, "state": state}
+
+    request_name = "pause.request" if action == "pause" else "resume.request"
+    emitter.log("写入%s请求：%s" % ("暂停" if action == "pause" else "恢复", job_dir), "dim")
+    try:
+        _write_json(os.path.join(job_dir, request_name),
+                    {"requestedAt": _now_iso(), "requestId": emitter.request_id})
+    except OSError as e:
+        raise ServiceError("internal", "写入控制请求失败：%s" % e)
+
+    wait_state = "pausing" if action == "pause" else "resuming"
+    end = time.monotonic() + p["wait_ms"] / 1000.0
+    while True:
+        state = _read_job_state(job_dir)
+        if state in target_states or state in TERMINAL_JOB_STATES:
+            return {"jobId": job_id, "accepted": True, "state": state}
+        now = time.monotonic()
+        if now >= end or (deadline is not None and now > deadline):
+            return {"jobId": job_id, "accepted": True, "state": wait_state}
+        time.sleep(0.2)
 
 
 # ============================================================
@@ -1415,6 +1567,8 @@ _OP_RUNNERS = {
     "download-probe": _op_download_probe,
     "download-run": _op_download_run,
     "download-cancel": _op_download_cancel,
+    "download-pause": lambda p, e, d: _op_download_control(p, e, d, "pause"),
+    "download-resume": lambda p, e, d: _op_download_control(p, e, d, "resume"),
     "merge-run": _op_merge_run,
     "split-run": _op_split_run,
 }

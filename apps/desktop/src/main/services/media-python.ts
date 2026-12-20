@@ -26,6 +26,9 @@ import type {
   DownloadCancelOptions,
   DownloadCancelResult,
   DownloadCancelState,
+  DownloadControlOptions,
+  DownloadControlResult,
+  DownloadControlState,
   DownloadFormatOption,
   DownloadProbeResult,
   DownloadRunResult,
@@ -95,13 +98,21 @@ export const MEDIA_MAX_STDOUT_BYTES = 32 * 1024 * 1024
 /** ADR 冻结的 180s 无事件判定（看门狗）。 */
 export const MEDIA_IDLE_TIMEOUT_MS = 180_000
 
-export type MediaOp = 'download-probe' | 'download-run' | 'download-cancel' | 'merge-run' | 'split-run'
+export type MediaOp =
+  | 'download-probe'
+  | 'download-run'
+  | 'download-cancel'
+  | 'download-pause'
+  | 'download-resume'
+  | 'merge-run'
+  | 'split-run'
 
 /** 各 op 的硬超时（0 = 不设硬截止，靠 15s 心跳 + 180s 看门狗；ADR §4.6）。 */
 export const MEDIA_OP_TIMEOUT_MS = {
   probe: 120_000,
   run: 0,
   cancel: 30_000,
+  control: 30_000,
   merge: 0,
   split: 0
 } as const
@@ -115,6 +126,9 @@ function mediaOpTimeout(op: MediaOp): number {
       return MEDIA_OP_TIMEOUT_MS.run
     case 'download-cancel':
       return MEDIA_OP_TIMEOUT_MS.cancel
+    case 'download-pause':
+    case 'download-resume':
+      return MEDIA_OP_TIMEOUT_MS.control
     case 'merge-run':
       return MEDIA_OP_TIMEOUT_MS.merge
     case 'split-run':
@@ -193,12 +207,19 @@ export interface MediaServiceConfig {
   env?: NodeJS.ProcessEnv
 }
 
+/** 进度事件可选遥测（Python 解析不到时不带；旧消费方忽略）。 */
+export interface MediaProgressMeta {
+  speed?: number | null
+  eta?: number | null
+  stage?: string | null
+}
+
 /** 日志/进度回调：handler 转成 runtime 事件，测试直接收集。 */
 export interface MediaAdapterDeps {
   runner?: MediaServiceRunner
   config?: MediaServiceConfig
   onLog?: (scope: LogScope, text: string, level: LogLevel) => void
-  onProgress?: (scope: LogScope, label: string, pct: number) => void
+  onProgress?: (scope: LogScope, label: string, pct: number, meta?: MediaProgressMeta) => void
   now?: () => Date
   requestId?: () => string
   /** 引擎选择（缺省按 `resolveMediaEngine` 解析） */
@@ -486,7 +507,19 @@ function handleStderrLine(line: string, state: StderrState): void {
       const pct = Math.max(0, Math.min(100, Math.round(asNumber(event.pct))))
       if (label) {
         state.lastSeq = seq
-        state.onProgress?.(MEDIA_SCOPE, label, pct)
+        const speed = typeof event.speed === 'number' && Number.isFinite(event.speed) && event.speed >= 0
+          ? event.speed
+          : undefined
+        const eta = typeof event.eta === 'number' && Number.isFinite(event.eta) && event.eta >= 0
+          ? Math.round(event.eta)
+          : undefined
+        const stage = typeof event.stage === 'string' && event.stage.trim() ? event.stage.trim() : undefined
+        const meta: MediaProgressMeta | undefined =
+          speed !== undefined || eta !== undefined || stage !== undefined
+            ? { speed: speed ?? null, eta: eta ?? null, stage: stage ?? null }
+            : undefined
+        if (meta) state.onProgress?.(MEDIA_SCOPE, label, pct, meta)
+        else state.onProgress?.(MEDIA_SCOPE, label, pct)
         return
       }
     }
@@ -901,6 +934,90 @@ export async function downloadCancel(
     state: state as DownloadCancelState,
     error: null
   }
+}
+
+/* ------------------------------------------------------------------ *
+ * download-pause / download-resume（跨进程控制文件；幂等）
+ * ------------------------------------------------------------------ */
+
+const CONTROL_STATES = new Set<string>([
+  'paused',
+  'pausing',
+  'running',
+  'resuming',
+  'cancelling',
+  'cancelled',
+  'completed',
+  'failed',
+  'not-running'
+])
+
+async function downloadControl(
+  op: 'download-pause' | 'download-resume',
+  options: DownloadControlOptions,
+  deps: MediaAdapterDeps = {}
+): Promise<DownloadControlResult> {
+  const jobId = (options?.jobId || '').trim()
+  if (!jobId) {
+    return {
+      ok: false,
+      status: 'failed',
+      jobId: '',
+      error: { code: 'invalid-request', message: '控制请求缺少 jobId。', detail: null, retryable: false }
+    }
+  }
+  const waitMs = clampInt(options.waitMs, 0, 30000, 10000)
+  const timeoutMs = clampInt(options.timeoutMs, 0, MEDIA_OP_TIMEOUT_MS.control, MEDIA_OP_TIMEOUT_MS.control)
+  const params: Record<string, unknown> = { jobId, waitMs, timeoutMs }
+  const { envelope } = await invokeMediaService(op, params, deps, { timeoutMs })
+
+  if (!envelope.ok || !envelope.result) {
+    reportMediaFailure(envelope, deps)
+    return {
+      ok: false,
+      status: envelope.status === 'timeout' ? 'timeout' : 'failed',
+      jobId,
+      error: mediaErrorFromEnvelope(envelope.error)
+    }
+  }
+
+  const data = envelope.result
+  const state = asString(data.state)
+  if (!CONTROL_STATES.has(state)) {
+    return {
+      ok: false,
+      status: 'failed',
+      jobId,
+      error: {
+        code: 'internal',
+        message: '控制响应的 state 不符合契约。',
+        detail: null,
+        retryable: false
+      }
+    }
+  }
+  deps.onLog?.(MEDIA_SCOPE, `[${op === 'download-pause' ? '暂停' : '恢复'}] ${jobId}：${state}`, 'dim')
+  return {
+    ok: true,
+    jobId: asString(data.jobId) || jobId,
+    accepted: asBoolean(data.accepted),
+    state: state as DownloadControlState,
+    error: null
+  }
+}
+
+export function downloadPause(
+  options: DownloadControlOptions,
+  deps: MediaAdapterDeps = {}
+): Promise<DownloadControlResult> {
+  return downloadControl('download-pause', options, deps)
+}
+
+export function downloadResume(
+  options: DownloadControlOptions,
+  deps: MediaAdapterDeps = {}
+): Promise<DownloadControlResult> {
+  return downloadControl('download-resume', options, deps)
 }
 
 /* ------------------------------------------------------------------ *

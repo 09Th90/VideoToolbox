@@ -18,9 +18,11 @@ import type {
   LogLevel,
   SubtitleApi
 } from '../../../../../shared/types'
+import type { JobSnapshot, JobStatus } from '../../../../../shared/job-contract'
 import type { FeatureConfigApi, FeatureEventsApi } from '../../../app/feature-types'
 import type { LogEntry } from '../../../ui/primitives'
 import { consumeDownloadUrl, onIntake } from '../../../app/intake'
+import { onJobEvent, sendJobCommand } from '../../../lib/job-controls'
 import { fmtBytes, nowClock } from '../../../lib/format'
 import { useToast } from '../../../ui/primitives'
 import {
@@ -40,10 +42,13 @@ export const DOWNLOAD_CONCURRENCY_MAX = 6
 /** 日志分桶上限（scope=download 单桶，含队列与 merge/split 面板日志）。 */
 export const DOWNLOAD_LOG_LIMIT = 1500
 
-/** R5 冻结任务状态（无暂停/继续）。 */
+/** 下载任务状态（ADR-110：暂停/继续/重试经统一 Job 平面）。 */
 export type DownloadTaskState =
   | 'queued'
   | 'downloading'
+  | 'pausing'
+  | 'paused'
+  | 'resuming'
   | 'cancelling'
   | 'canceled'
   | 'completed'
@@ -52,6 +57,9 @@ export type DownloadTaskState =
 export const DOWNLOAD_STATE_TEXT: Record<DownloadTaskState, string> = {
   queued: '排队中',
   downloading: '下载中',
+  pausing: '暂停中',
+  paused: '已暂停',
+  resuming: '继续中',
   cancelling: '取消中',
   canceled: '已取消',
   completed: '完成',
@@ -59,6 +67,19 @@ export const DOWNLOAD_STATE_TEXT: Record<DownloadTaskState, string> = {
 }
 
 const TERMINAL_STATES: ReadonlySet<DownloadTaskState> = new Set(['canceled', 'completed', 'failed'])
+
+/** JobSnapshot.status → 下载行状态。 */
+const JOB_STATUS_TO_TASK_STATE: Record<JobStatus, DownloadTaskState> = {
+  queued: 'queued',
+  running: 'downloading',
+  pausing: 'pausing',
+  paused: 'paused',
+  resuming: 'resuming',
+  canceling: 'cancelling',
+  succeeded: 'completed',
+  failed: 'failed',
+  canceled: 'canceled'
+}
 
 export interface DownloadTaskRow {
   jobId: string
@@ -68,6 +89,10 @@ export interface DownloadTaskRow {
   quality: string
   state: DownloadTaskState
   pct: number
+  /** 字节/秒；未知为 null。 */
+  speed: number | null
+  /** 剩余秒数；未知为 null。 */
+  eta: number | null
   /** 最近一条进度明细（如「[1/3] 提取视频信息 …」）。 */
   detail: string
   /** 终态后的任务文件夹（result.dir；完成前为空）。 */
@@ -75,6 +100,10 @@ export interface DownloadTaskRow {
   /** error.partialOutput：任务目录存在残留。 */
   partial: boolean
   error: string | null
+  /** 当前 attempt；>1 表示经过重试。 */
+  attempt: number
+  /** JobManager 当前是否仍允许重试（终态后由快照 capabilities.retry 给出）。 */
+  canRetry: boolean
 }
 
 export interface QualityOption {
@@ -101,7 +130,14 @@ const QUEUE_STATE_LABELS: Record<string, DownloadTaskState> = {
 /** `[jobId] 其余文本`（R5 集成约定，见 download-queue.ts adapterDepsFor）。 */
 const JOB_LABEL_RE = /^\[([^\]]+)\]\s*(.*)$/
 
-const ACTIVE_STATES: ReadonlySet<DownloadTaskState> = new Set(['queued', 'downloading', 'cancelling'])
+const ACTIVE_STATES: ReadonlySet<DownloadTaskState> = new Set([
+  'queued',
+  'downloading',
+  'pausing',
+  'paused',
+  'resuming',
+  'cancelling'
+])
 
 export interface DownloadWorkspace {
   url: string
@@ -130,6 +166,9 @@ export interface DownloadWorkspace {
   canStart: boolean
   addDownload: () => Promise<void>
   cancelSelected: () => Promise<void>
+  pauseSelected: () => Promise<void>
+  resumeSelected: () => Promise<void>
+  retrySelected: () => Promise<void>
   logs: LogEntry[]
   pushLog: (text: string, level?: LogLevel) => void
   copyPath: (text: string) => Promise<void>
@@ -139,6 +178,72 @@ export interface DownloadWorkspace {
   concurrency: number
   /** 改并发：写 config；主进程 config:set 会热更新队列。 */
   setConcurrency: (value: number) => Promise<void>
+}
+
+/** 用统一 Job 快照更新下载任务行（纯函数，便于单测）。 */
+export function applyJobSnapshotToTask(
+  task: DownloadTaskRow,
+  snapshot: JobSnapshot
+): DownloadTaskRow {
+  const state = JOB_STATUS_TO_TASK_STATE[snapshot.status] ?? task.state
+  const next: DownloadTaskRow = {
+    ...task,
+    state,
+    attempt: snapshot.attempt,
+    canRetry: snapshot.capabilities.retry
+  }
+  switch (snapshot.status) {
+    case 'queued':
+      return { ...next, pct: 0, speed: null, eta: null, detail: '排队中', error: null }
+    case 'running':
+      return {
+        ...next,
+        pct: snapshot.progress !== null ? snapshot.progress : task.pct,
+        speed: snapshot.speed,
+        eta: snapshot.eta,
+        detail: snapshot.stage || task.detail,
+        error: null
+      }
+    case 'pausing':
+      return { ...next, speed: 0, eta: null, detail: snapshot.message || '暂停中' }
+    case 'paused':
+      return { ...next, speed: 0, eta: null, detail: snapshot.stage || '已暂停' }
+    case 'resuming':
+      return { ...next, speed: null, eta: null, detail: snapshot.message || '继续中' }
+    case 'canceling':
+      return { ...next, speed: 0, eta: null, detail: snapshot.message || '取消中' }
+    case 'succeeded':
+      return {
+        ...next,
+        pct: 100,
+        speed: null,
+        eta: null,
+        detail: '',
+        error: null,
+        partial: false,
+        dir: task.dir || snapshot.resultSummary || ''
+      }
+    case 'failed':
+      return {
+        ...next,
+        pct: 0,
+        speed: null,
+        eta: null,
+        detail: '',
+        partial: snapshot.error?.partialOutput === true,
+        error: snapshot.error?.message || '未知错误'
+      }
+    case 'canceled':
+      return {
+        ...next,
+        pct: 0,
+        speed: null,
+        eta: null,
+        detail: '',
+        partial: snapshot.error?.partialOutput === true,
+        error: snapshot.error?.message || null
+      }
+  }
 }
 
 export function useDownloadWorkspace({
@@ -240,23 +345,39 @@ export function useDownloadWorkspace({
         previous.map((task) => {
           if (task.jobId !== jobId) return task
           if (TERMINAL_STATES.has(task.state)) return task
+          if (task.state === 'cancelling' || task.state === 'pausing' || task.state === 'paused') {
+            return task
+          }
           if (stateLabel) {
-            // 取消中不被进度标签拽回下载中（Qt 同语义：取消后进度只刷数值）。
-            const state = task.state === 'cancelling' ? task.state : stateLabel
+            const state = stateLabel
             return { ...task, state, pct: stateLabel === 'queued' ? 0 : task.pct, detail: rest }
           }
           return {
             ...task,
-            state: task.state === 'cancelling' ? task.state : 'downloading',
+            state: 'downloading',
             pct: payload.pct,
             detail: rest || task.detail
           }
         })
       )
     })
+    const offJob = onJobEvent((event) => {
+      const snapshot = event.snapshot
+      if (snapshot.kind !== 'download') return
+      setTasks((previous) => {
+        let changed = false
+        const next = previous.map((task) => {
+          if (task.jobId !== snapshot.id) return task
+          changed = true
+          return applyJobSnapshotToTask(task, snapshot)
+        })
+        return changed ? next : previous
+      })
+    })
     return () => {
       offLog()
       offProgress()
+      offJob()
     }
   }, [events, pushLog])
 
@@ -435,10 +556,14 @@ export function useDownloadWorkspace({
       quality: `${chosen.format.height}p`,
       state: 'queued',
       pct: 0,
+      speed: null,
+      eta: null,
       detail: '排队中',
       dir: '',
       partial: false,
-      error: null
+      error: null,
+      attempt: 1,
+      canRetry: false
     }
     setTasks((previous) => [...previous, row])
     setSelectedJobId(jobId)
@@ -521,6 +646,103 @@ export function useDownloadWorkspace({
     toast('取消失败', result.error?.message || '未知错误', 'error')
   }
 
+  /* ---------------- 暂停 / 继续 / 重试（统一 Job 平面） ---------------- */
+  const pauseSelected = async (): Promise<void> => {
+    const task = tasksRef.current.find((item) => item.jobId === selectedJobId)
+    if (!task) {
+      toast('提示', '请先在任务列表中选中要暂停的任务', 'warning')
+      return
+    }
+    if (task.state !== 'downloading') {
+      toast('提示', `任务 ${task.jobId} 当前为「${DOWNLOAD_STATE_TEXT[task.state]}」，不能暂停`, 'info')
+      return
+    }
+    setTasks((list) =>
+      list.map((item) =>
+        item.jobId === task.jobId
+          ? { ...item, state: 'pausing', speed: 0, eta: null, detail: '正在暂停…' }
+          : item
+      )
+    )
+    pushLog(`[任务 ${task.jobId}] 正在暂停下载（保留已下载分片）…`, 'dim')
+    const result = await sendJobCommand({ action: 'pause', jobId: task.jobId })
+    if (result.ok) return
+    setTasks((list) =>
+      list.map((item) =>
+        item.jobId === task.jobId && item.state === 'pausing'
+          ? { ...item, state: 'downloading', detail: task.detail }
+          : item
+      )
+    )
+    pushLog(`[任务 ${task.jobId}] 暂停失败：${result.error.message}`, 'err')
+    toast('暂停失败', result.error.message, 'error')
+  }
+
+  const resumeSelected = async (): Promise<void> => {
+    const task = tasksRef.current.find((item) => item.jobId === selectedJobId)
+    if (!task) {
+      toast('提示', '请先在任务列表中选中要继续的任务', 'warning')
+      return
+    }
+    if (task.state !== 'paused') {
+      toast('提示', `任务 ${task.jobId} 当前为「${DOWNLOAD_STATE_TEXT[task.state]}」，无需继续`, 'info')
+      return
+    }
+    setTasks((list) =>
+      list.map((item) =>
+        item.jobId === task.jobId
+          ? { ...item, state: 'resuming', detail: '等待恢复…' }
+          : item
+      )
+    )
+    pushLog(`[任务 ${task.jobId}] 请求继续下载…`, 'dim')
+    const result = await sendJobCommand({ action: 'resume', jobId: task.jobId })
+    if (result.ok) return
+    setTasks((list) =>
+      list.map((item) =>
+        item.jobId === task.jobId && item.state === 'resuming'
+          ? { ...item, state: 'paused', detail: task.detail }
+          : item
+      )
+    )
+    pushLog(`[任务 ${task.jobId}] 继续失败：${result.error.message}`, 'err')
+    toast('继续失败', result.error.message, 'error')
+  }
+
+  const retrySelected = async (): Promise<void> => {
+    const task = tasksRef.current.find((item) => item.jobId === selectedJobId)
+    if (!task) {
+      toast('提示', '请先在任务列表中选中要重试的任务', 'warning')
+      return
+    }
+    if ((task.state !== 'failed' && task.state !== 'canceled') || !task.canRetry) {
+      toast('提示', `任务 ${task.jobId} 当前不能重试`, 'info')
+      return
+    }
+    setTasks((list) =>
+      list.map((item) =>
+        item.jobId === task.jobId
+          ? {
+              ...item,
+              state: 'queued',
+              pct: 0,
+              speed: null,
+              eta: null,
+              detail: '排队中',
+              error: null,
+              partial: false
+            }
+          : item
+      )
+    )
+    pushLog(`[任务 ${task.jobId}] 请求重试下载…`, 'dim')
+    const result = await sendJobCommand({ action: 'retry', jobId: task.jobId })
+    if (result.ok) return
+    setTasks((list) => list.map((item) => (item.jobId === task.jobId ? task : item)))
+    pushLog(`[任务 ${task.jobId}] 重试失败：${result.error.message}`, 'err')
+    toast('重试失败', result.error.message, 'error')
+  }
+
   const selectTask = (jobId: string): void => setSelectedJobId(jobId)
 
   const selectedTask = tasks.find((task) => task.jobId === selectedJobId) || null
@@ -567,6 +789,9 @@ export function useDownloadWorkspace({
     canStart: qualities.length > 0 && selectedQuality >= 0,
     addDownload,
     cancelSelected,
+    pauseSelected,
+    resumeSelected,
+    retrySelected,
     logs,
     pushLog,
     copyPath,

@@ -201,7 +201,7 @@ class _Emitter:
         }
         self._write(event)
 
-    def progress(self, label, current, total):
+    def progress(self, label, current, total, *, speed=None, eta=None, stage=None):
         current = max(0, int(current))
         total = max(1, int(total))
         pct = max(0, min(100, int(round(current * 100.0 / total))))
@@ -216,6 +216,23 @@ class _Emitter:
             "total": total,
             "pct": pct,
         }
+        # 可选遥测字段：旧消费方可忽略；解析不到就不写，不臆造。
+        if speed is not None:
+            try:
+                value = float(speed)
+            except (TypeError, ValueError):
+                value = -1.0
+            if value >= 0 and value == value:
+                event["speed"] = round(value, 1)
+        if eta is not None:
+            try:
+                eta_value = int(round(float(eta)))
+            except (TypeError, ValueError):
+                eta_value = -1
+            if eta_value >= 0:
+                event["eta"] = eta_value
+        if stage:
+            event["stage"] = str(stage)[:40]
         self._write(event)
 
 

@@ -24,7 +24,9 @@ import {
   MEDIA_MAX_STDOUT_BYTES,
   MEDIA_OP_TIMEOUT_MS,
   downloadCancel,
+  downloadPause,
   downloadProbe,
+  downloadResume,
   downloadRun,
   mergeRun,
   splitRun,
@@ -409,6 +411,88 @@ test('downloadCancel：成功 → jobId/accepted/state；失败 → jobId/error 
   if (!invalid.ok) assert.equal(invalid.error.code, 'internal')
 })
 
+test('downloadPause / downloadResume：参数默认值、状态映射与失败提升', async () => {
+  const paused = fakeRunner((call) => envelopeOut(call, { jobId: 'dl-p', accepted: true, state: 'paused' }))
+  const pauseResult = await downloadPause({ jobId: 'dl-p' }, { runner: paused.runner })
+  assert.deepEqual(pauseResult, { ok: true, jobId: 'dl-p', accepted: true, state: 'paused', error: null })
+  assert.equal(paused.calls[0].request.op, 'download-pause')
+  const pauseParams = paused.calls[0].request.params as Record<string, unknown>
+  assert.equal(pauseParams.waitMs, 10000, 'pause waitMs 缺省 10s')
+  assert.equal(pauseParams.timeoutMs, 30000, 'control 硬超时缺省 30s')
+
+  const resumed = fakeRunner((call) => envelopeOut(call, { jobId: 'dl-p', accepted: true, state: 'running' }))
+  const resumeResult = await downloadResume({ jobId: 'dl-p', waitMs: 3000 }, { runner: resumed.runner })
+  assert.equal(resumeResult.ok, true)
+  if (resumeResult.ok) assert.equal(resumeResult.state, 'running')
+  assert.equal(resumed.calls[0].request.op, 'download-resume')
+  assert.equal((resumed.calls[0].request.params as Record<string, unknown>).waitMs, 3000)
+
+  const notRunning = fakeRunner((call) => envelopeOut(call, { jobId: 'dl-x', accepted: false, state: 'not-running' }))
+  const idempotent = await downloadPause({ jobId: 'dl-x' }, { runner: notRunning.runner })
+  assert.equal(idempotent.ok, true)
+  if (idempotent.ok) assert.equal(idempotent.state, 'not-running')
+
+  const failed = fakeRunner((call) => failureOut(call, 'internal', 'failed', '控制请求失败'))
+  const failure = await downloadResume({ jobId: 'dl-p' }, { runner: failed.runner })
+  assert.equal(failure.ok, false)
+  if (!failure.ok) assert.equal(failure.jobId, 'dl-p')
+
+  const badState = fakeRunner((call) => envelopeOut(call, { jobId: 'dl-p', accepted: true, state: 'weird' }))
+  const invalid = await downloadResume({ jobId: 'dl-p' }, { runner: badState.runner })
+  assert.equal(invalid.ok, false)
+  if (!invalid.ok) assert.equal(invalid.error.code, 'internal')
+})
+
+test('stderr progress 可选遥测：speed / eta / stage 透传，缺省不臆造', async () => {
+  const seen: Array<{ label: string; pct: number; meta?: { speed?: number | null; eta?: number | null; stage?: string | null } }> = []
+  const { runner } = fakeRunner((call) => {
+    const base = { requestId: call.request.requestId, ts: '2026-12-20T00:00:00+08:00', scope: 'download' }
+    call.onStderrLine?.(
+      JSON.stringify({
+        type: 'progress',
+        ...base,
+        seq: 1,
+        label: '下载 45%',
+        current: 45,
+        total: 100,
+        pct: 45,
+        speed: 1048576,
+        eta: 42,
+        stage: 'download'
+      })
+    )
+    call.onStderrLine?.(
+      JSON.stringify({
+        type: 'progress',
+        ...base,
+        seq: 2,
+        label: '下载 46%',
+        current: 46,
+        total: 100,
+        pct: 46,
+        speed: -1,
+        eta: 'bad'
+      })
+    )
+    return envelopeOut(call, { jobId: 'dl-t', accepted: true, state: 'cancelled' })
+  })
+  await downloadCancel({ jobId: 'dl-t' }, {
+    runner,
+    onProgress: (_scope, label, pct, meta) => seen.push({ label, pct, meta })
+  })
+  assert.equal(seen.length, 2)
+  assert.deepEqual(seen[0], {
+    label: '下载 45%',
+    pct: 45,
+    meta: { speed: 1048576, eta: 42, stage: 'download' }
+  })
+  assert.deepEqual(seen[1], {
+    label: '下载 46%',
+    pct: 46,
+    meta: undefined
+  })
+})
+
 const MERGE_BODY = {
   mode: 'manual',
   outDir: 'D:\\素材',
@@ -694,10 +778,11 @@ test('stderr NDJSON：seq 递增才进入日志/进度，scope 固定 download�
 test('常量冻结：32 MiB / 180s idle / 五类 op 超时表', () => {
   assert.equal(MEDIA_MAX_STDOUT_BYTES, 32 * 1024 * 1024)
   assert.equal(MEDIA_IDLE_TIMEOUT_MS, 180_000)
-  assert.deepEqual(Object.keys(MEDIA_OP_TIMEOUT_MS), ['probe', 'run', 'cancel', 'merge', 'split'])
+  assert.deepEqual(Object.keys(MEDIA_OP_TIMEOUT_MS), ['probe', 'run', 'cancel', 'control', 'merge', 'split'])
   assert.equal(MEDIA_OP_TIMEOUT_MS.probe, 120_000)
   assert.equal(MEDIA_OP_TIMEOUT_MS.run, 0)
   assert.equal(MEDIA_OP_TIMEOUT_MS.cancel, 30_000)
+  assert.equal(MEDIA_OP_TIMEOUT_MS.control, 30_000)
   assert.equal(MEDIA_OP_TIMEOUT_MS.merge, 0)
   assert.equal(MEDIA_OP_TIMEOUT_MS.split, 0)
 })
@@ -740,8 +825,10 @@ function queueFixture(maxConcurrent: number): QueueFixture {
 
   const canceler = async (options: { jobId: string }): Promise<DownloadCancelResult> => {
     canceledJobs.push(options.jobId)
-    // 仿真适配层语义：任务仍在运行（gate 未放行）→ cancelled；否则 not-running（幂等）。
+    // 仿真真实链路：download-cancel 杀掉 Python 进程后，运行中的 download-run 随之收口。
     if (gates.has(options.jobId)) {
+      gates.get(options.jobId)?.()
+      gates.delete(options.jobId)
       return { ok: true, jobId: options.jobId, accepted: true, state: 'cancelled', error: null }
     }
     return { ok: true, jobId: options.jobId, accepted: false, state: 'not-running', error: null }
@@ -964,9 +1051,79 @@ test('队列：cancelAll 先取消排队（直接 resolve），运行中发取�
   assert.equal(queuedResult.ok, false)
   if (!queuedResult.ok) assert.equal(queuedResult.status, 'canceled')
 
-  // 运行中的任务收到了取消请求；gate 未放开时 cancelAll 也不无限等待（5s 上限由 sleep 兜底）。
+  // 运行中的任务收到了取消请求；取消优先：即使底层迟到返回成功，终态也必须是 canceled。
   assert.deepEqual(fx.canceledJobs, ['j1'])
   fx.release('j1')
   const runningResult = await p1
-  assert.equal(runningResult.ok, true)
+  assert.equal(runningResult.ok, false)
+  if (!runningResult.ok) assert.equal(runningResult.status, 'canceled')
+})
+
+test('队列：暂停释放槽位，继续先拿槽再恢复并复用同一 runner', async () => {
+  const gates = new Map<string, (value: DownloadRunResult) => void>()
+  const started: string[] = []
+  let pauseCalls = 0
+  let resumeCalls = 0
+  const queue = new DownloadQueueService({
+    env: { VT_DL_MAX_CONCURRENT: '1' } as NodeJS.ProcessEnv,
+    runner: (options) => {
+      started.push(options.jobId)
+      return new Promise<DownloadRunResult>((resolve) => gates.set(options.jobId, resolve))
+    },
+    pauser: async (options) => {
+      pauseCalls += 1
+      return { ok: true, jobId: options.jobId, accepted: true, state: 'paused', error: null }
+    },
+    resumer: async (options) => {
+      resumeCalls += 1
+      return { ok: true, jobId: options.jobId, accepted: true, state: 'running', error: null }
+    }
+  })
+  const okResult = (jobId: string): DownloadRunResult => ({
+    ok: true,
+    status: 'ok',
+    jobId,
+    title: jobId,
+    durationSec: 1,
+    dir: `C:\\out\\${jobId}`,
+    video: `C:\\out\\${jobId}\\v.mp4`,
+    nFiles: 1,
+    error: null
+  })
+
+  const p1 = queue.start({ jobId: 'p1', url: 'https://a/p1', formatId: '137', height: 1080 })
+  await tick()
+  assert.equal(queue.runningCount, 1)
+  const paused = await queue.pause('p1')
+  assert.equal(paused.ok, true)
+  if (paused.ok) assert.equal(paused.state, 'paused')
+  assert.equal(pauseCalls, 1)
+  assert.equal(queue.runningCount, 0)
+
+  // 暂停释放的槽位立即让给排队任务
+  const p2 = queue.start({ jobId: 'p2', url: 'https://a/p2', formatId: '137', height: 1080 })
+  await tick()
+  assert.deepEqual(started, ['p1', 'p2'])
+
+  // 继续请求先排回队列（槽位被 p2 占用，状态 resuming），p2 结束后才调用 resumer
+  const resuming = await queue.resume('p1')
+  assert.equal(resuming.ok, true)
+  if (resuming.ok) assert.equal(resuming.state, 'resuming')
+  await tick()
+  assert.equal(resumeCalls, 0)
+
+  gates.get('p2')?.(okResult('p2'))
+  const r2 = await p2
+  assert.equal(r2.ok, true)
+  await tick()
+  await tick()
+  assert.equal(resumeCalls, 1)
+  assert.deepEqual(started, ['p1', 'p2'], '恢复不得重新创建 runner')
+  assert.equal(queue.runningCount, 1)
+
+  gates.get('p1')?.(okResult('p1'))
+  const r1 = await p1
+  assert.equal(r1.ok, true)
+  if (r1.ok) assert.equal(r1.jobId, 'p1')
+  queue.dispose()
 })

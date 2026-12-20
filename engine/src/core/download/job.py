@@ -24,6 +24,39 @@ from typing import Callable, Protocol, Sequence
 #: 1.42GiB 一路上修），百分比会钉死或回退；`(frag N/M)` 才是单调可信的进度源。
 _YTDLP_FRAG_RE = re.compile(r"\(frag\s+(\d+)/(\d+)\)")
 _YTDLP_PCT_RE = re.compile(r"\[download\]\s+([\d.]+)%")
+_YTDLP_SPEED_RE = re.compile(r"\bat\s+([\d.]+)\s*([KMGT]?i?B)/s", re.I)
+_YTDLP_ETA_RE = re.compile(r"\bETA\s+(\d+):(\d{2})(?::(\d{2}))?", re.I)
+_SPEED_UNITS = {
+    "b": 1.0,
+    "kb": 1000.0, "kib": 1024.0,
+    "mb": 1000.0 ** 2, "mib": 1024.0 ** 2,
+    "gb": 1000.0 ** 3, "gib": 1024.0 ** 3,
+    "tb": 1000.0 ** 4, "tib": 1024.0 ** 4,
+}
+
+
+def parse_ytdlp_telemetry(line: str) -> tuple[float | None, int | None]:
+    """从 yt-dlp 进度行提取 (字节/秒, 剩余秒)；解析不到返回 (None, None)，绝不臆造。"""
+    speed = None
+    eta = None
+    try:
+        m = _YTDLP_SPEED_RE.search(line or "")
+        if m:
+            unit = _SPEED_UNITS.get(m.group(2).lower())
+            value = float(m.group(1))
+            if unit and value >= 0:
+                speed = value * unit
+        m = _YTDLP_ETA_RE.search(line or "")
+        if m:
+            if m.group(3) is not None:
+                eta = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + int(m.group(3))
+            else:
+                eta = int(m.group(1)) * 60 + int(m.group(2))
+            if eta < 0:
+                eta = None
+    except Exception:  # noqa: BLE001 - 遥测解析失败不影响下载
+        return None, None
+    return speed, eta
 
 from core.download import danmaku, subtitles
 from core.download.deps import ensure_ffmpeg, ensure_ytdlp
@@ -44,7 +77,7 @@ from core.download.ytdlp_util import (
     ytdlp_part_leftovers, ytdlp_prefer_hls,
 )
 from core.shared.config import get_saved_download_dir
-from core.shared.proc import popen_process, sleep_cancellable
+from core.shared.proc import kill_process_tree, popen_process, sleep_cancellable
 from core.shared.proxy import (
     proxy_lock_acquire, proxy_lock_release, ytdlp_proxy_args,
 )
@@ -93,32 +126,57 @@ class StreamingRunner:
 
     def __init__(self, on_line: Callable[[str], None], keep: int = 600,
                  cancel: threading.Event | None = None,
-                 on_progress: Callable[[float], None] | None = None):
+                 on_progress: Callable[[float], None] | None = None,
+                 pause: threading.Event | None = None,
+                 on_progress_meta: Callable[[dict], None] | None = None):
         self.on_line = on_line
         self.keep = keep
         self.cancel = cancel
+        self.pause = pause
         self.on_progress = on_progress
+        self.on_progress_meta = on_progress_meta
+
+    def _stop_requested(self) -> bool:
+        return bool(
+            (self.cancel is not None and self.cancel.is_set())
+            or (self.pause is not None and self.pause.is_set())
+        )
 
     def _emit_progress(self, line: str) -> None:
-        """从 yt-dlp 行解析进度：分片计数优先，其次百分比。
+        """从 yt-dlp 行解析进度：分片计数优先，其次百分比；附带速度/ETA 遥测。
 
         ⚠ HLS 分片源的 ``[download] x%`` 是按「已收字节 / **动态估算**总量」
         算的，估算值随分片到达一路上修（实测 17MiB → 1.42GiB），百分比会
         长时间钉在同一个数甚至回退——界面看着像卡死。``(frag 454/583)``
         才是分片模式下唯一单调可信的进度源。
         """
-        if self.on_progress is None:
+        if self.on_progress is None and self.on_progress_meta is None:
             return
         try:
+            pct = None
             m = _YTDLP_FRAG_RE.search(line)
             if m:
                 done, total = int(m.group(1)), int(m.group(2))
                 if total > 0:
-                    self.on_progress(done * 100.0 / total)
+                    pct = done * 100.0 / total
+            else:
+                m = _YTDLP_PCT_RE.search(line)
+                if m:
+                    pct = float(m.group(1))
+            speed, eta = parse_ytdlp_telemetry(line)
+            if pct is None and speed is None and eta is None:
                 return
-            m = _YTDLP_PCT_RE.search(line)
-            if m:
-                self.on_progress(float(m.group(1)))
+            if self.on_progress_meta is not None:
+                payload = {}
+                if pct is not None:
+                    payload["pct"] = pct
+                if speed is not None:
+                    payload["speed"] = speed
+                if eta is not None:
+                    payload["eta"] = eta
+                self.on_progress_meta(payload)
+            elif pct is not None and self.on_progress is not None:
+                self.on_progress(pct)
         except Exception:  # noqa: BLE001 - 进度解析绝不影响下载
             pass
 
@@ -132,11 +190,14 @@ class StreamingRunner:
             return RunResult(1, (str(e),))
         try:
             for raw in proc.stdout:
-                if self.cancel is not None and self.cancel.is_set():
+                if self._stop_requested():
                     try:
-                        proc.kill()
+                        kill_process_tree(proc)
                     except Exception:  # noqa: BLE001
-                        pass
+                        try:
+                            proc.kill()
+                        except Exception:  # noqa: BLE001
+                            pass
                     break
                 line = decode_bytes_any(raw).rstrip()
                 if line:
@@ -211,6 +272,38 @@ class DownloadJobResult:
     error: str = ""
     elapsed: float = 0.0
     resume_info: str = ""
+
+
+def _cleanup_cancelled_artifacts(folder: str, log: Callable[[str, str], None] | None = None) -> int:
+    """删除取消下载留下的临时文件（保留已完成成品；空目录一并移除）。"""
+    removed = 0
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        names = []
+    for name in names:
+        low = name.lower()
+        if low.endswith((".part", ".ytdl", ".vtdl.json", ".vtdl.single",
+                         ".vtdl.assembling", ".vtdl.resume.json",
+                         ".npe_v.mp4", ".npe_a.m4a",
+                         ".npe_v.m4v", ".npe_a.mp4", ".npe_v.webm",
+                         ".npe_a.webm", ".npe_v.mp2t", ".npe_a.mp2t")):
+            try:
+                os.remove(os.path.join(folder, name))
+                removed += 1
+            except OSError:
+                pass
+    if removed and log is not None:
+        try:
+            log("[清理] 已删除 %d 个未完成的临时文件" % removed)
+        except Exception:  # noqa: BLE001
+            pass
+    try:
+        if not os.listdir(folder):
+            os.rmdir(folder)
+    except OSError:
+        pass
+    return removed
 
 
 class _JobRunner:
@@ -628,30 +721,7 @@ class _JobRunner:
             self._log("[打包] 封面生成失败: %s" % e, "err")
 
     def _cleanup_cancelled(self) -> None:
-        removed = 0
-        try:
-            names = os.listdir(self._folder)
-        except OSError:
-            names = []
-        for name in names:
-            low = name.lower()
-            if low.endswith((".part", ".ytdl", ".vtdl.json", ".vtdl.single",
-                             ".vtdl.assembling", ".vtdl.resume.json",
-                             ".npe_v.mp4", ".npe_a.m4a",
-                             ".npe_v.m4v", ".npe_a.mp4", ".npe_v.webm",
-                             ".npe_a.webm", ".npe_v.mp2t", ".npe_a.mp2t")):
-                try:
-                    os.remove(os.path.join(self._folder, name))
-                    removed += 1
-                except OSError:
-                    pass
-        if removed:
-            self._log("[清理] 已删除 %d 个未完成的临时文件" % removed)
-        try:
-            if not os.listdir(self._folder):
-                os.rmdir(self._folder)
-        except OSError:
-            pass
+        _cleanup_cancelled_artifacts(self._folder, self._log)
 
     def _cleanup_success(self) -> None:
         for path in ytdlp_part_leftovers(self._folder):
@@ -884,4 +954,5 @@ __all__ = [
     "RunResult", "YtdlpRunner", "StreamingRunner",
     "JobHooks", "DownloadJob", "DownloadJobResult",
     "run_download_job", "download_orchestrator",
+    "parse_ytdlp_telemetry", "_cleanup_cancelled_artifacts",
 ]

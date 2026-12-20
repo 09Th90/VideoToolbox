@@ -158,10 +158,24 @@
 
 .dl-state.is-downloading { color: var(--state-run); }
 .dl-state.is-queued { color: var(--text-faint); }
+.dl-state.is-paused { color: #f59e0b; }
+.dl-state.is-pausing { color: #f59e0b; }
+.dl-state.is-resuming { color: var(--state-run); }
 .dl-state.is-completed { color: var(--state-ok); }
 .dl-state.is-failed { color: var(--state-err); }
+.dl-state.is-canceled { color: var(--text-dim); }
 .dl-state.is-cancelled { color: var(--text-dim); }
 .dl-state.is-cancelling { color: #f59e0b; }
+
+.dl-attempt {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--state-run) 14%, transparent);
+  color: var(--text-dim);
+  font-size: 11px;
+  white-space: nowrap;
+}
 
 .dl-residual {
   margin-left: 6px;
@@ -210,7 +224,8 @@
 #page-download .dir-field .btn { width: 88px; flex: none; }
 #page-download .dl-btn-detect { width: 106px; flex: none; }
 #page-download .dl-btn-add { width: 134px; flex: none; }
-#page-download .dl-btn-pause { width: 78px; flex: none; }
+#page-download .dl-btn-pause { width: 88px; flex: none; }
+#page-download .dl-btn-retry { width: 64px; flex: none; }
 #page-download .dl-btn-cancel { width: 134px; flex: none; }
 /* 基线按钮统一 32 高（btn-sm 的 26 高会让 h 差 6）。 */
 #page-download .btn { height: 32px; }

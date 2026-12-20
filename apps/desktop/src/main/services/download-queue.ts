@@ -1,21 +1,18 @@
-
 /**
- * 主进程下载队列（单例，按应用生命周期；ADR §7.1）。
+ * 主进程下载服务（JobManager 门面，ADR-110）。
  *
- * 页面只调用通道，不自己起 Python；队列负责：
- * 1. 并发上限：`downloads.maxConcurrent`（默认 2，硬范围 1–6）为主源，
- *    `VT_DL_MAX_CONCURRENT` 可覆盖；设置页改动经 config:set 热更新，
+ * 调度真源已迁到 `services/jobs/job-manager.ts`（pool=download，默认 2，硬范围 1–6）：
+ * 1. 并发上限：`downloads.maxConcurrent` 为主源，`VT_DL_MAX_CONCURRENT` 可覆盖；
+ *    设置页改动经 config:set 热更新 `JobManager.setPoolLimit('download', n)`，
  *    调低不打断运行中的任务，空出的槽位按 FIFO 立即补位；
  * 2. 重复判定键 `url + '\0' + (formatId ?? '') + '\0' + (height ?? 0)`：
- *    在 queued / running 中存在即拒 `duplicate-queue`，不占槽；
- * 3. 排队取消 → 移出队列并直接 resolve `status=canceled` 的 DownloadRunResult，不 spawn；
- *    运行中取消 → 调 `download-cancel` op 等 waitMs，终态由 `download:start` 的 promise 收口；
- * 4. 应用退出：`cancelAll` 先取消排队任务，再对运行中任务发取消请求，最多等 5s
- *    （之后由外部杀进程树；不做“下次继续下载”）；
- * 5. 启动清理：`cleanupExpiredJobs` 删除 `<数据根>/data/media_jobs/` 下 24h 前的任务目录
- *    （数据根：VT_DATA_ROOT → 注入 provider → settings:get 快照 dirs.dataRoot）；
- * 6. 队列状态经 log / progress 事件透出（scope 固定 download，D11）；单任务事件一律带
- *    `[<jobId>] ` 前缀，渲染层据此把进度归属到任务行（ProgressPayload 无 jobId 字段）。
+ *    在 queued / running / pausing / paused / resuming / canceling 中存在即拒
+ *    `duplicate-queue`，不占槽；
+ * 3. 暂停/恢复经 `download-pause` / `download-resume` 跨进程控制文件；
+ *    下载进度遥测（speed / eta / stage）经 `ctx.report` 汇入 `job:event`；
+ * 4. 旧入口 `start` / `cancel` / `cancelAll` / `setMaxConcurrent` / 计数 / 清理保持兼容：
+ *    排队取消由 JobManager 直接终态（不 spawn），运行中取消由 runner.cancel 调
+ *    `download-cancel` op 并由 `cancel` 等待最多 waitMs 收口。
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -23,13 +20,21 @@ import path from 'node:path'
 import type {
   DownloadCancelOptions,
   DownloadCancelResult,
+  DownloadControlOptions,
+  DownloadControlResult,
+  DownloadControlState,
   DownloadRunResult,
   DownloadStartOptions,
   LogLevel,
   LogScope
 } from '../../shared/types'
+import type { JobSnapshot } from '../../shared/job-contract'
+import type { JobCompletion, JobRunner } from './jobs/job-manager'
+import { JobManager } from './jobs/job-manager'
 import {
   downloadCancel,
+  downloadPause,
+  downloadResume,
   downloadRun,
   type MediaAdapterDeps
 } from './media-python'
@@ -66,9 +71,6 @@ export function resolveMaxConcurrent(env: NodeJS.ProcessEnv = process.env): numb
 /**
  * 初始并发上限：`VT_DL_MAX_CONCURRENT`（测试 / 显式覆盖）优先，
  * 其次 config.json 的 `downloads.maxConcurrent`，最后默认 2。
- *
- * 设置页把并发写进 config 后，必须让运行中的队列也吃这份值；
- * 否则界面显示 4、实际仍按 2 个槽位跑（本轮修复的根因）。
  */
 export function resolveInitialMaxConcurrent(
   env: NodeJS.ProcessEnv = process.env,
@@ -122,15 +124,18 @@ interface QueueEntry {
   readonly jobId: string
   readonly options: DownloadStartOptions
   readonly key: string
-  state: QueueState
-  readonly resolve: (result: DownloadRunResult) => void
 }
 
 export interface DownloadQueueDeps {
+  /** 统一 JobManager；缺省用全局单例（生产），测试可注入隔离实例。 */
+  manager?: JobManager
   /** 单任务执行器（生产 = 适配层 downloadRun；测试注入 fake）。 */
   runner?: (options: DownloadStartOptions, deps: MediaAdapterDeps) => Promise<DownloadRunResult>
   /** 取消执行器（生产 = 适配层 downloadCancel；测试注入 fake）。 */
   canceler?: (options: DownloadCancelOptions, deps: MediaAdapterDeps) => Promise<DownloadCancelResult>
+  /** 暂停 / 恢复执行器（生产 = 适配层 downloadPause / downloadResume）。 */
+  pauser?: (options: DownloadControlOptions, deps: MediaAdapterDeps) => Promise<DownloadControlResult>
+  resumer?: (options: DownloadControlOptions, deps: MediaAdapterDeps) => Promise<DownloadControlResult>
   onLog?: (scope: LogScope, text: string, level: LogLevel) => void
   onProgress?: (scope: LogScope, label: string, pct: number) => void
   /** 并发上限来源；缺省读 process.env 的 VT_DL_MAX_CONCURRENT。 */
@@ -161,12 +166,93 @@ function failedRunResult(jobId: string, code: string, message: string): Download
   }
 }
 
+function controlFailure(jobId: string, code: string, message: string): DownloadControlResult {
+  return {
+    ok: false,
+    status: 'failed',
+    jobId,
+    error: { code, message, detail: null, retryable: false }
+  }
+}
+
+function controlStateOfSnapshot(snapshot: JobSnapshot): DownloadControlState {
+  switch (snapshot.status) {
+    case 'queued':
+    case 'running':
+    case 'pausing':
+    case 'paused':
+    case 'resuming':
+    case 'canceling':
+    case 'succeeded':
+    case 'failed':
+    case 'canceled':
+      return snapshot.status === 'succeeded'
+        ? 'completed'
+        : snapshot.status === 'canceled'
+          ? 'cancelled'
+          : snapshot.status === 'canceling'
+            ? 'cancelling'
+            : snapshot.status
+  }
+  return 'not-running'
+}
+
+function cancelStateOfSnapshot(snapshot: JobSnapshot): DownloadCancelResult & { ok: true } {
+  const state =
+    snapshot.status === 'canceled'
+      ? 'cancelled'
+      : snapshot.status === 'succeeded'
+        ? 'completed'
+        : snapshot.status === 'failed'
+          ? 'failed'
+          : snapshot.status === 'canceling'
+            ? 'cancelling'
+            : 'cancelling'
+  return { ok: true, jobId: snapshot.id, accepted: true, state, error: null }
+}
+
+function completionResult(jobId: string, completion: JobCompletion): DownloadRunResult {
+  const raw = completion.result as DownloadRunResult | undefined
+  if (completion.status === 'canceled') {
+    if (raw && raw.ok === false && raw.status === 'canceled') return { ...raw, jobId: raw.jobId || jobId }
+    return canceledRunResult(jobId, completion.error?.message || '任务已取消。')
+  }
+  if (completion.status === 'succeeded') {
+    if (raw && raw.ok) return raw
+    return {
+      ok: true,
+      status: 'ok',
+      jobId,
+      title: '',
+      durationSec: null,
+      dir: '',
+      video: '',
+      nFiles: 0,
+      error: null
+    }
+  }
+  if (raw && raw.ok === false) {
+    return { ...raw, jobId: raw.jobId || jobId }
+  }
+  const error = completion.error ?? {
+    code: 'internal',
+    message: '下载任务失败。',
+    detail: null,
+    retryable: false
+  }
+  if (error.code === 'timeout') {
+    return { ok: false, status: 'timeout', jobId, error }
+  }
+  return { ok: false, status: 'failed', jobId, error }
+}
+
 export class DownloadQueueService {
-  private readonly queue: QueueEntry[] = []
+  private readonly deps: DownloadQueueDeps
+  private readonly manager: JobManager
+  private readonly ownsManager: boolean
   private readonly entries = new Map<string, QueueEntry>()
   private readonly keys = new Map<string, string>()
   private maxConcurrent: number
-  private readonly deps: DownloadQueueDeps
 
   constructor(deps: DownloadQueueDeps = {}) {
     this.deps = deps
@@ -174,6 +260,16 @@ export class DownloadQueueService {
       deps.env ?? process.env,
       deps.configuredConcurrency
     )
+    this.ownsManager = !deps.manager
+    this.manager =
+      deps.manager ??
+      new JobManager({
+        pools: { download: this.maxConcurrent },
+        onError: (message, error) => {
+          this.onLog('download', `[队列] ${message}：${error instanceof Error ? error.message : String(error)}`, 'warn')
+        }
+      })
+    this.manager.setPoolLimit('download', this.maxConcurrent)
   }
 
   /** 当前并发上限（1–6）。 */
@@ -181,46 +277,48 @@ export class DownloadQueueService {
     return this.maxConcurrent
   }
 
-  /** 排队中的任务数。 */
+  /** 排队中的任务数（含暂停后等待恢复的任务）。 */
   get queuedCount(): number {
-    return this.queue.length
+    return this.downloadSnapshots().filter(
+      (job) => job.status === 'queued' || job.status === 'paused' || job.status === 'resuming'
+    ).length
   }
 
-  /** 运行中的任务数。 */
+  /** 运行中的任务数（占槽状态：running / pausing / canceling）。 */
   get runningCount(): number {
-    let count = 0
-    for (const entry of this.entries.values()) {
-      if (entry.state === 'running') count += 1
-    }
-    return count
+    return this.downloadSnapshots().filter(
+      (job) => job.status === 'running' || job.status === 'pausing' || job.status === 'canceling'
+    ).length
   }
 
   /** 只读快照（诊断 / 自检用）。 */
   snapshot(): Array<{ jobId: string; state: QueueState }> {
-    return [...this.queue, ...this.entries.values()]
-      .filter((entry, index, all) => all.findIndex((other) => other.jobId === entry.jobId) === index)
-      .map((entry) => ({ jobId: entry.jobId, state: entry.state }))
+    return this.downloadSnapshots()
+      .filter((job) => !['succeeded', 'failed', 'canceled'].includes(job.status))
+      .map((job) => ({
+        jobId: job.id,
+        state: job.status === 'queued' || job.status === 'paused' || job.status === 'resuming'
+          ? 'queued'
+          : 'running'
+      }))
   }
 
-  /**
-   * 运行时调整并发上限（1–6 钳制）。
-   * 调低不打断运行中的任务；只影响下一次空槽补位。
-   */
+  /** 运行时调整并发上限（1–6 钳制）；调低不打断运行中任务，空槽后按新上限补位。 */
   setMaxConcurrent(value: number): void {
     const next = clampConcurrency(value)
     if (next === this.maxConcurrent) return
     const previous = this.maxConcurrent
     this.maxConcurrent = next
+    this.manager.setPoolLimit('download', next)
     this.onLog(
       'download',
       `[队列] 并发上限调整为 ${next}（原 ${previous}）；运行中的任务不受影响。`,
       'dim'
     )
-    this.pump()
   }
 
   /**
-   * 入队一个下载任务。Promise 只在任务终态 resolve：
+   * 入队一个下载任务。Promise 只在首轮终态 resolve（重试通过 job:event 观察）：
    * 成功 / 失败 / 超时来自适配层；排队取消直接 resolve canceled，不 spawn。
    */
   start(options: DownloadStartOptions): Promise<DownloadRunResult> {
@@ -244,29 +342,57 @@ export class DownloadQueueService {
       )
     }
 
-    let resolve!: (result: DownloadRunResult) => void
-    const promise = new Promise<DownloadRunResult>((res) => {
-      resolve = res
-    })
-    const entry: QueueEntry = { jobId, options, key, state: 'queued', resolve }
-    this.queue.push(entry)
+    const entry: QueueEntry = { jobId, options, key }
     this.entries.set(jobId, entry)
     this.keys.set(key, jobId)
-    // 渲染层按 jobId 前缀归属进度行（ProgressPayload 无独立 jobId 字段，R5 集成约定）。
-    this.onLog(
-      'download',
-      `[${jobId}] 已入队（排队 ${this.queue.length}，并发 ${this.maxConcurrent}）`,
-      'dim'
-    )
+    this.onLog('download', `[${jobId}] 已入队（并发上限 ${this.maxConcurrent}）`, 'dim')
     this.onProgress('download', `[${jobId}] 排队中`, 0)
-    queueMicrotask(() => this.pump())
-    return promise
+
+    let completion: Promise<JobCompletion>
+    try {
+      const handle = this.manager.submit<DownloadRunResult>({
+        id: jobId,
+        kind: 'download',
+        title: url,
+        pool: 'download',
+        maxAttempts: 2,
+        capabilities: { cancel: true, pause: true, resume: true, retry: true },
+        createRunner: () => this.createDownloadRunner(entry)
+      })
+      completion = handle.completion
+    } catch (error) {
+      this.entries.delete(jobId)
+      this.keys.delete(key)
+      const message = error instanceof Error ? error.message : '下载任务提交失败。'
+      const code =
+        error && typeof error === 'object' && typeof (error as { code?: unknown }).code === 'string'
+          ? String((error as { code?: string }).code)
+          : 'internal'
+      this.onLog('download', `[${jobId}] 任务提交失败：${message}`, 'err')
+      return Promise.resolve(failedRunResult(jobId, code, message))
+    }
+
+    return completion.then((done) => {
+      const result = completionResult(jobId, done)
+      if (this.entries.get(jobId) === entry) {
+        this.entries.delete(jobId)
+        this.keys.delete(entry.key)
+      }
+      this.onLog(
+        'download',
+        result.ok
+          ? `[${jobId}] 已完成（${result.nFiles} 个文件）。`
+          : `[${jobId}] 任务结束（${result.status}）。`,
+        result.ok ? 'ok' : result.status === 'canceled' ? 'info' : 'err'
+      )
+      return result
+    })
   }
 
   /**
-   * 取消任务：排队 → 移出队列直接 resolve canceled（不 spawn、不占槽）；
-   * 运行中 → 调 download-cancel op 等 waitMs，终态由 start 的 promise 收口；
-   * 不在队列 → 直调适配层（幂等，not-running 不报错）。
+   * 取消任务（兼容旧入口）：
+   * 排队 / 未启动 → JobManager 直接终态；运行中 / 暂停中 → 经 runner.cancel 调
+   * download-cancel op，并最多等 waitMs 看是否收口为终态；不在队列 → 直调适配层（幂等）。
    */
   async cancel(options: DownloadCancelOptions): Promise<DownloadCancelResult> {
     const jobId = (options?.jobId || '').trim()
@@ -280,43 +406,116 @@ export class DownloadQueueService {
     }
 
     const entry = this.entries.get(jobId)
-    if (entry && entry.state === 'queued') {
-      const index = this.queue.indexOf(entry)
-      if (index >= 0) this.queue.splice(index, 1)
-      this.entries.delete(jobId)
-      this.keys.delete(entry.key)
-      this.onLog('download', `[${jobId}] 已取消（排队阶段，未开始下载）。`, 'info')
-      entry.resolve(canceledRunResult(jobId, '任务已取消（排队阶段），未开始下载。'))
-      return { ok: true, jobId, accepted: true, state: 'cancelled', error: null }
+    if (!entry) {
+      return this.cancelUnknown(options)
     }
 
-    return this.cancelRunning(options)
+    const snapshot = this.manager.getSnapshot(jobId)
+    if (!snapshot) {
+      this.entries.delete(jobId)
+      this.keys.delete(entry.key)
+      return this.cancelUnknown(options)
+    }
+    if (snapshot.status === 'canceled' || snapshot.status === 'succeeded' || snapshot.status === 'failed') {
+      return { ...cancelStateOfSnapshot(snapshot), accepted: false }
+    }
+
+    try {
+      await this.manager.cancel(jobId)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '取消任务执行异常。'
+      return {
+        ok: false,
+        status: 'failed',
+        jobId,
+        error: { code: 'internal', message, detail: null, retryable: false }
+      }
+    }
+
+    const waitMs = Math.max(0, Math.min(30000, Math.floor(options.waitMs ?? 5000)))
+    const deadline = Date.now() + waitMs
+    let current = this.manager.getSnapshot(jobId)
+    while (
+      current &&
+      current.status !== 'canceled' &&
+      current.status !== 'succeeded' &&
+      current.status !== 'failed' &&
+      Date.now() < deadline
+    ) {
+      await this.sleep(20)
+      current = this.manager.getSnapshot(jobId)
+    }
+    if (!current) {
+      return { ok: true, jobId, accepted: true, state: 'cancelled', error: null }
+    }
+    if (current.status === 'canceling' || current.status === 'pausing' || current.status === 'resuming' || current.status === 'paused' || current.status === 'running' || current.status === 'queued') {
+      return { ok: true, jobId, accepted: true, state: 'cancelling', error: null }
+    }
+    return cancelStateOfSnapshot(current)
   }
 
   /**
-   * 应用退出：先取消全部排队任务（直接 resolve），再对运行中任务发取消请求，
-   * 最多等 5s；超时后由外部杀进程树。
+   * 暂停 / 恢复（渲染层一般直接走 job:command；此处给旧调用方与单测用）。
+   */
+  async pause(jobId: string): Promise<DownloadControlResult> {
+    const id = (jobId || '').trim()
+    if (!id) return controlFailure('', 'invalid-request', '暂停请求缺少 jobId。')
+    if (!this.manager.hasJob(id)) return controlFailure(id, 'not-found', '任务不存在。')
+    try {
+      const snapshot = await this.manager.pause(id)
+      return {
+        ok: true,
+        jobId: id,
+        accepted: true,
+        state: controlStateOfSnapshot(snapshot),
+        error: null
+      }
+    } catch (error) {
+      const record = error as { code?: unknown; message?: unknown }
+      return controlFailure(
+        id,
+        typeof record?.code === 'string' ? record.code : 'internal',
+        typeof record?.message === 'string' ? record.message : '暂停失败。'
+      )
+    }
+  }
+
+  async resume(jobId: string): Promise<DownloadControlResult> {
+    const id = (jobId || '').trim()
+    if (!id) return controlFailure('', 'invalid-request', '恢复请求缺少 jobId。')
+    if (!this.manager.hasJob(id)) return controlFailure(id, 'not-found', '任务不存在。')
+    try {
+      const snapshot = await this.manager.resume(id)
+      return {
+        ok: true,
+        jobId: id,
+        accepted: true,
+        state: controlStateOfSnapshot(snapshot),
+        error: null
+      }
+    } catch (error) {
+      const record = error as { code?: unknown; message?: unknown }
+      return controlFailure(
+        id,
+        typeof record?.code === 'string' ? record.code : 'internal',
+        typeof record?.message === 'string' ? record.message : '恢复失败。'
+      )
+    }
+  }
+
+  /**
+   * 应用退出：取消全部下载任务并等待终态（最多 5s；之后由外部杀进程树）。
    */
   async cancelAll(reason = '应用退出'): Promise<void> {
-    const queued = this.queue.splice(0, this.queue.length)
-    for (const entry of queued) {
-      this.entries.delete(entry.jobId)
-      this.keys.delete(entry.key)
-      entry.resolve(canceledRunResult(entry.jobId, `应用正在退出，任务已取消（${reason}）。`))
-    }
-
-    const running = [...this.entries.values()].filter((entry) => entry.state === 'running')
-    if (!running.length) return
-    this.onLog('download', `[队列] ${reason}：取消 ${running.length} 个运行中任务。`, 'warn')
-
-    const requests = running.map((entry) =>
-      this.invokeCanceler(
-        { jobId: entry.jobId, waitMs: CANCEL_ALL_GRACE_MS, timeoutMs: 30000 },
-        entry
-      ).catch(() => null)
+    const active = this.downloadSnapshots().filter(
+      (job) => !['succeeded', 'failed', 'canceled'].includes(job.status)
     )
-    const sleep = this.deps.sleep ?? ((ms: number) => new Promise<void>((res) => setTimeout(res, ms)))
-    await Promise.race([Promise.allSettled(requests), sleep(CANCEL_ALL_GRACE_MS)])
+    if (!active.length) return
+    const running = active.filter((job) => job.status !== 'queued').length
+    if (running > 0) {
+      this.onLog('download', `[队列] ${reason}：取消 ${running} 个运行中任务。`, 'warn')
+    }
+    await this.manager.cancelAll(reason, CANCEL_ALL_GRACE_MS, (job) => job.kind === 'download')
   }
 
   /** 启动清理：删除 `<数据根>/data/media_jobs/` 下 24h 前的任务目录。返回删除数。 */
@@ -359,63 +558,145 @@ export class DownloadQueueService {
     return removed
   }
 
-  /** FIFO 空槽补位：并发上限调低后不再补位，运行中的任务不受影响。 */
-  private pump(): void {
-    while (this.runningCount < this.maxConcurrent && this.queue.length > 0) {
-      const entry = this.queue.shift()
-      if (!entry) break
-      entry.state = 'running'
-      this.onLog(
-        'download',
-        `[${entry.jobId}] 开始下载（运行 ${this.runningCount}/${this.maxConcurrent}）`,
-        'dim'
-      )
-      this.onProgress('download', `[${entry.jobId}] 下载中`, 0)
-      void this.runEntry(entry)
+  /** 仅测试 / 诊断：内部 JobManager。 */
+  get jobManager(): JobManager {
+    return this.manager
+  }
+
+  /** 释放内部自建 JobManager（测试收尾）。 */
+  dispose(): void {
+    if (this.ownsManager) this.manager.dispose()
+    this.entries.clear()
+    this.keys.clear()
+  }
+
+  private downloadSnapshots(): JobSnapshot[] {
+    return this.manager.listSnapshots().filter((job) => job.kind === 'download')
+  }
+
+  private createRunner(entry: QueueEntry): JobRunner<DownloadRunResult> {
+    const { jobId } = entry
+    return {
+      start: async (ctx) => {
+        this.onProgress('download', `[${jobId}] 下载中`, 0)
+        this.onLog('download', `[${jobId}] 开始下载`, 'dim')
+        const base = this.adapterDepsFor(jobId)
+        const deps: MediaAdapterDeps = {
+          onLog: base.onLog,
+          onProgress: (scope, label, pct, meta) => {
+            base.onProgress?.(scope, label, pct)
+            ctx.report({
+              stage: meta?.stage ?? 'download',
+              progress: pct,
+              speed: meta && 'speed' in meta ? meta.speed ?? null : null,
+              eta: meta && 'eta' in meta ? meta.eta ?? null : null
+            })
+          }
+        }
+        const runner = this.deps.runner ?? ((options, adapterDeps) => downloadRun(options, adapterDeps))
+        try {
+          return await runner(entry.options, deps)
+        } catch (error) {
+          const message = error instanceof Error ? error.message : '下载队列执行异常。'
+          return failedRunResult(jobId, 'internal', message)
+        }
+      },
+      cancel: async () => {
+        const canceler =
+          this.deps.canceler ?? ((opts: DownloadCancelOptions, adapterDeps) => downloadCancel(opts, adapterDeps))
+        const result = await canceler(
+          { jobId, waitMs: 5000, timeoutMs: 30000 },
+          this.adapterDepsFor(jobId)
+        )
+        if (!result.ok) {
+          throw Object.assign(new Error(result.error?.message || '取消请求失败。'), {
+            code: 'cancel-failed'
+          })
+        }
+      },
+      pause: async () => {
+        const pauser =
+          this.deps.pauser ?? ((opts: DownloadControlOptions, adapterDeps) => downloadPause(opts, adapterDeps))
+        const result = await pauser({ jobId, waitMs: 10000, timeoutMs: 30000 }, this.adapterDepsFor(jobId))
+        if (!result.ok) {
+          throw Object.assign(new Error(result.error?.message || '暂停失败。'), {
+            code: 'pause-failed',
+            retryable: true
+          })
+        }
+        if (result.state !== 'paused' && result.state !== 'pausing') {
+          throw Object.assign(new Error(`任务当前状态为 ${result.state}，无法暂停。`), {
+            code: 'pause-failed'
+          })
+        }
+      },
+      resume: async () => {
+        const resumer =
+          this.deps.resumer ?? ((opts: DownloadControlOptions, adapterDeps) => downloadResume(opts, adapterDeps))
+        const result = await resumer({ jobId, waitMs: 10000, timeoutMs: 30000 }, this.adapterDepsFor(jobId))
+        if (!result.ok) {
+          throw Object.assign(new Error(result.error?.message || '恢复失败。'), {
+            code: 'resume-failed',
+            retryable: true
+          })
+        }
+        if (result.state !== 'running' && result.state !== 'resuming') {
+          throw Object.assign(new Error(`恢复失败（当前状态 ${result.state}）。`), {
+            code: 'resume-failed'
+          })
+        }
+      },
+      outcome: (result) => {
+        if (result.ok) {
+          return { status: 'succeeded', summary: result.dir || result.title || undefined }
+        }
+        if (result.status === 'canceled') {
+          return {
+            status: 'canceled',
+            error: result.error ?? {
+              code: 'canceled',
+              message: '任务已取消。',
+              detail: null,
+              retryable: false
+            }
+          }
+        }
+        return {
+          status: result.status === 'timeout' ? 'timeout' : 'failed',
+          error: result.error ?? {
+            code: 'download-failed',
+            message: '下载失败。',
+            detail: null,
+            retryable: true
+          }
+        }
+      },
+      errorOutcome: (error) => {
+        const message = error instanceof Error ? error.message : '下载任务异常。'
+        return {
+          status: 'failed',
+          error: { code: 'internal', message, detail: null, retryable: true }
+        }
+      }
     }
   }
 
-  private async runEntry(entry: QueueEntry): Promise<void> {
-    let result: DownloadRunResult
-    try {
-      const runner = this.deps.runner ?? ((options, deps) => downloadRun(options, deps))
-      result = await runner(entry.options, this.adapterDepsFor(entry.jobId))
-    } catch (error) {
-      const message = error instanceof Error ? error.message : '下载队列执行异常。'
-      result = failedRunResult(entry.jobId, 'internal', message)
-    }
-    this.entries.delete(entry.jobId)
-    this.keys.delete(entry.key)
-    this.onLog(
-      'download',
-      result.ok
-        ? `[${entry.jobId}] 已完成（${result.nFiles} 个文件）。`
-        : `[${entry.jobId}] 任务结束（${result.status}）。`,
-      result.ok ? 'ok' : result.status === 'canceled' ? 'info' : 'err'
-    )
-    entry.resolve(result)
-    this.pump()
+  private createDownloadRunner(entry: QueueEntry): JobRunner<DownloadRunResult> {
+    return this.createRunner(entry)
   }
 
-  private async cancelRunning(options: DownloadCancelOptions): Promise<DownloadCancelResult> {
-    const entry = this.entries.get(options.jobId)
+  private async cancelUnknown(options: DownloadCancelOptions): Promise<DownloadCancelResult> {
     try {
-      const result = await this.invokeCanceler(
+      const canceler =
+        this.deps.canceler ?? ((opts: DownloadCancelOptions, adapterDeps) => downloadCancel(opts, adapterDeps))
+      return await canceler(
         {
           jobId: options.jobId,
           waitMs: options.waitMs ?? 5000,
           timeoutMs: options.timeoutMs ?? 30000
         },
-        entry
+        this.adapterDepsFor(options.jobId)
       )
-      if (result.ok && result.state === 'cancelling') {
-        this.onLog(
-          'download',
-          `[${options.jobId}] 取消请求已受理；终态由下载任务的 Promise 收口。`,
-          'dim'
-        )
-      }
-      return result
     } catch (error) {
       const message = error instanceof Error ? error.message : '取消任务执行异常。'
       return {
@@ -427,27 +708,13 @@ export class DownloadQueueService {
     }
   }
 
-  private invokeCanceler(
-    options: DownloadCancelOptions,
-    entry?: QueueEntry
-  ): Promise<DownloadCancelResult> {
-    if (entry && entry.state === 'queued') {
-      // 竞态兜底：cancel 期间任务刚好被调度时，按排队取消处理。
-      const index = this.queue.indexOf(entry)
-      if (index >= 0) this.queue.splice(index, 1)
-      this.entries.delete(entry.jobId)
-      this.keys.delete(entry.key)
-      entry.resolve(canceledRunResult(entry.jobId, '任务已取消（排队阶段），未开始下载。'))
-      return Promise.resolve({ ok: true, jobId: entry.jobId, accepted: true, state: 'cancelled', error: null })
-    }
-    const canceler =
-      this.deps.canceler ?? ((opts: DownloadCancelOptions, deps: MediaAdapterDeps) => downloadCancel(opts, deps))
-    return canceler(options, this.adapterDepsFor(options.jobId))
+  private sleep(ms: number): Promise<void> {
+    if (this.deps.sleep) return this.deps.sleep(ms)
+    return new Promise<void>((resolve) => setTimeout(resolve, ms))
   }
 
   /**
-   * 单任务适配层事件：log / progress 一律加 `[<jobId>] ` 前缀（R5 集成约定——
-   * ProgressPayload / LogPayload 没有独立 jobId 字段，渲染层靠前缀归属任务行）。
+   * 单任务适配层事件：log / progress 一律加 `[<jobId>] ` 前缀（R5 集成约定）。
    */
   private adapterDepsFor(jobId: string): MediaAdapterDeps {
     const prefix = `[${jobId}] `

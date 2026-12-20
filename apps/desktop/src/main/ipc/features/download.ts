@@ -9,6 +9,7 @@ import { IPC_CHANNELS } from '../../../shared/ipc-contract'
 import { getConfig } from '../../services/config'
 import { registerDownloadConcurrencyApplier } from '../../services/download-concurrency'
 import { DownloadQueueService } from '../../services/download-queue'
+import { getJobManager } from '../../services/jobs'
 import { downloadCancel, downloadProbe, downloadRun } from '../../services/media-python'
 import { readSettingsStore } from '../../services/settings-store'
 import type {
@@ -34,6 +35,7 @@ function configuredConcurrency(): number | undefined {
 
 /** 主进程唯一的下载队列实例：一个功能只装配一次，因此天然单例。 */
 const downloadQueue = new DownloadQueueService({
+  manager: getJobManager(),
   runner: downloadRun,
   canceler: downloadCancel,
   onLog: deps.onLog,

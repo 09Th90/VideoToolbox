@@ -27,8 +27,8 @@ def build_download_session(
     format_id="", max_height=0, quality_label="",
     with_subs=False, sub_langs=None,
     with_danmaku=False,
-    cancel=None, register=None,
-    log=None, progress=None,
+    cancel=None, pause=None, register=None,
+    log=None, progress=None, progress_meta=None,
     on_ready=None,
     detect_language=None, normalize_srt=None,
     lock_proxy=True, require_video=True,
@@ -65,14 +65,23 @@ def build_download_session(
             except Exception:  # noqa: BLE001
                 pass
 
+    def _progress_meta(info):
+        if progress_meta is not None:
+            try:
+                progress_meta(dict(info))
+            except Exception:  # noqa: BLE001
+                pass
+
     def _extract(ytdlp_, url_):
         return fetch_info_json(ytdlp_, url_, log=lambda m: _log(m),
                                cancel=cancel, register=register)
 
     hooks = JobHooks(
         run=runner if runner is not None else StreamingRunner(
-            lambda line: _log(str(line)), cancel=cancel, on_progress=_progress),
+            lambda line: _log(str(line)), cancel=cancel, pause=pause,
+            on_progress=_progress, on_progress_meta=progress_meta and _progress_meta),
         cancel=cancel,
+        pause=pause,
         log=_log,
         progress=_progress,
         register=register if register is not None else (lambda _p: None),

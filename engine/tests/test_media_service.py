@@ -33,6 +33,7 @@ import threading
 import time
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
@@ -1247,6 +1248,8 @@ class ServiceUnitTest(unittest.TestCase):
             ("download-probe", {"url": "http://x/y"}),
             ("download-run", {"jobId": "j-1", "url": "http://x/y"}),
             ("download-cancel", {"jobId": "j-1"}),
+            ("download-pause", {"jobId": "j-1"}),
+            ("download-resume", {"jobId": "j-1"}),
             ("merge-run", {"mode": "auto", "inputDir": "C:\\in"}),
             ("split-run", {"file": "C:\\a.mp4", "points": "00:00:02",
                            "mode": "auto", "verify": "quick"}),
@@ -1257,6 +1260,86 @@ class ServiceUnitTest(unittest.TestCase):
                     "params": params})
                 self.assertEqual((rid, real_op), ("u-3", op))
                 self.assertIn("timeout_ms", normalized)
+
+    def test_progress_optional_telemetry_fields(self):
+        body = _ListWriter([])
+        em = msvc._Emitter("u-4", "download-run", stream=body)
+        em.progress("下载 45%", 45, 100, speed=1048576.26, eta=42.4, stage="download")
+        em.progress("下载 47%", 47, 100, speed=-1, eta="bad", stage="")
+        events = [json.loads(l) for l in body.lines]
+        self.assertEqual(events[0]["speed"], 1048576.3)
+        self.assertEqual(events[0]["eta"], 42)
+        self.assertEqual(events[0]["stage"], "download")
+        self.assertNotIn("speed", events[1])
+        self.assertNotIn("eta", events[1])
+        self.assertNotIn("stage", events[1])
+
+    def test_ytdlp_telemetry_parse(self):
+        from core.download.job import parse_ytdlp_telemetry
+        speed, eta = parse_ytdlp_telemetry(
+            "[download]  42.3% of  123.45MiB at    2.50MiB/s ETA 00:56")
+        self.assertAlmostEqual(speed, 2.5 * 1024 * 1024, places=2)
+        self.assertEqual(eta, 56)
+        speed, eta = parse_ytdlp_telemetry(
+            "[download] 10.0% of 1.00GiB at 1.00GiB/s ETA 01:02:03 (frag 1/10)")
+        self.assertAlmostEqual(speed, 1024 ** 3, places=2)
+        self.assertEqual(eta, 3723)
+        self.assertEqual(parse_ytdlp_telemetry("[download] Destination: a.mp4"),
+                         (None, None))
+        self.assertEqual(parse_ytdlp_telemetry("at Unknown B/s ETA Unknown"),
+                         (None, None))
+
+
+class DownloadControlTest(unittest.TestCase):
+    """download-pause / download-resume 控制文件协议。"""
+
+    def test_control_file_lifecycle(self):
+        with tempfile.TemporaryDirectory(prefix="vt_ctl_") as root:
+            with mock.patch.dict(os.environ, {"VT_DATA_ROOT": root}):
+                job_id = "ctl-1"
+                job_dir = msvc._job_dir(job_id)
+                body = _ListWriter([])
+                em = msvc._Emitter("u-ctl", "download-pause", stream=body)
+                # 目录不存在 → not-running（幂等）
+                out = msvc._op_download_control(
+                    {"job_id": job_id, "wait_ms": 0, "timeout_ms": 0}, em, None, "pause")
+                self.assertEqual(out, {"jobId": job_id, "accepted": False,
+                                       "state": "not-running"})
+                os.makedirs(job_dir, exist_ok=True)
+                msvc._write_json(os.path.join(job_dir, "job.json"),
+                                 {"jobId": job_id, "state": "running"})
+                out = msvc._op_download_control(
+                    {"job_id": job_id, "wait_ms": 0, "timeout_ms": 0}, em, None, "pause")
+                self.assertEqual(out, {"jobId": job_id, "accepted": True,
+                                       "state": "pausing"})
+                self.assertTrue(os.path.isfile(os.path.join(job_dir, "pause.request")))
+                # 运行器写回 paused 后幂等返回
+                msvc._touch_job_json(job_dir, {"state": "paused"})
+                out = msvc._op_download_control(
+                    {"job_id": job_id, "wait_ms": 0, "timeout_ms": 0}, em, None, "pause")
+                self.assertEqual(out, {"jobId": job_id, "accepted": True,
+                                       "state": "paused"})
+                out = msvc._op_download_control(
+                    {"job_id": job_id, "wait_ms": 0, "timeout_ms": 0}, em, None, "resume")
+                self.assertEqual(out, {"jobId": job_id, "accepted": True,
+                                       "state": "resuming"})
+                self.assertTrue(os.path.isfile(os.path.join(job_dir, "resume.request")))
+                msvc._touch_job_json(job_dir, {"state": "completed"})
+                out = msvc._op_download_control(
+                    {"job_id": job_id, "wait_ms": 0, "timeout_ms": 0}, em, None, "pause")
+                self.assertEqual(out, {"jobId": job_id, "accepted": False,
+                                       "state": "completed"})
+
+    def test_control_validation(self):
+        rid, op, normalized = msvc.validate_request({
+            "version": "1.0.0", "requestId": "u-5", "op": "download-pause",
+            "params": {"jobId": "j-1", "waitMs": 2000}})
+        self.assertEqual(op, "download-pause")
+        self.assertEqual(normalized["wait_ms"], 2000)
+        with self.assertRaises(msvc.ServiceError):
+            msvc.validate_request({
+                "version": "1.0.0", "requestId": "u-5", "op": "download-resume",
+                "params": {"jobId": "j-1", "bogus": 1}})
 
 
 class OriginalSubLangTest(unittest.TestCase):
