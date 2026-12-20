@@ -92,14 +92,37 @@ export function verifyRelease(options) {
 
   if (errors.length === 0) {
     const rootPkgPath = path.join(repoRoot, 'package.json')
-    const desktopPkgPath = path.join(repoRoot, 'apps', 'desktop', 'package.json')
     const rootPkg = readJson(rootPkgPath, '根 package.json', errors)
-    const desktopPkg = readJson(desktopPkgPath, 'desktop package.json', errors)
     if (rootPkg && rootPkg.version !== version) {
       errors.push(`根 package.json 版本 ${rootPkg.version} 与 tag ${tag} 不一致`)
     }
-    if (desktopPkg && desktopPkg.version !== version) {
-      errors.push(`apps/desktop/package.json 版本 ${desktopPkg.version} 与 tag ${tag} 不一致`)
+    const workspacePkgs = []
+    for (const parent of ['apps', 'packages']) {
+      const parentDir = path.join(repoRoot, parent)
+      if (!fs.existsSync(parentDir)) continue
+      const entries = fs.readdirSync(parentDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))
+      for (const entry of entries) {
+        if (!entry.isDirectory()) continue
+        const rel = path.posix.join(parent, entry.name, 'package.json')
+        const abs = path.join(repoRoot, rel)
+        if (fs.existsSync(abs) && fs.statSync(abs).isFile()) workspacePkgs.push(rel)
+      }
+    }
+    for (const rel of workspacePkgs) {
+      const pkg = readJson(path.join(repoRoot, rel), rel, errors)
+      if (!pkg) continue
+      if (pkg.version !== version) {
+        errors.push(`${rel} 版本 ${pkg.version} 与 tag ${tag} 不一致`)
+      }
+      for (const field of ['dependencies', 'devDependencies', 'optionalDependencies']) {
+        const deps = pkg[field]
+        if (!deps || typeof deps !== 'object' || Array.isArray(deps)) continue
+        for (const [name, spec] of Object.entries(deps)) {
+          if (name.startsWith('@vt/') && spec !== version) {
+            errors.push(`${rel} 的 ${field}.${name} 版本 ${spec} 与 tag ${tag} 不一致`)
+          }
+        }
+      }
     }
   }
 

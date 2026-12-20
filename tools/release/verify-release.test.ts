@@ -140,6 +140,31 @@ test('发布校验拒绝版本不一致与脏工作区 manifest', (t) => {
   assert.ok(dirty.errors.some((error) => error.includes('sourceDirty')))
 })
 
+test('发布校验拒绝工作区包版本或内部依赖未统一', (t) => {
+  const fx = createFixture(t)
+  write(
+    path.join(fx.dir, 'packages', 'shared', 'package.json'),
+    JSON.stringify({ name: '@vt/shared', version: '0.1.0' }, null, 2)
+  )
+  write(
+    path.join(fx.dir, 'apps', 'agent-host', 'package.json'),
+    JSON.stringify(
+      { name: '@vt/agent-host', version: fx.version, dependencies: { '@vt/shared': '0.1.0' } },
+      null,
+      2
+    )
+  )
+  const result = verifyRelease({
+    repoRoot: fx.dir,
+    tag: fx.tag,
+    manifestPath: fx.manifestPath,
+    runtimeRoot: fx.resources,
+  })
+  assert.equal(result.ok, false)
+  assert.ok(result.errors.some((error) => error.includes('packages/shared/package.json 版本 0.1.0')))
+  assert.ok(result.errors.some((error) => error.includes('apps/agent-host/package.json 的 dependencies.@vt/shared 版本 0.1.0')))
+})
+
 test('发布校验拒绝运行时文件或安装包被篡改', (t) => {
   const fx = createFixture(t)
   write(fx.portableScript, `${fx.bridgeContent}# tampered\n`)
