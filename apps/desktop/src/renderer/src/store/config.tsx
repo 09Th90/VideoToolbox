@@ -2,7 +2,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { cloneDefaultConfig } from '../../../shared/defaults'
-import type { AppConfig, ConfigPatch } from '../../../shared/types'
+import type {
+  AppConfig,
+  ConfigPatch
+} from '../../../shared/contracts/settings'
 
 interface ConfigContextValue {
   config: AppConfig

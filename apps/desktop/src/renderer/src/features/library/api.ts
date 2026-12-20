@@ -10,12 +10,14 @@
  */
 import type {
   LibraryApi,
+  SubtitleApi
+} from '../../../../shared/contracts/ipc-api'
+import type {
   LibraryOpenResult,
   LibraryScanResult,
-  LibraryThumbsResult,
-  PickDirectoryResult,
-  SubtitleApi
-} from '../../../../shared/types'
+  LibraryThumbsResult
+} from '../../../../shared/contracts/library'
+import type { PickDirectoryResult } from '../../../../shared/contracts/settings'
 
 type FullApi = SubtitleApi & Partial<LibraryApi>
 

@@ -7,7 +7,7 @@
  */
 import { app } from 'electron'
 import path from 'node:path'
-import type { SyncChannel } from '../../shared/types'
+import type { SyncChannel } from '../../shared/contracts/settings'
 import { resolveCalibRuntime } from './calib-runtime'
 import { resolvePythonDataRoot } from './calib-migration'
 import { programRoot } from './portable-paths'

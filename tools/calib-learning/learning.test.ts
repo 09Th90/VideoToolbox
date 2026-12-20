@@ -13,7 +13,7 @@ import {
   sedimentTerms,
   selectPromotable,
   type KbCandidate
-} from '@vt/calib-learning'
+} from '@vt/calib/learning'
 
 /**
  * v3 W8.1 门禁：学习闭环纯确定性单元（沉淀游标/判据、promote 置信闸、dream 节流/聚类/衰减/锁）。

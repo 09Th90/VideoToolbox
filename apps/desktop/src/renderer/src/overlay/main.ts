@@ -17,7 +17,10 @@
  * - 滚轮 ±2 字号；穿透开启时滚轮事件根本收不到（Qt 同语义，不是 bug）。
  */
 import './overlay.css'
-import type { LiveCue, OverlayState } from '../../../shared/types'
+import type {
+  LiveCue,
+  OverlayState
+} from '../../../shared/contracts/live'
 import {
   OVERLAY_ALPHA_DEFAULT,
   OVERLAY_COLORS,

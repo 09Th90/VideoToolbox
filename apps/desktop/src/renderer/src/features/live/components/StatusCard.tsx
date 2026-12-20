@@ -5,7 +5,10 @@
  * 尺寸控件只下发字号 / 宽度命令，真实几何以主进程 overlay:state.bounds 为准。
  */
 import { Card } from '../../../ui/primitives'
-import type { LiveStatus, OverlayState } from '../../../../../shared/types'
+import type {
+  LiveStatus,
+  OverlayState
+} from '../../../../../shared/contracts/live'
 
 interface StatusCardProps {
   status: LiveStatus | null

@@ -14,7 +14,7 @@ import type {
   MediaServiceError,
   SplitRunOptions,
   SplitRunResult
-} from '../../../shared/types'
+} from '../../../shared/contracts/media'
 import type { JobError } from '../../../shared/job-contract'
 import type { JobCompletion, JobManager, JobRunner } from '../jobs/job-manager'
 import { runSplitNative, type SplitNativeDeps } from '../split-native'

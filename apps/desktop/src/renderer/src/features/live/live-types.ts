@@ -11,7 +11,7 @@ import type {
   LiveErrorCode,
   LiveLogLevel,
   LiveSourceKind
-} from '../../../../shared/types'
+} from '../../../../shared/contracts/live'
 
 /**
  * 连接态：

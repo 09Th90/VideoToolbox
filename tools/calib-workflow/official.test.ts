@@ -1,7 +1,7 @@
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { officialForChunk, parseOfficialSrt } from '../../packages/calib-workflow/src/official'
+import { officialForChunk, parseOfficialSrt } from '../../packages/calib/src/workflow/official'
 
 test('官方中文：解析 CRLF/BOM，按序号优先对齐', () => {
   const text = '\uFEFF1\r\n00:00:01,000 --> 00:00:02,000\r\n官方第一条\r\n\r\n2\r\n00:00:03,000 --> 00:00:04,000\r\n官方第二条\r\n'

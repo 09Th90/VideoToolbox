@@ -1,0 +1,17 @@
+{
+  "id": "hello-plugin",
+  "title": "热插拔示例",
+  "version": "1.0.0",
+  "description": "运行期插件热插拔示例：页面 + 主进程 handler。",
+  "nav": {
+    "section": "bottom",
+    "label": "示例插件"
+  },
+  "order": 95,
+  "icon": "code",
+  "services": [],
+  "settings": [],
+  "ui": {
+    "entry": "./ui/entry.js"
+  }
+}

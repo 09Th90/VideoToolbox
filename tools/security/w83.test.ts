@@ -8,7 +8,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { AgentRuntime, MockProvider, ToolRegistry, defineTool } from '../../packages/agent-core/src/index'
 import { LlmGateway } from '../../packages/agent-core/src/index'
-import { StdioCalibToolPort } from '../../packages/calib-workflow/src/index'
+import { StdioCalibToolPort } from '../../packages/calib/src/workflow/index'
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..')
 const SERVER = path.join(ROOT, 'python', 'calib_mcp_server.py')
@@ -26,7 +26,7 @@ const SECRET = 'sk-w83-secret-0123456789abcdef'
 test('W8.3 SSRF：域白名单 enforcement，白名单不豁免内网/本机', async () => {
   const port = new StdioCalibToolPort({
     command: process.env.VT_PYTHON_EXE || 'py',
-    args: ['-3.12', SERVER],
+    args: process.env.VT_PYTHON_EXE ? [SERVER] : ['-3.12', SERVER],
     cwd: ROOT,
     env: { ...process.env, VT_WEB_FETCH_ALLOW: 'example.com,127.0.0.1' },
     timeoutMs: 30000
@@ -126,7 +126,7 @@ test('W8.3 密钥 redaction：gateway 错误 / Host 事件 / 落盘 dump 全链�
         sourcePath: SOURCE,
         mode: 'pgr',
         workRoot: temp,
-        python: { exe: process.env.VT_PYTHON_EXE || 'py', argsPrefix: ['-3.12'], serverPath: SERVER },
+        python: { exe: process.env.VT_PYTHON_EXE || 'py', argsPrefix: process.env.VT_PYTHON_EXE ? [] : ['-3.12'], serverPath: SERVER },
         proposer: { kind: 'agent', ai: { roles: { proposer: { baseUrl: 'http://127.0.0.1:9', apiKey: SECRET, model: 'm' } } } },
         stopAfter: 'R1'
       }

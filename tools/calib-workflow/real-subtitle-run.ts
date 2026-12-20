@@ -16,10 +16,10 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { AgentProposer, CalibWorkflow, StdioCalibToolPort } from '@vt/calib-workflow'
+import { AgentProposer, CalibWorkflow, StdioCalibToolPort } from '@vt/calib/workflow'
 import { LlmGateway } from '@vt/agent-core'
-import { ContextBuilder, SpillStore } from '@vt/calib-context'
-import { presetFor } from '@vt/calib-rounds'
+import { ContextBuilder, SpillStore } from '@vt/calib/context'
+import { presetFor } from '@vt/calib/rounds'
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..')
 const DATA_DIR = process.env.VT_DATA_ROOT || path.join(ROOT, 'userData')

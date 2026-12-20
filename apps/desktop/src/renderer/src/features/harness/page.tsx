@@ -18,7 +18,7 @@ import type {
   AgentHostControlAction,
   AgentHostStatus,
   AutomationResult
-} from '../../../../shared/types'
+} from '../../../../shared/contracts/app'
 import { createHarnessApi, type HarnessApiBoundary } from './api'
 import './styles/harness.css'
 

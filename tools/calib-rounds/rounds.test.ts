@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
-import { CalibRegistry } from '@vt/calib-registry'
+import { CalibRegistry } from '@vt/calib/registry'
 import {
   PRESET_VERSION,
   ROUND_PRESETS,
@@ -16,7 +16,7 @@ import {
   withChunkPolicy,
   type RoundRunRequest,
   type RoundRunResult
-} from '@vt/calib-rounds'
+} from '@vt/calib/rounds'
 
 /**
  * v3 W5 门禁：预设不可变快照 + 轮次驱动器 D5 纪律。

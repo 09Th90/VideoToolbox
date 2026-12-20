@@ -37,9 +37,14 @@ const run = (cmd, cmdArgs, opts = {}) => {
 const goldenPath = path.join(outDir, 'decision.golden.json')
 const actualPath = path.join(outDir, 'decision.actual.json')
 
-const oracle = path.join(import.meta.dirname, 'oracles', 'decision_oracle.py')
-const golden = run('python', [oracle], { cwd: pyRoot })
-fs.writeFileSync(goldenPath, golden, 'utf8')
+if (process.argv.includes('--record')) {
+  const oracle = path.join(import.meta.dirname, 'oracles', 'decision_oracle.py')
+  const golden = run('python', [oracle], { cwd: pyRoot })
+  fs.writeFileSync(goldenPath, golden, 'utf8')
+} else if (!fs.existsSync(goldenPath)) {
+  console.error('[parity] 缺少冻结 golden：' + goldenPath)
+  process.exit(1)
+}
 
 const actual = run(process.execPath, ['--import', 'tsx', path.join(import.meta.dirname, 'decision-actual.mts')], {
   cwd: repo

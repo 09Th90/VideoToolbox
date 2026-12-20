@@ -6,7 +6,7 @@ import {
   StdioCalibToolPort,
   type ChunkContext,
   type PlanChunk
-} from '../../packages/calib-workflow/src/index'
+} from '../../packages/calib/src/workflow/index'
 import { createCalibProposer } from '../../apps/desktop/src/main/services/calib-llm'
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..')

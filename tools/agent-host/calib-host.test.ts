@@ -89,7 +89,7 @@ function startParams(overrides: Record<string, unknown>): Record<string, unknown
     sourcePath: SOURCE,
     mode: 'cockpit',
     maxCues: 4,
-    python: { exe: process.env.VT_PYTHON_EXE || 'py', argsPrefix: ['-3.12'], serverPath: SERVER },
+    python: { exe: process.env.VT_PYTHON_EXE || 'py', argsPrefix: process.env.VT_PYTHON_EXE ? [] : ['-3.12'], serverPath: SERVER },
     proposer: { kind: 'marker' },
     ...overrides
   }

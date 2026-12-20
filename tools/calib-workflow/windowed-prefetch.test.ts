@@ -12,7 +12,7 @@ import {
   type CalibToolPort,
   type ProposeInput,
   type ProposedChange
-} from '../../packages/calib-workflow/src/index'
+} from '../../packages/calib/src/workflow/index'
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..')
 const FIXTURES = path.join(ROOT, 'tools', 'fixtures')

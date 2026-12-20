@@ -86,8 +86,8 @@ test('真实设置服务：AI / ASR / dirs / dataRoot 写入临时存储，读�
     assert.ok(initial.snapshot)
     assert.equal(initial.snapshot?.source, 'python', '快照 source 固定值仅作渲染层旧契约兼容')
     assert.equal(initial.snapshot?.dataRoot?.current || '', '', '默认数据根应为空（走程序默认目录）')
-    assert.equal(initial.snapshot?.ai.key.configured, false)
-    assert.equal(initial.snapshot?.asr.key.configured, false)
+    assert.equal(initial.snapshot?.ai.secret.configured, false)
+    assert.equal(initial.snapshot?.asr.secret.configured, false)
 
     const saved = await patchSettings({
       ai: {
@@ -115,8 +115,8 @@ test('真实设置服务：AI / ASR / dirs / dataRoot 写入临时存储，读�
     assert.ok(saved.changed?.includes('asr.model'))
     assert.ok(saved.changed?.includes('dirs.download'))
     assert.ok(saved.changed?.includes('dirs.dataRoot'))
-    assert.equal(saved.snapshot?.ai.key.configured, true)
-    assert.equal(saved.snapshot?.asr.key.configured, true)
+    assert.equal(saved.snapshot?.ai.secret.configured, true)
+    assert.equal(saved.snapshot?.asr.secret.configured, true)
     assert.equal(saved.snapshot?.ai.baseUrl, aiBaseUrl)
     assert.equal(saved.snapshot?.ai.textModel, aiModel)
     assert.equal(saved.snapshot?.asr.model, asrModel)
@@ -136,14 +136,14 @@ test('真实设置服务：AI / ASR / dirs / dataRoot 写入临时存储，读�
     assert.equal(reread.ok, true, reread.error ?? '')
     assert.equal(reread.snapshot?.ai.baseUrl, aiBaseUrl)
     assert.equal(reread.snapshot?.asr.model, asrModel)
-    assert.equal(reread.snapshot?.ai.key.configured, true)
+    assert.equal(reread.snapshot?.ai.secret.configured, true)
     assert.equal(JSON.stringify(reread).includes(secret), false)
 
     const cleared = await patchSettings({ ai: { clearSecret: true }, asr: { clearSecret: true } })
     assert.equal(cleared.ok, true, cleared.error ?? '')
     assert.deepEqual(cleared.secretActions, { ai: 'cleared', asr: 'cleared' })
-    assert.equal(cleared.snapshot?.ai.key.configured, false)
-    assert.equal(cleared.snapshot?.asr.key.configured, false)
+    assert.equal(cleared.snapshot?.ai.secret.configured, false)
+    assert.equal(cleared.snapshot?.asr.secret.configured, false)
     assert.equal(deepContains(readJson(storeFile), secret), false, '清除后临时设置文件不得残留密钥')
 
     process.chdir(repoRoot)

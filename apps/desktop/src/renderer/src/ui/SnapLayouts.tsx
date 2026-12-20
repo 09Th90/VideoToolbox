@@ -1,5 +1,5 @@
 
-import type { SnapZone } from '../../../shared/types'
+import type { SnapZone } from '../../../shared/contracts/app'
 
 interface SnapLayoutsProps {
   onPick: (zone: SnapZone) => void

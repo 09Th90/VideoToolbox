@@ -7,7 +7,10 @@
  */
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import type { SecretState, SettingsTestResult } from '../../../../../shared/types'
+import type {
+  SecretState,
+  SettingsTestResult
+} from '../../../../../shared/contracts/settings'
 import { Btn, Card, Modal } from '../../../ui/primitives'
 import type { SettingsField, SettingsGroup, SettingsValue } from '../schema/types'
 import { isFieldVisible } from '../runtime/config'

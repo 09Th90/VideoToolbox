@@ -214,8 +214,8 @@ aiDraft['ai.key'] = 'sk-live-value'
 const aiPatch = buildSettingsPatch(aiGroup.fields, aiDraft)
 const aiSections = Object.keys(aiPatch ?? {})
 if (aiSections.length !== 1 || aiSections[0] !== 'ai') throw new Error('AI 补丁不应触碰其他分区')
-if ((aiPatch as Record<string, Record<string, unknown>>).ai.key !== 'sk-live-value') {
-  throw new Error('AI 补丁没有带上密钥字段')
+if ((aiPatch as Record<string, Record<string, unknown>>).ai.secret !== 'sk-live-value') {
+  throw new Error('AI 补丁没有把密钥写入 canonical secret 字段')
 }
 const asrPatch = buildSettingsPatch(asrGroup.fields, {
   ...Object.fromEntries(asrGroup.fields.map((field) => [field.key, field.defaultValue]))
@@ -317,13 +317,14 @@ if (calibConfigPatch !== null) throw new Error('calib 不应生成 config 补丁
 
 const autoStyle = buildSettingsPatch(calibGroup.fields, { ...calibBase, 'calib.style': 'auto' })
 const autoStyleSection = (autoStyle as unknown as { calib?: Record<string, unknown> } | null)?.calib
-if (autoStyleSection?.style !== '') throw new Error('界面 auto 哨兵应写回 Python 空字符串')
+if (autoStyleSection?.style !== '') throw new Error('界面 auto 哨兵应写回 canonical 空字符串')
 const badRangeIssue = validateSettingsFields(calibGroup.fields, { ...calibBase, 'calib.chunkCues': '5' })
 if (!badRangeIssue || !badRangeIssue.includes('20')) throw new Error('越界 chunkCues 应被本地校验拦下')
 const badStyleIssue = validateSettingsFields(calibGroup.fields, { ...calibBase, 'calib.style': 'term' })
 if (!badStyleIssue) throw new Error('非 canonical 风格应被本地校验拦下')
-if (toCalibDraftValue('calib.style', '') !== 'auto') throw new Error('Python "" 应显示为 auto')
-if (toCalibDraftValue('calib.reasoningEffort', '高') !== 'high') throw new Error('旧中文强度应显示为 high')
+if (toCalibDraftValue('calib.style', '') !== 'auto') throw new Error('canonical "" 应显示为 auto')
+if (toCalibDraftValue('calib.style', 'term-locked') !== 'term-locked') throw new Error('canonical 风格应原样显示')
+if (toCalibDraftValue('calib.reasoningEffort', 'high') !== 'high') throw new Error('canonical 强度应原样显示')
 if (toCalibDraftValue('calib.chunkCues', 400) !== '400') throw new Error('快照数字应显示为字符串')
 console.log('[7.2] calib：settings 补丁唯一分区；数字 450 / 80000；auto→""；越界与非 canonical 风格被本地拦截；config 补丁 null')
 
@@ -331,14 +332,16 @@ console.log('[7.2] calib：settings 补丁唯一分区；数字 450 / 80000；au
 const aiBlank = Object.fromEntries(aiGroup.fields.map((field) => [field.key, field.defaultValue]))
 aiBlank['ai.key'] = ''
 const blankPatch = buildSettingsPatch(aiGroup.fields, aiBlank)
-if (blankPatch && 'key' in (blankPatch.ai ?? {})) throw new Error('空白密钥不应进入补丁')
 const blankKeys = (blankPatch?.ai ?? {}) as Record<string, unknown>
-if (Object.prototype.hasOwnProperty.call(blankKeys, 'key')) throw new Error('空白密钥不应写回空串')
+if (Object.prototype.hasOwnProperty.call(blankKeys, 'secret')) throw new Error('空白密钥不应写回 secret')
+if (Object.prototype.hasOwnProperty.call(blankKeys, 'key')) throw new Error('空白密钥不应写回旧 key 字段')
 const asrBlank = Object.fromEntries(asrGroup.fields.map((field) => [field.key, field.defaultValue]))
 asrBlank['asr.key'] = '   '
 const asrBlankPatch = buildSettingsPatch(asrGroup.fields, asrBlank)
-if (asrBlankPatch && 'key' in (asrBlankPatch.asr ?? {})) throw new Error('纯空格密钥不应进入补丁')
-console.log('[8] 密钥留空：ai.key / asr.key 均整键省略，不会把空串写回 Python')
+if (asrBlankPatch && ('secret' in (asrBlankPatch.asr ?? {}) || 'key' in (asrBlankPatch.asr ?? {}))) {
+  throw new Error('纯空格密钥不应进入补丁')
+}
+console.log('[8] 密钥留空：ai.key / asr.key 表单项均整键省略，不写 secret / key')
 
 // ---- 9. 测试声明必须有真实 target；数据根目录有默认不勾选的确认文案 ----
 for (const groupId of ['ai', 'asr']) {

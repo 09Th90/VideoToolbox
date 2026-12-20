@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { CalibMemoryStore } from '../../packages/calib-memory/src/index'
+import { CalibMemoryStore } from '../../packages/calib/src/memory/index'
 import {
   CalibWorkflow,
   MarkerProposer,
@@ -15,7 +15,7 @@ import {
   type ProposeInput,
   type WorkflowEvent,
   type WorkflowReport
-} from '../../packages/calib-workflow/src/index'
+} from '../../packages/calib/src/workflow/index'
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..')
 const SERVER = path.join(ROOT, 'python', 'calib_mcp_server.py')

@@ -7,16 +7,20 @@
  * 桥缺失、宿主未实现媒体通道或 IPC 异常时返回可读失败，绝不伪造成功。
  */
 import type {
+  MediaApi,
+  SubtitleApi
+} from '../../../../shared/contracts/ipc-api'
+import type {
   DownloadCancelOptions,
   DownloadCancelResult,
   DownloadProbeResult,
   DownloadRunResult,
-  DownloadStartOptions,
-  MediaApi,
+  DownloadStartOptions
+} from '../../../../shared/contracts/media'
+import type {
   SettingsGetResult,
-  SettingsPatchResult,
-  SubtitleApi
-} from '../../../../shared/types'
+  SettingsPatchResult
+} from '../../../../shared/contracts/settings'
 
 type FullApi = SubtitleApi & MediaApi
 

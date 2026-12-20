@@ -2,8 +2,8 @@
 /** ToolPort 包装：原生优先、0 命中/异常回落 Python，VT_WIKI_NATIVE=0 整体回退。 */
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { HttpClient, HttpResponse } from '../../packages/calib-wiki/src/http/client'
-import { WikiToolPort, nativeEnabled, type ToolPort } from '../../packages/calib-wiki/src/port'
+import type { HttpClient, HttpResponse } from '../../packages/calib/src/wiki/http/client'
+import { WikiToolPort, nativeEnabled, type ToolPort } from '../../packages/calib/src/wiki/port'
 
 function response(text: string, status = 200): HttpResponse {
   return { status, text, finalUrl: '', bytes: Buffer.byteLength(text), headers: {} }

@@ -84,13 +84,13 @@
     },
     "CalibStyle": {
       "type": "string",
-      "enum": ["", "auto", "term", "term-locked", "rewrite"],
-      "description": "canonical 写入值为 \"\"（自动，推荐）、term-locked（锁定术语级）、rewrite（整句重写）；auto / term 是旧值别名，Python 读到时按自动处理，迁移会归一。"
+      "enum": ["", "term-locked", "rewrite"],
+      "description": "canonical 写入值为 \"\"（自动，推荐）、term-locked（锁定术语级）、rewrite（整句重写）；旧磁盘值 auto / term 只在读取迁移层归一，补丁写入拒绝。"
     },
     "CalibEffort": {
       "type": "string",
       "enum": ["low", "medium", "high", "xhigh", "max"],
-      "description": "Python 引擎 reasoning_effort 键值；旧 TS 中文「低/中/高/极高/极致」只允许在迁移源出现，写入目标必须归一为这些键。"
+      "description": "canonical reasoningEffort 键值；旧中文标签只允许出现在旧磁盘数据，读取迁移层会归一，补丁写入拒绝。"
     },
     "CalibSettings": {
       "type": "object",
@@ -238,7 +238,7 @@
           "additionalProperties": false,
           "required": ["code", "message"],
           "properties": {
-            "code": { "enum": ["invalid_request", "invalid_value", "unknown_field", "secret_conflict", "io_error", "unavailable", "internal_error"] },
+            "code": { "enum": ["invalid-request", "invalid-value", "unknown-field", "store-corrupt", "io-error", "unavailable", "internal-error"] },
             "message": { "type": "string", "description": "已脱敏；不得包含任何密钥明文。" },
             "field": { "type": "string" }
           }
@@ -248,12 +248,13 @@
     "AiPatch": {
       "type": "object",
       "additionalProperties": false,
-      "description": "AI 补丁。secret 空串=保留原密钥；clearSecret=true 才清除；两者不可同时给出非空 secret。",
+      "description": "AI 补丁。secret canonical 字段；空串=保留原密钥；clearSecret=true 才清除；两者不可同时给出非空 secret。旧的 key 别名会被拒绝。",
       "properties": {
         "enabled": { "type": "boolean" },
         "baseUrl": { "type": "string", "minLength": 1 },
         "textModel": { "type": "string", "minLength": 1 },
         "visionModel": { "type": "string", "minLength": 1 },
+        "contextTokens": { "type": "integer", "minimum": 0, "maximum": 2000000 },
         "secret": { "type": "string" },
         "clearSecret": { "type": "boolean" }
       },
@@ -269,14 +270,14 @@
     "AsrPatch": {
       "type": "object",
       "additionalProperties": false,
-      "description": "ASR 补丁。字段沿用 Python 配置的规范值；protocol 不得写界面中文标签。",
+      "description": "ASR 补丁。密钥 canonical 字段为 secret；protocol 只接受 canonical 协议键，旧的 dashscope 与中文标签会被拒绝。",
       "properties": {
         "mode": { "enum": ["service", "local"] },
         "baseUrl": { "type": "string" },
         "model": { "type": "string" },
         "prompt": { "type": "string" },
         "protocol": {
-          "enum": ["auto", "openai", "azure", "chat_audio", "dashscope", "deepgram", "elevenlabs", "gemini", "volcengine", "assemblyai", "dashscope_realtime", "dashscope_native", "dashscope_filetrans"]
+          "enum": ["auto", "openai", "azure", "chat_audio", "deepgram", "elevenlabs", "gemini", "volcengine", "assemblyai", "dashscope_realtime", "dashscope_native", "dashscope_filetrans"]
         },
         "language": { "type": "string" },
         "diarize": { "type": "boolean" },
@@ -299,7 +300,7 @@
       "type": "object",
       "additionalProperties": false,
       "minProperties": 1,
-      "description": "AI 校准补丁。六个字段全部走 Python 设置服务；不接受密钥、不接受旧 config.calib 的其他键。",
+      "description": "AI 校准补丁。六个字段走同一 canonical schema；不接受密钥、不接受旧 config.calib 的其他键。",
       "properties": {
         "chunkCues": { "type": "integer", "minimum": 20, "maximum": 1000 },
         "maxChars": { "type": "integer", "minimum": 1000, "maximum": 200000 },

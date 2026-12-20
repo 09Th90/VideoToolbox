@@ -8,7 +8,10 @@
  * 校准链另有一条真实进度：daemon 从 run.events.jsonl 统计的 chunkDone/chunkTotal
  * （22 块里做完几块），running 时优先展示它，下载任务回退到 progress 百分比。
  */
-import type { PipelineJob, PipelineStageKey } from '../../../../../shared/types'
+import type {
+  PipelineJob,
+  PipelineStageKey
+} from '../../../../../shared/contracts/pipeline'
 import { Btn, Progress } from '../../../ui/primitives'
 import { KIND_LABEL, STAGE_STATE_LABEL } from '../stages'
 import { StageTrack } from './StageTrack'

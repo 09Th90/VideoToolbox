@@ -10,7 +10,7 @@ import {
   StdioCalibToolPort,
   type CalibToolPort,
   type WorkflowEvent
-} from '../../packages/calib-workflow/src/index'
+} from '../../packages/calib/src/workflow/index'
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..')
 const SERVER = path.join(ROOT, 'python', 'calib_mcp_server.py')

@@ -72,12 +72,12 @@ import {
   type PythonCliOutcome,
   type PythonCliRunner
 } from '../services/python-cli'
+import type { StatusGetResult } from '../../shared/contracts/app'
 import type {
   MediaProbeResult,
-  PickDirectoryResult,
-  PickMediaResult,
-  StatusGetResult
-} from '../../shared/types'
+  PickMediaResult
+} from '../../shared/contracts/media'
+import type { PickDirectoryResult } from '../../shared/contracts/settings'
 
 /** 迁移前的 12 个通道名，逐字固化，防止改名 / 漏注册。 */
 const LEGACY_CHANNELS = [
@@ -888,9 +888,9 @@ test('设置 get：默认快照齐备，密钥未配置且不含任何明文', a
   await withSettingsStore(async () => {
     const result = await getSettings()
     assert.equal(result.ok, true)
-    assert.equal(result.snapshot?.ai.key.configured, false)
-    assert.equal(result.snapshot?.ai.key.masked, '')
-    assert.equal(result.snapshot?.asr.key.configured, false)
+    assert.equal(result.snapshot?.ai.secret.configured, false)
+    assert.equal(result.snapshot?.ai.secret.masked, '')
+    assert.equal(result.snapshot?.asr.secret.configured, false)
     assert.equal(result.snapshot?.dirs.download, '')
     assert.equal(result.snapshot?.calib?.chunkCues, 400)
     assert.equal(result.snapshot?.source, 'python', '快照来源字段保持旧契约值，渲染层无需分支')
@@ -908,13 +908,13 @@ test('设置 patch：AI / ASR / dirs 一次写入，changed 与快照同步，�
 
     assert.equal(result.ok, true)
     assert.deepEqual([...(result.changed ?? [])].sort(), [
-      'ai.key',
+      'ai.secret',
       'ai.textModel',
       'asr.mode',
       'dirs.download'
     ])
-    assert.equal(result.snapshot?.ai.key.configured, true)
-    assert.equal(result.snapshot?.ai.key.masked, SECRET_MASK)
+    assert.equal(result.snapshot?.ai.secret.configured, true)
+    assert.equal(result.snapshot?.ai.secret.masked, SECRET_MASK)
     assert.equal(result.snapshot?.dirs.download, 'D:/downloads')
     assert.equal(JSON.stringify(result).includes(secret), false, '明文密钥不得出现在返回值')
     assert.equal(JSON.parse(fs.readFileSync(settingsStoreFile(), 'utf8')).ai.textModel, 'glm-x')
@@ -1053,8 +1053,8 @@ test('settings 处理器把服务失败原样透出（不吞错误、不伪造�
   const handlers = createSettingsHandlers({
     getSettings: async () => ({
       ok: false,
-      code: 'python-not-configured',
-      error: '未配置 Python 根目录：请设置 VT_PYTHON_ROOT。'
+      code: 'store-corrupt',
+      error: '设置存储缺少必要分区，请检查 data/settings.json。'
     })
   })
 
@@ -1065,8 +1065,8 @@ test('settings 处理器把服务失败原样透出（不吞错误、不伪造�
   }
 
   assert.equal(result.ok, false)
-  assert.equal(result.code, 'python-not-configured')
-  assert.match(result.error || '', /VT_PYTHON_ROOT/)
+  assert.equal(result.code, 'store-corrupt')
+  assert.match(result.error || '', /settings\.json/)
 })
 
 // ============================================================

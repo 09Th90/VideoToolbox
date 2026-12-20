@@ -1,23 +1,33 @@
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore
+} from 'react'
 import type { ComponentProps, MouseEvent as ReactMouseEvent, ReactElement } from 'react'
 import { ConfigProvider } from './store/config'
 import { ToastProvider } from './ui/primitives'
 import { Icon } from './ui/Icon'
 import {
   FeaturePageHost,
-  PAGE_DEFINITIONS,
   buildNavigation,
   createFeatureEvents,
   findPageDefinition,
   getInitialPageId,
+  getPageDefinitions,
   listPanels,
   listRegisteredPages,
   resolvePageId,
+  subscribe,
   useFeatureConfig
 } from './app/index'
 import type { FeatureNavItem, FeatureShellContext, PageDefinition } from './app/index'
-import type { ThemeMode, UiConfig } from '../../shared/types'
+import type { ThemeMode } from '../../shared/contracts/common'
+import type { UiConfig } from '../../shared/contracts/settings'
 import { SnapLayouts } from './ui/SnapLayouts'
 import appIcon from './assets/app-icon.png'
 
@@ -117,10 +127,12 @@ export default function App() {
 }
 
 function Shell() {
-  const initialPageId = useMemo(() => getInitialPageId(), [])
-  const [page, setPage] = useState<string>(() => resolvePageId(initialPageId))
+  // 内置积木 + 运行时插件合并后的不可变快照；插件热插拔时自动触发重渲染。
+  const definitions = useSyncExternalStore(subscribe, getPageDefinitions, getPageDefinitions)
+  const initialPageId = useMemo(() => getInitialPageId(definitions), [])
+  const [page, setPage] = useState<string>(() => resolvePageId(initialPageId, definitions))
   const [mountedPages, setMountedPages] = useState<string[]>(() =>
-    findPageDefinition(initialPageId) ? [initialPageId] : []
+    findPageDefinition(initialPageId, definitions) ? [initialPageId] : []
   )
   const [resolvedTheme, setResolvedTheme] = useState<ThemeMode>('light')
   const [maximized, setMaximized] = useState(false)
@@ -130,7 +142,7 @@ function Shell() {
   const featureConfig = useFeatureConfig()
   const titlebarGesture = useTitlebarGesture()
   const featureEvents = useMemo(() => createFeatureEvents(), [])
-  const navigation = useMemo(() => buildNavigation(), [])
+  const navigation = useMemo(() => buildNavigation(definitions), [definitions])
   // 主题 / 主题色 / 缩放现在以 config.json 的 ui 分区为唯一真源：
   // 设置页写回后这里自动跟随，重启后仍保留；本地不再另存一份 state。
   const uiConfig = featureConfig.values.ui
@@ -145,11 +157,14 @@ function Shell() {
     [featureConfig]
   )
   // 页面跳转只接受注册表里存在的 id；积木经 shell.navigate 使用，不直接 setPage。
-  const navigate = useCallback((id: string): boolean => {
-    if (!findPageDefinition(id)) return false
-    setPage(id)
-    return true
-  }, [])
+  const navigate = useCallback(
+    (id: string): boolean => {
+      if (!findPageDefinition(id, definitions)) return false
+      setPage(id)
+      return true
+    },
+    [definitions]
+  )
   // 拖拽路径只由壳层解析：积木拿到的是函数，不直接接触 window.filePath。
   const filePathForDroppedFile = useCallback((file: File): string => {
     const fromBridge = window.filePath?.forFile(file) || ''
@@ -170,14 +185,14 @@ function Shell() {
       onThemeMode: (mode) => saveUi({ themeMode: mode }),
       accent,
       onAccent: (color) => saveUi({ accent: color }),
-      listPages: () => listRegisteredPages(),
+      listPages: () => listRegisteredPages(definitions),
       navigate,
-      listPanels: (host) => listPanels(host),
+      listPanels: (host) => listPanels(host, definitions),
       mountPanel: (host, slot) => {
-        const info = listPanels(host).find((item) => item.slot === slot)
+        const info = listPanels(host, definitions).find((item) => item.slot === slot)
         if (!info) return null
-        const definition = findPageDefinition(info.featureId)
-        if (!definition || definition.source !== 'feature') return null
+        const definition = findPageDefinition(info.featureId, definitions)
+        if (!definition) return null
         const slotKey = `${info.host}:${info.slot}`
         const props: PanelHostProps = {
           definition,
@@ -188,10 +203,11 @@ function Shell() {
           shell: context
         }
         // 同一 slot 复用同一元素：注入的 props 未变时重复调用返回缓存，
-        // active / shell 变化时才重建元素（页面保持挂载、只切 active）。
+        // definition / active / shell 变化时才重建元素（页面保持挂载、只切 active）。
         const cached = panelElements.current.get(slotKey)
         if (
           cached &&
+          cached.props.definition === props.definition &&
           cached.props.active === props.active &&
           cached.props.api === props.api &&
           cached.props.config === props.config &&
@@ -200,7 +216,12 @@ function Shell() {
         ) {
           return cached.element
         }
-        const element: ReactElement = <FeaturePageHost {...props} />
+        const element: ReactElement = (
+          <FeaturePageHost
+            key={`${definition.id}:${definition.revision}`}
+            {...props}
+          />
+        )
         panelElements.current.set(slotKey, { element, props })
         return element
       },
@@ -209,7 +230,7 @@ function Shell() {
       ...(typeof window.filePath?.setEditDropCapture === 'function' ? { setEditDropCapture } : {})
     }
     return context
-  }, [page, themeMode, accent, navigate, filePathForDroppedFile, setEditDropCapture, featureConfig, featureEvents])
+  }, [definitions, page, themeMode, accent, navigate, filePathForDroppedFile, setEditDropCapture, featureConfig, featureEvents])
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: light)')
@@ -297,9 +318,20 @@ function Shell() {
     setMountedPages((ids) => (ids.includes(page) ? ids : [...ids, page]))
   }, [page])
 
+  // 插件被拔出 / 卸载后，把已不存在的页面从挂载列表剔除，避免残留组件实例。
   useEffect(() => {
-    if (page && !findPageDefinition(page)) setPage(resolvePageId(page))
-  }, [page])
+    setMountedPages((ids) => {
+      const next = ids.filter((id) => findPageDefinition(id, definitions) !== undefined)
+      return next.length === ids.length ? ids : next
+    })
+  }, [definitions])
+
+  // 当前正在看的页面被拔出：自动回退到默认页 / 第一个可用页。
+  useEffect(() => {
+    if (page && !findPageDefinition(page, definitions)) {
+      setPage(resolvePageId(page, definitions))
+    }
+  }, [page, definitions])
 
   // 离开编辑页兜底收起原生播放子窗：mpv 是 daemon 进程建的原生 `WS_CHILD`，
   // 不随 React 卸载消失，只能靠零矩形让它隐藏。编辑页内部的 usePlayerRect 已经
@@ -315,6 +347,7 @@ function Shell() {
 
     return (
       <FeaturePageHost
+        key={`${definition.id}:${definition.revision}`}
         definition={definition}
         active={page === definition.id}
         api={window.api}
@@ -325,7 +358,7 @@ function Shell() {
     )
   }
 
-  const currentLabel = findPageDefinition(page)?.navLabel ?? '首页'
+  const currentLabel = findPageDefinition(page, definitions)?.navLabel ?? '首页'
   const themeLabel = resolvedTheme === 'dark' ? '深色' : '浅色'
 
   const clearSnapTimer = (): void => {
@@ -358,7 +391,7 @@ function Shell() {
             className="nav-home"
             title="回到首页"
             aria-label="回到首页"
-            onClick={() => setPage('home')}
+            onClick={() => navigate('home')}
           >
             <Icon name="home" size={16} />
           </button>
@@ -419,7 +452,7 @@ function Shell() {
           {navigation.top.map((item) => (
             <Fragment key={item.id}>
               {NAV_SEPARATOR_BEFORE.has(item.id) ? <div className="nav-sep" /> : null}
-              <NavButton item={item} active={page === item.id} onSelect={setPage} />
+              <NavButton item={item} active={page === item.id} onSelect={navigate} />
             </Fragment>
           ))}
         </div>
@@ -431,7 +464,7 @@ function Shell() {
                 key={item.id}
                 item={item}
                 active={page === item.id}
-                onSelect={setPage}
+                onSelect={navigate}
               />
             ))}
           </div>
@@ -451,17 +484,17 @@ function Shell() {
             style={{ opacity: Math.min(100, Math.max(0, appearance.bgMask)) / 100 }}
             aria-hidden
           />
-          {PAGE_DEFINITIONS.length === 0 ? (
+          {definitions.length === 0 ? (
             <section className="page active">
               <div className="page-head">
                 <div className="page-title">没有可用页面</div>
                 <div className="page-caption">
-                  注册表为空：请检查 features/&lt;id&gt;/feature.json。
+                  注册表为空：请检查 features/&lt;id&gt;/feature.json 或 plugins/&lt;id&gt;/feature.json。
                 </div>
               </div>
             </section>
           ) : (
-            PAGE_DEFINITIONS.map((definition) => (
+            definitions.map((definition) => (
               <Fragment key={definition.id}>{renderPage(definition)}</Fragment>
             ))
           )}

@@ -1,5 +1,5 @@
 
-import type { AppConfig } from './types'
+import type { AppConfig } from './contracts/settings'
 
 /** 与原程序设置页同源的一份默认配置（主进程与渲染层共同引用）。 */
 export const DEFAULT_CONFIG: AppConfig = {

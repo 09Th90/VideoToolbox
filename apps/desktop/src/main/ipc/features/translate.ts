@@ -8,7 +8,10 @@
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'
 import { translateSubtitle } from '../../services/subtitle-python'
 import { TranslateQueueService } from '../../services/translate-queue'
-import type { TranslateRunOptions, TranslateRunResult } from '../../../shared/types'
+import type {
+  TranslateRunOptions,
+  TranslateRunResult
+} from '../../../shared/contracts/subtitle'
 import type { FeatureIpcHandlers } from '../registry'
 import { log, progress } from '../runtime'
 

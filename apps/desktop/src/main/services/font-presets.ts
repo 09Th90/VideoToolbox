@@ -32,7 +32,7 @@ import type {
   StylePresetsImportResult,
   StylePresetsListResult,
   StylePresetsRemoveResult
-} from '../../shared/types'
+} from '../../shared/contracts/editor'
 
 interface PresetFile {
   version: number

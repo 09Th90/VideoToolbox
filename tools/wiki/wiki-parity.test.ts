@@ -7,10 +7,10 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { cleanQuery, detectWork, isRelevant, normalizeTitle, tierOf, titleRank } from '../../packages/calib-wiki/src/query'
-import { wikitextToText } from '../../packages/calib-wiki/src/wikitext'
-import { sklandSign } from '../../packages/calib-wiki/src/providers/skland'
-import { siteOf } from '../../packages/calib-wiki/src/fetch'
+import { cleanQuery, detectWork, isRelevant, normalizeTitle, tierOf, titleRank } from '../../packages/calib/src/wiki/query'
+import { wikitextToText } from '../../packages/calib/src/wiki/wikitext'
+import { sklandSign } from '../../packages/calib/src/wiki/providers/skland'
+import { siteOf } from '../../packages/calib/src/wiki/fetch'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const ENGINE = path.resolve(ROOT, 'engine')

@@ -11,6 +11,7 @@ import test from 'node:test'
 import {
   applyPortablePaths,
   migrateLegacyUserData,
+  resolvePluginsDir,
   resolvePortableBase,
   type PortablePathApp
 } from '../../apps/desktop/src/main/services/portable-paths'
@@ -196,7 +197,28 @@ test('applyPortablePaths：userData/sessionData/temp 全部改道，并同步 TE
     assert.ok(fs.existsSync(path.join(result.userData, 'config.json')))
     assert.ok(fs.existsSync(result.temp))
     assert.ok(fs.existsSync(result.crashDumps))
+    assert.equal(result.plugins, path.join(result.userData, 'plugins'))
+    assert.ok(fs.existsSync(result.plugins))
     assert.equal(result.legacyTemp, path.join(base, 'system-temp'))
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('plugins 目录：默认落在 userData/plugins，VT_PLUGINS_DIR 可覆盖并自动创建', () => {
+  const base = tempDir('vt-paths-plugins-')
+  const userData = path.join(base, 'userData')
+  const override = path.join(base, 'dev-plugins')
+  try {
+    const defaultDir = resolvePluginsDir(userData, {} as NodeJS.ProcessEnv)
+    assert.equal(defaultDir, path.join(userData, 'plugins'))
+    assert.ok(fs.existsSync(defaultDir))
+
+    const explicitDir = resolvePluginsDir(userData, {
+      VT_PLUGINS_DIR: override
+    } as NodeJS.ProcessEnv)
+    assert.equal(explicitDir, path.resolve(override))
+    assert.ok(fs.existsSync(explicitDir))
   } finally {
     fs.rmSync(base, { recursive: true, force: true })
   }

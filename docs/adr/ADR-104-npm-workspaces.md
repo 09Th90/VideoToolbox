@@ -39,3 +39,7 @@ packages/shared    @vt/shared      RPC 契约、跨进程共享类型
 
 1. pnpm workspaces：否决，当前团队与安装器均以 npm 为准，先减少变量。
 2. 单包 + 子目录分层：否决，无法阻止跨层相对导入，也无法独立跑 Host 测试。
+
+## 现状注记（2026-12-20）
+
+后续按同一 workspaces 模式扩展出的 7 个 `calib-*` 微包（memory / context / learning / registry / rounds / wiki / workflow）已收拢为单个 `@vt/calib`（`packages/calib`）：内部按子目录保留模块边界，通过 subpath exports（`@vt/calib/memory`、`@vt/calib/context` 等）供 `apps/agent-host` 与 `apps/desktop` 引用。当前 `packages/` 只保留 `shared`、`agent-core`、`calib` 三个包；包内跨子域改用相对路径，跨包仍走包名。

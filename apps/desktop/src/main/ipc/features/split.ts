@@ -7,7 +7,10 @@
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'
 import { getJobManager } from '../../services/jobs'
 import { runSplitJob } from '../../services/job-adapters/split'
-import type { SplitRunOptions, SplitRunResult } from '../../../shared/types'
+import type {
+  SplitRunOptions,
+  SplitRunResult
+} from '../../../shared/contracts/media'
 import type { FeatureIpcHandlers } from '../registry'
 import { log, progress } from '../runtime'
 

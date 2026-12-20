@@ -66,10 +66,10 @@ powershell -ExecutionPolicy Bypass -File .\installer\build.ps1 -WithoutEngine
 ## 验收
 
 ```powershell
-npm run test:deps        # 依赖解析 / 体检 / 数据根指针单测
-npm run test:settings    # 设置契约（含 envProbe、dataRootApply）
-npm run test:subtitle:python
-npm run test:media:python
+npm run test:unit -- --filter deps         # 依赖解析 / 体检 / 数据根指针单测
+npm run test:ipc                          # IPC / 设置契约（含 envProbe、dataRootApply）
+npm run test:unit -- --filter subtitle:python
+npm run test:unit -- --filter media:python
 node tools\p8\verify-install.mjs "D:\VideoToolbox TS"
 ```
 

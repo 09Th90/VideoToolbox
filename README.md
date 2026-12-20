@@ -3,7 +3,7 @@
 
 视频工具箱是一款面向视频二创与字幕制作的 Windows 桌面应用，基于 TypeScript + Node.js + Electron + React + Vite 构建。功能覆盖视频下载、音画合并、视频切片、视频库、语音转录、字幕翻译、字幕校准、字幕编辑、实时字幕，以及 8 阶段自动化流水线。
 
-> 当前版本：**v4.26.1 开发版**。
+> 当前版本：**v4.27.0 开发版**。
 
 ## 版本与发布校验
 
@@ -20,7 +20,7 @@
 ## 当前说明
 
 - 自动化页提供视觉拆镜、投稿演练与本机假服务投稿；AI 托管页提供 Agent Host 状态与 RPC 诊断。
-- 设置页的 AI / ASR / 校准 / 目录走 Python 设置服务；下载、翻译、界面、外观、更新走 TS `config.json`。密钥只写不读。
+- 设置页的 AI / ASR / 校准 / 目录由主进程原生 `settings-store` 持久化，写入统一走 canonical schema；下载、翻译、界面、外观、更新走 TS `config.json`。密钥只写不读。
 
 ## 技术栈
 
@@ -46,13 +46,14 @@ node -v      # v24.22.3
 ```bash
 npm install          # workspaces 安装 Electron / React / Vite / TypeScript
 npm run dev          # 开发模式：Vite HMR + Electron 自动启动
-npm run build        # shared → calib-* → agent-host → desktop 全量构建
+npm run build        # shared → agent-core → calib → agent-host → desktop 全量构建
 npm start            # 预览构建产物（electron-vite preview）
 npm run typecheck
-npm run test:syntax
-npm run test:workspace:graph
-npm run test:p0
-npm run test:smoke
+npm run test:unit
+npm run test:ipc
+npm run test:parity
+npm run gate
+npm run test:e2e -- --filter smoke   # 需要真实建窗的 Electron 冒烟
 ```
 
 首次 `npm install` 会下载 Electron 本体（约一百多 MB）。网络受限时可换镜像：
@@ -93,7 +94,7 @@ node node_modules/electron/install.js
 ├── packages/
 │   ├── shared/                  # 共享类型与 IPC 契约
 │   ├── agent-core/              # LLM/Agent 基础能力
-│   └── calib-*/                 # 校准记忆/上下文/学习/注册表/Wiki/工作流/轮次
+│   └── calib/                   # 校准域：memory/context/learning/registry/rounds/wiki/workflow 子目录
 ├── engine/                      # Python 引擎（src、tools、模型接口）
 ├── contracts/                   # JSON Schema 契约
 ├── installer/                   # C# 安装器 + PowerShell 构建
@@ -108,7 +109,7 @@ node node_modules/electron/install.js
 - **主进程**只做 Node 能做的事：窗口、文件对话框、配置落盘、下载/合并/切片、字幕任务编排、daemon 监督。代码在 `apps/desktop/src/main`。
 - **Agent Host**（`apps/agent-host`）作为独立 utilityProcess 运行；`host.*` 负责 ping/capabilities/shutdown，`calib.*` 承载校准作业与谱系；不随应用自启。
 - **preload** 用 `contextBridge` 暴露 9 个顶层冻结对象（`api` / `winControls` / `playerControls` / `pipelineControls` / `liveControls` / `livePlane` / `agentHost` / `filePath` / `vt`），业务 invoke 以 `IpcContract` 为准（当前 35 个）；渲染层拿不到 `ipcRenderer`、`fs` 或 `child_process`。
-- **渲染层**不直接发 IPC 字符串：通道参数/返回值在 `apps/desktop/src/shared/types.ts` 有类型，`ipcMain.handle` 与 `ipcRenderer.invoke` 两侧共用同一套 DTO。
+- **渲染层**不直接发 IPC 字符串：通道参数/返回值按域定义在 `apps/desktop/src/shared/contracts/`，`ipcMain.handle` 与 `ipcRenderer.invoke` 两侧共用同一套 DTO；`shared/types.ts` 只作兼容转出 barrel。
 - 主窗口 / Live 悬浮窗均保持 `contextIsolation: true`、`nodeIntegration: false`、`sandbox: true`；外部新窗口一律 deny，`http(s)` 交系统浏览器。
 - **发布布局**：应用代码打包进 `resources/app.asar`；Agent Host、Python 引擎与 `runtime-manifest.json` 放在 `resources/app.asar.unpacked`，`runtime-manifest.json` 同时校验 ASAR 本体和外部文件哈希。
 
@@ -127,46 +128,48 @@ node node_modules/electron/install.js
 ### 4. 状态与配置
 
 - 全局配置：TS `config.json` 拥有 `downloads` / `translate` / `ui` / `appearance` / `update` / `subtitle.layout` 等；`config:set` 有 ownership 守卫。
-- 设置服务：AI / ASR / 校准 / 目录 / 数据根经 stdin 调 Python `settings:get/patch/test`；密钥只写不读。
+- 设置服务：AI / ASR / 校准 / 目录 / 数据根由主进程原生 `settings-store` 持久化；入口只接受 canonical 值，旧磁盘别名只在读取迁移层归一；密钥只写不读。
 - 字幕工作台：`useSubtitleWorkspace` 聚合转录/翻译/校准的文件、选项、日志、进度与动作；任务创建在首页，合成在字幕编辑页。
 - 不伪造空态/成功态：所有页面以 `ok/status/error` 信封为准，失败显示真实原因。
 
-## 功能现状（v4.26.1）
+## 功能现状（v4.27.0）
 
 | 能力 | 状态 | 说明 |
 | --- | --- | --- |
-| 视频下载 | 真实 | 只列 ≥720p；并发 1–6；无暂停；速度/ETA 无字段 |
-| 音画合并 | 真实 | 自动配对/手动；ASS 烧录/MKV/忽略；无配对预览 |
-| 视频切片 | 真实 | auto/points/durations；copy/auto/encode；无取消 |
-| 视频库 | 真实 | 扫描/缩略图/打开；依赖 Python library-service |
-| 语音转录 | 真实 | 离线 ASR Agent 默认链路（切片/预筛/热词/双模型仲裁/声纹并行）；支持本地与云端；实际只落 SRT，VTT 未实现 |
-| 字幕翻译 | 真实 | 单文件/批量文件夹；只收 SRT；单例 FIFO |
+| 视频下载 | 真实 | 只列 ≥720p；并发 1–6；统一 JobManager 支持暂停/继续、速度与 ETA |
+| 音画合并 | 真实 | 自动配对/手动；配对预览确认；ASS 烧录/MKV/忽略 |
+| 视频切片 | 真实 | auto/points/durations；copy/auto/encode；支持运行中取消并保留已完成分段 |
+| 视频库 | 真实 | 扫描/缩略图/打开；原生实现 |
+| 语音转录 | 真实 | 离线 ASR Agent 默认链路（切片/预筛/热词/双模型仲裁/声纹并行）；支持本地与云端；支持 SRT / VTT 导出 |
+| 字幕翻译 | 真实 | 单文件/批量文件夹；只收 SRT；受控并发池、RPM 限速、分块重试与任务级退避 |
 | 字幕校准 | 真实 | 脚本基线 + AI 复校；只改文本；Wiki 原生 |
-| 字幕编辑 | 真实 | mpv/波形/Cue/变换/导出/内嵌字幕 |
+| 字幕编辑 | 真实 | mpv/波形/Cue/变换/导出/内嵌字幕；导出走原生另存为对话框 |
 | 实时字幕 | 真实 | 系统内录/麦克风/WAV；本地优先，云端可选 |
 | 流水线 | 真实 | 8 阶段；17 个 op；自动跳过/重试/取消 |
 | 自动化 | 演练 | 视觉拆镜/投稿演练/本机假服务；不真实投稿 |
 | AI 托管 | 诊断 | Agent Host 状态/能力/ping/RPC；非自动剪辑 |
-| 设置 | 真实 | 6 分区；Cookie/同步/更新检查/外观 |
+| 设置 | 真实 | 6 分区；主进程原生 settings-store 持久化；Cookie/同步/更新检查/外观 |
+| 扩展 | 基础 | 插件协议、主进程插件管理与渲染层运行时桥接 |
 | B 站真实投稿 | 未提供 | 只有假服务演练 |
 
 ## 验证
 
-- `npm run build`：shared → calib-* → agent-host → desktop。
-- `npm run test:syntax`：全脚本语法检查。
-- `npm run test:workspace:graph`：workspace/import 边界。
-- `npm run test:csp` / `test:blocks:scan`：CSP 与积木边界。
-- `npm run test:subtitle:batch` / `test:wiki:unit` / `test:calib:workflow`：字幕批量、Wiki、校准工作流。
-- `npm run test:pipeline:daemon` / `test:live:daemon`：常驻 daemon 协议/恢复。
-- `npm run test:smoke`：真实建窗加载 React/preload，跑 IPC 冒烟。
-- `npm run test:p0`：P0 门禁，证据写 `docs/baseline/`。
+测试与门禁统一由 `tools/test-runner.mjs` 读取 `tools/test-suites.mjs` 注册表执行，根脚本只保留五个入口与少量运维命令：
+
+- `npm run build`：shared → agent-core → calib → agent-host → desktop。
+- `npm run test:unit`：纯 Node / TSX 单测（含契约边界、daemon、设置、字幕、流水线等）；`npm run test` 等价。
+- `npm run test:ipc`：IPC 通道、preload、设置与契约测试。
+- `npm run test:parity`：本地冻结夹具 parity，不依赖旧 Python 工程。
+- `npm run gate`：核心仓库门禁（语法、workspace 图、积木、CSP/桌面构建、仓库卫生、技能镜像、校准单体）；`npm run gate -- --filter g1` 可选中单项门禁。
+- `npm run test:e2e -- --filter <id>`：Electron 建窗 / Python / 实机链路，显式运行，不默认跑。
+- `npm run test:unit -- --list` / `--dry-run`：查看或干跑条目；`--filter pipeline/daemon` 可按域选测。
 
 ## 功能边界与已知限制
 
 - 自动化仅提供视觉拆镜、投稿演练与本机假服务投稿，不请求 B 站真实接口；AI 托管页提供 Agent Host 状态与 RPC 诊断。
 - 本地 faster-whisper 由随包 Python 引擎执行，首次使用按需下载模型。
-- 下载不支持暂停，切片不支持取消，合并无配对预览，暂不支持 VTT 导出。
-- 编辑页另存/导出需填写绝对路径；字幕未保存时不能内嵌。
+- 下载与切片任务支持暂停/继续/取消；任务状态由主进程 JobManager 统一维护。
+- 编辑页导出走原生另存为对话框；字幕未保存时不能内嵌。
 - 安装包包含 Python 3.12.10、ffmpeg/yt-dlp/mpv 运行时，模型不随包；升级需运行新版本安装包。
 - 窗口背景采用深色纯色近似 Mica 材质。
 
@@ -175,6 +178,7 @@ node node_modules/electron/install.js
 - [用户版](<docs/程序说明书(用户版).md>)
 - [开发版](<docs/程序说明书(开发版).md>)
 - [一页速查](<docs/使用说明.md>)
+- [v4.27.0 发布说明](docs/release/v4.27.0-dev.md)
 - [v4.26.1 发布说明](docs/release/v4.26.1-dev.md)
 - [v4.26.0 发布说明](docs/release/v4.26.0-dev.md)
 - [v4.25.0 发布说明](docs/release/v4.25.0-dev.md)

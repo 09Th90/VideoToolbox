@@ -18,8 +18,8 @@ test('脚本回灌：只追加高置信短词条，重复跳过、冲突不覆�
     const options = {
       scriptPath: SCRIPT,
       pythonRoot: temp,
-      pythonExe: 'py',
-      pythonArgsPrefix: ['-3.12'],
+      pythonExe: process.env.VT_PYTHON_EXE || 'py',
+      pythonArgsPrefix: process.env.VT_PYTHON_EXE ? [] : ['-3.12'],
       rebuild: false,
       runId: 'test-run'
     }

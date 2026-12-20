@@ -23,7 +23,6 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { spawn, type ChildProcess } from 'node:child_process'
 
 import {
   parsePlayerDaemonFrame,
@@ -35,14 +34,26 @@ import {
   type PlayerDropPayload,
   type PlayerStatePayload
 } from '../../shared/player-contract'
-import type { LogLevel, LogScope, PlayerCommandAction, PlayerCommandResult, PlayerServiceErrorCode } from '../../shared/types'
+import type {
+  LogLevel,
+  LogScope
+} from '../../shared/contracts/common'
+import type {
+  PlayerCommandAction,
+  PlayerCommandResult,
+  PlayerServiceErrorCode
+} from '../../shared/contracts/editor'
 import {
   PYTHON_ROOT_ENV,
   defaultPythonExecutable,
-  getPythonCliOverrides,
-  killProcessTree
+  getPythonCliOverrides
 } from './python-cli'
-import { StdioDaemonSupervisor } from './stdio-daemon-supervisor'
+import {
+  DaemonError,
+  StdioDaemonSupervisor,
+  createNodeStdioTransport,
+  type StdioDaemonTransport
+} from './stdio-daemon-supervisor'
 
 /** 播放器 daemon 入口覆盖环境变量。 */
 export const PLAYER_SERVICE_ENTRY_ENV = 'VT_PLAYER_SERVICE_ENTRY'
@@ -92,15 +103,7 @@ const TERMINATE_POST_KILL_MS = 300
 export type PlayerDaemonState = 'idle' | 'starting' | 'ready' | 'restarting' | 'failed'
 
 /** daemon 调用的显式错误：code 供命令结果映射，message 已是可读中文。 */
-export class PlayerDaemonError extends Error {
-  readonly code: PlayerServiceErrorCode
-
-  constructor(code: PlayerServiceErrorCode, message: string) {
-    super(message)
-    this.name = 'PlayerDaemonError'
-    this.code = code
-  }
-}
+export class PlayerDaemonError extends DaemonError<PlayerServiceErrorCode> {}
 
 /* ------------------------------------------------------------------ *
  * transport 抽象（生产 = Python 子进程；测试注入 fake）
@@ -111,19 +114,7 @@ export class PlayerDaemonError extends Error {
  * write(line) 接收不含换行符的完整帧文本，实现负责追加行分隔（'\n'）；
  * onData 回调收到的是原始 UTF-8 文本块（可能一次含多行 / 半行，行缓冲在客户端）。
  */
-export interface PlayerTransport {
-  readonly pid: number | undefined
-  /** 写一帧；管道已断返回 false（不抛异常）。 */
-  write(line: string): boolean
-  /** 关闭 stdin（EOF 是 daemon 的合法退出信号）。 */
-  end(): void
-  /** 强制终止整棵进程树。 */
-  kill(): void
-  onData(cb: (chunk: string) => void): void
-  onStderr(cb: (line: string) => void): void
-  onClose(cb: (code: number | null) => void): void
-  onError(cb: (error: Error) => void): void
-}
+export type PlayerTransport = StdioDaemonTransport
 
 export type PlayerTransportFactory = () => PlayerTransport
 
@@ -191,82 +182,22 @@ export interface PlayerDaemonDeps {
 
 /** 生产 transport 工厂：argv 与环境照 spike electron-s1.js L50-56 口径。 */
 export function createChildTransport(launch: PlayerLaunchConfig): PlayerTransport {
-  let child: ChildProcess
-  try {
-    child = spawn(
-      launch.executable,
-      [
-        launch.entry,
-        '--parent-hwnd', launch.parentHwnd,
-        '--mpv-dir', launch.mpvDir,
-        '--width', String(SPAWN_CHILD_WIDTH),
-        '--height', String(SPAWN_CHILD_HEIGHT)
-      ],
-      {
-        cwd: launch.root,
-        windowsHide: true,
-        stdio: ['pipe', 'pipe', 'pipe'],
-        env: {
-          ...process.env,
-          ...launch.env,
-          // spike 踩坑实录：子进程 stdin/stdout 必须显式 UTF-8（-I 模式默认跟 locale，cp936 会炸中文路径）。
-          PYTHONIOENCODING: 'utf-8',
-          PYTHONUTF8: '1'
-        }
-      }
-    )
-  } catch (error) {
-    throw new PlayerDaemonError(
+  return createNodeStdioTransport({
+    executable: launch.executable,
+    args: [
+      launch.entry,
+      '--parent-hwnd', launch.parentHwnd,
+      '--mpv-dir', launch.mpvDir,
+      '--width', String(SPAWN_CHILD_WIDTH),
+      '--height', String(SPAWN_CHILD_HEIGHT)
+    ],
+    cwd: launch.root,
+    env: launch.env,
+    onSpawnError: (executable, error) => new PlayerDaemonError(
       'spawn-failed',
-      `无法启动播放器 daemon（${launch.executable}）：${(error as Error).message}`
+      `无法启动播放器 daemon（${executable}）：${(error as Error).message}`
     )
-  }
-
-  let stderrBuf = ''
-  return {
-    pid: child.pid,
-    write(line: string): boolean {
-      if (!child.stdin || !child.stdin.writable) return false
-      try {
-        child.stdin.write(line + '\n', 'utf8')
-        return true
-      } catch {
-        return false
-      }
-    },
-    end(): void {
-      try {
-        child.stdin?.end()
-      } catch {
-        /* 进程已退出 */
-      }
-    },
-    kill(): void {
-      void killProcessTree(child).catch(() => {})
-    },
-    onData(cb): void {
-      child.stdout?.on('data', (chunk: Buffer | string) => cb(chunk.toString('utf8')))
-    },
-    onStderr(cb): void {
-      child.stderr?.on('data', (chunk: Buffer | string) => {
-        stderrBuf += chunk.toString('utf8')
-        let idx = stderrBuf.indexOf('\n')
-        while (idx >= 0) {
-          const line = stderrBuf.slice(0, idx).replace(/\r$/, '')
-          stderrBuf = stderrBuf.slice(idx + 1)
-          if (line.trim()) cb(line)
-          idx = stderrBuf.indexOf('\n')
-        }
-        if (stderrBuf.length > 256 * 1024) stderrBuf = stderrBuf.slice(-256 * 1024)
-      })
-    },
-    onClose(cb): void {
-      child.on('close', (code) => cb(code))
-    },
-    onError(cb): void {
-      child.on('error', (error: Error) => cb(error))
-    }
-  }
+  })
 }
 
 /* ------------------------------------------------------------------ *

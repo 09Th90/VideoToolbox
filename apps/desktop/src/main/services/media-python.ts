@@ -4,7 +4,8 @@
  *
  * 分工与 subtitle-python.ts 一致：
  * - `python-cli.ts` 负责进程、stdin/stdout、stderr 流、超时与进程树终止；
- * - 本文件负责请求信封、NDJSON 日志/进度、响应校验与 wire → DTO 映射；
+ * - `python-service-client.ts` 负责入口解析、请求信封、NDJSON、响应校验与统一脱敏；
+ * - 本文件只保留 op 参数归一化、策略配置与 wire → DTO 映射；
  * - 下载队列（download-queue.ts）只编排 start/cancel 与并发，不解析信封；
  * - IPC handler 只做参数传递与 runtime 事件转发。
  *
@@ -16,10 +17,10 @@
  * 3. 失败信封 result:null 时，把 jobId / error 提升为 DTO 顶层字段（DownloadRunResult / DownloadCancelResult）；
  * 4. 日志 / 进度事件固定 scope='download'（D11），不新增其他 scope。
  */
-import { randomUUID } from 'node:crypto'
-import fs from 'node:fs'
-import path from 'node:path'
-
+import type {
+  LogLevel,
+  LogScope
+} from '../../shared/contracts/common'
 import type {
   DownloadCancelOptions,
   DownloadCancelResult,
@@ -31,22 +32,29 @@ import type {
   DownloadProbeResult,
   DownloadRunResult,
   DownloadStartOptions,
-  LogLevel,
-  LogScope,
   MediaServiceError
-} from '../../shared/types'
+} from '../../shared/contracts/media'
+import type { PythonCliOutcome } from './python-cli'
 import {
-  PYTHON_ROOT_ENV,
-  PythonCliError,
-  createPythonCliRunner,
-  defaultPythonExecutable,
-  getPythonCliOverrides,
-  type PythonCliOutcome
-} from './python-cli'
+  createPythonServiceInvoker,
+  createPythonServiceRunner,
+  resolvePythonServiceConfig,
+  type PythonServiceCall,
+  type PythonServiceConfig,
+  type PythonServiceEnvelope,
+  type PythonServiceError,
+  type PythonServiceRequest,
+  type PythonServiceStatus
+} from './python-service-client'
 
 /** 媒体服务入口（默认 <Python root>/src/features/_media_cli.py）。 */
 export const MEDIA_SERVICE_ENTRY_ENV = 'VT_MEDIA_SERVICE_ENTRY'
-const MEDIA_CLI_ENTRY_REL = ['src', 'features', '_media_cli.py'] as const
+const MEDIA_ENTRY_SPEC = {
+  envKey: MEDIA_SERVICE_ENTRY_ENV,
+  entryPattern: /(?:^|[\\/])(?:_media_cli|_media_service)\.py$/,
+  defaultRel: ['src', 'features', '_media_cli.py'],
+  label: '媒体服务'
+} as const
 
 /** 独立 32 MiB stdout 上限。 */
 export const MEDIA_MAX_STDOUT_BYTES = 32 * 1024 * 1024
@@ -69,21 +77,6 @@ export const MEDIA_OP_TIMEOUT_MS = {
   control: 30_000
 } as const
 
-/** op → 超时表键。 */
-function mediaOpTimeout(op: MediaOp): number {
-  switch (op) {
-    case 'download-probe':
-      return MEDIA_OP_TIMEOUT_MS.probe
-    case 'download-run':
-      return MEDIA_OP_TIMEOUT_MS.run
-    case 'download-cancel':
-      return MEDIA_OP_TIMEOUT_MS.cancel
-    case 'download-pause':
-    case 'download-resume':
-      return MEDIA_OP_TIMEOUT_MS.control
-  }
-}
-
 export type MediaErrorCode =
   | 'invalid-request'
   | 'not-found'
@@ -105,50 +98,14 @@ export type MediaErrorCode =
   | 'download-failed'
   | 'duplicate-queue'
 
-export interface MediaErrorPayload {
-  code: MediaErrorCode
-  message: string
-  detail?: string | null
-  retryable: boolean
-  partialOutput?: boolean
-}
-
-export interface MediaEnvelope {
-  version: '1.0.0'
-  requestId: string
-  op: MediaOp
-  ok: boolean
-  status: 'ok' | 'partial' | 'failed' | 'timeout' | 'canceled'
-  error: MediaErrorPayload | null
-  result: Record<string, unknown> | null
-}
-
-export interface MediaServiceRequest {
-  version: '1.0.0'
-  requestId: string
-  op: MediaOp
-  params: Record<string, unknown>
-}
+export type MediaErrorPayload = PythonServiceError<MediaErrorCode>
+export type MediaEnvelope = PythonServiceEnvelope<MediaOp, MediaErrorCode>
+export type MediaServiceRequest = PythonServiceRequest<MediaOp>
 
 /** 执行器入参：请求 JSON 一律走 stdin，stderr 只按行回调。 */
-export interface MediaServiceCall {
-  request: MediaServiceRequest
-  timeoutMs: number
-  idleTimeoutMs: number
-  maxStdoutBytes: number
-  onStderrLine?: (line: string) => void
-  signal?: AbortSignal
-}
-
+export type MediaServiceCall = Omit<PythonServiceCall<MediaOp>, 'secrets'>
 export type MediaServiceRunner = (call: MediaServiceCall) => Promise<PythonCliOutcome>
-
-/** 解析后的媒体服务定位信息。 */
-export interface MediaServiceConfig {
-  root: string
-  executable: string
-  entry: string
-  env?: NodeJS.ProcessEnv
-}
+export type MediaServiceConfig = PythonServiceConfig
 
 /** 进度事件可选遥测（Python 解析不到时不带；旧消费方忽略）。 */
 export interface MediaProgressMeta {
@@ -167,54 +124,6 @@ export interface MediaAdapterDeps {
   requestId?: () => string
 }
 
-function firstNonEmpty(values: Array<string | undefined>): string {
-  for (const value of values) {
-    const trimmed = (value || '').trim()
-    if (trimmed) return trimmed
-  }
-  return ''
-}
-
-interface MediaEntryCandidate {
-  label: string
-  path: string
-}
-
-/**
- * 媒体服务入口候选（按优先级）：
- * 1. `configurePythonCli({ entry })` 的显式媒体入口（只接受 `_media_cli|_media_service.py` 文件名）；
- * 2. `VT_MEDIA_SERVICE_ENTRY`；
- * 3. Python 工程默认壳 `src/features/_media_cli.py`（可能由并行任务稍后落地）。
- */
-function mediaEntryCandidates(
-  root: string,
-  env: NodeJS.ProcessEnv,
-  overrides: { entry?: string }
-): MediaEntryCandidate[] {
-  const candidates: MediaEntryCandidate[] = []
-  const override = (overrides.entry || '').trim()
-  if (override && /(?:^|[\\/])(?:_media_cli|_media_service)\.py$/.test(override)) {
-    candidates.push({ label: 'configurePythonCli.entry', path: path.resolve(override) })
-  }
-
-  const envEntry = (env[MEDIA_SERVICE_ENTRY_ENV] || '').trim()
-  if (envEntry) {
-    candidates.push({ label: MEDIA_SERVICE_ENTRY_ENV, path: path.resolve(envEntry) })
-  }
-
-  candidates.push({
-    label: '默认入口',
-    path: path.join(root, ...MEDIA_CLI_ENTRY_REL)
-  })
-
-  const seen = new Set<string>()
-  return candidates.filter((candidate) => {
-    const key = path.resolve(candidate.path)
-    if (seen.has(key)) return false
-    seen.add(key)
-    return true
-  })
-}
 
 /**
  * 解析媒体服务入口。root / executable 与 python-cli 共用同一套显式配置与环境变量。
@@ -222,60 +131,13 @@ function mediaEntryCandidates(
 export function resolveMediaServiceConfig(
   env: NodeJS.ProcessEnv = process.env
 ): MediaServiceConfig {
-  const overrides = getPythonCliOverrides()
-  const rawRoot = firstNonEmpty([overrides.root, env[PYTHON_ROOT_ENV]])
-  if (!rawRoot) {
-    throw new PythonCliError(
-      'not-configured',
-      `未配置 Python 根目录：请设置 ${PYTHON_ROOT_ENV}，或在启动时调用 configurePythonCli({ root })。`
-    )
-  }
-
-  const root = path.resolve(rawRoot)
-  if (!fs.existsSync(root)) {
-    throw new PythonCliError('missing-root', `Python 根目录不存在：${root}。`)
-  }
-
-  const executable = firstNonEmpty([
-    overrides.executable,
-    env['VT_PYTHON_EXE'],
-    defaultPythonExecutable(root)
-  ])
-  const candidates = mediaEntryCandidates(root, env, overrides)
-  const entry = candidates.find((candidate) => fs.existsSync(candidate.path))?.path
-  if (!entry) {
-    const checked = candidates
-      .map((candidate) => `- ${candidate.label}: ${candidate.path}`)
-      .join('\n')
-    throw new PythonCliError(
-      'missing-entry',
-      `媒体服务入口不存在。已检查以下候选：\n${checked}\n请检查 ${PYTHON_ROOT_ENV} 或 ${MEDIA_SERVICE_ENTRY_ENV}。`
-    )
-  }
-
-  return { root, executable, entry, env: overrides.env }
+  return resolvePythonServiceConfig({ ...MEDIA_ENTRY_SPEC, env })
 }
 
 /** 生产执行器：请求 JSON 一律走 stdin，stderr 只按行回调。 */
 export function createMediaServiceRunner(config: MediaServiceConfig): MediaServiceRunner {
-  const cli = createPythonCliRunner({
-    root: config.root,
-    executable: config.executable,
-    entry: config.entry,
-    timeoutMs: 0,
-    env: config.env
-  })
-
-  return (call) =>
-    cli({
-      args: [],
-      stdin: JSON.stringify(call.request),
-      timeoutMs: call.timeoutMs,
-      idleTimeoutMs: call.idleTimeoutMs,
-      maxStdoutBytes: call.maxStdoutBytes,
-      onStderrLine: call.onStderrLine,
-      signal: call.signal
-    })
+  const shared = createPythonServiceRunner<MediaOp>(config)
+  return (call) => shared({ ...call, secrets: [] })
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -339,275 +201,39 @@ function clampInt(value: unknown, min: number, max: number, fallback: number): n
   return Math.max(min, Math.min(max, num))
 }
 
-/** 响应信封的本地校验：requestId / version / op 回显，ok 与 status / error / result 一致性。 */
-function parseEnvelope(
-  stdout: string,
-  requestId: string,
-  op: MediaOp
-): MediaEnvelope | null {
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(stdout.replace(/^\uFEFF/, '').trim())
-  } catch {
-    return null
-  }
-  const record = asRecord(parsed)
-  if (!record) return null
-
-  if (record.version !== '1.0.0' || record.requestId !== requestId || record.op !== op) return null
-  if (typeof record.ok !== 'boolean') return null
-  const status = asString(record.status) as MediaEnvelope['status']
-  if (!['ok', 'partial', 'failed', 'timeout', 'canceled'].includes(status)) return null
-
-  const result = record.result === null ? null : asRecord(record.result)
-  let error: MediaErrorPayload | null = null
-  if (record.error !== null && record.error !== undefined) {
-    const errorRecord = asRecord(record.error)
-    if (!errorRecord || typeof errorRecord.code !== 'string' || typeof errorRecord.message !== 'string') {
-      return null
-    }
-    error = {
-      code: errorRecord.code as MediaErrorCode,
-      message: errorRecord.message,
-      detail: typeof errorRecord.detail === 'string' ? errorRecord.detail : null,
-      retryable: errorRecord.retryable === true,
-      ...(errorRecord.partialOutput === true ? { partialOutput: true } : {})
-    }
-  }
-
-  if (record.ok) {
-    if (status !== 'ok' || error !== null || result === null) return null
-  } else {
-    if (status === 'ok' || error === null) return null
-  }
-
-  return {
-    version: '1.0.0',
-    requestId,
-    op,
-    ok: record.ok,
-    status,
-    error,
-    result
-  }
-}
-
-interface StderrState {
-  requestId: string
-  lastSeq: number
-  onLog?: MediaAdapterDeps['onLog']
-  onProgress?: MediaAdapterDeps['onProgress']
-}
-
-const LOG_LEVELS = new Set(['dim', 'info', 'ok', 'warn', 'err'])
-
 /** 媒体服务事件固定 scope='download'（ADR D11）。 */
 const MEDIA_SCOPE: LogScope = 'download'
 
-/**
- * stderr NDJSON 单行处理。
- * 只有 `requestId` 匹配且 `seq` 严格递增的事件才会进入日志/进度；
- * 非 JSON 行或协议不合法的事件只作为诊断日志，绝不影响最终响应解析。
- */
-function handleStderrLine(line: string, state: StderrState): void {
-  const raw = line.trimEnd()
-  if (!raw.trim()) return
-
-  let event: Record<string, unknown> | null = null
-  try {
-    event = asRecord(JSON.parse(raw))
-  } catch {
-    event = null
+const invokeMediaService = createPythonServiceInvoker<MediaOp, MediaErrorCode, PythonServiceStatus, MediaProgressMeta>({
+  serviceName: '媒体服务',
+  opTimeouts: {
+    'download-probe': MEDIA_OP_TIMEOUT_MS.probe,
+    'download-run': MEDIA_OP_TIMEOUT_MS.run,
+    'download-cancel': MEDIA_OP_TIMEOUT_MS.cancel,
+    'download-pause': MEDIA_OP_TIMEOUT_MS.control,
+    'download-resume': MEDIA_OP_TIMEOUT_MS.control
+  },
+  idleTimeoutMs: MEDIA_IDLE_TIMEOUT_MS,
+  maxStdoutBytes: MEDIA_MAX_STDOUT_BYTES,
+  resolveConfig: () => resolveMediaServiceConfig(),
+  scopeForOp: MEDIA_SCOPE,
+  timeoutRetryable: true,
+  progressMeta: (event) => {
+    const speed =
+      typeof event.speed === 'number' && Number.isFinite(event.speed) && event.speed >= 0
+        ? event.speed
+        : undefined
+    const eta =
+      typeof event.eta === 'number' && Number.isFinite(event.eta) && event.eta >= 0
+        ? Math.round(event.eta)
+        : undefined
+    const stage =
+      typeof event.stage === 'string' && event.stage.trim() ? event.stage.trim() : undefined
+    return speed !== undefined || eta !== undefined || stage !== undefined
+      ? { speed: speed ?? null, eta: eta ?? null, stage: stage ?? null }
+      : undefined
   }
-
-  if (event) {
-    const seq = typeof event.seq === 'number' && Number.isInteger(event.seq) ? event.seq : -1
-    const type = asString(event.type)
-    const validProtocol =
-      event.requestId === state.requestId &&
-      seq > state.lastSeq &&
-      seq >= 1 &&
-      (type === 'log' || type === 'progress')
-
-    if (validProtocol && type === 'log') {
-      const message = asString(event.message)
-      const level = asString(event.level)
-      if (message && LOG_LEVELS.has(level)) {
-        state.lastSeq = seq
-        state.onLog?.(MEDIA_SCOPE, message, level as LogLevel)
-        return
-      }
-    }
-
-    if (validProtocol && type === 'progress') {
-      const label = asString(event.label)
-      const pct = Math.max(0, Math.min(100, Math.round(asNumber(event.pct))))
-      if (label) {
-        state.lastSeq = seq
-        const speed = typeof event.speed === 'number' && Number.isFinite(event.speed) && event.speed >= 0
-          ? event.speed
-          : undefined
-        const eta = typeof event.eta === 'number' && Number.isFinite(event.eta) && event.eta >= 0
-          ? Math.round(event.eta)
-          : undefined
-        const stage = typeof event.stage === 'string' && event.stage.trim() ? event.stage.trim() : undefined
-        const meta: MediaProgressMeta | undefined =
-          speed !== undefined || eta !== undefined || stage !== undefined
-            ? { speed: speed ?? null, eta: eta ?? null, stage: stage ?? null }
-            : undefined
-        if (meta) state.onProgress?.(MEDIA_SCOPE, label, pct, meta)
-        else state.onProgress?.(MEDIA_SCOPE, label, pct)
-        return
-      }
-    }
-  }
-
-  // 非 JSON / 协议不符：只能作为日志，不会污染响应。
-  state.onLog?.(MEDIA_SCOPE, raw, 'dim')
-}
-
-interface InvokeOutcome {
-  envelope: MediaEnvelope
-  outcome: PythonCliOutcome | null
-}
-
-/** 统一调用：合成 canceled / timeout（含 idle 加固文案）/ response-too-large / internal 错误信封。 */
-async function invokeMediaService(
-  op: MediaOp,
-  params: Record<string, unknown>,
-  deps: MediaAdapterDeps,
-  options: {
-    timeoutMs?: number
-    requestId?: string
-  } = {}
-): Promise<InvokeOutcome> {
-  const requestId = options.requestId || deps.requestId?.() || randomUUID()
-  const timeoutMs = options.timeoutMs !== undefined ? Math.max(0, Math.floor(options.timeoutMs)) : mediaOpTimeout(op)
-  const request: MediaServiceRequest = { version: '1.0.0', requestId, op, params }
-
-  const state: StderrState = {
-    requestId,
-    lastSeq: 0,
-    onLog: deps.onLog,
-    onProgress: deps.onProgress
-  }
-
-  let runner: MediaServiceRunner
-  try {
-    runner =
-      deps.runner ??
-      createMediaServiceRunner(deps.config ?? resolveMediaServiceConfig())
-  } catch (error) {
-    return {
-      envelope: failureEnvelope(op, requestId, 'internal', errorMessage(error)),
-      outcome: null
-    }
-  }
-
-  let outcome: PythonCliOutcome
-  try {
-    outcome = await runner({
-      request,
-      timeoutMs,
-      idleTimeoutMs: MEDIA_IDLE_TIMEOUT_MS,
-      maxStdoutBytes: MEDIA_MAX_STDOUT_BYTES,
-      onStderrLine: (line) => handleStderrLine(line, state)
-    })
-  } catch (error) {
-    return {
-      envelope: failureEnvelope(op, requestId, 'internal', errorMessage(error)),
-      outcome: null
-    }
-  }
-
-  if (outcome.canceled) {
-    return {
-      envelope: failureEnvelope(op, requestId, 'canceled', '调用已取消。'),
-      outcome
-    }
-  }
-
-  if (outcome.timedOut) {
-    const idle = outcome.timeoutKind === 'idle'
-    const message = idle
-      ? `媒体服务超过 ${Math.round(MEDIA_IDLE_TIMEOUT_MS / 1000)}s 无任何输出，已终止进程树。`
-      : '媒体服务超时，已终止进程树。'
-    return {
-      envelope: failureEnvelope(op, requestId, 'timeout', message),
-      outcome
-    }
-  }
-
-  // 超限：绝不解析截断 JSON（哪怕截断文本看起来像合法信封）。
-  if (outcome.stdoutLimitHit) {
-    return {
-      envelope: failureEnvelope(
-        op,
-        requestId,
-        'response-too-large',
-        '媒体服务响应超过 32 MiB，已按契约拒绝解析截断内容。'
-      ),
-      outcome
-    }
-  }
-
-  const stdout = outcome.stdout.replace(/^\uFEFF/, '').trim()
-  if (!stdout) {
-    return {
-      envelope: failureEnvelope(
-        op,
-        requestId,
-        'internal',
-        `媒体服务未返回响应（退出码 ${outcome.code ?? 'null'}）。`
-      ),
-      outcome
-    }
-  }
-
-  const envelope = parseEnvelope(stdout, requestId, op)
-  if (!envelope) {
-    return {
-      envelope: failureEnvelope(
-        op,
-        requestId,
-        'internal',
-        '媒体服务返回的响应不符合 1.0.0 契约（JSON / requestId / status 校验失败）。'
-      ),
-      outcome
-    }
-  }
-
-  return { envelope, outcome }
-}
-
-function errorMessage(error: unknown): string {
-  if (error instanceof PythonCliError) return error.message
-  if (error instanceof Error) return error.message
-  return '媒体服务调用失败。'
-}
-
-function failureEnvelope(
-  op: MediaOp,
-  requestId: string,
-  code: MediaErrorCode,
-  message: string
-): MediaEnvelope {
-  return {
-    version: '1.0.0',
-    requestId,
-    op,
-    ok: false,
-    status: code === 'timeout' ? 'timeout' : code === 'canceled' ? 'canceled' : 'failed',
-    error: {
-      code,
-      message,
-      detail: null,
-      // timeout 可重试（ADR §4.4 示例口径）；internal / 超限 / 取消不重试。
-      retryable: code === 'timeout'
-    },
-    result: null
-  }
-}
+})
 
 /** wire error → DTO MediaServiceError；缺省错误按 internal 兜底，绝不静默丢失败。 */
 function mediaErrorFromEnvelope(error: MediaErrorPayload | null): MediaServiceError {

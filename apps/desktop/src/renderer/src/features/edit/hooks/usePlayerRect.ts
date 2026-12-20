@@ -12,7 +12,7 @@ import { useEffect, useRef } from 'react'
 import type { RefObject } from 'react'
 import { getPlayerControls } from '../api'
 import { videoContentRect, type RectCss } from '../model'
-import type { PlayerRectPayload } from '../../../../../shared/types'
+import type { PlayerRectPayload } from '../../../../../shared/player-contract'
 
 interface UsePlayerRectOptions {
   hostRef: RefObject<HTMLElement | null>

@@ -12,7 +12,11 @@
  * 主题 / 主题色 / 缩放已收进 config.json 的 ui 分区，本页只按声明式分组读写，不再需要壳层注入。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { SecretState, SettingsSnapshot, SettingsTestResult } from '../../../../shared/types'
+import type {
+  SecretState,
+  SettingsSnapshot,
+  SettingsTestResult
+} from '../../../../shared/contracts/settings'
 import type { FeaturePageProps } from '../../app/feature-types'
 import { Btn, FieldRow } from '../../ui/primitives'
 import { createSettingsApi, describeSettingsFailure, hintForSettingsError, routeOfGroup } from './api'

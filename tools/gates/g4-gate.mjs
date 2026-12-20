@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const OUT = path.join(ROOT, 'docs', 'gates', 'g4-results.json')
 const SUITES = [
-  ['typecheck:calib-workflow', ['run', 'typecheck', '-w', '@vt/calib-workflow']],
+  ['typecheck:calib', ['run', 'typecheck', '-w', '@vt/calib']],
   ['test:calib:workflow', ['run', 'test:calib:workflow']]
 ]
 
@@ -50,7 +50,7 @@ const payload = {
   gate: 'G4',
   generatedAt: new Date().toISOString(),
   node: process.version,
-  package: '@vt/calib-workflow',
+  package: '@vt/calib',
   sources: ['fixture_bi.srt', 'mode_pgr.srt', 'mode_zho.srt'],
   suites: results,
   passed: results.filter((item) => item.ok).length,

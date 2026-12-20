@@ -384,7 +384,12 @@ function objectMethodNames(text, pattern) {
  * 项目没有窗口控制源时规则不适用（门禁夹具可以只放单一规则的素材）。
  */
 function collectWindowContractViolations(root) {
-  const typesFile = path.join(root, 'src', 'shared', 'types.ts')
+  // 契约拆分后 WinControlsApi 位于 src/shared/contracts/ipc-api.ts；旧夹具仍可用 types.ts。
+  const legacyTypesFile = path.join(root, 'src', 'shared', 'types.ts')
+  const typesFile =
+    [path.join(root, 'src', 'shared', 'contracts', 'ipc-api.ts'), path.join(root, 'src', 'shared', 'contracts', 'app.ts')].find(
+      (candidate) => fs.existsSync(candidate)
+    ) ?? legacyTypesFile
   const contractFile = path.join(root, 'src', 'shared', 'window-contract.ts')
   const preloadFile = path.join(root, 'src', 'preload', 'index.ts')
   const mainFile = path.join(root, 'src', 'main', 'index.ts')
@@ -413,7 +418,7 @@ function collectWindowContractViolations(root) {
   }
 
   if (!fs.existsSync(typesFile)) {
-    push(typesFile, '缺少 WinControlsApi 契约源 src/shared/types.ts')
+    push(typesFile, '缺少 WinControlsApi 契约源 src/shared/contracts/ipc-api.ts（旧布局为 src/shared/types.ts）')
   } else {
     const methods = interfaceMethods(read(typesFile), 'WinControlsApi')
     if (!methods) push(typesFile, '未找到 export interface WinControlsApi')

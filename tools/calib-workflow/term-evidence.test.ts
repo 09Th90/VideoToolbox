@@ -2,9 +2,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { LlmGateway } from '@vt/agent-core'
-import { collectTermEvidence, clearTermEvidenceCache, renderTermEvidence } from '../../packages/calib-workflow/src/term-evidence'
-import type { CalibToolPort } from '../../packages/calib-workflow/src/mcp-client'
-import type { CalibCue } from '../../packages/calib-workflow/src/proposer'
+import { collectTermEvidence, clearTermEvidenceCache, renderTermEvidence } from '../../packages/calib/src/workflow/term-evidence'
+import type { CalibToolPort } from '../../packages/calib/src/workflow/mcp-client'
+import type { CalibCue } from '../../packages/calib/src/workflow/proposer'
 
 /**
  * 一校证据预检：专名抽取 → kb_lookup → web_search → 证据表。

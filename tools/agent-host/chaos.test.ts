@@ -99,7 +99,7 @@ function params(source: string, workRoot: string): Record<string, unknown> {
     sourcePath: source,
     mode: source === PGR ? 'pgr' : 'ak',
     workRoot,
-    python: { exe: process.env.VT_PYTHON_EXE || 'py', argsPrefix: ['-3.12'], serverPath: SERVER },
+    python: { exe: process.env.VT_PYTHON_EXE || 'py', argsPrefix: process.env.VT_PYTHON_EXE ? [] : ['-3.12'], serverPath: SERVER },
     proposer: { kind: 'marker' },
     stopAfter: 'R2'
   }

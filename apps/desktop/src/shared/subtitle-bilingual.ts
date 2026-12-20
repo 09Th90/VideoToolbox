@@ -13,7 +13,7 @@
  *      （`[音楽]`、`。`、纯汉字姓名）单看字符集和中文分不开，只有靠整表方向才能归位；
  *      没确认双语的文件仍走逐行判语种，避免把中文折行误拆成两列。
  */
-import type { CueDto } from './types'
+import type { CueDto } from './contracts/subtitle'
 
 export type SubtitleScript = 'han' | 'kana' | 'hangul' | 'latin' | 'other'
 

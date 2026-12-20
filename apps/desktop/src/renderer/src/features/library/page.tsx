@@ -1,7 +1,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FeaturePageProps } from '../../app/feature-types'
-import type { LibraryVideoItem } from '../../../../shared/types'
+import type { LibraryVideoItem } from '../../../../shared/contracts/library'
 import { createLibraryApi } from './api'
 import { createLibraryConfig } from './config'
 import { formatSize } from './format'

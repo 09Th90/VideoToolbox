@@ -13,11 +13,10 @@ import os from 'node:os'
 import path from 'node:path'
 
 import {
-  ASR_PROTOCOL_KEYS,
-  ASR_PROTOCOL_TO_VIEW,
-  getSettings,
-  patchSettings
-} from '../../apps/desktop/src/main/services/settings'
+  ASR_PROTOCOLS,
+  asrProtocolLabel
+} from '../../apps/desktop/src/shared/settings-schema'
+import { getSettings, patchSettings } from '../../apps/desktop/src/main/services/settings'
 import { invalidateSettingsStore } from '../../apps/desktop/src/main/services/settings-store'
 
 function useTempStore(): string {
@@ -29,8 +28,8 @@ function useTempStore(): string {
 
 async function protocol(): Promise<unknown> {
   return {
-    keys: [...ASR_PROTOCOL_KEYS],
-    labels: ASR_PROTOCOL_KEYS.map((key) => ASR_PROTOCOL_TO_VIEW[key] ?? '')
+    keys: [...ASR_PROTOCOLS],
+    labels: ASR_PROTOCOLS.map((key) => asrProtocolLabel(key))
   }
 }
 
@@ -52,7 +51,8 @@ async function get(seedFile?: string): Promise<unknown> {
           textModel: seed.ai?.textModel ?? '',
           visionModel: seed.ai?.visionModel ?? '',
           // 门禁只关心 configured 状态，用一个占位密钥表达「已配置」。
-          secret: seed.ai?.secretConfigured ? 'parity-placeholder' : ''
+          secret: seed.ai?.secretConfigured ? 'parity-placeholder' : '',
+          contextTokens: seed.ai?.contextTokens ?? 0
         },
         asr: {
           mode: seed.asr?.mode ?? 'service',
@@ -73,7 +73,8 @@ async function get(seedFile?: string): Promise<unknown> {
           style: seed.calib?.style ?? '',
           thinking: seed.calib?.thinking ?? true,
           webEnabled: seed.calib?.webEnabled ?? true,
-          reasoningEffort: seed.calib?.reasoningEffort ?? 'high'
+          reasoningEffort: seed.calib?.reasoningEffort ?? 'high',
+          agentV3: seed.calib?.agentV3 ?? false
         },
         dirs: {
           download: seed.dirs?.downloadConfigured ? seed.dirs?.download ?? '' : '',
@@ -98,8 +99,8 @@ async function patch(patchJson: string): Promise<unknown> {
     const result = await patchSettings(JSON.parse(patchJson) as never)
     return {
       ok: result.ok,
-      code: result.ok ? null : result.code,
-      pythonCode: result.ok ? null : (result as { pythonCode?: string }).pythonCode ?? null,
+      code: result.ok ? null : result.code ?? null,
+      issue: result.ok ? null : (result as { issue?: string }).issue ?? null,
       field: result.ok ? null : (result as { field?: string }).field ?? null
     }
   } finally {

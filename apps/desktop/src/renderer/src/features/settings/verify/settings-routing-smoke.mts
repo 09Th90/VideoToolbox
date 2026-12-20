@@ -9,15 +9,15 @@
  *   4. 测试 / 目录选择透传到真实服务方法，失败与取消原样返回，不包装成成功；
  *   5. 桥缺失时 get / patch 都返回失败，页面不会显示「已保存」。
  */
+import type { SubtitleApi } from '../../../../../shared/contracts/ipc-api'
 import type {
   AppConfig,
   ConfigPatch,
   PickDirectoryOptions,
   SettingsPatch,
   SettingsSnapshot,
-  SettingsTestOptions,
-  SubtitleApi
-} from '../../../../../shared/types'
+  SettingsTestOptions
+} from '../../../../../shared/contracts/settings'
 import type { FeatureConfigApi } from '../../../app/feature-types'
 import { createSettingsApi, saveSettingsGroup } from '../api'
 import { buildTestDraft } from '../api'
@@ -102,11 +102,11 @@ function makeSnapshot(): SettingsSnapshot {
     dirs: { ...CONFIG.dirs, dataRoot: 'D:/data-root' },
     ai: {
       ...CONFIG.ai,
-      key: { configured: true, masked: '****abcd' }
+      secret: { configured: true, masked: '****abcd' }
     },
     asr: {
       ...CONFIG.asr,
-      key: { configured: false, masked: '' }
+      secret: { configured: false, masked: '' }
     },
     calib: {
       chunkCues: 400,
@@ -141,7 +141,7 @@ const bridge = {
     calls.push('settingsPatch')
     patchCalls.push(patch)
     if (nextPatchResult === 'fail') {
-      return { ok: false, code: 'python-timeout' as const, error: 'Python 设置服务超时' }
+      return { ok: false, code: 'store-corrupt' as const, error: '设置存储缺少必要分区' }
     }
     return {
       ok: true,
@@ -160,7 +160,7 @@ const bridge = {
       message: '连接被拒绝',
       detail: 'ECONNREFUSED 127.0.0.1:9',
       latencyMs: 12,
-      code: 'python-rejected' as const
+      code: 'test-failed' as const
     }
   },
   async pickDirectory(options?: PickDirectoryOptions) {
@@ -221,7 +221,7 @@ const aiSave = await saveSettingsGroup(service, config, aiGroup, aiDraft)
 if (!aiSave.ok) throw new Error('AI 保存应成功：' + aiSave.error)
 if (calls.includes('configSave')) throw new Error('AI 保存不得调用 config.save')
 if (!calls.includes('settingsPatch')) throw new Error('AI 保存必须调用 settingsPatch')
-if (patchCalls[0]?.ai?.key !== 'sk-new-secret') throw new Error('新密钥应随补丁提交')
+if (patchCalls[0]?.ai?.secret !== 'sk-new-secret') throw new Error('新密钥应随补丁提交')
 if (patchCalls[0]?.ai?.enabled !== true) throw new Error('同组草稿字段应一并提交')
 
 // ---- 2.1 无改动：即使调用保存也不得提交空补丁 / 空密钥 ----
@@ -239,7 +239,7 @@ configPatches.length = 0
 const asrDraft = { ...effective, 'asr.key': '   ', 'asr.model': 'asr-model-2' }
 const asrSave = await saveSettingsGroup(service, config, asrGroup, asrDraft)
 if (!asrSave.ok) throw new Error('ASR 保存应成功：' + asrSave.error)
-if (patchCalls[0]?.asr?.key !== undefined) throw new Error('空白 ASR 密钥不得进入补丁')
+if (patchCalls[0]?.asr?.secret !== undefined) throw new Error('空白 ASR 密钥不得进入补丁')
 if (patchCalls[0]?.asr?.model !== 'asr-model-2') throw new Error('ASR 其它字段应提交')
 if (calls.includes('configSave')) throw new Error('ASR 保存不得调用 config.save')
 
@@ -429,7 +429,7 @@ const testResult = await service.test('ai', buildTestDraft(aiGroup, aiDraft))
 if (!calls.includes('settingsTest')) throw new Error('测试必须调用 settingsTest')
 if (testResult.ok) throw new Error('假桥返回失败时不得包装成成功')
 if (testCalls[0]?.target !== 'ai') throw new Error('测试 target 错误')
-if (testCalls[0]?.draft?.ai?.key !== 'sk-new-secret') throw new Error('测试草稿应带未保存密钥')
+if (testCalls[0]?.draft?.ai?.secret !== 'sk-new-secret') throw new Error('测试草稿应带未保存密钥')
 
 const pickResult = await service.pickDirectory({ title: '选择目录' })
 if (!calls.includes('pickDirectory')) throw new Error('目录选择必须调用 pickDirectory')
@@ -441,7 +441,7 @@ nextPatchResult = 'fail'
 calls.length = 0
 const failedSave = await saveSettingsGroup(service, config, aiGroup, aiDraft)
 if (failedSave.ok) throw new Error('patch 失败时不得返回保存成功')
-if (failedSave.code !== 'python-timeout') throw new Error('失败码应原样返回')
+if (failedSave.code !== 'store-corrupt') throw new Error('失败码应原样返回')
 if (calls.includes('configSave')) throw new Error('AI 失败时也不得误写 config.save')
 
 // ---- 8. 桥缺失：四个方法都没有时，任何动作都不得显示成功 ----

@@ -77,8 +77,12 @@ for line in sys.stdin:
     rid = o.get("requestId")
     op = o.get("op")
     emit({"requestId": rid, "ok": True, "status": "ok", "result": {"echo": op}})
-    if op == "live.quit":
+    if op == "live.quit" and mode != "noquit":
         sys.exit(0)
+
+if mode == "noquit":
+    while True:
+        time.sleep(1)
 `
 
 fs.writeFileSync(STUB_FILE, STUB_SOURCE, 'utf8')
@@ -312,7 +316,8 @@ test('4. quit → 宽限 → killProcessTree：常量 1500ms；计时复核 kill
   assert.equal(LIVE_QUIT_GRACE_MS, 1500, '退出收口宽限冻结为 1500ms')
   assert.equal(LIVE_RESTART_LIMIT, 3, '崩溃重启上限冻结为 3')
 
-  const transport = makeStubTransport('hold')
+  // 用不响应 quit 退出请求的桩，确保走满「宽限后 kill」路径而不是靠进程碰巧晚退。
+  const transport = makeStubTransport('noquit')
   const graceMs = 60 // 注入小宽限做计时复核；生产常量仍为 1500ms
   const { service } = makeService(transport, { quitGraceMs: graceMs })
 

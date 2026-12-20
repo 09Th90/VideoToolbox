@@ -2,7 +2,10 @@
 import { isUtf8 } from 'node:buffer'
 import fs from 'node:fs'
 import iconv from 'iconv-lite'
-import type { Cue, CueDto } from '../../shared/types'
+import type {
+  Cue,
+  CueDto
+} from '../../shared/contracts/subtitle'
 
 // 与 Python 端 TEXT_ENCODINGS 对齐
 export const TEXT_ENCODINGS = ['utf8', 'gb18030', 'big5', 'shift_jis', 'latin1'] as const

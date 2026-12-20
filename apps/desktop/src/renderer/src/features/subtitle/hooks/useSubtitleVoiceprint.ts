@@ -4,7 +4,11 @@
  * 真值在 selection.json（与 Python 引擎同一份），config 同名字段仅作旧快照回填。
  */
 import { useCallback, useEffect, useState } from 'react'
-import type { LogLevel, LogScope, SubtitleApi } from '../../../../../shared/types'
+import type {
+  LogLevel,
+  LogScope
+} from '../../../../../shared/contracts/common'
+import type { SubtitleApi } from '../../../../../shared/contracts/ipc-api'
 import {
   pickMediaPath,
   voiceprintDelete as deleteVoiceprintRequest,

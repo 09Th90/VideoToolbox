@@ -12,16 +12,18 @@
  * 桥缺失或方法形状不符时如实返回失败信封 / 空取消函数，不伪造成功。
  */
 import type {
-  AgentHostApi,
   AgentHostControlRequest,
   AgentHostControlResult,
   AgentHostPingResult,
   AgentHostStatus,
-  AutomationApi,
   AutomationRequest,
-  AutomationResult,
+  AutomationResult
+} from '../../../../shared/contracts/app'
+import type {
+  AgentHostApi,
+  AutomationApi,
   SubtitleApi
-} from '../../../../shared/types'
+} from '../../../../shared/contracts/ipc-api'
 
 type FullApi = SubtitleApi & Partial<AutomationApi>
 

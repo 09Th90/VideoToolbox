@@ -1,9 +1,9 @@
 
 /// <reference types="vite/client" />
 import type { JobControlsApi } from '../../shared/job-contract'
+import type { PluginHostApi } from '../../shared/plugin-contract'
 import type {
   AgentHostApi,
-  AppearanceApi,
   CalibAgentApi,
   LiveApi,
   LivePlaneControlsApi,
@@ -13,7 +13,8 @@ import type {
   PlayerControlsApi,
   SubtitleApi,
   WinControlsApi
-} from '../../shared/types'
+} from '../../shared/contracts/ipc-api'
+import type { AppearanceApi } from '../../shared/contracts/settings'
 
 declare global {
   /** 构建期由 electron.vite.config.ts 注入的应用版本（源：apps/desktop/package.json）。 */
@@ -51,6 +52,8 @@ declare global {
     appearance: AppearanceApi
     /** 统一 Job 独立平面（job:command / job:event）；口径同 pipelineControls，不计业务通道。 */
     jobControls: JobControlsApi
+    /** 运行期插件独立平面（plugin:command / plugin:event）；提供 list / invoke / onChanged。 */
+    pluginHost: PluginHostApi
     /** 字幕校准作业 API（window.vt.calibAgent）。 */
     vt: { calibAgent: CalibAgentApi }
     filePath?: {

@@ -14,18 +14,22 @@
  */
 import type {
   LibraryApi,
-  LibraryOpenResult,
-  PickDirectoryResult,
   PipelineApi,
+  PipelineControlsApi,
+  SubtitleApi
+} from '../../../../shared/contracts/ipc-api'
+import type { LibraryOpenResult } from '../../../../shared/contracts/library'
+import type {
+  PickMediaOptions,
+  PickMediaResult
+} from '../../../../shared/contracts/media'
+import type {
   PipelineCommandAction,
   PipelineCommandResult,
-  PipelineControlsApi,
   PipelineLogEvent,
-  PipelineStateEvent,
-  PickMediaOptions,
-  PickMediaResult,
-  SubtitleApi
-} from '../../../../shared/types'
+  PipelineStateEvent
+} from '../../../../shared/contracts/pipeline'
+import type { PickDirectoryResult } from '../../../../shared/contracts/settings'
 
 type FullApi = SubtitleApi & Partial<PipelineApi> & Partial<LibraryApi>
 

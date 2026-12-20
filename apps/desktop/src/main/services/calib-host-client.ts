@@ -7,7 +7,10 @@ import {
   type CalibHostLineageStatus,
   type CalibHostStartParams
 } from '@vt/shared'
-import type { CalibAgentEvent, CalibJobStatus } from '../../shared/types'
+import type {
+  CalibAgentEvent,
+  CalibJobStatus
+} from '../../shared/contracts/calib'
 import { AgentEventBridge } from './agent-event-bridge'
 
 export interface CalibHostTransport {

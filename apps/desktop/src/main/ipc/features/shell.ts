@@ -11,7 +11,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { shell } from 'electron'
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'
-import type { LibraryOpenRequest, LibraryOpenResult } from '../../../shared/types'
+import type {
+  LibraryOpenRequest,
+  LibraryOpenResult
+} from '../../../shared/contracts/library'
 import type { FeatureIpcHandlers } from '../registry'
 import { revealPath, settleFreshFile } from './reveal'
 

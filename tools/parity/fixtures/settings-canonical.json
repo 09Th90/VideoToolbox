@@ -1,0 +1,152 @@
+{
+  "schema": "vt.settings.canonical.v1",
+  "protocol": {
+    "keys": [
+      "auto",
+      "openai",
+      "azure",
+      "chat_audio",
+      "deepgram",
+      "elevenlabs",
+      "gemini",
+      "volcengine",
+      "assemblyai",
+      "dashscope_realtime",
+      "dashscope_native",
+      "dashscope_filetrans"
+    ],
+    "labels": [
+      "自动识别（推荐）",
+      "OpenAI Whisper 兼容",
+      "Azure OpenAI",
+      "Chat 音频转写（百炼 / MiMo）",
+      "Deepgram",
+      "ElevenLabs Scribe",
+      "Google Gemini",
+      "火山引擎（豆包）",
+      "AssemblyAI",
+      "百炼实时（WebSocket）",
+      "百炼原生（ASR 专用端点）",
+      "百炼 Filetrans（异步转写）"
+    ]
+  },
+  "get": {
+    "seed": {
+      "ai": {
+        "enabled": true,
+        "baseUrl": "https://parity.example/v1",
+        "textModel": "parity-text",
+        "visionModel": "parity-vision",
+        "secretConfigured": true,
+        "contextTokens": 0
+      },
+      "asr": {
+        "mode": "service",
+        "baseUrl": "https://parity.example/asr",
+        "model": "parity-asr",
+        "prompt": "",
+        "protocol": "chat_audio",
+        "language": "auto",
+        "diarize": true,
+        "separate": false,
+        "localModel": "",
+        "localModelDir": "",
+        "secretConfigured": false
+      },
+      "calib": {
+        "chunkCues": 450,
+        "maxChars": 80000,
+        "style": "term-locked",
+        "thinking": true,
+        "webEnabled": false,
+        "reasoningEffort": "xhigh"
+      },
+      "dirs": {
+        "downloadConfigured": true,
+        "download": "D:/parity-downloads"
+      }
+    },
+    "expectedProjection": {
+      "ai": {
+        "enabled": true,
+        "baseUrl": "https://parity.example/v1",
+        "textModel": "parity-text",
+        "visionModel": "parity-vision",
+        "keyConfigured": true
+      },
+      "asr": {
+        "mode": "service",
+        "baseUrl": "https://parity.example/asr",
+        "model": "parity-asr",
+        "prompt": "",
+        "protocol": "chat_audio",
+        "language": "auto",
+        "diarize": true,
+        "separate": false,
+        "localModel": "",
+        "localModelDir": "",
+        "keyConfigured": false
+      },
+      "calib": {
+        "chunkCues": 450,
+        "maxChars": 80000,
+        "style": "term-locked",
+        "thinking": true,
+        "webEnabled": false,
+        "reasoningEffort": "xhigh"
+      },
+      "dirs": { "downloadConfigured": true },
+      "dataRoot": { "isDefault": true, "apply": "restart" }
+    }
+  },
+  "invalidPatches": [
+    {
+      "patch": {},
+      "expected": { "ok": false, "code": "empty-patch", "issue": "invalid-request", "field": null }
+    },
+    {
+      "patch": { "nope": { "x": 1 } },
+      "expected": { "ok": false, "code": "invalid-patch", "issue": "unknown-field", "field": "nope" }
+    },
+    {
+      "patch": { "ai": { "nope": 1 } },
+      "expected": { "ok": false, "code": "invalid-patch", "issue": "unknown-field", "field": "ai.nope" }
+    },
+    {
+      "patch": { "ai": { "enabled": "yes" } },
+      "expected": { "ok": false, "code": "invalid-patch", "issue": "invalid-value", "field": "ai.enabled" }
+    },
+    {
+      "patch": { "asr": { "mode": "x" } },
+      "expected": { "ok": false, "code": "invalid-patch", "issue": "invalid-value", "field": "asr.mode" }
+    },
+    {
+      "patch": { "asr": { "protocol": 3 } },
+      "expected": { "ok": false, "code": "invalid-patch", "issue": "invalid-value", "field": "asr.protocol" }
+    },
+    {
+      "patch": { "asr": { "protocol": "dashscope" } },
+      "expected": { "ok": false, "code": "invalid-patch", "issue": "invalid-value", "field": "asr.protocol" }
+    },
+    {
+      "patch": { "ai": { "key": "sk-legacy-input" } },
+      "expected": { "ok": false, "code": "invalid-patch", "issue": "unknown-field", "field": "ai.key" }
+    },
+    {
+      "patch": { "calib": { "chunkCues": 10 } },
+      "expected": { "ok": false, "code": "invalid-patch", "issue": "invalid-value", "field": "calib.chunkCues" }
+    },
+    {
+      "patch": { "calib": { "style": "auto" } },
+      "expected": { "ok": false, "code": "invalid-patch", "issue": "invalid-value", "field": "calib.style" }
+    },
+    {
+      "patch": { "calib": { "reasoningEffort": "高" } },
+      "expected": { "ok": false, "code": "invalid-patch", "issue": "invalid-value", "field": "calib.reasoningEffort" }
+    },
+    {
+      "patch": { "dataRoot": { "path": "D:/x", "reset": true } },
+      "expected": { "ok": false, "code": "invalid-patch", "issue": "invalid-request", "field": "dataRoot.path" }
+    }
+  ]
+}

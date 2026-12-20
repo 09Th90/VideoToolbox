@@ -34,5 +34,9 @@ engine/subtitle_learned_kb.json
 subtitle_learned_kb.json
 tools/shots/
 
+# 本地运行期日志与 daemon 锁文件（不随源码发布）
+/logs/
+/*.lock
+
 # 旧 Qt 前端 UI 构建归档：只忽略精确规则，不影响字体数据包等受跟踪 zip 资源
 /视频工具箱-前端UI-*.zip

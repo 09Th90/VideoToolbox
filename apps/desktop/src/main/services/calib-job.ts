@@ -1,11 +1,16 @@
 
-import type { CalibAgentEvent, CalibAgentStartOptions, CalibJobState, CalibJobStatus } from '../../shared/types'
+import type {
+  CalibAgentEvent,
+  CalibAgentStartOptions,
+  CalibJobState,
+  CalibJobStatus
+} from '../../shared/contracts/calib'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { CalibHostProposerParams, CalibHostStartParams } from '@vt/shared'
-import type { WorkflowEvent, WorkflowReport } from '@vt/calib-workflow'
-import { presetFor } from '@vt/calib-rounds'
-import { WikiToolPort } from '@vt/calib-wiki'
+import type { WorkflowEvent, WorkflowReport } from '@vt/calib/workflow'
+import { presetFor } from '@vt/calib/rounds'
+import { WikiToolPort } from '@vt/calib/wiki'
 import { AgentEventBridge } from './agent-event-bridge'
 import type { CalibHostClient } from './calib-host-client'
 import { syncCalibScript } from './calib-script-sync'
@@ -20,7 +25,7 @@ import {
   type CalibProposer,
   type CalibToolPort,
   type WorkflowOptions
-} from '@vt/calib-workflow'
+} from '@vt/calib/workflow'
 
 export interface JobRecord {
   status: CalibJobStatus

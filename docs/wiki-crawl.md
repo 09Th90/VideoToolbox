@@ -1,7 +1,7 @@
 
 # 字幕校准 · Wiki 查证链（原生 TS）
 
-`@vt/calib-wiki` 把原版 Python `calib_web_agent.py`（查证链）与 `calib_entity/wiki/*`（名单链）复刻进 TypeScript，供「字幕校准」的 AI 子代理直接调用，不再依赖 Python 引擎在场。
+`@vt/calib/wiki`（`packages/calib/src/wiki/`）把原版 Python `calib_web_agent.py`（查证链）与 `calib_entity/wiki/*`（名单链）复刻进 TypeScript，供「字幕校准」的 AI 子代理直接调用，不再依赖 Python 引擎在场。
 
 ## 1. 能力与落点
 
@@ -9,7 +9,7 @@
 |---|---|---|
 | 联网检索 | `web_search` 工具（AgentProposer） | 先站内 wiki，再 Bing 两域名，最后 DuckDuckGo；0 命中回落 Python MCP |
 | 打开页面 | `web_fetch` 工具（AgentProposer） | MediaWiki 取 wikitext、森空岛条目走公开签名接口、其余抓 HTML 正文；异常回落 Python |
-| 名单链 | `npm run wiki:roster` | 抓四站分类/前缀名单，匹配对象库，产出 `wiki_supplement.json` 与运行时覆盖层 |
+| 名单链 | `node --import tsx tools/wiki/roster.ts` | 抓四站分类/前缀名单，匹配对象库，产出 `wiki_supplement.json` 与运行时覆盖层 |
 
 工具名保持 `CALIB_MCP_TOOLS` 的 22 项 parity，不新增模型可见工具；`web_fetch` 此前只在 presets 白名单与提示词里出现，现已补上 `EVIDENCE_TOOLS` 的真实定义。
 
@@ -51,11 +51,11 @@ AgentProposer
 ## 4. 名单链
 
 ```bash
-npm run wiki:roster                                   # 抓全部四站，写回原版工程 data/entities/
-npm run wiki:roster -- --work 鸣潮 --work 战双帕弥什    # 只抓指定作品
-npm run wiki:roster -- --json                         # 机器可读
-npm run wiki:roster -- --apply-tags                   # 写运行时覆盖层
-npm run wiki:roster -- --registry out/entities.json    # 不调 Python，直接读对象库导出
+node --import tsx tools/wiki/roster.ts                                   # 抓全部四站，写回原版工程 data/entities/
+node --import tsx tools/wiki/roster.ts --work 鸣潮 --work 战双帕弥什    # 只抓指定作品
+node --import tsx tools/wiki/roster.ts --json                         # 机器可读
+node --import tsx tools/wiki/roster.ts --apply-tags                   # 写运行时覆盖层
+node --import tsx tools/wiki/roster.ts --registry out/entities.json    # 不调 Python，直接读对象库导出
 ```
 
 - 默认原版工程根：`../视频工具箱`（可用 `--engine` 或 `VT_PYTHON_ROOT` 覆盖）。
@@ -79,10 +79,10 @@ SSRF 守卫：仅 `http/https`，拒绝空主机/本机/私网/回环/链路本�
 ## 6. 测试
 
 ```bash
-npm run test:wiki:unit       # 纯函数 + 站点适配 + port 回退 + 名单匹配
-npm run test:wiki:security   # SSRF / 代理 / bypass
-npm run test:wiki:parity     # 与 Python 纯函数逐项对拍
-npm run test:wiki:live       # 活网冒烟（需 VT_WIKI_LIVE=1）
+npm run test:unit -- --filter wiki:unit       # 纯函数 + 站点适配 + port 回退 + 名单匹配
+npm run test:unit -- --filter wiki:security   # SSRF / 代理 / bypass
+npm run test:unit -- --filter wiki:parity     # 与 Python 纯函数逐项对拍
+npm run test:unit -- --filter wiki:live       # 活网冒烟（需 VT_WIKI_LIVE=1）
 ```
 
 三套离线测试已加入 `tools/gates/p0-gate.mjs`；活网测试不进默认门禁。

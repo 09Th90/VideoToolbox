@@ -3,15 +3,18 @@
  * 编辑积木的本地视图类型。
  *
  * 编辑域 DTO / 服务契约（EditorCue / AssStyle / EditorApi / 四通道结果等）
- * 由 shared/types.ts 唯一持有（P2 已落库，逐字对齐 editor-service.schema.json）；
+ * 由 shared/contracts/editor.ts 唯一持有（P2 已落库，逐字对齐 editor-service.schema.json）；
  * 本文件只 re-export 供积木内部引用，另放编辑页运行态视图类型。
  * 与字幕积木 CueDto（timecode 字符串）不混用：编辑域 cue 是 int 毫秒。
  */
-import type { ComposeRunResult, EditorCue, EditorTransformAction } from '../../../../shared/types'
+import type {
+  EditorCue,
+  EditorTransformAction
+} from '../../../../shared/contracts/editor'
+import type { ComposeRunResult } from '../../../../shared/contracts/subtitle'
 
 export type {
   AssStyle,
-  EditorApi,
   EditorCue,
   EditorLoadPayload,
   EditorLoadResult,
@@ -33,7 +36,8 @@ export type {
   StylePresetsImportResult,
   StylePresetsListResult,
   StylePresetsRemoveResult
-} from '../../../../shared/types'
+} from '../../../../shared/contracts/editor'
+export type { EditorApi } from '../../../../shared/contracts/ipc-api'
 
 /** 本积木动作别名（12 action 判别联合，shared 冻结）。 */
 export type EditorAction = EditorTransformAction

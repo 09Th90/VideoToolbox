@@ -25,13 +25,13 @@ const APP_VERSION: string = (() => {
 const rendererRoot = resolve(__dirname, 'src/renderer')
 
 /**
- * 生产 CSP：脚本只允许同源文件，禁止内联脚本与 localhost 连接。
+ * 生产 CSP：脚本只允许同源文件与只读插件协议 vt-plugin:，禁止内联脚本、eval 与 localhost 连接。
  * 开发态保留 index.html 里较宽的 CSP（React Refresh 需要内联 preamble 与 Vite HMR WebSocket），
  * 构建时由本插件替换为严格策略；`tools/gates/check-csp.mjs` 对产物做门禁。
  */
 const PROD_CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' vt-plugin:",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "media-src 'self' blob:",
@@ -55,9 +55,10 @@ const productionCspPlugin = {
 
 export default defineConfig({
   main: {
-    // @vt/calib-workflow / @vt/calib-wiki 是 workspace 源码依赖，必须 bundle 进 main 产物；
+    // @vt/calib 是 workspace 源码依赖，必须 bundle 进 main 产物；
     // 在 package.json 声明后 externalizeDepsPlugin 默认会将其 externalize，此处显式排除。
-    plugins: [externalizeDepsPlugin({ exclude: ['@vt/calib-workflow', '@vt/calib-wiki'] })],
+    // 排除整个包名后其 subpath（/workflow、/rounds、/wiki 等）同样会被打包进 main。
+    plugins: [externalizeDepsPlugin({ exclude: ['@vt/calib'] })],
     build: {
       rollupOptions: {
         external: ['original-fs', 'koffi', '@koromix/koffi-win32-x64']

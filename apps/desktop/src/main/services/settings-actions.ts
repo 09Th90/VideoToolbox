@@ -23,7 +23,7 @@ import type {
   SettingsUpdateInfo,
   SyncChannel,
   SyncStatusSnapshot
-} from '../../shared/types'
+} from '../../shared/contracts/settings'
 
 /**
  * 同步端口：设置页只依赖这一个窄接口，真实实现是 sync-service.ts。

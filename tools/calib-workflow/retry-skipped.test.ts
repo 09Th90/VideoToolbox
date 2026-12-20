@@ -1,8 +1,8 @@
 
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { WorkflowStateMachine } from '../../packages/calib-workflow/src/state-machine'
-import { normalizeCueText } from '../../packages/calib-workflow/src/llm-proposer'
+import { WorkflowStateMachine } from '../../packages/calib/src/workflow/state-machine'
+import { normalizeCueText } from '../../packages/calib/src/workflow/llm-proposer'
 
 test('重放旧 run 无 live chunk：PLAN 可以直接进入 CONSISTENCY', () => {
   const machine = new WorkflowStateMachine()

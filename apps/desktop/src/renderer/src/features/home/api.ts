@@ -13,12 +13,14 @@
  * 服务缺失 / 返回失败 / 用户取消 / 空结果都返回明确状态，绝不伪造“正常”。
  */
 import type {
-  MediaFileKind,
-  MediaInfo,
   StatusAiInfo,
   StatusSnapshot,
   StatusToolInfo
-} from '../../../../shared/types'
+} from '../../../../shared/contracts/app'
+import type {
+  MediaFileKind,
+  MediaInfo
+} from '../../../../shared/contracts/media'
 import type {
   HomeApi,
   HomeCheckState,

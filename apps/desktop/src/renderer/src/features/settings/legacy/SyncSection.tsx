@@ -11,7 +11,10 @@
  * 纯术语 / 上下文增量需经 Python 引擎侧校准才落地，本应用不绕开这条链路。
  */
 import { useCallback, useEffect, useState } from 'react'
-import type { SyncChannel, SyncStatusSnapshot } from '../../../../../shared/types'
+import type {
+  SyncChannel,
+  SyncStatusSnapshot
+} from '../../../../../shared/contracts/settings'
 import type { FeatureConfigApi } from '../../../app/feature-types'
 import { Btn, Card, FieldRow, Switch, useToast } from '../../../ui/primitives'
 import type { SettingsApi } from '../api'

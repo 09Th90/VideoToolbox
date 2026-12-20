@@ -1,7 +1,12 @@
 
 import { app, BrowserWindow } from 'electron'
 import { IPC_CHANNELS } from '../../shared/ipc-contract'
-import type { AgentHostControlRequest, AgentHostControlResult, AgentHostPingResult, AgentHostStatus } from '../../shared/types'
+import type {
+  AgentHostControlRequest,
+  AgentHostControlResult,
+  AgentHostPingResult,
+  AgentHostStatus
+} from '../../shared/contracts/app'
 import { AgentHostSupervisor } from './host-supervisor'
 import { resolveAgentHostEntry } from './host-paths'
 import { sendToWindow } from '../services/window-send'

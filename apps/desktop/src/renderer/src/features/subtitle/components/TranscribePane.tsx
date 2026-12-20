@@ -1,6 +1,6 @@
 
 import { useState } from 'react'
-import type { AppConfig } from '../../../../../shared/types'
+import type { AppConfig } from '../../../../../shared/contracts/settings'
 import {
   TRANSCRIBE_ENGINE_MODES,
   TRANSCRIBE_OUTPUT_FORMATS,

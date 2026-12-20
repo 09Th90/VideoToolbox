@@ -17,7 +17,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import type { MergePairDto, MergeRunOptions } from '../../shared/types'
+import type {
+  MergePairDto,
+  MergeRunOptions
+} from '../../shared/contracts/media'
 
 export type AssMode = 'burn' | 'mkv' | 'ignore'
 

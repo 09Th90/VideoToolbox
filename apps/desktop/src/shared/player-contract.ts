@@ -3,7 +3,7 @@
  * 播放器契约（ADR-0003 §10 冻结；§10.5 通道平面）。
  *
  * - `player:command` 为业务 invoke 通道（计入 30 通道契约，Round7 Phase 3 接线），
- *   动作 / 结果联合定义在 shared/types.ts（PlayerCommandAction / PlayerCommandResult）；
+ *   动作 / 结果联合定义在 contracts/editor.ts（PlayerCommandAction / PlayerCommandResult）；
  * - `player:rect`（渲染 → 主，单向 send）与 `player:state`（主 → 渲染事件）为独立平面，
  *   与 win: 平面同口径，不计业务通道，也不进入 IpcEventContract；
  * - 通道字面量只允许出现在本文件，main / preload 必须引用这里的常量；

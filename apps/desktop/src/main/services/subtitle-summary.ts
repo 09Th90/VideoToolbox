@@ -13,7 +13,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import type { LlmChatMessage } from '@vt/calib-workflow'
+import type { LlmChatMessage } from '@vt/calib/workflow'
 import { completeLlmChat, type CalibLlmOptions } from './calib-llm'
 import { parseCues } from './srt'
 import type {
@@ -22,7 +22,7 @@ import type {
   SubtitleSummaryRunOptions,
   SubtitleSummaryRunResult,
   SubtitleSummaryView
-} from '../../shared/types'
+} from '../../shared/contracts/subtitle'
 
 const CHAPTER_COUNT = 10
 const MIN_SEGMENT_SEC = 5

@@ -14,20 +14,22 @@
  */
 import type {
   LibraryApi,
-  LibraryOpenResult,
   LiveApi,
+  LivePlaneControlsApi,
+  OverlayApi,
+  SubtitleApi
+} from '../../../../shared/contracts/ipc-api'
+import type { LibraryOpenResult } from '../../../../shared/contracts/library'
+import type {
   LiveCommandAction,
   LiveCommandResult,
   LiveCuesEvent,
   LiveLogEvent,
-  LivePlaneControlsApi,
   LiveStateEvent,
-  OverlayApi,
-  OverlayState,
-  PickMediaResult,
-  SubtitleApi,
-  VoiceprintCallResult
-} from '../../../../shared/types'
+  OverlayState
+} from '../../../../shared/contracts/live'
+import type { PickMediaResult } from '../../../../shared/contracts/media'
+import type { VoiceprintCallResult } from '../../../../shared/contracts/subtitle'
 
 type FullApi = SubtitleApi & Partial<LiveApi> & Partial<LibraryApi>
 

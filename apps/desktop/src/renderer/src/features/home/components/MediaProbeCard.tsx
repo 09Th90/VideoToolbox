@@ -6,7 +6,7 @@
  * 选择只返回路径；元信息一律以 info:probe 的 info 为准。
  */
 import type { HomePickResult, HomeProbeResult, HomeServiceAvailability } from '../types'
-import type { MediaInfo } from '../../../../../shared/types'
+import type { MediaInfo } from '../../../../../shared/contracts/media'
 import { fmtBytes, fmtDuration } from '../../../lib/format'
 import { Btn } from '../../../ui/primitives'
 import { Icon } from '../../../ui/Icon'

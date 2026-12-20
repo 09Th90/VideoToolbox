@@ -3,7 +3,7 @@
  * live 实时字幕 + 悬浮窗独立平面契约（Round9 I7，口径同 player-contract.ts / pipeline-contract.ts）。
  *
  * - `live:command` 是业务 invoke 通道（计入 35 通道契约），签名定义在 ipc-contract.ts；
- *   动作 / 结果联合定义在 shared/types.ts；
+ *   动作 / 结果联合定义在 contracts/live.ts；
  * - `live:state` / `live:cues` / `live:log` 为独立事件平面：同 pipeline:state / pipeline:log 口径，
  *   **不进** IpcContract / IpcEventContract，不计入业务通道计数，也不进 PRELOAD_EVENT_CHANNELS 白名单闸门；
  * - `overlay:show / hide / set-click-through / set-font-size / move-to-bottom / resize-width /
@@ -11,7 +11,12 @@
  *   同 win: / player:rect 口径，属独立窗口平面；
  * - 通道字面量只允许出现在本文件，main / preload 必须引用这里的常量。
  */
-import type { LiveCuesEvent, LiveLogEvent, LiveStateEvent, OverlayState } from './types'
+import type {
+  LiveCuesEvent,
+  LiveLogEvent,
+  LiveStateEvent,
+  OverlayState
+} from './contracts/live'
 
 /** 业务 invoke 通道（计入 35 通道契约）。 */
 export const LIVE_INVOKE_CHANNEL = 'live:command' as const
@@ -71,5 +76,5 @@ export const OVERLAY_CHANNEL_LIST: readonly (OverlaySendChannel | OverlayEventCh
   OVERLAY_EVENT_CHANNELS.state
 ]
 
-/** 事件载荷类型别名（冻结形状见 shared/types.ts，本文件不改形状）。 */
+/** 事件载荷类型别名（冻结形状见 contracts/live.ts，本文件不改形状）。 */
 export type { LiveStateEvent, LiveCuesEvent, LiveLogEvent, OverlayState }

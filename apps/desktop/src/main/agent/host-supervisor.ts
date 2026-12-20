@@ -1,6 +1,9 @@
 
 import type { MessagePortMain, UtilityProcess } from 'electron'
-import type { AgentHostPingResult, AgentHostStatus } from '../../shared/types'
+import type {
+  AgentHostPingResult,
+  AgentHostStatus
+} from '../../shared/contracts/app'
 import { hostHashPathOf, verifyHostEntry } from './host-paths'
 
 /** 仅注入测试用的最小端口/通道形状（生产默认走 electron MessageChannelMain）。 */

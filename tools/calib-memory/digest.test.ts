@@ -10,7 +10,7 @@ import {
   handoffDigest,
   microcompact,
   updateDigest
-} from '@vt/calib-memory'
+} from '@vt/calib/memory'
 
 const cues = [
   { cueIndex: 0, timing: '00:00:01,000 --> 00:00:03,000', lines: ['PGR reference', '这是终极技能释放瞬间'] },

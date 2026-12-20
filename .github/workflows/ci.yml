@@ -4,10 +4,9 @@ name: CI
 # 门禁：
 #   1. 所有受跟踪的 .py 能过 AST 解析（防手滑提交半截文件）
 #   2. 已跟踪文件里没有明文 API Key（2026-10-22 泄露事件后补）
-#   3. Node 24 类型检查 / workspace 图 / 纯 Node 核心契约单测
-#   4. 7 组领域契约测试（含桌面渲染产物 CSP 校验与 Python MCP 契约）
-#   5. 技能镜像与真源一致
-#   6. 校准单体与 engine/src/calib_core 真源一致（术语硬冲突 0）
+#   3. Node 24 类型检查 / 纯 Node 单测 / IPC 契约 / 本地 parity
+#   4. gate 聚合仓库门禁：语法、workspace 图、积木、CSP（含桌面构建）、Repo 卫生、技能镜像、校准单体
+#   5. Python 领域回归以显式 e2e filter 运行（不跑 Electron 建窗）
 # 不做 Electron 启动与安装包构建：桌面构建只生成 CSP 校验产物；
 # 安装包与运行时回归在本地 Windows 环境完成。
 
@@ -44,6 +43,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: 安装 Python 契约校验依赖
+        run: python -m pip install --disable-pip-version-check "jsonschema>=4.20,<5"
+
       - name: 准备 Node 24
         uses: actions/setup-node@v4
         with:
@@ -76,26 +78,20 @@ jobs:
       - name: TypeScript 类型检查（含 workspace 预构建）
         run: npm run typecheck
 
-      - name: workspace 依赖图校验
-        run: npm run test:workspace:graph
+      - name: 纯 Node 单测（统一 runner）
+        run: npm run test:unit
 
-      - name: 仓库卫生门禁（运行期/敏感文件不入库）
-        run: npm run repo:hygiene
+      - name: IPC / 设置 / 契约测试
+        run: npm run test:ipc
 
-      - name: 纯 Node 核心契约单测
-        run: npm run test:node:core
+      - name: 本地 canonical parity
+        run: npm run test:parity
 
-      - name: 构建桌面渲染产物（CSP 门禁前置，不启动 Electron）
-        run: npm run build -w @vt/desktop
+      - name: 仓库门禁（含桌面构建与 CSP）
+        run: npm run gate
 
-      - name: 领域契约单测（7 组）
-        run: npm run test:domain -- --all
-
-      - name: 技能镜像与真源一致
-        run: npm run skills:check
-
-      - name: 校准单体与 calib_core 真源一致
-        run: python engine/scripts/dev/build_calib_monolith.py --check
+      - name: Python 领域回归（显式 e2e filter，不默认跑 Electron）
+        run: npm run test:e2e -- --filter calib:workflow,security
 
       # 服务端唯一一道密钥门禁。GitHub 自带的 secret scanning 只认各厂商
       # 公开格式，sk-sp- 这类私有前缀不会告警（2026-10-15 事故正是如此）。

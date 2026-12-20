@@ -18,7 +18,7 @@ import type {
   PickSaveFileFilter,
   PickSaveFileOptions,
   PickSaveFileResult
-} from '../../shared/types'
+} from '../../shared/contracts/media'
 import { programRoot } from './portable-paths'
 
 export const VIDEO_EXTENSIONS = [

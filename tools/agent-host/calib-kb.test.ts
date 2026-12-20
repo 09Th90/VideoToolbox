@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { CalibMemoryStore, CalibRunMemory } from '@vt/calib-memory'
+import { CalibMemoryStore, CalibRunMemory } from '@vt/calib/memory'
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..')
 const HOST = path.join(ROOT, 'apps', 'agent-host', 'dist', 'agent-host.cjs')
@@ -95,7 +95,7 @@ test('W8.1 Host：轮尾沉淀不入库 + 显式 promote 过闸 + dream 节流',
       sourcePath: SOURCE,
       mode: 'pgr',
       workRoot: temp,
-      python: { exe: process.env.VT_PYTHON_EXE || 'py', argsPrefix: ['-3.12'], serverPath: SERVER },
+      python: { exe: process.env.VT_PYTHON_EXE || 'py', argsPrefix: process.env.VT_PYTHON_EXE ? [] : ['-3.12'], serverPath: SERVER },
       proposer: { kind: 'marker' },
       stopAfter: 'R1'
     })

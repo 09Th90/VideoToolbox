@@ -6,7 +6,10 @@
  * 去掉 `\ / : * ? " < > |`、空名回落「主播」、与名称 selection 撞名时加 `_声纹`，
  * 否则 `selection.json`（启用名单）会被当成模板覆盖，表现为「录完就消失」。
  */
-import type { VoiceprintCallResult, VoiceprintStatus } from './types'
+import type {
+  VoiceprintCallResult,
+  VoiceprintStatus
+} from './contracts/subtitle'
 
 export const VOICEPRINT_DIR_NAME = 'voiceprint'
 export const VOICEPRINT_SELECTION_FILE = 'selection.json'

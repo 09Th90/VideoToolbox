@@ -10,7 +10,7 @@ import { Btn, Combo, FieldRow, Progress, Segmented, Switch } from '../../../ui/p
 import { FileSlot } from '../../../ui/FileSlot'
 import { DirField } from '../../../ui/DirField'
 import { MergePreviewCard } from './MergePreviewCard'
-import type { SubtitleApi } from '../../../../../shared/types'
+import type { SubtitleApi } from '../../../../../shared/contracts/ipc-api'
 import type { FeatureShellContext } from '../../../app/feature-types'
 import type { AssModeValue, MergeMode, MergeWorkspace } from '../hooks/useMergeWorkspace'
 

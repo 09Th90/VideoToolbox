@@ -15,63 +15,48 @@ import path from 'node:path'
 import process from 'node:process'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { DOMAIN_ALIASES, TEST_ENTRIES } from './test-suites.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
-/** 全量构建顺序：10 个共享包在前，桌面应用最后。 */
+/** 全量构建顺序：3 个共享包与 agent-host 在前，桌面应用最后。 */
 export const BUILD_ORDER = Object.freeze([
   '@vt/shared',
   '@vt/agent-core',
-  '@vt/calib-memory',
-  '@vt/calib-context',
-  '@vt/calib-learning',
-  '@vt/calib-registry',
-  '@vt/calib-wiki',
-  '@vt/calib-workflow',
-  '@vt/calib-rounds',
+  '@vt/calib',
   '@vt/agent-host',
   '@vt/desktop',
 ])
 
-/** 预构建顺序：dev 启动前需要先构建的 10 个依赖包。 */
+/** 预构建顺序：dev 启动前需要先构建的 4 个依赖包。 */
 export const PREBUILD_ORDER = Object.freeze(BUILD_ORDER.slice(0, -1))
 
-/** 领域契约测试注册表。 */
-export const DOMAIN_TESTS = Object.freeze({
-  'asr:agent': {
-    kind: 'tsx-test',
-    files: Object.freeze(['tools/subtitle/asr-agent.test.ts']),
-  },
-  'voiceprint:refilter': {
-    kind: 'tsx-test',
-    files: Object.freeze(['tools/voiceprint/refilter-jsonl.test.ts']),
-  },
-  'calib:workflow': {
-    kind: 'tsx-test',
-    files: Object.freeze([
-      'tools/calib-workflow/workflow.test.ts',
-      'tools/calib-workflow/llm-proposer.test.ts',
-      'tools/calib-workflow/adjudication.test.ts',
-      'tools/calib-workflow/propose-cache.test.ts',
-    ]),
-  },
-  'calib:optimization': {
-    kind: 'tsx-test',
-    files: Object.freeze(['tools/calib-workflow/optimization.test.ts']),
-  },
-  ipc: {
-    kind: 'tsx-test',
-    files: Object.freeze(['tools/settings/ipc-contract.test.ts']),
-  },
-  security: {
-    kind: 'tsx-test',
-    files: Object.freeze(['tools/security/security.test.ts']),
-  },
-  csp: {
-    kind: 'node-script',
-    script: 'tools/gates/check-csp.mjs',
-  },
-})
+/**
+ * 领域契约测试兼容视图：真正的注册表在 tools/test-suites.mjs，本文件不再复制清单。
+ * 保留导出名供 dev-chain-contract 单测与旧 `test-domain` 子命令使用。
+ */
+export const DOMAIN_TESTS = Object.freeze(
+  Object.fromEntries(
+    Object.entries(DOMAIN_ALIASES).map(([alias, id]) => {
+      const entry = TEST_ENTRIES.find((item) => item.id === id)
+      if (!entry) throw new Error(`[dev-chain] 领域别名 ${alias} 指向不存在的注册条目 ${id}`)
+      if (entry.kind === 'tsx-test') {
+        return [alias, { kind: 'tsx-test', files: Object.freeze([...(entry.files ?? [])]) }]
+      }
+      if (entry.kind === 'node-script') {
+        return [
+          alias,
+          {
+            kind: 'node-script',
+            script: entry.script,
+            args: Object.freeze([...(entry.args ?? [])])
+          }
+        ]
+      }
+      throw new Error(`[dev-chain] 领域别名 ${alias} 不支持 kind=${entry.kind}`)
+    })
+  )
+)
 
 const NPM_COMMAND = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 
@@ -154,7 +139,7 @@ function runDomainTest(name) {
     console.error(`[dev-chain] 脚本不存在：${entry.script}`)
     return 1
   }
-  return runCommand(process.execPath, [entry.script])
+  return runCommand(process.execPath, [entry.script, ...(entry.args ?? [])])
 }
 
 function runDomainCommand(args) {

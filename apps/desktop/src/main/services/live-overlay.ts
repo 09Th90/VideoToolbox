@@ -29,7 +29,7 @@ import type {
   OverlayBounds,
   OverlayResizeAnchor,
   OverlayState
-} from '../../shared/types'
+} from '../../shared/contracts/live'
 import {
   LIVE_EVENT_CHANNELS,
   OVERLAY_EVENT_CHANNELS,

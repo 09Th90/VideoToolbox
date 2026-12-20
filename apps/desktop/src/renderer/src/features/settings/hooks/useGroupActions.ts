@@ -7,7 +7,11 @@
  * 自动保存读 draftRef —— 拖动滑杆时 state 尚未提交，只有 ref 是最新值。
  */
 import type { Dispatch, SetStateAction } from 'react'
-import type { SettingsSnapshot, SettingsTestResult, SubtitleApi } from '../../../../../shared/types'
+import type { SubtitleApi } from '../../../../../shared/contracts/ipc-api'
+import type {
+  SettingsSnapshot,
+  SettingsTestResult
+} from '../../../../../shared/contracts/settings'
 import type { FeatureConfigApi, FeatureEventsApi } from '../../../app/feature-types'
 import { useToast } from '../../../ui/primitives'
 import { buildTestDraft, saveSettingsGroup } from '../api'

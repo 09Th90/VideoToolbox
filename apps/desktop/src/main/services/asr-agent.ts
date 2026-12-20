@@ -30,7 +30,7 @@ export const AGENT_RUN_FILE = {
   checkpoint: 'checkpoint.json'
 } as const
 
-/** 引擎 transcribe 结果里 `jobs[i].agent` 的视图（不污染 shared/types 的 TranscribeJob）。 */
+/** 引擎 transcribe 结果里 `jobs[i].agent` 的视图（不污染 shared/contracts/subtitle.ts 的 TranscribeJob）。 */
 export interface AsrAgentJobInfo {
   runId: string
   jsonl: string | null

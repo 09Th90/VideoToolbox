@@ -10,8 +10,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
-import type { KnowledgeEntry, KnowledgePayload, LyricsPayload } from '../../packages/calib-wiki/src/knowledge/types'
-import { WORK_CATALOG } from '../../packages/calib-wiki/src/knowledge/works'
+import type { KnowledgeEntry, KnowledgePayload, LyricsPayload } from '../../packages/calib/src/wiki/knowledge/types'
+import { WORK_CATALOG } from '../../packages/calib/src/wiki/knowledge/works'
 
 interface Options {
   input: string

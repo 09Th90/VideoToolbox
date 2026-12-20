@@ -5,7 +5,10 @@
  * 只描述积木内部的数据形状；页面签名仍使用 app/feature-types 的 FeaturePageProps，
  * 不复制壳层类型，也不引用兄弟页面。
  */
-import type { MediaFileKind, MediaInfo } from '../../../../shared/types'
+import type {
+  MediaFileKind,
+  MediaInfo
+} from '../../../../shared/contracts/media'
 
 /** 服务端口键：与 feature.json 的三个对象声明一一对应。 */
 export type HomeServiceKey = 'status' | 'info' | 'dialog'

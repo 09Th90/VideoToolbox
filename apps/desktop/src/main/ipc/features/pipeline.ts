@@ -10,7 +10,10 @@
  */
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'
 import { pipelineCommand } from '../../services/pipeline-daemon'
-import type { PipelineCommandAction, PipelineCommandResult } from '../../../shared/types'
+import type {
+  PipelineCommandAction,
+  PipelineCommandResult
+} from '../../../shared/contracts/pipeline'
 import type { FeatureIpcHandlers } from '../registry'
 
 export const pipelineHandlers = {

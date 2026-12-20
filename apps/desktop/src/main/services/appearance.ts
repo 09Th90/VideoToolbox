@@ -13,7 +13,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { nativeImage } from 'electron'
-import type { AppearanceImageResult } from '../../shared/types'
+import type { AppearanceImageResult } from '../../shared/contracts/settings'
 
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.bmp', '.gif', '.avif'])
 const MAX_WIDTH = 1920

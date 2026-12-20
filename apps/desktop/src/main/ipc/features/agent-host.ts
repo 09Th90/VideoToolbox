@@ -7,7 +7,7 @@ import type {
   AgentHostControlResult,
   AgentHostPingResult,
   AgentHostStatus
-} from '../../../shared/types'
+} from '../../../shared/contracts/app'
 import type { FeatureIpcHandlers } from '../registry'
 
 export interface AgentHostFeatureDeps {

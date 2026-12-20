@@ -17,11 +17,11 @@ import {
   type ParsedModelEntry
 } from '../../shared/ai-model-caps'
 import type {
-  AiDiscoveredModel,
-  AiDiscoveredRecord,
   AiDiscoverOptions,
-  AiDiscoverResult
-} from '../../shared/types'
+  AiDiscoverResult,
+  AiDiscoveredModel,
+  AiDiscoveredRecord
+} from '../../shared/contracts/settings'
 import { currentSecrets, readSettingsStore, writeAiDiscovered } from './settings-store'
 import { redactSettingsText } from './settings'
 

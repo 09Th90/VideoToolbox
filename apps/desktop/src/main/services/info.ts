@@ -17,7 +17,7 @@ import type {
   MediaProbeErrorCode,
   MediaProbeResult,
   MediaVideoStream
-} from '../../shared/types'
+} from '../../shared/contracts/media'
 import {
   callPythonJson,
   isRecord,

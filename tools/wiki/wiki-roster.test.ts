@@ -11,8 +11,8 @@ import {
   loadRegistryJson,
   matchRoster,
   saveJson
-} from '../../packages/calib-wiki/src/roster'
-import type { RosterRegistry, RosterWorkData } from '../../packages/calib-wiki/src/types'
+} from '../../packages/calib/src/wiki/roster'
+import type { RosterRegistry, RosterWorkData } from '../../packages/calib/src/wiki/types'
 
 function workData(work: string, names: string[], sources: Record<string, string[]>): RosterWorkData {
   return {

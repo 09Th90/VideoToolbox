@@ -17,7 +17,7 @@ import {
   fallbackModelIds,
   providerForBaseUrl
 } from '../../../../../shared/ai-model-caps'
-import type { SettingsSnapshot } from '../../../../../shared/types'
+import type { SettingsSnapshot } from '../../../../../shared/contracts/settings'
 import { Btn, Combo, useToast } from '../../../ui/primitives'
 import type { SettingsApi } from '../api'
 import type { SettingsValue } from '../schema/types'
@@ -83,7 +83,7 @@ export function ModelServiceCard({
   // 数字框显示“实际生效值”：自动模式下直接显示识别值，避免出现「框里 0、注记 128K」的自相矛盾。
   const contextValue = manualContext > 0 ? manualContext : caps.tokens
 
-  const keyConfigured = snapshot?.ai.key.configured === true
+  const keyConfigured = snapshot?.ai.secret.configured === true
 
   const runDiscover = async (): Promise<void> => {
     setDiscovering(true)

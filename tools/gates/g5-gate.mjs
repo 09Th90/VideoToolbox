@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const OUT = path.join(ROOT, 'docs', 'gates', 'g5-results.json')
 const SUITES = [
-  ['typecheck:calib-memory', ['run', 'typecheck', '-w', '@vt/calib-memory']],
+  ['typecheck:calib', ['run', 'typecheck', '-w', '@vt/calib']],
   ['test:calib:memory', ['run', 'test:calib:memory']],
   ['test:calib:workflow:memory', ['run', 'test:calib:workflow:memory']],
   ['test:calib:workflow', ['run', 'test:calib:workflow']]
@@ -52,7 +52,7 @@ const payload = {
   gate: 'G5',
   generatedAt: new Date().toISOString(),
   node: process.version,
-  package: '@vt/calib-memory',
+  package: '@vt/calib',
   suites: results,
   passed: results.filter((item) => item.ok).length,
   failed: results.filter((item) => !item.ok).length

@@ -15,11 +15,17 @@ import type {
   FeatureEventsApi,
   FeaturePageComponent,
   FeaturePageDefinition,
+  FeaturePluginContext,
   FeatureShellContext
 } from './feature-types'
-import type { SubtitleApi } from '../../../shared/types'
+import type { SubtitleApi } from '../../../shared/contracts/ipc-api'
+import { makePluginError } from '../../../shared/plugin-contract'
 
 const lazyPages = new Map<string, LazyExoticComponent<FeaturePageComponent>>()
+
+function lazyCacheKey(definition: FeaturePageDefinition): string {
+  return `${definition.id}:${definition.revision}`
+}
 
 /** 首次立即尝试；失败后 400ms、1200ms 各再试一次，覆盖 dev server 瞬时重启。 */
 const LOAD_RETRY_DELAYS_MS = [0, 400, 1200]
@@ -43,7 +49,8 @@ async function loadWithRetry(load: () => Promise<FeaturePageComponent>): Promise
 }
 
 function getLazyPage(definition: FeaturePageDefinition): LazyExoticComponent<FeaturePageComponent> {
-  const cached = lazyPages.get(definition.id)
+  const key = lazyCacheKey(definition)
+  const cached = lazyPages.get(key)
   if (cached) return cached
 
   const created = lazy(async () => {
@@ -51,22 +58,28 @@ function getLazyPage(definition: FeaturePageDefinition): LazyExoticComponent<Fea
       return { default: await loadWithRetry(definition.loadPage) }
     } catch (error) {
       // 失败不留在缓存里：下次挂载 / 切回该页会重新发起 import。
-      lazyPages.delete(definition.id)
+      lazyPages.delete(key)
       throw error
     }
   })
-  lazyPages.set(definition.id, created)
+  lazyPages.set(key, created)
   return created
 }
 
-/** 手动重试前丢弃缓存，保证拿到的是新的 lazy（而不是同一个 rejected promise）。 */
-function forgetLazyPage(featureId: string): void {
-  lazyPages.delete(featureId)
+/**
+ * 丢弃某个页面的 lazy 缓存。
+ * 缓存键为 id:revision，这里删除该 id 的所有 revision（插件 updated / removed 与手动重试共用）。
+ */
+export function forgetLazyPage(featureId: string): void {
+  const prefix = `${featureId}:`
+  for (const key of [...lazyPages.keys()]) {
+    if (key.startsWith(prefix)) lazyPages.delete(key)
+  }
 }
 
 function describeLoadError(error: Error): string {
   if (/Failed to fetch dynamically imported module|Importing a module script failed/i.test(error.message)) {
-    return '积木资源加载失败（开发服务器可能刚重启）。点「重新加载」再试一次。'
+    return '积木/插件资源加载失败（开发服务器可能刚重启，或插件入口不可用）。点「重新加载」再试一次。'
   }
   return error.message
 }
@@ -118,7 +131,11 @@ class FeatureErrorBoundary extends Component<
     active: boolean
     resetKey: number
   }): void {
-    if (prevProps.definition.id !== this.props.definition.id && this.state.error) {
+    if (
+      (prevProps.definition.id !== this.props.definition.id ||
+        prevProps.definition.revision !== this.props.definition.revision) &&
+      this.state.error
+    ) {
       this.setState({ error: null })
       return
     }
@@ -138,7 +155,7 @@ class FeatureErrorBoundary extends Component<
       return (
         <FeatureNotice
           title={this.props.definition.title}
-          caption={`积木运行失败：${describeLoadError(this.state.error)}`}
+          caption={`积木/插件运行失败：${describeLoadError(this.state.error)}`}
           active={this.props.active}
           action={
             <button type="button" className="btn btn-sm" onClick={this.props.onRetry}>
@@ -168,8 +185,26 @@ export function FeaturePageHost({
   shell?: FeatureShellContext | null
 }) {
   const [reloadKey, setReloadKey] = useState(0)
-  // reloadKey 只用来在清缓存后重建 lazy；getLazyPage 内部仍按 id 复用正常实例。
+  // reloadKey 只用来在清缓存后重建 lazy；getLazyPage 内部按 id:revision 复用正常实例。
   const Page = useMemo(() => getLazyPage(definition), [definition, reloadKey])
+
+  const pluginContext = useMemo<FeaturePluginContext | undefined>(() => {
+    if (definition.source !== 'plugin') return undefined
+    return {
+      id: definition.id,
+      revision: definition.revision,
+      invoke: (op, args) => {
+        const bridge = typeof window !== 'undefined' ? window.pluginHost : undefined
+        if (!bridge) {
+          return Promise.resolve({
+            ok: false,
+            error: makePluginError('plugin-not-found', '插件宿主桥不可用（window.pluginHost 缺失）')
+          })
+        }
+        return bridge.invoke(definition.id, op, args)
+      }
+    }
+  }, [definition.source, definition.id, definition.revision])
 
   const retry = (): void => {
     forgetLazyPage(definition.id)
@@ -185,10 +220,17 @@ export function FeaturePageHost({
     >
       <Suspense
         fallback={
-          <FeatureNotice title={definition.title} caption="积木加载中…" active={active} />
+          <FeatureNotice title={definition.title} caption="积木/插件加载中…" active={active} />
         }
       >
-        <Page active={active} api={api} config={config} events={events} shell={shell} />
+        <Page
+          active={active}
+          api={api}
+          config={config}
+          events={events}
+          shell={shell}
+          plugin={pluginContext}
+        />
       </Suspense>
     </FeatureErrorBoundary>
   )

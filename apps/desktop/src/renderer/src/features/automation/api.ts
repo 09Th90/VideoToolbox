@@ -12,15 +12,21 @@
  * 桥缺失、假服务不可达或本地校验未过时，如实返回失败信封，不伪造成功。
  */
 import type {
-  AutomationApi,
   AutomationRequest,
-  AutomationResult,
-  PickDirectoryOptions,
-  PickDirectoryResult,
-  PickMediaOptions,
-  PickMediaResult,
+  AutomationResult
+} from '../../../../shared/contracts/app'
+import type {
+  AutomationApi,
   SubtitleApi
-} from '../../../../shared/types'
+} from '../../../../shared/contracts/ipc-api'
+import type {
+  PickMediaOptions,
+  PickMediaResult
+} from '../../../../shared/contracts/media'
+import type {
+  PickDirectoryOptions,
+  PickDirectoryResult
+} from '../../../../shared/contracts/settings'
 
 type FullApi = SubtitleApi & Partial<AutomationApi>
 

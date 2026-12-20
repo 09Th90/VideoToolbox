@@ -3,7 +3,10 @@
  *
  * 不依赖 React / DOM / Electron，供 ExportModal 与纯函数单测复用。
  */
-import type { PickSaveFileFilter, PickSaveFileOptions } from '../../../../shared/types'
+import type {
+  PickSaveFileFilter,
+  PickSaveFileOptions
+} from '../../../../shared/contracts/media'
 
 export type ExportMode = 'save' | 'export-srt' | 'export-ass'
 export type ExportOpenMode = false | 'choice' | ExportMode

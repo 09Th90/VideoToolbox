@@ -31,6 +31,7 @@ export function StatusProbeCard({
 }) {
   const total = pages?.length
   const features = pages?.filter((page) => page.source === 'feature').length
+  const plugins = pages?.filter((page) => page.source === 'plugin').length
   const visible = pages?.filter((page) => page.showInNav).length
 
   return (
@@ -48,6 +49,7 @@ export function StatusProbeCard({
       <div className="home-stat-grid">
         <Stat label="注册页面" value={total} />
         <Stat label="积木" value={features} />
+        <Stat label="插件" value={plugins} />
         <Stat label="导航显示" value={visible} />
       </div>
 

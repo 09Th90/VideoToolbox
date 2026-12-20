@@ -22,12 +22,11 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { spawn, type ChildProcess } from 'node:child_process'
 
 import type {
-  LiveCue,
   LiveCommandAction,
   LiveCommandResult,
+  LiveCue,
   LiveCuesEvent,
   LiveDepsProgress,
   LiveDepsStatus,
@@ -38,15 +37,19 @@ import type {
   LiveServiceError,
   LiveStateEvent,
   LiveStatus
-} from '../../shared/types'
+} from '../../shared/contracts/live'
 import {
   PYTHON_ROOT_ENV,
-  getPythonCliOverrides,
-  killProcessTree
+  getPythonCliOverrides
 } from './python-cli'
 import {
+  DaemonError,
+  EXIT_CODES,
   StdioDaemonSupervisor,
-  type DaemonReadyOutcome
+  assertNoForbiddenFlags,
+  createNodeStdioTransport,
+  type DaemonReadyOutcome,
+  type StdioDaemonTransport
 } from './stdio-daemon-supervisor'
 
 /** 崩溃重启上限（ADR：≤3 次，归 TS supervisor）。 */
@@ -63,12 +66,6 @@ export const LIVE_QUIT_GRACE_MS = 1500
 const TERMINATE_POST_KILL_MS = 300
 /** live daemon 入口覆盖环境变量。 */
 export const LIVE_SERVICE_ENTRY_ENV = 'VT_LIVE_SERVICE_ENTRY'
-
-/** daemon 确定性退出码（与 _live_daemon.py EXIT_* 对齐）。 */
-const EXIT_OK = 0
-const EXIT_CRASH = 1
-const EXIT_ALREADY_RUNNING = 2
-const EXIT_REFUSE_PROD_STATE = 3
 
 /** 产品 spawn 命令行永不允许出现的旗标（D-2；仅测试隔离 launch 可带）。 */
 const FORBIDDEN_PROD_FLAGS = ['--fake-asr', '--fixture-wav', '--allow-prod-config'] as const
@@ -116,15 +113,7 @@ export type LiveSupervisorErrorCode =
   | 'refuse-prod-state'
 
 /** daemon 调用的显式错误：code 供命令结果映射，message 已是可读中文。 */
-export class LiveDaemonError extends Error {
-  readonly code: LiveSupervisorErrorCode
-
-  constructor(code: LiveSupervisorErrorCode, message: string) {
-    super(message)
-    this.name = 'LiveDaemonError'
-    this.code = code
-  }
-}
+export class LiveDaemonError extends DaemonError<LiveSupervisorErrorCode> {}
 
 /* ------------------------------------------------------------------ *
  * transport 抽象（生产 = Python 子进程；测试注入 fake）
@@ -135,19 +124,7 @@ export class LiveDaemonError extends Error {
  * write(line) 接收不含换行符的完整帧文本，实现负责追加行分隔（'\n'）；
  * onData 回调收到原始 UTF-8 文本块（可能一次含多行 / 半行，行缓冲在客户端）。
  */
-export interface LiveTransport {
-  readonly pid: number | undefined
-  /** 写一帧；管道已断返回 false（不抛异常）。 */
-  write(line: string): boolean
-  /** 关闭 stdin（EOF 是 daemon 的合法退出信号）。 */
-  end(): void
-  /** 强制终止整棵进程树。 */
-  kill(): void
-  onData(cb: (chunk: string) => void): void
-  onStderr(cb: (line: string) => void): void
-  onClose(cb: (code: number | null) => void): void
-  onError(cb: (error: Error) => void): void
-}
+export type LiveTransport = StdioDaemonTransport
 
 export type LiveTransportFactory = () => LiveTransport
 
@@ -416,13 +393,11 @@ export function buildLiveArgv(launch: LiveLaunchConfig): string[] {
 
 /** 产品启动参数白名单：出现禁带旗标即拒启（D-2）。 */
 export function assertProductionArgvAllowed(argv: readonly string[]): void {
-  const forbidden = argv.filter((arg) => (FORBIDDEN_PROD_FLAGS as readonly string[]).includes(arg))
-  if (forbidden.length > 0) {
-    throw new LiveDaemonError(
-      'spawn-failed',
-      `产品 spawn 参数不得包含 ${forbidden.join(' / ')}（仅测试隔离 launch 可带）。`
-    )
-  }
+  assertNoForbiddenFlags(
+    argv,
+    FORBIDDEN_PROD_FLAGS,
+    (message) => new LiveDaemonError('spawn-failed', message)
+  )
 }
 
 /** 生产 transport 工厂：argv 与环境照 pipeline-daemon 口径（显式 UTF-8）。 */
@@ -431,72 +406,16 @@ export function createChildTransport(launch: LiveLaunchConfig): LiveTransport {
   // 非测试隔离 launch 必须过白名单；测试注入 launch 显式标记 testIsolation 才放行 fake 旗标。
   if (!launch.testIsolation) assertProductionArgvAllowed(argv)
 
-  let child: ChildProcess
-  try {
-    child = spawn(launch.executable, argv, {
-      cwd: launch.root,
-      windowsHide: true,
-      stdio: ['pipe', 'pipe', 'pipe'],
-      env: {
-        ...process.env,
-        ...launch.env,
-        // 子进程 stdin/stdout 必须显式 UTF-8（-I 模式默认跟 locale，cp936 会炸中文路径）。
-        PYTHONIOENCODING: 'utf-8',
-        PYTHONUTF8: '1'
-      }
-    })
-  } catch (error) {
-    throw new LiveDaemonError(
+  return createNodeStdioTransport({
+    executable: launch.executable,
+    args: argv,
+    cwd: launch.root,
+    env: launch.env,
+    onSpawnError: (executable, error) => new LiveDaemonError(
       'spawn-failed',
-      `无法启动 live daemon（${launch.executable}）：${(error as Error).message}`
+      `无法启动 live daemon（${executable}）：${(error as Error).message}`
     )
-  }
-
-  let stderrBuf = ''
-  return {
-    pid: child.pid,
-    write(line: string): boolean {
-      if (!child.stdin || !child.stdin.writable) return false
-      try {
-        child.stdin.write(line + '\n', 'utf8')
-        return true
-      } catch {
-        return false
-      }
-    },
-    end(): void {
-      try {
-        child.stdin?.end()
-      } catch {
-        /* 进程已退出 */
-      }
-    },
-    kill(): void {
-      void killProcessTree(child).catch(() => {})
-    },
-    onData(cb): void {
-      child.stdout?.on('data', (chunk: Buffer | string) => cb(chunk.toString('utf8')))
-    },
-    onStderr(cb): void {
-      child.stderr?.on('data', (chunk: Buffer | string) => {
-        stderrBuf += chunk.toString('utf8')
-        let idx = stderrBuf.indexOf('\n')
-        while (idx >= 0) {
-          const line = stderrBuf.slice(0, idx).replace(/\r$/, '')
-          stderrBuf = stderrBuf.slice(idx + 1)
-          if (line.trim()) cb(line)
-          idx = stderrBuf.indexOf('\n')
-        }
-        if (stderrBuf.length > 256 * 1024) stderrBuf = stderrBuf.slice(-256 * 1024)
-      })
-    },
-    onClose(cb): void {
-      child.on('close', (code) => cb(code))
-    },
-    onError(cb): void {
-      child.on('error', (error: Error) => cb(error))
-    }
-  }
+  })
 }
 
 /* ------------------------------------------------------------------ *
@@ -694,11 +613,11 @@ interface PendingRequest {
 
 /** 退出码 → 重启判定：0 干净退出；2/3 配置性失败；1 及其他非零计崩溃。 */
 function classifyClose(code: number | null): CloseVerdict {
-  if (code === EXIT_OK) return { kind: 'clean', exitCode: code }
-  if (code === EXIT_ALREADY_RUNNING) {
+  if (code === EXIT_CODES.OK) return { kind: 'clean', exitCode: code }
+  if (code === EXIT_CODES.ALREADY_RUNNING) {
     return { kind: 'config', exitCode: code, errorCode: 'already-running' }
   }
-  if (code === EXIT_REFUSE_PROD_STATE) {
+  if (code === EXIT_CODES.REFUSE_PROD_STATE) {
     return { kind: 'config', exitCode: code, errorCode: 'refuse-prod-state' }
   }
   return { kind: 'crash', exitCode: code }

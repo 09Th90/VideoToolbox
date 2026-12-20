@@ -18,16 +18,18 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import type {
+  LogLevel,
+  LogScope
+} from '../../shared/contracts/common'
+import type {
   DownloadCancelOptions,
   DownloadCancelResult,
   DownloadControlOptions,
   DownloadControlResult,
   DownloadControlState,
   DownloadRunResult,
-  DownloadStartOptions,
-  LogLevel,
-  LogScope
-} from '../../shared/types'
+  DownloadStartOptions
+} from '../../shared/contracts/media'
 import type { JobSnapshot } from '../../shared/job-contract'
 import type { JobCompletion, JobRunner } from './jobs/job-manager'
 import { JobManager } from './jobs/job-manager'

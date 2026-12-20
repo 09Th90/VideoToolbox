@@ -74,7 +74,7 @@ export function QuickLaunchCard({
                   <span className="home-launch-main">
                     <span className="home-launch-label">{page.navLabel}</span>
                     <span className="home-launch-meta">
-                      {page.source === 'feature' ? '积木' : '兼容页'} · #{page.order}
+                      {page.source === 'feature' ? '积木' : page.source === 'plugin' ? '插件' : '兼容页'} · #{page.order}
                     </span>
                   </span>
                   <Icon name="chevronRight" size={14} />

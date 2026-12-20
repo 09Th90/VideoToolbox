@@ -5,7 +5,8 @@
  *
  * 规则：
  *   - 必须存在 CSP meta；
- *   - script-src 只能是 'self'（禁止 'unsafe-inline' / 'unsafe-eval' / 远程源）；
+ *   - script-src 只能是 'self'（可选追加 vt-plugin: 以加载运行期插件模块），
+ *     禁止 'unsafe-inline' / 'unsafe-eval' / 其他远程源；
  *   - connect-src 不得出现 localhost / 127.0.0.1 / ws:（生产走 IPC 与 file://）；
  *   - default-src 必须 'self'，object-src 必须 'none'。
  *
@@ -41,8 +42,17 @@ export function checkCspText(csp) {
   if (!csp) return ['缺少 Content-Security-Policy meta']
   const map = directivesOf(csp)
   const script = map.get('script-src') || []
-  if (script.length !== 1 || script[0] !== "'self'") {
-    problems.push(`script-src 只允许 'self'，实际：${script.join(' ') || '(空)'}`)
+  const allowedScriptSources = ["'self'", 'vt-plugin:']
+  const scriptValid =
+    script.length >= 1 &&
+    script.length <= allowedScriptSources.length &&
+    script[0] === "'self'" &&
+    new Set(script).size === script.length &&
+    script.every((token) => allowedScriptSources.includes(token))
+  if (!scriptValid) {
+    problems.push(
+      `script-src 只允许 'self' 与可选的 vt-plugin:，实际：${script.join(' ') || '(空)'}`
+    )
   }
   const connect = map.get('connect-src') || []
   if (connect.length !== 1 || connect[0] !== "'self'") {
@@ -83,13 +93,19 @@ function checkRoot(root) {
 }
 
 const GOOD = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'"
+const GOOD_PLUGIN = "default-src 'self'; script-src 'self' vt-plugin:; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'"
 const BAD_SCRIPT = "default-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'"
+const BAD_EVAL = "default-src 'self'; script-src 'self' vt-plugin: 'unsafe-eval'; connect-src 'self'; object-src 'none'"
+const BAD_REMOTE = "default-src 'self'; script-src 'self' vt-plugin: https://example.com; connect-src 'self'; object-src 'none'"
 const BAD_CONNECT = "default-src 'self'; script-src 'self'; connect-src 'self' ws://localhost:*; object-src 'none'"
 
 function selfTest() {
   const cases = [
     { name: 'good', csp: GOOD, expect: 0 },
+    { name: 'good-plugin', csp: GOOD_PLUGIN, expect: 0 },
     { name: 'inline-script', csp: BAD_SCRIPT, expect: 1 },
+    { name: 'unsafe-eval', csp: BAD_EVAL, expect: 1 },
+    { name: 'remote-script', csp: BAD_REMOTE, expect: 1 },
     { name: 'localhost-connect', csp: BAD_CONNECT, expect: 1 },
     { name: 'missing-meta', csp: null, expect: 1 }
   ]

@@ -5,7 +5,7 @@
  * 页面组件签名统一使用 app/feature-types 的 FeaturePageProps（active/api/config/events）；
  * 本文件只描述积木内部的数据形状，不复制壳层类型。
  */
-import type { LibraryVideoItem } from '../../../../shared/types'
+import type { LibraryVideoItem } from '../../../../shared/contracts/library'
 
 /** 页面内提示级别。 */
 export type LibraryNoticeKind = 'info' | 'success' | 'warning' | 'error'

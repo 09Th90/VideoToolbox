@@ -8,7 +8,7 @@
  */
 import { Btn, FieldRow, Progress, Switch } from '../../../ui/primitives'
 import { DirField } from '../../../ui/DirField'
-import type { SubtitleApi } from '../../../../../shared/types'
+import type { SubtitleApi } from '../../../../../shared/contracts/ipc-api'
 import type { DownloadWorkspace } from '../hooks/useDownloadWorkspace'
 import { QualityList } from './QualityList'
 

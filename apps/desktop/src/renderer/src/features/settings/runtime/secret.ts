@@ -7,7 +7,10 @@
  *   2. 留空保存表示保留旧值（补丁会整键省略）；
  *   3. 本积木不做任何 console 输出配置值，提示只讲 key / 分组名。
  */
-import type { SecretState, SettingsSnapshot } from '../../../../../shared/types'
+import type {
+  SecretState,
+  SettingsSnapshot
+} from '../../../../../shared/contracts/settings'
 import type { SettingsField, SettingsValue } from '../schema/types'
 
 export const SECRET_MASK = '••••••••'
@@ -31,8 +34,8 @@ export function secretStateForKey(
   key: string
 ): SecretState | undefined {
   if (!snapshot) return undefined
-  if (key === 'ai.key') return snapshot.ai.key
-  if (key === 'asr.key') return snapshot.asr.key
+  if (key === 'ai.key' || key === 'ai.secret') return snapshot.ai.secret
+  if (key === 'asr.key' || key === 'asr.secret') return snapshot.asr.secret
   return undefined
 }
 

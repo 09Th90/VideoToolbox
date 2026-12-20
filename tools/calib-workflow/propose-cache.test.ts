@@ -13,7 +13,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 
-import { ProposeCache } from '../../packages/calib-workflow/src/index'
+import { ProposeCache } from '../../packages/calib/src/workflow/index'
 
 const createdDirs: string[] = []
 

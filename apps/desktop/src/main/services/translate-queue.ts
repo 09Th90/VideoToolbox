@@ -18,15 +18,19 @@
 import path from 'node:path'
 
 import type {
-  AppConfig,
-  CueDto,
   LogLevel,
-  LogScope,
+  LogScope
+} from '../../shared/contracts/common'
+import type {
+  AppConfig,
+  TranslateConfig
+} from '../../shared/contracts/settings'
+import type {
+  CueDto,
   TranslateBatchItemResult,
-  TranslateConfig,
   TranslateRunOptions,
   TranslateRunResult
-} from '../../shared/types'
+} from '../../shared/contracts/subtitle'
 import { getConfig } from './config'
 import { collectSubtitleSources } from './subtitle-scan'
 import {

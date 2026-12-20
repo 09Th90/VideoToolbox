@@ -10,6 +10,7 @@
  *   - 页面卸载 / 切页不 quit（quit 收口归应用退出，不暴露页面按钮）。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { SubtitleApi } from '../../../../shared/contracts/ipc-api'
 import type {
   LiveCommandAction,
   LiveConfigSnapshot,
@@ -24,9 +25,8 @@ import type {
   LiveSourceKind,
   LiveStateEvent,
   LiveStatus,
-  OverlayState,
-  SubtitleApi
-} from '../../../../shared/types'
+  OverlayState
+} from '../../../../shared/contracts/live'
 import type { FeatureConfigApi, FeatureEventsApi, FeatureShellContext } from '../../app/feature-types'
 import type { LogTone } from '../../ui/primitives'
 import { nowClock } from '../../lib/format'

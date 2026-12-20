@@ -1,6 +1,6 @@
 
 /**
- * 设置服务：原生 settings-store ↔ 渲染层设置视图的适配层（W1.3 起不再依赖 Python）。
+ * 设置服务：原生 settings-store ↔ 渲染层设置视图的适配层。
  *
  * 对外契约（与旧 Python 信封同形，渲染层无需感知实现变化）：
  *   get   → {ok:true, snapshot:{dirs,ai,asr,calib?,dataRoot?,capabilities?}}
@@ -8,7 +8,7 @@
  *   test  → {ok:true|false, target, message, detail, latencyMs, secretState}
  *
  * 本层负责三件事：
- * 1. 把设置页字段（ai.key / dirs.dataRoot / 协议中文标签 / calib 别名）规范成存储键；
+ * 1. 按 shared/settings-schema.ts 的 canonical 值校验设置补丁（密钥只接受 secret）；
  * 2. 把存储快照收窄为只读视图（密钥只给 configured + 固定掩码，绝不回显明文）；
  * 3. 失败一律返回可读的 {ok:false, code, error}，不伪报保存或测试成功。
  *
@@ -21,11 +21,21 @@
  *   invalid-patch   补丁不是对象 / 含未知字段 / 类型不符 / 互斥字段冲突
  *   empty-patch     补丁没有任何可提交字段
  *   invalid-target  测试目标不是 ai / asr
- *   python-contract 存储快照缺分区（保留旧错误码，渲染层按同一分支处理）
+ *   store-corrupt   存储快照缺分区，无法安全渲染
  *   test-failed     连通测试未通过
  *   unknown         其它异常（原始消息保留，便于排障）
  */
 import { DEFAULT_CONFIG } from '../../shared/defaults'
+import {
+  ASR_PROTOCOLS,
+  CALIB_SETTINGS_EFFORTS,
+  CALIB_SETTINGS_STYLES,
+  isCanonicalAsrProtocol,
+  isCanonicalCalibEffort,
+  isCanonicalCalibStyle,
+  migrateCalibEffort,
+  migrateCalibStyle
+} from '../../shared/settings-schema'
 import type {
   AiSettingsView,
   AsrSettingsView,
@@ -36,6 +46,7 @@ import type {
   SettingsCapabilities,
   SettingsErrorCode,
   SettingsGetResult,
+  SettingsIssueCode,
   SettingsPatch,
   SettingsPatchResult,
   SettingsSecretAction,
@@ -44,7 +55,7 @@ import type {
   SettingsTarget,
   SettingsTestOptions,
   SettingsTestResult
-} from '../../shared/types'
+} from '../../shared/contracts/settings'
 import { syncAsrToEngine } from './asr-engine-sync'
 import {
   applySettingsRequest,
@@ -66,7 +77,6 @@ const AI_PATCH_FIELDS = [
   'textModel',
   'visionModel',
   'contextTokens',
-  'key',
   'secret',
   'clearSecret'
 ] as const
@@ -81,7 +91,6 @@ const ASR_PATCH_FIELDS = [
   'separate',
   'localModel',
   'localModelDir',
-  'key',
   'secret',
   'clearSecret'
 ] as const
@@ -98,131 +107,26 @@ const CALIB_PATCH_FIELDS = [
 ] as const
 const TOP_PATCH_FIELDS = ['ai', 'asr', 'dirs', 'calib', 'dataRoot'] as const
 
-const CALIB_STYLE_VALUES = ['', 'auto', 'term', 'term-locked', 'rewrite'] as const
-const CALIB_EFFORT_VALUES = ['low', 'medium', 'high', 'xhigh', 'max'] as const
-
-/** 旧 TS 中文 effort → Python 键；迁移与视图兼容都用这一张表。 */
-const CALIB_EFFORT_ALIASES: Readonly<Record<string, CalibSettingsView['reasoningEffort']>> = {
-  低: 'low',
-  中: 'medium',
-  高: 'high',
-  极高: 'xhigh',
-  极致: 'max'
-}
-
-/** auto / term 是旧别名：写目标时归一为 canonical（'' / term-locked）。 */
-function canonicalCalibStyle(value: string): CalibSettingsView['style'] | null {
-  const raw = value.trim()
-  if (raw === '' || raw === 'auto') return ''
-  if (raw === 'term' || raw === 'term-locked') return 'term-locked'
-  if (raw === 'rewrite') return 'rewrite'
-  return null
-}
-
-function canonicalCalibEffort(value: string): CalibSettingsView['reasoningEffort'] | null {
-  const raw = value.trim()
-  const alias = CALIB_EFFORT_ALIASES[raw]
-  if (alias) return alias
-  return (CALIB_EFFORT_VALUES as readonly string[]).includes(raw)
-    ? (raw as CalibSettingsView['reasoningEffort'])
-    : null
-}
-
-/** 界面协议标签 → Python 规范值（dashscope 是 chat_audio 的历史键）。 */
-const ASR_PROTOCOL_TO_PYTHON: Readonly<Record<string, string>> = {
-  auto: 'auto',
-  openai: 'openai',
-  azure: 'azure',
-  chat_audio: 'chat_audio',
-  dashscope: 'chat_audio',
-  deepgram: 'deepgram',
-  elevenlabs: 'elevenlabs',
-  gemini: 'gemini',
-  volcengine: 'volcengine',
-  assemblyai: 'assemblyai',
-  dashscope_realtime: 'dashscope_realtime',
-  dashscope_native: 'dashscope_native',
-  dashscope_filetrans: 'dashscope_filetrans',
-  '自动识别（推荐）': 'auto',
-  'OpenAI Whisper 兼容': 'openai',
-  'Azure OpenAI': 'azure',
-  'Chat 音频转写（百炼 / MiMo）': 'chat_audio',
-  Deepgram: 'deepgram',
-  'ElevenLabs Scribe': 'elevenlabs',
-  'Google Gemini': 'gemini',
-  '火山引擎（豆包）': 'volcengine',
-  'AssemblyAI': 'assemblyai',
-  '百炼实时（WebSocket）': 'dashscope_realtime',
-  '百炼原生（ASR 专用端点）': 'dashscope_native',
-  '百炼 Filetrans（异步转写）': 'dashscope_filetrans',
-  '百炼异步文件转写': 'dashscope_filetrans'
-}
-
-/** 规范值 → 界面标签，与 Python `settings_page.ASR_PROTO_LABELS` 逐字一致。 */
-export const ASR_PROTOCOL_TO_VIEW: Readonly<Record<string, string>> = {
-  auto: '自动识别（推荐）',
-  openai: 'OpenAI Whisper 兼容',
-  azure: 'Azure OpenAI',
-  chat_audio: 'Chat 音频转写（百炼 / MiMo）',
-  dashscope: 'Chat 音频转写（百炼 / MiMo）',
-  deepgram: 'Deepgram',
-  elevenlabs: 'ElevenLabs Scribe',
-  gemini: 'Google Gemini',
-  volcengine: '火山引擎（豆包）',
-  assemblyai: 'AssemblyAI',
-  dashscope_realtime: '百炼实时（WebSocket）',
-  dashscope_native: '百炼原生（ASR 专用端点）',
-  dashscope_filetrans: '百炼 Filetrans（异步转写）'
-}
-
-/** 差分门禁用：Python `ASR_PROTO_KEYS` 顺序，与上面的映射同源。 */
-export const ASR_PROTOCOL_KEYS = [
-  'auto',
-  'openai',
-  'azure',
-  'chat_audio',
-  'deepgram',
-  'elevenlabs',
-  'gemini',
-  'volcengine',
-  'assemblyai',
-  'dashscope_realtime',
-  'dashscope_native',
-  'dashscope_filetrans'
-] as const
-
-/**
- * 可注入依赖：`timeoutMs` 控制原生连通测试的超时。
- * `runner` / `config` 仅为兼容旧调用签名保留，已不参与设置读写（W1.3 去 Python）。
- */
+/** 可注入依赖：`timeoutMs` 控制原生连通测试的超时。 */
 export interface SettingsServiceDeps {
-  /** @deprecated 设置服务不再调用 Python 或任何外部 runner。 */
-  readonly runner?: unknown
-  /** @deprecated 设置服务不再调用 Python。 */
-  readonly config?: unknown
   readonly timeoutMs?: number
 }
 
-/**
- * 请求本身的校验失败（未写盘）。
- * `pythonCode` / `field` 与 Python 设置服务同词表（invalid_request / unknown_field / invalid_value），
- * 用于差分门禁与旧错误分支兼容；`code` 仍是渲染层使用的 SettingsErrorCode。
- */
+/** 请求本身的校验失败（未写盘）。`code` 是渲染层使用的 SettingsErrorCode。 */
 class SettingsRequestError extends Error {
   readonly code: SettingsErrorCode
-  readonly pythonCode: string
+  readonly issue?: SettingsIssueCode
   readonly field?: string
 
   constructor(
     code: SettingsErrorCode,
     message: string,
-    detail: { pythonCode?: string; field?: string } = {}
+    detail: { issue?: SettingsIssueCode; field?: string } = {}
   ) {
     super(message)
     this.name = 'SettingsRequestError'
     this.code = code
-    this.pythonCode =
-      detail.pythonCode ?? (code === 'empty-patch' ? 'invalid_request' : 'invalid_value')
+    this.issue = detail.issue ?? (code === 'empty-patch' ? 'invalid-request' : 'invalid-value')
     if (detail.field) this.field = detail.field
   }
 }
@@ -233,11 +137,11 @@ interface SecretIntent {
 }
 
 interface NormalizedPatch {
-  /** 交给 Python 的规范请求体；密钥只在这里，随 stdin 发送。 */
+  /** 交给 settings-store 的规范请求体；密钥只在这里，不进入任何日志或返回值。 */
   request: Record<string, unknown>
   /** 视图路径，供 changed 兜底与界面定位。 */
   keys: string[]
-  /** 本次补丁携带的明文密钥，仅用于脱敏与 argv 双保险，不缓存。 */
+  /** 本次补丁携带的明文密钥，仅用于脱敏，不缓存。 */
   secrets: string[]
   intent: SecretIntent
 }
@@ -246,7 +150,7 @@ interface SettingsFailure {
   ok: false
   code: SettingsErrorCode
   error: string
-  pythonCode?: string
+  issue?: SettingsIssueCode
   field?: string
 }
 
@@ -277,19 +181,9 @@ function configuredState(configured: boolean): { configured: boolean; masked: st
   return { configured, masked: configured ? SECRET_MASK : '' }
 }
 
-const SECRET_FLAGS = ['secretConfigured', 'keyConfigured', 'key_configured', 'keySet', 'key_set', 'hasKey', 'has_key'] as const
-
-/** 密钥只读状态：优先 Python 的 secretConfigured，其次兼容旧 key 字段。 */
+/** 密钥只读状态：只认内部存储载荷的 secretConfigured。 */
 function secretState(source: Record<string, unknown>): { configured: boolean; masked: string } {
-  for (const flag of SECRET_FLAGS) {
-    const value = source[flag]
-    if (typeof value === 'boolean') return configuredState(value)
-  }
-
-  const raw = source.key
-  if (typeof raw === 'string') return configuredState(raw.trim().length > 0)
-  if (isRecord(raw) && typeof raw.configured === 'boolean') return configuredState(raw.configured)
-  return configuredState(false)
+  return configuredState(source.secretConfigured === true)
 }
 
 function stringField(source: Record<string, unknown>, key: string, fallback: string): string {
@@ -304,16 +198,6 @@ function booleanField(source: Record<string, unknown>, key: string, fallback: bo
 
 function asrModeField(value: unknown): AsrSettingsView['mode'] {
   return value === 'service' || value === 'local' ? value : DEFAULT_CONFIG.asr.mode
-}
-
-function protocolToPython(value: string): string {
-  const raw = value.trim()
-  return ASR_PROTOCOL_TO_PYTHON[raw] ?? ASR_PROTOCOL_TO_PYTHON[raw.toLowerCase()] ?? raw
-}
-
-function protocolToView(value: string): string {
-  const raw = value.trim()
-  return ASR_PROTOCOL_TO_VIEW[raw] ?? ASR_PROTOCOL_TO_VIEW[raw.toLowerCase()] ?? raw
 }
 
 function sectionObject(value: unknown, name: string): Record<string, unknown> | null {
@@ -337,7 +221,7 @@ function rejectUnknownFields(
     throw new SettingsRequestError(
       'invalid-patch',
       'asr.smartSplit / asr.wordTimestamps 仍由 TS 配置持有，未迁移到设置服务的存储层。',
-      { pythonCode: 'unknown_field', field: 'asr.smartSplit' }
+      { issue: 'unknown-field', field: 'asr.smartSplit' }
     )
   }
   for (const key of Object.keys(raw)) {
@@ -345,7 +229,7 @@ function rejectUnknownFields(
       throw new SettingsRequestError(
         'invalid-patch',
         `不支持的设置项：${section}.${key}。`,
-        { pythonCode: 'unknown_field', field: `${section}.${key}` }
+        { issue: 'unknown-field', field: `${section}.${key}` }
       )
     }
   }
@@ -393,27 +277,22 @@ function readInteger(
 }
 
 /**
- * 解析密钥：设置页用 key，Python 契约用 secret，二者等价。
- * 空串 = 保留；clearSecret=true 才清除。两者同时给非空值交给 Python 报 secret_conflict。
+ * 解析密钥：只接受 canonical 字段 secret。
+ * 空串 = 保留；clearSecret=true 才清除；二者同时给非空值直接拒绝。
  */
 function resolveSecret(
   raw: Record<string, unknown>,
   section: 'ai' | 'asr'
 ): { value: string; action: SettingsSecretAction } {
-  const hasKey = 'key' in raw
-  const hasSecret = 'secret' in raw
-  const keyValue = readString(raw, 'key', section)
-  const secretValue = readString(raw, 'secret', section)
-
-  if (hasKey && hasSecret && keyValue !== secretValue) {
+  const value = readString(raw, 'secret', section) ?? ''
+  const clear = readBoolean(raw, 'clearSecret', section) === true
+  if (clear && value) {
     throw new SettingsRequestError(
       'invalid-patch',
-      `${section}.key 与 ${section}.secret 不能给出不同值（二者等价）。`
+      `${section}.secret 与 ${section}.clearSecret 不能同时使用。`,
+      { issue: 'invalid-request', field: `${section}.secret` }
     )
   }
-
-  const value = (hasSecret ? secretValue : keyValue) ?? ''
-  const clear = readBoolean(raw, 'clearSecret', section) === true
   return { value, action: clear ? 'cleared' : value ? 'updated' : 'kept' }
 }
 
@@ -453,11 +332,11 @@ function normalizeAiSection(value: unknown): {
   if (secret.value) {
     patch.secret = secret.value
     secrets.push(secret.value)
-    keys.push('ai.key')
+    keys.push('ai.secret')
   }
   if (secret.action === 'cleared') {
     patch.clearSecret = true
-    keys.push('ai.key')
+    keys.push('ai.secret')
   }
   if (!keys.length) return null
   return { patch, keys, secrets, action: secret.action }
@@ -504,12 +383,14 @@ function normalizeAsrSection(value: unknown): {
 
   if ('protocol' in raw) {
     const protocol = raw.protocol
-    if (typeof protocol !== 'string') {
-      throw new SettingsRequestError('invalid-patch', 'asr.protocol 必须是字符串。', {
-        field: 'asr.protocol'
-      })
+    if (!isCanonicalAsrProtocol(protocol)) {
+      throw new SettingsRequestError(
+        'invalid-patch',
+        `asr.protocol 只能是 ${ASR_PROTOCOLS.join(' / ')}。`,
+        { issue: 'invalid-value', field: 'asr.protocol' }
+      )
     }
-    patch.protocol = protocolToPython(protocol)
+    patch.protocol = protocol
     keys.push('asr.protocol')
   }
 
@@ -517,11 +398,11 @@ function normalizeAsrSection(value: unknown): {
   if (secret.value) {
     patch.secret = secret.value
     secrets.push(secret.value)
-    keys.push('asr.key')
+    keys.push('asr.secret')
   }
   if (secret.action === 'cleared') {
     patch.clearSecret = true
-    keys.push('asr.key')
+    keys.push('asr.secret')
   }
   if (!keys.length) return null
   return { patch, keys, secrets, action: secret.action }
@@ -565,6 +446,7 @@ function normalizeDataRootSection(value: unknown): {
 
   if (reset === true && path) {
     throw new SettingsRequestError('invalid-patch', 'dataRoot.reset 与 dataRoot.path 不能同时使用。', {
+      issue: 'invalid-request',
       field: 'dataRoot.path'
     })
   }
@@ -582,8 +464,7 @@ function normalizeDataRootSection(value: unknown): {
 }
 
 /**
- * AI 校准六字段：只接受契约字段名；旧别名（auto / term / 中文 effort）
- * 在写目标前归一，避免存储到别名值。
+ * AI 校准六字段：只接受 canonical 字段值；旧存储别名在 settings-store 读取迁移层归一。
  */
 function normalizeCalibSection(value: unknown): {
   patch: Record<string, unknown>
@@ -608,16 +489,15 @@ function normalizeCalibSection(value: unknown): {
   }
 
   if ('style' in raw) {
-    const style = readString(raw, 'style', 'calib')
-    const canonical = style === undefined ? null : canonicalCalibStyle(style)
-    if (canonical === null) {
+    const style = raw.style
+    if (!isCanonicalCalibStyle(style)) {
       throw new SettingsRequestError(
         'invalid-patch',
-        `calib.style 只能是 ${CALIB_STYLE_VALUES.join(' / ')}。`,
-        { field: 'calib.style' }
+        `calib.style 只能是 ${CALIB_SETTINGS_STYLES.map((item) => `'${item}'`).join(' / ')}。`,
+        { issue: 'invalid-value', field: 'calib.style' }
       )
     }
-    patch.style = canonical
+    patch.style = style
     keys.push('calib.style')
   }
 
@@ -630,16 +510,15 @@ function normalizeCalibSection(value: unknown): {
   }
 
   if ('reasoningEffort' in raw) {
-    const effort = readString(raw, 'reasoningEffort', 'calib')
-    const canonical = effort === undefined ? null : canonicalCalibEffort(effort)
-    if (canonical === null) {
+    const effort = raw.reasoningEffort
+    if (!isCanonicalCalibEffort(effort)) {
       throw new SettingsRequestError(
         'invalid-patch',
-        `calib.reasoningEffort 只能是 ${CALIB_EFFORT_VALUES.join(' / ')}（或旧中文标签）。`,
-        { field: 'calib.reasoningEffort' }
+        `calib.reasoningEffort 只能是 ${CALIB_SETTINGS_EFFORTS.join(' / ')}。`,
+        { issue: 'invalid-value', field: 'calib.reasoningEffort' }
       )
     }
-    patch.reasoningEffort = canonical
+    patch.reasoningEffort = effort
     keys.push('calib.reasoningEffort')
   }
 
@@ -658,7 +537,7 @@ function normalizePatch(input: unknown): NormalizedPatch {
       throw new SettingsRequestError(
         'invalid-patch',
         `设置补丁不支持分区：${section}（只允许 ai / asr / dirs / calib / dataRoot）。`,
-        { pythonCode: 'unknown_field', field: section }
+        { issue: 'unknown-field', field: section }
       )
     }
   }
@@ -699,7 +578,7 @@ function normalizePatch(input: unknown): NormalizedPatch {
   const dataRoot = normalizeDataRootSection(input.dataRoot)
   if (dataRoot) keys.push(...dataRoot.keys)
 
-  // dirs.dataRoot 是设置页字段，Python 需要独立的 dataRoot.path。
+  // dirs.dataRoot 是设置页字段，存储层使用独立的 dataRoot.path。
   let rootPath = dirs?.dataRootPath
   if (dataRoot?.patch.path) {
     const explicit = String(dataRoot.patch.path)
@@ -707,13 +586,14 @@ function normalizePatch(input: unknown): NormalizedPatch {
       throw new SettingsRequestError(
         'invalid-patch',
         'dirs.dataRoot 与 dataRoot.path 不能给出不同路径。',
-        { field: 'dataRoot.path' }
+        { issue: 'invalid-request', field: 'dataRoot.path' }
       )
     }
     rootPath = explicit
   }
   if (dataRoot?.patch.reset === true && rootPath) {
     throw new SettingsRequestError('invalid-patch', 'dataRoot.reset 与 dirs.dataRoot 不能同时使用。', {
+      issue: 'invalid-request',
       field: 'dataRoot.path'
     })
   }
@@ -735,7 +615,7 @@ function failureOf(error: unknown, secrets: readonly string[] = []): SettingsFai
       ok: false,
       code: error.code,
       error: redactSettingsText(error.message, secrets),
-      pythonCode: error.pythonCode,
+      issue: error.issue,
       field: error.field
     }
   }
@@ -777,20 +657,17 @@ function viewInteger(
     : fallback
 }
 
-/** Python 返回的 calib 分区收窄；字段缺失/非法时按契约默认值回退，不回显明文。 */
 function normalizeCalibView(raw: unknown): CalibSettingsView | undefined {
   if (!isRecord(raw)) return undefined
-  const style = canonicalCalibStyle(stringField(raw, 'style', CALIB_DEFAULTS.style))
-  const effort = canonicalCalibEffort(
-    stringField(raw, 'reasoningEffort', CALIB_DEFAULTS.reasoningEffort)
-  )
+  const style = migrateCalibStyle(raw.style)
+  const effort = migrateCalibEffort(raw.reasoningEffort)
   return {
     chunkCues: viewInteger(raw, 'chunkCues', CALIB_DEFAULTS.chunkCues, 20, 1000),
     maxChars: viewInteger(raw, 'maxChars', CALIB_DEFAULTS.maxChars, 1000, 200000),
-    style: style === null ? CALIB_DEFAULTS.style : style,
+    style: style ?? CALIB_DEFAULTS.style,
     thinking: booleanField(raw, 'thinking', CALIB_DEFAULTS.thinking),
     webEnabled: booleanField(raw, 'webEnabled', CALIB_DEFAULTS.webEnabled),
-    reasoningEffort: effort === null ? CALIB_DEFAULTS.reasoningEffort : effort,
+    reasoningEffort: effort ?? CALIB_DEFAULTS.reasoningEffort,
     agentV3: booleanField(raw, 'agentV3', false)
   }
 }
@@ -843,8 +720,8 @@ function normalizeCapabilities(raw: unknown): SettingsCapabilities | undefined {
 }
 
 /**
- * 把 Python 返回的 settings 对象收窄成设置页可安全使用的快照。
- * 只挑白名单字段：Python 多返回的任何内容（包括明文 key）都会被丢弃。
+ * 把存储层载荷收窄成设置页可安全使用的快照。
+ * 只挑白名单字段：载荷中即便混入明文也会被丢弃。
  */
 function normalizeSnapshot(raw: unknown): SettingsSnapshot | null {
   if (!isRecord(raw)) return null
@@ -874,26 +751,25 @@ function normalizeSnapshot(raw: unknown): SettingsSnapshot | null {
   const aiSecret = secretState(aiRaw)
   const ai: AiSettingsView = {
     enabled: booleanField(aiRaw, 'enabled', DEFAULT_CONFIG.ai.enabled),
-    key: aiSecret,
+    secret: aiSecret,
     baseUrl: stringField(aiRaw, 'baseUrl', DEFAULT_CONFIG.ai.baseUrl),
     textModel: stringField(aiRaw, 'textModel', DEFAULT_CONFIG.ai.textModel),
     visionModel: stringField(aiRaw, 'visionModel', DEFAULT_CONFIG.ai.visionModel),
     contextTokens: viewInteger(aiRaw, 'contextTokens', 0, 0, 2_000_000),
     discovered: sanitizeAiDiscovered(aiRaw.discovered)
   }
-  if (typeof aiRaw.secretConfigured === 'boolean') ai.secretConfigured = aiRaw.secretConfigured
   if (typeof aiRaw.configured === 'boolean') ai.configured = aiRaw.configured
 
   const asrSecret = secretState(asrRaw)
   const asr: AsrSettingsView = {
     mode: asrModeField(asrRaw.mode),
     baseUrl: stringField(asrRaw, 'baseUrl', DEFAULT_CONFIG.asr.baseUrl),
-    key: asrSecret,
+    secret: asrSecret,
     model: stringField(asrRaw, 'model', DEFAULT_CONFIG.asr.model),
     prompt: stringField(asrRaw, 'prompt', DEFAULT_CONFIG.asr.prompt),
     protocol: stringField(asrRaw, 'protocol', DEFAULT_CONFIG.asr.protocol),
     language: stringField(asrRaw, 'language', DEFAULT_CONFIG.asr.language),
-    // Python 契约不持有这两个字段；保留默认值只为兼容设置页的旧结构，不参与写入。
+    // 未迁移字段：保留默认值只为兼容设置页的旧结构，不参与写入。
     smartSplit: booleanField(asrRaw, 'smartSplit', DEFAULT_CONFIG.asr.smartSplit),
     wordTimestamps: booleanField(asrRaw, 'wordTimestamps', DEFAULT_CONFIG.asr.wordTimestamps),
     localModel: stringField(asrRaw, 'localModel', DEFAULT_CONFIG.asr.localModel),
@@ -901,7 +777,6 @@ function normalizeSnapshot(raw: unknown): SettingsSnapshot | null {
     diarize: booleanField(asrRaw, 'diarize', DEFAULT_CONFIG.asr.diarize),
     separate: booleanField(asrRaw, 'separate', DEFAULT_CONFIG.asr.separate)
   }
-  if (typeof asrRaw.secretConfigured === 'boolean') asr.secretConfigured = asrRaw.secretConfigured
   if (typeof asrRaw.configured === 'boolean') asr.configured = asrRaw.configured
   if (typeof asrRaw.ready === 'boolean') asr.ready = asrRaw.ready
 
@@ -920,27 +795,18 @@ function normalizeSnapshot(raw: unknown): SettingsSnapshot | null {
 
 /**
  * 把「刚提交的密钥意图」叠加到快照上。
- * Python 的 secretConfigured 本身已反映写入结果；这里只处理响应缺失该字段的兼容情形，
- * 不保存明文，只给出 configured + 遮罩。
+ * 快照不含明文，只给出 configured + 遮罩。
  */
 function withSecretIntent(snapshot: SettingsSnapshot, intent: SecretIntent): SettingsSnapshot {
   if (!intent.ai && !intent.asr) return snapshot
   const next = { ...snapshot }
   if (intent.ai && intent.ai !== 'kept') {
     const configured = intent.ai === 'updated'
-    next.ai = {
-      ...snapshot.ai,
-      key: configuredState(configured),
-      secretConfigured: configured
-    }
+    next.ai = { ...snapshot.ai, secret: configuredState(configured) }
   }
   if (intent.asr && intent.asr !== 'kept') {
     const configured = intent.asr === 'updated'
-    next.asr = {
-      ...snapshot.asr,
-      key: configuredState(configured),
-      secretConfigured: configured
-    }
+    next.asr = { ...snapshot.asr, secret: configuredState(configured) }
   }
   return next
 }
@@ -971,8 +837,8 @@ function changedPaths(
       ? (raw as string[])
       : [...fallback]
   const out = source.map(viewPath)
-  if (intent.ai === 'updated' || intent.ai === 'cleared') out.push('ai.key')
-  if (intent.asr === 'updated' || intent.asr === 'cleared') out.push('asr.key')
+  if (intent.ai === 'updated' || intent.ai === 'cleared') out.push('ai.secret')
+  if (intent.asr === 'updated' || intent.asr === 'cleared') out.push('asr.secret')
   return [...new Set(out)]
 }
 
@@ -1012,7 +878,8 @@ export async function getSettings(_deps: SettingsServiceDeps = {}): Promise<Sett
     if (!snapshot) {
       return {
         ok: false,
-        code: 'python-contract',
+        code: 'store-corrupt',
+        issue: 'invalid-request',
         error: '设置快照缺少 dirs / ai / asr 分区，无法安全渲染设置。'
       }
     }
@@ -1201,7 +1068,7 @@ export async function testSettings(
       message: failure.error,
       error: failure.error,
       code: failure.code,
-      pythonCode: failure.pythonCode,
+      issue: failure.issue,
       field: failure.field
     }
   }

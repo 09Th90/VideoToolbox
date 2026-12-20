@@ -4,7 +4,8 @@
  *
  * 分工与 media-python.ts / subtitle-python.ts 一致：
  * - `python-cli.ts` 负责进程、stdin/stdout、stderr 流、超时与进程树终止；
- * - 本文件负责请求信封、NDJSON 日志/进度、响应校验与 wire → DTO 映射；
+ * - `python-service-client.ts` 负责入口解析、请求信封、NDJSON、响应校验与统一脱敏；
+ * - 本文件只保留 op 参数归一化、策略配置与 wire → DTO 映射；
  * - IPC handler（ipc/features/edit.ts）只做参数传递与 runtime 事件转发；
  * - 引擎单源是 subtitle_editor_core（服务壳只包 JSON），TS 不重实现任何原语（ADR-0003 D1/D4）。
  *
@@ -21,10 +22,12 @@
  * 7. 入口候选只认 `_editor_cli|_editor_service.py`，默认 `src/features/_editor_cli.py`，
  *    VT_EDITOR_SERVICE_ENTRY 可覆盖；deps（runner / 回调）可注入，单测用 fake runner。
  */
-import { randomUUID } from 'node:crypto'
-import fs from 'node:fs'
 import path from 'node:path'
 
+import type {
+  LogLevel,
+  LogScope
+} from '../../shared/contracts/common'
 import type {
   AssStyle,
   EditorCue,
@@ -39,22 +42,28 @@ import type {
   EditorTransformOptions,
   EditorTransformResult,
   EditorWaveformOptions,
-  EditorWaveformResult,
-  LogLevel,
-  LogScope
-} from '../../shared/types'
+  EditorWaveformResult
+} from '../../shared/contracts/editor'
+import type { PythonCliOutcome } from './python-cli'
 import {
-  PYTHON_ROOT_ENV,
-  PythonCliError,
-  createPythonCliRunner,
-  defaultPythonExecutable,
-  getPythonCliOverrides,
-  type PythonCliOutcome
-} from './python-cli'
+  createPythonServiceInvoker,
+  createPythonServiceRunner,
+  resolvePythonServiceConfig,
+  type PythonServiceCall,
+  type PythonServiceConfig,
+  type PythonServiceEnvelope,
+  type PythonServiceError,
+  type PythonServiceRequest
+} from './python-service-client'
 
 /** 编辑服务入口（默认 <Python root>/src/features/_editor_cli.py）。 */
 export const EDITOR_SERVICE_ENTRY_ENV = 'VT_EDITOR_SERVICE_ENTRY'
-const EDITOR_CLI_ENTRY_REL = ['src', 'features', '_editor_cli.py'] as const
+const EDITOR_ENTRY_SPEC = {
+  envKey: EDITOR_SERVICE_ENTRY_ENV,
+  entryPattern: /(?:^|[\\/])(?:_editor_cli|_editor_service)\.py$/,
+  defaultRel: ['src', 'features', '_editor_cli.py'],
+  label: '编辑服务'
+} as const
 
 /** 独立 32 MiB stdout 上限。 */
 export const EDITOR_MAX_STDOUT_BYTES = 32 * 1024 * 1024
@@ -72,20 +81,6 @@ export const EDITOR_OP_TIMEOUT_MS = {
   waveform: 0
 } as const
 
-/** op → 超时表键。 */
-function editorOpTimeout(op: EditorOp): number {
-  switch (op) {
-    case 'editor.load':
-      return EDITOR_OP_TIMEOUT_MS.load
-    case 'editor.save':
-      return EDITOR_OP_TIMEOUT_MS.save
-    case 'editor.transform':
-      return EDITOR_OP_TIMEOUT_MS.transform
-    case 'editor.waveform':
-      return EDITOR_OP_TIMEOUT_MS.waveform
-  }
-}
-
 export type EditorErrorCode =
   | 'load-failed'
   | 'save-failed'
@@ -99,49 +94,15 @@ export type EditorErrorCode =
   | 'internal'
   | 'response-too-large'
 
-export interface EditorErrorPayload {
-  code: EditorErrorCode
-  message: string
-  detail?: string | null
-  retryable: boolean
-}
-
-export interface EditorEnvelope {
-  version: '1.0.0'
-  requestId: string
-  op: EditorOp
-  ok: boolean
-  status: 'ok' | 'failed' | 'timeout'
-  error: EditorErrorPayload | null
-  result: Record<string, unknown> | null
-}
-
-export interface EditorServiceRequest {
-  version: '1.0.0'
-  requestId: string
-  op: EditorOp
-  params: Record<string, unknown>
-}
+export type EditorErrorPayload = PythonServiceError<EditorErrorCode>
+export type EditorStatus = 'ok' | 'failed' | 'timeout'
+export type EditorEnvelope = PythonServiceEnvelope<EditorOp, EditorErrorCode, EditorStatus>
+export type EditorServiceRequest = PythonServiceRequest<EditorOp>
 
 /** 执行器入参：请求 JSON 一律走 stdin，stderr 只按行回调。 */
-export interface EditorServiceCall {
-  request: EditorServiceRequest
-  timeoutMs: number
-  idleTimeoutMs: number
-  maxStdoutBytes: number
-  onStderrLine?: (line: string) => void
-  signal?: AbortSignal
-}
-
+export type EditorServiceCall = Omit<PythonServiceCall<EditorOp>, 'secrets'>
 export type EditorServiceRunner = (call: EditorServiceCall) => Promise<PythonCliOutcome>
-
-/** 解析后的编辑服务定位信息。 */
-export interface EditorServiceConfig {
-  root: string
-  executable: string
-  entry: string
-  env?: NodeJS.ProcessEnv
-}
+export type EditorServiceConfig = PythonServiceConfig
 
 /** 日志/进度回调：handler 转成 runtime 事件，测试直接收集。 */
 export interface EditorAdapterDeps {
@@ -153,54 +114,6 @@ export interface EditorAdapterDeps {
   requestId?: () => string
 }
 
-function firstNonEmpty(values: Array<string | undefined>): string {
-  for (const value of values) {
-    const trimmed = (value || '').trim()
-    if (trimmed) return trimmed
-  }
-  return ''
-}
-
-interface EditorEntryCandidate {
-  label: string
-  path: string
-}
-
-/**
- * 编辑服务入口候选（按优先级）：
- * 1. `configurePythonCli({ entry })` 的显式编辑入口（只接受 `_editor_cli|_editor_service.py` 文件名）；
- * 2. `VT_EDITOR_SERVICE_ENTRY`；
- * 3. Python 工程默认壳 `src/features/_editor_cli.py`（可能由并行任务稍后落地）。
- */
-function editorEntryCandidates(
-  root: string,
-  env: NodeJS.ProcessEnv,
-  overrides: { entry?: string }
-): EditorEntryCandidate[] {
-  const candidates: EditorEntryCandidate[] = []
-  const override = (overrides.entry || '').trim()
-  if (override && /(?:^|[\\/])(?:_editor_cli|_editor_service)\.py$/.test(override)) {
-    candidates.push({ label: 'configurePythonCli.entry', path: path.resolve(override) })
-  }
-
-  const envEntry = (env[EDITOR_SERVICE_ENTRY_ENV] || '').trim()
-  if (envEntry) {
-    candidates.push({ label: EDITOR_SERVICE_ENTRY_ENV, path: path.resolve(envEntry) })
-  }
-
-  candidates.push({
-    label: '默认入口',
-    path: path.join(root, ...EDITOR_CLI_ENTRY_REL)
-  })
-
-  const seen = new Set<string>()
-  return candidates.filter((candidate) => {
-    const key = path.resolve(candidate.path)
-    if (seen.has(key)) return false
-    seen.add(key)
-    return true
-  })
-}
 
 /**
  * 解析编辑服务入口。root / executable 与 python-cli 共用同一套显式配置与环境变量。
@@ -208,60 +121,13 @@ function editorEntryCandidates(
 export function resolveEditorServiceConfig(
   env: NodeJS.ProcessEnv = process.env
 ): EditorServiceConfig {
-  const overrides = getPythonCliOverrides()
-  const rawRoot = firstNonEmpty([overrides.root, env[PYTHON_ROOT_ENV]])
-  if (!rawRoot) {
-    throw new PythonCliError(
-      'not-configured',
-      `未配置 Python 根目录：请设置 ${PYTHON_ROOT_ENV}，或在启动时调用 configurePythonCli({ root })。`
-    )
-  }
-
-  const root = path.resolve(rawRoot)
-  if (!fs.existsSync(root)) {
-    throw new PythonCliError('missing-root', `Python 根目录不存在：${root}。`)
-  }
-
-  const executable = firstNonEmpty([
-    overrides.executable,
-    env['VT_PYTHON_EXE'],
-    defaultPythonExecutable(root)
-  ])
-  const candidates = editorEntryCandidates(root, env, overrides)
-  const entry = candidates.find((candidate) => fs.existsSync(candidate.path))?.path
-  if (!entry) {
-    const checked = candidates
-      .map((candidate) => `- ${candidate.label}: ${candidate.path}`)
-      .join('\n')
-    throw new PythonCliError(
-      'missing-entry',
-      `编辑服务入口不存在。已检查以下候选：\n${checked}\n请检查 ${PYTHON_ROOT_ENV} 或 ${EDITOR_SERVICE_ENTRY_ENV}。`
-    )
-  }
-
-  return { root, executable, entry, env: overrides.env }
+  return resolvePythonServiceConfig({ ...EDITOR_ENTRY_SPEC, env })
 }
 
 /** 生产执行器：请求 JSON 一律走 stdin，stderr 只按行回调。 */
 export function createEditorServiceRunner(config: EditorServiceConfig): EditorServiceRunner {
-  const cli = createPythonCliRunner({
-    root: config.root,
-    executable: config.executable,
-    entry: config.entry,
-    timeoutMs: 0,
-    env: config.env
-  })
-
-  return (call) =>
-    cli({
-      args: [],
-      stdin: JSON.stringify(call.request),
-      timeoutMs: call.timeoutMs,
-      idleTimeoutMs: call.idleTimeoutMs,
-      maxStdoutBytes: call.maxStdoutBytes,
-      onStderrLine: call.onStderrLine,
-      signal: call.signal
-    })
+  const shared = createPythonServiceRunner<EditorOp>(config)
+  return (call) => shared({ ...call, secrets: [] })
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -293,264 +159,26 @@ function isNonNegativeInt(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0
 }
 
-/** 响应信封的本地校验：requestId / version / op 回显，ok 与 status / error / result 一致性。 */
-function parseEnvelope(
-  stdout: string,
-  requestId: string,
-  op: EditorOp
-): EditorEnvelope | null {
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(stdout.replace(/^\uFEFF/, '').trim())
-  } catch {
-    return null
-  }
-  const record = asRecord(parsed)
-  if (!record) return null
-
-  if (record.version !== '1.0.0' || record.requestId !== requestId || record.op !== op) return null
-  if (typeof record.ok !== 'boolean') return null
-  // 编辑 op 无 partial / canceled（ADR §4）：出现即视为契约违约。
-  const status = asString(record.status) as EditorEnvelope['status']
-  if (!['ok', 'failed', 'timeout'].includes(status)) return null
-
-  const result = record.result === null ? null : asRecord(record.result)
-  let error: EditorErrorPayload | null = null
-  if (record.error !== null && record.error !== undefined) {
-    const errorRecord = asRecord(record.error)
-    if (!errorRecord || typeof errorRecord.code !== 'string' || typeof errorRecord.message !== 'string') {
-      return null
-    }
-    error = {
-      code: errorRecord.code as EditorErrorCode,
-      message: errorRecord.message,
-      detail: typeof errorRecord.detail === 'string' ? errorRecord.detail : null,
-      retryable: errorRecord.retryable === true
-    }
-  }
-
-  if (record.ok) {
-    if (status !== 'ok' || error !== null || result === null) return null
-  } else {
-    if (status === 'ok' || error === null) return null
-  }
-
-  return {
-    version: '1.0.0',
-    requestId,
-    op,
-    ok: record.ok,
-    status,
-    error,
-    result
-  }
-}
-
-interface StderrState {
-  requestId: string
-  lastSeq: number
-  onLog?: EditorAdapterDeps['onLog']
-  onProgress?: EditorAdapterDeps['onProgress']
-}
-
-const LOG_LEVELS = new Set(['dim', 'info', 'ok', 'warn', 'err'])
-
 /** 编辑服务四个 op 的事件全部固定 scope='edit'（ADR D11，播放器日志同样落 edit scope）。 */
 const EDITOR_SCOPE: LogScope = 'edit'
 
-/**
- * stderr NDJSON 单行处理。
- * 只有 `requestId` 匹配且 `seq` 严格递增的事件才会进入日志/进度；
- * 非 JSON 行或协议不合法的事件只作为诊断日志，绝不影响最终响应解析。
- */
-function handleStderrLine(line: string, state: StderrState): void {
-  const raw = line.trimEnd()
-  if (!raw.trim()) return
-
-  let event: Record<string, unknown> | null = null
-  try {
-    event = asRecord(JSON.parse(raw))
-  } catch {
-    event = null
-  }
-
-  if (event) {
-    const seq = typeof event.seq === 'number' && Number.isInteger(event.seq) ? event.seq : -1
-    const type = asString(event.type)
-    const validProtocol =
-      event.requestId === state.requestId &&
-      seq > state.lastSeq &&
-      seq >= 1 &&
-      (type === 'log' || type === 'progress')
-
-    if (validProtocol && type === 'log') {
-      const message = asString(event.message)
-      const level = asString(event.level)
-      if (message && LOG_LEVELS.has(level)) {
-        state.lastSeq = seq
-        state.onLog?.(EDITOR_SCOPE, message, level as LogLevel)
-        return
-      }
-    }
-
-    if (validProtocol && type === 'progress') {
-      const label = asString(event.label)
-      const pct = Math.max(0, Math.min(100, Math.round(asNumber(event.pct))))
-      if (label) {
-        state.lastSeq = seq
-        state.onProgress?.(EDITOR_SCOPE, label, pct)
-        return
-      }
-    }
-  }
-
-  // 非 JSON / 协议不符：只能作为日志，不会污染响应。
-  state.onLog?.(EDITOR_SCOPE, raw, 'dim')
-}
-
-interface InvokeOutcome {
-  envelope: EditorEnvelope
-  outcome: PythonCliOutcome | null
-}
-
-/** 统一调用：合成 canceled / timeout（含 idle 加固文案）/ response-too-large / internal 错误信封。 */
-async function invokeEditorService(
-  op: EditorOp,
-  params: Record<string, unknown>,
-  deps: EditorAdapterDeps,
-  options: {
-    timeoutMs?: number
-    requestId?: string
-  } = {}
-): Promise<InvokeOutcome> {
-  const requestId = options.requestId || deps.requestId?.() || randomUUID()
-  const timeoutMs = options.timeoutMs !== undefined ? Math.max(0, Math.floor(options.timeoutMs)) : editorOpTimeout(op)
-  const request: EditorServiceRequest = { version: '1.0.0', requestId, op, params }
-
-  const state: StderrState = {
-    requestId,
-    lastSeq: 0,
-    onLog: deps.onLog,
-    onProgress: deps.onProgress
-  }
-
-  let runner: EditorServiceRunner
-  try {
-    runner =
-      deps.runner ??
-      createEditorServiceRunner(deps.config ?? resolveEditorServiceConfig())
-  } catch (error) {
-    return {
-      envelope: failureEnvelope(op, requestId, 'internal', errorMessage(error)),
-      outcome: null
-    }
-  }
-
-  let outcome: PythonCliOutcome
-  try {
-    outcome = await runner({
-      request,
-      timeoutMs,
-      idleTimeoutMs: EDITOR_IDLE_TIMEOUT_MS,
-      maxStdoutBytes: EDITOR_MAX_STDOUT_BYTES,
-      onStderrLine: (line) => handleStderrLine(line, state)
-    })
-  } catch (error) {
-    return {
-      envelope: failureEnvelope(op, requestId, 'internal', errorMessage(error)),
-      outcome: null
-    }
-  }
-
-  if (outcome.canceled) {
-    // 编辑 op 无取消语义（无并发取消通道）；canceled 只能来自注入 runner，按内部错误兜底。
-    return {
-      envelope: failureEnvelope(op, requestId, 'internal', '调用已取消。'),
-      outcome
-    }
-  }
-
-  if (outcome.timedOut) {
-    const idle = outcome.timeoutKind === 'idle'
-    const message = idle
-      ? `编辑服务超过 ${Math.round(EDITOR_IDLE_TIMEOUT_MS / 1000)}s 无任何输出，已终止进程树。`
-      : '编辑服务超时，已终止进程树。'
-    return {
-      envelope: failureEnvelope(op, requestId, 'timeout', message),
-      outcome
-    }
-  }
-
-  // 超限：绝不解析截断 JSON（哪怕截断文本看起来像合法信封）。
-  if (outcome.stdoutLimitHit) {
-    return {
-      envelope: failureEnvelope(
-        op,
-        requestId,
-        'response-too-large',
-        '编辑服务响应超过 32 MiB，已按契约拒绝解析截断内容。'
-      ),
-      outcome
-    }
-  }
-
-  const stdout = outcome.stdout.replace(/^\uFEFF/, '').trim()
-  if (!stdout) {
-    return {
-      envelope: failureEnvelope(
-        op,
-        requestId,
-        'internal',
-        `编辑服务未返回响应（退出码 ${outcome.code ?? 'null'}）。`
-      ),
-      outcome
-    }
-  }
-
-  const envelope = parseEnvelope(stdout, requestId, op)
-  if (!envelope) {
-    return {
-      envelope: failureEnvelope(
-        op,
-        requestId,
-        'internal',
-        '编辑服务返回的响应不符合 1.0.0 契约（JSON / requestId / status 校验失败）。'
-      ),
-      outcome
-    }
-  }
-
-  return { envelope, outcome }
-}
-
-function errorMessage(error: unknown): string {
-  if (error instanceof PythonCliError) return error.message
-  if (error instanceof Error) return error.message
-  return '编辑服务调用失败。'
-}
-
-function failureEnvelope(
-  op: EditorOp,
-  requestId: string,
-  code: EditorErrorCode,
-  message: string
-): EditorEnvelope {
-  return {
-    version: '1.0.0',
-    requestId,
-    op,
-    ok: false,
-    status: code === 'timeout' ? 'timeout' : 'failed',
-    error: {
-      code,
-      message,
-      detail: null,
-      // timeout 可重试；internal / 超限 / 取消不重试。
-      retryable: code === 'timeout'
-    },
-    result: null
-  }
-}
+const invokeEditorService = createPythonServiceInvoker<EditorOp, EditorErrorCode, EditorStatus>({
+  serviceName: '编辑服务',
+  opTimeouts: {
+    'editor.load': EDITOR_OP_TIMEOUT_MS.load,
+    'editor.save': EDITOR_OP_TIMEOUT_MS.save,
+    'editor.transform': EDITOR_OP_TIMEOUT_MS.transform,
+    'editor.waveform': EDITOR_OP_TIMEOUT_MS.waveform
+  },
+  idleTimeoutMs: EDITOR_IDLE_TIMEOUT_MS,
+  maxStdoutBytes: EDITOR_MAX_STDOUT_BYTES,
+  resolveConfig: () => resolveEditorServiceConfig(),
+  scopeForOp: EDITOR_SCOPE,
+  statuses: ['ok', 'failed', 'timeout'],
+  allowPartialOutput: false,
+  canceledAs: 'internal',
+  timeoutRetryable: true
+})
 
 /** wire error → DTO EditorServiceError；缺省错误按 internal 兜底，绝不静默丢失败。 */
 function editorErrorFromEnvelope(error: EditorErrorPayload | null): EditorServiceError {

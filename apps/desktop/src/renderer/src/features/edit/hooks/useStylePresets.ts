@@ -4,7 +4,11 @@
  * 宿主未接 edit:presets.* 时返回空列表并在面板上给出提示，不伪造成功。
  */
 import { useCallback, useEffect, useState } from 'react'
-import type { StylePreset, StylePresetFont, SubtitleApi } from '../../../../../shared/types'
+import type {
+  StylePreset,
+  StylePresetFont
+} from '../../../../../shared/contracts/editor'
+import type { SubtitleApi } from '../../../../../shared/contracts/ipc-api'
 import { importStylePresets, listStylePresets } from '../api'
 
 export interface StylePresetsState {

@@ -10,6 +10,7 @@
  *   - ai_calib 只读，本积木不提供切换 op（D6 / V-5）。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { SubtitleApi } from '../../../../../shared/contracts/ipc-api'
 import type {
   PipelineCommandAction,
   PipelineErrorCode,
@@ -17,9 +18,8 @@ import type {
   PipelineLogEvent,
   PipelineOpResult,
   PipelineStateEvent,
-  PipelineStatus,
-  SubtitleApi
-} from '../../../../../shared/types'
+  PipelineStatus
+} from '../../../../../shared/contracts/pipeline'
 import type { FeatureConfigApi, FeatureEventsApi, FeatureShellContext } from '../../../app/feature-types'
 import type { LogTone } from '../../../ui/primitives'
 import { nowClock } from '../../../lib/format'

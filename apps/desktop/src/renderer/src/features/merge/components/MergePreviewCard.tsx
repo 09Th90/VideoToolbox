@@ -3,7 +3,10 @@
  * 配对方式、字幕与输出方式、告警与阻断原因；存在阻断项时不允许确认合并。
  */
 import { fmtBytes, fmtDuration } from '../../../lib/format'
-import type { MergePreviewItemDto, MergePreviewMediaDto } from '../../../../../shared/types'
+import type {
+  MergePreviewItemDto,
+  MergePreviewMediaDto
+} from '../../../../../shared/contracts/media'
 import type { MergeWorkspace } from '../hooks/useMergeWorkspace'
 
 const MATCH_TEXT: Record<MergePreviewItemDto['matchType'], string> = {

@@ -35,7 +35,7 @@ import type { LiveOp } from '../../apps/desktop/src/shared/types'
 
 const TS_ROOT = path.resolve(__dirname, '..', '..')
 const SCHEMA_FILE = path.join(TS_ROOT, 'contracts', 'live-service.schema.json')
-const TYPES_FILE = path.join(TS_ROOT, 'apps', 'desktop', 'src', 'shared', 'types.ts')
+const TYPES_FILE = path.join(TS_ROOT, 'apps', 'desktop', 'src', 'shared', 'contracts', 'live.ts')
 
 const EXPECTED_OPS = [
   'live.start', 'live.stop', 'live.status', 'live.config.get',

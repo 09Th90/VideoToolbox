@@ -5,7 +5,7 @@
  * 只读不写：入参是绝对路径，返回缩放后的 data URL；非法入参给结构化错误。
  */
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'
-import type { AppearanceImageResult } from '../../../shared/types'
+import type { AppearanceImageResult } from '../../../shared/contracts/settings'
 import { readAppearanceImage } from '../../services/appearance'
 import type { FeatureIpcHandlers } from '../registry'
 

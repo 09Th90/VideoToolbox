@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef } from 'react'
 import { Card } from '../../../ui/primitives'
-import type { LiveCue } from '../../../../../shared/types'
+import type { LiveCue } from '../../../../../shared/contracts/live'
 import { backendLabel, fmtMs } from '../live-types'
 
 interface CueTableProps {

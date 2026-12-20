@@ -110,7 +110,7 @@ function lineageParams(workRoot: string): Record<string, unknown> {
     sourcePath: SOURCE,
     mode: 'pgr',
     workRoot,
-    python: { exe: process.env.VT_PYTHON_EXE || 'py', argsPrefix: ['-3.12'], serverPath: SERVER },
+    python: { exe: process.env.VT_PYTHON_EXE || 'py', argsPrefix: process.env.VT_PYTHON_EXE ? [] : ['-3.12'], serverPath: SERVER },
     proposer: { kind: 'marker' },
     // W5 门禁只验两轮；SUMMARY 由 W7 门禁覆盖（缺省 stopAfter 已改 SUMMARY）。
     stopAfter: 'R2'

@@ -21,7 +21,7 @@ import type {
   EditorWaveformResult,
   PlayerCommandAction,
   PlayerCommandResult
-} from '../../../shared/types'
+} from '../../../shared/contracts/editor'
 import type { FeatureIpcHandlers } from '../registry'
 import { log, progress, showOpen } from '../runtime'
 import { importPack, listPresets, removePreset } from '../../services/font-presets'
@@ -29,7 +29,7 @@ import type {
   StylePresetsImportResult,
   StylePresetsListResult,
   StylePresetsRemoveResult
-} from '../../../shared/types'
+} from '../../../shared/contracts/editor'
 
 const deps = { onLog: log, onProgress: progress }
 

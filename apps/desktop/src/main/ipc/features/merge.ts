@@ -10,7 +10,11 @@ import {
   runMergeNative,
   type MergeNativeDeps
 } from '../../services/merge-native'
-import type { MergePreviewResult, MergeRunOptions, MergeRunResult } from '../../../shared/types'
+import type {
+  MergePreviewResult,
+  MergeRunOptions,
+  MergeRunResult
+} from '../../../shared/contracts/media'
 import type { FeatureIpcHandlers } from '../registry'
 import { log, progress } from '../runtime'
 

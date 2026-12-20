@@ -13,12 +13,12 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
+import type { PlayerCommandResult } from '../../../../../shared/contracts/editor'
+import type { SubtitleApi } from '../../../../../shared/contracts/ipc-api'
 import type {
-  PlayerCommandResult,
   PlayerRectPayload,
-  PlayerStatePayload,
-  SubtitleApi
-} from '../../../../../shared/types'
+  PlayerStatePayload
+} from '../../../../../shared/player-contract'
 import type { FeatureEventsApi, FeatureShellContext } from '../../../app/feature-types'
 import type { LogEntry } from '../../../ui/primitives'
 import {

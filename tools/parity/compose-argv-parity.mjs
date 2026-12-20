@@ -36,25 +36,45 @@ function jsonOf(text, label) {
   }
 }
 
-const py = run('python', [path.join(ROOT, 'tools', 'parity', 'oracles', 'compose_argv_oracle.py')], {
-  cwd: PY_SRC
-})
-if (py.code !== 0) {
-  console.error('[parity] Python oracle 失败：' + (py.stderr || py.stdout).slice(0, 800))
-  process.exit(1)
+const goldenFile = path.join(OUT_DIR, 'compose-argv.golden.json')
+let golden
+if (process.argv.includes('--record')) {
+  const py = run('python', [path.join(ROOT, 'tools', 'parity', 'oracles', 'compose_argv_oracle.py')], {
+    cwd: PY_SRC
+  })
+  if (py.code !== 0) {
+    console.error('[parity] Python oracle 失败：' + (py.stderr || py.stdout).slice(0, 800))
+    process.exit(1)
+  }
+  golden = jsonOf(py.stdout, 'python oracle')
+  fs.writeFileSync(goldenFile, JSON.stringify(golden, null, 2), 'utf8')
+} else {
+  if (!fs.existsSync(goldenFile)) {
+    console.error('[parity] 缺少冻结 golden：' + goldenFile)
+    process.exit(1)
+  }
+  golden = jsonOf(fs.readFileSync(goldenFile, 'utf8'), 'frozen golden')
 }
-const golden = jsonOf(py.stdout, 'python oracle')
+
+// 旧基线来自 Windows；POSIX 下 path.resolve('D:\\...') 会多拼当前仓根前缀，比对前剥掉。
+const stripRepoPrefix = (value) => {
+  const prefix = ROOT.replaceAll('\\', '/') + '/'
+  if (typeof value === 'string') return value.replaceAll(prefix, '')
+  if (Array.isArray(value)) return value.map(stripRepoPrefix)
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, stripRepoPrefix(item)]))
+  }
+  return value
+}
 
 const ts = run(NODE, ['--import', 'tsx', 'tools/parity/compose-argv-actual.mts'], { cwd: ROOT })
 if (ts.code !== 0) {
   console.error('[parity] TS 侧失败：' + (ts.stderr || ts.stdout).slice(0, 800))
   process.exit(1)
 }
-const actual = jsonOf(ts.stdout, 'ts compose core')
+const actual = stripRepoPrefix(jsonOf(ts.stdout, 'ts compose core'))
 
-const goldenFile = path.join(OUT_DIR, 'compose-argv.golden.json')
 const actualFile = path.join(OUT_DIR, 'compose-argv.actual.json')
-fs.writeFileSync(goldenFile, JSON.stringify(golden, null, 2), 'utf8')
 fs.writeFileSync(actualFile, JSON.stringify(actual, null, 2), 'utf8')
 
 const diff = run(NODE, [COMPARE, '--golden', goldenFile, '--actual', actualFile], { cwd: ROOT })

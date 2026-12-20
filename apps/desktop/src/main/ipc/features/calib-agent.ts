@@ -1,6 +1,9 @@
 
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'
-import type { CalibAgentCommand, CalibAgentCommandResult } from '../../../shared/types'
+import type {
+  CalibAgentCommand,
+  CalibAgentCommandResult
+} from '../../../shared/contracts/calib'
 import type { FeatureIpcHandlers } from '../registry'
 
 /** 字幕校准作业命令。动态导入 Main 服务，避免纯 Node 契约测试拉起 Electron。 */

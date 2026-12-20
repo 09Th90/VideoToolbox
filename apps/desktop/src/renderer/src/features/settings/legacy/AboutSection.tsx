@@ -7,7 +7,8 @@
  * 行表：card1 226,167,920,149；card2 226,326,920,125；按钮 w106 / w134 并排。
  */
 import { useState } from 'react'
-import type { SubtitleApi, SettingsUpdateInfo } from '../../../../../shared/types'
+import type { SubtitleApi } from '../../../../../shared/contracts/ipc-api'
+import type { SettingsUpdateInfo } from '../../../../../shared/contracts/settings'
 import { Btn, Card, useToast } from '../../../ui/primitives'
 import type { SettingsApi } from '../api'
 

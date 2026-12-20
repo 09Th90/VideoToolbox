@@ -7,7 +7,10 @@
  * - degraded 时 main 用 #FFB86C；
  * - 字号：默认 main 32 / sub 25；main 14–72、sub = max(12, main−7) 由主进程钳制。
  */
-import type { LiveCue, OverlayState } from '../../../shared/types'
+import type {
+  LiveCue,
+  OverlayState
+} from '../../../shared/contracts/live'
 
 export const OVERLAY_COLORS = {
   bg: '#101010',

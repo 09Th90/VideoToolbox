@@ -11,7 +11,7 @@ import type {
   LiveDepsComponentKind,
   LiveDepsProgress,
   LiveDepsStatus
-} from '../../../../../shared/types'
+} from '../../../../../shared/contracts/live'
 import { Btn } from '../../../ui/primitives'
 
 interface DepsCardProps {

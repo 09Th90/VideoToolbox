@@ -4,7 +4,8 @@
  *
  * 分工：
  * - `python-cli.ts` 负责进程、stdin/stdout、stderr 流、超时与进程树终止；
- * - 本文件负责请求信封、NDJSON 日志/进度、响应校验、旧 DTO 还原与错误码映射；
+ * - `python-service-client.ts` 负责入口解析、请求信封、NDJSON、响应校验与统一脱敏；
+ * - 本文件只保留 op 参数归一化、旧 DTO 还原与错误码/业务日志映射；
  * - IPC handler 只做参数传递与 runtime 事件转发，不再 import 任何 TS 引擎。
  *
  * 关键约束：
@@ -16,25 +17,28 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { randomUUID } from 'node:crypto'
 
 import type {
+  LogLevel,
+  LogScope
+} from '../../shared/contracts/common'
+import type {
   AppConfig,
+  TranslateConfig
+} from '../../shared/contracts/settings'
+import type {
+  CalibRow,
   CalibRunOptions,
   CalibRunResult,
-  CalibRow,
   ComposeRunOptions,
   ComposeRunResult,
   CueDto,
-  LogLevel,
-  LogScope,
   TranscribeJob,
   TranscribeRunOptions,
   TranscribeRunResult,
-  TranslateConfig,
   TranslateRunOptions,
   TranslateRunResult
-} from '../../shared/types'
+} from '../../shared/contracts/subtitle'
 import { getConfig } from './config'
 import { readCalibContextTokens } from './calib-ai-config'
 import { runComposeNative } from './compose-native'
@@ -65,18 +69,29 @@ import {
   type AgentStrategyInput,
   type AsrAgentJobInfo
 } from './asr-agent'
+import type { PythonCliOutcome } from './python-cli'
 import {
-  PYTHON_ROOT_ENV,
-  PythonCliError,
-  createPythonCliRunner,
-  defaultPythonExecutable,
-  getPythonCliOverrides,
-  type PythonCliOutcome
-} from './python-cli'
+  createPythonServiceInvoker,
+  createPythonServiceRunner,
+  redactSecrets,
+  resolvePythonServiceConfig,
+  type PythonServiceCall,
+  type PythonServiceConfig,
+  type PythonServiceEnvelope,
+  type PythonServiceError,
+  type PythonServiceRequest
+} from './python-service-client'
+
+export { redactSecrets }
 
 /** 字幕服务入口（默认 <Python root>/src/features/_subtitle_cli.py）。 */
 export const SUBTITLE_SERVICE_ENTRY_ENV = 'VT_SUBTITLE_SERVICE_ENTRY'
-const SUBTITLE_CLI_ENTRY_REL = ['src', 'features', '_subtitle_cli.py'] as const
+const SUBTITLE_ENTRY_SPEC = {
+  envKey: SUBTITLE_SERVICE_ENTRY_ENV,
+  entryPattern: /(?:^|[\\/])(?:_subtitle_cli|_subtitle_service)\.py$/,
+  defaultRel: ['src', 'features', '_subtitle_cli.py'],
+  label: '字幕服务'
+} as const
 
 /** 独立 32 MiB stdout 上限（旧服务仍用 python-cli 的 128 KiB 默认）。 */
 export const SUBTITLE_MAX_STDOUT_BYTES = 32 * 1024 * 1024
@@ -114,103 +129,15 @@ export type SubtitleErrorCode =
   | 'canceled'
   | 'internal'
 
-export interface SubtitleServiceErrorPayload {
-  code: SubtitleErrorCode
-  message: string
-  detail?: string | null
-  retryable: boolean
-  partialOutput?: boolean
-}
-
-export interface SubtitleEnvelope {
-  version: '1.0.0'
-  requestId: string
-  op: SubtitleOp
-  ok: boolean
-  status: 'ok' | 'partial' | 'failed' | 'timeout' | 'canceled'
-  error: SubtitleServiceErrorPayload | null
-  result: Record<string, unknown> | null
-}
-
-export interface SubtitleServiceRequest {
-  version: '1.0.0'
-  requestId: string
-  op: SubtitleOp
-  params: Record<string, unknown>
-}
+export type SubtitleServiceErrorPayload = PythonServiceError<SubtitleErrorCode>
+export type SubtitleEnvelope = PythonServiceEnvelope<SubtitleOp, SubtitleErrorCode>
+export type SubtitleServiceRequest = PythonServiceRequest<SubtitleOp>
 
 /** 执行器入参：所有敏感串只在本层用于脱敏，不进入 argv/env。 */
-export interface SubtitleServiceCall {
-  request: SubtitleServiceRequest
-  timeoutMs: number
-  idleTimeoutMs: number
-  maxStdoutBytes: number
-  secrets: readonly string[]
-  onStderrLine?: (line: string) => void
-  signal?: AbortSignal
-}
-
+export type SubtitleServiceCall = PythonServiceCall<SubtitleOp>
 export type SubtitleServiceRunner = (call: SubtitleServiceCall) => Promise<PythonCliOutcome>
+export type SubtitleServiceConfig = PythonServiceConfig
 
-/** 解析后的字幕服务定位信息。 */
-export interface SubtitleServiceConfig {
-  root: string
-  executable: string
-  entry: string
-  env?: NodeJS.ProcessEnv
-}
-
-function firstNonEmpty(values: Array<string | undefined>): string {
-  for (const value of values) {
-    const trimmed = (value || '').trim()
-    if (trimmed) return trimmed
-  }
-  return ''
-}
-
-interface SubtitleEntryCandidate {
-  label: string
-  path: string
-}
-
-/**
- * 字幕服务入口候选（按优先级）：
- * 1. `configurePythonCli({ entry })` 的显式字幕入口（仅接受字幕服务文件名，避免误用 agent_cli）；
- * 2. `VT_SUBTITLE_SERVICE_ENTRY`；
- * 3. Python 工程自带的 `src/features/_subtitle_cli.py`（真实可直接执行的 CLP 壳）。
- *
- * `_subtitle_service.py` 是协议实现，不是带 `__main__` 的启动入口；默认必须走
- * `_subtitle_cli.py`，否则会回到不存在的 `<root>/src/subtitle_service.py` 死路径。
- */
-function subtitleEntryCandidates(
-  root: string,
-  env: NodeJS.ProcessEnv,
-  overrides: { entry?: string }
-): SubtitleEntryCandidate[] {
-  const candidates: SubtitleEntryCandidate[] = []
-  const override = (overrides.entry || '').trim()
-  if (override && /(?:^|[\\/])(?:_subtitle_cli|_subtitle_service)\.py$/.test(override)) {
-    candidates.push({ label: 'configurePythonCli.entry', path: path.resolve(override) })
-  }
-
-  const envEntry = (env[SUBTITLE_SERVICE_ENTRY_ENV] || '').trim()
-  if (envEntry) {
-    candidates.push({ label: SUBTITLE_SERVICE_ENTRY_ENV, path: path.resolve(envEntry) })
-  }
-
-  candidates.push({
-    label: '默认入口',
-    path: path.join(root, ...SUBTITLE_CLI_ENTRY_REL)
-  })
-
-  const seen = new Set<string>()
-  return candidates.filter((candidate) => {
-    const key = path.resolve(candidate.path)
-    if (seen.has(key)) return false
-    seen.add(key)
-    return true
-  })
-}
 
 /**
  * 解析字幕服务入口。
@@ -220,63 +147,14 @@ function subtitleEntryCandidates(
 export function resolveSubtitleServiceConfig(
   env: NodeJS.ProcessEnv = process.env
 ): SubtitleServiceConfig {
-  const overrides = getPythonCliOverrides()
-  const rawRoot = firstNonEmpty([overrides.root, env[PYTHON_ROOT_ENV]])
-  if (!rawRoot) {
-    throw new PythonCliError(
-      'not-configured',
-      `未配置 Python 根目录：请设置 ${PYTHON_ROOT_ENV}，或在启动时调用 configurePythonCli({ root })。`
-    )
-  }
-
-  const root = path.resolve(rawRoot)
-  if (!fs.existsSync(root)) {
-    throw new PythonCliError('missing-root', `Python 根目录不存在：${root}。`)
-  }
-
-  const executable = firstNonEmpty([
-    overrides.executable,
-    env['VT_PYTHON_EXE'],
-    defaultPythonExecutable(root)
-  ])
-  const candidates = subtitleEntryCandidates(root, env, overrides)
-  const entry = candidates.find((candidate) => fs.existsSync(candidate.path))?.path
-  if (!entry) {
-    const checked = candidates
-      .map((candidate) => `- ${candidate.label}: ${candidate.path}`)
-      .join('\n')
-    throw new PythonCliError(
-      'missing-entry',
-      `字幕服务入口不存在。已检查以下候选：\n${checked}\n请检查 ${PYTHON_ROOT_ENV} 或 ${SUBTITLE_SERVICE_ENTRY_ENV}。`
-    )
-  }
-
-  return { root, executable, entry, env: overrides.env }
+  return resolvePythonServiceConfig({ ...SUBTITLE_ENTRY_SPEC, env })
 }
 
 /** 生产执行器：请求 JSON 一律走 stdin，stderr 只按行回调。 */
 export function createSubtitleServiceRunner(
   config: SubtitleServiceConfig
 ): SubtitleServiceRunner {
-  const cli = createPythonCliRunner({
-    root: config.root,
-    executable: config.executable,
-    entry: config.entry,
-    timeoutMs: 0,
-    env: config.env
-  })
-
-  return (call) =>
-    cli({
-      args: [],
-      stdin: JSON.stringify(call.request),
-      timeoutMs: call.timeoutMs,
-      idleTimeoutMs: call.idleTimeoutMs,
-      maxStdoutBytes: call.maxStdoutBytes,
-      redact: (text) => redactSecrets(text, call.secrets),
-      onStderrLine: call.onStderrLine,
-      signal: call.signal
-    })
+  return createPythonServiceRunner<SubtitleOp>(config)
 }
 
 /** 日志/进度回调：handler 转成 runtime 事件，测试直接收集。 */
@@ -320,14 +198,6 @@ export interface SubtitleAdapterDeps {
   agentStrategy?: AgentStrategyInput | null
 }
 
-/** 密钥脱敏：最长优先替换，避免短串先替换破坏长串匹配。 */
-export function redactSecrets(text: string, secrets: readonly string[]): string {
-  let result = text
-  const unique = Array.from(new Set(secrets.filter((secret) => typeof secret === 'string' && secret.length > 0)))
-    .sort((a, b) => b.length - a.length)
-  for (const secret of unique) result = result.split(secret).join('***')
-  return result
-}
 
 function scopeForOp(op: SubtitleOp): LogScope {
   return op === 'calibrate' || op === 'calibrate-ai' ? 'calib' : op
@@ -385,126 +255,17 @@ function cuesFromSegments(value: unknown): CueDto[] {
   return cues
 }
 
-/** 响应信封的本地校验：requestId / version / op / ok 与 status / error / result 一致性。 */
-function parseEnvelope(
-  stdout: string,
-  requestId: string,
-  op: SubtitleOp
-): SubtitleEnvelope | null {
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(stdout.replace(/^\uFEFF/, '').trim())
-  } catch {
-    return null
-  }
-  const record = asRecord(parsed)
-  if (!record) return null
 
-  if (record.version !== '1.0.0' || record.requestId !== requestId || record.op !== op) return null
-  if (typeof record.ok !== 'boolean') return null
-  const status = asString(record.status) as SubtitleEnvelope['status']
-  if (!['ok', 'partial', 'failed', 'timeout', 'canceled'].includes(status)) return null
-
-  const result = record.result === null ? null : asRecord(record.result)
-  let error: SubtitleServiceErrorPayload | null = null
-  if (record.error !== null && record.error !== undefined) {
-    const errorRecord = asRecord(record.error)
-    if (!errorRecord || typeof errorRecord.code !== 'string' || typeof errorRecord.message !== 'string') {
-      return null
-    }
-    error = {
-      code: errorRecord.code as SubtitleErrorCode,
-      message: errorRecord.message,
-      detail: typeof errorRecord.detail === 'string' ? errorRecord.detail : null,
-      retryable: errorRecord.retryable === true,
-      ...(errorRecord.partialOutput === true ? { partialOutput: true } : {})
-    }
-  }
-
-  if (record.ok) {
-    if (status !== 'ok' || error !== null || result === null) return null
-  } else {
-    if (status === 'ok' || error === null) return null
-  }
-
-  return {
-    version: '1.0.0',
-    requestId,
-    op,
-    ok: record.ok,
-    status,
-    error,
-    result
-  }
-}
-
-interface StderrState {
-  requestId: string
-  op: SubtitleOp
-  lastSeq: number
-  secrets: readonly string[]
-  onLog?: SubtitleAdapterDeps['onLog']
-  onProgress?: SubtitleAdapterDeps['onProgress']
-}
-
-const LOG_LEVELS = new Set(['dim', 'info', 'ok', 'warn', 'err', 'think'])
-
-/**
- * stderr NDJSON 单行处理。
- * 只有 `requestId` 匹配且 `seq` 严格递增的事件才会进入日志/进度；
- * 非 JSON 行或协议不合法的事件只作为脱敏后的诊断日志，绝不影响最终响应解析。
- */
-function handleStderrLine(line: string, state: StderrState): void {
-  const raw = line.trimEnd()
-  if (!raw.trim()) return
-
-  const scope = scopeForOp(state.op)
-  let event: Record<string, unknown> | null = null
-  try {
-    event = asRecord(JSON.parse(raw))
-  } catch {
-    event = null
-  }
-
-  if (event) {
-    const seq = typeof event.seq === 'number' && Number.isInteger(event.seq) ? event.seq : -1
-    const type = asString(event.type)
-    const validProtocol =
-      event.requestId === state.requestId &&
-      seq > state.lastSeq &&
-      seq >= 1 &&
-      (type === 'log' || type === 'progress')
-
-    if (validProtocol && type === 'log') {
-      const message = asString(event.message)
-      const level = asString(event.level)
-      if (message && LOG_LEVELS.has(level)) {
-        state.lastSeq = seq
-        state.onLog?.(scope, redactSecrets(message, state.secrets), level as LogLevel)
-        return
-      }
-    }
-
-    if (validProtocol && type === 'progress') {
-      const label = asString(event.label)
-      const pct = Math.max(0, Math.min(100, Math.round(asNumber(event.pct))))
-      if (label) {
-        state.lastSeq = seq
-        state.onProgress?.(scope, redactSecrets(label, state.secrets), pct)
-        return
-      }
-    }
-  }
-
-  // 非 JSON / 协议不符：只能作为日志，且先脱敏；不会污染响应。
-  state.onLog?.(scope, redactSecrets(raw, state.secrets), 'dim')
-}
-
-interface InvokeOutcome {
-  envelope: SubtitleEnvelope
-  outcome: PythonCliOutcome | null
-  expectedOutput: string | null
-}
+const invokeSubtitleCore = createPythonServiceInvoker<SubtitleOp, SubtitleErrorCode>({
+  serviceName: '字幕服务',
+  opTimeouts: SUBTITLE_OP_TIMEOUT_MS,
+  idleTimeoutMs: SUBTITLE_IDLE_TIMEOUT_MS,
+  maxStdoutBytes: SUBTITLE_MAX_STDOUT_BYTES,
+  resolveConfig: () => resolveSubtitleServiceConfig(),
+  scopeForOp,
+  logLevels: ['dim', 'info', 'ok', 'warn', 'err', 'think'],
+  timeoutRetryable: false
+})
 
 /** 统一调用：合成超时 / 取消 / 超限 / 解析失败的错误信封。 */
 async function invokeSubtitleService(
@@ -516,129 +277,13 @@ async function invokeSubtitleService(
     timeoutMs?: number
     expectedOutput?: string | null
   } = {}
-): Promise<InvokeOutcome> {
-  const requestId = deps.requestId?.() || randomUUID()
-  const secrets = options.secrets ?? []
+): Promise<{ envelope: SubtitleEnvelope; outcome: PythonCliOutcome | null }> {
   const expectedOutput = options.expectedOutput ?? null
-  const timeoutMs = options.timeoutMs ?? SUBTITLE_OP_TIMEOUT_MS[op]
-  const request: SubtitleServiceRequest = { version: '1.0.0', requestId, op, params }
-
-  const state: StderrState = {
-    requestId,
-    op,
-    lastSeq: 0,
-    secrets,
-    onLog: deps.onLog,
-    onProgress: deps.onProgress
-  }
-
-  let runner: SubtitleServiceRunner
-  try {
-    runner =
-      deps.runner ??
-      createSubtitleServiceRunner(deps.config ?? resolveSubtitleServiceConfig())
-  } catch (error) {
-    return {
-      envelope: failureEnvelope(op, requestId, 'internal', errorMessage(error)),
-      outcome: null,
-      expectedOutput
-    }
-  }
-
-  let outcome: PythonCliOutcome
-  try {
-    outcome = await runner({
-      request,
-      timeoutMs,
-      idleTimeoutMs: SUBTITLE_IDLE_TIMEOUT_MS,
-      maxStdoutBytes: SUBTITLE_MAX_STDOUT_BYTES,
-      secrets,
-      onStderrLine: (line) => handleStderrLine(line, state),
-      signal: deps.signal
-    })
-  } catch (error) {
-    return {
-      envelope: failureEnvelope(op, requestId, 'internal', errorMessage(error)),
-      outcome: null,
-      expectedOutput
-    }
-  }
-
-  if (outcome.canceled) {
-    return {
-      envelope: failureEnvelope(op, requestId, 'canceled', '调用已取消。', partialOutput(expectedOutput)),
-      outcome,
-      expectedOutput
-    }
-  }
-
-  if (outcome.timedOut) {
-    const idle = outcome.timeoutKind === 'idle'
-    const message = idle
-      ? `字幕服务超过 ${Math.round(SUBTITLE_IDLE_TIMEOUT_MS / 1000)}s 无任何输出，已终止进程树。`
-      : '字幕服务超时，已终止进程树。'
-    return {
-      envelope: failureEnvelope(op, requestId, 'timeout', message, partialOutput(expectedOutput)),
-      outcome,
-      expectedOutput
-    }
-  }
-
-  // 超限：绝不解析截断 JSON（哪怕截断文本看起来像合法信封）。
-  if (outcome.stdoutLimitHit) {
-    return {
-      envelope: failureEnvelope(
-        op,
-        requestId,
-        'response-too-large',
-        '字幕服务响应超过 32 MiB，已按契约拒绝解析截断内容。',
-        partialOutput(expectedOutput)
-      ),
-      outcome,
-      expectedOutput
-    }
-  }
-
-  const stdout = outcome.stdout.replace(/^\uFEFF/, '').trim()
-  if (!stdout) {
-    return {
-      envelope: failureEnvelope(
-        op,
-        requestId,
-        'internal',
-        `字幕服务未返回响应（退出码 ${outcome.code ?? 'null'}）。`
-      ),
-      outcome,
-      expectedOutput
-    }
-  }
-
-  const envelope = parseEnvelope(stdout, requestId, op)
-  if (!envelope) {
-    return {
-      envelope: failureEnvelope(
-        op,
-        requestId,
-        'internal',
-        '字幕服务返回的响应不符合 1.0.0 契约（JSON / requestId / status 校验失败）。'
-      ),
-      outcome,
-      expectedOutput
-    }
-  }
-
-  // 服务声明的 partialOutput 优先；否则本层探测预期输出是否存在。
-  if (!envelope.ok && envelope.error && !envelope.error.partialOutput) {
-    envelope.error.partialOutput = partialOutput(expectedOutput)
-  }
-
-  return { envelope, outcome, expectedOutput }
-}
-
-function errorMessage(error: unknown): string {
-  if (error instanceof PythonCliError) return error.message
-  if (error instanceof Error) return error.message
-  return '字幕服务调用失败。'
+  return invokeSubtitleCore(op, params, deps, {
+    timeoutMs: options.timeoutMs,
+    secrets: options.secrets ?? [],
+    hasPartialOutput: () => (expectedOutput ? partialOutput(expectedOutput) : false)
+  })
 }
 
 function partialOutput(expectedOutput: string | null): boolean {
@@ -647,24 +292,6 @@ function partialOutput(expectedOutput: string | null): boolean {
     return fs.existsSync(expectedOutput)
   } catch {
     return false
-  }
-}
-
-function failureEnvelope(
-  op: SubtitleOp,
-  requestId: string,
-  code: SubtitleErrorCode,
-  message: string,
-  partial = false
-): SubtitleEnvelope {
-  return {
-    version: '1.0.0',
-    requestId,
-    op,
-    ok: false,
-    status: code === 'timeout' ? 'timeout' : code === 'canceled' ? 'canceled' : 'failed',
-    error: { code, message, detail: null, retryable: false, ...(partial ? { partialOutput: true } : {}) },
-    result: null
   }
 }
 

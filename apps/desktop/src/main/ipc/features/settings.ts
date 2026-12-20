@@ -19,7 +19,7 @@ import type {
   SettingsPatchResult,
   SettingsTestOptions,
   SettingsTestResult
-} from '../../../shared/types'
+} from '../../../shared/contracts/settings'
 import type { FeatureIpcHandlers } from '../registry'
 import { showOpen } from '../runtime'
 

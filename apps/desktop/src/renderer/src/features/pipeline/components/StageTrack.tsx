@@ -3,7 +3,10 @@
  * 阶段轨道：8 阶段圆点 + 标签，点击圆点按 STAGE_JUMP 跳转到对应功能页。
  * 组件本身不接触注册表 / 壳层，跳转回调由页面注入。
  */
-import type { PipelineStage, PipelineStageKey } from '../../../../../shared/types'
+import type {
+  PipelineStage,
+  PipelineStageKey
+} from '../../../../../shared/contracts/pipeline'
 import { STAGE_JUMP, STAGE_STATE_LABEL } from '../stages'
 
 interface StageTrackProps {

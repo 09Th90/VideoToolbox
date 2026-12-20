@@ -5,10 +5,14 @@
  * shared 已由 R4-02 提供 ComposeRunOptions / ComposeRunResult 与 calib 设置段；
  * 这里只放五段 UI 的运行态类型，不再复制一份宿主契约。
  */
-import type { ComposeRunResult, CueDto, TranslateConfig } from '../../../../shared/types'
+import type { TranslateConfig } from '../../../../shared/contracts/settings'
+import type {
+  ComposeRunResult,
+  CueDto
+} from '../../../../shared/contracts/subtitle'
 
 /** 宿主 compose 契约由 shared 唯一持有；积木层只转出，不复制。 */
-export type { ComposeRunOptions, ComposeRunResult } from '../../../../shared/types'
+export type { ComposeRunOptions, ComposeRunResult } from '../../../../shared/contracts/subtitle'
 
 export type SubtitlePaneId = 'task' | 'transcribe' | 'translate' | 'calib' | 'compose'
 

@@ -1,19 +1,31 @@
-
 /**
- * 页面自动发现与导航生成。
+ * 页面注册表入口：发现内置积木（import.meta.glob）+ 运行时插件 Store 门面。
  *
- * 发现源：features/<id>/feature.json + ui.entry 指向的页面组件（import.meta.glob）。
- * 目录名以 _ 或 . 开头的积木不参与注册（模板、备份、停用目录都靠这个约定）。
+ * - 内置积木在模块加载时静态发现；插件通过 plugin-sync.ts 调用 upsertPlugin/removePlugin 热插拔；
+ * - 对外提供 subscribe / getPageDefinitions；App 用 useSyncExternalStore 订阅后实时刷新；
+ * - 所有查询函数默认读取当前快照，也支持显式传入 definitions。
  */
 import { parseFeatureManifest } from './feature-manifest'
+import {
+  buildNavigation as buildNavigationFrom,
+  computePanelClaims,
+  createFeatureRegistry,
+  findPageDefinition as findPageDefinitionIn,
+  getInitialPageId as getInitialPageIdFrom,
+  listPanels as listPanelsFrom,
+  listRegisteredPages as listRegisteredPagesFrom,
+  navLabel,
+  navSection,
+  navVisible,
+  resolvePageId as resolvePageIdFrom,
+  type FeatureRegistry
+} from './feature-registry-core'
 import type {
-  FeaturePageComponent,
   FeatureNavItem,
+  FeaturePageComponent,
   FeaturePageDefinition,
   FeaturePageInfo,
-  FeaturePanelInfo,
-  NavSection,
-  FeatureNavManifest
+  FeaturePanelInfo
 } from './feature-types'
 
 const manifestModules = import.meta.glob<Record<string, unknown>>('../features/*/feature.json', {
@@ -40,21 +52,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function toPageComponent(module: unknown, featureId: string): FeaturePageComponent {
   const candidate = isRecord(module) ? (module.default ?? module.Page) : module
   if (typeof candidate !== 'function') {
-    throw new Error(`积木 "${featureId}" 的入口必须默认导出 React 页面组件`)
+    throw new Error(`积木/插件 "${featureId}" 的入口必须默认导出 React 页面组件`)
   }
   return candidate as FeaturePageComponent
-}
-
-function navVisible(nav: boolean | FeatureNavManifest): boolean {
-  return typeof nav === 'boolean' ? nav : nav.show !== false
-}
-
-function navSection(nav: boolean | FeatureNavManifest): NavSection {
-  return typeof nav === 'object' && nav.section ? nav.section : 'top'
-}
-
-function navLabel(nav: boolean | FeatureNavManifest, title: string): string {
-  return typeof nav === 'object' && nav.label ? nav.label : title
 }
 
 function discoverFeaturePages(): FeaturePageDefinition[] {
@@ -84,6 +84,7 @@ function discoverFeaturePages(): FeaturePageDefinition[] {
 
     definitions.push({
       source: 'feature',
+      revision: manifest.version ?? 'builtin',
       id: manifest.id,
       title: manifest.title,
       navLabel: navLabel(manifest.nav, manifest.title),
@@ -100,150 +101,61 @@ function discoverFeaturePages(): FeaturePageDefinition[] {
   return definitions
 }
 
-const FEATURE_PAGES = discoverFeaturePages()
+const registry: FeatureRegistry = createFeatureRegistry(discoverFeaturePages())
 
-/**
- * panel 装配注册表（ADR §8.1）：
- * - panel.host 必须是同注册表内已存在的可见积木 id，且不能等于自身；
- * - host + slot 全局唯一，冲突时报错并跳过后注册者；
- * - panel 积木仍完整注册进页面注册表，但不进 buildNavigation。
- *
- * claim 处理顺序与导航一致（order 升序、id 字典序），保证「后注册者」判定是确定性的。
- */
-const PANEL_BY_FEATURE = new Map<string, FeaturePanelInfo>()
-const PANEL_SLOTS = new Map<string, string>()
+export const subscribe = registry.subscribe
+export const getPageDefinitions = registry.getPageDefinitions
+export const upsertPlugin = registry.upsertPlugin
+export const removePlugin = registry.removePlugin
+export const listPluginIds = registry.listPluginIds
 
-function registerPanelClaims(definitions: FeaturePageDefinition[]): void {
-  const visibleHosts = new Set(
-    definitions.filter((definition) => definition.showInNav).map((definition) => definition.id)
-  )
-  const claims = [...definitions]
-    .filter((definition) => Boolean(definition.manifest.panel))
-    .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id))
-
-  for (const definition of claims) {
-    const panel = definition.manifest.panel!
-    if (panel.host === definition.id) {
-      console.error(`[features] 积木 "${definition.id}" 的 panel.host 不能指向自身，已跳过该 panel 声明`)
-      continue
-    }
-    if (!visibleHosts.has(panel.host)) {
-      console.error(
-        `[features] 积木 "${definition.id}" 的 panel.host "${panel.host}" 不是注册表内已存在的可见积木，已跳过该 panel 声明`
-      )
-      continue
-    }
-    const slotKey = `${panel.host}:${panel.slot}`
-    const occupant = PANEL_SLOTS.get(slotKey)
-    if (occupant) {
-      console.error(
-        `[features] panel 槽位 "${slotKey}" 已被积木 "${occupant}" 占用，跳过后注册者 "${definition.id}"`
-      )
-      continue
-    }
-    PANEL_SLOTS.set(slotKey, definition.id)
-    PANEL_BY_FEATURE.set(definition.id, {
-      featureId: definition.id,
-      host: panel.host,
-      slot: panel.slot,
-      order: panel.order,
-      label: panel.label
-    })
-  }
+/** 由当前页面快照生成顶部 / 底部导航（panel 页面不进导航）。 */
+export function buildNavigation(
+  definitions: readonly FeaturePageDefinition[] = getPageDefinitions()
+): { top: FeatureNavItem[]; bottom: FeatureNavItem[] } {
+  return buildNavigationFrom(definitions)
 }
 
-registerPanelClaims(FEATURE_PAGES)
-
-/** 全量页面定义（全部为注册积木），按 order 排序。 */
-export const PAGE_DEFINITIONS: FeaturePageDefinition[] = [...FEATURE_PAGES].sort(
-  (a, b) => a.order - b.order || a.id.localeCompare(b.id)
-)
-
-/** 由页面定义生成顶部 / 底部导航，不再手写 NAV_TOP。panel 积木不进导航。 */
-export function buildNavigation(definitions: FeaturePageDefinition[] = PAGE_DEFINITIONS): {
-  top: FeatureNavItem[]
-  bottom: FeatureNavItem[]
-} {
-  const items: FeatureNavItem[] = definitions
-    .filter(
-      (definition) =>
-        definition.showInNav &&
-        !(definition.source === 'feature' && Boolean(definition.manifest.panel))
-    )
-    .map((definition) => ({
-      id: definition.id,
-      label: definition.navLabel,
-      icon: definition.icon,
-      order: definition.order,
-      section: definition.section
-    }))
-    .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id))
-
-  return {
-    top: items.filter((item) => item.section === 'top'),
-    bottom: items.filter((item) => item.section === 'bottom')
-  }
+/** 默认页：显式声明 default 的页面优先，否则取导航第一项，最后取第一个注册页。 */
+export function getInitialPageId(
+  definitions: readonly FeaturePageDefinition[] = getPageDefinitions()
+): string {
+  return getInitialPageIdFrom(definitions)
 }
 
-/** 默认页：显式声明 default 的积木优先，否则取导航第一项，最后取第一个注册页。 */
-export function getInitialPageId(definitions: FeaturePageDefinition[] = PAGE_DEFINITIONS): string {
-  const declared = definitions
-    .filter((definition) => definition.defaultPage === true)
-    .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id))
-  const visibleDeclared = declared.find((definition) => definition.showInNav)
-  const declaredPick = visibleDeclared ?? declared[0]
-  if (declaredPick) return declaredPick.id
-
-  const navigation = buildNavigation(definitions)
-  return navigation.top[0]?.id ?? navigation.bottom[0]?.id ?? definitions[0]?.id ?? ''
-}
-
-/**
- * 解析一个可用的页面 id：
- * - 传入 id 仍在注册表里 → 保留（含隐藏页）；
- * - 否则回退到注册表默认页 / 第一个可用页；
- * - 注册表为空时返回空串，由壳层显示空态。
- *
- * 这里不出现 'home'、'download' 等硬编码页面名，页面增删只由注册表决定。
- */
+/** 解析可用的页面 id：传入 id 仍存在则保留，否则回退到默认页 / 第一个可用页。 */
 export function resolvePageId(
   preferred: string | null | undefined,
-  definitions: FeaturePageDefinition[] = PAGE_DEFINITIONS
+  definitions: readonly FeaturePageDefinition[] = getPageDefinitions()
 ): string {
-  if (preferred && findPageDefinition(preferred, definitions)) return preferred
-  return getInitialPageId(definitions)
+  return resolvePageIdFrom(preferred, definitions)
 }
 
-/** 只读页面元数据：供积木做快捷入口，不暴露渲染实现。panel 积木带已注册的装配信息。 */
-export function listRegisteredPages(definitions: FeaturePageDefinition[] = PAGE_DEFINITIONS): FeaturePageInfo[] {
-  return definitions.map((definition) => ({
-    id: definition.id,
-    title: definition.title,
-    navLabel: definition.navLabel,
-    icon: definition.icon,
-    order: definition.order,
-    section: definition.section,
-    source: definition.source,
-    showInNav: definition.showInNav,
-    defaultPage: definition.defaultPage === true,
-    description: definition.source === 'feature' ? definition.manifest.description : undefined,
-    panel: definition.source === 'feature' ? PANEL_BY_FEATURE.get(definition.id) : undefined
-  }))
+/** 只读页面元数据：内置与插件统一从 manifest 取 description / panel。 */
+export function listRegisteredPages(
+  definitions: readonly FeaturePageDefinition[] = getPageDefinitions()
+): FeaturePageInfo[] {
+  return listRegisteredPagesFrom(definitions)
 }
 
-/**
- * 宿主页可装配的 panel 元数据，按 order 升序（同 order 时按积木 id 字典序兜底）。
- * host 不存在或没有可用 panel 时返回 []；槽位冲突被跳过的积木不会出现在结果里。
- */
-export function listPanels(host: string): FeaturePanelInfo[] {
-  return [...PANEL_BY_FEATURE.values()]
-    .filter((info) => info.host === host)
-    .sort((a, b) => a.order - b.order || a.featureId.localeCompare(b.featureId))
+/** 宿主页可装配的 panel 元数据，按 order 升序。 */
+export function listPanels(
+  host: string,
+  definitions: readonly FeaturePageDefinition[] = getPageDefinitions()
+): FeaturePanelInfo[] {
+  return listPanelsFrom(host, definitions)
 }
 
 export function findPageDefinition(
   id: string,
-  definitions: FeaturePageDefinition[] = PAGE_DEFINITIONS
+  definitions: readonly FeaturePageDefinition[] = getPageDefinitions()
 ): FeaturePageDefinition | undefined {
-  return definitions.find((definition) => definition.id === id)
+  return findPageDefinitionIn(id, definitions)
+}
+
+/** 供测试 / 调试：当前快照的 panel 装配结果。 */
+export function getPanelClaims(
+  definitions: readonly FeaturePageDefinition[] = getPageDefinitions()
+): ReturnType<typeof computePanelClaims> {
+  return computePanelClaims(definitions)
 }

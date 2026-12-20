@@ -10,7 +10,10 @@
  */
 import { useEffect, useState } from 'react'
 import type { FeatureConfigApi } from '../../../app/feature-types'
-import type { DependencyReport, SettingsSnapshot } from '../../../../../shared/types'
+import type {
+  DependencyReport,
+  SettingsSnapshot
+} from '../../../../../shared/contracts/settings'
 import {
   COOKIE_BROWSERS,
   COOKIE_MODE_LABELS,

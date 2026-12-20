@@ -2,8 +2,8 @@
 /** 安全单测：SSRF 协议/主机/私网拦截、域白名单、代理解析与 bypass。 */
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { assertUrlAllowed, isPrivateIp } from '../../packages/calib-wiki/src/http/guard'
-import { normalizeProxy, shouldBypassProxy } from '../../packages/calib-wiki/src/http/proxy'
+import { assertUrlAllowed, isPrivateIp } from '../../packages/calib/src/wiki/http/guard'
+import { normalizeProxy, shouldBypassProxy } from '../../packages/calib/src/wiki/http/proxy'
 
 test('isPrivateIp：回环/私网/CGNAT/保留/ULA/链路本地', () => {
   for (const ip of ['127.0.0.1', '10.1.2.3', '172.16.0.1', '172.31.255.255', '192.168.1.1', '169.254.1.1', '100.64.0.1', '0.0.0.0', '224.0.0.1']) {

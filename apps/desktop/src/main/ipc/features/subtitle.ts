@@ -14,7 +14,10 @@ import {
   serializeSubtitle,
   toPlatformEol
 } from '../../../shared/subtitle-export'
-import type { CueDto, FileMeta } from '../../../shared/types'
+import type {
+  CueDto,
+  FileMeta
+} from '../../../shared/contracts/subtitle'
 import type { FeatureIpcHandlers } from '../registry'
 import { fileMeta, showOpen, showSave, toDto, VIDEO_EXTS } from '../runtime'
 

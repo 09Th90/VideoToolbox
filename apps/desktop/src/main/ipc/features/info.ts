@@ -7,7 +7,7 @@
  */
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'
 import { probeMedia } from '../../services/info'
-import type { MediaProbeResult } from '../../../shared/types'
+import type { MediaProbeResult } from '../../../shared/contracts/media'
 import type { FeatureIpcHandlers } from '../registry'
 
 /** 可注入依赖：测试用假服务，不启动真实 Python / ffprobe。 */

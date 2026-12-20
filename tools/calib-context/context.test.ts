@@ -4,8 +4,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { ContextBuilder, SpillStore, blockBudget, type ContextPart } from '@vt/calib-context'
-import { emptyDigest, updateDigest } from '@vt/calib-memory'
+import { ContextBuilder, SpillStore, blockBudget, type ContextPart } from '@vt/calib/context'
+import { emptyDigest, updateDigest } from '@vt/calib/memory'
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-context-'))
 const zh = (n: number): string => '中文叙述句子用于估算token体积'.repeat(n)

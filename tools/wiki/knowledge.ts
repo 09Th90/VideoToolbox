@@ -12,8 +12,8 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
-import { HttpClient } from '../../packages/calib-wiki/src/http/client'
-import { allPagesPrefix, categoryMembers, mwWikitext } from '../../packages/calib-wiki/src/mediawiki'
+import { HttpClient } from '../../packages/calib/src/wiki/http/client'
+import { allPagesPrefix, categoryMembers, mwWikitext } from '../../packages/calib/src/wiki/mediawiki'
 import type {
   KnowledgeConflict,
   KnowledgeEntry,
@@ -21,9 +21,9 @@ import type {
   KnowledgeSkip,
   KnowledgeSite,
   WorkKnowledgeSpec,
-} from '../../packages/calib-wiki/src/knowledge/types'
-import { WORK_BY_NAME, WORK_CATALOG } from '../../packages/calib-wiki/src/knowledge/works'
-import { extractEntry } from '../../packages/calib-wiki/src/knowledge/extract'
+} from '../../packages/calib/src/wiki/knowledge/types'
+import { WORK_BY_NAME, WORK_CATALOG } from '../../packages/calib/src/wiki/knowledge/works'
+import { extractEntry } from '../../packages/calib/src/wiki/knowledge/extract'
 
 interface Options {
   root: string

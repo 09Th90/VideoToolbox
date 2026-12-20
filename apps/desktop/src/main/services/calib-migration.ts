@@ -15,7 +15,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import type { CalibSettingsPatch, CalibSettingsView } from '../../shared/types'
+import type {
+  CalibSettingsPatch,
+  CalibSettingsView
+} from '../../shared/contracts/settings'
 import { configPath } from './config'
 import { getPythonCliOverrides } from './python-cli'
 import { PYTHON_ROOT_ENV } from './python-cli'

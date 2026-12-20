@@ -8,7 +8,7 @@ import {
   nextRoundArtifactPath,
   preferredResumeArtifact,
   readCalibrationChain
-} from '../../packages/calib-workflow/src/index'
+} from '../../packages/calib/src/workflow/index'
 
 const DIR = path.join('D:', '原片', 'demo')
 

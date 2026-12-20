@@ -82,8 +82,8 @@ test('密钥落盘：patch 返回值与 get 回读都只给 configured + 掩码'
 
     const read = await getSettings()
     assert.equal(read.ok, true)
-    assert.equal(read.snapshot?.ai.key.configured, true)
-    assert.equal(read.snapshot?.ai.key.masked, SECRET_MASK)
+    assert.equal(read.snapshot?.ai.secret.configured, true)
+    assert.equal(read.snapshot?.ai.secret.masked, SECRET_MASK)
     assertNoSecret(JSON.stringify(read), secret, 'get 返回值')
 
     const onDisk = JSON.parse(fs.readFileSync(storeFile(), 'utf8')) as any
@@ -110,7 +110,7 @@ test('密钥清除：clearSecret 后 configured 变 false 且磁盘不再存明�
     await patchSettings({ ai: { secret } })
     const cleared = await patchSettings({ ai: { clearSecret: true } })
     assert.equal(cleared.ok, true)
-    assert.equal(cleared.snapshot?.ai.key.configured, false)
+    assert.equal(cleared.snapshot?.ai.secret.configured, false)
     assertNoSecret(fs.readFileSync(storeFile(), 'utf8'), secret, '落盘文件（清除后）')
   })
 })
@@ -178,7 +178,7 @@ test('短密钥 1–5 字符：返回值与日志都不回显字段值', async (
         return { patched, read }
       })
       assert.equal(result.patched.ok, true)
-      assert.equal(result.read.snapshot?.ai.key.masked, SECRET_MASK)
+      assert.equal(result.read.snapshot?.ai.secret.masked, SECRET_MASK)
       assertNoSecret(JSON.stringify(result), secret, `${secret.length} 字密钥返回值`)
       assertNoSecret(logs, secret, `${secret.length} 字密钥日志`)
     })

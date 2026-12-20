@@ -1,5 +1,5 @@
 
-import type { AgentHostStatus } from '../../shared/types'
+import type { AgentHostStatus } from '../../shared/contracts/app'
 
 export interface AgentRpcTransport {
   request(method: string, params?: unknown, timeoutMs?: number): Promise<unknown>

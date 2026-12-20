@@ -11,7 +11,9 @@
  *     window.jobControls 的 `job:command cancel`；取消后保留已完成段并展示 canceled 态。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { LogLevel, SplitResultDto, SubtitleApi } from '../../../../../shared/types'
+import type { LogLevel } from '../../../../../shared/contracts/common'
+import type { SubtitleApi } from '../../../../../shared/contracts/ipc-api'
+import type { SplitResultDto } from '../../../../../shared/contracts/media'
 import type { FeatureEventsApi } from '../../../app/feature-types'
 import type { LogEntry } from '../../../ui/primitives'
 import { nowClock } from '../../../lib/format'

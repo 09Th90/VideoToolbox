@@ -1,0 +1,723 @@
+
+import {
+  AgentRuntime,
+  PolicyGuard,
+  ToolRegistry,
+  type GatewayUsage,
+  type JsonSchema,
+  type LlmGateway,
+  type ToolDefinition
+} from '@vt/agent-core'
+import { estimateTokens } from '../memory/index.js'
+import { ContextBuilder, SpillStore, type ContextPart } from '../context/index.js'
+import { createHash } from 'node:crypto'
+import type { CalibToolPort } from './mcp-client.js'
+import { LlmProposerError, extractJsonArray, normalizeProposedChanges } from './llm-proposer.js'
+import type {
+  AdjudicateDecision,
+  AdjudicateInput,
+  AdjudicatedOverride,
+  CalibProposer,
+  ChunkContext,
+  ProposeInput,
+  ProposeProfile,
+  ProposedChange,
+  ValidationViolation
+} from './proposer.js'
+import { collectTermEvidence, renderTermEvidence, type TermEvidenceStats } from './term-evidence.js'
+
+export interface AgentProposerOptions {
+  /** 常驻网关：重试/计量/能力降级/脱敏都在网关侧。 */
+  gateway: LlmGateway
+  /** 网关角色名，默认 proposer（Main 注入的 ai.roles 键）。 */
+  role?: string
+  port: CalibToolPort
+  style?: string
+  /** 证据工具白名单（缺省为全部只读证据工具）。 */
+  evidenceTools?: string[]
+  /** 一校证据预检：每块先抽专名并查库/联网，把证据表喂给模型（生产默认开）。 */
+  evidencePreflight?: boolean
+  /** 工具循环上限（turn 数）。 */
+  maxTurns?: number
+  /** 单 chunk 工具调用预算。 */
+  maxToolCalls?: number
+  /** 单 chunk token 预算（prompt+completion）；不设则只受网关/宿主约束。 */
+  maxTokensPerChunk?: number
+  /** 同一工具同参重复调用上限；默认 1（PolicyGuard 拦截，错误回给模型）。 */
+  maxSameCall?: number
+  /** 单 chunk 墙钟预算。 */
+  budgetMs?: number
+  /** v3 W6：上下文预算组装器（缺省按 128k 窗口自建）。 */
+  contextBuilder?: ContextBuilder
+  /** v3 W6：大工具结果 spill + TTL 复用（D4/D8）。 */
+  spill?: SpillStore
+  /** 作业级联网熔断：所有 worker 共享，连续 5 次 0 命中后停用 web_search。 */
+  webCircuit?: import('./term-evidence.js').WebCircuit
+  /** Phase 3：预检 unresolved=0 时先走一次无工具 single-shot；失败回退 agent。 */
+  singleShot?: boolean
+  /** 预检抽取使用的网关角色；缺省回退 role/proposer。 */
+  extractorRole?: string
+  /** soft 裁断使用的网关角色；缺省回退 role/proposer。 */
+  adjudicatorRole?: string
+}
+
+/** 只读证据工具白名单：commit / calibrate / learn 永不暴露给模型。 */
+const EVIDENCE_TOOLS: Array<{ name: string; description: string; parameters: JsonSchema }> = [
+  {
+    name: 'context_pack',
+    description: '获取本块的上下文包：官方术语、已学知识库、前后文、上一轮修改与反馈。上下文通常已随提示注入；仅在显式开启该工具时使用。',
+    parameters: {
+      type: 'object',
+      properties: { sessionId: { type: 'string' }, chunkId: { type: 'string' } },
+      required: ['sessionId', 'chunkId'],
+      additionalProperties: false
+    }
+  },
+  {
+    name: 'kb_lookup',
+    description: '查询官方/已学术语知识库，返回标准译名与置信度。遇到专名、技能名、角色名时调用。',
+    parameters: {
+      type: 'object',
+      properties: {
+        sessionId: { type: 'string' },
+        query: { type: 'string', description: '待查专名（原样）' },
+        mode: { type: 'string', description: '片源模式（用于匹配同模式条目）' },
+        limit: { type: 'integer', description: '返回条数上限，默认 5' }
+      },
+      required: ['sessionId', 'query'],
+      additionalProperties: false
+    }
+  },
+  {
+    name: 'web_search',
+    description: '联网检索官方资料佐证专名译法（只读证据）。仅在知识库无法确认时使用。',
+    parameters: {
+      type: 'object',
+      properties: {
+        sessionId: { type: 'string' },
+        query: { type: 'string' },
+        maxResults: { type: 'integer', description: '返回条数上限，默认 3' }
+      },
+      required: ['sessionId', 'query'],
+      additionalProperties: false
+    }
+  },
+  {
+    name: 'web_fetch',
+    description: '打开官方 wiki/官网页面，读取可提取正文（只读证据）。仅在 web_search 命中不足或需要逐字核对条目时使用。',
+    parameters: {
+      type: 'object',
+      properties: {
+        sessionId: { type: 'string' },
+        url: { type: 'string', description: '要打开的 http/https 链接' }
+      },
+      required: ['sessionId', 'url'],
+      additionalProperties: false
+    }
+  },
+  {
+    name: 'extract_audio',
+    description: '按时间区间从源视频提取音频片段证据（返回路径与元信息）。仅在听译存疑时调用。',
+    parameters: {
+      type: 'object',
+      properties: {
+        sessionId: { type: 'string' },
+        start: { type: 'string', description: '起始时间 HH:MM:SS.mmm' },
+        end: { type: 'string', description: '结束时间 HH:MM:SS.mmm' }
+      },
+      required: ['sessionId', 'start', 'end'],
+      additionalProperties: false
+    }
+  },
+  {
+    name: 'extract_frames',
+    description: '按时间点抽取画面帧证据（OCR/画面文字佐证）。仅在画面文字相关存疑时调用。',
+    parameters: {
+      type: 'object',
+      properties: {
+        sessionId: { type: 'string' },
+        times: { type: 'array', items: { type: 'string' }, description: '时间点列表 HH:MM:SS.mmm' }
+      },
+      required: ['sessionId', 'times'],
+      additionalProperties: false
+    }
+  }
+]
+
+const SYSTEM_PROMPT = `你是 VT-CalibAgent 的字幕精校子代理，负责一个字幕块的证据收集与修改提议。
+
+铁律（违反即失败）：
+1. 官方中文版本（官网 / 官方 wiki / 官方公告 / 官方发布的中文文本）是专名与术语的唯一依据；官方没有中文译名的，保留原样，不音译、不臆造。
+2. 台词内容没有官方中译时（reaction 视频通常没有），以英文参考行为准重译；不得把模型记忆里的说法冒充官方。
+3. 时间轴、序号、空行、换行结构、BOM/CRLF 一律不得改动；只允许改文字，不改 .py 校准脚本。
+4. 英文参考行是只读的，必须逐字保留在同一行号，禁止翻译、改写或删除。
+5. 每条 cue 的输出 text 必须包含该条全部行，行数与行序和原文完全一致。
+6. 保留 [方括号标记]、行首 >> 说话人标记、数字与标点；不新增原文没有的信息，不合并、不拆分 cue。
+7. 不确定的改动不要提出；宁可少改，不可错改。
+
+一校（R1，源字幕 → 一校稿）——按人工精校流程逐步执行：
+第 1 步 读上下文：本块的原文、校准库规则、上一轮修改已随消息提供，不要再调用工具取上下文。
+第 2 步 建专名清单：列出本块出现的全部专名（角色、技能、武器、地名、组织/阵营、活动、版本名、称号），中文与英文对照。
+第 3 步 逐个查证（硬性要求，不得跳过、不得凭记忆）：
+  - 提示里已有【专名证据表】时：表中已给出官方名或逐字摘录的专名视为已查证，直接采用，禁止重复 kb_lookup；
+  - 只查证据表缺失或标「未查证」的专名；整块 web_search 不超过 3 次，证据够定名立即停止检索，不要为凑证据反复查；
+  - 每个待查专名至少 kb_lookup 一次；
+  - 校准库没有 → web_search 查「官方 中文名 / BWIKI / 官网」；
+  - 仍不确定 → web_fetch 打开官方页确认；
+  - 全部查不到 → 该专名保留原样，禁止猜译；不因为它「看着别扭」就改。
+  提示里的【专名证据表】是系统预查结果，优先级高于你的记忆：标「未查证」的不得改；标「未定」的只能采用摘录里逐字出现的写法。
+第 4 步 逐句对齐英文行：
+  - 英文有、中文缺 → 必须补译（漏译不需要专名依据，必须补）；
+  - 中文与英文语义不符 → 重译；
+  - 专名错形 → 换成官方名；
+  - 机翻硬伤（主宾颠倒、代词错、虚词直译、断句错）→ 改写。
+第 5 步 中文表达：按上下文优化语序、指代、断句、口语化；同一专名全块统一，缩写与全称不混用。
+第 6 步 提交前自检：专名都有出处？漏译补齐？语义一致？时间轴/英文行/标记一条没动？
+证据不足的句子不改；漏译必须补。不允许整块返回 [] 了事。
+
+二校（R2，一校稿 → 二校稿）——全片逐句二次校准：
+- 输入是一校产物，不是原始机翻源；不得重做一校，不得为了「更好听」重写一校已正确的句子；
+- 对当前块的每一条 cue 逐句核查，顺序固定：专名官方写法 → 英文参考行是否漏译 → 中文语义是否偏离 → 上下文/指代/断句 → 标记与格式；
+- 若提示里有【官方中文（只读，逐句依据）】，以它为准逐句核对；没有官方文本时按【专名证据表】和校准库；
+- 官方名没有依据的专名保留原文；漏译不需要专名依据，必须补；补译后行数/行序/英文行不变；
+- 允许最终输出 []，但必须是「逐句核查后确认无需改」；不得整块跳过、不得用 [] 逃避核查；
+- 分块独立处理，块间术语与称谓保持一致；整份由轮末审计/一致性兜底。
+
+工作方式：
+- 上下文已随提示提供；对存疑专名调用 kb_lookup，必要时 web_search / web_fetch 查官方页面。
+- 音视频证据工具（extract_audio/extract_frames）仅在确有必要时调用，注意预算。
+- 证据收集完成后，直接输出最终答案：只输出一个 JSON 数组，不要输出其他文字。
+
+最终答案格式（无需修改时输出 []）：
+[{"cueIndex":3,"text":"该条修改后的全部行文本（含原样保留的英文行）"}]
+cueIndex 只能取本块 [cue N] 里真实出现过的编号（从 1 开始），绝不写 0。`
+
+/** Phase 3：无工具单发；上下文、规则和证据已随 userParts 注入。 */
+const SINGLE_SHOT_SYSTEM = `你是 VT-CalibAgent 的字幕精校器。本轮没有工具可用，上下文、官方参考、校准库规则和专名证据已随消息提供。
+严格遵守：
+1. 只改中文行；英文参考行是只读的，必须逐字保留在同一行号，禁止翻译、改写或删除。
+2. 每条 cue 的输出 text 必须包含该条全部行，行数与行序和原文完全一致。
+3. 保留 [方括号标记]、行首 >> 说话人标记、数字与标点；不新增原文没有的信息，不合并、不拆分 cue。
+4. 专名以官方中文/证据表为准；未查证的专名保留原文，禁止猜译。漏译必须补。
+5. 不确定的改动不要提出；宁可少改，不可错改。
+6. 只输出一个 JSON 数组，元素形如 {"cueIndex":3,"text":"完整文本"}；无需修改输出 []。不要输出解释或 Markdown 围栏。`
+
+/**
+ * 裁断协议：硬契约（行数/英文行/时间轴/cue 归属）不在可裁断范围内，模型只在
+ * MCP 标为 soft 的违规上做「带证接受」或「按更小改动重写」。一次调用、禁工具。
+ */
+function adjudicatorPrompt(maxOverrides: number, previousAttempt?: { decision: 'override' | 'revise'; errors: string[] }): string {
+  const retry = previousAttempt
+    ? `\n【上一次裁断】decision=${previousAttempt.decision}，但重校验仍被拒：${previousAttempt.errors.join('；')}。\n本轮必须纠偏：若属于下面的常见误报，明确选择 override 并给证据；若仍 revise，必须给出与上次不同、且不与原文相同的文本。`
+    : ''
+  return `你是 VT-CalibAgent 的校验裁断员。提议已通过全部结构硬检查，只剩语义类 soft 违规。
+你只能二选一，不得引入新的结构改动，不得调用工具。${retry}
+
+裁断标准：
+1. 只有 soft 违规可接受；hard 违规绝对不可接受（本提示里不会出现 hard）。
+2. 接受（override）必须同时给出：
+   - justification：为什么该改动在语义上是对的；
+   - evidence：逐字引用源字幕英文参考行、官方中文或校准库条目作为依据。
+   证据不足、只有「感觉更好」→ 不接受，改走 revise。
+3. 若可以不接受 soft 违规就消除问题，选择 revise：给出更小的改动集（changes，整条 cue 全文），
+   禁止改行数、英文行、标记与时间轴。
+4. 单块最多接受 ${maxOverrides} 条；同一 cue 同一 code 只能接受一次。
+5. 已在前序轮次用掉的额度不得重复申领。
+6. 常见误报必须 override，不要为了消违规把正常中文改坏：
+   - 官方名表里的常用词（展示 / 画面 / 感觉 / 角色）在句中只是普通语义、并非专名；
+   - 源英文行里的 OCR 空格或拼写（Gen ie → Genie、Arkn Rights → Arknights）；
+   - 补译漏译或修正断句造成的长度增长，不是注水；
+   证据直接引用【源字幕块】里的英文行与中文原句。
+7. 只输出一个 JSON 对象，不要输出其他文字，不要输出思考过程：
+{"decision":"override","accepted":[{"cueIndex":25,"code":"canonical_lost","justification":"…","evidence":"…"}],"justification":"…","evidence":"…"}
+或
+{"decision":"revise","changes":[{"cueIndex":25,"text":"该条修改后的全部行"}],"justification":"…","evidence":"…"}`
+}
+
+/**
+ * v3 W3：提议器子代理。
+ *
+ * 与 v2 单发文本协议的本质区别：模型在工具循环里主动取证据
+ * （context_pack / kb_lookup / web_search / 音视频），再产出结构化修改提议。
+ * 预算硬约束：maxTurns / maxToolCalls / budgetMs；失败抛 LlmProposerError（不静默降级）。
+ * 输出协议与 v2 完全一致（ProposedChange[]），英文行由 normalizeProposedChanges 代码侧硬保护。
+ */
+export class AgentProposer implements CalibProposer {
+  private readonly usageStats = {
+    chunks: 0,
+    tokens: 0,
+    budget: 0,
+    trimmed: [] as string[],
+    spilled: 0,
+    toolCalls: 0
+  }
+
+  /** 最近一块的术语预检统计（PROPOSE 事件/日志用；noop 时为 null）。 */
+  private lastEvidence: TermEvidenceStats | null = null
+
+  /** 最近一次 propose 的耗时/请求画像；每个 worker 独占实例，读取不会串块。 */
+  private lastProfileValue: ProposeProfile | null = null
+
+  constructor(private readonly options: AgentProposerOptions) {}
+
+  evidenceStats(): TermEvidenceStats | null {
+    return this.lastEvidence
+  }
+
+  lastProfile(): ProposeProfile | null {
+    return this.lastProfileValue
+  }
+
+  private gatewayUsage(): GatewayUsage {
+    const total: GatewayUsage = { requests: 0, promptTokens: 0, completionTokens: 0, errors: 0, retries: 0 }
+    for (const usage of Object.values(this.options.gateway.usage())) {
+      total.requests += usage.requests
+      total.promptTokens += usage.promptTokens
+      total.completionTokens += usage.completionTokens
+      total.errors += usage.errors
+      total.retries += usage.retries
+    }
+    return total
+  }
+
+  usage(): import('./proposer.js').ProposerUsage {
+    return {
+      llm: this.options.gateway.usage(),
+      context: {
+        chunks: this.usageStats.chunks,
+        tokens: this.usageStats.tokens,
+        budget: this.usageStats.budget,
+        trimmed: [...new Set(this.usageStats.trimmed)],
+        spilled: this.usageStats.spilled
+      },
+      toolCalls: this.usageStats.toolCalls
+    }
+  }
+
+  async propose(input: ProposeInput): Promise<ProposedChange[]> {
+    const chunk = input.chunk
+    const sessionId = chunk.sessionId
+    const chunkId = chunk.chunkId
+    if (!sessionId || !chunkId) {
+      throw new LlmProposerError('AgentProposer 需要 chunk.sessionId 与 chunk.chunkId')
+    }
+
+    const profile: ProposeProfile = {
+      preflightMs: 0,
+      agentMs: 0,
+      turns: 0,
+      llmCalls: 0,
+      promptTokens: 0,
+      completionTokens: 0,
+      candidates: 0,
+      unresolved: 0,
+      path: 'agent'
+    }
+    this.lastProfileValue = profile
+    const usageBefore = this.gatewayUsage()
+    let turns = 0
+
+    const maxToolCalls = this.options.maxToolCalls ?? 12
+    const budgetMs = this.options.budgetMs ?? 180_000
+    let toolCalls = 0
+    const calibRound = Math.max(1, Math.floor(input.calibRound ?? 1))
+
+    const registry = new ToolRegistry()
+    const whitelist = this.options.evidenceTools?.length ? new Set(this.options.evidenceTools) : null
+    for (const spec of EVIDENCE_TOOLS) {
+      if (whitelist && !whitelist.has(spec.name)) continue
+      const definition: ToolDefinition = {
+        name: spec.name,
+        description: spec.description,
+        parameters: spec.parameters,
+        handler: async (args) => {
+          toolCalls += 1
+          this.usageStats.toolCalls += 1
+          if (toolCalls > maxToolCalls) {
+            return { error: '工具调用预算已用尽，请基于已有证据立即输出最终 JSON 数组。' }
+          }
+          const params: Record<string, unknown> = { ...(args as Record<string, unknown>), sessionId }
+          if (spec.name === 'context_pack') params.chunkId = chunkId
+          if (spec.name === 'kb_lookup') {
+            if (params.mode === undefined) params.mode = input.mode
+            if (params.limit === undefined) params.limit = 5
+          }
+          const argsHash = createHash('sha256').update(JSON.stringify(params)).digest('hex').slice(0, 16)
+          // D8：TTL 内同 (tool, argsHash) 复用，不重复查证。
+          const cached = this.options.spill?.reuse(spec.name, argsHash)
+          if (cached) {
+            try {
+              return JSON.parse(cached) as unknown
+            } catch {
+              /* 缓存损坏则重查 */
+            }
+          }
+          try {
+            const result = await this.options.port.callTool(spec.name, params)
+            // D4：超 inline 上限的工具结果 spill，上下文只留预览 + 取回提示。
+            if (this.options.spill) {
+              const text = JSON.stringify(result)
+              if (estimateTokens(text) > 1500) {
+                const spilled = this.options.spill.put(spec.name, argsHash, text)
+                return {
+                  preview: spilled.preview,
+                  artifactPath: spilled.artifactPath,
+                  hint: '完整结果已 spill；如需全文经该路径取回，不要重复调用本工具。'
+                }
+              }
+            }
+            return result
+          } catch (error) {
+            // 证据工具尽力而为：失败信息回给模型，不中断整个子代理。
+            return { error: error instanceof Error ? error.message : String(error) }
+          }
+        }
+      }
+      registry.register(definition)
+    }
+
+    // 角色级最小权限：工具白名单 + 调用上限 + 同参去重 + 可选 token 上限。
+    // 越权/重复调用由 PolicyGuard 拦截并以工具错误回给模型，不直接终止整块。
+    const policy = new PolicyGuard({
+      allowedTools: registry.list().map((tool) => tool.name),
+      maxToolCalls,
+      maxSameCall: this.options.maxSameCall ?? 1,
+      ...(this.options.maxTokensPerChunk !== undefined ? { maxTokens: this.options.maxTokensPerChunk } : {})
+    })
+    const runtime = new AgentRuntime({
+      provider: this.options.gateway.providerFor(this.options.role ?? 'proposer'),
+      tools: registry,
+      policy,
+      maxTurns: this.options.maxTurns ?? 6,
+      toolConcurrency: 2,
+      toolTimeoutMs: 30_000
+    })
+
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), budgetMs)
+    const signal = input.signal ? AbortSignal.any([input.signal, controller.signal]) : controller.signal
+    // 一校证据预检：先把本块专名逐个查成「官方名 / 摘录 / 未查证」，
+    // 再让模型在证据表上改；R2 仍有专名漏网，预检同样执行（官方 SRT 只是 additional 证据）。
+    let evidenceText = ''
+    const preflightStart = Date.now()
+    if (this.options.evidencePreflight && calibRound <= 2 && (!whitelist || whitelist.has('kb_lookup'))) {
+      try {
+        const report = await collectTermEvidence({
+          gateway: this.options.gateway,
+          ...((this.options.extractorRole ?? this.options.role)
+            ? { role: this.options.extractorRole ?? this.options.role }
+            : {}),
+          port: this.options.port,
+          sessionId,
+          mode: input.mode,
+          cues: chunk.cues,
+          ...(input.sourceName ? { sourceName: input.sourceName } : {}),
+          ...(this.options.webCircuit ? { webCircuit: this.options.webCircuit } : {}),
+          signal
+        })
+        this.lastEvidence = report.stats
+        evidenceText = renderTermEvidence(report)
+        this.usageStats.toolCalls += report.stats.candidates + report.stats.webHits
+      } catch {
+        this.lastEvidence = null
+        evidenceText = ''
+      }
+    }
+    profile.preflightMs = Date.now() - preflightStart
+    if (this.lastEvidence) {
+      profile.candidates = this.lastEvidence.candidates
+      profile.unresolved = this.lastEvidence.unresolved
+    }
+    const builder = this.options.contextBuilder ?? new ContextBuilder({ windowTokens: 128_000, spill: this.options.spill })
+    const assembled = builder.assemble(userParts(input, this.options.style, evidenceText), input.digest)
+    this.usageStats.chunks += 1
+    this.usageStats.tokens += assembled.tokens
+    this.usageStats.budget = assembled.budget
+    this.usageStats.trimmed.push(...assembled.trimmed)
+    this.usageStats.spilled += assembled.spilled.length
+    if (assembled.needsBisect) {
+      throw new LlmProposerError(`chunk ${chunkId} 超上下文预算且裁剪穷尽，需二分块（不静默截断）`)
+    }
+    const agentStart = Date.now()
+    try {
+      if (this.options.singleShot && this.lastEvidence?.unresolved === 0) {
+        profile.path = 'single-shot'
+        try {
+          const response = await this.options.gateway.complete(this.options.role ?? 'proposer', {
+            messages: [
+              { role: 'system', content: SINGLE_SHOT_SYSTEM },
+              { role: 'user', content: `${assembled.text}\n\n本轮没有工具可用；直接输出 JSON 数组。` }
+            ],
+            temperature: 0.1,
+            maxTokens: 8000,
+            ...(signal ? { signal } : {})
+          })
+          return normalizeProposedChanges(input, extractJsonArray(response.content))
+        } catch (error) {
+          if (input.signal?.aborted) throw new LlmProposerError('作业已取消')
+          if (controller.signal.aborted) throw new LlmProposerError(`子代理超时（${budgetMs}ms）`)
+          profile.path = 'single-shot-fallback'
+        }
+      }
+      const result = await runtime.run({
+        runId: `calib-${chunkId}`,
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'user', content: assembled.text }
+        ],
+        signal
+      })
+      turns += result.events.filter((event) => event.type === 'turn.started').length
+      if (result.status === 'max-turns') {
+        // 工具轮次耗尽 ≠ 没有答案：把已收集的对话收束成一次「禁工具」终答，
+        // 避免一个块把整份作业拖垮（2026-12-05 job-1796461213951-1 chunk-009）。
+        const harvestRuntime = new AgentRuntime({
+          provider: this.options.gateway.providerFor(this.options.role ?? 'proposer'),
+          tools: new ToolRegistry(),
+          maxTurns: 1
+        })
+        const harvest = await harvestRuntime.run({
+          runId: `calib-${chunkId}-final`,
+          messages: [
+            ...result.messages,
+            {
+              role: 'user',
+              content: '工具轮次已用尽：不要再调用任何工具，立即依据上面已收集的证据输出最终 JSON 数组（无需修改输出 []）。'
+            }
+          ],
+          signal
+        })
+        turns += harvest.events.filter((event) => event.type === 'turn.started').length
+        const last = [...harvest.messages].reverse().find((m) => m.role === 'assistant' && m.content.trim())
+        if (harvest.status === 'completed' && last) {
+          try {
+            return normalizeProposedChanges(input, extractJsonArray(last.content))
+          } catch {
+            /* 终答不是合法 JSON → 落回下面的统一失败，不静默吞掉 */
+          }
+        }
+      }
+      if (result.status !== 'completed') {
+        if (input.signal?.aborted) throw new LlmProposerError('作业已取消')
+        throw new LlmProposerError(`子代理未正常完成（${result.status}）：${result.error ?? '无错误信息'}`)
+      }
+      const final = [...result.messages].reverse().find((m) => m.role === 'assistant' && m.content.trim())
+      if (!final) throw new LlmProposerError('子代理未产出最终答案')
+      return normalizeProposedChanges(input, extractJsonArray(final.content))
+    } catch (error) {
+      if (error instanceof LlmProposerError) throw error
+      if (input.signal?.aborted) throw new LlmProposerError('作业已取消')
+      if (controller.signal.aborted) throw new LlmProposerError(`子代理超时（${budgetMs}ms）`)
+      throw new LlmProposerError(error instanceof Error ? error.message : String(error))
+    } finally {
+      clearTimeout(timer)
+      profile.agentMs = Date.now() - agentStart
+      profile.turns = turns
+      const usageAfter = this.gatewayUsage()
+      profile.llmCalls = usageAfter.requests - usageBefore.requests
+      profile.promptTokens = usageAfter.promptTokens - usageBefore.promptTokens
+      profile.completionTokens = usageAfter.completionTokens - usageBefore.completionTokens
+      this.lastProfileValue = profile
+    }
+  }
+
+  /**
+   * soft 违规裁断：单次调用、禁工具。失败抛 LlmProposerError，由 runner 降级为「不接受、按反馈重试」。
+   * 结构性安全仍由 MCP 二次校验兜底：这里返回的 changes 也要重新走 validate。
+   */
+  async adjudicate(input: AdjudicateInput): Promise<AdjudicateDecision> {
+    const soft = input.violations.filter((item) => item.severity === 'soft')
+    const hard = input.violations.filter((item) => item.severity === 'hard')
+    if (hard.length > 0) throw new LlmProposerError('存在 hard 违规，不允许裁断')
+    if (soft.length === 0) throw new LlmProposerError('没有 soft 违规可裁断')
+    const maxOverrides = Math.max(0, Math.min(input.maxOverrides ?? 3, 3))
+    const prior = new Set((input.priorAccepted ?? []).map((item) => `${item.cueIndex}:${item.code}`))
+    const eligible = soft.filter((item) => !prior.has(`${item.cueIndex}:${item.code}`))
+    if (eligible.length === 0) throw new LlmProposerError('本块裁断额度已用尽')
+    const cues = (affectedCues(eligible, input.chunk.cues))
+      .map((cue) => `[cue ${cue.cueIndex}] ${cue.timing}\n${cue.lines.join('\n')}`)
+      .join('\n\n')
+    const violations = eligible
+      .map((item) => `- cue ${item.cueIndex ?? '?'} [${item.code}] ${item.message}`)
+      .join('\n')
+    const affected = new Set(eligible.map((item) => item.cueIndex))
+    const changes = input.changes
+      .filter((item) => affected.size === 0 || affected.has(item.cueIndex))
+      .map((item) => `[cue ${item.cueIndex}]\n${item.text}`)
+      .join('\n\n')
+    const official = input.official?.length
+      ? `\n\n【官方中文（只读）】\n${input.official
+          .filter((item) => affected.size === 0 || affected.has(item.cueIndex))
+          .slice(0, 80)
+          .map((item) => `[cue ${item.cueIndex}] ${item.text.replace(/\n/g, ' / ')}`)
+          .join('\n')}`
+      : ''
+    const content = `mode=${input.mode}${input.sourceName ? ` source=${input.sourceName}` : ''}\n\n【源字幕块】\n${cues}${official}\n\n【待校验的改动】\n${changes}\n\n【soft 违规】\n${violations}\n\n可用裁断额度：${maxOverrides}`
+    let response: { content: string }
+    try {
+      response = await this.options.gateway.complete(
+        this.options.adjudicatorRole ?? this.options.role ?? 'proposer',
+        {
+        messages: [
+          { role: 'system', content: adjudicatorPrompt(maxOverrides, input.previousAttempt) },
+          { role: 'user', content }
+        ],
+        tools: [],
+        responseFormat: 'json_object',
+        temperature: 0.1,
+        maxTokens: 16384,
+        ...(input.signal ? { signal: input.signal } : {})
+      })
+    } catch (error) {
+      if (input.signal?.aborted) throw new LlmProposerError('作业已取消')
+      throw new LlmProposerError(`裁断调用失败：${error instanceof Error ? error.message : String(error)}`)
+    }
+    const allowedCues = new Set(input.chunk.cues.map((cue) => cue.cueIndex))
+    return parseAdjudication(response.content, eligible, prior, maxOverrides, allowedCues)
+  }
+}
+
+function affectedCues(
+  violations: ValidationViolation[],
+  cues: Array<{ cueIndex: number; timing: string; lines: string[] }>
+): Array<{ cueIndex: number; timing: string; lines: string[] }> {
+  const affected = new Set(violations.map((item) => item.cueIndex).filter((index): index is number => Number.isInteger(index)))
+  return affected.size === 0 ? cues : cues.filter((cue) => affected.has(cue.cueIndex))
+}
+
+function parseAdjudication(
+  content: string,
+  eligible: ValidationViolation[],
+  prior: Set<string>,
+  maxOverrides: number,
+  allowedCues: Set<number>
+): AdjudicateDecision {
+  const text = content.trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/i, '').trim()
+  const start = text.indexOf('{')
+  const end = text.lastIndexOf('}')
+  if (start < 0 || end <= start) throw new LlmProposerError('裁断未返回 JSON 对象')
+  let raw: unknown
+  try {
+    raw = JSON.parse(text.slice(start, end + 1))
+  } catch {
+    throw new LlmProposerError('裁断返回的不是合法 JSON')
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new LlmProposerError('裁断结果必须是对象')
+  const record = raw as Record<string, unknown>
+  const decision = record.decision === 'override' ? 'override' : record.decision === 'revise' ? 'revise' : null
+  if (!decision) throw new LlmProposerError('裁断 decision 必须是 override 或 revise')
+  const justification = String(record.justification ?? '').trim()
+  const evidence = String(record.evidence ?? '').trim()
+  if (decision === 'revise') {
+    const changes = parseAdjudicatedChanges(record.changes, allowedCues)
+    if (changes.length === 0) throw new LlmProposerError('revise 必须给出非空 changes')
+    return { decision, changes, justification, evidence }
+  }
+  const acceptedRaw = Array.isArray(record.accepted) ? record.accepted : []
+  const allowed = new Set(eligible.map((item) => `${item.cueIndex}:${item.code}`))
+  const accepted: AdjudicatedOverride[] = []
+  const seen = new Set<string>()
+  for (const item of acceptedRaw) {
+    if (!item || typeof item !== 'object') continue
+    const entry = item as Record<string, unknown>
+    const cueIndex = Number(entry.cueIndex)
+    const code = String(entry.code ?? '').trim()
+    const key = `${cueIndex}:${code}`
+    if (!Number.isInteger(cueIndex) || !code) continue
+    if (!allowed.has(key) || prior.has(key) || seen.has(key)) continue
+    const why = String(entry.justification ?? justification).trim()
+    const proof = String(entry.evidence ?? evidence).trim()
+    if (!why || !proof) continue
+    seen.add(key)
+    accepted.push({ cueIndex, code, justification: why, evidence: proof })
+    if (accepted.length >= maxOverrides) break
+  }
+  if (accepted.length === 0) throw new LlmProposerError('override 未给出任何有效的带证裁断')
+  return { decision, accepted, justification, evidence }
+}
+
+function parseAdjudicatedChanges(raw: unknown, allowedCues: Set<number>): ProposedChange[] {
+  if (!Array.isArray(raw)) return []
+  const result: ProposedChange[] = []
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue
+    const entry = item as Record<string, unknown>
+    const cueIndex = Number(entry.cueIndex)
+    const text = String(entry.text ?? '')
+    if (!Number.isInteger(cueIndex) || !allowedCues.has(cueIndex) || !text.trim()) continue
+    result.push({ cueIndex, text })
+  }
+  return result
+}
+
+function mergePreviousChanges(
+  input: ProposeInput,
+  chunk: ChunkContext
+): Array<{ cueIndex: number; text: string }> {
+  const byCue = new Map<number, string>()
+  for (const change of input.previousChanges) byCue.set(change.cueIndex, change.text)
+  for (const change of chunk.prevChanges ?? []) {
+    if (!byCue.has(change.cueIndex)) byCue.set(change.cueIndex, change.text)
+  }
+  return [...byCue.entries()]
+    .sort(([left], [right]) => left - right)
+    .map(([cueIndex, text]) => ({ cueIndex, text }))
+}
+
+function userParts(input: ProposeInput, style?: string, evidenceText?: string): ContextPart[] {
+  const chunk = input.chunk
+  const calibRound = Math.max(1, Math.floor(input.calibRound ?? 1))
+  const roundScope =
+    calibRound >= 2
+      ? `本轮是二校（第 ${calibRound} 轮）：输入是一校产物（${input.resumeFrom ?? '一校稿'}），任务是全片逐句二次校准、查名词漏校与漏译，而不是重做一校。` +
+        '逐条核查专名官方写法、英文有而中文仍缺的漏译、语义偏离、上下文/指代/断句；允许 [] 但必须是逐句核查后无需改，不得整块跳过；' +
+        '一校已正确的不得为了「更好听」重写，上一轮已确认改动不得回退。'
+      : '本轮是一校（第 1 轮）：按系统提示里的精校 SOP 逐句核查——专名逐个查证、漏译必补、错译重译、按上下文优化中文；时间轴与英文行零改动。'
+  const attempt = input.round > 0 ? `（块内第 ${input.round + 1} 次提交）` : ''
+  const lines = chunk.cues
+    .map((cue) => `[cue ${cue.cueIndex}] ${cue.timing}\n${cue.lines.join('\n')}`)
+    .join('\n\n')
+  const parts: ContextPart[] = [
+    {
+      kind: 'chunk-cues',
+      text: `请校准以下字幕块（mode=${input.mode}）。${roundScope}${attempt}${style ? `风格要求：${style}。` : ''}\n${lines}\n\n收集必要证据后，只输出最终 JSON 数组。`
+    }
+  ]
+  if (input.official?.length) {
+    parts.push({
+      kind: 'official',
+      relevance: 1,
+      text: `【官方中文（只读，逐句依据）】\n${input.official
+        .slice(0, 80)
+        .map((item) => `[cue ${item.cueIndex}] ${item.text.replace(/\n/g, ' / ')}`)
+        .join('\n')}`
+    })
+  }
+  if (evidenceText) {
+    parts.push({ kind: 'term-evidence', relevance: 0.98, text: evidenceText })
+  }
+  const rulesText = (chunk.rulesText ?? '').trim()
+  if (rulesText) {
+    // 权威引擎 select_rules_for_chunk 已按本块筛过；直接注入，替代强制 context_pack。
+    parts.push({ kind: 'hot-rules', relevance: 0.95, text: `校准库命中规则（本块已筛好，必须遵守）：\n${rulesText}` })
+  } else if (chunk.glossary.length) {
+    parts.push({ kind: 'hot-rules', relevance: 0.9, text: `术语表（必须遵守）：\n${chunk.glossary.map((g) => `- ${g}`).join('\n')}` })
+  }
+  if (input.digest) {
+    parts.push({ kind: 'digest', text: `剧情记忆 digest（confirmed/unresolved 保真）：\n${JSON.stringify(input.digest)}` })
+  }
+  const previousChanges = mergePreviousChanges(input, chunk)
+  if (previousChanges.length) {
+    parts.push({
+      kind: 'prev-changes',
+      text: `上一轮已提交修改（保持术语一致，不要回退）：\n${previousChanges
+        .slice(0, 40)
+        .map((c) => `- cue ${c.cueIndex}: ${c.text.replace(/\n/g, ' / ')}`)
+        .join('\n')}`
+    })
+  }
+  if (input.feedback.length) {
+    parts.push({ kind: 'evidence', relevance: 0.6, text: `上一轮校验反馈（必须修正）：\n${input.feedback.map((f) => `- ${f}`).join('\n')}` })
+  }
+  return parts
+}

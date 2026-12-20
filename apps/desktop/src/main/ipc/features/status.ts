@@ -6,7 +6,7 @@
  */
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'
 import { getStatus } from '../../services/status'
-import type { StatusGetResult } from '../../../shared/types'
+import type { StatusGetResult } from '../../../shared/contracts/app'
 import type { FeatureIpcHandlers } from '../registry'
 
 /** 可注入依赖：测试用假服务，不启动真实 Python。 */

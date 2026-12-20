@@ -12,7 +12,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFile } from 'node:child_process'
-import type { DependencyItem, DependencyReport } from '../../shared/types'
+import type {
+  DependencyItem,
+  DependencyReport
+} from '../../shared/contracts/settings'
 import type { DependencyPaths } from './dependency-resolver'
 import { resolveTool } from './dependency-resolver'
 

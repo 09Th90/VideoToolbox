@@ -14,7 +14,7 @@ import type {
   ReactNode
 } from 'react'
 import { Icon } from './Icon'
-import type { LogLevel } from '../../../shared/types'
+import type { LogLevel } from '../../../shared/contracts/common'
 
 /* ------------------------------------------------------------------ */
 /* 卡片 / 按钮 / 表单行                                                */

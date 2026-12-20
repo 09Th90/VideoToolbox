@@ -2,7 +2,7 @@
 /** 活网冒烟（默认跳过；VT_WIKI_LIVE=1 开启）：真实站点检索/抓取可用性。 */
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createWikiTools } from '../../packages/calib-wiki/src/tools'
+import { createWikiTools } from '../../packages/calib/src/wiki/tools'
 
 const LIVE = process.env.VT_WIKI_LIVE === '1'
 

@@ -14,18 +14,22 @@ import type {
   CalibAgentEvent,
   CalibJobState,
   CalibLineageView,
+  CalibSummaryView
+} from '../../../../../shared/contracts/calib'
+import type {
+  LogLevel,
+  LogScope
+} from '../../../../../shared/contracts/common'
+import type { SubtitleApi } from '../../../../../shared/contracts/ipc-api'
+import type {
   CalibMode,
   CalibModeInfo,
-  CalibSummaryView,
   CueDto,
   FileMeta,
-  LogLevel,
-  LogScope,
   PickSrtResult,
-  SubtitleApi,
   SubtitleSummaryView,
   TranscribeRunResult
-} from '../../../../../shared/types'
+} from '../../../../../shared/contracts/subtitle'
 import type { FeatureConfigApi, FeatureEventsApi, FeatureShellContext } from '../../../app/feature-types'
 import type { LogEntry } from '../../../ui/primitives'
 import { consumeSubtitleFiles, onIntake } from '../../../app/intake'

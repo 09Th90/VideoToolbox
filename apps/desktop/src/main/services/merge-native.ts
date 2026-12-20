@@ -16,7 +16,9 @@ import { spawn, spawnSync } from 'node:child_process'
 
 import type {
   LogLevel,
-  LogScope,
+  LogScope
+} from '../../shared/contracts/common'
+import type {
   MediaServiceError,
   MergeItemDto,
   MergePreviewDto,
@@ -26,7 +28,7 @@ import type {
   MergeResultDto,
   MergeRunOptions,
   MergeRunResult
-} from '../../shared/types'
+} from '../../shared/contracts/media'
 import {
   buildMergeArgv,
   DURATION_THRESHOLD,

@@ -18,7 +18,7 @@ import type {
   AutomationBiliPlan,
   AutomationResult,
   AutomationVisionPlan
-} from '../../../../shared/types'
+} from '../../../../shared/contracts/app'
 import { createAutomationApi, type AutomationApiBoundary } from './api'
 import './styles/automation.css'
 

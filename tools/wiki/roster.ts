@@ -24,7 +24,7 @@ import {
   matchRoster,
   saveJson,
   type RosterPayload
-} from '../../packages/calib-wiki/src/index'
+} from '../../packages/calib/src/wiki/index'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const DEFAULT_ENGINE = path.resolve(ROOT, 'engine')

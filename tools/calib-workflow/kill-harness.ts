@@ -1,6 +1,6 @@
 
 import path from 'node:path'
-import { CalibWorkflow, MarkerProposer, StdioCalibToolPort } from '../../packages/calib-workflow/src/index'
+import { CalibWorkflow, MarkerProposer, StdioCalibToolPort } from '../../packages/calib/src/workflow/index'
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..')
 

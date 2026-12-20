@@ -7,7 +7,10 @@
  */
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'
 import { transcribeSubtitles } from '../../services/subtitle-python'
-import type { TranscribeRunOptions, TranscribeRunResult } from '../../../shared/types'
+import type {
+  TranscribeRunOptions,
+  TranscribeRunResult
+} from '../../../shared/contracts/subtitle'
 import type { FeatureIpcHandlers } from '../registry'
 import { log, progress } from '../runtime'
 

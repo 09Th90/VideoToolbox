@@ -8,11 +8,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
-import { HttpClient } from '../../packages/calib-wiki/src/http/client'
-import { mwSearch, mwWikitext } from '../../packages/calib-wiki/src/mediawiki'
-import { extractLyrics, makeLanguage } from '../../packages/calib-wiki/src/knowledge/lyrics'
-import type { KnowledgePayload, LyricsPayload, LyricsSong } from '../../packages/calib-wiki/src/knowledge/types'
-import { WORK_BY_NAME } from '../../packages/calib-wiki/src/knowledge/works'
+import { HttpClient } from '../../packages/calib/src/wiki/http/client'
+import { mwSearch, mwWikitext } from '../../packages/calib/src/wiki/mediawiki'
+import { extractLyrics, makeLanguage } from '../../packages/calib/src/wiki/knowledge/lyrics'
+import type { KnowledgePayload, LyricsPayload, LyricsSong } from '../../packages/calib/src/wiki/knowledge/types'
+import { WORK_BY_NAME } from '../../packages/calib/src/wiki/knowledge/works'
 
 interface Options {
   root: string

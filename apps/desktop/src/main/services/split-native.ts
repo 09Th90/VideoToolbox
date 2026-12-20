@@ -32,14 +32,16 @@ import { resolveFfmpeg, resolveFfprobe } from './ffmpeg'
 import { killProcessTree } from './python-cli'
 import type {
   LogLevel,
-  LogScope,
+  LogScope
+} from '../../shared/contracts/common'
+import type {
   MediaServiceError,
   SplitFailureDto,
   SplitOutputDto,
   SplitResultDto,
   SplitRunOptions,
   SplitRunResult
-} from '../../shared/types'
+} from '../../shared/contracts/media'
 
 export type { MediaInfo }
 

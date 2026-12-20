@@ -26,7 +26,7 @@ import type {
   SyncChannel,
   SyncStatusSnapshot,
   SyncVoiceprintStatus
-} from '../../shared/types'
+} from '../../shared/contracts/settings'
 
 /** 单次同步调用的默认上限：首次 push 可能一次导出上百条，给足 60s。 */
 export const DEFAULT_SYNC_TIMEOUT_MS = 60_000

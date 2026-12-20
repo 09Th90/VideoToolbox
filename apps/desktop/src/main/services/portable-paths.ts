@@ -28,6 +28,8 @@ export interface PortablePaths {
   baseRoot: string
   /** Electron userData / sessionData：配置、Chromium 缓存、calib 作业。 */
   userData: string
+  /** 运行期插件根目录：默认 <userData>/plugins，可用 VT_PLUGINS_DIR 覆盖。 */
+  plugins: string
   /** Electron temp + TEMP/TMP/TMPDIR：ffmpeg / python / sqlite 的中间文件。 */
   temp: string
   crashDumps: string
@@ -64,6 +66,15 @@ export function programRoot(env: NodeJS.ProcessEnv = process.env): string {
 function ensureDir(dir: string): string {
   fs.mkdirSync(dir, { recursive: true })
   return dir
+}
+
+/**
+ * 运行期插件根目录：显式 VT_PLUGINS_DIR（开发 / 自动化测试）优先，
+ * 否则落在收口后的 <userData>/plugins。目录不存在时自动创建。
+ */
+export function resolvePluginsDir(userData: string, env: NodeJS.ProcessEnv = process.env): string {
+  const explicit = (env.VT_PLUGINS_DIR ?? '').trim()
+  return ensureDir(explicit ? path.resolve(explicit) : path.join(userData, 'plugins'))
 }
 
 /**
@@ -212,6 +223,7 @@ export function applyPortablePaths(
   const pointed = (env.VT_DATA_ROOT ?? '').trim() ? null : readDataRootPointer(baseRoot)
   const effectiveBase = pointed ?? baseRoot
   const userData = ensureDir(path.join(effectiveBase, 'userData'))
+  const plugins = resolvePluginsDir(userData, env)
   const temp = ensureDir(path.join(userData, 'tmp'))
   const crashDumps = ensureDir(path.join(userData, 'crashDumps'))
   setProgramRoot(effectiveBase)
@@ -237,7 +249,7 @@ export function applyPortablePaths(
   env.TMPDIR = temp
   setAppTempDir(temp)
 
-  return { baseRoot: effectiveBase, userData, temp, crashDumps, legacyUserData, legacyTemp, migrated }
+  return { baseRoot: effectiveBase, userData, plugins, temp, crashDumps, legacyUserData, legacyTemp, migrated }
 }
 
 let appTempOverride: string | null = null

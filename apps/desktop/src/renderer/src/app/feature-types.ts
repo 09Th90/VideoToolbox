@@ -7,54 +7,31 @@
  */
 import type { ComponentType, ReactNode } from 'react'
 import type {
-  AppConfig,
-  ConfigPatch,
   LogPayload,
-  ProgressPayload,
-  SubtitleApi
-} from '../../../shared/types'
+  ProgressPayload
+} from '../../../shared/contracts/common'
+import type { SubtitleApi } from '../../../shared/contracts/ipc-api'
+import type { PluginInvokeResult } from '../../../shared/plugin-contract'
+import type {
+  AppConfig,
+  ConfigPatch
+} from '../../../shared/contracts/settings'
 
-/** 导航分区：主区（页面列表上方）与底部区（流水线 / 设置一类）。 */
-export type NavSection = 'top' | 'bottom'
+import type {
+  FeatureManifest,
+  FeatureNavManifest,
+  FeaturePanelManifest,
+  NavSection
+} from '../../../shared/feature-manifest'
 
-/** feature.json 的 nav 字段（对象形态）。 */
-export interface FeatureNavManifest {
-  /** 是否出现在导航，默认 true。 */
-  show?: boolean
-  /** 归入哪个导航分区，默认 top。 */
-  section?: NavSection
-  /** 导航上显示的短标题，默认取 title。 */
-  label?: string
-}
-
-/** feature.json 的 ui 字段。 */
-export interface FeatureUiManifest {
-  /** 页面入口，相对积木目录，默认 ./page.tsx。 */
-  entry: string
-  /** 建议的最小窗口宽度（供未来布局使用，当前不强制）。 */
-  minWidth?: number
-  /** 页面级说明。 */
-  description?: string
-}
-
-/**
- * feature.json 的 panel 字段：把本积木声明为宿主页内嵌板块。
- *
- * 声明 panel 的积木仍完整注册，但不进导航；宿主页经 shell.listPanels / shell.mountPanel
- * 发现并挂载它，禁止兄弟积木之间互相 import。
- */
-export interface FeaturePanelManifest {
-  /** 宿主积木 id：必须存在于同一注册表，且不能等于自身 id。 */
-  host: string
-  /** 宿主页内的装配槽名；同一 host + slot 只允许一块积木。 */
-  slot: string
-  /** 同一宿主页内的装配顺序，越小越靠前。 */
-  order: number
-  /** 宿主页显示的板块标题；panel 页面自身不再渲染页面级标题。 */
-  label: string
-  /** 板块说明，可选。 */
-  description?: string
-}
+export type {
+  FeatureManifest,
+  FeatureNavManifest,
+  FeaturePanelManifest,
+  FeatureServiceRequirement,
+  FeatureUiManifest,
+  NavSection
+} from '../../../shared/feature-manifest'
 
 /**
  * 注册表对外暴露的 panel 元数据（不含渲染实现）。
@@ -67,49 +44,6 @@ export interface FeaturePanelInfo {
   slot: string
   order: number
   label: string
-}
-
-/**
- * 服务依赖声明（对象形态）。
- *
- * 字符串写法 `"library.scan"` 会被清单解析器归一成 `{ id: 'library.scan' }`，
- * 因此积木代码只需要面对对象形态。`channel` 只用于说明宿主通道与服务路由表，
- * 渲染层不会直接 invoke 它。
- */
-export interface FeatureServiceRequirement {
-  /** 服务 id，形如 `status.get` / `info.probe` / `dialog.pickMedia`。 */
-  id: string
-  /** 宿主通道名，形如 `status:get`；仅作声明与展示。 */
-  channel?: string
-  /** 缺省实现时页面是否仍可降级使用；默认 true。 */
-  optional?: boolean
-  /** 一句话说明该服务在页面里的用途。 */
-  purpose?: string
-}
-
-/** feature.json v1 的完整清单结构。 */
-export interface FeatureManifest {
-  $schema?: string
-  /** 积木唯一标识，必须与目录名一致。 */
-  id: string
-  /** 页面标题。 */
-  title: string
-  version?: string
-  description?: string
-  nav: boolean | FeatureNavManifest
-  /** 导航排序，越小越靠前。 */
-  order: number
-  /** Icon.tsx 中注册的图标名。 */
-  icon: string
-  /** 本积木依赖的服务（对象声明；字符串写法由解析器归一）。 */
-  services: FeatureServiceRequirement[]
-  /** 本积木读取 / 拥有的配置键（AppConfig 路径，如 dirs.download）。 */
-  settings: string[]
-  ui: FeatureUiManifest
-  /** 宿主页内嵌板块声明；声明后 nav 必须隐藏，积木不进导航。 */
-  panel?: FeaturePanelManifest
-  /** 是否声明为注册表默认页；同一注册表内建议只写一个，冲突时按 order 取第一个。 */
-  default?: boolean
 }
 
 /** 页面组件签名：统一接收 api / config / events。 */
@@ -184,6 +118,16 @@ export interface FeatureShellContext {
   setEditDropCapture?: (enabled: boolean) => void
 }
 
+/** 定义来源：编译期发现的内置积木，或运行期加载的插件。 */
+export type FeatureSource = 'feature' | 'plugin'
+
+/** 插件页面由壳层注入的上下文：调用自身主进程 handler，无需直接依赖全局名。 */
+export interface FeaturePluginContext {
+  id: string
+  revision: string
+  invoke(op: string, args?: unknown): Promise<PluginInvokeResult>
+}
+
 /** 壳层对外暴露的页面元数据；不包含渲染实现与服务细节。 */
 export interface FeaturePageInfo {
   id: string
@@ -192,7 +136,7 @@ export interface FeaturePageInfo {
   icon: string
   order: number
   section: NavSection
-  source: 'feature'
+  source: FeatureSource
   showInNav: boolean
   defaultPage: boolean
   description?: string
@@ -210,6 +154,8 @@ export interface FeaturePageProps {
   events: FeatureEventsApi
   /** App 注入的壳层状态；直接渲染积木（测试 / 兼容入口）时可缺省。 */
   shell?: FeatureShellContext | null
+  /** 运行期插件页面专属上下文；内置积木缺省。 */
+  plugin?: FeaturePluginContext
 }
 
 /** 导航项（由注册表从积木与旧页面共同生成）。 */
@@ -221,9 +167,11 @@ export interface FeatureNavItem {
   section: NavSection
 }
 
-/** 一块新积木的注册信息。 */
+/** 一块已注册页面的定义：内置积木来自编译期发现，插件来自运行时注册表。 */
 export interface FeaturePageDefinition {
-  source: 'feature'
+  source: FeatureSource
+  /** 页面版本：内置固定 builtin/version，插件为 plugin-manager 生成的 revision。 */
+  revision: string
   id: string
   title: string
   navLabel: string

@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
-import type { PlayerStatePayload } from '../../../../../shared/types'
+import type { PlayerStatePayload } from '../../../../../shared/player-contract'
 import { getPlayerControls, resolvePlayerApi } from '../api'
 import type { AssStyle, EditLogScope, EditorCue } from '../types'
 

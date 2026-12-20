@@ -6,7 +6,7 @@
  * 所以新增一个声明式设置项不需要改这个文件。
  */
 import type { ReactNode } from 'react'
-import type { SecretState } from '../../../../../shared/types'
+import type { SecretState } from '../../../../../shared/contracts/settings'
 import { Btn, Combo, FieldRow, Slider, Spin, Switch } from '../../../ui/primitives'
 import { Icon } from '../../../ui/Icon'
 import type { SettingsField, SettingsValue } from '../schema/types'

@@ -16,7 +16,7 @@ import {
   textHash,
   type CalibReviewer,
   type ReviewInput
-} from '../../packages/calib-memory/src/index'
+} from '../../packages/calib/src/memory/index'
 
 const SOURCE_A = 'a'.repeat(64)
 const SOURCE_B = 'b'.repeat(64)

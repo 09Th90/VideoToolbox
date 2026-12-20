@@ -11,13 +11,13 @@
  *   - download:start 的 Promise 只在终态收口，duplicate-queue 时移除刚加的行。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { LogLevel } from '../../../../../shared/contracts/common'
+import type { SubtitleApi } from '../../../../../shared/contracts/ipc-api'
 import type {
   DownloadFormatOption,
   DownloadProbeResult,
-  DownloadRunResult,
-  LogLevel,
-  SubtitleApi
-} from '../../../../../shared/types'
+  DownloadRunResult
+} from '../../../../../shared/contracts/media'
 import type { JobSnapshot, JobStatus } from '../../../../../shared/job-contract'
 import type { FeatureConfigApi, FeatureEventsApi } from '../../../app/feature-types'
 import type { LogEntry } from '../../../ui/primitives'

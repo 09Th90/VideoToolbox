@@ -12,7 +12,7 @@
  */
 import { useCallback, useState } from 'react'
 import type { FeaturePageProps } from '../../app/feature-types'
-import type { PipelineStageKey } from '../../../../shared/types'
+import type { PipelineStageKey } from '../../../../shared/contracts/pipeline'
 import { Btn } from '../../ui/primitives'
 import { usePipelineWorkspace } from './hooks/usePipelineWorkspace'
 import { PipelineToolbar } from './components/PipelineToolbar'

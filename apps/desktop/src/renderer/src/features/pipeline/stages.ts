@@ -5,7 +5,11 @@
  * 跳转只经壳层 shell.navigate(注册表 id)，不 import 兄弟页面；
  * 目标页不在注册表时 navigate 返回 false，由页面提示，不抛错。
  */
-import type { PipelineJobKind, PipelineStageKey, PipelineStageState } from '../../../../shared/types'
+import type {
+  PipelineJobKind,
+  PipelineStageKey,
+  PipelineStageState
+} from '../../../../shared/contracts/pipeline'
 
 export const STAGE_JUMP: Record<PipelineStageKey, string> = {
   download: 'download',

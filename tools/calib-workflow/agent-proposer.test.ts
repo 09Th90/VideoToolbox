@@ -2,11 +2,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { LlmGateway } from '@vt/agent-core'
-import { AgentProposer } from '../../packages/calib-workflow/src/agent-proposer'
-import { LlmProposerError } from '../../packages/calib-workflow/src/llm-proposer'
-import type { CalibToolPort } from '../../packages/calib-workflow/src/mcp-client'
-import type { AdjudicateInput, ProposeInput } from '../../packages/calib-workflow/src/proposer'
-import { clearTermEvidenceCache } from '../../packages/calib-workflow/src/term-evidence'
+import { AgentProposer } from '../../packages/calib/src/workflow/agent-proposer'
+import { LlmProposerError } from '../../packages/calib/src/workflow/llm-proposer'
+import type { CalibToolPort } from '../../packages/calib/src/workflow/mcp-client'
+import type { AdjudicateInput, ProposeInput } from '../../packages/calib/src/workflow/proposer'
+import { clearTermEvidenceCache } from '../../packages/calib/src/workflow/term-evidence'
 
 /**
  * v3 W3 门禁：提议器子代理（工具循环 + 预算 + 英文行硬保护 + 失败不静默降级）。

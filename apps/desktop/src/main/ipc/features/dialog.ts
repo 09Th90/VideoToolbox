@@ -11,7 +11,7 @@ import type {
   PickMediaResult,
   PickSaveFileOptions,
   PickSaveFileResult
-} from '../../../shared/types'
+} from '../../../shared/contracts/media'
 import type { FeatureIpcHandlers } from '../registry'
 
 /** 可注入依赖：测试用假对话框，不弹真实窗口。 */

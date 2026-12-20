@@ -18,7 +18,10 @@ import { IPC_CHANNELS } from '../../../shared/ipc-contract'
 import { OVERLAY_SEND_CHANNELS } from '../../../shared/live-contract'
 import { liveCommand } from '../../services/live-daemon'
 import { getLiveOverlay } from '../../services/live-overlay'
-import type { LiveCommandAction, LiveCommandResult } from '../../../shared/types'
+import type {
+  LiveCommandAction,
+  LiveCommandResult
+} from '../../../shared/contracts/live'
 import type { FeatureIpcHandlers } from '../registry'
 
 export const liveHandlers = {

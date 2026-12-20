@@ -13,7 +13,7 @@ import {
   type ChunkContext,
   type ProposeInput,
   type ProposedChange
-} from '../../packages/calib-workflow/src/index'
+} from '../../packages/calib/src/workflow/index'
 
 /**
  * v4.26 优化门禁：0-Token 快路径 / 块级哈希缓存 / 运行级 token 预算。

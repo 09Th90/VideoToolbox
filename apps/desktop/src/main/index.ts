@@ -16,11 +16,16 @@ import type {
   LiveCuesEvent,
   LiveLogEvent,
   LiveStateEvent,
-  OverlayState,
+  OverlayState
+} from '../shared/contracts/live'
+import type {
   PipelineLogEvent,
   PipelineStateEvent
-} from '../shared/types'
+} from '../shared/contracts/pipeline'
 import { registerIpc } from './ipc'
+import { registerPluginIpc } from './ipc/plugin-plane'
+import { registerPluginProtocol, registerPluginScheme } from './plugins/protocol'
+import { PluginManager } from './services/plugin-manager'
 import { stopAgentHost } from './agent'
 import { runCalibSettingsMigration } from './services/calib-migration'
 import { configurePythonRuntimeFromApp } from './services/python-runtime'
@@ -51,13 +56,16 @@ import { cancelAllDownloads, cleanupMediaJobDirs } from './ipc/features/download
 import { cancelAllTranslations } from './ipc/features/translate'
 import { emitToFocusedPlayer, log } from './ipc/runtime'
 import { installSafeConsole } from './safe-console'
-import { applyPortablePaths, programRoot, type PortablePaths } from './services/portable-paths'
+import { applyPortablePaths, programRoot, resolvePluginsDir, type PortablePaths } from './services/portable-paths'
 import { recordRendererCrash, resolveGpuMode } from './services/gpu-recovery'
 import { cleanupTempResidue } from './services/temp-cleanup'
 import { createQuitCleanup } from './services/quit-cleanup'
 
 // 必须在任何 console.* 之前装上：控制台 / 管道断开后写日志会抛 EPIPE 并弹主进程崩溃窗。
 installSafeConsole()
+
+// 自定义协议必须在 app ready 之前注册 privileges。
+registerPluginScheme()
 
 // 运行期路径收口：userData / sessionData / temp 全部落程序目录，必须在
 // app ready 与首个 session 之前完成。失败时保留 Electron 默认路径继续启动。
@@ -73,6 +81,7 @@ try {
 }
 
 let mainWindow: BrowserWindow | null = null
+let pluginManager: PluginManager | null = null
 
 const userDataDir = portablePaths?.userData ?? app.getPath('userData')
 
@@ -687,7 +696,7 @@ function ensureLiveOverlay() {
   return getLiveOverlay()
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   // 启动即异步清理 24h 前的临时残留：旧系统 Temp 与新数据目录都扫一遍，
   // 只删 vt- / vt_ 前缀，不阻塞首屏（失败只留主进程日志）。
   const resolvedPaths = portablePaths
@@ -752,6 +761,26 @@ app.whenReady().then(() => {
   })
   Menu.setApplicationMenu(null)
   registerIpc()
+  // 运行期插件：自定义协议 + 独立 IPC 平面 + 启动扫描/监听。
+  // 插件初始化失败只记日志，不阻止主窗口启动；所有注册都在 createWindow 之前完成。
+  const pluginsRoot = portablePaths?.plugins ?? resolvePluginsDir(userDataDir)
+  const manager = new PluginManager({ pluginsRoot, userDataDir })
+  pluginManager = manager
+  try {
+    registerPluginProtocol({ pluginsRoot })
+  } catch (error) {
+    console.warn('[plugins] 注册 vt-plugin 协议失败：', (error as Error).message)
+  }
+  try {
+    registerPluginIpc(manager)
+  } catch (error) {
+    console.warn('[plugins] 注册插件 IPC 失败：', (error as Error).message)
+  }
+  try {
+    await manager.start()
+  } catch (error) {
+    console.warn('[plugins] 启动插件管理器失败：', (error as Error).message)
+  }
   // Agent Host 不再随应用自启（用户要求去除开机自启）；退出收口仍保留 stopAgentHost。
   createWindow()
   // 流水线 daemon：仅配置依赖，不在启动时 spawn（用户要求去除开机自启）；
@@ -776,6 +805,7 @@ const runQuitCleanup = createQuitCleanup([
   () => terminateLiveDaemon('应用退出'),
   () => terminateLiveOverlay(),
   () => stopAgentHost(),
+  () => pluginManager?.dispose(),
   // 退出收口：两条同步通道各给 3s，超时即放弃，留待下次动作补传。
   () => pushAllOnQuit()
 ])

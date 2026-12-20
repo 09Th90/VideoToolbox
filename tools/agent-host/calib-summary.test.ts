@@ -150,7 +150,7 @@ test('W7 Host：R1→R2→SUMMARY 三轮端到端，只读 + 防幻觉 + 降级 
     sourcePath: SOURCE,
     mode: 'pgr',
     workRoot: temp,
-    python: { exe: process.env.VT_PYTHON_EXE || 'py', argsPrefix: ['-3.12'], serverPath: SERVER },
+    python: { exe: process.env.VT_PYTHON_EXE || 'py', argsPrefix: process.env.VT_PYTHON_EXE ? [] : ['-3.12'], serverPath: SERVER },
     proposer: { kind: 'agent', ai: { roles: { proposer: role, summarizer: role } } }
   }
   try {

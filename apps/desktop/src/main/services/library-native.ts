@@ -34,15 +34,17 @@ import {
 } from './library-core'
 import { resolvePythonDataRoot } from './calib-migration'
 import type {
+  LogLevel,
+  LogScope
+} from '../../shared/contracts/common'
+import type {
   LibraryErrorCode,
   LibraryScanResult,
   LibraryServiceError,
   LibraryThumbItem,
   LibraryThumbsResult,
-  LibraryVideoItem,
-  LogLevel,
-  LogScope
-} from '../../shared/types'
+  LibraryVideoItem
+} from '../../shared/contracts/library'
 
 /** library 两个 op 的事件全部固定 scope='library'。 */
 const LIBRARY_SCOPE: LogScope = 'library'

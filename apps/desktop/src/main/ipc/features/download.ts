@@ -18,7 +18,7 @@ import type {
   DownloadProbeResult,
   DownloadRunResult,
   DownloadStartOptions
-} from '../../../shared/types'
+} from '../../../shared/contracts/media'
 import type { FeatureIpcHandlers } from '../registry'
 import { log, progress } from '../runtime'
 

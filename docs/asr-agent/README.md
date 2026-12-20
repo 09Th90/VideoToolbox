@@ -60,7 +60,7 @@ TS  回包 job.agent = {runId,jsonl,bill,result,degraded}
 | 节点 12 只在架构图、映射表漏列 | 无对应模块；旧 `subtitle_llm.split_subtitle` 是 LLM 断句 | 补 `agent/splitter.py` 为确定性多信号断句，本表补回节点 12 |
 | 「流式切片与调度复用 `live/audio.py` / `live/router.py`」 | `live/router.py` 是实时链路熔断状态机；`live/audio.py` 是 RMS VAD | 只复用口径与思路，新写 `prefilter.py` / `scheduler.py`，不改 `live/` |
 | 「16 节点复用 `services/voiceprint-filter.ts`」 | 原文件只有触发决策 + spawn `filter_srt` | 保留 `runVoiceprintFilter` 不动，同文件新增 `refilterFromJsonl` / `summarizeRefilter` |
-| 「动态三语策略包：`@vt/calib-registry`」 | calib-registry 是校准词库，不存热词 | 热词落 `<data>/hotwords/<workId>.json`（`agent/hotwords.py`） |
+| 「动态三语策略包：`@vt/calib/registry`」 | `@vt/calib/registry` 是校准词库，不存热词 | 热词落 `<data>/hotwords/<workId>.json`（`agent/hotwords.py`） |
 | 「18 节点 `voiceprint_decision.py`」 | 该模块是 LLM 影子路由，不是质量门禁 | 复用 `speaker_voiceprint.assess_material` + 模板 `revision` 快照（`prototype_update.py`） |
 | 「13 声纹与 ASR 并行」 | 旧 `filter_srt` 是转写后二次解码音频 | `voiceprint_stream.py` 直接吃同一份 16k PCM |
 | 策略字段名 | 文档草案写 `policy` / `modelB.mode` / `hotwords.bankId` | 冻结为 `voiceprint.mode`、`modelB.{engine,model}`、`hotwords.{terms,weight}`（白名单，未知键报错） |

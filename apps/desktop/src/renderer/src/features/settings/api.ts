@@ -11,6 +11,7 @@
  *
  * 本文件不打印任何设置值；密钥只作为补丁入参单向传给 preload。
  */
+import type { SubtitleApi } from '../../../../shared/contracts/ipc-api'
 import type {
   AiDiscoverOptions,
   AiDiscoverResult,
@@ -25,9 +26,8 @@ import type {
   SettingsPatchResult,
   SettingsSnapshot,
   SettingsTarget,
-  SettingsTestResult,
-  SubtitleApi
-} from '../../../../shared/types'
+  SettingsTestResult
+} from '../../../../shared/contracts/settings'
 import type { FeatureConfigApi } from '../../app/feature-types'
 import type { SettingsGroup, SettingsValue } from './schema/types'
 import { buildConfigPatch, buildSettingsPatch, validateConfigFields, validateSettingsFields } from './runtime/config'
@@ -104,31 +104,20 @@ function bridgeFailure(): SettingsFailure {
 /** 把错误码翻译成可操作提示；不改变服务端原文，也不包含任何配置值。 */
 export function hintForSettingsError(code: SettingsFailureCode | undefined): string {
   switch (code) {
-    case 'python-not-configured':
-      return '应用会自动查找仓库内 engine/ 或 resources/python；仍找不到时，把环境变量 VT_PYTHON_ROOT 指向含 src/agent_cli.py 的 Python 工程根，然后重启程序。'
-    case 'python-missing-entry':
-      return 'Python 工程里找不到 src/agent_cli.py；请检查 VT_PYTHON_ENTRY / VT_PYTHON_ROOT。'
-    case 'python-spawn-failed':
-      return 'Python 解释器无法启动；请检查 VT_PYTHON_EXE 或 <root>/tools/python/python.exe。'
-    case 'python-timeout':
-      return 'Python 设置服务超时，保存结果未确认；请检查服务是否卡住后重试。'
-    case 'python-exit':
-      return 'Python 设置服务退出码非 0；请查看详情里的 stderr 摘要。'
-    case 'python-bad-json':
-    case 'python-contract':
-      return 'Python 返回的 JSON 不符合设置契约；本轮不把这种回包包成成功。'
-    case 'python-rejected':
-      return 'Python 明确拒绝了本次操作，原因见上方原文。'
+    case 'store-corrupt':
+      return '设置存储缺少必要分区，无法安全渲染；请检查 data/settings.json 后重试。'
     case 'invalid-patch':
     case 'invalid-target':
     case 'empty-patch':
-      return '本地校验未通过，未调用 Python；修正输入后重试。'
+      return '本地校验未通过，未写盘；修正输入后重试。'
     case 'invalid-value':
-      return '字段值不符合范围或枚举约束，未调用设置服务；修正后再保存。'
+      return '字段值不符合范围或枚举约束，未写入设置；修正后再保存。'
+    case 'test-failed':
+      return '设置项已读取，但连通测试未通过；原因见上方详情。'
     case 'bridge-missing':
       return '宿主未暴露设置服务方法；请用当前 preload 启动应用。'
     case 'config-failed':
-      return '本地配置写入失败；该组走 config.save，与 Python 设置服务无关。'
+      return '本地配置写入失败；该组走 config.save，与设置服务无关。'
     default:
       return '设置服务返回未知错误；可重试或查看应用日志。'
   }

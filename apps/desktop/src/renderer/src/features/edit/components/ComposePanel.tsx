@@ -15,7 +15,7 @@
  */
 import { Btn, Combo, LogView, Modal, Progress } from '../../../ui/primitives'
 import { DirField } from '../../../ui/DirField'
-import type { SubtitleApi } from '../../../../../shared/types'
+import type { SubtitleApi } from '../../../../../shared/contracts/ipc-api'
 import type { EditorWorkspace } from '../hooks/useEditorWorkspace'
 import { autoComposeName, composeOutPath, pickMediaFile } from '../api'
 

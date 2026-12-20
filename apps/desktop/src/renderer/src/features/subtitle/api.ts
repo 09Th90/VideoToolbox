@@ -6,8 +6,13 @@
  * Node / Electron 或兄弟页面 import）。所有调用都返回服务原意；桥缺失、
  * 字段不合法或宿主未实现时返回可读失败，绝不伪造成功。
  */
+import type { SubtitleApi } from '../../../../shared/contracts/ipc-api'
+import type { PickMediaResult } from '../../../../shared/contracts/media'
 import type {
   AppConfig,
+  TranslateConfig
+} from '../../../../shared/contracts/settings'
+import type {
   CalibModeInfo,
   CalibRunOptions,
   CalibRunResult,
@@ -15,18 +20,15 @@ import type {
   CueDto,
   FfmpegSelfCheck,
   FileMeta,
-  PickMediaResult,
   PickSrtResult,
   SaveSrtOptions,
   SaveSrtResult,
-  SubtitleApi,
   SubtitleSummaryRunResult,
   TranscribeRunResult,
   TranslateBatchInfo,
-  TranslateConfig,
   TranslateRunResult,
   VoiceprintCallResult
-} from '../../../../shared/types'
+} from '../../../../shared/contracts/subtitle'
 import type { FeatureConfigApi } from '../../app/feature-types'
 import type {
   ComposeInputs,

@@ -13,7 +13,7 @@ import {
   type ProposedChange,
   type ProposeInput,
   type WorkflowEvent
-} from '../../packages/calib-workflow/src/index'
+} from '../../packages/calib/src/workflow/index'
 
 /**
  * 块级并发链路加固验证（2026-12-12，零真实 LLM / 零 Python 依赖）。

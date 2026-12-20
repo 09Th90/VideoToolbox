@@ -4,7 +4,7 @@ import os from 'node:os'
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
 import { LlmGateway } from '@vt/agent-core'
-import { CalibRegistry } from '@vt/calib-registry'
+import { CalibRegistry } from '@vt/calib/registry'
 import {
   RoundDriver,
   buildMapPrompt,
@@ -29,10 +29,10 @@ import {
   type RoundRunResult,
   type SummaryDocument,
   type SummarySegment10
-} from '@vt/calib-rounds'
-import { CalibMemoryStore, CalibRunMemory, emptyDigest, type SemanticDigest } from '@vt/calib-memory'
-import { WikiToolPort } from '@vt/calib-wiki'
-import { ContextBuilder, SpillStore } from '@vt/calib-context'
+} from '@vt/calib/rounds'
+import { CalibMemoryStore, CalibRunMemory, emptyDigest, type SemanticDigest } from '@vt/calib/memory'
+import { WikiToolPort } from '@vt/calib/wiki'
+import { ContextBuilder, SpillStore } from '@vt/calib/context'
 import {
   acquireDreamLock,
   confidenceScore,
@@ -41,7 +41,7 @@ import {
   type DreamCase,
   type DreamResult,
   type KbCandidate
-} from '@vt/calib-learning'
+} from '@vt/calib/learning'
 import {
   AgentProposer,
   CalibWorkflow,
@@ -55,7 +55,7 @@ import {
   type CalibProposer,
   type CalibToolPort,
   type WorkflowEvent
-} from '@vt/calib-workflow'
+} from '@vt/calib/workflow'
 import type {
   CalibHostEvent,
   CalibHostJobStatus,

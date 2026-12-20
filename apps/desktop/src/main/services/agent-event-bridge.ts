@@ -1,5 +1,5 @@
 
-import type { CalibAgentEvent } from '../../shared/types'
+import type { CalibAgentEvent } from '../../shared/contracts/calib'
 
 export type AgentEventInput = Omit<CalibAgentEvent, 'seq'>
 

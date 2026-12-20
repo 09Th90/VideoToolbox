@@ -45,34 +45,51 @@ import {
   type JobControlsApi,
   type JobEvent
 } from '../shared/job-contract'
+import {
+  PLUGIN_COMMAND_CHANNEL,
+  PLUGIN_EVENT_CHANNELS,
+  makePluginError,
+  parsePluginCommand,
+  type PluginChangeEvent,
+  type PluginCommandResult,
+  type PluginHostApi,
+  type PluginInvokeResult,
+  type PluginListResult
+} from '../shared/plugin-contract'
+import type { AgentHostStatus } from '../shared/contracts/app'
+import type {
+  CalibAgentCommand,
+  CalibAgentEvent
+} from '../shared/contracts/calib'
 import type {
   AgentHostApi,
-  AgentHostStatus,
   AutomationApi,
   CalibAgentApi,
-  CalibAgentCommand,
-  CalibAgentEvent,
   EditorApi,
   LibraryApi,
   LiveApi,
-  LiveCommandAction,
-  LiveCuesEvent,
-  LiveLogEvent,
   LivePlaneControlsApi,
-  LiveStateEvent,
   MediaApi,
   OverlayApi,
-  OverlayState,
   PipelineApi,
   PipelineControlsApi,
-  PipelineLogEvent,
-  PipelineStateEvent,
   PlayerApi,
   PlayerControlsApi,
   SettingsActionApi,
   SubtitleApi,
   WinControlsApi
-} from '../shared/types'
+} from '../shared/contracts/ipc-api'
+import type {
+  LiveCommandAction,
+  LiveCuesEvent,
+  LiveLogEvent,
+  LiveStateEvent,
+  OverlayState
+} from '../shared/contracts/live'
+import type {
+  PipelineLogEvent,
+  PipelineStateEvent
+} from '../shared/contracts/pipeline'
 
 /** 底层订阅：返回取消函数，避免渲染层反复挂载时泄漏监听。 */
 function subscribeRaw<T>(channel: string, callback: (payload: T) => void): () => void {
@@ -348,6 +365,41 @@ const jobControls: JobControlsApi = {
 
 contextBridge.exposeInMainWorld('winControls', Object.freeze(winControls))
 contextBridge.exposeInMainWorld('jobControls', Object.freeze(jobControls))
+
+/**
+ * 运行期插件独立平面（口径同 jobControls）：
+ * 所有插件 op 复用一条 plugin:command invoke 与一条 plugin:event 订阅，
+ * 不进入 PRELOAD_INVOKE_CHANNELS / PRELOAD_EVENT_CHANNELS 白名单。
+ */
+function invokePluginCommand(command: unknown): Promise<PluginCommandResult> {
+  const parsed = parsePluginCommand(command)
+  if (!parsed) {
+    return Promise.resolve({
+      ok: false,
+      error: makePluginError('invalid-request', '无效的 plugin 命令。')
+    })
+  }
+  return ipcRenderer.invoke(PLUGIN_COMMAND_CHANNEL, parsed) as Promise<PluginCommandResult>
+}
+
+const pluginHost: PluginHostApi = {
+  list: async (): Promise<PluginListResult> => {
+    const result = await invokePluginCommand({ action: 'list' })
+    if (result.ok && 'plugins' in result) return result
+    if (!result.ok) return result
+    return { ok: false, error: makePluginError('invalid-result', 'plugin:list 返回了意外结果') }
+  },
+  invoke: async (pluginId, op, args): Promise<PluginInvokeResult> => {
+    const result = await invokePluginCommand({ action: 'invoke', pluginId, op, args })
+    if (result.ok && 'result' in result) return result
+    if (!result.ok) return result
+    return { ok: false, error: makePluginError('invalid-result', 'plugin:invoke 返回了意外结果') }
+  },
+  onChanged: (callback) =>
+    subscribeRaw<PluginChangeEvent>(PLUGIN_EVENT_CHANNELS.changed, callback)
+}
+
+contextBridge.exposeInMainWorld('pluginHost', Object.freeze(pluginHost))
 contextBridge.exposeInMainWorld('playerControls', Object.freeze(playerControls))
 contextBridge.exposeInMainWorld('pipelineControls', Object.freeze(pipelineControls))
 contextBridge.exposeInMainWorld('liveControls', Object.freeze(liveControls))

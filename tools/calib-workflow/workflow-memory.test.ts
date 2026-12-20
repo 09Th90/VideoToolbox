@@ -8,14 +8,14 @@ import {
   CalibMemoryStore,
   stableSubtitleId,
   type CalibReviewer
-} from '../../packages/calib-memory/src/index'
+} from '../../packages/calib/src/memory/index'
 import {
   CalibWorkflow,
   MarkerProposer,
   StdioCalibToolPort,
   type CalibToolPort
-} from '../../packages/calib-workflow/src/index'
-import type { CalibProposer, ProposeInput } from '../../packages/calib-workflow/src/proposer'
+} from '../../packages/calib/src/workflow/index'
+import type { CalibProposer, ProposeInput } from '../../packages/calib/src/workflow/proposer'
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..')
 const SERVER = path.join(ROOT, 'python', 'calib_mcp_server.py')

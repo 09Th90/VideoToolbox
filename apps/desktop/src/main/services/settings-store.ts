@@ -1,20 +1,24 @@
 
 /**
- * 原生设置存储（W1.3）：替代 `agent_cli.py settings get/patch` 的 Python 真源。
+ * 原生设置存储：设置服务分区（ai / asr / calib / dirs / dataRoot）的唯一真源。
  *
  * 设计约束：
- * - 只持久化「设置服务」拥有的分区：ai / asr / calib / dirs / dataRoot；
- *   其它分区仍归 config.json（见 services/config.ts 的 ownership 守卫）。
+ * - 只持久化设置服务拥有的分区；其它分区仍归 config.json（见 services/config.ts 的 ownership 守卫）。
  * - 密钥只存在本文件里，绝不出现在 get 返回的快照中（快照只给 configured + 掩码）。
- * - 入口统一走 `applySettingsRequest`：把设置页字段（key / 中文协议标签 / dirs.dataRoot）
- *   落成规范键，未知字段在此之前已被 normalizePatch 拒绝。
+ * - 写入口只接受 canonical 字段（secret / canonical 协议 / canonical 校准值）；
+ *   旧磁盘别名只在 merge() 读取时迁移一次，写回统一为 canonical。
  * - 写入是原子的（tmp + rename），失败时不改动旧文件。
  */
 import fs from 'node:fs'
 import path from 'node:path'
 import * as electron from 'electron'
 import { DEFAULT_CONFIG } from '../../shared/defaults'
-import type { AiDiscoveredRecord } from '../../shared/types'
+import {
+  migrateAsrProtocol,
+  migrateCalibEffort,
+  migrateCalibStyle
+} from '../../shared/settings-schema'
+import type { AiDiscoveredRecord } from '../../shared/contracts/settings'
 
 interface AppLike {
   getPath(name: 'userData'): string
@@ -174,6 +178,12 @@ function merge(base: StoredSettings, saved: unknown): StoredSettings {
   const asr = (raw.asr ?? {}) as Record<string, unknown>
   const calib = (raw.calib ?? {}) as Record<string, unknown>
   const dirs = (raw.dirs ?? {}) as Record<string, unknown>
+  // 旧盘密钥别名 key 只在读取迁移时接受；新写入只认 secret。
+  const legacyAiSecret = typeof ai.key === 'string' ? ai.key : ''
+  const legacyAsrSecret = typeof asr.key === 'string' ? asr.key : ''
+  const protocol = migrateAsrProtocol(asr.protocol) ?? migrateAsrProtocol(base.asr.protocol) ?? 'auto'
+  const style = migrateCalibStyle(calib.style) ?? base.calib.style
+  const effort = migrateCalibEffort(calib.reasoningEffort) ?? base.calib.reasoningEffort
   return {
     version: 1,
     ai: {
@@ -181,7 +191,7 @@ function merge(base: StoredSettings, saved: unknown): StoredSettings {
       baseUrl: str(ai.baseUrl, base.ai.baseUrl),
       textModel: str(ai.textModel, base.ai.textModel),
       visionModel: str(ai.visionModel, base.ai.visionModel),
-      secret: str(ai.secret, ''),
+      secret: str(ai.secret, legacyAiSecret),
       contextTokens: int(ai.contextTokens, base.ai.contextTokens),
       discovered: sanitizeAiDiscovered(ai.discovered)
     },
@@ -190,21 +200,21 @@ function merge(base: StoredSettings, saved: unknown): StoredSettings {
       baseUrl: str(asr.baseUrl, base.asr.baseUrl),
       model: str(asr.model, base.asr.model),
       prompt: str(asr.prompt, base.asr.prompt),
-      protocol: str(asr.protocol, base.asr.protocol),
+      protocol,
       language: str(asr.language, base.asr.language),
       diarize: bool(asr.diarize, base.asr.diarize),
       separate: bool(asr.separate, base.asr.separate),
       localModel: str(asr.localModel, base.asr.localModel),
       localModelDir: str(asr.localModelDir, base.asr.localModelDir),
-      secret: str(asr.secret, '')
+      secret: str(asr.secret, legacyAsrSecret)
     },
     calib: {
       chunkCues: int(calib.chunkCues, base.calib.chunkCues),
       maxChars: int(calib.maxChars, base.calib.maxChars),
-      style: str(calib.style, base.calib.style),
+      style,
       thinking: bool(calib.thinking, base.calib.thinking),
       webEnabled: bool(calib.webEnabled, base.calib.webEnabled),
-      reasoningEffort: str(calib.reasoningEffort, base.calib.reasoningEffort),
+      reasoningEffort: effort,
       agentV3: bool(calib.agentV3, base.calib.agentV3)
     },
     dirs: {
@@ -279,14 +289,14 @@ function dirState(target: string): { exists: boolean; writable: boolean } {
   }
 }
 
-/** 设置页的「留空 = 用默认」：下载目录留空时按 Python 的默认目录（软件目录 / 原片）展示。 */
+/** 设置页的「留空 = 用默认」：下载目录留空时回落到软件默认目录（软件目录 / 原片）。 */
 function effectiveDownloadDir(stored: StoredSettings): string {
   if (stored.dirs.download) return stored.dirs.download
   return DEFAULT_CONFIG.dirs.download || process.cwd()
 }
 
 /**
- * 生成与 Python `settings get --json` 同形的载荷，供 settings.ts 复用既有收窄逻辑。
+ * 生成内部快照载荷，供 settings.ts 收窄成只读视图。
  * 注意：secret 只以 boolean 形式出现，明文不进载荷。
  */
 export function settingsStorePayload(): {
@@ -383,12 +393,12 @@ export function applySettingsRequest(request: Record<string, unknown>): ApplyRes
     }
     if (typeof ai.secret === 'string' && ai.secret) {
       next.ai.secret = ai.secret
-      changed.push('ai.key')
+      changed.push('ai.secret')
       secretActions.ai = 'updated'
     }
     if (ai.clearSecret === true) {
       next.ai.secret = ''
-      changed.push('ai.key')
+      changed.push('ai.secret')
       secretActions.ai = 'cleared'
     }
     if (ai.secret === undefined && ai.clearSecret !== true) secretActions.ai = 'kept'
@@ -416,12 +426,12 @@ export function applySettingsRequest(request: Record<string, unknown>): ApplyRes
     }
     if (typeof asr.secret === 'string' && asr.secret) {
       next.asr.secret = asr.secret
-      changed.push('asr.key')
+      changed.push('asr.secret')
       secretActions.asr = 'updated'
     }
     if (asr.clearSecret === true) {
       next.asr.secret = ''
-      changed.push('asr.key')
+      changed.push('asr.secret')
       secretActions.asr = 'cleared'
     }
     if (asr.secret === undefined && asr.clearSecret !== true) secretActions.asr = 'kept'

@@ -15,7 +15,11 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 
-import type { VoiceprintAction, VoiceprintCallResult, VoiceprintStatus } from '../../shared/types'
+import type {
+  VoiceprintAction,
+  VoiceprintCallResult,
+  VoiceprintStatus
+} from '../../shared/contracts/subtitle'
 import {
   VOICEPRINT_DIR_NAME,
   VOICEPRINT_SELECTION_FILE,

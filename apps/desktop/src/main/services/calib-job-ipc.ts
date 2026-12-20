@@ -4,14 +4,14 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { CalibHostProposerParams } from '@vt/shared'
-import { MarkerProposer, NoopProposer } from '@vt/calib-workflow'
+import { MarkerProposer, NoopProposer } from '@vt/calib/workflow'
 import { IPC_EVENTS } from '../../shared/ipc-contract'
 import type {
   CalibAgentCommand,
   CalibAgentCommandResult,
   CalibLineageView,
   CalibSummaryView
-} from '../../shared/types'
+} from '../../shared/contracts/calib'
 import { emitToRenderer } from '../ipc/runtime'
 import { configureAgentHost, onAgentHostEvent } from '../agent'
 import { CalibJobService } from '../services/calib-job'

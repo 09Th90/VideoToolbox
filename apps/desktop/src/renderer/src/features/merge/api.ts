@@ -11,11 +11,13 @@
  */
 import type {
   MediaApi,
+  SubtitleApi
+} from '../../../../shared/contracts/ipc-api'
+import type {
   MergePreviewResult,
   MergeRunOptions,
-  MergeRunResult,
-  SubtitleApi
-} from '../../../../shared/types'
+  MergeRunResult
+} from '../../../../shared/contracts/media'
 
 /** 宿主是否实现了媒体通道（FeaturePageProps.api 按 SubtitleApi 声明）。 */
 export function mergeHostIssue(api: SubtitleApi): string | null {

@@ -10,7 +10,10 @@ import { IPC_CHANNELS } from '../../../shared/ipc-contract'
 import { CALIB_MODES } from '../../../shared/calib-modes'
 import { calibrateAiSubtitle, calibrateSubtitle } from '../../services/subtitle-python'
 import { pushInBackground } from '../../services/sync-runtime'
-import type { CalibRunOptions, CalibRunResult } from '../../../shared/types'
+import type {
+  CalibRunOptions,
+  CalibRunResult
+} from '../../../shared/contracts/subtitle'
 import type { FeatureIpcHandlers } from '../registry'
 import { log, progress } from '../runtime'
 

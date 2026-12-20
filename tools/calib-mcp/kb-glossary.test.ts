@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { StdioCalibToolPort } from '@vt/calib-workflow'
+import { StdioCalibToolPort } from '@vt/calib/workflow'
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..')
 const SERVER = path.join(ROOT, 'python', 'calib_mcp_server.py')
@@ -78,7 +78,7 @@ test('校准库：legacy 会话的块上下文带真实热规则，过滤低置�
   fs.writeFileSync(srt, SRT, 'utf8')
   const client = new StdioCalibToolPort({
     command: process.env.VT_PYTHON_EXE || 'py',
-    args: ['-3.12', SERVER],
+    args: process.env.VT_PYTHON_EXE ? [SERVER] : ['-3.12', SERVER],
     cwd: ROOT,
     env: { ...process.env, VT_CALIB_KB: kb, VT_CALIB_DATA_DIR: temp },
     timeoutMs: 60000

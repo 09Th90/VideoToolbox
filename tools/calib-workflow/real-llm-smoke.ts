@@ -5,7 +5,7 @@ import {
   CalibWorkflow,
   StdioCalibToolPort,
   type WorkflowEvent
-} from '../../packages/calib-workflow/src/index'
+} from '../../packages/calib/src/workflow/index'
 import { createCalibProposer, resolveCalibLlmSettings } from '../../apps/desktop/src/main/services/calib-llm'
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..')

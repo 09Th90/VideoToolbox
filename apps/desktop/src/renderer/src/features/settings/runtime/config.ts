@@ -17,7 +17,7 @@ import type {
   ConfigPatch,
   SettingsPatch,
   SettingsSnapshot
-} from '../../../../../shared/types'
+} from '../../../../../shared/contracts/settings'
 import type { SettingsField, SettingsValue } from '../schema/types'
 import {
   isCalibKey,
@@ -65,7 +65,8 @@ export function readSnapshotValue(
     return typeof value === 'string' || typeof value === 'boolean' ? value : undefined
   }
   if (partition === 'ai' || partition === 'asr') {
-    if (field === 'key') return ''
+    // secret / 旧表单路径 key 都是只读状态对象，不是可编辑值。
+    if (field === 'secret' || field === 'key') return ''
     const value = (snapshot[partition] as unknown as Record<string, unknown>)[field]
     return typeof value === 'string' || typeof value === 'boolean' ? value : undefined
   }
@@ -268,7 +269,8 @@ export function buildSettingsPatch(
     if (value === undefined) continue
 
     const section = patch[parts[0]] ?? {}
-    section[parts[1]] = value
+    // 表单仍用 ai.key / asr.key 作为字段路径；写回主进程的唯一 canonical 字段是 secret。
+    section[field.type === 'secret' ? 'secret' : parts[1]] = value
     patch[parts[0]] = section
   }
 

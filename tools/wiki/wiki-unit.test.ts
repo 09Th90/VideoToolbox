@@ -14,14 +14,14 @@ import {
   tierKeyOf,
   tierOf,
   titleRank
-} from '../../packages/calib-wiki/src/query'
-import { fillTitle } from '../../packages/calib-wiki/src/search'
-import { decodeEntities, extractDescription, extractTitle, focusText, stripHtml, stripTags } from '../../packages/calib-wiki/src/html'
-import { wikitextToText } from '../../packages/calib-wiki/src/wikitext'
-import { siteOf } from '../../packages/calib-wiki/src/fetch'
-import { parseBing, parseDdg, unwrapBingLink } from '../../packages/calib-wiki/src/providers/bing'
-import { sklandSign } from '../../packages/calib-wiki/src/providers/skland'
-import type { RawHit } from '../../packages/calib-wiki/src/types'
+} from '../../packages/calib/src/wiki/query'
+import { fillTitle } from '../../packages/calib/src/wiki/search'
+import { decodeEntities, extractDescription, extractTitle, focusText, stripHtml, stripTags } from '../../packages/calib/src/wiki/html'
+import { wikitextToText } from '../../packages/calib/src/wiki/wikitext'
+import { siteOf } from '../../packages/calib/src/wiki/fetch'
+import { parseBing, parseDdg, unwrapBingLink } from '../../packages/calib/src/wiki/providers/bing'
+import { sklandSign } from '../../packages/calib/src/wiki/providers/skland'
+import type { RawHit } from '../../packages/calib/src/wiki/types'
 
 test('detectWork/cleanQuery：别名剥离后保留核心词', () => {
   assert.equal(detectWork('鸣潮 卡提希娅 官方名称'), '鸣潮')

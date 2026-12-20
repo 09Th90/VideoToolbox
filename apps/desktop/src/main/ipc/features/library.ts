@@ -7,7 +7,10 @@
  */
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'
 import { runLibraryScan, runLibraryThumbs, type LibraryNativeDeps } from '../../services/library-native'
-import type { LibraryScanResult, LibraryThumbsResult } from '../../../shared/types'
+import type {
+  LibraryScanResult,
+  LibraryThumbsResult
+} from '../../../shared/contracts/library'
 import type { FeatureIpcHandlers } from '../registry'
 import { log, progress } from '../runtime'
 

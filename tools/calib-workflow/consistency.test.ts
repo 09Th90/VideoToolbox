@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { CalibWorkflow, type CalibToolPort } from '../../packages/calib-workflow/src/index'
-import type { CalibProposer, ChunkContext, ProposeInput, ProposedChange } from '../../packages/calib-workflow/src/proposer'
+import { CalibWorkflow, type CalibToolPort } from '../../packages/calib/src/workflow/index'
+import type { CalibProposer, ChunkContext, ProposeInput, ProposedChange } from '../../packages/calib/src/workflow/proposer'
 
 /**
  * 轮末一致性修补：分块校验看不到书名号跨条断裂；CONSISTENCY 阶段只改被点名的 cue，

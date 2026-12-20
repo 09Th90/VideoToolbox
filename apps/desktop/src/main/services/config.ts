@@ -9,7 +9,10 @@ import {
   isTranscribeOutputFormat
 } from '../../shared/transcribe-prefs'
 import { SUBTITLE_LAYOUTS } from '../../shared/subtitle-export'
-import type { AppConfig, ConfigPatch } from '../../shared/types'
+import type {
+  AppConfig,
+  ConfigPatch
+} from '../../shared/contracts/settings'
 
 /** 在 Electron 外（单元测试 / tsx）被引用时，app 不存在，需退回本地文件。 */
 interface AppLike {

@@ -1,7 +1,7 @@
 
 import { spawn } from 'node:child_process'
 import path from 'node:path'
-import { LlmProposer, type CalibProposer, type LlmChatMessage } from '@vt/calib-workflow'
+import { LlmProposer, type CalibProposer, type LlmChatMessage } from '@vt/calib/workflow'
 
 export interface CalibLlmOptions {
   pythonRoot?: string | null

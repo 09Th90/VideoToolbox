@@ -27,7 +27,7 @@ import type {
   StatusGetResult,
   StatusSnapshot,
   StatusToolInfo
-} from '../../shared/types'
+} from '../../shared/contracts/app'
 
 /** 功能可用性探针口径：Python registry.probe 默认 find_spec（零副作用）。 */
 export const STATUS_PROBE = 'find_spec' as const

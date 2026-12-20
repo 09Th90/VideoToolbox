@@ -12,7 +12,7 @@
  * - VTT = 与 SRT 共用 cues/布局/换行规则：前置 `WEBVTT` + 空行，时间戳毫秒
  *   分隔符由 `,` 改为 `.`（正文逗号原样保留），块间空行、UTF-8、无 BOM、LF。
  */
-import type { CueDto } from './types'
+import type { CueDto } from './contracts/subtitle'
 
 export const SUBTITLE_SAVE_FORMATS = ['srt', 'ass', 'vtt', 'json', 'txt'] as const
 

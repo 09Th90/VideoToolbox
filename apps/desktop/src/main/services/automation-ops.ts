@@ -18,7 +18,7 @@ import type {
   AutomationRequest,
   AutomationResult,
   AutomationVisionPlan
-} from '../../shared/types'
+} from '../../shared/contracts/app'
 
 export interface AutomationDeps {
   /** 调 Python CLI 并拿 JSON 信封；runner 由调用方注入。 */

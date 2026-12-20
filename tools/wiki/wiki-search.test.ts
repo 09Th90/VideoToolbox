@@ -2,14 +2,14 @@
 /** 站内适配器单测：MediaWiki / 库街区 / 森空岛 / fz sitemap / Bing+DDG 兜底。 */
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { HttpClient, HttpResponse } from '../../packages/calib-wiki/src/http/client'
-import { mwSearch } from '../../packages/calib-wiki/src/mediawiki'
-import { kuroSearch } from '../../packages/calib-wiki/src/providers/kuro'
-import { resetSklandTokenCache, sklandSearch } from '../../packages/calib-wiki/src/providers/skland'
-import { fzTitles, resetFzCache } from '../../packages/calib-wiki/src/providers/fz'
-import { bingHits, parseDdg } from '../../packages/calib-wiki/src/providers/bing'
-import { siteHits } from '../../packages/calib-wiki/src/search'
-import { WORK_SITES } from '../../packages/calib-wiki/src/sites'
+import type { HttpClient, HttpResponse } from '../../packages/calib/src/wiki/http/client'
+import { mwSearch } from '../../packages/calib/src/wiki/mediawiki'
+import { kuroSearch } from '../../packages/calib/src/wiki/providers/kuro'
+import { resetSklandTokenCache, sklandSearch } from '../../packages/calib/src/wiki/providers/skland'
+import { fzTitles, resetFzCache } from '../../packages/calib/src/wiki/providers/fz'
+import { bingHits, parseDdg } from '../../packages/calib/src/wiki/providers/bing'
+import { siteHits } from '../../packages/calib/src/wiki/search'
+import { WORK_SITES } from '../../packages/calib/src/wiki/sites'
 
 function response(text: string, status = 200, finalUrl = ''): HttpResponse {
   return { status, text, finalUrl, bytes: Buffer.byteLength(text), headers: {} }

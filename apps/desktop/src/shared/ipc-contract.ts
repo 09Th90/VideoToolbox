@@ -25,31 +25,24 @@
  * 不进入本契约与 IpcEventContract，不计业务通道。
  */
 import type {
-  AgentHostApi,
   AgentHostControlRequest,
   AgentHostControlResult,
   AgentHostPingResult,
   AgentHostStatus,
-  AutomationApi,
   AutomationRequest,
   AutomationResult,
-  AppearanceImageResult,
-  AppConfig,
+  StatusGetResult
+} from './contracts/app'
+import type {
   CalibAgentCommand,
   CalibAgentCommandResult,
-  CalibAgentEvent,
-  CalibModeInfo,
-  CalibRunOptions,
-  CalibRunResult,
-  ComposeRunOptions,
-  ComposeRunResult,
-  ConfigPatch,
-  DownloadCancelOptions,
-  DownloadCancelResult,
-  DownloadProbeResult,
-  DownloadRunResult,
-  DownloadStartOptions,
-  EditorApi,
+  CalibAgentEvent
+} from './contracts/calib'
+import type {
+  LogPayload,
+  ProgressPayload
+} from './contracts/common'
+import type {
   EditorLoadResult,
   EditorSaveOptions,
   EditorSaveResult,
@@ -57,66 +50,93 @@ import type {
   EditorTransformResult,
   EditorWaveformOptions,
   EditorWaveformResult,
-  FileMeta,
-  FfmpegSelfCheck,
-  LogPayload,
+  PlayerCommandAction,
+  PlayerCommandResult,
+  StylePresetsImportResult,
+  StylePresetsListResult,
+  StylePresetsRemoveResult
+} from './contracts/editor'
+import type {
+  AgentHostApi,
+  AutomationApi,
+  EditorApi,
   LibraryApi,
+  LiveApi,
+  MediaApi,
+  PipelineApi,
+  PlayerApi,
+  SettingsActionApi,
+  SubtitleApi
+} from './contracts/ipc-api'
+import type {
   LibraryOpenRequest,
   LibraryOpenResult,
   LibraryScanResult,
-  LibraryThumbsResult,
-  LiveApi,
+  LibraryThumbsResult
+} from './contracts/library'
+import type {
   LiveCommandAction,
-  LiveCommandResult,
-  MediaApi,
+  LiveCommandResult
+} from './contracts/live'
+import type {
+  DownloadCancelOptions,
+  DownloadCancelResult,
+  DownloadProbeResult,
+  DownloadRunResult,
+  DownloadStartOptions,
   MediaProbeResult,
   MergePreviewResult,
   MergeRunOptions,
   MergeRunResult,
-  PickDirectoryOptions,
-  PickDirectoryResult,
   PickMediaOptions,
   PickMediaResult,
   PickSaveFileOptions,
   PickSaveFileResult,
-  PickSrtOptions,
-  PickSrtResult,
-  PlayerApi,
-  PlayerCommandAction,
-  PlayerCommandResult,
-  PipelineApi,
+  SplitRunOptions,
+  SplitRunResult
+} from './contracts/media'
+import type {
   PipelineCommandAction,
-  PipelineCommandResult,
-  ProgressPayload,
-  SaveSrtOptions,
-  VoiceprintAction,
-  VoiceprintCallResult,
-  SettingsActionApi,
+  PipelineCommandResult
+} from './contracts/pipeline'
+import type {
   AiDiscoverOptions,
   AiDiscoverResult,
+  AppConfig,
+  AppearanceImageResult,
+  ConfigPatch,
+  PickDirectoryOptions,
+  PickDirectoryResult,
   SettingsActionRequest,
   SettingsActionResult,
   SettingsGetResult,
   SettingsPatch,
   SettingsPatchResult,
   SettingsTestOptions,
-  SettingsTestResult,
-  SplitRunOptions,
-  SplitRunResult,
-  StatusGetResult,
-  StylePresetsImportResult,
-  StylePresetsListResult,
-  StylePresetsRemoveResult,
-  SubtitleApi,
+  SettingsTestResult
+} from './contracts/settings'
+import type {
+  CalibModeInfo,
+  CalibRunOptions,
+  CalibRunResult,
+  ComposeRunOptions,
+  ComposeRunResult,
+  FfmpegSelfCheck,
+  FileMeta,
+  PickSrtOptions,
+  PickSrtResult,
+  SaveSrtOptions,
   SubtitleSummaryRunOptions,
   SubtitleSummaryRunResult,
   TranscribeRunOptions,
   TranscribeRunResult,
   TranslateRunOptions,
   TranslateRunResult,
+  VoiceprintAction,
+  VoiceprintCallResult,
   WriteSrtOptions,
   WriteSrtResult
-} from './types'
+} from './contracts/subtitle'
 
 /** invoke 通道的签名契约：旧 12 个通道签名保持原样，其余为新增（归属与完整清单见 FEATURE_IPC_CHANNELS）。 */
 export interface IpcContract {

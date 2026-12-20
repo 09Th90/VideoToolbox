@@ -6,7 +6,10 @@
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'
 import { voiceprintCall } from '../../services/voiceprint'
 import { pushInBackground } from '../../services/sync-runtime'
-import type { VoiceprintAction, VoiceprintCallResult } from '../../../shared/types'
+import type {
+  VoiceprintAction,
+  VoiceprintCallResult
+} from '../../../shared/contracts/subtitle'
 import type { FeatureIpcHandlers } from '../registry'
 
 export const voiceprintHandlers = {

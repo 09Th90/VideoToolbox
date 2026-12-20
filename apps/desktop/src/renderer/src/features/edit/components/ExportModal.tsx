@@ -12,7 +12,7 @@
  */
 import { useMemo, useState } from 'react'
 import { Modal, Btn } from '../../../ui/primitives'
-import type { SubtitleApi } from '../../../../../shared/types'
+import type { SubtitleApi } from '../../../../../shared/contracts/ipc-api'
 import type { EditorWorkspace } from '../hooks/useEditorWorkspace'
 import { pickSavePath } from '../api'
 import {

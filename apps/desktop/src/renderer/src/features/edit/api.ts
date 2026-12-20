@@ -11,9 +11,6 @@
  * preload 白名单；compose 复用共享 compose:run；文件对话框经 dialog:pickMedia。
  */
 import type {
-  ComposeRunOptions,
-  ComposeRunResult,
-  EditorApi,
   EditorLoadResult,
   EditorSaveOptions,
   EditorSaveResult,
@@ -22,16 +19,25 @@ import type {
   EditorTransformResult,
   EditorWaveformOptions,
   EditorWaveformResult,
-  PlayerApi,
-  PlayerControlsApi,
-  PickSaveFileOptions,
-  PickSaveFileResult,
   StylePreset,
   StylePresetsImportResult,
   StylePresetsListResult,
-  StylePresetsRemoveResult,
+  StylePresetsRemoveResult
+} from '../../../../shared/contracts/editor'
+import type {
+  EditorApi,
+  PlayerApi,
+  PlayerControlsApi,
   SubtitleApi
-} from '../../../../shared/types'
+} from '../../../../shared/contracts/ipc-api'
+import type {
+  PickSaveFileOptions,
+  PickSaveFileResult
+} from '../../../../shared/contracts/media'
+import type {
+  ComposeRunOptions,
+  ComposeRunResult
+} from '../../../../shared/contracts/subtitle'
 import type { ComposeInputs, ComposeStatus } from './types'
 import { baseName } from './model'
 

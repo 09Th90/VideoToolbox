@@ -19,6 +19,11 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { DEFAULT_CONFIG } from '../../apps/desktop/src/shared/defaults'
+import {
+  ASR_PROTOCOLS,
+  CALIB_SETTINGS_EFFORTS,
+  CALIB_SETTINGS_STYLES
+} from '../../apps/desktop/src/shared/settings-schema'
 import { parseFeatureManifest } from '../../apps/desktop/src/renderer/src/app/feature-manifest'
 import { assembleSettingsModel } from '../../apps/desktop/src/renderer/src/features/settings/schema/assemble'
 import { parseSettingsFragment } from '../../apps/desktop/src/renderer/src/features/settings/schema/parse'
@@ -288,6 +293,31 @@ test('设置密钥契约：所有 key / secret / token 字段必须声明为 sec
   }
 })
 
+test('设置 canonical schema：渲染层分片选项与 shared/settings-schema 完全一致', () => {
+  const { model } = loadModel()
+  const fieldOf = (key: string) => {
+    const field = model.keys.includes(key)
+      ? model.groups.flatMap((group) => group.fields).find((item) => item.key === key)
+      : undefined
+    assert.ok(field, `缺少字段 ${key}`)
+    return field
+  }
+  const optionValues = (key: string) =>
+    (fieldOf(key).options ?? []).map((option) => String(option.value))
+
+  assert.deepEqual(optionValues('asr.protocol'), [...ASR_PROTOCOLS])
+  // 渲染层用 auto 字符串作为 '' 的哨兵选项，写回补丁时再映射回 canonical 空串。
+  assert.deepEqual(optionValues('calib.style'), ['auto', 'term-locked', 'rewrite'])
+  assert.deepEqual(optionValues('calib.reasoningEffort'), [...CALIB_SETTINGS_EFFORTS])
+
+  const contract = readJson<any>(path.join(ROOT, 'contracts', 'settings-service.schema.json'))
+  assert.deepEqual(contract.$defs.CalibStyle.enum, [...CALIB_SETTINGS_STYLES])
+  assert.deepEqual(contract.$defs.CalibEffort.enum, [...CALIB_SETTINGS_EFFORTS])
+  assert.deepEqual(contract.$defs.AsrPatch.properties.protocol.enum, [...ASR_PROTOCOLS])
+  assert.equal('key' in contract.$defs.AiPatch.properties, false, 'AiPatch 不得保留旧 key 别名')
+  assert.equal('key' in contract.$defs.AsrPatch.properties, false, 'AsrPatch 不得保留旧 key 别名')
+})
+
 test('设置 schema：translate 组已经是声明式字段（number + 联合类型枚举）', () => {
   const { model } = loadModel()
   const group = model.groups.find((item) => item.id === 'translate')
@@ -446,14 +476,16 @@ test('设置补丁：密钥留空整键省略（保留），非空才更新；�
   const retained = buildSettingsPatch(aiGroup.fields, { ...base, 'ai.key': '' })
   assert.ok(retained)
   assert.equal(
-    Object.prototype.hasOwnProperty.call((retained as Record<string, Record<string, unknown>>).ai, 'key'),
+    Object.prototype.hasOwnProperty.call((retained as Record<string, Record<string, unknown>>).ai, 'secret'),
     false,
     '留空表示保留旧值，必须整键省略，不能把空串写回'
   )
 
   const updated = buildSettingsPatch(aiGroup.fields, { ...base, 'ai.key': 'sk-updated-value' })
   assert.ok(updated)
-  assert.equal((updated as Record<string, Record<string, unknown>>).ai.key, 'sk-updated-value')
+  const updatedAi = (updated as Record<string, Record<string, unknown>>).ai
+  assert.equal(updatedAi.secret, 'sk-updated-value')
+  assert.equal(Object.prototype.hasOwnProperty.call(updatedAi, 'key'), false, '表单 key 不得进入 canonical 补丁')
 
   const cleared = buildSettingsPatch(
     aiGroup.fields,
@@ -463,12 +495,10 @@ test('设置补丁：密钥留空整键省略（保留），非空才更新；�
     { 'ai.key': true }
   )
   assert.ok(cleared, '显式清除标记即使草稿为空也必须生成补丁')
-  assert.equal((cleared as Record<string, Record<string, unknown>>).ai.clearSecret, true)
-  assert.equal(
-    Object.prototype.hasOwnProperty.call((cleared as Record<string, Record<string, unknown>>).ai, 'key'),
-    false,
-    '清除不能把空串当成新密钥发回'
-  )
+  const clearedAi = (cleared as Record<string, Record<string, unknown>>).ai
+  assert.equal(clearedAi.clearSecret, true)
+  assert.equal(Object.prototype.hasOwnProperty.call(clearedAi, 'secret'), false, '清除不能把空串当成新密钥发回')
+  assert.equal(Object.prototype.hasOwnProperty.call(clearedAi, 'key'), false, '清除补丁不得使用旧 key 别名')
 })
 
 test('密钥展示：默认掩码，空值不显示圆点；redactSettings 覆盖嵌套密钥', () => {
@@ -582,10 +612,10 @@ test('设置 get：原生存储读回，明文密钥被丢弃，只回 configure
     const result = await getSettings()
 
     assert.equal(result.ok, true)
-    assert.equal(result.snapshot?.ai.key.configured, true)
-    assert.equal(result.snapshot?.ai.key.masked, SERVICE_SECRET_MASK)
-    assert.equal(result.snapshot?.asr.key.configured, true)
-    assert.equal(result.snapshot?.asr.key.masked, SERVICE_SECRET_MASK)
+    assert.equal(result.snapshot?.ai.secret.configured, true)
+    assert.equal(result.snapshot?.ai.secret.masked, SERVICE_SECRET_MASK)
+    assert.equal(result.snapshot?.asr.secret.configured, true)
+    assert.equal(result.snapshot?.asr.secret.masked, SERVICE_SECRET_MASK)
     assertNoPlaintext(result, secret, 'settings:get 返回值')
   })
 })
@@ -598,8 +628,8 @@ test('设置 patch 保留：只改同组其他字段时密钥保持已配置，�
 
     assert.equal(result.ok, true)
     assert.deepEqual(result.changed, ['ai.baseUrl'])
-    assert.equal(result.snapshot?.ai.key.configured, true)
-    assert.equal(result.snapshot?.ai.key.masked, SERVICE_SECRET_MASK)
+    assert.equal(result.snapshot?.ai.secret.configured, true)
+    assert.equal(result.snapshot?.ai.secret.masked, SERVICE_SECRET_MASK)
     assertNoPlaintext(result, secret, 'settings:patch 保留返回值')
     assert.equal(JSON.parse(read(storeFile())).ai.baseUrl, 'https://retain.settings.local/v1')
   })
@@ -611,25 +641,25 @@ test('设置 patch 更新：新密钥写入 secret，返回值与快照都不回
     const result = await patchSettings({ ai: { secret, textModel: 'glm-x' } })
 
     assert.equal(result.ok, true)
-    assert.deepEqual([...result.changed].sort(), ['ai.key', 'ai.textModel'])
-    assert.equal(result.snapshot?.ai.key.configured, true)
-    assert.equal(result.snapshot?.ai.key.masked, SERVICE_SECRET_MASK)
+    assert.deepEqual([...result.changed].sort(), ['ai.secret', 'ai.textModel'])
+    assert.equal(result.snapshot?.ai.secret.configured, true)
+    assert.equal(result.snapshot?.ai.secret.masked, SERVICE_SECRET_MASK)
     assertNoPlaintext(result, secret, 'settings:patch 更新返回值')
     assert.equal(JSON.parse(read(storeFile())).ai.textModel, 'glm-x')
   })
 })
 
-test('设置 patch 旧 key 别名：界面 key 归一为秘密字段，存储里不出现 key 字段', async () => {
+test('设置 patch 旧 key 别名：运行期写入被拒，不再归一为 secret', async () => {
   await withStore(async () => {
     const secret = 'sk-alias-secret-6666'
-    const result = await patchSettings({ ai: { key: secret } })
+    const result = await patchSettings({ ai: { key: secret } } as never)
 
-    assert.equal(result.ok, true)
-    assert.equal(result.snapshot?.ai.key.configured, true)
-    const stored = JSON.parse(read(storeFile()))
-    assert.equal(stored.ai.secret, secret)
-    assert.equal(Object.prototype.hasOwnProperty.call(stored.ai, 'key'), false)
-    assertNoPlaintext(result, secret, 'settings:patch key 别名返回值')
+    assert.equal(result.ok, false)
+    assert.equal(result.code, 'invalid-patch')
+    assert.equal(result.issue, 'unknown-field')
+    assert.equal(result.field, 'ai.key')
+    assert.equal(fs.existsSync(storeFile()), false, '被拒的旧别名不得写盘')
+    assertNoPlaintext(result, secret, 'settings:patch key 别名错误')
   })
 })
 
@@ -640,10 +670,10 @@ test('设置 patch 清除：clearSecret=true 快照变为未配置，密钥从�
 
     assert.equal(result.ok, true)
     assert.equal(result.secretActions?.ai, 'cleared')
-    assert.equal(result.snapshot?.ai.key.configured, false)
-    assert.equal(result.snapshot?.ai.key.masked, '')
-    assert.equal(result.snapshot?.asr.key.configured, false)
-    assert.equal(result.snapshot?.asr.key.masked, '')
+    assert.equal(result.snapshot?.ai.secret.configured, false)
+    assert.equal(result.snapshot?.ai.secret.masked, '')
+    assert.equal(result.snapshot?.asr.secret.configured, false)
+    assert.equal(result.snapshot?.asr.secret.masked, '')
     assert.equal(JSON.parse(read(storeFile())).ai.secret, '')
   })
 })
@@ -976,16 +1006,16 @@ test('calib 迁移执行：写回失败不落 marker，重试仍幂等', async (
 })
 
 
-test('设置 calib：patch 归一后落盘，get 回填六字段；本机越界拒绝，test 仍只允许 ai/asr', async () => {
+test('设置 calib：canonical 写入落盘，get 回填六字段；本机越界拒绝，test 仍只允许 ai/asr', async () => {
   await withStore(async () => {
     const result = await patchSettings({
       calib: {
         chunkCues: 500,
         maxChars: 80000,
-        style: 'auto',
+        style: 'term-locked',
         thinking: false,
         webEnabled: true,
-        reasoningEffort: '高'
+        reasoningEffort: 'high'
       }
     })
 
@@ -1001,9 +1031,9 @@ test('设置 calib：patch 归一后落盘，get 回填六字段；本机越界�
         'calib.webEnabled'
       ]
     )
-    // 写入前归一：auto → ''，中文 effort → high。
+    // canonical 值原样落盘。
     const stored = JSON.parse(read(storeFile()))
-    assert.equal(stored.calib.style, '')
+    assert.equal(stored.calib.style, 'term-locked')
     assert.equal(stored.calib.reasoningEffort, 'high')
 
     const got = await getSettings()
@@ -1021,6 +1051,61 @@ test('设置 calib：patch 归一后落盘，get 回填六字段；本机越界�
   })
 })
 
+
+test('设置补丁：canonical 枚举之外的旧别名在写盘前拒绝', async () => {
+  await withStore(async () => {
+    const cases: Array<[Parameters<typeof patchSettings>[0], string]> = [
+      [{ calib: { style: 'auto' as never } }, 'calib.style'],
+      [{ calib: { style: 'term' as never } }, 'calib.style'],
+      [{ calib: { reasoningEffort: '高' as never } }, 'calib.reasoningEffort'],
+      [{ asr: { protocol: 'dashscope' as never } }, 'asr.protocol'],
+      [{ asr: { protocol: '自动识别（推荐）' as never } }, 'asr.protocol']
+    ]
+    for (const [patch, field] of cases) {
+      const result = await patchSettings(patch)
+      assert.equal(result.ok, false, `${field} 旧别名应被拒绝`)
+      assert.equal(result.code, 'invalid-patch')
+      assert.equal(result.issue, 'invalid-value')
+      assert.equal(result.field, field)
+      assert.equal(fs.existsSync(storeFile()), false, '被拒别名不得写盘')
+    }
+
+    const conflict = await patchSettings({
+      ai: { secret: 'sk-conflict', clearSecret: true }
+    } as never)
+    assert.equal(conflict.ok, false)
+    assert.equal(conflict.code, 'invalid-patch')
+    assert.equal(conflict.issue, 'invalid-request')
+    assert.equal(conflict.field, 'ai.secret')
+
+    const canonical = await patchSettings({ asr: { protocol: 'chat_audio' } })
+    assert.equal(canonical.ok, true)
+    assert.equal(JSON.parse(read(storeFile())).asr.protocol, 'chat_audio')
+  })
+})
+
+test('设置存储迁移：旧盘 key 别名 / 协议 / 校准别名读取时归一为 canonical', async () => {
+  await withStore(async () => {
+    fs.writeFileSync(
+      storeFile(),
+      JSON.stringify({
+        version: 1,
+        ai: { key: 'sk-legacy-ai', textModel: 'old-model' },
+        asr: { key: 'sk-legacy-asr', protocol: 'dashscope' },
+        calib: { style: 'auto', reasoningEffort: '高', chunkCues: 450, maxChars: 70000 }
+      }),
+      'utf8'
+    )
+    const got = await getSettings()
+    assert.equal(got.ok, true)
+    assert.equal(got.snapshot?.ai.secret.configured, true, '旧盘 ai.key 读取后应视为已配置')
+    assert.equal(got.snapshot?.asr.secret.configured, true, '旧盘 asr.key 读取后应视为已配置')
+    assert.equal(got.snapshot?.asr.protocol, 'chat_audio', '旧协议 dashscope 应迁移为 chat_audio')
+    assert.equal(got.snapshot?.calib?.style, '', '旧风格 auto 应迁移为空串')
+    assert.equal(got.snapshot?.calib?.reasoningEffort, 'high', '中文强度应迁移为 high')
+    assert.equal(JSON.stringify(got).includes('sk-legacy'), false, '迁移快照不得泄露明文')
+  })
+})
 
 test('calib 生产入口只读原始 config：没有 calib 段时不得用 DEFAULT_CONFIG 覆盖 Python 默认', async () => {
   const cwd = process.cwd()

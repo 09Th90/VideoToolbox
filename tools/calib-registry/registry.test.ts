@@ -13,7 +13,7 @@ import {
   lineageId,
   textHash,
   type CueStructure
-} from '../../packages/calib-registry/src/index'
+} from '../../packages/calib/src/registry/index'
 
 const PRESET = { presetVersion: 'r1-v1', promptVersion: 'p1', rulesVersion: 'rules-1' }
 

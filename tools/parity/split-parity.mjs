@@ -40,14 +40,25 @@ function jsonOf(text, label) {
   }
 }
 
-const py = run('python', [path.join(ROOT, 'tools', 'parity', 'oracles', 'split_oracle.py')], {
-  cwd: PY_SRC
-})
-if (py.code !== 0) {
-  console.error('[parity] Python oracle 失败：' + (py.stderr || py.stdout).slice(0, 800))
-  process.exit(1)
+const goldenFile = path.join(OUT_DIR, 'split.golden.json')
+let golden
+if (process.argv.includes('--record')) {
+  const py = run('python', [path.join(ROOT, 'tools', 'parity', 'oracles', 'split_oracle.py')], {
+    cwd: PY_SRC
+  })
+  if (py.code !== 0) {
+    console.error('[parity] Python oracle 失败：' + (py.stderr || py.stdout).slice(0, 800))
+    process.exit(1)
+  }
+  golden = jsonOf(py.stdout, 'python oracle')
+  fs.writeFileSync(goldenFile, JSON.stringify(golden, null, 2), 'utf8')
+} else {
+  if (!fs.existsSync(goldenFile)) {
+    console.error('[parity] 缺少冻结 golden：' + goldenFile)
+    process.exit(1)
+  }
+  golden = jsonOf(fs.readFileSync(goldenFile, 'utf8'), 'frozen golden')
 }
-const golden = jsonOf(py.stdout, 'python oracle')
 
 const ts = run(NODE, ['--import', 'tsx', 'tools/parity/split-actual.mts'], { cwd: ROOT })
 if (ts.code !== 0) {
@@ -56,9 +67,7 @@ if (ts.code !== 0) {
 }
 const actual = jsonOf(ts.stdout, 'ts split core')
 
-const goldenFile = path.join(OUT_DIR, 'split.golden.json')
 const actualFile = path.join(OUT_DIR, 'split.actual.json')
-fs.writeFileSync(goldenFile, JSON.stringify(golden, null, 2), 'utf8')
 fs.writeFileSync(actualFile, JSON.stringify(actual, null, 2), 'utf8')
 
 const diff = run(NODE, [COMPARE, '--golden', goldenFile, '--actual', actualFile], { cwd: ROOT })

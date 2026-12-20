@@ -2,10 +2,10 @@
 /**
  * 字幕导出 TS 侧「实际值」：用与 oracle 相同的三段字幕，跑四种排布 × 五种格式。
  *
- * 语义（与 oracle 对齐）：
+ * 语义（与冻结 golden 对齐）：
  * - 文本统一 LF 归一后比对；
  * - json 解析成对象比对（避免缩进差异误报，但结构与值必须逐键相同）；
- * - vtt 记录失败类型与报文，验证与 Python 同样「不支持」。
+ * - vtt 记录是否成功（v4.27.0 起与 Python ASRData.to_vtt 同样支持）。
  */
 import {
   ASS_DEFAULT_STYLE,

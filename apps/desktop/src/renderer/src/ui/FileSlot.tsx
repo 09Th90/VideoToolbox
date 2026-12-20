@@ -11,7 +11,8 @@
  */
 import type { DragEvent } from 'react'
 import { Icon } from './Icon'
-import type { MediaFileKind, SubtitleApi } from '../../../shared/types'
+import type { SubtitleApi } from '../../../shared/contracts/ipc-api'
+import type { MediaFileKind } from '../../../shared/contracts/media'
 
 export const VIDEO_EXTS = ['.mp4', '.mkv', '.webm', '.mov', '.m4v', '.avi', '.flv', '.ts', '.mpg', '.wmv']
 export const AUDIO_EXTS = ['.m4a', '.weba', '.mp3', '.wav', '.aac', '.flac', '.ogg', '.opus', '.wma']

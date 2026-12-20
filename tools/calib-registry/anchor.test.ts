@@ -12,7 +12,7 @@ import {
   parseTiming,
   stableSubtitleId,
   textHash
-} from '../../packages/calib-memory/src/index'
+} from '../../packages/calib/src/memory/index'
 
 const SOURCE_A = 'a'.repeat(64)
 const SOURCE_B = 'b'.repeat(64) // 一校产物：新 subtitleId，同 lineage

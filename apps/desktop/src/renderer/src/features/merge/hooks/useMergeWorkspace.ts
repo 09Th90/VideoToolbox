@@ -11,9 +11,14 @@
  *   - partial 不得显示为完成（横幅「部分成功」）。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { LogLevel } from '../../../../../shared/contracts/common'
+import type { SubtitleApi } from '../../../../../shared/contracts/ipc-api'
 import type {
-  MergeItemDto, MergePreviewDto, MergeResultDto, MergeRunOptions, LogLevel, SubtitleApi
-} from '../../../../../shared/types'
+  MergeItemDto,
+  MergePreviewDto,
+  MergeResultDto,
+  MergeRunOptions
+} from '../../../../../shared/contracts/media'
 import type { FeatureEventsApi } from '../../../app/feature-types'
 import type { LogEntry } from '../../../ui/primitives'
 import { nowClock } from '../../../lib/format'

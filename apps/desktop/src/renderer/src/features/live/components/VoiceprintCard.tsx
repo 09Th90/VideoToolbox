@@ -7,7 +7,7 @@
  * - 声纹库复用「语音转录 → 主播声纹」的模板，本卡只读列表；
  * - 运行中禁止切换，避免同一场字幕里新旧目标混在一起。
  */
-import type { LiveVoiceprintStats } from '../../../../../shared/types'
+import type { LiveVoiceprintStats } from '../../../../../shared/contracts/live'
 import { Btn, Card, Combo, Switch } from '../../../ui/primitives'
 
 interface VoiceprintCardProps {

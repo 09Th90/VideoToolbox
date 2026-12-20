@@ -7,8 +7,8 @@
  *
  * 流程：
  * 1. 在 .cache/round13/library/ 下构造两侧共享的同构临时媒体目录（中文名 / 点目录 /
- *    thumb_cache 目录 / 大小写扩展名 / 子目录 / 一条真实 3s 素材），统一固定 mtime；
- * 2. Python 侧 cwd=源仓 src 真跑 `_op_scan` 与 `thumb_cache_name`（ffprobe 走 PATH）；
+ *    thumb_cache 目录 / 大小写扩展名 / 子目录 / 超长文件名），统一固定 mtime；
+ * 2. 默认与冻结 golden 比对（跨平台归一化临时路径）；`--record` 时重跑 Python oracle 重录；
  * 3. TS 侧跑 `runLibraryScan` 与 `thumbCacheName`；
  * 4. golden / actual 落 docs/round13/parity/，交 compare.mjs 判红绿，退出码 0 = 对齐。
  */
@@ -60,24 +60,6 @@ for (const [rel, size] of dummyFiles) {
   fs.writeFileSync(full, Buffer.alloc(size, 0x61))
 }
 
-// 一条真实 3s 素材：验证时长探测链路两侧都能读到正实数。
-const realClip = path.join(fixtureRoot, 'real 短片.mp4')
-const ffmpeg = process.env.FFMPEG_PATH || 'ffmpeg'
-const clip = spawnSync(
-  ffmpeg,
-  [
-    '-y', '-f', 'lavfi', '-i', 'color=c=black:s=320x240:d=3',
-    '-f', 'lavfi', '-i', 'sine=frequency=440:duration=3',
-    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', realClip
-  ],
-  { encoding: 'utf8', windowsHide: true }
-)
-if (clip.status !== 0) {
-  console.error('ffmpeg 生成差分素材失败：')
-  console.error((clip.stderr || '').slice(-800))
-  process.exit(2)
-}
-
 // 统一固定 mtime：命名里的时间戳两侧必须一致。
 const stampTree = (dir) => {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -92,7 +74,10 @@ const env = {
   ...process.env,
   VT_DATA_ROOT: dataRoot,
   VT_PARITY_FIXTURE: fixtureRoot,
-  VT_LIB_DURATION_TIMEOUT: '15'
+  VT_LIB_DURATION_TIMEOUT: '15',
+  // 夹具只有空壳/无效媒体：用 Node 本体充当探针（探测快速失败 → 时长 0.0），避免依赖本机 ffmpeg。
+  VT_LIB_FFMPEG: process.execPath,
+  VT_LIB_FFPROBE: process.execPath
 }
 
 const run = (cmd, cmdArgs, opts = {}) => {
@@ -108,14 +93,32 @@ const run = (cmd, cmdArgs, opts = {}) => {
 const goldenPath = path.join(outDir, 'library.golden.json')
 const actualPath = path.join(outDir, 'library.actual.json')
 
-const oracle = path.join(import.meta.dirname, 'oracles', 'library_oracle.py')
-const golden = run('python', [oracle], { cwd: pySrc })
-fs.writeFileSync(goldenPath, golden, 'utf8')
+// 临时目录的绝对路径随平台/克隆位置变化；归一到 <REPO> 占位符并统一分隔符后再比对。
+const normalizePaths = (value) => {
+  if (typeof value === 'string') {
+    const slashed = value.replaceAll('\\', '/')
+    return slashed.replace(/^.*?\/\.cache\/round13\/library\//, '<REPO>/.cache/round13/library/')
+  }
+  if (Array.isArray(value)) return value.map(normalizePaths)
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, normalizePaths(item)]))
+  }
+  return value
+}
 
-const actual = run(process.execPath, ['--import', 'tsx', path.join(import.meta.dirname, 'library-actual.mts')], {
+if (process.argv.includes('--record')) {
+  const oracle = path.join(import.meta.dirname, 'oracles', 'library_oracle.py')
+  const goldenRaw = run('python', [oracle], { cwd: pySrc })
+  fs.writeFileSync(goldenPath, JSON.stringify(normalizePaths(JSON.parse(goldenRaw)), null, 2) + '\n', 'utf8')
+} else if (!fs.existsSync(goldenPath)) {
+  console.error('[parity] 缺少冻结 golden：' + goldenPath)
+  process.exit(1)
+}
+
+const actualRaw = run(process.execPath, ['--import', 'tsx', path.join(import.meta.dirname, 'library-actual.mts')], {
   cwd: repo
 })
-fs.writeFileSync(actualPath, actual, 'utf8')
+fs.writeFileSync(actualPath, JSON.stringify(normalizePaths(JSON.parse(actualRaw)), null, 2) + '\n', 'utf8')
 
 const compare = path.join(import.meta.dirname, 'compare.mjs')
 const result = spawnSync(

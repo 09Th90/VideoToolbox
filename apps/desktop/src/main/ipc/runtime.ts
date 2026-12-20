@@ -13,7 +13,14 @@ import { IPC_EVENTS, type IpcEventChannel, type IpcEventContract } from '../../s
 import type { PlayerEventChannel, PlayerStatePayload } from '../../shared/player-contract'
 import { probeDuration } from '../services/ffmpeg'
 import { sendToWindow } from '../services/window-send'
-import type { CueDto, FileMeta, LogLevel, LogScope } from '../../shared/types'
+import type {
+  LogLevel,
+  LogScope
+} from '../../shared/contracts/common'
+import type {
+  CueDto,
+  FileMeta
+} from '../../shared/contracts/subtitle'
 
 export const VIDEO_EXTS = [
   'mp4', 'mkv', 'mov', 'avi', 'flv', 'ts', 'webm', 'm4v', 'wmv',

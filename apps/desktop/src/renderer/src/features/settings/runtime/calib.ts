@@ -13,7 +13,7 @@
  * 旧键不在这里出现：legacy/CalibSection.tsx 只读展示 config.calib，
  * 任何写回都只走 settings:patch 的 calib 段。
  */
-import type { SettingsSnapshot } from '../../../../../shared/types'
+import type { SettingsSnapshot } from '../../../../../shared/contracts/settings'
 import type { SettingsValue } from '../schema/types'
 
 /** Python 契约里的六个字段；与 AppConfig 旧六键不是同一组路径。 */
@@ -36,11 +36,9 @@ export const CALIB_INTEGER_RANGES: Readonly<Record<string, { min: number; max: n
   'calib.maxChars': { min: 1000, max: 200000, step: 500 }
 }
 
-/** 界面哨兵 → Python 值。空字符串不能作为下拉 option，所以用 auto 表示 ""。 */
+/** 界面哨兵 → canonical 值。空字符串不能作为下拉 option，所以用 auto 表示 ""。 */
 const STYLE_DRAFT: Readonly<Record<string, string>> = {
   '': 'auto',
-  auto: 'auto',
-  term: 'term-locked',
   'term-locked': 'term-locked',
   rewrite: 'rewrite'
 }
@@ -50,12 +48,7 @@ const EFFORT_DRAFT: Readonly<Record<string, string>> = {
   medium: 'medium',
   high: 'high',
   xhigh: 'xhigh',
-  max: 'max',
-  低: 'low',
-  中: 'medium',
-  高: 'high',
-  极高: 'xhigh',
-  极致: 'max'
+  max: 'max'
 }
 
 const STYLE_VALUES: ReadonlySet<string> = new Set(['auto', 'term-locked', 'rewrite'])

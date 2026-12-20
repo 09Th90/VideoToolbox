@@ -7,7 +7,7 @@
  * 不创建任何全局 app 对象。
  */
 import type { FeatureEventsApi } from './feature-types'
-import type { SubtitleApi } from '../../../shared/types'
+import type { SubtitleApi } from '../../../shared/contracts/ipc-api'
 
 type EventBridge = Pick<SubtitleApi, 'onLog' | 'onProgress'>
 

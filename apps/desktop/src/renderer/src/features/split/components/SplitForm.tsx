@@ -8,7 +8,7 @@
 import { Btn, Combo, FieldRow, Progress } from '../../../ui/primitives'
 import { FileSlot } from '../../../ui/FileSlot'
 import { DirField } from '../../../ui/DirField'
-import type { SubtitleApi } from '../../../../../shared/types'
+import type { SubtitleApi } from '../../../../../shared/contracts/ipc-api'
 import type { FeatureShellContext } from '../../../app/feature-types'
 import type { SplitRunMode, SplitSpecMode, SplitVerifyMode, SplitWorkspace } from '../hooks/useSplitWorkspace'
 

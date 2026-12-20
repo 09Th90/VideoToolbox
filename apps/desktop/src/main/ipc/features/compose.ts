@@ -5,7 +5,10 @@
  */
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'
 import { composeSubtitles } from '../../services/subtitle-python'
-import type { ComposeRunOptions, ComposeRunResult } from '../../../shared/types'
+import type {
+  ComposeRunOptions,
+  ComposeRunResult
+} from '../../../shared/contracts/subtitle'
 import type { FeatureIpcHandlers } from '../registry'
 import { log, progress } from '../runtime'
 

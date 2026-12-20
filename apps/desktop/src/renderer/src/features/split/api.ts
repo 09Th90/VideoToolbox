@@ -9,7 +9,14 @@
  * 文件 / 目录选择不经本文件：共享组件 ui/FileSlot（pickMedia）与
  * ui/DirField（pickDirectory）直接持有 api，本积木无需声明这两个服务。
  */
-import type { MediaApi, SplitRunOptions, SplitRunResult, SubtitleApi } from '../../../../shared/types'
+import type {
+  MediaApi,
+  SubtitleApi
+} from '../../../../shared/contracts/ipc-api'
+import type {
+  SplitRunOptions,
+  SplitRunResult
+} from '../../../../shared/contracts/media'
 
 /** 宿主是否实现了媒体通道（FeaturePageProps.api 按 SubtitleApi 声明）。 */
 export function splitHostIssue(api: SubtitleApi): string | null {

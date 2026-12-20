@@ -18,7 +18,7 @@
  * flag 一栏是该模式在引擎 CLI 里的写法：注册了简单旗标的用 `--<key>`，只能经
  * `--mode` 进入的（`_NO_SIMPLE_FLAG`）写 `--mode <key>`。
  */
-import type { CalibModeInfo } from './types'
+import type { CalibModeInfo } from './contracts/subtitle'
 
 export const CALIB_MODES: readonly CalibModeInfo[] = Object.freeze([
   // ---------------- 通用 ----------------

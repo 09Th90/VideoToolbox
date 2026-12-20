@@ -4,9 +4,9 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { CalibMemoryStore, microcompact } from '@vt/calib-memory'
-import { ContextBuilder } from '@vt/calib-context'
-import { CalibWorkflow, MarkerProposer, StdioCalibToolPort } from '../../packages/calib-workflow/src/index'
+import { CalibMemoryStore, microcompact } from '@vt/calib/memory'
+import { ContextBuilder } from '@vt/calib/context'
+import { CalibWorkflow, MarkerProposer, StdioCalibToolPort } from '../../packages/calib/src/workflow/index'
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..')
 const SERVER = path.join(ROOT, 'python', 'calib_mcp_server.py')

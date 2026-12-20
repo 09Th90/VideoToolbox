@@ -38,8 +38,7 @@
         }
       },
       "vtt": {
-        "ok": false,
-        "reason": "unsupported-extension"
+        "ok": true
       }
     },
     "原文在上": {
@@ -67,8 +66,7 @@
         }
       },
       "vtt": {
-        "ok": false,
-        "reason": "unsupported-extension"
+        "ok": true
       }
     },
     "仅译文": {
@@ -96,8 +94,7 @@
         }
       },
       "vtt": {
-        "ok": false,
-        "reason": "unsupported-extension"
+        "ok": true
       }
     },
     "仅原文": {
@@ -125,8 +122,7 @@
         }
       },
       "vtt": {
-        "ok": false,
-        "reason": "unsupported-extension"
+        "ok": true
       }
     }
   },

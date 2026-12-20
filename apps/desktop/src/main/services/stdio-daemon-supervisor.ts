@@ -12,6 +12,31 @@
  * pipeline/live 用退出码 2/3/0 拒绝重启，player 默认始终允许重启。
  */
 
+import { spawn, type ChildProcess } from 'node:child_process'
+
+import { killProcessTree } from './python-cli'
+
+/** daemon 确定性退出码（与 Python daemon EXIT_* 对齐）。 */
+export const EXIT_CODES = Object.freeze({
+  OK: 0,
+  CRASH: 1,
+  ALREADY_RUNNING: 2,
+  REFUSE_PROD_STATE: 3
+} as const)
+
+export type DaemonExitCode = (typeof EXIT_CODES)[keyof typeof EXIT_CODES]
+
+/** daemon 客户端显式错误的公共基类；子类沿用自身类名与错误码联合。 */
+export class DaemonError<TCode extends string> extends Error {
+  readonly code: TCode
+
+  constructor(code: TCode, message: string) {
+    super(message)
+    this.code = code
+    this.name = new.target.name
+  }
+}
+
 export interface StdioDaemonTransport {
   readonly pid: number | undefined
   write(line: string): boolean
@@ -21,6 +46,93 @@ export interface StdioDaemonTransport {
   onStderr(cb: (line: string) => void): void
   onClose(cb: (code: number | null) => void): void
   onError(cb: (error: Error) => void): void
+}
+
+/** 产品 spawn 参数白名单校验：精确匹配禁带旗标，由调用方构造本域错误。 */
+export function assertNoForbiddenFlags(
+  argv: readonly string[],
+  forbiddenFlags: readonly string[],
+  makeError: (message: string) => Error
+): void {
+  const forbidden = argv.filter((arg) => forbiddenFlags.includes(arg))
+  if (forbidden.length === 0) return
+  throw makeError(`产品 spawn 参数不得包含 ${forbidden.join(' / ')}（仅测试隔离 launch 可带）。`)
+}
+
+export interface NodeStdioTransportOptions {
+  executable: string
+  args: readonly string[]
+  cwd: string
+  env?: NodeJS.ProcessEnv
+  /** 把 spawn 同步失败映射为各 daemon 自己的错误类型与提示。 */
+  onSpawnError: (executable: string, error: unknown) => Error
+}
+
+/** Node 子进程 → StdioDaemonTransport 的公共适配器（显式 UTF-8、行分帧、256 KiB stderr 尾保护）。 */
+export function createNodeStdioTransport(options: NodeStdioTransportOptions): StdioDaemonTransport {
+  let child: ChildProcess
+  try {
+    child = spawn(options.executable, options.args, {
+      cwd: options.cwd,
+      windowsHide: true,
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env: {
+        ...process.env,
+        ...options.env,
+        // 子进程 stdin/stdout 必须显式 UTF-8（-I 模式默认跟 locale，cp936 会炸中文路径）。
+        PYTHONIOENCODING: 'utf-8',
+        PYTHONUTF8: '1'
+      }
+    })
+  } catch (error) {
+    throw options.onSpawnError(options.executable, error)
+  }
+
+  let stderrBuf = ''
+  return {
+    pid: child.pid,
+    write(line: string): boolean {
+      if (!child.stdin || !child.stdin.writable) return false
+      try {
+        child.stdin.write(line + '\n', 'utf8')
+        return true
+      } catch {
+        return false
+      }
+    },
+    end(): void {
+      try {
+        child.stdin?.end()
+      } catch {
+        /* 进程已退出 */
+      }
+    },
+    kill(): void {
+      void killProcessTree(child).catch(() => {})
+    },
+    onData(cb): void {
+      child.stdout?.on('data', (chunk: Buffer | string) => cb(chunk.toString('utf8')))
+    },
+    onStderr(cb): void {
+      child.stderr?.on('data', (chunk: Buffer | string) => {
+        stderrBuf += chunk.toString('utf8')
+        let idx = stderrBuf.indexOf('\n')
+        while (idx >= 0) {
+          const line = stderrBuf.slice(0, idx).replace(/\r$/, '')
+          stderrBuf = stderrBuf.slice(idx + 1)
+          if (line.trim()) cb(line)
+          idx = stderrBuf.indexOf('\n')
+        }
+        if (stderrBuf.length > 256 * 1024) stderrBuf = stderrBuf.slice(-256 * 1024)
+      })
+    },
+    onClose(cb): void {
+      child.on('close', (code) => cb(code))
+    },
+    onError(cb): void {
+      child.on('error', (error: Error) => cb(error))
+    }
+  }
 }
 
 export type DaemonReadyOutcome = 'ready' | 'closed' | 'timeout'

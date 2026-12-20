@@ -27,7 +27,7 @@ import {
 import { TS_ROOT } from './lib/harness.mjs'
 
 const SCHEMA_FILE = path.join(TS_ROOT, 'contracts', 'library-service.schema.json')
-const TYPES_FILE = path.join(TS_ROOT, 'apps', 'desktop', 'src', 'shared', 'types.ts')
+const TYPES_FILE = path.join(TS_ROOT, 'apps', 'desktop', 'src', 'shared', 'contracts', 'library.ts')
 const CONTRACT_FILE = path.join(TS_ROOT, 'apps', 'desktop', 'src', 'shared', 'ipc-contract.ts')
 
 const EXPECTED = {
@@ -40,17 +40,17 @@ function readJson(file: string): any {
   return JSON.parse(fs.readFileSync(file, 'utf8'))
 }
 
-/** 从 types.ts 源码提取 `export type LibraryErrorCode = ... | 'x'` 联合成员。 */
+/** 从 contracts/library.ts 源码提取 `export type LibraryErrorCode = ... | 'x'` 联合成员。 */
 function extractErrorCodeUnion(source: string): string[] {
   const match = source.match(/export type LibraryErrorCode\s*=\s*([\s\S]*?)(?=\n\n|\n\/\*\*)/)
-  assert.ok(match, 'types.ts 未找到 LibraryErrorCode 联合类型')
+  assert.ok(match, 'contracts/library.ts 未找到 LibraryErrorCode 联合类型')
   return [...match[1].matchAll(/'([a-z0-9-]+)'/g)].map((m) => m[1]).sort()
 }
 
 /** 从接口源码块提取字段名（`field:` 或 `field?`）。 */
 function extractInterfaceFields(source: string, name: string): string[] {
   const match = source.match(new RegExp(`export interface ${name}\\s*\\{([\\s\\S]*?)\\n\\}`))
-  assert.ok(match, `types.ts 未找到接口 ${name}`)
+  assert.ok(match, `contracts/library.ts 未找到接口 ${name}`)
   return [...match[1].matchAll(/^\s*([A-Za-z0-9_]+)\??\s*:/gm)].map((m) => m[1]).sort()
 }
 

@@ -4,13 +4,13 @@
 由 settings schema 驱动的独立设置积木：聚合渲染、写回、订阅变化都在本目录内完成。页面不认识具体字段，也不直接接触任何 IPC 通道名。
 
 - 积木 id：`settings`，由 `feature.json` + `page.tsx` 自动发现，接管原「设置」导航项
-- 契约：`contracts/settings.schema.json`（分片声明） + `src/shared/types.ts`（服务接口）
-- 启动接线：`src/main/index.ts` 调 `configurePythonRuntimeFromApp`，按 `VT_PYTHON_ROOT` → 应用目录 `python/` → `resources/python` → 同级 `视频工具箱/` 的顺序发现 Python 根；找不到才如实报 `python-not-configured`
-- 声明式基线：**目录 / 全局 AI / ASR / AI 校准 / 字幕翻译 / 界面** 六组，共 **30 个字段**；前四组读写经 Python 设置服务，翻译与界面组走 `config.save`，`config:set` 仍拒绝 `ai / asr / dirs / calib` 四个分区
+- 契约：`contracts/settings.schema.json`（分片声明） + `src/shared/contracts/settings.ts`（服务接口） + `src/shared/settings-schema.ts`（canonical 枚举）
+- 存储接线：主进程原生 `settings-store` 持久化，渲染层通过 preload 的 `settings:get / settings:patch / settings:test` 调用；旧磁盘别名只在读取迁移层归一
+- 声明式基线：**目录 / 全局 AI / ASR / AI 校准 / 字幕翻译 / 界面** 六组；前四组读写经设置服务，翻译与界面组走 `config.save`，`config:set` 仍拒绝 `ai / asr / dirs / calib` 四个分区
 - 排版母版：分组可声明 `layout: "rows"`（目前 `translate` 使用），渲染成 refs 的「区块标题 + 每条字段一张行卡片（图标 + 名称 + 说明 + 右侧控件）」；`translate.threads` 声明 `widget: "slider"`，按 refs 显示为「数值 ▬▬」拉条，不是数字步进器
 - 总卡片：6 张声明式 + 3 张 legacy = **9 张**
 - 旧 `config.calib` 的六个键（`blockSize / blockChars / style / thinking / webEnabled / effort`）只作一次性迁移源与只读历史快照；`CalibSection` 已不保存、不测试、不写 `config.save`
-- 已知边界：字幕转录 / AI 校准等运行期引擎仍从 `AppConfig` 读 AI/ASR；Python 设置保存后不会热更新旧引擎，这是本轮刻意保留的兼容读取路径
+- 已知边界：字幕转录 / AI 校准等运行期引擎仍从 `AppConfig` 读 AI/ASR；设置保存后的原生配置由现有引擎读取路径消费
 
 ## 目录结构
 
@@ -50,27 +50,27 @@ features/settings/
 
 | 分区 | 路由 | 通道 | 说明 |
 |---|---|---|---|
-| `dirs` | `settings` | `settings:patch` | 下载目录 / 数据根目录，Python 唯一真源 |
-| `ai` | `settings` | `settings:patch` | 全局 AI 配置，密钥只写不读 |
-| `asr` | `settings` | `settings:patch` | ASR 配置，密钥只写不读 |
+| `dirs` | `settings` | `settings:patch` | 下载目录 / 数据根目录，原生设置存储唯一真源 |
+| `ai` | `settings` | `settings:patch` | 全局 AI 配置，密钥字段 `secret` 只写不读 |
+| `asr` | `settings` | `settings:patch` | ASR 配置，密钥字段 `secret` 只写不读 |
 | `calib` | `settings` | `settings:patch` | 六字段热更新；无测试 target；不写 config |
 | 其他所有分区 | `config` | `config.save` | 未迁分组，原 TS config.json 语义不变 |
 
-新增一个声明式设置项时，只要 key 落在前四类分区就自动走 Python；落在其他分区就自动走 `config.save`。**不需要改 page.tsx、SchemaGroupCard 或保存逻辑。** calib 六键不在 `AppConfig`，由 `schema/assemble.ts` 的 `SETTINGS_PYTHON_ONLY_KEYS` 白名单放行，避免被“未知配置键”校验剔除。
+新增一个声明式设置项时，只要 key 落在前四类分区就自动走 `settings:patch`；落在其他分区就自动走 `config.save`。**不需要改 page.tsx、SchemaGroupCard 或保存逻辑。** calib 六键不在 `AppConfig`，由 `schema/assemble.ts` 的 `SETTINGS_PYTHON_ONLY_KEYS` 白名单放行，避免被“未知配置键”校验剔除（导入名保持兼容，实际指向 canonical 设置分区）。
 
 ## 服务边界（`api.ts`）
 
 页面只能调用 `api.ts` 暴露的函数：
 
 - `createSettingsApi(bridge)`：封装 `settingsGet / settingsPatch / settingsTest / pickDirectory`；桥缺失时所有动作返回失败，不伪装成功。
-- `saveSettingsGroup(service, config, group, draft)`：按路由表拆字段；Python 组打包 `SettingsPatch`，未迁组打包 `ConfigPatch`；任一失败都返回 `ok=false`，部分成功标 `partial`。
+- `saveSettingsGroup(service, config, group, draft)`：按路由表拆字段；设置分组打包 canonical `SettingsPatch`，未迁组打包 `ConfigPatch`；任一失败都返回 `ok=false`，部分成功标 `partial`。
 - `buildTestDraft(group, draft)`：用未保存的草稿做真实测试；密钥只随补丁单向传递。
-- 错误码统一映射为可操作提示（`python-not-configured` → 先检查自动发现的 Python 根，再考虑 `VT_PYTHON_ROOT`；`invalid-value` → 就地显示字段越界，不调用任何写入）。
+- 错误码统一映射为可操作提示（`store-corrupt` → 检查 `data/settings.json`；`invalid-patch` / `invalid-value` → 就地显示字段问题，不写入）。
 
 ## 密钥与数据根目录
 
 - `secret` 字段初始只显示「已配置 / 未配置」；服务端旧密钥永不回填到输入框。
-- 留空保存表示保留原密钥：补丁会整键省略（纯空格同样视为留空），绝不把空串写回 Python。
+- 留空保存表示保留原密钥：表单字段 `ai.key / asr.key` 在 `buildSettingsPatch` 中映射为 canonical 补丁字段 `secret`；留空时整键省略（纯空格同样视为留空），绝不把空串写回。
 - 输入新密钥时才随补丁提交；测试按钮可以用未保存的新密钥，但不会回显。
 - 已配置密钥的字段旁有「清除已保存密钥」按钮：点击只在内存里标记，点「保存并应用」后才下发 `clearSecret: true`；再点一次可撤销；输入新密钥会自动撤销标记。
 - `dirs.dataRoot` 的 `confirm` 文案由 schema 声明，确认框默认**不勾选**、不持久化；未确认时保存按钮禁用。
@@ -109,7 +109,7 @@ ASR 条件显示：`asr.mode = service` 显示服务 6 项；`asr.mode = local` 
 |---|---|---|---|
 | `calib.chunkCues` | 文本数字 | 400 | 整数 20–1000，步长 10；越界本地 `invalid-value` |
 | `calib.maxChars` | 文本数字 | 60000 | 整数 1000–200000，步长 500；越界本地 `invalid-value` |
-| `calib.style` | 三档枚举 | auto | `auto` → `''`；`term-locked` / `rewrite` 原样 |
+| `calib.style` | 三档枚举（界面哨兵 auto） | auto | `auto` → `''`；`term-locked` / `rewrite` 原样 |
 | `calib.thinking` | 开关 | 开 | boolean |
 | `calib.webEnabled` | 开关 | 开 | boolean |
 | `calib.reasoningEffort` | 五档枚举 | high | `low / medium / high / xhigh / max` |

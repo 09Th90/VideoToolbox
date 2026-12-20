@@ -5,7 +5,7 @@
  */
 import { useMemo } from 'react'
 import { Btn, Combo } from '../../../ui/primitives'
-import type { LiveSourceKind } from '../../../../../shared/types'
+import type { LiveSourceKind } from '../../../../../shared/contracts/live'
 import type { DeviceNote, LiveDeviceEntry } from '../live-types'
 import { SOURCE_OPTIONS } from '../live-types'
 

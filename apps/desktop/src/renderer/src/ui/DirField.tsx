@@ -7,7 +7,7 @@
  */
 import { useRef } from 'react'
 import { Btn } from './primitives'
-import type { SubtitleApi } from '../../../shared/types'
+import type { SubtitleApi } from '../../../shared/contracts/ipc-api'
 
 export interface DirFieldProps {
   api: SubtitleApi
