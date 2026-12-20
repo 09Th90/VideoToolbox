@@ -119,6 +119,8 @@ def _calib_py():
 # 同步源：现行增量同步通道是 engine/src/calib_core/sync.py 的 JSONL 增量日志
 # （baseline.json + inbox/<client_id>/*.jsonl，条目级合并）。老客户端迁移到独立
 # 同步仓或 v4.x JSONL 通道后该整文件通道将退场，详见 docs/engine-migration-status.md。
+# 落盘约定（2026-12-20）：files 为仓库根相对路径，仓库根目录同名副本继续保留给老客户端；
+# 主干一致性门禁只校验 engine/subtitle_calib_merged.py，不读取、不依赖根目录副本。
 GITHUB_PROXY_YAML = os.path.join(APP_DIR, "github_proxy.yaml")
 #: yaml 缺失/解析失败时的兜底默认（与内置 yaml 的 vt-github 段一致；老客户端兼容用，@deprecated）
 _SYNC_CONN_DEFAULTS = {

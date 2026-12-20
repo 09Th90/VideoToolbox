@@ -21,10 +21,17 @@ import re
 import sys
 import tempfile
 
-ROOT = os.getcwd()
-if not os.path.isfile(os.path.join(ROOT, "subtitle_calib_merged.py")):
-    ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# ROOT 固定按脚本自身位置定位 engine/（engine/scripts/dev/ 上三级目录）；
+# 仅当 cwd 本身就是一个引擎根（含 src/calib_core 包）时才采用 cwd。
+# 不能再以 cwd/subtitle_calib_merged.py 是否存在判断：仓库根为兼容老客户端
+# （github_proxy.yaml 整文件通道）会保留同名单体副本，旧逻辑会把仓库根误判成
+# engine 根，导致 sys.path 指向不存在的 <repo>/src、import calib_core 失败。
+_SCRIPT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_CWD = os.getcwd()
+ROOT = _CWD if os.path.isfile(os.path.join(_CWD, "src", "calib_core", "__init__.py")) else _SCRIPT_ROOT
 SRC = os.path.join(ROOT, "src")
+if not os.path.isfile(os.path.join(SRC, "calib_core", "__init__.py")):
+    raise SystemExit(f"未找到 calib_core 包：{os.path.join(SRC, 'calib_core')}")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 os.environ.setdefault("VT_NO_SYNC", "1")
