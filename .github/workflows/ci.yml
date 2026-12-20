@@ -79,6 +79,9 @@ jobs:
       - name: workspace 依赖图校验
         run: npm run test:workspace:graph
 
+      - name: 仓库卫生门禁（运行期/敏感文件不入库）
+        run: npm run repo:hygiene
+
       - name: 纯 Node 核心契约单测
         run: npm run test:node:core
 

@@ -41,6 +41,7 @@
     "test:shell:reveal": "node --import tsx --test tools/settings/reveal.test.ts",
     "clean:temp": "node tools/maintenance/clean-temp.mjs",
     "report:repo-size": "node tools/maintenance/repo-size-report.mjs",
+    "repo:hygiene": "node tools/maintenance/check-repo-hygiene.mjs",
     "calib:monolith:check": "node tools/maintenance/check-calib-monolith.mjs",
     "test:settings:discover": "node --import tsx --test tools/settings/model-discover.test.ts",
     "test:ipc": "node tools/dev-chain.mjs test-domain ipc",
