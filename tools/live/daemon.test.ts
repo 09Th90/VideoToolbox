@@ -153,7 +153,11 @@ function makeStubTransport(mode: string, opts: { seqWalk?: boolean } = {}): Stub
       killed += 1
       killAt.push(Date.now())
       if (child.pid) {
-        spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' })
+        if (process.platform === 'win32') {
+          spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' })
+        } else {
+          try { child.kill('SIGKILL') } catch { /* 已退出 */ }
+        }
       }
     },
     onData(cb) { dataCb = cb },
