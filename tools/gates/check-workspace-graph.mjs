@@ -6,7 +6,7 @@
  * 检查 A：每个 workspace 源码（apps/*\/src、packages/*\/src）里的 @vt/* import
  *         必须已在该 workspace 的 package.json 声明
  *         （dependencies / devDependencies / peerDependencies / optionalDependencies）。
- * 检查 B：根 package.json 的 build 脚本中 `npm run build -w <name>` 序列
+ * 检查 B：tools/dev-chain.mjs 导出的 BUILD_ORDER 构建序列
  *         必须覆盖所有含 build 脚本的 workspace，且满足依赖拓扑序（被依赖者先构建）。
  *
  * 背景：packages/*\/dist 被 gitignore，干净 clone 下若 build 顺序缺漏或依赖未声明，
@@ -20,6 +20,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { BUILD_ORDER } from '../dev-chain.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..', '..')
@@ -109,9 +110,8 @@ for (const ws of workspaces) {
   }
 }
 
-// ---- 检查 B：根 build 序列覆盖 + 拓扑序 ----
-const buildScript = root.scripts?.build ?? ''
-const sequence = [...buildScript.matchAll(/npm run build -w (\S+)/g)].map((m) => m[1])
+// ---- 检查 B：dev-chain 构建序列覆盖 + 拓扑序 ----
+const sequence = [...BUILD_ORDER]
 const seqIndex = new Map()
 sequence.forEach((name, i) => {
   if (!seqIndex.has(name)) seqIndex.set(name, i)
@@ -121,7 +121,7 @@ for (const ws of workspaces) {
   const name = ws.pkg.name
   const hasBuild = Boolean(ws.pkg.scripts?.build)
   if (hasBuild && !seqIndex.has(name)) {
-    failures.push(`[B] 根 build 脚本缺少 ${name}（该 workspace 含 build 脚本）`)
+    failures.push(`[B] BUILD_ORDER 缺少 ${name}（该 workspace 含 build 脚本）`)
   }
   for (const field of DEP_FIELDS) {
     for (const dep of Object.keys(ws.pkg[field] ?? {})) {
@@ -130,7 +130,7 @@ for (const ws of workspaces) {
       if (!depWs.pkg.scripts?.build) continue
       if (!seqIndex.has(dep) || !seqIndex.has(name)) continue // 缺漏已由覆盖检查报告
       if (seqIndex.get(dep) >= seqIndex.get(name)) {
-        failures.push(`[B] 根 build 顺序违拓扑：${dep} 必须先于 ${name} 构建`)
+        failures.push(`[B] BUILD_ORDER 违反拓扑：${dep} 必须先于 ${name} 构建`)
       }
     }
   }

@@ -29,9 +29,12 @@ jobs:
     name: 语法、版本与密钥门禁
     runs-on: ubuntu-latest
     env:
-      # ubuntu-latest 只跑 typecheck / 纯 Node 单测，不需要 Electron 可执行文件；
+      # ubuntu-latest 只跑 typecheck / 纯 Node 单测与桌面构建，不启动 Electron；
       # 跳过 npm ci 阶段 Electron 100+ MB 二进制下载，减少网络抖动失败。
       ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      # calib:workflow 与 security 会拉起 Python MCP 服务，使用 setup-python 提供的解释器。
+      VT_PYTHON_EXE: python
+      PYTHONUTF8: "1"
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
@@ -78,6 +81,12 @@ jobs:
 
       - name: 纯 Node 核心契约单测
         run: npm run test:node:core
+
+      - name: 构建桌面渲染产物（CSP 门禁前置，不启动 Electron）
+        run: npm run build -w @vt/desktop
+
+      - name: 领域契约单测（7 组）
+        run: npm run test:domain -- --all
 
       - name: 技能镜像与真源一致
         run: npm run skills:check
