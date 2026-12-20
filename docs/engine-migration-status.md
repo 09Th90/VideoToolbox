@@ -44,10 +44,11 @@
 
 ### 2.3 旧客户端 `github_proxy.yaml` 前置核查结论（2026-12-19）
 
-- 仓库内当前没有受跟踪的 `github_proxy.yaml`；离线安装包脚本 `engine/packaging/视频工具箱.iss` 已注明该文件自 2026-10-04 起不再随离线包分发。
+- 仓库内当前没有受跟踪的 `github_proxy.yaml`；旧 Qt 离线打包脚本（本轮归档，见 §4）已注明该文件自 2026-10-04 起不再随离线包分发。
 - 在本机旧版分发工程目录 `D:\Agent Work\软件开发\视频工具箱\github_proxy.yaml` 找到历史分发副本，其 `vt-github` 段为：`owner: 09Th90`、`repo: VideoToolbox`、`branch: main`、`files: ["subtitle_calib_merged.py", "subtitle_learned_kb.json"]`（旧仓库布局为根目录文件，对应现仓库的 `engine/subtitle_calib_merged.py`）。
-- 结论：**是** —— 历史老客户端仍指向 `09Th90/VideoToolbox@main` 的校准单体文件。按保守口径，本次**保留** `engine/subtitle_calib_merged.py` 的 git 跟踪，不从 `main` 移出；补充 `build_calib_monolith.py --check` 一致性门禁（CI 与 `npm run calib:monolith:check`）。5 条术语硬冲突已清零，门禁不带告警豁免。
-- 待老客户端迁移到独立同步仓或 v4.x JSONL 增量通道后，再执行 `git rm --cached` + 构建期生成 + `.gitignore` 的瘦身步骤。
+- 结论：**是** —— 历史老客户端仍指向 `09Th90/VideoToolbox@main` 的校准单体文件。按保守口径，继续**保留** `engine/subtitle_calib_merged.py` 的 git 跟踪，不从 `main` 移出；保留 `build_calib_monolith.py --check` 一致性门禁（CI 与 `npm run calib:monolith:check`）。
+- 门禁基线（2026-12-20 实测）：`CHECK OK`，hard 0 / warn 39；warn 为短键过泛与角色名共存提示，不阻断门禁。当前不使用 `--gate-warn-only` 之类的告警豁免绕过硬门禁；后续新增术语时应逐步收窄 warning，而不是放宽门禁。
+- `.gitattributes` 已把 `engine/subtitle_calib_merged.py` 标记为 `linguist-generated=true`，保留跟踪期间折叠 diff、降低审查噪声。
 - 本地改了 `engine/src/calib_core` 后，需重新生成单体再提交：
 
   ```bash
@@ -56,7 +57,32 @@
   ```
 
   克隆仓库后若只跑 Python 且不跑 `npm run build` / `predev`，也按上面命令生成/刷新本地单体（当前仓库仍跟踪该文件，克隆后已存在）。
-- 本次暂不移出跟踪，因此无需在 `predev` / `build` / 打包前置接入生成步骤；待未来移出跟踪时再接入 `ensure-calib-monolith.mjs`。
+- 本次暂不移出跟踪，因此无需在 `predev` / `build` / 打包前置接入生成步骤；退场时按下文 §2.5 接入构建期生成。
+
+### 2.4 本地同步基准文件现状（2026-12-20 核对）
+
+- `data/calib_sync_base.py`（约 2.35 MB）与 `data/calib_sync_kb_base.json`（约 220 KB）是旧整文件三方合并的运行期祖先/知识库快照；当前 `git ls-files -- data/` 只含 `data/calib_sync/config.json`，两个基准文件**未被 Git 跟踪**，由 `.gitignore` 的 `/data/` 规则忽略。
+- 禁止为了“方便分发”执行 `git add -f` 把它们重新带回版本控制；也不要重新生成或“净化” `data/calib_sync_base.py`——它当前承担旧实体墓碑/三方合并祖先语义，覆盖会改变旧通道的合并结果。
+- 若未来因分发需要重新跟踪，必须按 §2.5 的老客户端退场里程碑统一处理，并从同步仓或运行期卫生初始化，而不是重新常驻主仓库。
+
+### 2.5 老客户端退场里程碑（M-CALIB-LEGACY-1）
+
+**触发条件**：确认不再有旧客户端从 `09Th90/VideoToolbox@main` 拉取 `subtitle_calib_merged.py` / `subtitle_learned_kb.json`（已迁移到独立同步仓/分支，或活跃客户端全部改走 v4.x JSONL 增量），并由维护者在发布说明中确认。
+
+**退场前准备**
+
+- [ ] 为旧客户端建立独立同步仓或独立分支，提供可长期保留的 `subtitle_calib_merged.py` / `subtitle_learned_kb.json` 同步源，并更新旧版分发包中的 `github_proxy.yaml`。
+- [ ] 落地构建期生成：新增 `ensure-calib-monolith.mjs` 并接入 `predev` / `build` / installer 前置，无跟踪单体的干净克隆可自动生成并通过 `npm run calib:monolith:check`。
+- [ ] 为 `data/calib_sync_base.py` / `data/calib_sync_kb_base.json` 准备运行期初始化或同步拉取方案；确认新克隆、安装器升级和旧状态迁移在缺少这两个本地文件时仍能正常启动。
+- [ ] 更新纯 Python 开发说明：克隆后先执行生成步骤，再运行校准相关脚本/测试。
+
+**退场执行**
+
+- [ ] `git rm --cached engine/subtitle_calib_merged.py`，将路径加入 `.gitignore`；保留 `.gitattributes` 的 generated 标记以便按需启用。
+- [ ] 确认 `data/calib_sync_base.py` / `data/calib_sync_kb_base.json` 仍未被跟踪；若历史上曾被 `git add -f`，一并 `git rm --cached` 并删除 `.gitattributes` 中不再有意义的条目。
+- [ ] 调整 CI 步骤：先生成单体再跑 Python 校准测试；复跑 `npm run calib:monolith:check` 与干净克隆构建。
+
+**回滚**：退场提交可整体 revert；执行退场前不改单体内容，旧客户端拉取与现网同步不受影响。
 
 ## 3. 清理里程碑
 

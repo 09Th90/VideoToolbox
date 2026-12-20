@@ -2,3 +2,7 @@
 docs/**/*.png filter=lfs diff=lfs merge=lfs -text
 docs/**/*.jpg filter=lfs diff=lfs merge=lfs -text
 docs/**/*.jpeg filter=lfs diff=lfs merge=lfs -text
+
+# 校准生成物 / 同步祖先基准：保留跟踪期间折叠 diff，避免污染代码审查（不加 -diff，仍可展开审阅）
+engine/subtitle_calib_merged.py linguist-generated=true
+data/calib_sync_base.py linguist-generated=true
