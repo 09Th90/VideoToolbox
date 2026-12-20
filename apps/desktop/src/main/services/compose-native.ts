@@ -95,9 +95,13 @@ function appRoot(): string {
 }
 
 function resolveDataRoot(deps: NativeComposeDeps): string {
-  if (deps.dataRoot) return path.resolve(deps.dataRoot)
+  const resolveLike = (value: string) =>
+    process.platform !== 'win32' && (/^[A-Za-z]:[\\/]/.test(value) || value.includes('\\'))
+      ? path.win32.resolve(value)
+      : path.resolve(value)
+  if (deps.dataRoot) return resolveLike(deps.dataRoot)
   const env = (process.env.VT_DATA_ROOT || '').trim().replace(/^"|"$/g, '')
-  if (env) return path.resolve(env)
+  if (env) return resolveLike(env)
   return appRoot()
 }
 
