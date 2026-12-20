@@ -23,6 +23,7 @@ import {
   parseSubtitleAgentJsonl,
   refilterFromJsonl,
   renderRowsSrt,
+  renderRowsVtt,
   resolveRefilterThresholds,
   summarizeRefilter,
   type RefilterSubtitleRow,
@@ -171,6 +172,18 @@ test('formatSrtTimestamp / renderRowsSrt 与 ASRData.to_srt 版式一致', () =>
   assert.equal(srt, '1\n00:00:00,000 --> 00:00:01,000\n第一句\n\n2\n00:00:02,000 --> 00:00:03,250\n第二句\n')
   assert.ok(!srt.startsWith('\uFEFF'))
   assert.ok(!srt.includes('\r\n'))
+
+  const vtt = renderRowsVtt([
+    { startMs: 0, endMs: 1000, text: '第一句，带逗号' },
+    { startMs: 2000, endMs: 3250, text: 'second, with comma' }
+  ])
+  assert.equal(
+    vtt,
+    'WEBVTT\n\n1\n00:00:00.000 --> 00:00:01.000\n第一句，带逗号\n\n' +
+      '2\n00:00:02.000 --> 00:00:03.250\nsecond, with comma\n'
+  )
+  assert.ok(!/^\d{2}:\d{2}:\d{2},\d{3} -->/m.test(vtt), '仅时间戳行逗号改为点号')
+  assert.ok(vtt.includes('第一句，带逗号') && vtt.includes('second, with comma'), '正文逗号保持原样')
 })
 
 test('refilterFromJsonl：precision 写 _主播.srt 与 _待复核.srt，原 SRT 不动', () => {

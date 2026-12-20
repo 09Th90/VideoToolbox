@@ -3,8 +3,8 @@
  * W2 字幕导出：保存▾（5 格式）+ 排布▾（4 排布）序列化与配置落盘。
  *
  * 文本基准来自 Python ASRData（tools/parity/subtitle-export-parity.mjs 做逐字节差分）；
- * 本文件守住：排布四模式、ASS 厘秒与双样式行序、JSON 结构、vtt 不支持、
- * CRLF 落盘，以及 subtitle 分区非法补丁一律拒绝且不落盘。
+ * 本文件守住：排布四模式、ASS 厘秒与双样式行序、JSON 结构、VTT 头/点毫秒/
+ * 正文逗号保留、CRLF 落盘，以及 subtitle 分区非法补丁一律拒绝且不落盘。
  */
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -99,14 +99,42 @@ test('JSON 结构与 Python to_json 一致：键从 1 起、毫秒整数、四�
   assert.equal(parsed['2'].translated_subtitle, '')
 })
 
-test('TXT 只拼文本；VTT 与 Python 一样明确不支持，不产出伪文件', () => {
+test('TXT 只拼文本', () => {
   assert.equal(
     serializeSubtitle(CUES, { format: 'txt', layout: '原文在上' }),
     'Hello world\n你好，世界\nSecond line\nwith break'
   )
-  assert.throws(
-    () => serializeSubtitle(CUES, { format: 'vtt', layout: '译文在上' }),
-    /Unsupported file extension: \.vtt/
+})
+
+test('VTT：WEBVTT 头 + 空行、点毫秒时间戳、正文逗号不改、布局与 BOM/换行规则', () => {
+  const vtt = serializeSubtitle(CUES, { format: 'vtt', layout: '译文在上' })
+  assert.equal(
+    vtt,
+    'WEBVTT\n\n00:00:00.000 --> 00:00:01.500\n你好，世界\nHello world\n\n' +
+      '00:00:02.000 --> 00:00:04.200\nSecond line\nwith break\n'
+  )
+  assert.ok(!vtt.includes('\uFEFF'), 'VTT 无 BOM')
+  assert.ok(!vtt.includes('\r\n'), '序列化输出恒为 LF')
+  assert.ok(!/^\d{2}:\d{2}:\d{2},\d{3} -->/m.test(vtt), '时间戳行不得残留逗号')
+  assert.match(vtt, /你好，世界/, '正文里的中文逗号不能被误改')
+  const asciiComma = serializeSubtitle(
+    [{ no: 1, start: '00:00:00,000', end: '00:00:01,000', text: 'Hello, world', translated: '' }],
+    { format: 'vtt', layout: '原文在上' }
+  )
+  assert.match(asciiComma, /\nHello, world\n/, '正文里的英文逗号不能被误改')
+
+  const originalOnTop = serializeSubtitle(CUES, { format: 'vtt', layout: '原文在上' })
+  assert.match(originalOnTop, /^WEBVTT\n\n00:00:00\.000 --> 00:00:01\.500\nHello world\n你好，世界\n/)
+  const onlyTranslated = serializeSubtitle(CUES, { format: 'vtt', layout: '仅译文' })
+  assert.match(onlyTranslated, /\n你好，世界\n\n00:00:02\.000/, '缺译文条目按仅译文回落原文')
+  assert.match(onlyTranslated, /\nSecond line\nwith break\n$/)
+  const onlyOriginal = serializeSubtitle(CUES, { format: 'vtt', layout: '仅原文' })
+  assert.match(onlyOriginal, /\nHello world\n\n00:00:02\.000/, '仅原文不出现译文行')
+
+  assert.equal(
+    toPlatformEol(vtt),
+    vtt.replace(/\n/g, '\r\n'),
+    '落盘层 CRLF 转换保持现有行为'
   )
 })
 

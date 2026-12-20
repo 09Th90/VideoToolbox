@@ -8,7 +8,8 @@ P1 接缝验收脚本（第二个）。判定口径同 ``_selftest_engine_entiti
   ``ASRData.from_json(iface.model._data).to_srt(save_path=...)`` 依赖它）；
 * ``to_srt`` / ``to_txt`` / ``to_ass`` / ``from_srt`` / ``from_vtt`` /
   ``from_youtube_vtt`` / ``from_ass`` 等是落盘与解析行为，调用方以输出
-  文件内容为事实。
+  文件内容为事实；``to_vtt`` 是本仓自研统一实现（上游为未实现桩），
+  不与 engine 逐键比对，改为 mine-only 断言（见 positive()）。
 
 结构
 ----
@@ -284,7 +285,24 @@ out["merge_next_index_error"] = exc(
 
 # ---------- 未实现格式 ----------
 out["to_lrc_error"] = exc(lambda: d.to_lrc())
-out["to_vtt_error"] = exc(lambda: d.to_vtt())
+if mode == "mine":
+    # WebVTT 为自研统一实现（不再与上游未实现桩比对），单独做 mine-only 断言。
+    out["vtt_to_text"] = d.to_vtt()
+    out["vtt_to_text_only_translate"] = d.to_vtt(
+        layout=SubtitleLayoutEnum.ONLY_TRANSLATE)
+    vtt_dir = tempfile.mkdtemp(prefix="vt_asr_vtt_")
+    try:
+        vtt_path = os.path.join(vtt_dir, "roundtrip.vtt")
+        plain = ASRData([ASRDataSeg("hello", 0, 1000),
+                         ASRDataSeg("world, ok", 1000, 2500)])
+        plain.save(vtt_path)
+        with open(vtt_path, encoding="utf-8") as f:
+            out["vtt_saved_plain"] = f.read()
+        out["vtt_roundtrip_plain"] = ser(ASRData.from_subtitle_file(vtt_path))
+    finally:
+        shutil.rmtree(vtt_dir, ignore_errors=True)
+else:
+    out["to_vtt_error"] = exc(lambda: d.to_vtt())
 
 print(json.dumps(out, ensure_ascii=False))
 '''
@@ -314,6 +332,49 @@ def positive():
     mine = _run_probe("mine")
     theirs = _run_probe("engine")
 
+    # WebVTT 自研实现：mine-only 键不参与和上游未实现桩的逐键比对，单独断言。
+    vtt_ok = True
+    expected_vtt = (
+        "WEBVTT\n\n"
+        "00:00:01.000 --> 00:00:02.500\nfirst\n一\n\n"
+        "00:00:02.600 --> 00:00:04.000\nsecond\n\n"
+        "00:00:05.000 --> 00:00:06.000\nthird\n三\n"
+    )
+    expected_vtt_only_translate = (
+        "WEBVTT\n\n"
+        "00:00:01.000 --> 00:00:02.500\n一\n\n"
+        "00:00:02.600 --> 00:00:04.000\nsecond\n\n"
+        "00:00:05.000 --> 00:00:06.000\n三\n"
+    )
+    expected_vtt_plain = (
+        "WEBVTT\n\n"
+        "00:00:00.000 --> 00:00:01.000\nhello\n\n"
+        "00:00:01.000 --> 00:00:02.500\nworld, ok\n"
+    )
+    if mine.pop("vtt_to_text", None) != expected_vtt:
+        print("MISMATCH vtt_to_text")
+        vtt_ok = False
+    else:
+        print("OK   vtt_to_text")
+    if mine.pop("vtt_to_text_only_translate", None) != expected_vtt_only_translate:
+        print("MISMATCH vtt_to_text_only_translate")
+        vtt_ok = False
+    else:
+        print("OK   vtt_to_text_only_translate")
+    saved_plain = mine.pop("vtt_saved_plain", None)
+    # 文本模式读回会把 Windows 下的 CRLF 规范成 LF
+    if (saved_plain or "").replace("\r\n", "\n") != expected_vtt_plain:
+        print("MISMATCH vtt_saved_plain")
+        vtt_ok = False
+    else:
+        print("OK   vtt_saved_plain")
+    roundtrip = mine.pop("vtt_roundtrip_plain", None)
+    if roundtrip != [["hello", "", 0, 1000], ["world, ok", "", 1000, 2500]]:
+        print("MISMATCH vtt_roundtrip_plain", repr(roundtrip))
+        vtt_ok = False
+    else:
+        print("OK   vtt_roundtrip_plain")
+
     # to_ass 品牌注释差异：先从 engine 侧剥离，并断言差异行恰为品牌注释
     brand_ok = True
     for k, v in mine.items():
@@ -339,6 +400,8 @@ def positive():
             print("OK  ", k)
     if not brand_ok:
         fails.append("brand_comment")
+    if not vtt_ok:
+        fails.append("vtt_impl")
     return fails
 
 

@@ -9,8 +9,8 @@
  * - 文本拼装 = `engine_asr_data.ASRData._layout_text`；
  * - ASS 头与样式 = `ASRData._ASS_DEFAULT_STYLE` + `to_ass`；
  * - JSON 结构 = `to_json`（键为从 1 开始的字符串，时间是毫秒整数）；
- * - VTT 在 Python 侧未实现（`to_vtt` 抛 NotImplementedError，`save` 走 else 抛
- *   ValueError），这里同样返回错误而不是偷偷产出一个与 oracle 不同的文件。
+ * - VTT = 与 SRT 共用 cues/布局/换行规则：前置 `WEBVTT` + 空行，时间戳毫秒
+ *   分隔符由 `,` 改为 `.`（正文逗号原样保留），块间空行、UTF-8、无 BOM、LF。
  */
 import type { CueDto } from './types'
 
@@ -115,6 +115,11 @@ function msToSrtTime(ms: number): string {
   return `${pad(h)}:${pad(m)}:${pad(s)},${pad(milli, 3)}`
 }
 
+/** WebVTT 时间戳：与 SRT 同格式，仅毫秒分隔符为 `.`。 */
+function msToVttTime(ms: number): string {
+  return msToSrtTime(ms).replace(',', '.')
+}
+
 export const ASS_DEFAULT_STYLE = [
   '[V4+ Styles]',
   'Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding',
@@ -191,6 +196,16 @@ function serializeAss(cues: CueDto[], layout: SubtitleLayout): string {
   return header + body
 }
 
+function serializeVtt(cues: CueDto[], layout: SubtitleLayout): string {
+  const blocks = cues.map((cue) => {
+    const start = msToVttTime(cueStartMs(cue))
+    const end = msToVttTime(cueEndMs(cue))
+    const text = layoutText(cue.text || '', cue.translated, layout)
+    return `${start} --> ${end}\n${text}\n`
+  })
+  return `WEBVTT\n\n${blocks.join('\n')}`
+}
+
 function serializeJson(cues: CueDto[]): string {
   const payload: Record<string, unknown> = {}
   cues.forEach((cue, index) => {
@@ -231,7 +246,7 @@ export function serializeSubtitle(
     case 'ass':
       return serializeAss(cues, layout)
     case 'vtt':
-      throw new Error('Unsupported file extension: .vtt')
+      return serializeVtt(cues, layout)
     default:
       throw new Error(`Unsupported file extension: .${String(options.format)}`)
   }

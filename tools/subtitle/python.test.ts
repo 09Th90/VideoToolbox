@@ -240,6 +240,34 @@ test('transcribe：127.0.0.1 Whisper mock + 临时数据根，tmpaudio 成功/�
     assert.match(readText(out), /hello world/)
     assert.deepEqual(listResidualTempFiles(dir), [], '成功路径残留 tmpaudio / .vt_ 临时目录')
 
+    // 选 VTT：同一份 mock 转录产出 WebVTT（头 + 点毫秒），文件可正常落盘。
+    const outVtt = path.join(dir, 'asr.vtt')
+    const vttResult = await runSubtitleService(
+      {
+        version: '1.0.0',
+        requestId: uniqueRequestId('asr-vtt'),
+        op: 'transcribe',
+        params: {
+          files: [{ src: video, out: outVtt }],
+          language: null,
+          format: 'vtt',
+          outputPolicy: 'overwrite',
+          timeoutMs: 120000
+        }
+      },
+      { dataRoot }
+    )
+    assert.equal(vttResult.code, 0, vttResult.stderr.slice(-500))
+    assert.ok(vttResult.envelope?.ok, vttResult.envelope?.error?.message || 'ASR vtt failed')
+    assert.equal(vttResult.envelope.result.jobs[0].output, outVtt)
+    assert.ok(fs.existsSync(outVtt))
+    const vttText = readText(outVtt)
+    assert.ok(vttText.startsWith('WEBVTT\n\n') || vttText.startsWith('WEBVTT\r\n\r\n'), '缺 WEBVTT 头')
+    assert.match(vttText, /\d{2}:\d{2}:\d{2}\.\d{3} --> \d{2}:\d{2}:\d{2}\.\d{3}/)
+    assert.match(vttText, /hello world/)
+    assert.ok(!/\d{2}:\d{2}:\d{2},\d{3} -->/.test(vttText), 'VTT 时间戳不得残留逗号')
+    assert.deepEqual(listResidualTempFiles(dir), [], 'VTT 路径残留 tmpaudio / .vt_ 临时目录')
+
     // 失败路径：换一段音频内容，避免命中 production ASR 磁盘缓存；
     // mock 返回 500，不得留下 .tmpaudio.m4a 或半成品 srt。
     fail = true

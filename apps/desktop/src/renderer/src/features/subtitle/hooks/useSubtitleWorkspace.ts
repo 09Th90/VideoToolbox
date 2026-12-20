@@ -1028,10 +1028,12 @@ export function useSubtitleWorkspace({
     setBusy((previous) => ({ ...previous, transcribe: true }))
     pushLog('transcribe', `===== 开始转录 ${files.length} 个文件 =====`, 'info')
     try {
+      const trOutputFormat: 'srt' | 'vtt' = trFormat === 'VTT' ? 'vtt' : 'srt'
       const result = await runTranscribeRequest(
         api,
         files.map((file) => file.path),
-        trLanguage
+        trLanguage,
+        trOutputFormat
       )
       setTrResult(result)
       if (result.activeCues) setTrCues(result.activeCues)
@@ -1090,11 +1092,12 @@ export function useSubtitleWorkspace({
       pushLog('transcribe', '还没有可导出的转录结果', 'warn')
       return
     }
-    const name = saveFileName('srt', trFiles[0]?.name || 'subtitle')
+    const useVtt = trFormat === 'VTT'
+    const name = saveFileName(useVtt ? 'vtt' : 'srt', trFiles[0]?.name || 'subtitle')
     const result = await saveSubtitleFile(api, {
       title: '导出转录字幕',
       cues: trCues,
-      mode: 'source',
+      ...(useVtt ? { format: 'vtt' as const, layout: tlLayout } : { mode: 'source' as const }),
       suggestedName: name,
       sourcePath: trFiles[0]?.path,
       path: siblingPath(trFiles[0]?.path, name) || undefined
@@ -1285,7 +1288,7 @@ export function useSubtitleWorkspace({
 
   /**
    * 保存▾：按指定格式导出。排布取 config.subtitle.layout（与 Python 保存菜单同一口径）；
-   * vtt 在 Python 侧未实现，这里如实把错误写进日志，不伪造成功。
+   * VTT 与 SRT 共用布局/文本处理，仅时间戳分隔符与文件头不同。
    */
   const saveTranslateAs = async (format: SubtitleSaveFormat): Promise<void> => {
     if (tlCues.length === 0) {

@@ -718,6 +718,8 @@ export interface TranslateRunResult {
 export interface TranscribeRunOptions {
   files: string[]
   options?: Partial<AsrConfig>
+  /** 落盘字幕格式：默认 srt；仅支持 srt / vtt（VTT 复用 SRT 渲染管线）。 */
+  format?: 'srt' | 'vtt'
 }
 
 export interface TranscribeJob {

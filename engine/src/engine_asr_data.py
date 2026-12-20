@@ -336,6 +336,8 @@ class ASRData:
                 json.dump(self.to_json(), f, ensure_ascii=False, indent=2)
         elif save_path.endswith(".ass"):
             self.to_ass(save_path=save_path, style_str=ass_style, layout=layout)
+        elif save_path.endswith(".vtt"):
+            self.to_vtt(save_path=save_path, layout=layout)
         else:
             raise ValueError(f"Unsupported file extension: {save_path}")
 
@@ -504,9 +506,28 @@ class ASRData:
                 f.write(ass_content)
         return ass_content
 
-    def to_vtt(self, save_path=None) -> str:
-        """Convert to WebVTT subtitle format"""
-        raise NotImplementedError("WebVTT format is not supported")
+    def to_vtt(
+        self,
+        save_path=None,
+        layout: SubtitleLayoutEnum = SubtitleLayoutEnum.ORIGINAL_ON_TOP,
+    ) -> str:
+        """Convert to WebVTT subtitle format.
+
+        与 ``to_srt`` 共用时间换算与段文本排布，仅两处不同：前置 ``WEBVTT``
+        头（后接空行），时间戳分隔符由 ``,`` 改为 ``.``（只改时间戳行）。
+        """
+        vtt_lines = []
+        for seg in self.segments:
+            text = self._layout_text(seg.text, seg.translated_text, layout)
+            ts = seg.to_srt_ts().replace(",", ".")
+            vtt_lines.append(f"{ts}\n{text}\n")
+
+        vtt_text = "WEBVTT\n\n" + "\n".join(vtt_lines)
+        if save_path:
+            save_path = handle_long_path(save_path)
+            with open(save_path, "w", encoding="utf-8") as f:
+                f.write(vtt_text)
+        return vtt_text
 
     def merge_segments(
         self, start_index: int, end_index: int, merged_text: Optional[str] = None

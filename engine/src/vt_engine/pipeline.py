@@ -129,14 +129,7 @@ def transcribe_media(task, callback: Optional[Callable] = None) -> str:
             fmts.append("srt")
         for fmt in fmts:
             save_path = f"{base_path}.{fmt}"
-            if fmt == "vtt":
-                # ASRData.save 只认 srt/txt/json/ass，且引擎的 to_vtt 是
-                # 未实现桩（NotImplementedError）——ALL 展开含 vtt 走引擎
-                # 必然崩；这里走 vt_engine 自研的 WebVTT 导出。
-                from vt_engine.asr_data import save_vtt
-                save_vtt(asr_data, save_path)
-            else:
-                asr_data.save(save_path)
+            asr_data.save(save_path)
             logger.info("%s 字幕文件已保存到: %s", fmt.upper(), save_path)
 
         progress(100, "转录完成")

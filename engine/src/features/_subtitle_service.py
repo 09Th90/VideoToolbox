@@ -468,7 +468,8 @@ def _validate_translate(part):
 
 def _validate_transcribe(part):
     part = _obj(part, "params")
-    _reject_unknown(part, ("files", "language", "outputPolicy", "timeoutMs", "strategy"))
+    _reject_unknown(part, ("files", "language", "outputPolicy", "timeoutMs",
+                           "strategy", "format"))
     files = part.get("files")
     if not isinstance(files, list) or not files:
         _invalid("files 必须是非空数组", "files")
@@ -481,6 +482,11 @@ def _validate_transcribe(part):
             "out": _read_path(item, "out"),
         })
     language = _read_str(part, "language", None, nullable=True, allow_empty=True)
+    fmt = part.get("format")
+    if fmt is None or fmt == "":
+        fmt = "srt"
+    if not isinstance(fmt, str) or fmt not in ("srt", "vtt"):
+        _invalid("format 只能是 srt 或 vtt", "format")
     strategy = part.get("strategy")
     if strategy is not None:
         from features.transcribe.agent import contracts as agent_contracts  # noqa: PLC0415
@@ -490,6 +496,7 @@ def _validate_transcribe(part):
             _invalid(str(e), "strategy")
     return {
         "files": normalized, "language": language or None,
+        "format": fmt,
         "strategy": strategy,
         "output_policy": _read_policy(part), "timeout_ms": _read_timeout(part),
     }
@@ -1072,9 +1079,10 @@ def _op_transcribe(p, emitter, _secrets, deadline):
             if item["out"] is not None:
                 final_out = item["out"]
             else:
+                ext = ".vtt" if p.get("format") == "vtt" else ".srt"
                 final_out = os.path.join(
                     os.path.dirname(src),
-                    os.path.splitext(os.path.basename(src))[0] + ".srt")
+                    os.path.splitext(os.path.basename(src))[0] + ext)
             if _same(final_out, src):
                 raise ServiceError("output-conflict",
                                    "输出文件不能覆盖源文件：%s" % src)

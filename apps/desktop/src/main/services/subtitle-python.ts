@@ -1439,10 +1439,12 @@ export async function transcribeSubtitles(
 
   const languageLabel = (options.options?.language || '').trim()
   const language = LANG_CODE[languageLabel] ?? (languageLabel || null)
+  const format = options.format === 'vtt' ? 'vtt' : 'srt'
 
   const params: Record<string, unknown> = {
     files: files.map((file) => ({ src: file, out: null })),
     language: language || null,
+    format,
     outputPolicy: 'unique',
     timeoutMs: SUBTITLE_OP_TIMEOUT_MS.transcribe
   }
@@ -1465,7 +1467,7 @@ export async function transcribeSubtitles(
       ? uniquePath(
           path.join(
             path.dirname(files[0]),
-            path.basename(files[0], path.extname(files[0]) || '') + '.srt'
+            path.basename(files[0], path.extname(files[0]) || '') + `.${format}`
           )
         )
       : null

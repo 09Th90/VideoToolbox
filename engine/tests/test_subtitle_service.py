@@ -637,6 +637,61 @@ class TranscribeTest(SchemaCase):
         self.assertNotIn("whisper", logs[0])
         self.assertNotIn("large", logs[0])
 
+    def test_format_validation_defaults_srt_and_accepts_vtt(self):
+        base = {"version": "1.0.0", "requestId": "tr-fmt", "op": "transcribe",
+                "params": {"files": [{"src": os.path.join(self.work, "a.mp4"),
+                                      "out": None}]}}
+        _, _, params = svc.validate_request(base)
+        self.assertEqual(params["format"], "srt")
+        base["params"]["format"] = "vtt"
+        _, _, params = svc.validate_request(base)
+        self.assertEqual(params["format"], "vtt")
+        base["params"]["format"] = "ass"
+        with self.assertRaises(svc.ServiceError) as ctx:
+            svc.validate_request(base)
+        self.assertEqual(ctx.exception.code, "invalid-request")
+
+    def test_vtt_output_extension_and_roundtrip(self):
+        from engine_asr_data import ASRData
+        src = os.path.join(self.work, "clip-vtt.mp4")
+        _write_srt(src, ["placeholder"])  # 只要求源文件存在，真实转录被 mock
+        written = []
+
+        def fake_run(params, log):
+            written.append(params["out"])
+            with open(params["out"], "w", encoding="utf-8") as f:
+                f.write("WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nこんにちは, world\n")
+            return {"ok": True, "source": src, "output": params["out"],
+                    "language": "ja"}
+
+        request = {"version": "1.0.0", "requestId": "tr-vtt",
+                   "op": "transcribe",
+                   "params": {"files": [{"src": src, "out": None}],
+                              "language": "ja", "format": "vtt",
+                              "outputPolicy": "overwrite"}}
+        rid, op, params = svc.validate_request(request)
+        emitter = svc._Emitter(rid, op, stream=io.StringIO())
+        with mock.patch("features._api.commands.transcribe.run",
+                        side_effect=fake_run):
+            response = svc._dispatch(rid, op, params, emitter, None)
+        self.assert_envelope(response)
+        self.assertTrue(response["ok"])
+        out = response["result"]["jobs"][0]["output"]
+        self.assertTrue(out.endswith(".vtt"), out)
+        self.assertEqual(response["result"]["jobs"][0]["count"], 1)
+        # 传给引擎的临时输出也必须是 .vtt，避免按 .srt 规则写错格式
+        self.assertTrue(written and written[0].endswith(".vtt"), written)
+        with open(out, encoding="utf-8") as f:
+            content = f.read()
+        self.assertTrue(content.startswith("WEBVTT\n\n"))
+        self.assertIn("00:00:00.000 --> 00:00:01.000", content)
+        self.assertIn("こんにちは, world", content)
+        back = ASRData.from_subtitle_file(out)
+        self.assertEqual(len(back.segments), 1)
+        self.assertEqual(back.segments[0].transcript, "こんにちは, world")
+        self.assertEqual(back.segments[0].start_time, 0)
+        self.assertEqual(back.segments[0].end_time, 1000)
+
 
 class ComposeTest(SchemaCase):
     def setUp(self):

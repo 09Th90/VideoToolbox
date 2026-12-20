@@ -720,6 +720,21 @@ export function renderRowsSrt(rows: Array<Pick<RefilterSubtitleRow, 'startMs' | 
 }
 
 /**
+ * 复用 `renderRowsSrt` 的分块与文本处理，仅做两处 VTT 适配：前置 `WEBVTT` +
+ * 空行；时间戳行的毫秒分隔符 `,` → `.`（按整行时间戳正则匹配，绝不全局
+ * 替换，正文里的逗号原样保留）。
+ */
+export function renderRowsVtt(rows: Array<Pick<RefilterSubtitleRow, 'startMs' | 'endMs' | 'text'>>): string {
+  const timestampLine = /^\d+:\d{2}:\d{2},\d{3} --> \d+:\d{2}:\d{2},\d{3}$/
+  const srt = renderRowsSrt(rows)
+  const body = srt
+    .split('\n')
+    .map((line) => (timestampLine.test(line) ? line.replace(/,/g, '.') : line))
+    .join('\n')
+  return `WEBVTT\n\n${body}`
+}
+
+/**
  * 纯函数重算（不碰磁盘、不起进程）：读入 JSONL 行，按策略给出每条 keep/review/drop 与统计。
  * `stats.out` 只是按命名规则推导的**目标路径**；`stats.keptPath` / `stats.reviewPath` 恒为 null，
  * 实际落盘路径（含已存在避让序号）由 `refilterFromJsonl` 写盘后回填。

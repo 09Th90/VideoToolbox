@@ -177,9 +177,10 @@ export async function pickMediaPath(
 export async function runTranscribe(
   api: SubtitleApi,
   files: string[],
-  language: string
+  language: string,
+  format: 'srt' | 'vtt' = 'srt'
 ): Promise<TranscribeRunResult> {
-  return api.transcribeRun({ files, options: { language } })
+  return api.transcribeRun({ files, options: { language }, format })
 }
 
 /** 翻译草稿 → 运行参数；enabled 不下发（它不是执行开关），deeplKey 只在 deepl 时进入本次请求。 */

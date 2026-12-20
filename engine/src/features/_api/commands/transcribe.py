@@ -99,7 +99,7 @@ def run(params: dict, log) -> dict:
     ext = os.path.splitext(src)[1].lower().lstrip(".")
     out_dir = os.path.abspath(params["out"]) if params.get("out") else _agent_out_dir()
     out_suffix = os.path.splitext(out_dir)[1].lower()
-    out_path = out_dir if out_suffix in (".srt", ".ass", ".txt") else \
+    out_path = out_dir if out_suffix in (".srt", ".ass", ".txt", ".vtt") else \
         os.path.join(out_dir, os.path.splitext(os.path.basename(src))[0] + ".srt")
 
     tmp_audio = None
