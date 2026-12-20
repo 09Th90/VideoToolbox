@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /** 安全单测：SSRF 协议/主机/私网拦截、域白名单、代理解析与 bypass。 */
 import assert from 'node:assert/strict'

@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * 编辑页拖入路径分类（classifyDroppedPath）回归。

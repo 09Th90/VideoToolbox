@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * 设置服务运行期集成测试（历史脚本名 `test:settings:python` 保留）。

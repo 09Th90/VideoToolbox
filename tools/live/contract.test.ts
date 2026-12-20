@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * test:live:contract —— Round9 C-4 live 契约静态校验。

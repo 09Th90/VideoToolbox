@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * Electron 整机检查公共 harness（P7-2 抽取）。

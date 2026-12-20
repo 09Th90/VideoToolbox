@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * pipeline-daemon 测试夹具（Round8 B-1，真 Python 端到端）。

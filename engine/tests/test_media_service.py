@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """media-service 契约/行为测试（无 Qt、无外部网络、无真实外网下载）。
 
 运行：

@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 const { app, BrowserWindow } = require('electron')
 require('../apps/desktop/out/main/index.js')

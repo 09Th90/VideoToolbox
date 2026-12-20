@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 import { app } from 'electron'
 import fs from 'node:fs'

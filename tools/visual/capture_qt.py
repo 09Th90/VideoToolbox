@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 
 """Round14 Qt 基线抓取器（离屏）。
 

@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * 内联 SVG 图标库（Fluent 线性风格，stroke=currentColor）。

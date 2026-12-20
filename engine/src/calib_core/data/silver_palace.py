@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """《白银之城》（Silver Palace）韩语片源术语/语境增量表。
 
 独立于 KO_TERMS（鸣潮）与综合手游表，仅在 silver-palace-ko 模式加载，避免跨片误伤。

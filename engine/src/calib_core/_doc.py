@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """无参运行时打印的用法文档（源文件模块 docstring 快照）。"""
 
 # 2026-10-25 《How Did You Join Arknights or Endfield?》校准沉淀：

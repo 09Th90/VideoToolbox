@@ -1,4 +1,3 @@
-# @version 4.26.1
 
 param(
     [string]$InstallDir = "D:\VT-Clean",

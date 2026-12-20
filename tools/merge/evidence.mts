@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * merge-run 真实 ffmpeg 产物证据生成器。

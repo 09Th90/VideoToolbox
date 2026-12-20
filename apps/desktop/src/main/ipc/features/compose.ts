@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * 功能：内嵌字幕（compose:run）。

@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """crispasr.exe 本地引擎生命周期与 OpenAI 兼容转录接口。
 
 关键约束（源：vt-web-server/itxw/engine.py，沿用实测结论）：

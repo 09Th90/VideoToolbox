@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * 功能：自动化命令（automation:command）。

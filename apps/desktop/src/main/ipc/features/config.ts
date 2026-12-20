@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * 功能：配置读写（config:get / config:set）。

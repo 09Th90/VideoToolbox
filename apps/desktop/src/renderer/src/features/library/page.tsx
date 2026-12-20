@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FeaturePageProps } from '../../app/feature-types'

@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 import { chunkBindingKey, cueAnchor, cueKey, parseTiming, sha256Hex, stableSubtitleId, textHash } from './identity.js'
 import { emptyDigest, handoffDigest, type SemanticDigest } from './digest.js'

@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * test:media:electron —— 真实 Electron / preload / IPC → Python media-service。

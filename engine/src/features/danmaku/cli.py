@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """danmaku 子命令参数壳。业务在 features._api.commands.danmaku。"""
 from __future__ import annotations
 

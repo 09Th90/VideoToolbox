@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 
 """协议边界探针：缺 requestId / 版本 / 额外参数 / 非对象 JSON。"""
 import json, os, queue, subprocess, tempfile, threading, time, uuid

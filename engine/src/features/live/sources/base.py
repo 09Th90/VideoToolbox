@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """音源契约：逐帧产出 16 kHz / 单声道 / s16le PCM。"""
 from __future__ import annotations
 

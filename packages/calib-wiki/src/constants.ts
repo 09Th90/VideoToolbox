@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /** 与原版 `calib_web_agent.py` 对齐的网络与返回上限。 */
 

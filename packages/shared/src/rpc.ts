@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * VT Agent Host RPC 协议（P0 最小集）。

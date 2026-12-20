@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# @version 4.26.1
 
 """从 Python v3.4.0 源码抽取转录页偏好常量，供差分门禁做 golden。
 

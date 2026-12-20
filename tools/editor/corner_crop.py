@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 
 """P7-2 四角特写裁剪（测试 sidecar，非生产；不进 build/tsconfig）。
 

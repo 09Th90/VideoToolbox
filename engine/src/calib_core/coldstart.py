@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """全新作品冷启动：片源侦察（coldstart）与术语卡入库（terms-ingest）
 
 定位：字幕库从未出现过的作品（新游首曝、陌生 IP reaction），不靠人工逐条猜，

@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// @version 4.26.1
 
 /**
  * G1（P1 Host 接入）门禁：路径解析 / 完整性 / headless RPC / IPC 契约 / Electron 生命周期。

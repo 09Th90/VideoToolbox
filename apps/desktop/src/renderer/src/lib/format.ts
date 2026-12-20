@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 export function fmtBytes(bytes?: number): string {
   if (bytes === undefined || bytes === null || Number.isNaN(bytes)) return '—'

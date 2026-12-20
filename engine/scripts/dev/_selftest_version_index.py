@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """`vt_version_index.py` 的离线自测（无需网络）。
 
 跑法：

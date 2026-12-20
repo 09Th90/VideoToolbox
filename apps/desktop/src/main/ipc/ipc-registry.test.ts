@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * IPC 注册器 + 设置服务 + 跨功能服务最小测试（纯 Node，不启动 Electron、不发起真实 AI / ASR 请求）。

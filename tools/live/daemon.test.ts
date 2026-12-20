@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * test:live:daemon —— TS live-daemon 守护客户端单测（Round9 C-4）。

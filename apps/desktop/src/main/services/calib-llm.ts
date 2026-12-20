@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 import { spawn } from 'node:child_process'
 import path from 'node:path'

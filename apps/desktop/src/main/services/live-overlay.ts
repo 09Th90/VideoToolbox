@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * live 独立悬浮窗（Overlay BrowserWindow；Round9 I7，2026-12-11 修复显示裁切 / 无法缩放）。

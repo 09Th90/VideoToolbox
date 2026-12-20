@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 import {
   CALIB_HOST_EVENT,

@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 process.stdin.resume()
 process.stdin.on('end', () => {

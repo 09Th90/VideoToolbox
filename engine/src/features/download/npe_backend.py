@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """NewPipe Extractor 后端 —— 视频工具箱的 YouTube 第二解析引擎。
 
 为什么要这个模块

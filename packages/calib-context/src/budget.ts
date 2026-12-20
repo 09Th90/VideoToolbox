@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /** v3 W6：块预算公式（dsh D3，计划 §6.3）。单块不超窗口 60%（v2 性能预算保留）。 */
 export interface BudgetOptions {

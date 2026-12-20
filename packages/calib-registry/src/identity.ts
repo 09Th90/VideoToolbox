@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 import { sha256Hex } from '@vt/calib-memory'
 

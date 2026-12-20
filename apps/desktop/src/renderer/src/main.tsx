@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

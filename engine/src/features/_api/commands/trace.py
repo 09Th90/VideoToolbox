@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """trace 命令编排：开发版校准观测事件只读查询。
 
 数据源 = features.calibrate.telemetry 的 JSONL 事件文件（logs/trace/<session>/）。

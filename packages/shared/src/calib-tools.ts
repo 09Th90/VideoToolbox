@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * Python MCP 校准工具契约（TS 侧唯一清单）。

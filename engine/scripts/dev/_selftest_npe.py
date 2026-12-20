@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """NPE（NewPipe Extractor）后端冒烟测试：解析 → 选流 → ffmpeg 实际下载。
 
 用法：

@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """status / info 只读服务契约测试（无 Qt / 无写入 / 无真实网络）。
 
 运行：

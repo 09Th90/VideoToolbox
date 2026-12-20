@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /// <reference types="vite/client" />
 import type {

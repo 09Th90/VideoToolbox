@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * test:editor:python —— 真 Python editor-service 端到端（Round7/I5，P7 集成前置）。

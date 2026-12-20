@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 
 """把标准化 YouTube live_chat JSONL 渲染成指定时长/帧率的弹幕测试视频。
 

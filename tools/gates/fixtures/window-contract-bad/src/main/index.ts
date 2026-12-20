@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 ipcMain.on('win:minimize', () => mainWindow?.minimize())
 ipcMain.on('win:toggle-maximize', () => mainWindow?.maximize())

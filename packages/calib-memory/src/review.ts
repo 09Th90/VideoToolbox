@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 export type ReviewDecision = 'accept' | 'reject' | 'diverge'
 

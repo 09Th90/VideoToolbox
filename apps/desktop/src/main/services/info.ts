@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * 媒体信息服务：`info:probe` → Python `info <path> --json`。

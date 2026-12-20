@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 
 """统一下载会话装配（下载页 download-run 与流水线链接任务的单源）。
 

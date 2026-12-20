@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """compose 子命令参数壳（L2 CLI）。编排在 features/_api/commands/compose.py。"""
 from __future__ import annotations
 

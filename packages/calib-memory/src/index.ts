@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 export * from './identity.js'
 export * from './store.js'

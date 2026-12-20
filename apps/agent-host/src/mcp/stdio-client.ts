@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createInterface } from 'node:readline'

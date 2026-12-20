@@ -1,4 +1,3 @@
-# @version 4.26.1
 
 from pathlib import Path
 

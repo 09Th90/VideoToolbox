@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 import type { CalibAgentEvent } from '../../shared/types'
 

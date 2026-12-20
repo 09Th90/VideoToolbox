@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """P3a 回归：job 协作式暂停 / 恢复 / 取消（无 Qt、无网络）。"""
 from __future__ import annotations
 

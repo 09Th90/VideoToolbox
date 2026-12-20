@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * B-3 流水线三态截图 + 7 页导航截图（隔离 Electron；仿 tools/library/electron-library-shots.js）。

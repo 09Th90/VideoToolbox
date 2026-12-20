@@ -1,4 +1,3 @@
-<!-- @version 4.26.1 -->
 
 # ADR-104：仓库重写为 npm workspaces 多包工程
 

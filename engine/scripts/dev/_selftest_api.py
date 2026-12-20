@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """_selftest_api —— L1 API 层自检（2026-11-20 三层独立改造）。
 
   1  spec  sanity：12 命令 / 9 可反射命令 40 参数 / calibrate 33 模式旗标

@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 
 """R2 术语回灌：把高置信「错形→官方名」安全写入权威校准脚本。
 

@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ComponentProps, MouseEvent as ReactMouseEvent, ReactElement } from 'react'

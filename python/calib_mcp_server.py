@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# @version 4.26.1
 
 """VT Calibration MCP Server（P3）。
 

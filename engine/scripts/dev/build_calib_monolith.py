@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """从 src/calib_core 生成单文件 subtitle_calib_merged.py。
 
 生成物必须兼容：

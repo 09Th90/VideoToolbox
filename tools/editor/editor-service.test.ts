@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * Python editor-service 适配层测试（纯 Node / fake runner，不依赖真实 Python）。

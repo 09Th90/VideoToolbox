@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 import type { LibraryEntry } from '../types'
 import { formatDuration, formatSize } from '../format'

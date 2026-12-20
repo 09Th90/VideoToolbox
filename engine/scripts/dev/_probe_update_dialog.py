@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """Verify update dialog text/version-direction fixes (no network)."""
 import os
 import sys

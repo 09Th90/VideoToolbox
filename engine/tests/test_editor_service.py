@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """editor-service 契约/行为测试（Round7/I5 P1，无 Qt、无外部网络）。
 
 运行：

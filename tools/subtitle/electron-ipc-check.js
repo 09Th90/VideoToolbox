@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * test:subtitle:electron —— 真实 Electron / preload / IPC → Python 字幕服务。

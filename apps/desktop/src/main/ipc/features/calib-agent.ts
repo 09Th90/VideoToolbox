@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'
 import type { CalibAgentCommand, CalibAgentCommandResult } from '../../../shared/types'

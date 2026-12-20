@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 
 """测试专用 AI 边界替身：只替换 core.calibrate.ai.calib_ai_run，其余走真实 _subtitle_service。"""
 import os

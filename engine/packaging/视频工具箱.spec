@@ -1,5 +1,4 @@
 # -*- mode: python ; coding: utf-8 -*-
-# @version 3.4.0
 """视频工具箱 v3.4.0 —— PyInstaller 打包配置
 v3.0.0（2026-11-15）：功能解耦 + 模块独立文件夹（28 个实现模块归位 features/<id>/），
         重新打包；见 docs/release-notes-v3.0.0.md。

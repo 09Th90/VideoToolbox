@@ -1,4 +1,3 @@
-<!-- @version 4.26.1 -->
 
 # status / info 只读测试
 

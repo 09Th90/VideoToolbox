@@ -1,4 +1,3 @@
-<!-- @version 4.26.1 -->
 
 # VT-CalibAgent v3 — W8 收口验收归档（plan v2 §13 / §8.5）
 

@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 import type { AgentMessage, ToolCall } from './types.js'
 

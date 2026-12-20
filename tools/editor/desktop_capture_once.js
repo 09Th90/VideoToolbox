@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 // 一次性桌面缩略图捕获（P6-5 正基线；非生产，不进 build/tsconfig）。
 // 用法：electron desktop_capture_once.js <out.png>

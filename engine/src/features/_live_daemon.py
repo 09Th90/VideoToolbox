@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """_live_daemon —— 实时字幕常驻子进程（Round9 C-1 · I7 D-2）。
 
 ADR：``docs/round9/live-adr.md``（D-2 段 + 裁决修正 R-1/R-8）；

@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 
 """把标准化弹幕 JSONL 生成 ASS 动态弹幕。
 

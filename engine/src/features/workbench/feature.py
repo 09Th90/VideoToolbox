@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """workbench 功能清单。GUI「字幕处理」页；依赖 transcribe/translate 服务。"""
 from features._registry import FeatureSpec, GuiSpec
 

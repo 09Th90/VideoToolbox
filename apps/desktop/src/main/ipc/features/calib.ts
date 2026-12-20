@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * 功能：字幕校准（calib:modes / calib:run）。

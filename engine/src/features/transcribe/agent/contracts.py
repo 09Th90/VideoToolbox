@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """离线 ASR Agent 数据契约（SCHEMA_VERSION=1）。
 
 与仓库根 `contracts/asr-agent.v1.schema.json` 一一对应；与

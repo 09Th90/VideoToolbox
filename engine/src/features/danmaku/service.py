@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """弹幕后端门面：YouTube live_chat → 标准化 JSONL → 弹幕任务（透明层 / 烧录）。
 
 能力对应动作：

@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * live 整目录拔插验收（Round9 C-4；临时副本 + junction + try/finally；不动真实工程）。

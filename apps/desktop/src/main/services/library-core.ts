@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * 视频库纯函数核心（scan / thumbs 原生迁移，Round13）。

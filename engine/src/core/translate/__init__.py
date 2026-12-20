@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """翻译域（core/translate）：翻译请求路由补丁。
 
 子模块：

@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """编排层：采集 → VAD → 有界队列 → 并发 worker → 路由 → 广播 + SRT。
 
 线程模型（源：vt-web-server/itxw/app.py，UI 从 tkinter 改为 Qt 的队列轮询）：

@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * 设置页「一次性动作」后端（settings:action）。

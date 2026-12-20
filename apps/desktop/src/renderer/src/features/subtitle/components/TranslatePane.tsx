@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 import { useState } from 'react'
 import { Btn, Combo, LogView, MenuBtn, Progress, Spin, Switch } from '../../../ui/primitives'

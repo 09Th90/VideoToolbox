@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 
 """复现：Windows 上已退出 PID 被 _pid_alive 误判存活，残留锁返回 conflict。"""
 import ctypes

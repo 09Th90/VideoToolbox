@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """editor-service CLI 壳：注册 ``agent_cli.py editor-service``（Round7/I5 P1）。
 
 照 ``_media_cli.py`` 薄壳模板：本模块 **不 import** ``_editor_service`` 的

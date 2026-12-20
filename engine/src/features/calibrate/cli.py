@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """calibrate / stabilize / audit 子命令参数壳（L2 CLI，透传段）。
 
 编排在 features/_api/commands/{calibrate,stabilize,audit}.py。

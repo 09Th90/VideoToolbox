@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 import type { CalibAgentEvent, CalibAgentStartOptions, CalibJobState, CalibJobStatus } from '../../shared/types'
 import fs from 'node:fs'

@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * Electron 设置页冒烟（不迁移真实数据根目录、不读取真实 ai_config.json）。

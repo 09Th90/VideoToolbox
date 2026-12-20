@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * settings 整目录拔插验收（临时副本 + try/finally 恢复）。

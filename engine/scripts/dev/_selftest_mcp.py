@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """_selftest_mcp —— MCP Server 端到端自检（SDK client 起 stdio 子进程）。
 
   1  initialize 握手：serverInfo.name = video-toolbox

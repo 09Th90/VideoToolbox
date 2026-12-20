@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 import { createInterface, type Interface } from 'node:readline'
 import type { RpcMessage } from '@vt/shared'

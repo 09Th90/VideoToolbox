@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /** 必应两域名 + DuckDuckGo HTML 兜底；ck/a 跳转还原与相关性过滤。 */
 import { DDG_TIMEOUT, MAX_RESULTS } from '../constants.js'

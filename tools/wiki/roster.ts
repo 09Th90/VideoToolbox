@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// @version 4.26.1
 
 /**
  * 名单链 CLI：从四个 wiki 抓角色/词条名单，补全对象库的作品归属。

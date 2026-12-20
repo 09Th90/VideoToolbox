@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * test:voiceprint:refilter —— ASR Agent JSONL 0 重转写重算（节点 17）。

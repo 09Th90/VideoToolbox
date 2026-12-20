@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """vt_fluent B2/B3 可用性测试（几何对照 + 功能冒烟）。
 
 两部分：

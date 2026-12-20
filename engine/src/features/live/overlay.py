@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """Qt 悬浮字幕层：置顶、透明、无边框、可拖动、滚轮字号、点击穿透。
 
 与旧 tkinter 版（vt-web-server/itxw/ui/overlay.py）的差异：

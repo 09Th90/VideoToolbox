@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /** 原生优先、Python 兜底的 tool port 包装（工具名与 MCP 契约保持一致）。 */
 import type { FetchPayload, SearchHit } from './types.js'

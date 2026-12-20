@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 
 """隔离台探针：Python 侧 socket / 越界写拦截是否真的生效。"""
 import json

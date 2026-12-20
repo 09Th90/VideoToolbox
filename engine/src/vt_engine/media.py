@@ -1,4 +1,3 @@
-# @version 4.26.1
 """音视频工具（自研，替代 videocaptioner.core.utils.video_utils 的公开面）。
 
 可观察契约

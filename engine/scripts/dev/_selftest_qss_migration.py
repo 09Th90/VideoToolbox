@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """qfluentwidgets → 自写 QSS 主题（vt_fluent）· 迁移 parity 测试。
 
 为什么需要（v2.3.1 起）：

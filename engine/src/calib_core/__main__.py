@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """python -m calib_core 入口。"""
 
 from .cli import main_argv

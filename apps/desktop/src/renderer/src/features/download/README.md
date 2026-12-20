@@ -1,4 +1,3 @@
-<!-- @version 4.26.1 -->
 
 # features/download — 视频处理（宿主页）
 

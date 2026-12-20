@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * 字幕样式预设库（font-presets.ts / font-name.ts）回归。

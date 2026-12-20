@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """节点 7 / 9：Model A 主引擎与 Model B 辅引擎适配器。
 
 统一接口（调度器只认它）：

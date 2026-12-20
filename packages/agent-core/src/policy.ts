@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 export class PolicyError extends Error {
   constructor(

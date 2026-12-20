@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /** wikitext -> 可读文本（原版 `_wikitext_to_text` / `_flatten_template` 逐行移植）。 */
 import { MAX_FETCH_CHARS } from './constants.js'

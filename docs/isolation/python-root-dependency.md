@@ -1,4 +1,3 @@
-<!-- @version 4.26.1 -->
 
 # 视频工具箱（TypeScript 版）对 Python 引擎根 `D:\Agent Work\软件开发\视频工具箱` 的依赖
 

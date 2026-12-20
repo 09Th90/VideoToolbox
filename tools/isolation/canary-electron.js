@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 'use strict'
 /** 隔离台探针：Electron 渲染层（Chromium 网络栈）外联是否被 host-rules 拦掉。 */

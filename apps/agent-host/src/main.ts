@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 import {
   AGENT_PROTOCOL_VERSION,

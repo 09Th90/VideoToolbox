@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * python-cli stdout/stderr 缓冲单测（纯 Node，跨平台）。

@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """音频源工厂：loopback（系统内录）/ mic（麦克风）/ wav（离线回归）。"""
 from .base import Source
 from .wav import WavSource

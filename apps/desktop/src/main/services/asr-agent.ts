@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * 离线 ASR Agent（20 节点，`engine/src/features/transcribe/agent/`）主进程辅助层。

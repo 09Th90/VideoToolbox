@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * 功能：设置页一次性动作（settings:action）。

@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """字幕后端：本地 Index-Echo 一体式、云端 Qwen-Audio ASR + Edge 翻译。"""
 from .base import CloudError, SubtitleBackend
 from .cloud import CloudBackend

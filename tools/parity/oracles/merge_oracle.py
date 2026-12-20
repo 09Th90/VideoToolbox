@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 
 """merge-run oracle：直接调用源仓 Python 函数录制 golden，供 TS 侧逐字段 / 逐字节比对。
 

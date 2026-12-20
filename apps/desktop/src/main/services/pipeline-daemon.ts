@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * 流水线 daemon 客户端（常驻 stdio JSON 行协议；Round8 B-2 supervisor）。

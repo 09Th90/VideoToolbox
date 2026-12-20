@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 export interface CalibCue {
   cueIndex: number

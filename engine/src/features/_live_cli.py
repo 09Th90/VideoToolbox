@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 """live-service CLI 壳：注册 ``agent_cli.py live-service``（Round9 C-1）。
 
 照 ``_pipeline_cli.py`` 薄壳模板：本模块 **不 import** ``_live_daemon``

@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 /**
  * 真实 Python filter_srt 端到端验证（Round13 / W2 声纹筛选执行链）。

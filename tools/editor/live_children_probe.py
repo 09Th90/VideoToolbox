@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# @version 4.26.1
 
 """P6-5 整机 live 复核 · 子窗口枚举探针（独立可复跑，非生产；不进 build/tsconfig）。
 

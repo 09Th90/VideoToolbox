@@ -1,4 +1,3 @@
-<!-- @version 4.26.1 -->
 
 # VT-CalibAgent v2 发布报告
 

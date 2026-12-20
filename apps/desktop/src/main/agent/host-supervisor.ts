@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 import type { MessagePortMain, UtilityProcess } from 'electron'
 import type { AgentHostPingResult, AgentHostStatus } from '../../shared/types'

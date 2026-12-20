@@ -1,4 +1,3 @@
-// @version 4.26.1
 
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
