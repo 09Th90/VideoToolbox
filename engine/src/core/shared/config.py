@@ -108,8 +108,10 @@ def _electron_settings_download_dir():
     roots = []
     data_root = (os.environ.get("VT_DATA_ROOT") or "").strip().strip('"')
     if data_root:
+        # 显式数据根（测试/便携部署）只认它，绝不回落到 cwd 所在开发仓的 userData。
         roots.append(os.path.abspath(data_root))
-    roots.append(os.path.abspath(os.getcwd()))
+    else:
+        roots.append(os.path.abspath(os.getcwd()))
     for base in roots:
         cur = base
         for _ in range(10):

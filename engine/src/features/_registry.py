@@ -57,8 +57,8 @@ class GuiSpec:
 
     builder 指向 ``func(app) -> QWidget``；position: top=主列表 / bottom=导航底部；
     messages 为该页订阅的消息前缀（bus 契约，页面拆出时逐个认领）；
-    icon 为 vt_fluent.FluentIcon 的属性名；attr 为 MainWindow 上的属性名
-    （兼容旧代码 self.download_page 等引用）；lazy=False 表示常驻真身
+    icon 为原 vt_fluent.FluentIcon 属性名（Qt 桌面层已归档，字段保留兼容）；
+    attr 为 MainWindow 上的属性名（旧容器兼容，当前无头入口不解析）；lazy=False 表示常驻真身
     （如字幕工作台，启动期即构造）；sep_before=True 在该页前插导航分隔线。
     """
     nav: str

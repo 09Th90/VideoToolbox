@@ -63,7 +63,7 @@ def run(params: dict, log) -> dict:
             result["ok"] = False
 
     # 功能可用性总览（注册表探针：find_spec 级、零副作用；只增字段）
-    # feature_probe 只描述探针口径，不改变 19 个功能的计数，也不代表端到端验收。
+    # feature_probe 只描述探针口径，不改变功能总数，也不代表端到端验收。
     try:
         from features import registry  # noqa: PLC0415
         reg = registry()

@@ -11,22 +11,18 @@
 * 数据层 ``vt_engine.entities``（任务数据类 + 枚举）；
 * 执行层 ``vt_engine.asr_core`` / ``vt_engine.translators`` /
   ``vt_engine.llm_client`` / ``vt_engine.subtitle_llm``；
-* 编排层 ``vt_engine.tasks`` / ``vt_engine.pipeline``；
-* 线程层 ``vt_engine.threads``（PySide6，**惰性导入**，供未来
-  ``vt_engine_ui._seams`` 切换，当前不接入主程序）。
+* 编排层 ``vt_engine.tasks`` / ``vt_engine.pipeline``。
 
-接入方式（未来，现在不做）
-------------------------
-宿主把 ``vt_engine_ui/_seams.py`` 的后端取值从 ``videocaptioner.*``
-切到 ``vt_engine.*`` 即可，UI 各页无需改动；``VT_ENGINE_UI`` 开关保持
-可回退。本包与已接线的 ``engine_*`` 平铺接缝模块**共享同一份实现**
-（asr / cache / paths / translate / asr_data），只是把剩余缺口补齐并
-收拢为一个包。
+接入方式
+--------
+旧 Qt 桌面 UI 已归档至分支 ``archive/qt-ui-v4.26.1``；本包继续作为无头引擎
+提供 ``vt_engine.*`` 公共 API，不再内置 UI 接线层。本包与已接线的
+``engine_*`` 平铺接缝模块**共享同一份实现**（asr / cache / paths /
+translate / asr_data），只是把剩余缺口补齐并收拢为一个包。
 
 红线（自检守护）
 --------------
-``import vt_engine``（含全部子模块，threads 除外）后
-``'videocaptioner' not in sys.modules``。
+``import vt_engine``（含全部子模块）后 ``'videocaptioner' not in sys.modules``。
 """
 
 from __future__ import annotations
@@ -102,26 +98,11 @@ from vt_engine.style_manager import (  # noqa: E402
 )
 
 
-def __getattr__(name):
-    # threads 子包依赖 PySide6——惰性导入，保证无 Qt 环境可用本包核心。
-    if name == "threads":
-        import vt_engine.threads as _th
-        return _th
-    raise AttributeError("module %r has no attribute %r"
-                         % (__name__, name))
-
-
 def backend_info() -> dict:
     """引擎自检信息（版本/设置路径/关键链路可用性）。"""
-    info = {
+    return {
         "version": __version__,
         "settings_path": settings_path(),
+        # Qt 线程层已随旧桌面 UI 归档；保留字段避免外部脚本 KeyError。
         "threads_available": False,
     }
-    try:
-        import importlib
-        importlib.import_module("PySide6.QtCore")
-        info["threads_available"] = True
-    except Exception:  # noqa: BLE001
-        pass
-    return info

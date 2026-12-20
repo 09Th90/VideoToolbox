@@ -116,7 +116,7 @@ DOMAIN_MAP = {
         "voiceprint_auto_names", "voiceprint_auto_filter_enabled",
         "voiceprint_set_auto_filter", "voiceprint_auto_tooltip",
         "voiceprint_result_notice",
-        "voiceprint_filter_subtitle", "vc_transcribe_ui_patch",
+        "voiceprint_filter_subtitle",
         "is_realtime_asr_family", "is_dashscope_native_asr",
         "asr_model_hard_guard", "asr_strip_endpoint_tail", "asr_protocol_fix",
         "asr_base_guard", "asr_model_guard", "asr_protocol_of",

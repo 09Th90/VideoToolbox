@@ -29,7 +29,7 @@
 | `split <video> --points "…" \| --durations "…"` | 视频切片（逐段校验可播放） |
 | `bili-submit [素材目录] [--dry-run]` | B 站后台自动投稿（UIA 后台输入） |
 
-> 源码布局（v3.0.0）：功能实现在 `src\features\<id>\`；`src\` 顶层只留入口/壳层/共享接缝。
+> 源码布局（v3.0.0）：功能实现在 `src\features\<id>\`；`src\` 顶层只留无头入口与共享接缝（旧 Qt 桌面层已归档到 `archive/qt-ui-v4.26.1`）。
 
 ## 「翻译然后校准」标准流程
 

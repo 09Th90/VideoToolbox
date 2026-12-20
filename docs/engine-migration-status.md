@@ -89,3 +89,12 @@
 - 每个版本发布前核对上表与实际入口一致；merge/split/library 必须直连 native，不得回退 Python。
 - 新增引擎接缝必须在 PR 说明中登记到本文件，并标明废弃开关与移除版本；隐式双栈默认拒绝。
 - 已收口服务的环境变量分支与旧适配测试同步删除，保留 native 默认路径断言。
+
+## 4. 旧 Qt 桌面层归档（2026-12-20）
+
+- **归档锚点**：本地分支 `archive/qt-ui-v4.26.1` 与 annotated tag `qt-ui-v4.26.1-archive`，指向清理前提交（`eaf9b4b`，即双栈收口与校准单体治理之后）。该分支与 tag 仅保留在本地，不随 `arch/v2` 推送；需要查阅或恢复旧 Qt 实现时直接 `git checkout archive/qt-ui-v4.26.1` 或从 tag 取文件。
+- **已从主分支移除**：`src/video_toolbox_qt.py`、`ui_theme.py`、`qt_compat.py`、`vt_update_check.py`、`vt_app/`、`vt_fluent/`、`vt_engine_ui/`、`vt_engine/threads/`、旧 `视频工具箱.bat`、`core/asr/ui_patch.py`；16 个功能包的 `*_page.py` / `subtitle_editor*.py` / `overlay.py` / `subtitle_compose.py` 等 Qt 页面；`engine/packaging/` 旧打包目录、Qt UI 自测/截图/QSS 基线脚本与 `_golden/qss_usage.json`、`home_golden.*`、`setting_golden.*` 等黄金资产。
+- **保留的无头能力**：`agent_cli.py`、`video_toolbox.py`、`_media_service.py`、`_library_service.py`、各功能 `cli.py` 与服务层；`subtitle_editor_core.py`、`_editor_service.py`、`_waveform.py`、`_mpv_loader.py`、`subtitle_compose_core.py`、`media_registry.py`、`pipeline.py`、`features/live/bus.py` 等无头实现；功能包的 `GuiSpec` / `_registry.py` 导航元数据暂留作兼容字段，不再存在对应 Qt 页面。
+- **依赖与状态口径**：`engine/requirements.txt` 移除 `PySide6` 与 `PySide6-Fluent-Widgets`；`status` 的 `workbench`（字幕工作台）因 `backend="vt_engine_ui"` 已归档，探针如实报告 `available=false` / `缺少模块 vt_engine_ui`，其余注册功能保持可用；`contracts/status-info.schema.json` 已同步为 20 个注册功能。
+- **边界说明**：`core/shared/uibrand.py`、`core/shared/runtime.py`、`pipeline.py`、`media_registry.py` 内仍保留带降级的可选 Qt 引用或历史说明（不 import 即可运行）；`tools/visual/*`、`tools/parity/oracles/*` 与 `engine/scripts/dev/_selftest_*` 中仅检验外置旧 Python 工程或历史事实的脚本不在本轮删除范围。
+- **恢复方式**：优先 `git checkout archive/qt-ui-v4.26.1 -- <path>` 单文件取回；不要在 `arch/v2` 上直接恢复 Qt 页面并重新接入 Electron 入口。

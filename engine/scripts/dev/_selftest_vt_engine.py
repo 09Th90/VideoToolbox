@@ -16,8 +16,6 @@ D. 翻译编排 translate_base / llm_translator：0 条抛错、ERROR 记账、
    落地；组合任务 config 透传；stop 反注册 atexit。
 E. 任务工厂 tasks + 编排 pipeline：任务构造字段/输出路径命名、
    ASR 覆盖注入、本地假 ASR 服务端到端出 SRT、已下载字幕跳过。
-F. 线程层 threads：信号契约 + RetranslateThread 键值映射对齐
-   （PySide6 在场时；Signal(dict) 会归一化键序，只能查值）。
 
 负向：污染 → 确认检查能抓到（防「绿屏假象」）。N1-N6 六注入点
 （红线 AST 扫描、config 默认值、失败率阈值、LLM 缓存键、适配器
@@ -82,7 +80,7 @@ def _run(code, extra_env=None):
 
 # ================================================================ A 红线
 def test_redline():
-    # A1: AST 扫全包（含 threads），任何 videocaptioner 引用都不允许
+    # A1: AST 扫全包，任何 videocaptioner 引用都不允许
     code = r'''
 import ast, os, sys
 bad = []
@@ -115,7 +113,7 @@ sys.exit(1 if bad else 0)
     rc, out = _run(code2)
     report("A1 全包 AST 无 videocaptioner 引用", rc == 0, out[-400:])
 
-    # A2: 运行期导入隔离——import 全部子模块（threads 除外，需 Qt）
+    # A2: 运行期导入隔离——import 全部无头子模块
     code = r'''
 import sys
 sys.path.insert(0, r"@SRC@")
@@ -134,18 +132,6 @@ sys.exit(1 if bad else 0)
 '''.replace("@SRC@", SRC)
     rc, out = _run(code)
     report("A2 运行期导入隔离（零引擎模块）", rc == 0, out[-400:])
-
-    # A3: threads 子包在场时同样零引擎（Qt 由 tools/python 提供）
-    code = r'''
-import sys
-sys.path.insert(0, r"@SRC@")
-import vt_engine.threads
-bad = [m for m in sys.modules if m.split(".")[0] == "videocaptioner"]
-print("BAD:" + ",".join(bad))
-sys.exit(1 if bad else 0)
-'''.replace("@SRC@", SRC)
-    rc, out = _run(code)
-    report("A3 threads 子包导入隔离", rc == 0, out[-300:])
 
 
 # ================================================================ B config
@@ -760,96 +746,6 @@ sys.exit(1 if fails else 0)
     report("E 任务工厂 + 端到端编排（假 ASR 服务）", rc == 0, out[-900:])
 
 
-# ================================================================ F 线程契约
-def test_threads():
-    code = r'''
-import sys
-sys.path.insert(0, r"@SRC@")
-fails = []
-try:
-    import vt_engine.threads as TH
-except Exception as e:
-    print("SKIP: PySide6 不可用（%s）" % e)
-    sys.exit(0)
-
-want = {
-    "TranscriptThread": ["finished", "progress", "error"],
-    "VideoInfoThread": ["finished", "error"],
-    "SubtitleThread": ["finished", "progress", "update", "update_all",
-                       "error"],
-    "RetranslateThread": ["finished", "progress", "error"],
-    "VideoDownloadThread": ["finished", "progress", "error"],
-}
-for cls_name, sigs in want.items():
-    cls = getattr(TH, cls_name, None)
-    if cls is None:
-        fails.append("缺线程类 " + cls_name); continue
-    for s in sigs:
-        if not hasattr(cls, s):
-            fails.append("%s 缺信号 %s" % (cls_name, s))
-
-# 构造契约（不起线程）
-t = TH.TranscriptThread.__init__  # 存在性
-import inspect
-sig = inspect.signature(TH.TranscriptThread.__init__)
-chk = list(sig.parameters)[1:] == ["task"]
-if not chk:
-    fails.append("TranscriptThread(task) 签名不符: %s" % list(sig.parameters))
-d = TH.VideoDownloadThread("http://x", ".")
-if d.url != "http://x" or d.work_dir != ".":
-    fails.append("VideoDownloadThread 构造不符")
-
-# F2: RetranslateThread 键值映射对齐 from_json——selected_data 是表格选中序、
-# 不保证有序，直接 list() 会把译文错标到别的键上（2026-10-19 自查修复项）。
-# ⚠ 断言必须查**键值映射**：Signal(dict) 发射时经 QVariantMap 会把键序
-# 归一化（按键排序），查键序对干净/污染代码恒真，查不到问题。
-import vt_engine.threads.subtitle_thread as ST
-ST.translate_with_machine_fallback = (
-    lambda config, prompt, cb, asr_data, on_translator=None: asr_data)
-from vt_engine.entities import SubtitleConfig as _SC
-from vt_engine.translate_types import TargetLanguage as _TL
-sel = {"5": {"start_time": 4000, "end_time": 4900,
-             "original_subtitle": "\u4e94", "translated_subtitle": "\u8bd1\u4e94"},
-       "2": {"start_time": 1000, "end_time": 1900,
-             "original_subtitle": "\u4e8c", "translated_subtitle": "\u8bd1\u4e8c"}}
-cap = []
-th = ST.RetranslateThread(sel, _SC(target_language=_TL.SIMPLIFIED_CHINESE))
-th.finished.connect(lambda dd: cap.append(dd))
-th.run()
-if not cap or cap[0].get("5") != "\u8bd1\u4e94" \
-        or cap[0].get("2") != "\u8bd1\u4e8c":
-    fails.append("RetranslateThread \u952e\u503c\u9519\u4f4d: %s"
-                 % (cap[0] if cap else "no signal"))
-
-# G1: 缩略图路径必须按**完整路径**派生（2026-10-19 修复项）。
-# 旧实现用 Path(file_path).stem 命名，A/第01集.mp4 与 B/第01集.mp4 落到同一个
-# 缓存文件 → 缩略图串味（B 探测后 A 显示别的片的画面），且从不清理。
-import vt_engine.threads.video_info_thread as VIT
-_tp = VIT._thumbnail_path
-_SP = chr(92)                      # 反斜杠：避免与外层原始三引号的转义层级打架
-_A = "A" + _SP + "第01集"
-_p1 = _tp(_A + ".mp4")
-_p2 = _tp("B" + _SP + "第01集.mp4")
-_p3 = _tp(_A + ".mkv")
-if _p1 == _p2:
-    fails.append("VideoInfoThread 缩略图跨目录同名串味: %s" % _p1)
-if _p1 == _p3:
-    fails.append("VideoInfoThread 缩略图跨扩展名同名串味: %s" % _p1)
-if _tp(_A + ".mp4") != _p1:
-    fails.append("VideoInfoThread 缩略图路径不稳定（无法复用缓存）")
-if not _p1.lower().endswith(".jpg"):
-    fails.append("VideoInfoThread 缩略图扩展名丢失: %s" % _p1)
-_bn = _p1.rsplit(_SP, 1)[-1].rsplit("/", 1)[-1]
-if any(c in _bn for c in '<>:"|?*'):
-    fails.append("VideoInfoThread 缩略图文件名含非法字符: %s" % _bn)
-
-print("\n".join(fails))
-sys.exit(1 if fails else 0)
-'''.replace("@SRC@", SRC)
-    rc, out = _run(code)
-    report("F 线程层信号契约", rc == 0, out[-400:])
-
-
 # ================================================================ 负向注入
 def _pollute(rel_path, old, new):
     """把 vt_engine 复制到临时目录并对某文件注入缺陷，返回临时根目录。
@@ -1172,36 +1068,6 @@ gc.collect()
 sys.exit(0 if all(r() is None for r in refs) else 1)
 ''')
 
-#: F2 —— RetranslateThread 键值映射（Signal(dict) 归一化键序，只能查值）
-_neg7("F2 RetranslateThread 键值映射", "threads/subtitle_thread.py",
-      '            keys = sorted(self.selected_data.keys(), key=int)',
-      '            keys = list(self.selected_data.keys())', r'''
-import os
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-try:
-    import PySide6  # noqa: F401
-except Exception:
-    sys.exit(77)
-import vt_engine.threads.subtitle_thread as ST
-ST.translate_with_machine_fallback = (
-    lambda config, prompt, cb, asr_data, on_translator=None: asr_data)
-from vt_engine.entities import SubtitleConfig
-from vt_engine.translate_types import TargetLanguage
-sel = {"5": {"start_time": 4000, "end_time": 4900,
-             "original_subtitle": "\u4e94", "translated_subtitle": "\u8bd1\u4e94"},
-       "2": {"start_time": 1000, "end_time": 1900,
-             "original_subtitle": "\u4e8c", "translated_subtitle": "\u8bd1\u4e8c"}}
-cap = []
-th = ST.RetranslateThread(sel, SubtitleConfig(
-    target_language=TargetLanguage.SIMPLIFIED_CHINESE))
-th.finished.connect(lambda d: cap.append(d))
-th.run()
-ok = bool(cap) and cap[0].get("5") == "\u8bd1\u4e94" \
-    and cap[0].get("2") == "\u8bd1\u4e8c"
-sys.exit(0 if ok else 1)
-''')
-
-
 def test_negative_new():
     """N7：逐点还原 2026-10-19 自查修复，确认新检查抓得到（防恒真绿屏）。"""
     missed = []
@@ -1245,7 +1111,6 @@ def main():
     test_entities()
     test_translate()
     test_pipeline()
-    test_threads()
     test_negative()
     test_negative_new()
     print("-" * 64)

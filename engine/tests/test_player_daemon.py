@@ -42,7 +42,7 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
-TS_PROJECT = os.path.abspath(os.path.join(ROOT, "..", "视频工具箱-TypeScript"))
+TS_PROJECT = os.path.abspath(os.path.join(ROOT, ".."))
 DAEMON = os.path.join(SRC, "features", "_player_daemon.py")
 MPV_DIR = os.path.join(ROOT, "tools", "mpv")
 FFMPEG = os.path.join(ROOT, "tools", "ffmpeg.exe")
@@ -69,7 +69,6 @@ if SRC not in sys.path:
 #: 禁改清单（P4 前后指纹核实 = 引擎零改动证据）
 ENGINE_FILES = [
     os.path.join(SRC, "subtitle_editor_core.py"),
-    os.path.join(SRC, "features", "subtitle_edit", "subtitle_editor_media.py"),
     os.path.join(SRC, "features", "_media_service.py"),
     os.path.join(SRC, "agent_cli.py"),
 ]

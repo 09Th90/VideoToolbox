@@ -332,9 +332,9 @@ def available() -> bool:
     return probe()["state"] == "ready"
 
 
-#: 每个非 ready 状态的处置引导（界面「怎么修」卡片 + 复制命令按钮用）。
-#  写在这里而不是页面里，是为了让 CLI / 日志 / 界面拿到**同一份**口径；
-#  页面只负责排版，不含任何 harness 细节（模块边界见 harness_page docstring）。
+#: 每个非 ready 状态的处置引导（CLI / 日志 / 界面共用）。
+#  写在这里而不是 UI 组件里，是为了让 CLI / 日志 / 界面拿到**同一份**口径；
+#  旧 Qt harness_page 已随桌面层归档，本模块只保留无头桥接逻辑。
 _DEPLOY_DOC = "docs/AI托管_部署与排障.md"
 
 
@@ -846,8 +846,8 @@ tools\python\python.exe src\agent_cli.py <子命令> [参数] --json
 
 ## 源码布局（v3.0.0 模块独立文件夹）
 
-- 功能实现都在 `src\features\<id>\`（16 个功能包，如 split/translate/compose/transcribe/subtitle_edit/library/pipeline/download/calibrate/voiceprint/automation/harness）；每包＝feature.py 清单 + cli.py 子命令 + page.py 页面 + 实现模块。
-- `src\` 顶层只留入口（video_toolbox_qt/agent_cli/video_toolbox）、壳层（ui_theme/qt_compat/vt_update_check）、共享接缝（engine_asr_data/engine_entities/engine_cache/engine_paths/engine_task_factory/subtitle_editor_core）。
+- 功能实现都在 `src\features\<id>\`（16 个功能包，如 split/translate/compose/transcribe/subtitle_edit/library/pipeline/download/calibrate/voiceprint/automation/harness）；每包＝feature.py 清单 + cli.py 子命令 + 实现模块（旧 Qt page.py 已归档至分支 `archive/qt-ui-v4.26.1`）。
+- `src\` 顶层只留入口（agent_cli/video_toolbox）与共享接缝（engine_asr_data/engine_entities/engine_cache/engine_paths/engine_task_factory/subtitle_editor_core）；旧 Qt 入口/壳层不再存在于主分支。
 - 确需查源码按功能包精准 grep；**禁止新增顶层功能域模块**。完整约定见 docs/程序说明书(开发版).md §2.7。
 
 ## 能力表（直接调用，别自己搓）

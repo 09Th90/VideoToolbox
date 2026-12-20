@@ -5,7 +5,8 @@
     tools\\python\\python.exe -m unittest tests.test_status_info_contract -v
 
 覆盖：
-* status 真实 CLI：19 个功能、feature_probe 的 find_spec 口径、无 --ping；
+* status 真实 CLI：20 个注册功能（旧 Qt workbench 后端归档后不可用）、
+  feature_probe 的 find_spec 口径、无 --ping；
 * info 真实 CLI：字幕 142 cue / 数值时长、媒体音轨时长与编码、失败信封；
 * 成功与失败样例都过 contracts/status-info.schema.json；
 * 子进程断言 PySide6 / vt_app 未进入 sys.modules；
@@ -23,7 +24,7 @@ from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
-TS_PROJECT = os.path.abspath(os.path.join(ROOT, "..", "视频工具箱-TypeScript"))
+TS_PROJECT = os.path.abspath(os.path.join(ROOT, ".."))
 SCHEMA_PATH = (os.environ.get("VT_STATUS_INFO_SCHEMA")
                or os.path.join(TS_PROJECT, "contracts", "status-info.schema.json"))
 ROUND3 = os.path.join(TS_PROJECT, "docs", "round3")
@@ -99,7 +100,7 @@ class ContractTestCase(unittest.TestCase):
 
 
 class StatusContractTest(ContractTestCase):
-    def test_status_success_and_19_feature_semantics(self):
+    def test_status_success_and_20_feature_semantics(self):
         code, payload, proc = run_cli(["status", "--json"])
         self.assertEqual(code, 0, proc.stderr)
         self.assert_schema(payload)
@@ -108,20 +109,23 @@ class StatusContractTest(ContractTestCase):
 
         feats = payload["features"]
         self.assertIsInstance(feats, list)
-        self.assertEqual(len(feats), 19)
+        self.assertEqual(len(feats), 20)
         ids = [f["id"] for f in feats]
-        self.assertEqual(len(set(ids)), 19)
+        self.assertEqual(len(set(ids)), 20)
         self.assertIn("status", ids)
         self.assertIn("info", ids)
+        workbench = next(f for f in feats if f["id"] == "workbench")
+        self.assertIs(workbench["available"], False)
+        self.assertIn("缺少模块 vt_engine_ui", workbench["detail"])
 
         probe = payload["feature_probe"]
         self.assertEqual(probe["method"], "find_spec")
         self.assertEqual(probe["scope"], "module_presence")
         self.assertIs(probe["end_to_end"], False)
-        self.assertEqual(probe["count"], 19)
+        self.assertEqual(probe["count"], 20)
         self.assertEqual(probe["available"], 19)
         self.assertEqual(probe["methods"],
-                         {"find_spec": 16, "manifest": 2,
+                         {"find_spec": 17, "manifest": 2,
                           "check": 1, "unavailable": 0})
         self.assertEqual(sum(probe["methods"].values()), probe["count"])
         self.assertIn("不代表功能已端到端", probe["note"])
@@ -169,7 +173,7 @@ class StatusContractTest(ContractTestCase):
                                side_effect=AssertionError("network blocked")):
             result = run({}, lambda m: None)
         self.assertIs(result["ok"], True)
-        self.assertEqual(len(result["features"]), 19)
+        self.assertEqual(len(result["features"]), 20)
 
 
 class InfoContractTest(ContractTestCase):
@@ -247,9 +251,9 @@ class InfoContractTest(ContractTestCase):
 class ReadOnlyAndSamplesTest(ContractTestCase):
     def test_real_config_files_are_not_written(self):
         targets = [
-            os.path.join(ROOT, "data", "ai_config.json"),
-            os.path.join(ROOT, "data", "credentials.json"),
-            os.path.join(ROOT, "data", "config.json"),
+            os.path.join(TS_PROJECT, "data", "ai_config.json"),
+            os.path.join(TS_PROJECT, "data", "credentials.json"),
+            os.path.join(TS_PROJECT, "data", "config.json"),
         ]
         before = {p: os.stat(p).st_mtime_ns for p in targets
                   if os.path.isfile(p)}
@@ -263,8 +267,9 @@ class ReadOnlyAndSamplesTest(ContractTestCase):
         self.assertEqual(before, after)
 
     def test_documented_samples_match_schema(self):
+        # round3 的历史 status-success.json 是 19 功能时期的只读样例，保持不改写；
+        # 当前 20 功能/feature_probe 契约由 StatusContractTest 对实时输出校验。
         samples = {
-            "status-success.json": "status",
             "info-subtitle-success.json": "subtitle",
             "info-media-success.json": "media",
             "info-error.json": "error",
@@ -278,13 +283,6 @@ class ReadOnlyAndSamplesTest(ContractTestCase):
             self.assert_schema(payload)
             self.assert_no_secrets(payload)
             loaded[name] = payload
-
-        status = loaded["status-success.json"]
-        self.assertIs(status["ok"], True)
-        self.assertEqual(len(status["features"]), 19)
-        self.assertEqual(status["feature_probe"]["method"], "find_spec")
-        self.assertIs(status["feature_probe"]["end_to_end"], False)
-        self.assertEqual(status["feature_probe"]["available"], 19)
 
         subtitle = loaded["info-subtitle-success.json"]
         self.assertEqual(subtitle["kind"], "subtitle")

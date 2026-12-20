@@ -37,7 +37,7 @@ from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
-TS_PROJECT = os.path.abspath(os.path.join(ROOT, "..", "视频工具箱-TypeScript"))
+TS_PROJECT = os.path.abspath(os.path.join(ROOT, ".."))
 SCHEMA_PATH = os.path.join(TS_PROJECT, "contracts", "media-service.schema.json")
 FFMPEG = os.path.join(ROOT, "tools", "ffmpeg.exe")
 FFPROBE = os.path.join(ROOT, "tools", "ffprobe.exe")

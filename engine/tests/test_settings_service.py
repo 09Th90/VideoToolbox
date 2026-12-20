@@ -28,7 +28,7 @@ from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
-TS_PROJECT = os.path.abspath(os.path.join(ROOT, "..", "视频工具箱-TypeScript"))
+TS_PROJECT = os.path.abspath(os.path.join(ROOT, ".."))
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
@@ -741,8 +741,8 @@ class FeatureManifestContractTest(unittest.TestCase):
         except ImportError:
             self.skipTest("未安装 jsonschema")
 
-        manifest_path = os.path.join(TS_PROJECT, "src", "renderer", "src",
-                                     "features", "settings", "feature.json")
+        manifest_path = os.path.join(TS_PROJECT, "apps", "desktop", "src", "renderer",
+                                     "src", "features", "settings", "feature.json")
         schema_path = os.path.join(TS_PROJECT, "contracts", "feature.schema.json")
         with open(manifest_path, encoding="utf-8") as f:
             manifest = json.load(f)
@@ -753,7 +753,7 @@ class FeatureManifestContractTest(unittest.TestCase):
 
         services = manifest.get("services")
         self.assertIsInstance(services, list)
-        self.assertEqual(len(services), 4)
+        self.assertEqual(len(services), 7)
         for item in services:
             self.assertIsInstance(item, dict, "services 的每一项按现有 schema 是对象声明")
             self.assertTrue(item.get("id"))
@@ -761,12 +761,14 @@ class FeatureManifestContractTest(unittest.TestCase):
         self.assertEqual(
             sorted(item["id"] for item in services),
             sorted(["settings.get", "settings.patch", "settings.test",
-                    "settings.pickDirectory"]),
+                    "settings.pickDirectory", "ai.discover", "dialog.pickMedia",
+                    "appearance.image"]),
         )
         self.assertEqual(
             sorted(item["channel"] for item in services),
             sorted(["settings:get", "settings:patch", "settings:test",
-                    "settings:pickDirectory"]),
+                    "settings:pickDirectory", "ai:discover", "dialog:pickMedia",
+                    "appearance:image"]),
         )
 
 
@@ -788,12 +790,12 @@ class RegressionTest(unittest.TestCase):
                               cwd=ROOT, env=env, capture_output=True, text=True,
                               encoding="utf-8", timeout=timeout)
 
-    def test_status_still_lists_19_features(self):
+    def test_status_lists_20_features(self):
         proc = self.run_cli(["status", "--json"])
         self.assertEqual(proc.returncode, 0, proc.stderr[-4000:])
         out = json.loads(proc.stdout)
         self.assertTrue(out["ok"])
-        self.assertEqual(len(out.get("features") or []), 19)
+        self.assertEqual(len(out.get("features") or []), 20)
         self.assertIn("ai", out)
         self.assertIn("data_root", out)
 

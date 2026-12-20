@@ -39,13 +39,13 @@ LOGIC_FILES = [
 ]
 
 
+#: 单体兼容版本号：原从 video_toolbox_qt.py 读取（VERSION = "3.4.0"）。
+#: Qt 桌面层归档后固定为此值，保持生成结果与既有单体逐字节一致。
+MONOLITH_VERSION = "3.4.0"
+
+
 def read_version():
-    p = os.path.join(ROOT, "src", "video_toolbox_qt.py")
-    try:
-        m = re.search(r'VERSION\s*=\s*"([\d.]+)"', open(p, encoding="utf-8").read())
-        return m.group(1) if m else "2.7.0"
-    except OSError:
-        return "2.7.0"
+    return MONOLITH_VERSION
 
 
 def strip_module(path):
@@ -211,7 +211,8 @@ def main():
     ap.add_argument("--check", action="store_true",
                     help="与当前根文件比较；不一致退出 1")
     ap.add_argument("--baseline", default="", help="旧 monolith 路径，做旧合并器兼容检查")
-    ap.add_argument("--version", default="", help="覆盖版本号（默认读 video_toolbox_qt.py）")
+    ap.add_argument("--version", default="",
+                    help="覆盖版本号（默认固定 MONOLITH_VERSION=%s）" % MONOLITH_VERSION)
     ap.add_argument("--gate-warn-limit", type=int, default=8,
                     help="闸门打印 warning 条数上限（默认 8）")
     args = ap.parse_args()

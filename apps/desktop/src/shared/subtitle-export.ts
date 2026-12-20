@@ -4,7 +4,7 @@
  *
  * 口径逐项照 Python 源仓，不做「更好」的改动：
  * - 格式集与顺序 = `vt_engine/entities.py` `OutputSubtitleFormatEnum`（srt/ass/vtt/json/txt）；
- * - 排布集与顺序 = `vt_engine_ui/subtitle_interface.py:232`
+ * - 排布集与顺序：冻结自旧 Qt `vt_engine_ui/subtitle_interface.py:232`（源码已归档到 `archive/qt-ui-v4.26.1`）
  *   （译文在上 / 原文在上 / 仅译文 / 仅原文）；
  * - 文本拼装 = `engine_asr_data.ASRData._layout_text`；
  * - ASS 头与样式 = `ASRData._ASS_DEFAULT_STYLE` + `to_ass`；

@@ -37,10 +37,9 @@ class TranscribeModelEnum(Enum):
     """转写模型。
 
     取值说明：
-      · ``BIJIAN`` / ``JIANYING`` / ``WHISPER_CPP`` 为历史取值。当前主程序已把
-        转录下拉收敛为「默认 / ASR」两项（见 ``video_toolbox.py`` 的
-        ``vc_transcribe_ui_patch``），「默认」落到 ``BIJIAN``；其余历史取值
-        仅用于把旧 settings.json 迁回，不新增入口。
+      · ``BIJIAN`` / ``JIANYING`` / ``WHISPER_CPP`` 为历史取值。当前设置收敛沿用
+        旧桌面 UI 的「默认 / ASR」两项口径（旧 Qt 补丁已随 UI 归档），「默认」落到
+        ``BIJIAN``；其余历史取值仅用于把旧 settings.json 迁回，不新增入口。
       · ``WHISPER_API`` 对应全局 ASR 配置的 service 模式（OpenAI 兼容
         ``/audio/transcriptions``）。
       · ``FASTER_WHISPER`` 对应 local 模式（本地 faster-whisper 模型）。

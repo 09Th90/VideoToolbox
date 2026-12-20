@@ -17,8 +17,8 @@ public 仓库，暴露 6 天半。GitHub 自带的 secret scanning 只认各厂�
 退出码：0 = 干净；1 = 命中；2 = 用法错误。
 
 设计约束：
-  · 正则与 ``vt_ui_golden.py`` 的 ``SECRET_PATTERNS`` **同源**（直接 import），
-    避免两处规则漂移。
+  · ``SECRET_PATTERNS`` 直接内联在本文件，避免与已归档的 ``vt_ui_golden.py``
+    产生反向依赖，同时保持扫描规则单一来源。
   · 输出**只打脱敏值**（前 8 位 + 后 4 位 + 长度），绝不回显明文——否则
     扫描器自己就成了新的泄露点。
   · 白名单只放**确认是假值**的串（测试常量、文档占位符），不做模糊放行。
@@ -33,20 +33,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 
 
-def _load_patterns():
-    """从 vt_ui_golden.py 取同一份规则（同目录，纯标准库，可安全 import）。"""
-    sys.path.insert(0, HERE)
-    try:
-        import vt_ui_golden as g
-        return g.SECRET_PATTERNS, g._SECRET_RE
-    finally:
-        try:
-            sys.path.remove(HERE)
-        except ValueError:
-            pass
-
-
-SECRET_PATTERNS, SECRET_RE = _load_patterns()
+#: 敏感值模式（原 vt_ui_golden.py 的规则，随 UI 归档后迁回本文件成为唯一来源）。
+#: 顺序有意义：长规则在前，避免被短规则截断。
+SECRET_PATTERNS = (
+    r"sk-sp-[A-Za-z0-9_.\-]{20,}",          # 阿里百炼 Token Plan（含 . 分隔）
+    r"sk-[A-Za-z0-9_\-]{24,}",              # OpenAI / Moonshot / DeepSeek 系
+    r"github_pat_[A-Za-z0-9_]{40,}",        # GitHub fine-grained PAT
+    r"gh[pousr]_[A-Za-z0-9]{30,}",          # GitHub 经典 PAT
+    r"AKIA[0-9A-Z]{16}",                    # AWS Access Key ID
+    r"hf_[A-Za-z0-9]{30,}",                 # HuggingFace
+    r"AIza[0-9A-Za-z_\-]{35}",              # Google API Key
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----",  # 私钥头
+)
+SECRET_RE = re.compile("|".join("(?:%s)" % p for p in SECRET_PATTERNS))
 
 #: 已确认是**假值**、允许存在的串。加白名单必须在注释里写清出处。
 ALLOWLIST = (

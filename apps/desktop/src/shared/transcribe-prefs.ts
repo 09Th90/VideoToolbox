@@ -2,11 +2,11 @@
 /**
  * 转录页偏好（识别语言 / 输出格式 / 引擎档位 / 声纹筛选）的单一来源。
  *
- * 文案与取值都以 Python v3.4.0 为 oracle：
- * - 语言：`vt_engine_ui/transcription_interface.py` 的 `ASR_LANG_LABELS`（19 项，顺序与拼写照抄；
+ * 冻结自旧 Python v3.4.0 口径（旧 Qt 源码已归档到 `archive/qt-ui-v4.26.1`，本文件为现行 TS 契约）：
+ * - 语言：原 `vt_engine_ui/transcription_interface.py` 的 `ASR_LANG_LABELS`（19 项，顺序与拼写照抄；
  *   原程序里「日本語」「Italian」这类混写是有意保留的历史标签，不擅自改成统一中文）。
  * - 输出格式：`vt_engine/entities.py` 的 `TranscribeOutputFormatEnum`（SRT / ASS / VTT / TXT / All）。
- * - 引擎档位：`vt_engine_ui/_seams.py` 的 `TM_DISPLAY_LOCAL` / `TM_DISPLAY_CLOUD`（本地 / 云端）。
+ * - 引擎档位：原 `vt_engine_ui/_seams.py` 的 `TM_DISPLAY_LOCAL` / `TM_DISPLAY_CLOUD`（本地 / 云端）。
  *
  * 这里只放纯函数与常量，主进程与渲染层共用，便于差分门禁直接比对。
  */

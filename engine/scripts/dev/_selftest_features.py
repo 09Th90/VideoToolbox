@@ -72,7 +72,7 @@ def main() -> int:
 
     # 2 —— 适配器模块级禁 Qt（AST）
     # 扫描面＝适配器与包基建（feature.py/cli.py/__init__.py/_registry/_cli/_media）；
-    # GUI 模块（page.py、subtitle_compose.py 等对话框）合法用 Qt，不受此约束
+    # 旧 Qt 页面已归档；feature 无头实现与 cli.py 仍需保持无 Qt
     # （2026-11-15：subtitle_compose 迁入 features/compose/ 后，旧「只排除
     # page.py」黑名单误伤 GUI 对话框模块，改为按适配器白名单扫描）。
     qt_roots = {"PySide6", "PyQt5", "PyQt6", "qfluentwidgets", "vt_fluent"}

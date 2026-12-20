@@ -104,6 +104,9 @@ v1.9.0：接入全局 AI（智谱 GLM：glm-4.7-flash 文本 + glm-4.6v-flash �
   m4a -> 直接封装 | weba -> 转 AAC | SRT -> 软字幕 | ASS -> 烧录/MKV/忽略
 
 首次运行自动在脚本旁 tools\\ 目录下载 yt-dlp 与 ffmpeg（仅一次）
+
+v4.26.1 起：旧 Qt 桌面层已归档至分支 archive/qt-ui-v4.26.1；
+本模块仅作为无头 CLI / 服务的核心 facade 保留。
 """
 
 import os
@@ -186,7 +189,7 @@ from core.asr import (  # asr 域公开函数（DOMAIN_MAP「asr」A2b 部分）
     vc_pydub_nowindow_patch, voiceprint_enabled_names, voiceprint_auto_names,
     voiceprint_auto_filter_enabled, voiceprint_set_auto_filter,
     voiceprint_auto_tooltip, voiceprint_result_notice,
-    voiceprint_filter_subtitle, vc_transcribe_ui_patch, vc_lazy_cache_patch,
+    voiceprint_filter_subtitle, vc_lazy_cache_patch,
     vc_prepare_settings_file, vc_enforce_runtime_cfg, vc_migrate_legacy_data,
     vc_legacy_leftovers,
 )

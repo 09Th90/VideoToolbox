@@ -22,8 +22,8 @@ tools\python\python.exe src\agent_cli.py <子命令> [参数] --json
 
 ## 源码布局（v3.0.0 模块独立文件夹）
 
-- 功能实现都在 `src\features\<id>\`（16 个功能包，如 split/translate/compose/transcribe/subtitle_edit/library/pipeline/download/calibrate/voiceprint/automation/harness）；每包＝feature.py 清单 + cli.py 子命令 + page.py 页面 + 实现模块。
-- `src\` 顶层只留入口（video_toolbox_qt/agent_cli/video_toolbox）、壳层（ui_theme/qt_compat/vt_update_check）、共享接缝（engine_asr_data/engine_entities/engine_cache/engine_paths/engine_task_factory/subtitle_editor_core）。
+- 功能实现都在 `src\features\<id>\`（16 个功能包，如 split/translate/compose/transcribe/subtitle_edit/library/pipeline/download/calibrate/voiceprint/automation/harness）；每包＝feature.py 清单 + cli.py 子命令 + 实现模块；Electron + React 是唯一桌面客户端，旧 Qt `page.py` 与壳层已归档到 `archive/qt-ui-v4.26.1`。
+- `src\` 顶层只留无头入口（agent_cli/video_toolbox）与共享接缝（engine_asr_data/engine_entities/engine_cache/engine_paths/engine_task_factory/subtitle_editor_core）。
 - 确需查源码按功能包精准 grep；**禁止新增顶层功能域模块**。完整约定见 docs/程序说明书(开发版).md §2.7。
 
 ## 能力表（直接调用，别自己搓）

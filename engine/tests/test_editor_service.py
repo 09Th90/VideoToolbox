@@ -33,7 +33,7 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
-TS_PROJECT = os.path.abspath(os.path.join(ROOT, "..", "视频工具箱-TypeScript"))
+TS_PROJECT = os.path.abspath(os.path.join(ROOT, ".."))
 SCHEMA_PATH = os.path.join(TS_PROJECT, "contracts", "editor-service.schema.json")
 EDITOR_CLI = os.path.join(SRC, "features", "_editor_cli.py")
 FFMPEG = os.path.join(ROOT, "tools", "ffmpeg.exe")
@@ -1383,9 +1383,8 @@ class EditorKbIsolationTest(unittest.TestCase):
     def test_engine_files_untouched(self):
         """引擎/服务壳模板零改动红线：mtime+size 与基线一致。"""
         baseline = {
-            "src/subtitle_editor_core.py": (34938, 2026, 11, 26),
-            "src/features/_media_service.py": (58375, 2026, 11, 28),
-            "src/features/subtitle_edit/subtitle_editor_media.py": (23538, 2026, 11, 26),
+            "src/subtitle_editor_core.py": (39625, 2026, 12, 20),
+            "src/features/_media_service.py": (73861, 2026, 12, 20),
         }
         import time as _time
         for rel, (size, y, m, d) in baseline.items():

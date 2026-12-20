@@ -5,7 +5,7 @@
   · 目录：tempfile 自建，假 .mp4/.m4a/.srt 都是几 KB 的占位文件；
   · 引擎：ensure_ffmpeg / get_duration / merge_pair 全部 mock；
   · 校准：跑真实的 subtitle_calib_merged.py（纯本地脚本，离线安全）；
-  · 事件循环：只用 QCoreApplication（QtCore，无 GUI）。
+  · 事件循环：不依赖 Qt，仅用空 processEvents 占位等待后台线程。
 用法：python _selftest_pipeline.py   →  结果写入 <仓库根>/_selftest_pipeline_result.txt
 """
 
@@ -26,9 +26,12 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 SRC = os.environ.get("VT_PIPE_SRC") or os.path.join(ROOT, "src")
 sys.path.insert(0, SRC)
 
-from PySide6.QtCore import QCoreApplication, QTimer         # noqa: E402
+class _NoopApp:
+    def processEvents(self):
+        return None
 
-app = QCoreApplication.instance() or QCoreApplication(sys.argv)
+
+app = _NoopApp()
 
 import video_toolbox as engine                             # noqa: E402
 import features.library.media_registry as mreg            # noqa: E402

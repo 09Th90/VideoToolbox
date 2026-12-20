@@ -43,10 +43,10 @@
           "oneOf": [
             {
               "type": "array",
-              "minItems": 19,
-              "maxItems": 19,
+              "minItems": 20,
+              "maxItems": 20,
               "items": { "$ref": "#/$defs/FeatureItem" },
-              "description": "19 个注册功能的探针结果；顺序按 FeatureSpec.order。"
+              "description": "20 个注册功能的探针结果；顺序按 FeatureSpec.order。旧 Qt workbench 页归档后该项探针为 unavailable。"
             },
             { "$ref": "#/$defs/FeatureDiscoveryError" }
           ]
@@ -119,7 +119,7 @@
           "const": false,
           "description": "固定 false：禁止 UI 把 available=true 解释为全部功能运行正常。"
         },
-        "count": { "type": "integer", "minimum": 0, "description": "功能条目总数；正常应等于 features 数组长度 19。" },
+        "count": { "type": "integer", "minimum": 0, "description": "功能条目总数；正常应等于 features 数组长度 20。" },
         "available": { "type": "integer", "minimum": 0, "description": "available=true 的条目数。" },
         "methods": {
           "type": "object",

@@ -71,21 +71,27 @@ DEFAULT_SCRIPT = os.path.join(APP_DIR, "subtitle_calib_merged.py")
 GITHUB_PROXY_YAML = os.environ.get("VT_GITHUB_YAML") or \
     os.path.join(APP_DIR, "github_proxy.yaml")
 
-#: 本工具版本。⚠ 与 src\video_toolbox_qt.py 的 VERSION 同值——本工具
-#:   随工具箱一起重打包分发，两边错位就意味着「旧 exe 配新脚本」，
+#: 本工具版本。随工具箱一起重打包分发，两边错位意味着「旧 exe 配新脚本」，
 #:   而这种错位在功能上表现为莫名其妙的解析/字段错误，极难定位。
 SELF_VERSION = "2.0.0"
 
 
 def _toolbox_version():
     """读随附工具箱的版本号；读不到返回""（不抛，version 要能离线跑）。"""
-    p = os.path.join(APP_DIR, "src", "video_toolbox_qt.py")
+    legacy = os.path.join(APP_DIR, "src", "video_toolbox_qt.py")
     try:
-        with open(p, "r", encoding="utf-8") as fh:
+        with open(legacy, "r", encoding="utf-8") as fh:
             m = re.search(r'VERSION\s*=\s*"([\d.]+)"', fh.read())
         return m.group(1) if m else ""
     except OSError:
-        return ""
+        pass
+    for root in (APP_DIR, os.path.dirname(APP_DIR)):
+        try:
+            with open(os.path.join(root, "package.json"), "r", encoding="utf-8") as fh:
+                return str(json.load(fh).get("version") or "")
+        except (OSError, ValueError):
+            continue
+    return ""
 
 
 TOOLBOX_VERSION = _toolbox_version()

@@ -47,9 +47,16 @@ def _dev_data_root() -> str:
 
 
 def _apply_data_root(args) -> None:
-    """把 --data-root 落成 VT_DATA_ROOT（必须在 import 引擎之前调用）。"""
+    """把 --data-root 落成 VT_DATA_ROOT（必须在 import 引擎之前调用）。
+
+    优先级：命令行 --data-root > 已有环境变量 VT_DATA_ROOT > 开发态推断 > 程序根。
+    已有非空 VT_DATA_ROOT 时不再被开发态推断覆盖，否则 CLI 子进程（Electron /
+    测试显式注入数据根）会被强行拉回仓库根，读到错误的运行期配置。
+    """
     dr = (getattr(args, "data_root", "") or "").strip().strip('"')
     if not dr:
+        if (os.environ.get("VT_DATA_ROOT") or "").strip().strip('"'):
+            return
         dr = _dev_data_root()
     if dr and os.environ.get("VT_DATA_ROOT", "") != dr:
         os.environ["VT_DATA_ROOT"] = os.path.abspath(dr)

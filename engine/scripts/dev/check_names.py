@@ -12,7 +12,7 @@
 
 用法（在 src 目录，或任意位置）：
     python check_names.py                  # 扫描本目录下所有 .py
-    python check_names.py video_toolbox_qt.py
+    python check_names.py agent_cli.py
     python check_names.py -q               # 只输出汇总
 退出码：0 = 干净，1 = 发现问题（可直接接进自检 / CI）。
 """
