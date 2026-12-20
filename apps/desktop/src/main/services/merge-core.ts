@@ -372,51 +372,73 @@ export function finalMergeOutput(input: MergeArgvInput): string {
   return input.output
 }
 
-export function buildMergeArgv(input: MergeArgvInput): string[] | null {
+export interface MergeExecutionPlan {
+  /** 规划输出方式（copy / reencode / burn / mkv / none）。 */
+  mode: 'copy' | 'reencode' | 'burn' | 'mkv' | 'none'
+  /** 实际产物路径（ASS+mkv 时为 .mkv；无命令为 null）。 */
+  output: string | null
+  /** 完整 ffmpeg argv；ass+ignore 等无效组合为 null。 */
+  argv: string[] | null
+}
+
+/**
+ * 合并执行规划（纯函数）：`buildMergeArgv` 与配对预览共用，确保「预览看到的方式」
+ * 与「实际执行拼出的 argv」永远同源。
+ */
+export function planMergeExecution(input: MergeArgvInput): MergeExecutionPlan {
   const { ffmpeg, video, audio, audioType, subtitle, subType, assMode, output } = input
   const audioCodec = audioType === 'm4a' ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', '192k']
   const videoCodec = input.reencodeVideo
     ? ['-c:v', 'libx264', '-crf', '18', '-preset', 'fast']
     : ['-c:v', 'copy']
+  const copyMode = input.reencodeVideo ? 'reencode' : 'copy'
 
   // 无字幕
   if (!subtitle) {
-    return [
-      ffmpeg, '-y',
-      '-fflags', '+genpts',
-      '-i', video,
-      '-i', audio,
-      ...videoCodec,
-      ...audioCodec,
-      '-map', '0:v:0',
-      '-map', '1:a:0',
-      '-movflags', '+faststart',
-      '-avoid_negative_ts', 'make_zero',
-      '-shortest',
-      output
-    ]
+    return {
+      mode: copyMode,
+      output,
+      argv: [
+        ffmpeg, '-y',
+        '-fflags', '+genpts',
+        '-i', video,
+        '-i', audio,
+        ...videoCodec,
+        ...audioCodec,
+        '-map', '0:v:0',
+        '-map', '1:a:0',
+        '-movflags', '+faststart',
+        '-avoid_negative_ts', 'make_zero',
+        '-shortest',
+        output
+      ]
+    }
   }
 
   // SRT 软字幕
   if (subType === 'srt') {
-    return [
-      ffmpeg, '-y',
-      '-fflags', '+genpts',
-      '-i', video,
-      '-i', audio,
-      '-i', subtitle,
-      ...videoCodec,
-      ...audioCodec,
-      '-c:s', 'mov_text',
-      '-map', '0:v:0',
-      '-map', '1:a:0',
-      '-map', '2:s:0',
-      '-metadata:s:s:0', 'language=chi',
-      '-movflags', '+faststart',
-      '-avoid_negative_ts', 'make_zero',
-      '-shortest',
-      output
-    ]
+    return {
+      mode: copyMode,
+      output,
+      argv: [
+        ffmpeg, '-y',
+        '-fflags', '+genpts',
+        '-i', video,
+        '-i', audio,
+        '-i', subtitle,
+        ...videoCodec,
+        ...audioCodec,
+        '-c:s', 'mov_text',
+        '-map', '0:v:0',
+        '-map', '1:a:0',
+        '-map', '2:s:0',
+        '-metadata:s:s:0', 'language=chi',
+        '-movflags', '+faststart',
+        '-avoid_negative_ts', 'make_zero',
+        '-shortest',
+        output
+      ]
+    }
   }
 
   // ASS 硬字幕烧录（视频必须重编码）
@@ -427,41 +449,53 @@ export function buildMergeArgv(input: MergeArgvInput): string[] | null {
       .replace(/:/g, '\\:')
       .replace(/'/g, "\\'")
     const vf = `subtitles='${subClean}'` + (fontsClean ? `:fontsdir='${fontsClean}'` : '')
-    return [
-      ffmpeg, '-y',
-      '-i', video,
-      '-i', audio,
-      '-vf', vf,
-      '-c:v', 'libx264',
-      '-crf', '18',
-      '-preset', 'fast',
-      ...audioCodec,
-      '-movflags', '+faststart',
-      '-shortest',
-      output
-    ]
+    return {
+      mode: 'burn',
+      output,
+      argv: [
+        ffmpeg, '-y',
+        '-i', video,
+        '-i', audio,
+        '-vf', vf,
+        '-c:v', 'libx264',
+        '-crf', '18',
+        '-preset', 'fast',
+        ...audioCodec,
+        '-movflags', '+faststart',
+        '-shortest',
+        output
+      ]
+    }
   }
 
   // ASS 封装 MKV
   if (subType === 'ass' && assMode === 'mkv') {
     const mkvOut = finalMergeOutput(input)
-    return [
-      ffmpeg, '-y',
-      '-fflags', '+genpts',
-      '-i', video,
-      '-i', audio,
-      '-i', subtitle,
-      ...videoCodec,
-      ...audioCodec,
-      '-map', '0:v:0',
-      '-map', '1:a:0',
-      '-map', '2:s:0',
-      '-metadata:s:s:0', 'language=chi',
-      '-shortest',
-      mkvOut
-    ]
+    return {
+      mode: 'mkv',
+      output: mkvOut,
+      argv: [
+        ffmpeg, '-y',
+        '-fflags', '+genpts',
+        '-i', video,
+        '-i', audio,
+        '-i', subtitle,
+        ...videoCodec,
+        ...audioCodec,
+        '-map', '0:v:0',
+        '-map', '1:a:0',
+        '-map', '2:s:0',
+        '-metadata:s:s:0', 'language=chi',
+        '-shortest',
+        mkvOut
+      ]
+    }
   }
 
   // ass + ignore / 未知组合：Python 走 else 返回 False，不构造命令。
-  return null
+  return { mode: 'none', output: null, argv: null }
+}
+
+export function buildMergeArgv(input: MergeArgvInput): string[] | null {
+  return planMergeExecution(input).argv
 }

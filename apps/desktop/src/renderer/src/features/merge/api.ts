@@ -9,7 +9,13 @@
  * 目录 / 文件选择不经本文件：共享组件 ui/DirField（pickDirectory）与
  * ui/FileSlot（pickMedia）直接持有 api，本积木无需声明这两个服务。
  */
-import type { MediaApi, MergeRunOptions, MergeRunResult, SubtitleApi } from '../../../../shared/types'
+import type {
+  MediaApi,
+  MergePreviewResult,
+  MergeRunOptions,
+  MergeRunResult,
+  SubtitleApi
+} from '../../../../shared/types'
 
 /** 宿主是否实现了媒体通道（FeaturePageProps.api 按 SubtitleApi 声明）。 */
 export function mergeHostIssue(api: SubtitleApi): string | null {
@@ -38,6 +44,37 @@ export async function runMerge(api: SubtitleApi, options: MergeRunOptions): Prom
       error: {
         code: 'engine-error',
         message: '合并调用失败：' + (error instanceof Error ? error.message : String(error)),
+        detail: null,
+        retryable: false
+      }
+    }
+  }
+}
+
+/** merge-preview：只读配对预览；宿主未实现时返回可读失败，绝不伪造成功。 */
+export async function previewMerge(
+  api: SubtitleApi,
+  options: MergeRunOptions
+): Promise<MergePreviewResult> {
+  const candidate = api as SubtitleApi & Partial<MediaApi>
+  if (typeof candidate.mergePreview !== 'function') {
+    return {
+      ok: false,
+      status: 'failed',
+      result: null,
+      error: { code: 'host-not-ready', message: '宿主未提供 merge:preview；无法生成配对预览。', detail: null, retryable: false }
+    }
+  }
+  try {
+    return await candidate.mergePreview(options)
+  } catch (error) {
+    return {
+      ok: false,
+      status: 'failed',
+      result: null,
+      error: {
+        code: 'engine-error',
+        message: '合并预览调用失败：' + (error instanceof Error ? error.message : String(error)),
         detail: null,
         retryable: false
       }

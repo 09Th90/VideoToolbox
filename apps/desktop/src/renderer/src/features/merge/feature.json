@@ -22,12 +22,18 @@
       "channel": "merge:run",
       "optional": false,
       "purpose": "音画合成（引擎 merge_pair；全失败 failed、部分成功 partial）"
+    },
+    {
+      "id": "merge.preview",
+      "channel": "merge:preview",
+      "optional": false,
+      "purpose": "执行前配对预览（ffprobe 有界并发；只读，不建目录/不写文件/不跑 ffmpeg）"
     }
   ],
   "settings": [],
   "ui": {
     "entry": "./page.tsx",
     "minWidth": 1080,
-    "description": "无扫描配对预览 op：自动模式直接开始合成，结果 items 表展示每对产物；selection 恒空（perfect/duration，force 才含 name_only）。"
+    "description": "开始合并前先预览配对摘要与异常告警，确认后执行；自动模式 selection 恒空（perfect/duration，force 才含 name_only）。"
   }
 }

@@ -115,6 +115,7 @@ const MEDIA_CHANNELS = [
   'download:start',
   'download:cancel',
   'merge:run',
+  'merge:preview',
   'split:run'
 ] as const
 
@@ -265,9 +266,9 @@ function stubs(featureId: FeatureId): FeatureIpcHandlers {
 // A. 契约与归属
 // ============================================================
 
-test('契约：40 通道 = 旧 12 逐字保留 + 设置 4 + compose 1 + 声纹 1 + 跨功能服务 3 + 媒体服务 5 + 编辑服务 4 + 播放器命令 1 + 视频库 2 + shell 1 + 流水线 1 + 实时字幕 1，归属唯一', () => {
+test('契约：41 通道 = 旧 12 逐字保留 + 设置 4 + compose 1 + 声纹 1 + 跨功能服务 3 + 媒体服务 6 + 编辑服务 4 + 播放器命令 1 + 视频库 2 + shell 1 + 流水线 1 + 实时字幕 1，归属唯一', () => {
   assert.deepEqual(sorted(IPC_CHANNEL_LIST), sorted(ALL_CHANNELS))
-  assert.equal(IPC_CHANNEL_LIST.length, 40)
+  assert.equal(IPC_CHANNEL_LIST.length, 41)
 
   for (const channel of LEGACY_CHANNELS) {
     assert.ok(
@@ -301,8 +302,8 @@ test('契约：40 通道 = 旧 12 逐字保留 + 设置 4 + compose 1 + 声纹 1
   }
 
   const owned = Object.values(FEATURE_IPC_CHANNELS).flat() as readonly string[]
-  assert.equal(owned.length, 40, '归属表通道总数应为 40')
-  assert.equal(new Set(owned).size, 40, '同一通道不得归属两个功能')
+  assert.equal(owned.length, 41, '归属表通道总数应为 41')
+  assert.equal(new Set(owned).size, 41, '同一通道不得归属两个功能')
   assert.deepEqual(sorted(owned), sorted(ALL_CHANNELS), '归属表必须覆盖全部契约通道')
 })
 
@@ -351,9 +352,9 @@ test('旧 12 通道逐项兼容：功能归属与声明顺序均未变', () => {
   }
 })
 
-test('preload 白名单：40 个 invoke 方法；旧 12 方法名与映射逐项不变', () => {
+test('preload 白名单：41 个 invoke 方法；旧 12 方法名与映射逐项不变', () => {
   assert.deepEqual(sorted(Object.values(PRELOAD_INVOKE_CHANNELS)), sorted(ALL_CHANNELS))
-  assert.equal(Object.keys(PRELOAD_INVOKE_CHANNELS).length, 40)
+  assert.equal(Object.keys(PRELOAD_INVOKE_CHANNELS).length, 41)
 
   for (const method of LEGACY_PRELOAD_METHODS) {
     assert.ok(method in PRELOAD_INVOKE_CHANNELS, `旧 preload 方法「${method}」不得删除或改名`)
@@ -377,6 +378,7 @@ test('preload 白名单：40 个 invoke 方法；旧 12 方法名与映射逐项
   assert.equal(PRELOAD_INVOKE_CHANNELS.downloadStart, 'download:start')
   assert.equal(PRELOAD_INVOKE_CHANNELS.downloadCancel, 'download:cancel')
   assert.equal(PRELOAD_INVOKE_CHANNELS.mergeRun, 'merge:run')
+  assert.equal(PRELOAD_INVOKE_CHANNELS.mergePreview, 'merge:preview')
   assert.equal(PRELOAD_INVOKE_CHANNELS.splitRun, 'split:run')
   assert.deepEqual(Object.values(PRELOAD_EVENT_CHANNELS), [
     'subtitle:log',
@@ -604,7 +606,7 @@ test('compose：超时信封只回 ok=false，不把半成品当成功', async (
 // B. 注册器行为
 // ============================================================
 
-test('21 个功能挂载后恰好注册 40 个通道', () => {
+test('21 个功能挂载后恰好注册 41 个通道', () => {
   const bus = new FakeIpcMain()
   const registry = new IpcFeatureRegistry(bus)
 
@@ -612,7 +614,7 @@ test('21 个功能挂载后恰好注册 40 个通道', () => {
     registry.registerFeatureIpc(featureId, handlers)
   }
 
-  assert.equal(bus.handlers.size, 40)
+  assert.equal(bus.handlers.size, 41)
   assert.deepEqual(sorted(registry.registeredChannels()), sorted(ALL_CHANNELS))
   for (const [featureId] of REAL_FEATURES) {
     assert.equal(registry.hasFeature(featureId), true, `功能「${featureId}」应处于挂载状态`)

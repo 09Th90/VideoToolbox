@@ -19,15 +19,21 @@ import type {
   LogScope,
   MediaServiceError,
   MergeItemDto,
+  MergePreviewDto,
+  MergePreviewItemDto,
+  MergePreviewMediaDto,
+  MergePreviewResult,
   MergeResultDto,
   MergeRunOptions,
   MergeRunResult
 } from '../../shared/types'
 import {
   buildMergeArgv,
+  DURATION_THRESHOLD,
   finalMergeOutput,
   getBaseName,
   pairMedia,
+  planMergeExecution,
   resolveSubtitle,
   scanMediaDir,
   uniqueMergeOutput,
@@ -457,4 +463,482 @@ function probeDurationSync(file: string, ffprobe: string): number {
   } catch {
     return 0.0
   }
+}
+
+/* ------------------------------------------------------------------ *
+ * merge:preview（只读配对预览；不创建目录、不写文件、不 spawn ffmpeg）
+ * ------------------------------------------------------------------ */
+
+/** 预览探测的有界并发（同一文件只探测一次）。 */
+export const MERGE_PREVIEW_PROBE_CONCURRENCY = 4
+
+interface MergeProbeSummary {
+  probeOk: boolean
+  hasVideo: boolean
+  hasAudio: boolean
+  videoCodec: string | null
+  audioCodec: string | null
+  durationSec: number | null
+  bitrateKbps: number | null
+  sizeBytes: number | null
+}
+
+function previewFailure(
+  code: string,
+  message: string,
+  detail: string | null = null,
+  retryable = false
+): MergePreviewResult {
+  return {
+    ok: false,
+    status: 'failed',
+    result: null,
+    error: { code, message, detail, retryable }
+  }
+}
+
+function round3(value: number): number {
+  return Math.round(value * 1000) / 1000
+}
+
+function finitePositive(value: unknown): number | null {
+  const num = typeof value === 'number' ? value : parseFloat(String(value ?? ''))
+  return Number.isFinite(num) && num > 0 ? num : null
+}
+
+/** 用一条 ffprobe JSON 调用同时拿时长 / 编码 / 码率 / 流存在性；失败不抛错。 */
+async function probeMediaSummary(file: string, ffprobe: string): Promise<MergeProbeSummary> {
+  let sizeBytes: number | null = null
+  try {
+    const stat = fs.statSync(file)
+    sizeBytes = stat.isFile() ? stat.size : null
+  } catch {
+    sizeBytes = null
+  }
+  const empty: MergeProbeSummary = {
+    probeOk: false,
+    hasVideo: false,
+    hasAudio: false,
+    videoCodec: null,
+    audioCodec: null,
+    durationSec: null,
+    bitrateKbps: null,
+    sizeBytes
+  }
+  if (sizeBytes === null) return empty
+  const result = await run(ffprobe, [
+    '-v', 'error',
+    '-print_format', 'json',
+    '-show_format',
+    '-show_streams',
+    file
+  ])
+  if (result.code !== 0) return empty
+  let parsed: Record<string, unknown>
+  try {
+    parsed = JSON.parse(result.stdout || '') as Record<string, unknown>
+  } catch {
+    return empty
+  }
+  if (!parsed || typeof parsed !== 'object') return empty
+  const streams = Array.isArray(parsed.streams)
+    ? (parsed.streams as Array<Record<string, unknown>>)
+    : []
+  const format = (parsed.format && typeof parsed.format === 'object'
+    ? parsed.format
+    : {}) as Record<string, unknown>
+  const videoStream = streams.find((stream) => stream.codec_type === 'video')
+  const audioStream = streams.find((stream) => stream.codec_type === 'audio')
+  const videoCodec =
+    typeof videoStream?.codec_name === 'string' && videoStream.codec_name
+      ? videoStream.codec_name.toLowerCase()
+      : null
+  const audioCodec =
+    typeof audioStream?.codec_name === 'string' && audioStream.codec_name
+      ? audioStream.codec_name.toLowerCase()
+      : null
+
+  const durationRaw =
+    finitePositive(format.duration) ??
+    finitePositive(videoStream?.duration) ??
+    finitePositive(audioStream?.duration) ??
+    finitePositive(streams[0]?.duration)
+  const bitrateRaw =
+    finitePositive(format.bit_rate) ??
+    finitePositive(videoStream?.bit_rate) ??
+    finitePositive(audioStream?.bit_rate)
+  return {
+    probeOk: true,
+    hasVideo: Boolean(videoStream),
+    hasAudio: Boolean(audioStream),
+    videoCodec,
+    audioCodec,
+    durationSec: durationRaw !== null ? round3(durationRaw) : null,
+    bitrateKbps: bitrateRaw !== null ? Math.round(bitrateRaw / 1000) : null,
+    sizeBytes
+  }
+}
+
+function toPreviewMedia(
+  file: string,
+  summary: MergeProbeSummary,
+  role: 'video' | 'audio'
+): MergePreviewMediaDto {
+  const exists = isFile(file)
+  return {
+    path: file,
+    exists,
+    probeOk: exists ? summary.probeOk : false,
+    hasStream: exists ? (role === 'video' ? summary.hasVideo : summary.hasAudio) : false,
+    durationSec: exists ? summary.durationSec : null,
+    codec: exists ? (role === 'video' ? summary.videoCodec : summary.audioCodec) : null,
+    bitrateKbps: exists ? summary.bitrateKbps : null,
+    sizeBytes: exists ? summary.sizeBytes : null
+  }
+}
+
+async function mapLimit<T>(items: T[], limit: number, worker: (item: T) => Promise<void>): Promise<void> {
+  if (items.length === 0) return
+  let next = 0
+  const width = Math.max(1, Math.min(limit, items.length))
+  const runners = Array.from({ length: width }, async () => {
+    for (;;) {
+      const index = next
+      next += 1
+      if (index >= items.length) return
+      await worker(items[index])
+    }
+  })
+  await Promise.all(runners)
+}
+
+interface PreviewRowInput {
+  row: MergePairRow
+  base: string
+  /** 手动模式：字幕输入原值（用于判断「提供了但被忽略」）。 */
+  initialWarnings: string[]
+  manual: boolean
+}
+
+/**
+ * 合并配对预览：与 merge-run 共用校验、扫描、配对、字幕归一与输出命名口径，
+ * 但只做 ffprobe 探测（有界并发 4），不创建目录、不写文件、不调用 ffmpeg。
+ */
+export async function previewMergeNative(
+  options: MergeRunOptions,
+  deps: MergeNativeDeps = {}
+): Promise<MergePreviewResult> {
+  const validation = validateMergeOptions(options)
+  if (!validation.ok) return previewFailure('invalid-request', validation.message)
+
+  const ffprobePath = deps.ffprobe || resolveFfprobe()
+  if (!resolvable(ffprobePath)) {
+    return previewFailure('engine-unavailable', `ffprobe 不可用：${ffprobePath}，无法生成配对预览。`)
+  }
+
+  const mode = options.mode === 'manual' ? 'manual' : 'auto'
+  const assMode: AssMode = options.assMode === 'mkv' || options.assMode === 'ignore' ? options.assMode : 'burn'
+  const globalWarnings: string[] = []
+  const probeCache = new Map<string, MergeProbeSummary>()
+
+  const probeFiles = async (files: string[]): Promise<void> => {
+    const unique: string[] = []
+    const seen = new Set<string>()
+    for (const file of files) {
+      const key = normCase(file)
+      if (!file || seen.has(key) || probeCache.has(key)) continue
+      seen.add(key)
+      unique.push(file)
+    }
+    await mapLimit(unique, MERGE_PREVIEW_PROBE_CONCURRENCY, async (file) => {
+      probeCache.set(normCase(file), await probeMediaSummary(file, ffprobePath))
+    })
+  }
+  const summaryOf = (file: string): MergeProbeSummary => {
+    return (
+      probeCache.get(normCase(file)) ?? {
+        probeOk: false,
+        hasVideo: false,
+        hasAudio: false,
+        videoCodec: null,
+        audioCodec: null,
+        durationSec: null,
+        bitrateKbps: null,
+        sizeBytes: null
+      }
+    )
+  }
+
+  const inputs: PreviewRowInput[] = []
+  let outDir = ''
+  let unpairedVideos = 0
+  let unpairedAudios = 0
+  let skipped = 0
+
+  if (mode === 'auto') {
+    const inputDir = (options.inputDir || '').trim()
+    if (!fs.existsSync(inputDir) || !fs.statSync(inputDir).isDirectory()) {
+      return previewFailure('not-found', `输入目录不存在：${inputDir}`)
+    }
+    const scanned = scanMediaDir(inputDir)
+    if (scanned.videos.length === 0) {
+      return previewFailure('merge-failed', '目录中没有可合并的视频文件。')
+    }
+    if (scanned.m4as.length === 0 && scanned.webas.length === 0) {
+      return previewFailure('merge-failed', '目录中没有 m4a/weba 音频文件，无法配对。')
+    }
+
+    await probeFiles([...scanned.videos, ...scanned.m4as, ...scanned.webas])
+
+    const paired = pairMedia(
+      scanned.videos,
+      scanned.m4as,
+      scanned.webas,
+      scanned.srts,
+      scanned.asss,
+      (file) => summaryOf(file).durationSec ?? 0.0
+    )
+
+    const selection = new Set(
+      (options.selection || []).filter((s) => s && s.trim()).map((s) => normCase(s))
+    )
+    let toMerge: MergePairRow[]
+    if (selection.size > 0) {
+      toMerge = paired.pairs.filter((row) => selection.has(normCase(row.video)))
+      if (toMerge.length === 0) {
+        return previewFailure('merge-failed', '选中的视频没有可合并的配对。')
+      }
+      skipped = paired.pairs.length - toMerge.length
+    } else if (options.force === true) {
+      toMerge = paired.pairs
+    } else {
+      toMerge = paired.pairs.filter((row) => row.matchType === 'perfect' || row.matchType === 'duration')
+      if (toMerge.length === 0) {
+        return previewFailure('merge-failed', '没有符合条件的音视频配对（可尝试 force=true）。')
+      }
+      skipped = paired.pairs.length - toMerge.length
+    }
+
+    if (skipped > 0) {
+      const skippedNames = paired.pairs
+        .filter((row) => !toMerge.includes(row))
+        .slice(0, 5)
+        .map((row) => getBaseName(row.video))
+      globalWarnings.push(
+        `未启用强制合成：跳过 ${skipped} 对仅同名/未选中配对` +
+        (skippedNames.length > 0 ? `（${skippedNames.join('、')}${skipped > skippedNames.length ? ' 等' : ''}）` : '')
+      )
+    }
+
+    for (const row of toMerge) {
+      inputs.push({ row, base: getBaseName(row.video), initialWarnings: [], manual: false })
+    }
+
+    const usedVideos = new Set(paired.pairs.map((row) => normCase(row.video)))
+    const usedAudios = new Set(paired.pairs.map((row) => normCase(row.audio)))
+    unpairedVideos = scanned.videos.filter((file) => !usedVideos.has(normCase(file))).length
+    unpairedAudios = [...scanned.m4as, ...scanned.webas].filter((file) => !usedAudios.has(normCase(file))).length
+    outDir = (options.outDir || '').trim() || path.join(inputDir, '合成结果')
+  } else {
+    const pairs = options.pairs || []
+    await probeFiles(pairs.flatMap((pair) => [pair.video, pair.audio]))
+    let firstVideo: string | null = null
+    for (const pair of pairs) {
+      const base = getBaseName(pair.video)
+      const initialWarnings: string[] = []
+      let audioType: MergeAudioType
+      const rawType = pair.audioType
+      if (rawType === 'm4a' || rawType === 'weba') {
+        audioType = rawType
+      } else {
+        const codec = summaryOf(pair.audio).audioCodec
+        audioType = codec === 'aac' ? 'm4a' : 'weba'
+        initialWarnings.push(
+          codec === 'aac'
+            ? '音频实测编码 aac：直接封装（-c:a copy）'
+            : `音频实测编码 ${codec || '未知'} 非 AAC：将转码 AAC 192k`
+        )
+      }
+      const resolved = resolveSubtitle(pair.subtitle ?? null, pair.subtitleType ?? null, assMode, base, initialWarnings)
+      const videoSummary = summaryOf(pair.video)
+      const audioSummary = summaryOf(pair.audio)
+      const bothKnown = videoSummary.durationSec !== null && audioSummary.durationSec !== null
+      const diff = bothKnown
+        ? Math.abs((videoSummary.durationSec as number) - (audioSummary.durationSec as number))
+        : 0.0
+      inputs.push({
+        row: {
+          video: pair.video,
+          audio: pair.audio,
+          audioType,
+          matchType: 'manual',
+          diff,
+          sub: resolved.sub,
+          subType: resolved.subType
+        },
+        base,
+        initialWarnings,
+        manual: true
+      })
+      if (firstVideo === null) firstVideo = pair.video
+    }
+    outDir = (options.outDir || '').trim() || path.dirname(path.resolve(firstVideo || ''))
+  }
+
+  const plannedOutputs = new Set<string>()
+  const plannedExists = (candidate: string): boolean => {
+    if (existsFile(candidate) || plannedOutputs.has(normCase(candidate))) return true
+    const mkvCandidate = candidate.replace(/\.mp4$/i, '.mkv')
+    return mkvCandidate !== candidate && plannedOutputs.has(normCase(mkvCandidate))
+  }
+
+  const items: MergePreviewItemDto[] = []
+  let readyCount = 0
+  let warnCount = 0
+  let blockedCount = 0
+  let estimatedDurationSec = 0
+
+  for (let index = 0; index < inputs.length; index += 1) {
+    const input = inputs[index]
+    const { row } = input
+    const warnings = [...input.initialWarnings]
+    const blockedReasons: string[] = []
+    const videoSummary = summaryOf(row.video)
+    const audioSummary = summaryOf(row.audio)
+    const videoMedia = toPreviewMedia(row.video, videoSummary, 'video')
+    const audioMedia = toPreviewMedia(row.audio, audioSummary, 'audio')
+
+    if (!videoMedia.exists) blockedReasons.push('视频文件不存在')
+    else if (!videoMedia.probeOk) warnings.push('视频探测失败：无法读取时长/编码，实际合并可能失败')
+    else if (!videoMedia.hasStream) blockedReasons.push('视频文件不包含可识别的视频轨')
+
+    if (!audioMedia.exists) blockedReasons.push('音频文件不存在')
+    else if (!audioMedia.probeOk) warnings.push('音频探测失败：无法确认音轨/时长，实际合并可能失败')
+    else if (!audioMedia.hasStream) blockedReasons.push('音频文件不包含可识别的音轨')
+
+    const durationDiffSec =
+      videoMedia.durationSec !== null && audioMedia.durationSec !== null
+        ? round3(Math.abs(videoMedia.durationSec - audioMedia.durationSec))
+        : null
+    if (durationDiffSec !== null && durationDiffSec > DURATION_THRESHOLD) {
+      warnings.push(`视频与音频时长差 ${durationDiffSec.toFixed(2)}s（超过 ${DURATION_THRESHOLD.toFixed(1)}s）`)
+    }
+    if (row.matchType === 'duration') {
+      warnings.push('按时长自动配对（非同名文件），请确认音画对应关系')
+    } else if (row.matchType === 'name_only') {
+      warnings.push('仅同名配对但时长差超过阈值（已启用强制合成）')
+    }
+
+    if (row.audioType === 'weba') {
+      warnings.push('weba 音频：将转码为 AAC 192k')
+    }
+    if (input.manual) {
+      warnings.push('copy 封装失败时手动模式会自动改用 H.264 重编码重试一次')
+    }
+
+    let subtitleMode: MergePreviewItemDto['subtitleMode'] = 'none'
+    if (row.sub && row.subType === 'srt') {
+      subtitleMode = 'soft'
+      warnings.push('SRT 软字幕 + -shortest：正片可能按较短字幕/音轨截短')
+    } else if (row.sub && row.subType === 'ass') {
+      if (assMode === 'burn') {
+        subtitleMode = 'burn'
+        warnings.push('ASS 硬字幕烧录：视频将 libx264 CRF18 重编码（耗时较长）')
+      } else if (assMode === 'mkv') {
+        subtitleMode = 'mkv'
+        warnings.push('ASS 封装 MKV：视频流 copy，输出容器改为 .mkv')
+      }
+    }
+
+    let output: string | null = null
+    let outputMode: MergePreviewItemDto['outputMode'] = 'none'
+    if (blockedReasons.length === 0) {
+      const mp4Out = uniqueMergeOutput(outDir, input.base || `item${index + 1}`, plannedExists)
+      const plan = planMergeExecution({
+        ffmpeg: 'ffmpeg',
+        video: row.video,
+        audio: row.audio,
+        audioType: row.audioType,
+        subtitle: row.sub,
+        subType: row.subType,
+        assMode,
+        output: mp4Out
+      })
+      output = plan.output
+      outputMode = plan.mode
+      if (!output || outputMode === 'none') {
+        blockedReasons.push('当前字幕处理方式不会生成输出')
+        output = null
+        outputMode = 'none'
+      } else {
+        if (existsFile(output)) {
+          warnings.push(`输出文件已存在，实际合并将覆盖：${output}`)
+        }
+        plannedOutputs.add(normCase(output))
+      }
+    }
+
+    const status =
+      blockedReasons.length > 0 ? 'blocked' : warnings.length > 0 ? 'warn' : 'ready'
+    if (status === 'blocked') blockedCount += 1
+    else if (status === 'warn') warnCount += 1
+    else readyCount += 1
+
+    if (status !== 'blocked') {
+      const vDur = videoMedia.durationSec
+      const aDur = audioMedia.durationSec
+      const estimate =
+        vDur !== null && aDur !== null
+          ? Math.min(vDur, aDur)
+          : vDur !== null
+            ? vDur
+            : aDur !== null
+              ? aDur
+              : 0
+      estimatedDurationSec += estimate
+    }
+
+    items.push({
+      index: index + 1,
+      base: input.base || `item${index + 1}`,
+      video: videoMedia,
+      audio: audioMedia,
+      audioType: row.audioType,
+      matchType: row.matchType,
+      durationDiffSec,
+      subtitle: row.sub,
+      subtitleType: row.subType,
+      subtitleMode,
+      output,
+      outputMode,
+      status,
+      warnings,
+      blockedReasons
+    })
+  }
+
+  if (unpairedVideos > 0 || unpairedAudios > 0) {
+    globalWarnings.push(
+      `存在未配对媒体：视频 ${unpairedVideos} 个 / 音频 ${unpairedAudios} 个（不会参与合并）`
+    )
+  }
+
+  const preview: MergePreviewDto = {
+    mode,
+    outDir,
+    items,
+    summary: {
+      total: items.length,
+      executable: items.length - blockedCount,
+      ready: readyCount,
+      warn: warnCount,
+      blocked: blockedCount,
+      skipped,
+      unpairedVideos,
+      unpairedAudios,
+      estimatedDurationSec: round3(estimatedDurationSec),
+      warnings: globalWarnings
+    }
+  }
+  return { ok: true, status: 'ok', result: preview, error: null }
 }

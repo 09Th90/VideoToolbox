@@ -251,6 +251,7 @@ const apiImpl: SubtitleApi &
   downloadStart: (options) => invoke(PRELOAD_INVOKE_CHANNELS.downloadStart, options),
   downloadCancel: (options) => invoke(PRELOAD_INVOKE_CHANNELS.downloadCancel, options),
   mergeRun: (options) => invoke(PRELOAD_INVOKE_CHANNELS.mergeRun, options),
+  mergePreview: (options) => invoke(PRELOAD_INVOKE_CHANNELS.mergePreview, options),
   splitRun: (options) => invoke(PRELOAD_INVOKE_CHANNELS.splitRun, options),
 
   editLoad: (file) => invoke(PRELOAD_INVOKE_CHANNELS.editLoad, file),

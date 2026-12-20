@@ -932,6 +932,65 @@ export type MergeRunResult =
   | { ok: false; status: 'partial'; result: MergeResultDto; error: MediaServiceError }
   | { ok: false; status: 'failed' | 'timeout'; result: null; error: MediaServiceError }
 
+/** 合并配对预览：单条媒体的 ffprobe 摘要（探测失败时字段为 null，绝不臆造）。 */
+export interface MergePreviewMediaDto {
+  path: string
+  exists: boolean
+  probeOk: boolean
+  /** 是否包含对应类型的流（视频轨 / 音频轨）。 */
+  hasStream: boolean
+  durationSec: number | null
+  codec: string | null
+  bitrateKbps: number | null
+  sizeBytes: number | null
+}
+
+export type MergePreviewItemStatus = 'ready' | 'warn' | 'blocked'
+
+export interface MergePreviewItemDto {
+  index: number
+  base: string
+  video: MergePreviewMediaDto
+  audio: MergePreviewMediaDto
+  audioType: 'm4a' | 'weba'
+  matchType: 'perfect' | 'duration' | 'name_only' | 'manual'
+  durationDiffSec: number | null
+  subtitle: string | null
+  subtitleType: 'srt' | 'ass' | null
+  subtitleMode: 'soft' | 'burn' | 'mkv' | 'none'
+  output: string | null
+  outputMode: 'copy' | 'reencode' | 'burn' | 'mkv' | 'none'
+  status: MergePreviewItemStatus
+  warnings: string[]
+  blockedReasons: string[]
+}
+
+export interface MergePreviewSummaryDto {
+  total: number
+  /** 可执行 = total - blocked（含 ready 与 warn）。 */
+  executable: number
+  ready: number
+  warn: number
+  blocked: number
+  /** force=false 时被跳过的仅同名配对数量。 */
+  skipped: number
+  unpairedVideos: number
+  unpairedAudios: number
+  estimatedDurationSec: number
+  warnings: string[]
+}
+
+export interface MergePreviewDto {
+  mode: 'auto' | 'manual'
+  outDir: string
+  items: MergePreviewItemDto[]
+  summary: MergePreviewSummaryDto
+}
+
+export type MergePreviewResult =
+  | { ok: true; status: 'ok'; result: MergePreviewDto; error: null }
+  | { ok: false; status: 'failed' | 'timeout'; result: null; error: MediaServiceError }
+
 export interface SplitOutputDto {
   index: number
   path: string
@@ -1374,6 +1433,8 @@ export interface MediaApi {
   downloadStart(options: DownloadStartOptions): Promise<DownloadRunResult>
   downloadCancel(options: DownloadCancelOptions): Promise<DownloadCancelResult>
   mergeRun(options: MergeRunOptions): Promise<MergeRunResult>
+  /** 只读配对预览：ffprobe 有界并发，不创建目录、不写文件、不 spawn ffmpeg。 */
+  mergePreview(options: MergeRunOptions): Promise<MergePreviewResult>
   splitRun(options: SplitRunOptions): Promise<SplitRunResult>
 }
 

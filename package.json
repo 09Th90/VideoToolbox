@@ -172,7 +172,7 @@
     "test:sync:service": "node --import tsx --test tools/settings/sync-service.test.ts",
     "test:sync:calib": "node --import tsx --test tools/calib-sync/sync-bridge.test.ts",
     "test:sync:voiceprint": "node --import tsx --test tools/voiceprint/vp-bridge.test.ts",
-    "test:merge:native": "node --import tsx --test tools/merge/merge-core.test.ts tools/merge/merge-native.test.ts",
+    "test:merge:native": "node --import tsx --test tools/merge/merge-core.test.ts tools/merge/merge-native.test.ts tools/merge/merge-preview.test.ts",
     "test:split:native": "node --import tsx --test tools/split/split-core.test.ts tools/split/split-native.test.ts",
     "test:library:native": "node --import tsx --test tools/library-native/library-core.test.ts tools/library-native/library-native.test.ts",
     "test:parity:merge": "node tools/parity/merge-parity.mjs",

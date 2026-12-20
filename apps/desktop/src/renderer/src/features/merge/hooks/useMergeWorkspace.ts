@@ -12,13 +12,13 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type {
-  MergeItemDto, MergeResultDto, LogLevel, SubtitleApi
+  MergeItemDto, MergePreviewDto, MergeResultDto, MergeRunOptions, LogLevel, SubtitleApi
 } from '../../../../../shared/types'
 import type { FeatureEventsApi } from '../../../app/feature-types'
 import type { LogEntry } from '../../../ui/primitives'
 import { nowClock } from '../../../lib/format'
 import { useToast } from '../../../ui/primitives'
-import { buildManualPairs, runMerge, subtitleTypeOf } from '../api'
+import { buildManualPairs, previewMerge, runMerge, subtitleTypeOf } from '../api'
 
 const LOG_LIMIT = 600
 
@@ -55,6 +55,9 @@ export interface MergeWorkspace {
   runState: MergeRunState
   result: MergeResultDto | null
   errorMessage: string | null
+  /** 执行前配对预览；首次点击按钮生成，输入变化即清空。 */
+  preview: MergePreviewDto | null
+  previewError: string | null
   logs: LogEntry[]
   /** FileSlot / DirField 旁路提示 → 面板日志。 */
   notify: (text: string, tone?: 'dim' | 'ok' | 'warn' | 'err') => void
@@ -89,10 +92,18 @@ export function useMergeWorkspace({
   const [runState, setRunState] = useState<MergeRunState>('idle')
   const [result, setResult] = useState<MergeResultDto | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [preview, setPreview] = useState<MergePreviewDto | null>(null)
+  const [previewError, setPreviewError] = useState<string | null>(null)
   const [logs, setLogs] = useState<LogEntry[]>([])
 
   const busyRef = useRef(false)
   busyRef.current = busy
+
+  /* 输入 / 选项任何变化都使旧预览失效，避免拿过期配对结果去确认合并。 */
+  useEffect(() => {
+    setPreview(null)
+    setPreviewError(null)
+  }, [mode, inputDir, outDir, assMode, force, video, audio, subtitle, manualAssMode, manualOutDir])
 
   const pushLog = useCallback((text: string, level: LogLevel = 'dim') => {
     setLogs((previous) => {
@@ -123,60 +134,121 @@ export function useMergeWorkspace({
     }
   }, [events, pushLog])
 
-  const run = async (): Promise<void> => {
-    if (busy) return
-
-    let options
+  const composeOptions = (): MergeRunOptions | null => {
     if (mode === 'auto') {
       const dir = inputDir.trim()
       if (!dir) {
         toast('提示', '请先填写输入文件夹', 'warning')
         pushLog('[提示] 请先填写输入文件夹', 'err')
-        return
+        return null
       }
-      pushLog(`[合并] 自动配对：${dir}${force ? '（强制合成）' : ''}`, 'dim')
-      options = {
-        mode: 'auto' as const,
+      return {
+        mode: 'auto',
         inputDir: dir,
         pairs: [],
-        selection: [], // 契约裁剪 2：无配对预览/行选择；服务只合成 perfect/duration，force 才含 name_only
+        selection: [],
         outDir: outDir.trim() || null,
         assMode,
         force,
         timeoutMs: 0
       }
+    }
+    const videoPath = video.trim()
+    const audioPath = audio.trim()
+    if (!videoPath) {
+      toast('提示', '请先拖入或选择视频文件', 'warning')
+      pushLog('[提示] 请先拖入或选择视频文件', 'err')
+      return null
+    }
+    if (!audioPath) {
+      toast('提示', '请先拖入或选择音频文件', 'warning')
+      pushLog('[提示] 请先拖入或选择音频文件', 'err')
+      return null
+    }
+    const rawSub = subtitle.trim()
+    const subType = rawSub ? subtitleTypeOf(rawSub) : null
+    if (rawSub && !subType) {
+      pushLog(
+        `[信息] 已忽略字幕 ${rawSub}（仅支持 srt / ass；ASS 选了「忽略」时同样跳过）`,
+        'dim'
+      )
+    }
+    return {
+      mode: 'manual',
+      inputDir: null,
+      pairs: buildManualPairs(videoPath, audioPath, rawSub),
+      selection: [],
+      outDir: manualOutDir.trim() || null,
+      assMode: manualAssMode,
+      force: false,
+      timeoutMs: 0
+    }
+  }
+
+  /**
+   * 两段式执行：
+   * 1. 首次点击 → merge:preview 只读探测（ffprobe 有界并发），展示配对摘要与告警；
+   * 2. 预览无阻断项时按钮变「确认合并（N 对）」→ 再点击才真正 merge:run（执行时重新探测）。
+   */
+  const run = async (): Promise<void> => {
+    if (busy) return
+    const options = composeOptions()
+    if (!options) return
+
+    if (!preview) {
+      setBusy(true)
+      setPreviewError(null)
+      setProgress({ pct: 0, label: '正在探测配对摘要…' })
+      const scopeText =
+        options.mode === 'auto'
+          ? `自动配对：${options.inputDir}${options.force ? '（强制合成）' : ''}`
+          : `手动配对：${video.trim()} + ${audio.trim()}`
+      pushLog(`[预览] 正在探测 ${scopeText}`, 'dim')
+      const previewEnvelope = await previewMerge(api, options)
+      setBusy(false)
+      setProgress({ pct: 0, label: '' })
+      if (!previewEnvelope.ok) {
+        const message = previewEnvelope.error?.message || '未知错误'
+        setPreview(null)
+        setPreviewError(message)
+        pushLog(`[预览失败] ${message}`, 'err')
+        toast('预览失败', message, 'error')
+        return
+      }
+      const nextPreview = previewEnvelope.result
+      setPreview(nextPreview)
+      const s = nextPreview.summary
+      pushLog(
+        `[预览] 共 ${s.total} 对：可执行 ${s.executable}（就绪 ${s.ready} / 告警 ${s.warn}）、阻断 ${s.blocked}` +
+        `${s.skipped > 0 ? `、跳过 ${s.skipped}` : ''}；预计总时长 ${Math.round(s.estimatedDurationSec)}s`,
+        s.blocked > 0 ? 'warn' : 'ok'
+      )
+      for (const warning of s.warnings) pushLog(`[预览] ${warning}`, 'dim')
+      for (const item of nextPreview.items) {
+        for (const warning of item.warnings) pushLog(`[预览] ${item.base}: ${warning}`, 'dim')
+        for (const reason of item.blockedReasons) pushLog(`[预览·阻断] ${item.base}: ${reason}`, 'err')
+      }
+      if (s.blocked > 0) {
+        toast('存在阻断项', `有 ${s.blocked} 对无法执行，请按预览提示修正后再确认合并。`, 'error')
+      } else if (s.executable === 0) {
+        toast('无可执行配对', '预览中没有可执行的配对，请检查输入。', 'warning')
+      } else {
+        pushLog(`[预览] 请核对上方配对摘要后点击「确认合并（${s.executable} 对）」执行。`, 'info')
+      }
+      return
+    }
+
+    if (preview.summary.blocked > 0 || preview.summary.executable === 0) {
+      toast('无法执行', '预览中存在阻断项或没有可执行配对，请修正输入后重试。', 'warning')
+      return
+    }
+
+    setPreview(null)
+    setPreviewError(null)
+    if (mode === 'auto') {
+      pushLog(`[合并] 自动配对：${options.inputDir}${options.force ? '（强制合成）' : ''}`, 'dim')
     } else {
-      const videoPath = video.trim()
-      const audioPath = audio.trim()
-      if (!videoPath) {
-        toast('提示', '请先拖入或选择视频文件', 'warning')
-        pushLog('[提示] 请先拖入或选择视频文件', 'err')
-        return
-      }
-      if (!audioPath) {
-        toast('提示', '请先拖入或选择音频文件', 'warning')
-        pushLog('[提示] 请先拖入或选择音频文件', 'err')
-        return
-      }
-      const rawSub = subtitle.trim()
-      const subType = rawSub ? subtitleTypeOf(rawSub) : null
-      if (rawSub && !subType) {
-        pushLog(
-          `[信息] 已忽略字幕 ${rawSub}（仅支持 srt / ass；ASS 选了「忽略」时同样跳过）`,
-          'dim'
-        )
-      }
-      pushLog(`[合并] 手动配对：${videoPath} + ${audioPath}`, 'dim')
-      options = {
-        mode: 'manual' as const,
-        inputDir: null,
-        pairs: buildManualPairs(videoPath, audioPath, rawSub),
-        selection: [],
-        outDir: manualOutDir.trim() || null,
-        assMode: manualAssMode,
-        force: false, // manual 模式冻结规则：force 必须 false
-        timeoutMs: 0
-      }
+      pushLog(`[合并] 手动配对：${video.trim()} + ${audio.trim()}`, 'dim')
     }
 
     setBusy(true)
@@ -258,6 +330,8 @@ export function useMergeWorkspace({
     runState,
     result,
     errorMessage,
+    preview,
+    previewError,
     logs,
     notify: pushLog,
     run,

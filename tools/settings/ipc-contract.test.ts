@@ -313,7 +313,7 @@ test('settings 6 通道：契约、常量、归属表、preload 方法四重一�
     aiDiscover: PRELOAD_INVOKE_CHANNELS.aiDiscover
   }
   assert.deepEqual(sorted(Object.values(preloadSettings)), sorted(SETTINGS_CHANNELS))
-  assert.equal(Object.keys(PRELOAD_INVOKE_CHANNELS).length, 48, 'preload 白名单应为 48 个 invoke 方法')
+  assert.equal(Object.keys(PRELOAD_INVOKE_CHANNELS).length, 49, 'preload 白名单应为 49 个 invoke 方法')
 })
 
 test('settings 6 通道：settings 功能挂载后注册 6 个，旧通道不被覆盖', () => {
@@ -490,7 +490,7 @@ test('12 / settings 4 / compose 1 / 服务 3 / 媒体 5 / 编辑 4 / 视频库 2
   const serviceMethods = ['statusGet', 'infoProbe', 'pickMedia']
   const composeMethods = ['composeRun']
   const voiceprintMethods = ['voiceprintCall']
-  const mediaMethods = ['downloadProbe', 'downloadStart', 'downloadCancel', 'mergeRun', 'splitRun']
+  const mediaMethods = ['downloadProbe', 'downloadStart', 'downloadCancel', 'mergeRun', 'mergePreview', 'splitRun']
   const editMethods = [
     'editLoad',
     'editSave',

@@ -9,6 +9,7 @@
 import { Btn, Combo, FieldRow, Progress, Segmented, Switch } from '../../../ui/primitives'
 import { FileSlot } from '../../../ui/FileSlot'
 import { DirField } from '../../../ui/DirField'
+import { MergePreviewCard } from './MergePreviewCard'
 import type { SubtitleApi } from '../../../../../shared/types'
 import type { FeatureShellContext } from '../../../app/feature-types'
 import type { AssModeValue, MergeMode, MergeWorkspace } from '../hooks/useMergeWorkspace'
@@ -100,10 +101,12 @@ function AutoMergeForm({ workspace, api }: { workspace: MergeWorkspace; api: Sub
         </div>
       </div>
 
+      <MergePreviewCard workspace={workspace} />
+
       <RunRow
-        busy={busy}
-        progress={workspace.progress}
-        label="开始合成"
+        workspace={workspace}
+        idPrefix="auto"
+        idleLabel="开始合成"
         onRun={() => void run()}
       />
     </>
@@ -183,10 +186,12 @@ function ManualMergeForm({
         </FieldRow>
       </div>
 
+      <MergePreviewCard workspace={workspace} />
+
       <RunRow
-        busy={busy}
-        progress={workspace.progress}
-        label="开始合并"
+        workspace={workspace}
+        idPrefix="manual"
+        idleLabel="开始合并"
         onRun={() => void run()}
       />
     </>
@@ -194,21 +199,36 @@ function ManualMergeForm({
 }
 
 function RunRow({
-  busy,
-  progress,
-  label,
+  workspace,
+  idPrefix,
+  idleLabel,
   onRun
 }: {
-  busy: boolean
-  progress: { pct: number; label: string }
-  label: string
+  workspace: MergeWorkspace
+  idPrefix: string
+  idleLabel: string
   onRun: () => void
 }) {
+  const { busy, progress, preview } = workspace
+  const summary = preview?.summary ?? null
+  const confirmBlocked = summary !== null && (summary.blocked > 0 || summary.executable === 0)
+  const label = summary
+    ? confirmBlocked
+      ? '存在阻断项'
+      : `确认合并（${summary.executable} 对）`
+    : idleLabel
+  const idleNote = busy
+    ? progress.label || (preview ? '' : '正在探测配对摘要…')
+    : summary
+      ? confirmBlocked
+        ? `预览有 ${summary.blocked} 对阻断，请修正输入`
+        : '核对上方预览后点击确认；执行时会重新探测'
+      : ''
   return (
-    <div className="hrow mg-run-row">
+    <div className="hrow mg-run-row" data-phase={idPrefix}>
       <Progress value={progress.pct} className="grow" />
-      <span className="field-note">{busy ? progress.label || '正在合并…' : ''}</span>
-      <Btn primary disabled={busy} onClick={onRun}>
+      <span className="field-note">{idleNote}</span>
+      <Btn primary disabled={busy || confirmBlocked} onClick={onRun}>
         {label}
       </Btn>
     </div>

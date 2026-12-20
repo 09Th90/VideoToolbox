@@ -72,6 +72,7 @@ import type {
   LiveCommandResult,
   MediaApi,
   MediaProbeResult,
+  MergePreviewResult,
   MergeRunOptions,
   MergeRunResult,
   PickDirectoryOptions,
@@ -154,6 +155,7 @@ export interface IpcContract {
   'download:start': { args: [options: DownloadStartOptions]; result: DownloadRunResult }
   'download:cancel': { args: [options: DownloadCancelOptions]; result: DownloadCancelResult }
   'merge:run': { args: [options: MergeRunOptions]; result: MergeRunResult }
+  'merge:preview': { args: [options: MergeRunOptions]; result: MergePreviewResult }
   'split:run': { args: [options: SplitRunOptions]; result: SplitRunResult }
 
   'edit:load': { args: [file: string]; result: EditorLoadResult }
@@ -226,6 +228,7 @@ export const IPC_CHANNELS = {
   downloadStart: 'download:start',
   downloadCancel: 'download:cancel',
   mergeRun: 'merge:run',
+  mergePreview: 'merge:preview',
   splitRun: 'split:run',
   editLoad: 'edit:load',
   editSave: 'edit:save',
@@ -278,7 +281,7 @@ export const FEATURE_IPC_CHANNELS = {
   info: ['info:probe'],
   dialog: ['dialog:pickMedia'],
   download: ['download:probe', 'download:start', 'download:cancel'],
-  merge: ['merge:run'],
+  merge: ['merge:run', 'merge:preview'],
   split: ['split:run'],
   edit: [
     'edit:load',
@@ -351,6 +354,7 @@ export const PRELOAD_INVOKE_CHANNELS = {
   downloadStart: IPC_CHANNELS.downloadStart,
   downloadCancel: IPC_CHANNELS.downloadCancel,
   mergeRun: IPC_CHANNELS.mergeRun,
+  mergePreview: IPC_CHANNELS.mergePreview,
   splitRun: IPC_CHANNELS.splitRun,
   editLoad: IPC_CHANNELS.editLoad,
   editSave: IPC_CHANNELS.editSave,
