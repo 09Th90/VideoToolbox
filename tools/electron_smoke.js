@@ -151,7 +151,7 @@ app.whenReady().then(async () => {
     if (result.modeCount !== 35) problems.push('模式数=' + result.modeCount)
     if (!result.ffmpegOk) problems.push('ffmpeg 自检失败')
     if (!result.calib.ok) problems.push('calibRun 失败: ' + result.calib.error)
-    if (result.calib.ok && result.calib.changes !== 108) problems.push('calib 改动数=' + result.calib.changes)
+    if (result.calib.ok && result.calib.changes !== 102) problems.push('calib 改动数=' + result.calib.changes)
 
     let byteEqual = false
     if (result.calib.ok) {

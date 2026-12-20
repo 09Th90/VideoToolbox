@@ -49,8 +49,8 @@ type FormatCase = {
 }
 
 const FORMAT_CASES: FormatCase[] = [
-  { name: 'bi', file: 'fixture_bi.srt', mode: 'bi', fixEn: false, changes: 108, eol: 'lf', bom: false },
-  { name: 'bi-crlf', file: 'fixture_bi_crlf.srt', mode: 'bi', fixEn: false, changes: 108, eol: 'crlf', bom: true },
+  { name: 'bi', file: 'fixture_bi.srt', mode: 'bi', fixEn: false, changes: 102, eol: 'lf', bom: false },
+  { name: 'bi-crlf', file: 'fixture_bi_crlf.srt', mode: 'bi', fixEn: false, changes: 102, eol: 'crlf', bom: true },
   { name: 'endo', file: 'fixture_endo.srt', mode: 'endo', fixEn: false, changes: 41, eol: 'lf', bom: false },
   { name: 'fixen', file: 'fixture_fixen.srt', mode: 'bi', fixEn: true, changes: 28, eol: 'lf', bom: false }
 ]

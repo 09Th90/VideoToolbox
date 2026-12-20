@@ -3,7 +3,7 @@
  * test:subtitle:python —— 真实 Python 字幕服务的本地 mock 全链路。
  *
  * 覆盖：
- * - calibrate statsOnly 108 / 零写入；
+ * - calibrate statsOnly 102 / 零写入（7 条语境保护负例保持原样）；
  * - translate（DeepLx / DeepL）本地 HTTP mock，双语落盘，密钥不进日志；
  * - transcribe 127.0.0.1 Whisper 兼容 mock + 临时 VT_DATA_ROOT，tmpaudio 清理；
  * - compose soft / burn / mkv 真 ffmpeg；Windows burn 失败即 R4 阻塞，不跳过；
@@ -53,7 +53,7 @@ function calibrateRequest(src: string, extra: Record<string, unknown> = {}) {
   }
 }
 
-test('calibrate statsOnly：108 处改动，out/report 零写入（服务 + IPC 适配器）', async () => {
+test('calibrate statsOnly：102 处改动，out/report 零写入（服务 + IPC 适配器）', async () => {
   const dir = tempDir('vt-python-stats-')
   const src = path.join(dir, 'fixture.srt')
   fs.copyFileSync(path.join(FIXTURES, 'fixture_bi.srt'), src)
@@ -62,14 +62,14 @@ test('calibrate statsOnly：108 处改动，out/report 零写入（服务 + IPC 
   const raw = await runSubtitleService(calibrateRequest(src))
   assert.equal(raw.code, 0, raw.stderr.slice(-500))
   assert.ok(raw.envelope?.ok, raw.envelope?.error?.message || 'statsOnly failed')
-  assert.equal(raw.envelope.result.changes, 108)
+  assert.equal(raw.envelope.result.changes, 102)
   assert.equal(raw.envelope.result.output, null)
   assert.equal(raw.envelope.result.report, null)
   assert.deepEqual(fs.readdirSync(dir).sort(), before, 'statsOnly 不得产生任何新文件')
 
   const viaAdapter = await calibrateSubtitle({ src, mode: 'bi', statsOnly: true, ai: false })
   assert.equal(viaAdapter.ok, true)
-  assert.equal(viaAdapter.changes, 108)
+  assert.equal(viaAdapter.changes, 102)
   assert.equal(viaAdapter.out, '')
   assert.deepEqual(fs.readdirSync(dir).sort(), before, 'IPC statsOnly 不得产生任何新文件')
 })
