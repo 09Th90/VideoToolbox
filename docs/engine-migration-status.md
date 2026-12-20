@@ -41,7 +41,7 @@
 
 - 仓库内当前没有受跟踪的 `github_proxy.yaml`；离线安装包脚本 `engine/packaging/视频工具箱.iss` 已注明该文件自 2026-10-04 起不再随离线包分发。
 - 在本机旧版分发工程目录 `D:\Agent Work\软件开发\视频工具箱\github_proxy.yaml` 找到历史分发副本，其 `vt-github` 段为：`owner: 09Th90`、`repo: VideoToolbox`、`branch: main`、`files: ["subtitle_calib_merged.py", "subtitle_learned_kb.json"]`（旧仓库布局为根目录文件，对应现仓库的 `engine/subtitle_calib_merged.py`）。
-- 结论：**是** —— 历史老客户端仍指向 `09Th90/VideoToolbox@main` 的校准单体文件。按保守口径，本次**保留** `engine/subtitle_calib_merged.py` 的 git 跟踪，不从 `main` 移出；仅补充 `build_calib_monolith.py --check` 一致性门禁（CI 与 `npm run calib:monolith:check`，因 source 侧存在既有 5 条术语冲突基线，使用 `--gate-warn-only` 只放行既有告警）。
+- 结论：**是** —— 历史老客户端仍指向 `09Th90/VideoToolbox@main` 的校准单体文件。按保守口径，本次**保留** `engine/subtitle_calib_merged.py` 的 git 跟踪，不从 `main` 移出；补充 `build_calib_monolith.py --check` 一致性门禁（CI 与 `npm run calib:monolith:check`）。5 条术语硬冲突已清零，门禁不带告警豁免。
 - 待老客户端迁移到独立同步仓或 v4.x JSONL 增量通道后，再执行 `git rm --cached` + 构建期生成 + `.gitignore` 的瘦身步骤。
 - 本地改了 `engine/src/calib_core` 后，需重新生成单体再提交：
 

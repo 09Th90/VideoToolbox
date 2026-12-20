@@ -80,9 +80,7 @@ jobs:
         run: npm run test:node:core
 
       - name: 校准单体与 calib_core 真源一致
-        # calib_core 既有 5 条术语前后缀冲突基线（另行治理），--gate-warn-only 只放行这些既有告警；
-        # 生成物与真源不一致仍会非 0 退出。
-        run: python engine/scripts/dev/build_calib_monolith.py --check --gate-warn-only
+        run: python engine/scripts/dev/build_calib_monolith.py --check
 
       - name: 版本与文件清单一致性
         run: node tools/release/stamp-versions.mjs --check

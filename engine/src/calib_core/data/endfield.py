@@ -222,6 +222,8 @@ ENDFIELD_TERMS = {
     # —— 中文行内夹杂的英文 ASR 残留（纯中文行，替换零误伤）——
     "Arjent Flow": "明河", "Arjun Flow": "明河", "Argent Flow": "明河",
     "argent flow": "明河", "Arjent": "明河", "Arjun": "明河", "Argent": "明河",
+    # 2026-12-20 前缀冲突闸门：Argent 切碎官方键 Argenti（银枝），补长键收口
+    "Argenti": "银枝",
     "Arjent流": "明河",
     "Endmin": "管理员", "Endmmin": "管理员",
     "Ento": "安塔尔", "Enter": "安塔尔",
@@ -782,6 +784,8 @@ ENDFIELD_BI_TERMS = {
     "银河流": "明河", "银之流": "明河",
     "阿金特": "明河", "阿尔君": "明河", "阿根蒂": "明河",
     "Argent Flow": "明河", "argent flow": "明河", "Argent": "明河",
+    # 2026-12-20 前缀冲突闸门：Argent 切碎官方键 Argenti（银枝），补长键收口
+    "Argenti": "银枝",
     "Argent的流媒体": "明河",
     "阿伦": "诀", "阿尔肯": "诀",
     "西娅": "祀", "西习": "祀", "习习": "祀", "Sis": "祀",
@@ -1274,6 +1278,8 @@ ENDFIELD_BI_TERMS = {
     "Amma": "安玛",                                       # endo:54
     "Anma": "安玛",                                       # endo:55
     "Andre": "安德烈",                                    # endo:56
+    # 2026-12-20 前缀冲突闸门：Andre 切碎官方键 Andreana（安哲拉），补长键收口
+    "Andreana": "安哲拉",
     "Agelus": "阿格罗斯",                                 # endo:59
     "Zowan": "庄方宜",                                    # endo:63
     "Warfarin": "华法琳",                                 # endo:64

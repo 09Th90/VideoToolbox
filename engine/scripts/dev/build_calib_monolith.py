@@ -213,8 +213,6 @@ def main():
                     help="与当前根文件比较；不一致退出 1")
     ap.add_argument("--baseline", default="", help="旧 monolith 路径，做旧合并器兼容检查")
     ap.add_argument("--version", default="", help="覆盖版本号（默认读 video_toolbox_qt.py）")
-    ap.add_argument("--gate-warn-only", action="store_true",
-                    help="术语前后缀闸门只报不拦（回归期用；默认硬拦）")
     ap.add_argument("--gate-warn-limit", type=int, default=8,
                     help="闸门打印 warning 条数上限（默认 8）")
     args = ap.parse_args()
@@ -250,10 +248,8 @@ def main():
             print("  HARD", _h)
         if len(gate["hard"]) > 20:
             print(f"  …… 其余 {len(gate['hard']) - 20} 条 HARD 略")
-        if not args.gate_warn_only:
-            raise SystemExit(
-                f"术语前后缀冲突 {len(gate['hard'])} 条（孤儿短键切碎官方长键），构建中止")
-        print("  --gate-warn-only：仅告警不拦")
+        raise SystemExit(
+            f"术语前后缀冲突 {len(gate['hard'])} 条（孤儿短键切碎官方长键），构建中止")
 
     if args.out:
         tmp = args.out

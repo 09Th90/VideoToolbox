@@ -689,7 +689,8 @@ BILINGUAL_TERMS = {
     #   Graveyard/grave 的正当拉丁串——实测《大师决斗》外观名 Graveyard of the Myriad Souls 被咬成
     #   「格拉维yard of…」。正解是挪进 CONTEXT_MAP 加词边界与负向前瞻；因该外观官方简中名不可考，
     #   本片改用语义等价的中文描述形规避，勿据此判定字幕有误。
-    "Grave": "格拉维",
+    # 2026-12-20 前缀冲突闸门：Grave 切碎官方键 Gravel（砾），补长键收口
+    "Grave": "格拉维", "Gravel": "砾",
     "Uma Musume": "赛马娘",
     "NieR": "《尼尔》", "Nier": "《尼尔》",
     "LIFA": "《L!!!!ght》",

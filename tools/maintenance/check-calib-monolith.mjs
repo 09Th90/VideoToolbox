@@ -3,9 +3,6 @@
 
 /**
  * 校验 engine/subtitle_calib_merged.py 与 engine/src/calib_core 真源一致。
- *
- * 说明：--gate-warn-only 仅用于绕过 calib_core 既有 5 条术语前后缀冲突基线
- * （与本次生成物一致性无关，另行治理）；生成物与真源不一致时仍以非 0 退出。
  */
 import { existsSync } from 'node:fs'
 import path from 'node:path'
@@ -35,6 +32,6 @@ if (!python) {
   process.exit(2)
 }
 
-const args = [builder, '--check', '--gate-warn-only', ...process.argv.slice(2)]
+const args = [builder, '--check', ...process.argv.slice(2)]
 const result = spawnSync(python, args, { cwd: repoRoot, stdio: 'inherit' })
 process.exit(result.status ?? 1)

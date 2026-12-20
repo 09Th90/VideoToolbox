@@ -692,7 +692,8 @@ BILINGUAL_TERMS = {
     #   Graveyard/grave 的正当拉丁串——实测《大师决斗》外观名 Graveyard of the Myriad Souls 被咬成
     #   「格拉维yard of…」。正解是挪进 CONTEXT_MAP 加词边界与负向前瞻；因该外观官方简中名不可考，
     #   本片改用语义等价的中文描述形规避，勿据此判定字幕有误。
-    "Grave": "格拉维",
+    # 2026-12-20 前缀冲突闸门：Grave 切碎官方键 Gravel（砾），补长键收口
+    "Grave": "格拉维", "Gravel": "砾",
     "Uma Musume": "赛马娘",
     "NieR": "《尼尔》", "Nier": "《尼尔》",
     "LIFA": "《L!!!!ght》",
@@ -6932,6 +6933,8 @@ AK_TERMS = {
     "Arc Night": "明日方舟", "Arc Knights": "明日方舟", "arc nights": "明日方舟",
     "Arg Nights": "明日方舟", "Arg Knights": "明日方舟",
     "Argite": "明日方舟", "Archite": "明日方舟", "Argis": "明日方舟", "Arg": "明日方舟",
+    # 2026-12-20 前缀冲突闸门：Arg 切碎官方键 Argenti（银枝），补长键收口
+    "Argenti": "银枝",
     "阿尔吉特": "明日方舟", "阿格内茨": "明日方舟", "阿基特": "明日方舟",
     # 地名/剧情官方写法（ARKNIGHTS_NOUNS 底表佐证：卡兹戴尔 / 离解复合(第15章) / 龙门 / 海嗣 / 蕾缪安）
     "卡兹德尔": "卡兹戴尔", "解离重组": "离解复合", "恩菲尔德": "终末地",
@@ -11804,6 +11807,8 @@ ENDFIELD_TERMS = {
     # —— 中文行内夹杂的英文 ASR 残留（纯中文行，替换零误伤）——
     "Arjent Flow": "明河", "Arjun Flow": "明河", "Argent Flow": "明河",
     "argent flow": "明河", "Arjent": "明河", "Arjun": "明河", "Argent": "明河",
+    # 2026-12-20 前缀冲突闸门：Argent 切碎官方键 Argenti（银枝），补长键收口
+    "Argenti": "银枝",
     "Arjent流": "明河",
     "Endmin": "管理员", "Endmmin": "管理员",
     "Ento": "安塔尔", "Enter": "安塔尔",
@@ -12364,6 +12369,8 @@ ENDFIELD_BI_TERMS = {
     "银河流": "明河", "银之流": "明河",
     "阿金特": "明河", "阿尔君": "明河", "阿根蒂": "明河",
     "Argent Flow": "明河", "argent flow": "明河", "Argent": "明河",
+    # 2026-12-20 前缀冲突闸门：Argent 切碎官方键 Argenti（银枝），补长键收口
+    "Argenti": "银枝",
     "Argent的流媒体": "明河",
     "阿伦": "诀", "阿尔肯": "诀",
     "西娅": "祀", "西习": "祀", "习习": "祀", "Sis": "祀",
@@ -12856,6 +12863,8 @@ ENDFIELD_BI_TERMS = {
     "Amma": "安玛",                                       # endo:54
     "Anma": "安玛",                                       # endo:55
     "Andre": "安德烈",                                    # endo:56
+    # 2026-12-20 前缀冲突闸门：Andre 切碎官方键 Andreana（安哲拉），补长键收口
+    "Andreana": "安哲拉",
     "Agelus": "阿格罗斯",                                 # endo:59
     "Zowan": "庄方宜",                                    # endo:63
     "Warfarin": "华法琳",                                 # endo:64
