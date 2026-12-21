@@ -4,7 +4,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, type WebContents } from 'electron'
 import { IPC_CHANNELS } from '../../../shared/ipc-contract'
 import { createAutomationBrowser } from '../../services/automation-browser'
 import { createAutomationOps, type AutomationDeps, type AutomationOps } from '../../services/automation-ops'
@@ -98,7 +98,7 @@ export function createAutomationHandlers(deps: AutomationFeatureDeps = {}): Feat
   const ops = deps.ops ?? createAutomationOps(defaultDeps)
   return {
     [IPC_CHANNELS.automationCommand]: (event, request) => {
-      const win = BrowserWindow.fromWebContents(event.sender)
+      const win = BrowserWindow.fromWebContents(event.sender as WebContents)
       return ops.run(request, { window: win })
     }
   } satisfies FeatureIpcHandlers
