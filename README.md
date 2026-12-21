@@ -1,15 +1,15 @@
 
 # 视频工具箱
 
-视频工具箱是一款面向视频二创与字幕制作的 Windows 桌面应用，基于 TypeScript + Node.js + Electron + React + Vite 构建。功能覆盖视频下载、音画合并、视频切片、视频库、语音转录、字幕翻译、字幕校准、字幕编辑、实时字幕，以及 8 阶段自动化流水线。
+视频工具箱是一款面向视频二创与字幕制作的 Electron 桌面应用，基于 TypeScript + Node.js + Electron + React + Vite 构建；Windows 提供图形安装器，macOS / Linux 提供 `install.sh` / `install.command` 在线部署脚本。功能覆盖视频下载、音画合并、视频切片、视频库、语音转录、字幕翻译、字幕校准、字幕编辑、实时字幕，以及 8 阶段自动化流水线。
 
 > 当前版本：**v4.28.0 开发版**。
 
 ## 版本与发布校验
 
 - 发布版本以 git tag `vX.Y.Z` 为准，源码版本保留在根 `package.json` 与 `apps/desktop/package.json`。
-- 发布目录随附 `runtime-manifest.json`，记录版本、`sourceCommit`、ASAR 与随包文件的 SHA-256。
-- 发布前用 `npm run release:verify -- --tag vX.Y.Z --manifest <runtime-manifest.json> --runtime-root <resources> --build-report <build-report.json> --installer <安装包.exe>` 校验 tag、版本与哈希是否一致。
+- v4.28.0 起使用轻量化在线安装器：发布校验核对 tag/包版本、`dist/installer/vX.Y.Z/build-report.json`（`version` / `gitRef` / `sourceCommit` / 安装器字节数与 SHA-256）以及 `SHA256SUMS.txt`。
+- v4.27.0 及以前的离线安装包才使用 `runtime-manifest.json` 与 `npm run release:verify` 校验 ASAR 和随包运行时哈希；现行在线安装产物不生成该清单。
 
 ## 程序说明书
 
@@ -19,7 +19,7 @@
 
 ## 当前说明
 
-- 自动化页提供视觉拆镜、投稿演练与本机假服务投稿；AI 托管页提供 Agent Host 状态与 RPC 诊断。
+- 自动化页提供内置浏览器（导航/显隐/抓帧）、键鼠模拟控制台（演练/真跑、框选模板、宏序列）、视频拆镜、B 站投稿演练与本机假服务投稿；「真跑」只向内置浏览器发送键鼠事件，B 站投稿永远不会请求真实接口。AI 托管页提供 Agent Host 状态与 RPC 诊断。
 - 设置页的 AI / ASR / 校准 / 目录由主进程原生 `settings-store` 持久化，写入统一走 canonical schema；下载、翻译、界面、外观、更新走 TS `config.json`。密钥只写不读。
 
 ## 技术栈
@@ -97,7 +97,10 @@ node node_modules/electron/install.js
 │   └── calib/                   # 校准域：memory/context/learning/registry/rounds/wiki/workflow 子目录
 ├── engine/                      # Python 引擎（src、tools、模型接口）
 ├── contracts/                   # JSON Schema 契约
-├── installer/                   # C# 安装器 + PowerShell 构建
+├── installer/
+│   ├── online/                   # 现行轻量化在线安装器（Windows C# + macOS/Linux bash）
+│   ├── src/ build.ps1            # v4.27.0 及以前的离线安装器归档
+│   └── build-online.ps1          # 现行在线安装器构建入口
 ├── tools/                       # 门禁/测试/发布/维护
 └── docs/                        # 说明书、发布说明、审计/修复报告
 ```
@@ -108,10 +111,12 @@ node node_modules/electron/install.js
 
 - **主进程**只做 Node 能做的事：窗口、文件对话框、配置落盘、下载/合并/切片、字幕任务编排、daemon 监督。代码在 `apps/desktop/src/main`。
 - **Agent Host**（`apps/agent-host`）作为独立 utilityProcess 运行；`host.*` 负责 ping/capabilities/shutdown，`calib.*` 承载校准作业与谱系；不随应用自启。
-- **preload** 用 `contextBridge` 暴露 9 个顶层冻结对象（`api` / `winControls` / `playerControls` / `pipelineControls` / `liveControls` / `livePlane` / `agentHost` / `filePath` / `vt`），业务 invoke 以 `IpcContract` 为准（当前 35 个）；渲染层拿不到 `ipcRenderer`、`fs` 或 `child_process`。
+- **preload** 用 `contextBridge` 暴露 12 个顶层冻结对象（`api` / `winControls` / `jobControls` / `pluginHost` / `playerControls` / `pipelineControls` / `liveControls` / `livePlane` / `agentHost` / `appearance` / `filePath` / `vt`），业务 invoke 以 `IpcContract` 为准（当前 50 个）；`job:command` 与 `plugin:command` 是独立 IPC 平面，不计入这 50 个。渲染层拿不到 `ipcRenderer`、`fs` 或 `child_process`。
+- **统一 Job 平面**：`main/services/jobs/job-manager.ts` 管理可序列化 `JobSnapshot`、分池调度、暂停/恢复/取消/重试与节流事件；下载与切片已接入，转录/翻译/合并为契约预留种类。
+- **插件平面**：`PluginManager` 从 `<userData>/plugins/<id>/` 发现插件，校验清单、监听变更并分发 `main/index.js` 的 op handler；渲染层只通过 `window.pluginHost` 调用，不直接获得 `ipcRenderer`。
 - **渲染层**不直接发 IPC 字符串：通道参数/返回值按域定义在 `apps/desktop/src/shared/contracts/`，`ipcMain.handle` 与 `ipcRenderer.invoke` 两侧共用同一套 DTO；`shared/types.ts` 只作兼容转出 barrel。
 - 主窗口 / Live 悬浮窗均保持 `contextIsolation: true`、`nodeIntegration: false`、`sandbox: true`；外部新窗口一律 deny，`http(s)` 交系统浏览器。
-- **发布布局**：应用代码打包进 `resources/app.asar`；Agent Host、Python 引擎与 `runtime-manifest.json` 放在 `resources/app.asar.unpacked`，`runtime-manifest.json` 同时校验 ASAR 本体和外部文件哈希。
+- **发布布局**：v4.28.0 的在线安装把 GitHub 标签源码部署到安装目录，补齐便携 Node.js 24 后执行 `npm install` + `npm run build`，由 `启动视频工具箱.cmd` / `start-video-toolbox.sh` 调 `npm run start` 启动；不打包 ASAR、Python 运行时或模型。v4.27.0 及以前离线包才使用 `resources/app.asar`、`runtime-manifest.json` 与随包 `python-engine` 布局。
 
 ### 2. 常驻进程
 
@@ -166,12 +171,12 @@ node node_modules/electron/install.js
 
 ## 功能边界与已知限制
 
-- 自动化仅提供视觉拆镜、投稿演练与本机假服务投稿，不请求 B 站真实接口；AI 托管页提供 Agent Host 状态与 RPC 诊断。
-- 本地 faster-whisper 由随包 Python 引擎执行，首次使用按需下载模型。
-- 下载与切片任务支持暂停/继续/取消；任务状态由主进程 JobManager 统一维护。
+- 自动化页仅做演练：视觉拆镜、键鼠模板采集/宏、本机假服务投稿；内置浏览器和键鼠“真跑”都不请求 B 站真实接口，也不提供真实投稿。AI 托管页提供 Agent Host 状态与 RPC 诊断，不是自动剪辑器。
+- 本地 faster-whisper 由 `engine/` 下的 Python 引擎执行，首次使用按需下载模型；在线安装器不附带 Python 解释器或 `engine/tools` 媒体运行时，需要另行准备或按设置页环境自检结果配置。
+- 下载与切片已接入主进程 JobManager，支持暂停/继续/取消；转录、翻译、合并仅预留 JobKind，仍走各自任务链。
 - 编辑页导出走原生另存为对话框；字幕未保存时不能内嵌。
-- v4.28.0 起使用自研轻量化在线安装器（Windows 约 328.5 KB；macOS/Linux 为 `installer/online/install.sh`）：首次安装从 GitHub 拉取 `v4.28.0` 源码、自动引导便携 Node.js 24 并完成程序构建，仅部署程序本体，不附带本地模型；Python/ffmpeg 等媒体运行时与模型均不随在线安装器分发，按需在程序内补齐。v4.27.0 及以前的离线安装包才包含 Python 运行时。
-- 首次安装需要可访问 GitHub 与 Node.js/npm 的网络；已安装目录内存在用户数据，升级请直接运行新版本安装器。
+- v4.28.0 起使用自研轻量化在线安装器（Windows 版 336,384 字节、约 328.5 KiB；macOS/Linux 为 `installer/online/install.sh` / `install.command`）：首次安装从 GitHub 拉取 `v4.28.0` 源码、自动引导便携 Node.js 24.22.3 并完成程序构建，仅部署程序本体，不附带 ASAR、Python 运行时、媒体工具或本地模型。v4.27.0 及以前的离线安装包才包含 Python 运行时。
+- 首次安装需要可访问 GitHub 的网络；`npm install` 由便携 Node 自带的 npm 完成依赖下载。已安装目录内存在用户数据，升级请直接运行新版本安装器。
 - 窗口背景采用深色纯色近似 Mica 材质。
 
 ## 相关文档
@@ -186,7 +191,10 @@ node node_modules/electron/install.js
 - [v4.25.0 发布说明](docs/release/v4.25.0-dev.md)
 - [v4.24.0 发布说明](docs/release/v4.24.0-dev.md)
 - [v4.22.5 发布说明](docs/release/v4.22.5-dev.md)
-- [安装与打包](docs/release/packaging.md)
+- [在线安装与打包说明（现行）](installer/README.md)
+- [旧离线打包说明（v4.27.0 及以前归档）](docs/release/packaging.md)
+- [引擎迁移状态](docs/engine-migration-status.md)
+- [冷启动能力说明](冷启动能力说明.md)
 - [Wiki 原生化](docs/wiki-crawl.md)
 - [流水线下载修复](docs/pipeline-download-fix-2026-12-08/REPORT.md)
 
