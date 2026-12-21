@@ -84,6 +84,10 @@ export type SnapZone =
   | 'third-left'
   | 'third-center'
   | 'third-right'
+  | 'quarter-tl'
+  | 'quarter-tr'
+  | 'quarter-bl'
+  | 'quarter-br'
 
 /** Agent Host 生命周期状态（主进程 Supervisor 维护，渲染层只读）。 */
 export type AgentHostState = 'stopped' | 'starting' | 'ready' | 'restarting' | 'failed'
@@ -133,8 +137,76 @@ export interface AgentHostControlResult {
   error?: string
 }
 
-/** 自动化命令：投稿演练 / 本地假服务投稿 / 视觉任务计划。 */
-export type AutomationAction = 'biliDryRun' | 'biliFakeSubmit' | 'visionPlan' | 'harnessProbe'
+/** 自动化命令：投稿演练 / 本地假服务投稿 / 视觉任务计划 / 内置浏览器 / 键鼠模拟 / 模板保存。 */
+export type AutomationAction =
+  | 'biliDryRun'
+  | 'biliFakeSubmit'
+  | 'visionPlan'
+  | 'harnessProbe'
+  | 'browserNavigate'
+  | 'browserControl'
+  | 'browserCapture'
+  | 'inputSimulate'
+  | 'saveTemplate'
+
+export type AutomationBrowserCommand =
+  | 'back'
+  | 'forward'
+  | 'reload'
+  | 'stop'
+  | 'open'
+  | 'show'
+  | 'hide'
+  | 'status'
+
+export interface AutomationBounds {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export interface AutomationCapture {
+  dataUrl: string
+  width: number
+  height: number
+  source: 'browser' | 'window'
+  url?: string
+  title?: string
+}
+
+export interface AutomationInputPayload {
+  kind: 'click' | 'dblclick' | 'rightClick' | 'move' | 'down' | 'up' | 'wheel' | 'key' | 'typeText' | 'wait'
+  /** 归一化或像素坐标（内置浏览器默认按抓帧图像素尺寸等比换算）。 */
+  x?: number
+  y?: number
+  /** 坐标基准尺寸，用于将预览画面坐标映射到目标视图真实尺寸。 */
+  frameWidth?: number
+  frameHeight?: number
+  /** 滚轮增量（px）。 */
+  deltaX?: number
+  deltaY?: number
+  /** 按键或组合键，例如 "ctrl+a"、"enter"、"tab"。 */
+  keys?: string
+  /** 要输入的文本。 */
+  text?: string
+  /** 等待毫秒数。 */
+  waitMs?: number
+  /** 目标通道：browser = 内置 WebContentsView；dryRun = 仅演练记录。 */
+  target?: 'browser' | 'dryRun'
+}
+
+export interface AutomationTemplatePayload {
+  name: string
+  dataUrl: string
+}
+
+export interface AutomationTemplateInfo {
+  name: string
+  path: string
+  savedDir: string
+  count: number
+}
 
 export interface AutomationBiliPayload {
   /** 发布素材目录（bili-submit --material 的入参，优先使用）。 */
@@ -183,6 +255,16 @@ export interface AutomationRequest {
   sourcePath?: string
   /** 镜头切分粒度（秒），默认 3。 */
   shotSec?: number
+  /** 内置浏览器导航地址。 */
+  url?: string
+  /** 内置浏览器控制指令。 */
+  browserCommand?: AutomationBrowserCommand
+  /** 内置浏览器视图相对主窗客户区的矩形（CSS px）。 */
+  bounds?: AutomationBounds
+  /** 键鼠模拟指令载荷。 */
+  input?: AutomationInputPayload
+  /** 保存裁剪模板的载荷。 */
+  template?: AutomationTemplatePayload
 }
 
 export interface AutomationResult {
@@ -191,6 +273,9 @@ export interface AutomationResult {
   message: string
   plan?: AutomationBiliPlan
   vision?: AutomationVisionPlan
+  capture?: AutomationCapture
+  template?: AutomationTemplateInfo
+  browser?: { visible: boolean; url: string; title: string }
   /** 假服务返回体 / 探针结果（结构化，便于页面展示）。 */
   response?: unknown
   error?: string

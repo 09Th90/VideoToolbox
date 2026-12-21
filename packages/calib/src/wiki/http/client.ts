@@ -50,9 +50,20 @@ export interface HttpResponse {
 }
 
 const RETRY_STATUS = new Set([429, 500, 502, 503, 504, 567])
+const MAX_RETRY_ATTEMPTS = 2
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function parseRetryAfterMs(header: string | string[] | undefined): number | null {
+  const raw = Array.isArray(header) ? header[0] : header
+  if (!raw) return null
+  const secs = Number(raw.trim())
+  if (Number.isFinite(secs) && secs >= 0) return Math.min(secs * 1000, 15_000)
+  const ts = Date.parse(raw)
+  if (Number.isFinite(ts)) return Math.min(Math.max(0, ts - Date.now()), 15_000)
+  return null
 }
 
 function defaultHeaders(options: HttpRequestOptions, userAgent?: string): Record<string, string> {
@@ -60,7 +71,7 @@ function defaultHeaders(options: HttpRequestOptions, userAgent?: string): Record
     'User-Agent': userAgent || (options.mobile ? UA_MOBILE : UA),
     'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.7',
     Accept: 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
-    'Accept-Encoding': 'identity',
+    'Accept-Encoding': 'gzip, deflate, br',
     Connection: 'close'
   }
   if (options.referer) headers.Referer = options.referer
@@ -131,8 +142,13 @@ export class HttpClient {
       const url = await assertUrlAllowed(current, guard)
       await this.throttle(url.hostname)
       let raw = await this.send(url, { ...options, method, body, timeoutMs, maxBytes }, guard)
-      if (RETRY_STATUS.has(raw.status) && options.retry !== false) {
-        await this.sleep(RETRY_BACKOFF_MS)
+      let attempt = 0
+      while (RETRY_STATUS.has(raw.status) && options.retry !== false && attempt < MAX_RETRY_ATTEMPTS) {
+        const retryAfter = parseRetryAfterMs(raw.headers['retry-after'])
+        const backoff = retryAfter ?? RETRY_BACKOFF_MS * Math.pow(2, attempt)
+        attempt += 1
+        await this.sleep(backoff)
+        await this.throttle(url.hostname)
         raw = await this.send(url, { ...options, method, body, timeoutMs, maxBytes }, guard)
       }
       const location = raw.headers.location

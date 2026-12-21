@@ -55,7 +55,7 @@
    块高 194/109/326/134，宽 908；内容超量在块内滚动，不许由内容撑高把后续块下压。 */
 /* 宽屏吃满滚动体；908px 为 1180 基线冻结下限（窄于基线时不缩回，避免与内部 908 排版错位）。 */
 .lv-section { flex: none; width: max(100%, 908px); overflow: auto; padding: 0; }
-.lv-section-1 { height: 194px; }
+.lv-section-1 { height: 234px; }
 .lv-section-2 { height: 109px; }
 .lv-section-3 { height: 326px; }
 .lv-section-4 { height: 134px; }
@@ -109,6 +109,19 @@
 }
 
 .lv-grow { flex: 1; min-width: 120px; }
+
+/* 窄屏（16:10 的 1/4 窗口等）解除 908px 硬下限并允许行内控件换行 */
+@media (max-width: 1080px) {
+  .lv-section { width: 100%; min-width: 0; height: auto; min-height: 0; }
+  .lv-row { flex-wrap: wrap; }
+  .lv-actions .btn { min-width: 110px; max-width: none; }
+  .lv-label.lv-label-221,
+  .lv-label.lv-label-297 { width: 72px; }
+  .lv-combo-221,
+  .lv-combo-298,
+  .lv-btn-221 { width: auto; flex: 1 1 160px; min-width: 0; }
+  .lv-grow { min-width: 0; }
+}
 
 /* 基线控件统一 32 高，避免行高累积把后续行整体下压。 */
 .lv-row .combo,

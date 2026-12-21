@@ -262,6 +262,15 @@ export const WORK_CATALOG: WorkKnowledgeSpec[] = [
     reason: 'arcaea.wiki.gg 当前返回 403；保留已有 1 个对象。',
     sites: [],
   },
+  {
+    work: '白银之城',
+    aliases: ['Silver Palace', '白银'],
+    modes: ['bi'],
+    categoryTag: '白银之城',
+    status: 'manual',
+    reason: '2026-12-14 全球公测，暂无可审计的公开 MediaWiki API；官方公告与角色信息由预训练层手动核实补录。',
+    sites: [],
+  },
 ]
 
 export const WORK_BY_NAME = new Map(WORK_CATALOG.map((w) => [w.work, w]))

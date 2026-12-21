@@ -88,7 +88,8 @@ const OP_TITLE: Record<string, string> = {
   voiceprint: '声纹设置',
   devices: '设备刷新',
   deps: '组件补装',
-  mode: '后端模式'
+  mode: '后端模式',
+  model: '本地模型'
 }
 
 export interface LiveWorkspace {
@@ -111,6 +112,9 @@ export interface LiveWorkspace {
   voiceprintName: string
   voiceprintBusy: boolean
   backendMode: 'local' | 'cloud'
+  localModel: string
+  localModelOptions: string[]
+  localModelHint: string
   deps: LiveDepsStatus | null
   depsProgress: LiveDepsProgress | null
   installing: LiveDepsComponentKind | null
@@ -136,6 +140,7 @@ export interface LiveWorkspace {
   /** 重新读已有声纹模板（录入新声纹后手动刷新）。 */
   refreshVoiceprints: () => Promise<void>
   selectBackendMode: (mode: 'local' | 'cloud') => Promise<void>
+  selectLocalModel: (model: string) => Promise<void>
   installDeps: (component: LiveDepsComponentKind) => Promise<boolean>
   toggleOverlay: () => void
   /** 悬浮窗字号 ±2。 */
@@ -144,6 +149,8 @@ export interface LiveWorkspace {
   overlayWidthStep: (delta: number) => void
   /** 关闭鼠标穿透（穿透态下悬浮窗点不到，页面是唯一出口）。 */
   overlayDisableClickThrough: () => void
+  clearCues: () => void
+  clearLogs: () => void
   openOutDir: () => Promise<void>
 }
 
@@ -168,6 +175,7 @@ export function useLiveWorkspace({ api, events }: WorkspaceDeps): LiveWorkspace 
   const [voiceprintName, setVoiceprintName] = useState('')
   const [voiceprintBusy, setVoiceprintBusy] = useState(false)
   const [backendMode, setBackendModeState] = useState<'local' | 'cloud'>('local')
+  const [localModel, setLocalModel] = useState('')
   const [deps, setDeps] = useState<LiveDepsStatus | null>(null)
   const [depsProgress, setDepsProgress] = useState<LiveDepsProgress | null>(null)
   const [installing, setInstalling] = useState<LiveDepsComponentKind | null>(null)
@@ -175,10 +183,12 @@ export function useLiveWorkspace({ api, events }: WorkspaceDeps): LiveWorkspace 
   const [busyOp, setBusyOp] = useState<string | null>(null)
   const [notice, setNotice] = useState<LiveNotice | null>(null)
 
+  const connRef = useRef<LiveConnStatus>('idle')
   const statusRef = useRef<LiveStatus | null>(null)
   const lastStateSeqRef = useRef(0)
   const lastCuesSeqRef = useRef(0)
   const configLoadedRef = useRef(false)
+  connRef.current = conn
 
   const applyStatus = useCallback((full: LiveStatus) => {
     statusRef.current = full
@@ -243,6 +253,7 @@ export function useLiveWorkspace({ api, events }: WorkspaceDeps): LiveWorkspace 
       setVoiceprintName(String(vp.name || ''))
     }
     setBackendModeState(snapshot.backend.mode === 'cloud' ? 'cloud' : 'local')
+    if (snapshot.backend.local_model) setLocalModel(snapshot.backend.local_model)
     setTextDir(snapshot.sinks.text_dir)
   }, [liveApi])
 
@@ -398,6 +409,16 @@ export function useLiveWorkspace({ api, events }: WorkspaceDeps): LiveWorkspace 
       return
     }
     const full = extractStatus(result.result)
+    if (full) {
+      applyStatus(full)
+      lastStateSeqRef.current = 0
+      if (connRef.current === 'failed') {
+        setConn('ready')
+        setConnReason(null)
+        void backfillConfig()
+        void refreshVoiceprints()
+      }
+    }
     const name = full?.stats.source.name?.trim() ?? ''
     if (name) {
       setDevices([{ name, default: true }])
@@ -407,7 +428,7 @@ export function useLiveWorkspace({ api, events }: WorkspaceDeps): LiveWorkspace 
       setDevices([])
       setDeviceNote('empty')
     }
-  }, [liveApi, sourceKind, pushLog])
+  }, [liveApi, sourceKind, pushLog, applyStatus, backfillConfig, refreshVoiceprints])
 
   const selectSource = useCallback(
     (kind: LiveSourceKind) => {
@@ -441,13 +462,14 @@ export function useLiveWorkspace({ api, events }: WorkspaceDeps): LiveWorkspace 
 
   const selectCalib = useCallback(
     (mode: string) => {
+      if (mode === calibMode) return
+      const previous = calibMode
       setCalibMode(mode)
-      // 运行中走热更新；未运行只记录选择，下次 start 随配置生效。
-      if (statusRef.current?.running) {
-        void run('calib', { op: 'live.config.set', params: { patch: { 'calib.mode': mode } } })
-      }
+      void run('calib', { op: 'live.config.set', params: { patch: { 'calib.mode': mode } } }).then((ok) => {
+        if (!ok) setCalibMode(previous)
+      })
     },
-    [run]
+    [calibMode, run]
   )
 
   const selectVoiceprint = useCallback(
@@ -530,6 +552,37 @@ export function useLiveWorkspace({ api, events }: WorkspaceDeps): LiveWorkspace 
       }
     },
     [backendMode, run, showNotice]
+  )
+
+  const selectLocalModel = useCallback(
+    async (model: string) => {
+      const next = model.trim()
+      if (!next || next === localModel) return
+      if (statusRef.current?.running) {
+        showNotice({
+          title: '运行中不可切换模型',
+          message: '请先停止实时字幕，再切换本地模型。',
+          kind: 'warning'
+        })
+        return
+      }
+      const previous = localModel
+      setLocalModel(next)
+      const ok = await run('model', {
+        op: 'live.config.set',
+        params: { patch: { 'backend.local_model': next } }
+      })
+      if (!ok) {
+        setLocalModel(previous)
+        return
+      }
+      showNotice({
+        title: '已切换本地模型',
+        message: `下次开始将使用 ${next}。`,
+        kind: 'success'
+      })
+    },
+    [localModel, run, showNotice]
   )
 
   const installDeps = useCallback(
@@ -624,8 +677,34 @@ export function useLiveWorkspace({ api, events }: WorkspaceDeps): LiveWorkspace 
     }
   }, [liveApi, showNotice, textDir])
 
+  const clearCues = useCallback(() => {
+    setCues([])
+  }, [])
+
+  const clearLogs = useCallback(() => {
+    setLogs([])
+  }, [])
+
   const running = status?.running ?? false
   const srtPath = status?.srt_path ?? ''
+
+  const localModelOptions = useMemo(() => {
+    const raw = deps?.local_asr.faster_whisper?.available ?? []
+    const set = new Set(raw.map((item) => item.trim()).filter(Boolean))
+    const fallback = localModel || (deps?.local_asr.faster_whisper?.model ?? '')
+    if (fallback.trim()) set.add(fallback.trim())
+    return [...set]
+  }, [deps, localModel])
+
+  const effectiveLocalModel = localModel || (deps?.local_asr.faster_whisper?.model ?? '')
+  const localModelHint = useMemo(() => {
+    if (deps?.local_asr.backend === 'local-index-echo') {
+      return '当前主引擎为 Index-Echo；此项用于 faster-whisper 兜底模型'
+    }
+    if (running) return '运行中不可切换模型，停止后生效'
+    if (!localModelOptions.length) return '未在 tools/asr_model/faster-whisper 检测到完整模型'
+    return '停止态切换后立即重建本地后端'
+  }, [deps, running, localModelOptions.length])
 
   return {
     conn,
@@ -646,6 +725,9 @@ export function useLiveWorkspace({ api, events }: WorkspaceDeps): LiveWorkspace 
     voiceprintName,
     voiceprintBusy,
     backendMode,
+    localModel: effectiveLocalModel,
+    localModelOptions,
+    localModelHint,
     deps,
     depsProgress,
     installing,
@@ -669,11 +751,14 @@ export function useLiveWorkspace({ api, events }: WorkspaceDeps): LiveWorkspace 
     selectVoiceprint,
     refreshVoiceprints,
     selectBackendMode,
+    selectLocalModel,
     installDeps,
     toggleOverlay,
     overlayFontStep,
     overlayWidthStep,
     overlayDisableClickThrough,
+    clearCues,
+    clearLogs,
     openOutDir
   }
 }

@@ -21,9 +21,9 @@ import re
 import sys
 import tempfile
 
-ROOT = os.getcwd()
-if not os.path.isfile(os.path.join(ROOT, "subtitle_calib_merged.py")):
-    ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_SCRIPT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_CWD = os.getcwd()
+ROOT = _CWD if os.path.isdir(os.path.join(_CWD, "src", "calib_core")) else _SCRIPT_ROOT
 SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)

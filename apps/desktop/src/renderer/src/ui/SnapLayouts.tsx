@@ -46,6 +46,32 @@ export function SnapLayouts({ onPick }: SnapLayoutsProps) {
           <span />
         </button>
       </div>
+      <div className="snap-row">
+        <button type="button" className="snap-cell quarter" aria-label="左上 1/4" onClick={() => onPick('quarter-tl')}>
+          <span className="is-target" />
+          <span />
+          <span />
+          <span />
+        </button>
+        <button type="button" className="snap-cell quarter" aria-label="右上 1/4" onClick={() => onPick('quarter-tr')}>
+          <span />
+          <span className="is-target" />
+          <span />
+          <span />
+        </button>
+        <button type="button" className="snap-cell quarter" aria-label="左下 1/4" onClick={() => onPick('quarter-bl')}>
+          <span />
+          <span />
+          <span className="is-target" />
+          <span />
+        </button>
+        <button type="button" className="snap-cell quarter" aria-label="右下 1/4" onClick={() => onPick('quarter-br')}>
+          <span />
+          <span />
+          <span />
+          <span className="is-target" />
+        </button>
+      </div>
     </div>
   )
 }

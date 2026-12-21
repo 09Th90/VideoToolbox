@@ -278,3 +278,17 @@
 .hs-warn { color: #d6a23a; }
 .hs-dim { color: var(--text-dim); }
 .hs-info { color: var(--text); }
+
+/* 窄屏（16:10 的 1/4 窗口）：解除卡片定高并允许按钮与表单行换行 */
+@media (max-width: 1080px) {
+  .hs-scroll { padding: 10px 12px; }
+  .hs-card-1,
+  .hs-card-2 { height: auto; min-height: 0; max-height: none; }
+  .hs-actions { height: auto; flex-wrap: wrap; gap: 8px; }
+  .hs-btn-start,
+  .hs-btn-stop,
+  .hs-btn-restart { width: auto; flex: 0 1 auto; }
+  .hs-note { height: auto; overflow: visible; }
+  .hs-submit-row { height: auto; flex-wrap: wrap; gap: 8px; }
+  .hs-method-input { flex: 1 1 160px; min-width: 0; }
+}

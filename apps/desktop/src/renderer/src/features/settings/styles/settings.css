@@ -395,7 +395,8 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: 112px;
   gap: 10px;
-  height: 234px;
+  min-height: 234px;
+  height: auto;
 }
 @media (min-width: 1680px) {
   .stg-entry-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }

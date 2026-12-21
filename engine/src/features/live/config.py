@@ -171,6 +171,8 @@ HOT_KEYS: dict[str, type] = {
     "source.loop": bool,
     "backend.mode": str,
     "backend.cloud_workers": int,
+    "backend.local_model": str,
+    "backend.local_model_dir": str,
     "sinks.console": bool,
     "sinks.text_files": bool,
     "sinks.jsonl": bool,

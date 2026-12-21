@@ -142,7 +142,7 @@ function parentHwndProvider(): string | null {
 /** user32 的窗口级原语：koffi / user32 只 load 一次，拖动与厚边框补丁共用。 */
 type Win32ShellApi = {
   releaseCapture: () => boolean
-  sendMessage: (hwnd: bigint, message: number, wParam: number, lParam: number) => number
+  postMessage: (hwnd: bigint, message: number, wParam: number, lParam: number) => boolean
   getKeyState: (key: number) => number
   getWindowLong: (hwnd: bigint, index: number) => number | bigint
   setWindowLong: (hwnd: bigint, index: number, value: number | bigint) => number | bigint
@@ -175,8 +175,8 @@ function win32Shell(): Win32ShellApi {
     const user32 = loadKoffi().load('user32.dll')
     win32ShellApi = {
       releaseCapture: user32.func('bool __stdcall ReleaseCapture()'),
-      sendMessage: user32.func(
-        'intptr_t __stdcall SendMessageW(intptr_t hWnd, uint32_t msg, uintptr_t wParam, intptr_t lParam)'
+      postMessage: user32.func(
+        'bool __stdcall PostMessageW(intptr_t hWnd, uint32_t msg, uintptr_t wParam, intptr_t lParam)'
       ),
       getKeyState: user32.func('short __stdcall GetKeyState(int nVirtKey)'),
       getWindowLong: user32.func(
@@ -243,13 +243,73 @@ function enableThickFrame(win: BrowserWindow): void {
  *
  * 不用 WM_NCLBUTTONDOWN + HTCAPTION：实测这个 Chromium 窗口收到后不进移动循环
  * （见 tools/window/titlebar-dblclick-check.js --real-drag），SC_MOVE 才真的拖动。
- * 用 SendMessage 而不是 PostMessage：同线程 SendMessage 立即进窗口过程，保证左键
- * 还按着；异步投递在快速拖动里可能赶在松手之后。代价是这个 IPC 调用一直挂到松手，
- * 与改之前 CSS 拖拽区走的同一条系统移动循环，主线程阻塞口径一致。
+ * 使用异步 PostMessageW + 下一拍事件循环投递，避免在 koffi FFI / Mojo IPC 栈上
+ * 同步 SendMessageW 重入 Chromium Win32 窗口过程与模态拖动循环触发 STATUS_BREAKPOINT (0x80000003)。
  *
  * 左键已松开时直接跳过：SC_MOVE 在无按键时会进键盘移动模式，窗口会黏在光标上。
  * VT_NO_SYSTEM_MOVE=1 只做聚焦不发消息，给自动化测试用（移动循环会卡住脚本线程）。
  */
+/**
+ * 拖动前还原：最大化或铺满工作区时，先恢复到原尺寸并把标题栏锚定在光标下方，
+ * 避免无边框透明窗在 `setResizable(false)` 期间调用 SC_MOVE 无法触发系统拖动还原。
+ * 返回 true 表示执行了 unmaximize/还原，调用方需让出一拍事件循环再进 SC_MOVE，
+ * 防止同步重入 Chromium Win32 窗口过程触发 STATUS_BREAKPOINT (0x80000003)。
+ */
+function restoreWindowForDrag(win: BrowserWindow): boolean {
+  const isMax = win.isMaximized()
+  const current = win.getBounds()
+  const workArea = screen.getDisplayMatching(current).workArea
+  const coversWorkArea =
+    !isMax &&
+    current.width >= workArea.width - 8 &&
+    current.height >= workArea.height - 8
+  if (!isMax && !coversWorkArea) return false
+
+  const cursor = screen.getCursorScreenPoint()
+  const ratioX = Math.max(
+    0.1,
+    Math.min(0.9, (cursor.x - current.x) / Math.max(1, current.width))
+  )
+
+  if (isMax) {
+    if (!win.isResizable()) win.setResizable(true)
+    win.unmaximize()
+  }
+
+  const applyAnchoredBounds = (): void => {
+    if (win.isDestroyed()) return
+    const nowCursor = screen.getCursorScreenPoint()
+    const restored = isMax
+      ? win.getBounds()
+      : {
+          width: Math.min(MAIN_WINDOW_WIDTH, workArea.width),
+          height: Math.min(MAIN_WINDOW_HEIGHT, workArea.height)
+        }
+    const width = Math.min(restored.width, workArea.width)
+    const height = Math.min(restored.height, workArea.height)
+    const x = Math.round(
+      Math.max(
+        workArea.x,
+        Math.min(nowCursor.x - width * ratioX, workArea.x + workArea.width - width)
+      )
+    )
+    const y = Math.round(
+      Math.max(
+        workArea.y,
+        Math.min(nowCursor.y - 24, workArea.y + workArea.height - height)
+      )
+    )
+    win.setBounds({ x, y, width, height })
+  }
+
+  if (isMax) {
+    setTimeout(applyAnchoredBounds, 16)
+  } else {
+    applyAnchoredBounds()
+  }
+  return true
+}
+
 function beginSystemMove(win: BrowserWindow): void {
   if (process.platform !== 'win32' || win.isDestroyed()) return
   if (process.env['VT_NO_SYSTEM_MOVE'] === '1') return
@@ -257,8 +317,20 @@ function beginSystemMove(win: BrowserWindow): void {
     const hwnd = win.getNativeWindowHandle().readBigUInt64LE(0)
     const api = win32Shell()
     if (api.getKeyState(0x01 /* VK_LBUTTON */) >= 0) return
-    api.releaseCapture()
-    api.sendMessage(hwnd, 0x0112 /* WM_SYSCOMMAND */, 0xf012 /* SC_MOVE | HTCAPTION */, 0)
+    const didRestore = restoreWindowForDrag(win)
+    const startMoveLoop = (): void => {
+      if (win.isDestroyed()) return
+      try {
+        const innerApi = win32Shell()
+        if (innerApi.getKeyState(0x01 /* VK_LBUTTON */) >= 0) return
+        innerApi.releaseCapture()
+        innerApi.postMessage(hwnd, 0x0112 /* WM_SYSCOMMAND */, 0xf012 /* SC_MOVE | HTCAPTION */, 0)
+      } catch (error) {
+        console.warn('[window] 发起系统拖动失败:', error)
+      }
+    }
+    // 始终让出事件循环，避免在 ipcMain.on / maximize 还原回调栈内重入 Win32 窗口过程。
+    setTimeout(startMoveLoop, didRestore ? 32 : 0)
   } catch (error) {
     console.warn('[window] 发起系统拖动失败:', error)
   }
@@ -307,16 +379,21 @@ function toggleMaximizeWindow(win: BrowserWindow): void {
  * 所以最大化时 setResizable(false) 就能把这条热区收掉，双击回到客户区；还原时再开回来。
  */
 function syncResizableWithMaximized(win: BrowserWindow): void {
-  if (win.isDestroyed()) return
-  win.setResizable(!win.isMaximized())
+  setTimeout(() => {
+    if (win.isDestroyed()) return
+    const shouldBeResizable = !win.isMaximized()
+    if (win.isResizable() !== shouldBeResizable) {
+      win.setResizable(shouldBeResizable)
+    }
+  }, 0)
 }
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: MAIN_WINDOW_WIDTH,
     height: MAIN_WINDOW_HEIGHT,
-    minWidth: 880,
-    minHeight: 620,
+    minWidth: 640,
+    minHeight: 400,
     frame: false,
     resizable: true,
     // ADR-0003 §10.2：主窗口透明是播放器子窗口方案的横切生产变更——
@@ -491,13 +568,14 @@ ipcMain.on(WINDOW_SEND_CHANNELS.snapTo, (_event, zone: unknown) => {
   const value = String(zone)
   const area = screen.getDisplayMatching(mainWindow.getBounds()).workArea
   const { x, y, width, height } = area
-  const half = Math.round(width / 2)
+  const halfW = Math.round(width / 2)
+  const halfH = Math.round(height / 2)
   const third = Math.round(width / 3)
   const rect =
     value === 'left'
-      ? { x, y, width: half, height }
+      ? { x, y, width: halfW, height }
       : value === 'right'
-        ? { x: x + half, y, width: width - half, height }
+        ? { x: x + halfW, y, width: width - halfW, height }
         : value === 'left-wide'
           ? { x, y, width: width - third, height }
           : value === 'right-wide'
@@ -508,10 +586,27 @@ ipcMain.on(WINDOW_SEND_CHANNELS.snapTo, (_event, zone: unknown) => {
                 ? { x: x + third, y, width: third, height }
                 : value === 'third-right'
                   ? { x: x + third * 2, y, width: width - third * 2, height }
-                  : null
+                  : value === 'quarter-tl'
+                    ? { x, y, width: halfW, height: halfH }
+                    : value === 'quarter-tr'
+                      ? { x: x + halfW, y, width: width - halfW, height: halfH }
+                      : value === 'quarter-bl'
+                        ? { x, y: y + halfH, width: halfW, height: height - halfH }
+                        : value === 'quarter-br'
+                          ? { x: x + halfW, y: y + halfH, width: width - halfW, height: height - halfH }
+                          : null
   if (!rect) return
-  if (mainWindow.isMaximized()) mainWindow.unmaximize()
-  mainWindow.setBounds(rect)
+  const win = mainWindow
+  const wasMaximized = win.isMaximized()
+  if (!win.isResizable()) win.setResizable(true)
+  if (wasMaximized) {
+    win.unmaximize()
+    setTimeout(() => {
+      if (!win.isDestroyed()) win.setBounds(rect)
+    }, 0)
+    return
+  }
+  win.setBounds(rect)
 })
 
 // player:rect 独立平面（单向 send，同 win: 口径；ADR-0003 §10.5）：

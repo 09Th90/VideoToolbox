@@ -216,6 +216,20 @@
   padding-top: 27px;
 }
 .vc-drop-actions .btn { width: 100%; }
+
+/* 窄屏（16:10 的 1/4 窗口）：收紧页边距，命令栏与拖放区允许换行不裁切 */
+@media (max-width: 1080px) {
+  .sub-sheet { inset: 10px 12px; }
+  #page-subtitle .seg-top,
+  #page-subtitle .stack-host { margin-left: 12px; margin-right: 12px; }
+  .vc-cmdbar { height: auto; flex-wrap: wrap; gap: 8px; }
+  .vc-combo-mode,
+  .vc-combo-language { width: auto; flex: 1 1 130px; min-width: 0; }
+  .vc-combo-format { width: auto; flex: 0 1 110px; min-width: 0; }
+  .vc-dropzone { height: auto; min-height: 120px; flex-wrap: wrap; gap: 12px; }
+  .vc-drop-actions { width: auto; flex-direction: row; padding-top: 0; }
+  .vc-drop-actions .btn { width: auto; }
+}
 .vc-drop-actions .btn-primary:not(:disabled),
 .vc-record {
   background: #73ffa8;

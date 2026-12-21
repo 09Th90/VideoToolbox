@@ -214,6 +214,15 @@
   .ed-video-col { flex: 1 1 641px; min-width: 480px; }
   .ed-video-host { flex: 1; height: auto; min-height: 0; }
 }
+
+/* 矮屏 / 窄屏（16:10 的 1/4 窗口）：解除 421/393/641 写死值，避免视频区压没状态栏与时间轴 */
+@media (max-height: 700px) {
+  .ed-hsplit { flex: 1 1 auto; height: auto; min-height: 180px; }
+  .ed-video-host { flex: 1 1 auto; height: auto; min-height: 150px; }
+}
+@media (max-width: 1080px) {
+  .ed-video-col { flex: 1 1 0; min-width: 0; }
+}
 .ed-cue-table {
   flex: 1;
   min-height: 0;

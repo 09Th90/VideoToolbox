@@ -139,6 +139,84 @@ export async function mwWikitext(
   return ''
 }
 
+interface MwBatchRevisionsResponse {
+  query?: {
+    normalized?: Array<{ from?: string; to?: string }>
+    redirects?: Array<{ from?: string; to?: string }>
+    pages?: Record<string, unknown> | Array<Record<string, unknown>>
+  }
+}
+
+/**
+ * 批量拉取页面源码（每次最多 50 个标题，默认 25），把 N 次串行请求压成 ~N/25 次。
+ * 自动处理 normalized / redirects 映射，返回的 Map 键始终为调用方传入的原始标题。
+ */
+export async function mwWikitextBatch(
+  http: HttpClient,
+  api: string,
+  titles: string[],
+  options: MwOptions & { chunkSize?: number } = {}
+): Promise<Map<string, string>> {
+  const result = new Map<string, string>()
+  if (!api || !titles.length) return result
+  const unique = [...new Set(titles.map((t) => t.trim()).filter(Boolean))]
+  const chunkSize = Math.max(1, Math.min(50, options.chunkSize ?? 25))
+  for (let i = 0; i < unique.length; i += chunkSize) {
+    const chunk = unique.slice(i, i + chunkSize)
+    const url = apiUrl(
+      api,
+      {
+        action: 'query',
+        prop: 'revisions',
+        titles: chunk.join('|'),
+        rvprop: 'content',
+        rvslots: 'main',
+        redirects: 1,
+      },
+      options.formatVersion ?? 1
+    )
+    const data = await http.getJson<MwBatchRevisionsResponse>(url, {
+      referer: options.referer,
+      timeoutMs: options.timeoutMs,
+      maxBytes: options.maxBytes,
+    })
+    const query = data.query
+    if (!query) continue
+    const normMap = new Map<string, string>()
+    for (const n of query.normalized ?? []) {
+      if (n.from && n.to) normMap.set(n.from, n.to)
+    }
+    const redirMap = new Map<string, string>()
+    for (const r of query.redirects ?? []) {
+      if (r.from && r.to) redirMap.set(r.from, r.to)
+    }
+    const pages = query.pages
+    const list = Array.isArray(pages) ? pages : pages && typeof pages === 'object' ? Object.values(pages) : []
+    const contentByTitle = new Map<string, string>()
+    for (const page of list as Array<Record<string, unknown>>) {
+      const pageTitle = typeof page.title === 'string' ? page.title : ''
+      if (!pageTitle || 'missing' in page) continue
+      const revisionsList = (page.revisions as Array<Record<string, unknown>> | undefined) ?? []
+      const first = revisionsList[0] ?? {}
+      const slots = (first.slots as Record<string, Record<string, unknown>> | undefined) ?? {}
+      const main = slots.main ?? {}
+      const content = main.content ?? main['*'] ?? first['*'] ?? ''
+      if (typeof content === 'string' && content.trim()) contentByTitle.set(pageTitle, content)
+    }
+    for (const orig of chunk) {
+      let resolved = normMap.get(orig) ?? orig
+      const seen = new Set<string>()
+      while (redirMap.has(resolved) && !seen.has(resolved)) {
+        seen.add(resolved)
+        resolved = redirMap.get(resolved)!
+      }
+      const text = contentByTitle.get(resolved) ?? contentByTitle.get(orig)
+      if (text) result.set(orig, text)
+    }
+  }
+  return result
+}
+
 interface MwCategoryResponse {
   query?: { categorymembers?: Array<{ title?: string }> }
   continue?: { cmcontinue?: string }

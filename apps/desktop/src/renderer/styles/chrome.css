@@ -167,11 +167,18 @@
 .snap-cell.wide span:last-child { flex: 1; }
 .snap-cell.narrow span:first-child { flex: 1; }
 .snap-cell.narrow span:last-child { flex: 2; }
+.snap-cell.quarter {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
 .snap-cell:hover {
   border-color: var(--accent);
   background: #e6f5f6;
 }
 .snap-cell:hover span { background: var(--accent); }
+.snap-cell.quarter:hover span { background: #c3c8cd; }
+.snap-cell.quarter:hover span.is-target { background: var(--accent); }
 
 /* ---------------- 左侧导航：从 48px 直通窗口底部 ---------------- */
 .nav {

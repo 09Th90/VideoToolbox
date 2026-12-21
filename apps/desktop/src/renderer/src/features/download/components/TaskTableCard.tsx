@@ -25,12 +25,19 @@ export function TaskTableCard({ workspace }: { workspace: DownloadWorkspace }) {
     pauseSelected,
     resumeSelected,
     retrySelected,
+    clearFinished,
     concurrency,
     setConcurrency
   } = workspace
   const selectedTask = tasks.find((task) => task.jobId === selectedJobId) || null
-  const hasActive = tasks.some(
-    (task) => task.state !== 'canceled' && task.state !== 'completed' && task.state !== 'failed'
+  const canCancel =
+    selectedTask !== null &&
+    selectedTask.state !== 'canceled' &&
+    selectedTask.state !== 'completed' &&
+    selectedTask.state !== 'failed' &&
+    selectedTask.state !== 'cancelling'
+  const hasFinished = tasks.some(
+    (task) => task.state === 'canceled' || task.state === 'completed' || task.state === 'failed'
   )
   const canPause = selectedTask?.state === 'downloading'
   const canResume = selectedTask?.state === 'paused'
@@ -78,10 +85,18 @@ export function TaskTableCard({ workspace }: { workspace: DownloadWorkspace }) {
         <Btn
           small
           className="dl-btn-cancel"
-          disabled={!selectedJobId || !hasActive}
+          disabled={!canCancel}
           onClick={() => void cancelSelected()}
         >
           取消选中任务
+        </Btn>
+        <Btn
+          small
+          className="dl-btn-clear"
+          disabled={!hasFinished}
+          onClick={clearFinished}
+        >
+          清理已结束
         </Btn>
       </div>
 
@@ -133,7 +148,7 @@ export function TaskTableCard({ workspace }: { workspace: DownloadWorkspace }) {
                     <td title={task.jobId}>{task.jobId}</td>
                     <td title={task.url}>{displayUrl(task.url)}</td>
                     <td>{task.quality}</td>
-                    <td>{pctText}</td>
+                    <td title={task.detail || undefined}>{pctText}</td>
                     <td>{speedText}</td>
                     <td>{etaText}</td>
                     <td>
@@ -141,7 +156,7 @@ export function TaskTableCard({ workspace }: { workspace: DownloadWorkspace }) {
                       {task.attempt > 1 ? <span className="dl-attempt">第 {task.attempt} 次</span> : null}
                       {task.partial ? <span className="dl-residual">存在残留</span> : null}
                     </td>
-                    <td title={task.dir || task.url}>
+                    <td title={task.dir || task.error || task.url}>
                       {task.dir ? (
                         <span className="dl-dir-cell">
                           <span className="dl-dir-text">{task.dir}</span>
@@ -157,7 +172,7 @@ export function TaskTableCard({ workspace }: { workspace: DownloadWorkspace }) {
                           </button>
                         </span>
                       ) : (
-                        task.state === 'failed' && task.error
+                        (task.state === 'failed' || task.state === 'canceled') && task.error
                           ? task.error
                           : <span className="dim">—</span>
                       )}

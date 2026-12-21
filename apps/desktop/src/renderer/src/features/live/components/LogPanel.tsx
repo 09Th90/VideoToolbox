@@ -9,10 +9,11 @@ import type { LiveLogLine } from '../live-types'
 
 interface LogPanelProps {
   entries: LiveLogLine[]
+  onClear?: () => void
   className?: string
 }
 
-export function LogPanel({ entries, className = '' }: LogPanelProps) {
+export function LogPanel({ entries, onClear, className = '' }: LogPanelProps) {
   const [collapsed, setCollapsed] = useState(false)
   const failed = entries.filter((entry) => entry.tone === 'err').length
 
@@ -22,6 +23,11 @@ export function LogPanel({ entries, className = '' }: LogPanelProps) {
         <span className="lv-grow lv-note">
           {entries.length ? `共 ${entries.length} 条，最新在底部` : '等待实时字幕输出…'}
         </span>
+        {onClear ? (
+          <Btn small disabled={entries.length === 0} onClick={onClear}>
+            清空
+          </Btn>
+        ) : null}
         <Btn small onClick={() => setCollapsed((value) => !value)}>
           {collapsed ? '展开' : '折叠'}
         </Btn>

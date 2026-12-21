@@ -59,8 +59,18 @@ export function LiveFeaturePage({ active, api, config, events, shell = null }: F
           ) : null}
 
           {failed ? (
-            <div className="lv-banner lv-banner-error" role="status">
-              实时字幕服务未连接：{workspace.connReason || '未知原因'}；可点「刷新设备」重试。
+            <div className="lv-banner lv-banner-error lv-row" role="status">
+              <span className="lv-grow">
+                实时字幕服务未连接：{workspace.connReason || '未知原因'}。
+              </span>
+              <button
+                type="button"
+                className="btn lv-size-btn"
+                disabled={busy}
+                onClick={() => void workspace.refresh()}
+              >
+                重试连接
+              </button>
             </div>
           ) : null}
 
@@ -94,7 +104,13 @@ export function LiveFeaturePage({ active, api, config, events, shell = null }: F
                 <ParamPanel
                   calibMode={workspace.calibMode}
                   srtEnabled={workspace.srtEnabled}
+                  localModel={workspace.localModel}
+                  localModelOptions={workspace.localModelOptions}
+                  localModelHint={workspace.localModelHint}
+                  running={workspace.running}
+                  busy={busy}
                   onCalibChange={workspace.selectCalib}
+                  onLocalModelChange={(model) => void workspace.selectLocalModel(model)}
                 />
                 <ControlBar
                   running={workspace.running}
@@ -132,9 +148,9 @@ export function LiveFeaturePage({ active, api, config, events, shell = null }: F
                 className="lv-section lv-section-2"
               />
 
-              <CueTable cues={workspace.cues} className="lv-section lv-section-3" />
+              <CueTable cues={workspace.cues} onClear={workspace.clearCues} className="lv-section lv-section-3" />
 
-              <LogPanel entries={workspace.logs} className="lv-section lv-section-4" />
+              <LogPanel entries={workspace.logs} onClear={workspace.clearLogs} className="lv-section lv-section-4" />
         </div>
       </div>
     </section>

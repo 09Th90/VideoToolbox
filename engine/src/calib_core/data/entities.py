@@ -44,6 +44,29 @@ for _asr_item in ENTITIES_ASR:
     if _asr_item.note and _asr_item.note not in (_asr_entity.note or ""):
         _asr_entity.note = ((_asr_entity.note + "；") if _asr_entity.note else "") + _asr_item.note
 
+try:
+    from .entities_pretrain_20261220 import ENTITIES_PRETRAIN_20261220  # generated 2026-12-20
+except ImportError:
+    ENTITIES_PRETRAIN_20261220 = ()
+
+# 预训练实体增量：仅合并官方名/外文名/别名/备注，绝不注入未实测的推测 variants。
+for _pt_item in ENTITIES_PRETRAIN_20261220:
+    _pt_entity = _asr_pick_entity(_pt_item.canonical, _pt_item.modes)
+    if _pt_entity is None:
+        ENTITIES.append(_pt_item)
+        continue
+    _pt_entity.modes = tuple(dict.fromkeys(tuple(_pt_entity.modes) + tuple(_pt_item.modes)))
+    if not _pt_entity.en and _pt_item.en:
+        _pt_entity.en = _pt_item.en
+    if not _pt_entity.ja and _pt_item.ja:
+        _pt_entity.ja = _pt_item.ja
+    if not _pt_entity.ko and _pt_item.ko:
+        _pt_entity.ko = _pt_item.ko
+    if _pt_item.aliases:
+        _pt_entity.aliases = tuple(dict.fromkeys(tuple(_pt_entity.aliases) + tuple(_pt_item.aliases)))
+    if _pt_item.note and _pt_item.note not in (_pt_entity.note or ""):
+        _pt_entity.note = ((_pt_entity.note + "；") if _pt_entity.note else "") + _pt_item.note
+
 for _songs, _modes, _label in (
         (_MUSIC_WW, ("bi", "react"), "鸣潮·先约电台"),
         (_MUSIC_AK, ("ak", "react"), "明日方舟·塞壬唱片"),

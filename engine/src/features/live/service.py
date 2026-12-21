@@ -417,10 +417,12 @@ class LiveService:
         payload = dict(payload or {})
         rejected_vp: list[str] = []
         if self.is_running:
-            # 运行中换目标会让已经上屏的历史字幕与新目标混在一起；声纹配置
-            # 只允许停止态修改，页面也会在运行时禁用这些控件。
+            # 运行中换目标会让已经上屏的历史字幕与新目标混在一起；声纹与本地
+            # 模型配置只允许停止态修改，页面也会在运行时禁用这些控件。
             for key in list(payload):
-                if key.startswith("voiceprint."):
+                if key.startswith("voiceprint.") or key in (
+                    "backend.local_model", "backend.local_model_dir"
+                ):
                     payload.pop(key, None)
                     rejected_vp.append(key)
         applied, rejected = self.cfg.hot_update(payload)
@@ -447,6 +449,8 @@ class LiveService:
             self.calibrator.enabled = bool(applied["calib.enabled"])
         if "backend.mode" in applied:
             self.router.set_mode(str(applied["backend.mode"]))
+        if any(k in applied for k in ("backend.local_model", "backend.local_model_dir")) and not self.is_running:
+            self.reload_local()
         if any(k.startswith("source.") for k in applied) and self.is_running:
             self.switch_source(
                 self.cfg.get("source", "type", "loopback"),

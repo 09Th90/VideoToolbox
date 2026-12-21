@@ -106,7 +106,9 @@ export const WORK_ALIASES: Record<string, string[]> = {
   明日方舟: ['明日方舟', 'arknights', '方舟'],
   终末地: ['终末地', 'endfield', '明日方舟终末地'],
   战双: ['战双', '战双帕弥什', 'punishing gray raven', 'pgr'],
-  边狱巴士: ['边狱巴士', '边狱公司', 'limbus']
+  边狱巴士: ['边狱巴士', '边狱公司', 'limbus'],
+  白银之城: ['白银之城', 'silver palace'],
+  不完全燃烧: ['不完全燃烧', 'burn nor blaze']
 }
 
 /** 来源分级（域名后缀 -> 级别）；用于排序与标注。 */

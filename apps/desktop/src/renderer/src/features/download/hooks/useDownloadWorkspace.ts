@@ -23,7 +23,7 @@ import type { FeatureConfigApi, FeatureEventsApi } from '../../../app/feature-ty
 import type { LogEntry } from '../../../ui/primitives'
 import { consumeDownloadUrl, onIntake } from '../../../app/intake'
 import { onJobEvent, sendJobCommand } from '../../../lib/job-controls'
-import { fmtBytes, nowClock } from '../../../lib/format'
+import { fmtBytes, fmtDuration, nowClock } from '../../../lib/format'
 import { useToast } from '../../../ui/primitives'
 import {
   cancelDownload,
@@ -164,11 +164,13 @@ export interface DownloadWorkspace {
   selectTask: (jobId: string) => void
   selectedProgress: { pct: number; label: string }
   canStart: boolean
+  submitByEnter: () => Promise<void>
   addDownload: () => Promise<void>
   cancelSelected: () => Promise<void>
   pauseSelected: () => Promise<void>
   resumeSelected: () => Promise<void>
   retrySelected: () => Promise<void>
+  clearFinished: () => void
   logs: LogEntry[]
   pushLog: (text: string, level?: LogLevel) => void
   copyPath: (text: string) => Promise<void>
@@ -607,7 +609,7 @@ export function useDownloadWorkspace({
 
   /* ---------------- 取消选中 ---------------- */
   const cancelSelected = async (): Promise<void> => {
-    const task = tasks.find((item) => item.jobId === selectedJobId)
+    const task = tasksRef.current.find((item) => item.jobId === selectedJobId)
     if (!task) {
       toast('提示', '请先在任务列表中选中要取消的任务', 'warning')
       return
@@ -745,11 +747,42 @@ export function useDownloadWorkspace({
 
   const selectTask = (jobId: string): void => setSelectedJobId(jobId)
 
+  const clearFinished = (): void => {
+    const before = tasksRef.current
+    const kept = before.filter((task) => !TERMINAL_STATES.has(task.state))
+    const removed = before.length - kept.length
+    if (removed === 0) return
+    setTasks(kept)
+    if (selectedJobId && !kept.some((task) => task.jobId === selectedJobId)) {
+      setSelectedJobId(kept[0]?.jobId ?? null)
+    }
+    pushLog(`[队列] 已清理 ${removed} 个已结束任务`, 'dim')
+  }
+
+  const urlMatched = url.trim().length > 0 && url.trim() === detectedUrl
+  const canStart = qualities.length > 0 && selectedQuality >= 0 && urlMatched
+
+  const submitByEnter = async (): Promise<void> => {
+    if (probing) return
+    if (canStart) {
+      await addDownload()
+    } else {
+      await detect()
+    }
+  }
+
   const selectedTask = tasks.find((task) => task.jobId === selectedJobId) || null
   const selectedProgress = useMemo(() => {
     if (!selectedTask) return { pct: 0, label: '等待检测' }
     if (selectedTask.state === 'downloading') {
-      return { pct: selectedTask.pct, label: `${selectedTask.pct.toFixed(1)}%` }
+      const parts = [`${selectedTask.pct.toFixed(1)}%`]
+      if (selectedTask.speed !== null && selectedTask.speed > 0) {
+        parts.push(`${fmtBytes(selectedTask.speed)}/s`)
+      }
+      if (selectedTask.eta !== null && selectedTask.eta >= 0) {
+        parts.push(`剩余 ${fmtDuration(selectedTask.eta)}`)
+      }
+      return { pct: selectedTask.pct, label: parts.join(' · ') }
     }
     return { pct: selectedTask.state === 'queued' ? 0 : selectedTask.pct, label: DOWNLOAD_STATE_TEXT[selectedTask.state] }
   }, [selectedTask])
@@ -786,12 +819,14 @@ export function useDownloadWorkspace({
     selectedJobId,
     selectTask,
     selectedProgress,
-    canStart: qualities.length > 0 && selectedQuality >= 0,
+    canStart,
+    submitByEnter,
     addDownload,
     cancelSelected,
     pauseSelected,
     resumeSelected,
     retrySelected,
+    clearFinished,
     logs,
     pushLog,
     copyPath,

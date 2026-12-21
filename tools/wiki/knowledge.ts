@@ -13,7 +13,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
 import { HttpClient } from '../../packages/calib/src/wiki/http/client'
-import { allPagesPrefix, categoryMembers, mwWikitext } from '../../packages/calib/src/wiki/mediawiki'
+import { allPagesPrefix, categoryMembers, mwWikitext, mwWikitextBatch } from '../../packages/calib/src/wiki/mediawiki'
 import type {
   KnowledgeConflict,
   KnowledgeEntry,
@@ -34,6 +34,8 @@ interface Options {
   limit: number
   maxPagesPerSource: number
   resume: boolean
+  maxAgeDays: number
+  batchSize: number
 }
 
 function parseArgs(argv: string[]): Options {
@@ -45,6 +47,8 @@ function parseArgs(argv: string[]): Options {
   let limit = 0
   let maxPagesPerSource = 350
   let resume = true
+  let maxAgeDays = 7
+  let batchSize = 25
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i]!
     if (a === '--out' && argv[i + 1]) out = resolve(argv[++i]!)
@@ -53,13 +57,15 @@ function parseArgs(argv: string[]): Options {
     else if (a === '--work' && argv[i + 1]) works.push(argv[++i]!)
     else if (a === '--limit' && argv[i + 1]) limit = Number(argv[++i]!)
     else if (a === '--max-pages' && argv[i + 1]) maxPagesPerSource = Number(argv[++i]!)
+    else if (a === '--max-age-days' && argv[i + 1]) maxAgeDays = Math.max(0, Number(argv[++i]!))
+    else if (a === '--batch-size' && argv[i + 1]) batchSize = Math.max(1, Math.min(50, Number(argv[++i]!)))
     else if (a === '--no-resume') resume = false
     else if (a === '--help' || a === '-h') {
-      console.log('usage: node tools/wiki/knowledge.mjs [--work 明日方舟] [--limit N] [--out file] [--cache dir] [--registry entities_before.json] [--max-pages N] [--no-resume]')
+      console.log('usage: node tools/wiki/knowledge.mjs [--work 明日方舟] [--limit N] [--out file] [--cache dir] [--registry entities_before.json] [--max-pages N] [--max-age-days N] [--batch-size N] [--no-resume]')
       process.exit(0)
     }
   }
-  return { root, out, cache, registry, works, limit, maxPagesPerSource, resume }
+  return { root, out, cache, registry, works, limit, maxPagesPerSource, resume, maxAgeDays, batchSize }
 }
 
 function sha1(text: string): string {
@@ -94,31 +100,27 @@ function pageCachePath(cacheDir: string, work: string, title: string): string {
   return join(cacheDir, encodeURIComponent(work), `${sha1(title)}.json`)
 }
 
-async function fetchPage(
-  http: HttpClient,
-  site: KnowledgeSite,
-  title: string,
-  cacheDir: string,
-  work: string,
-  resume: boolean,
-): Promise<string> {
+function readCachedPage(cacheDir: string, work: string, title: string, resume: boolean, maxAgeDays: number): string | null {
+  if (!resume) return null
   const path = pageCachePath(cacheDir, work, title)
-  if (resume && existsSync(path)) {
-    try {
-      const cached = JSON.parse(readFileSync(path, 'utf8')) as { wikitext?: string }
-      if (typeof cached.wikitext === 'string') return cached.wikitext
-    } catch {
-      // 缓存坏了就重新抓。
+  if (!existsSync(path)) return null
+  try {
+    const cached = JSON.parse(readFileSync(path, 'utf8')) as { wikitext?: string; fetched?: string }
+    if (typeof cached.wikitext !== 'string') return null
+    if (maxAgeDays > 0 && cached.fetched) {
+      const ageMs = Date.now() - Date.parse(cached.fetched)
+      if (Number.isFinite(ageMs) && ageMs > maxAgeDays * 86_400_000) return null
     }
+    return cached.wikitext
+  } catch {
+    return null
   }
-  const wikitext = await mwWikitext(http, site.api, title, {
-    referer: site.referer,
-    timeoutMs: 20000,
-    maxBytes: 2_000_000,
-  })
+}
+
+function writeCachedPage(cacheDir: string, work: string, site: KnowledgeSite, title: string, wikitext: string): void {
+  const path = pageCachePath(cacheDir, work, title)
   mkdirSync(dirname(path), { recursive: true })
   writeFileSync(path, JSON.stringify({ title, api: site.api, fetched: new Date().toISOString(), wikitext }), 'utf8')
-  return wikitext
 }
 
 async function titlesForSite(
@@ -193,14 +195,40 @@ async function main(): Promise<void> {
       let fetched = 0
       let extracted = 0
       let skippedExisting = 0
+      const pageTexts = new Map<string, string>()
+      const uncached: string[] = []
+      for (const { title } of titles) {
+        const hit = readCachedPage(opt.cache, work.work, title, opt.resume, opt.maxAgeDays)
+        if (hit !== null) pageTexts.set(title, hit)
+        else uncached.push(title)
+      }
+      if (uncached.length) {
+        const batched = await mwWikitextBatch(http, site.api, uncached, {
+          referer: site.referer,
+          timeoutMs: 25000,
+          maxBytes: 4_000_000,
+          chunkSize: opt.batchSize,
+        })
+        for (const [title, text] of batched) {
+          pageTexts.set(title, text)
+          writeCachedPage(opt.cache, work.work, site, title, text)
+        }
+      }
       for (const { title, categories } of titles) {
         if (opt.limit > 0 && entries.length - before >= opt.limit) break
-        let wikitext = ''
-        try {
-          wikitext = await fetchPage(http, site, title, opt.cache, work.work, opt.resume)
-        } catch (e) {
-          skipped.push({ work: work.work, pageTitle: title, source: site.name, reason: `fetch: ${(e as Error).message}` })
-          continue
+        let wikitext = pageTexts.get(title) ?? ''
+        if (!wikitext) {
+          try {
+            wikitext = await mwWikitext(http, site.api, title, {
+              referer: site.referer,
+              timeoutMs: 20000,
+              maxBytes: 2_000_000,
+            })
+            if (wikitext) writeCachedPage(opt.cache, work.work, site, title, wikitext)
+          } catch (e) {
+            skipped.push({ work: work.work, pageTitle: title, source: site.name, reason: `fetch: ${(e as Error).message}` })
+            continue
+          }
         }
         if (!wikitext.trim()) {
           skipped.push({ work: work.work, pageTitle: title, source: site.name, reason: 'empty wikitext' })

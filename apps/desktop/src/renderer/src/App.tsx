@@ -109,7 +109,11 @@ function useTitlebarGesture(): {
   }, [])
 
   const onDoubleClick = useCallback((event: ReactMouseEvent<HTMLDivElement>): void => {
-    if (isTitlebarInteractive(event.target) || suppressDoubleClick.current) return
+    if (isTitlebarInteractive(event.target)) return
+    if (suppressDoubleClick.current) {
+      suppressDoubleClick.current = false
+      return
+    }
     window.winControls?.toggleMaximize()
   }, [])
 
@@ -378,6 +382,20 @@ function Shell() {
 
   useEffect(() => clearSnapTimer, [])
 
+  useEffect(() => {
+    if (!snapOpen) return
+    const onBlur = (): void => closeSnap()
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') closeSnap()
+    }
+    window.addEventListener('blur', onBlur)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('blur', onBlur)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [snapOpen])
+
   return (
     <div className="app-frame">
       <div
@@ -432,6 +450,7 @@ function Shell() {
             type="button"
             className="win-btn win-close"
             title="关闭"
+            aria-label="关闭"
             onClick={() => window.winControls?.close()}
           >
             <Icon name="winClose" size={12} />

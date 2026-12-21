@@ -2,15 +2,25 @@
 import type { KnowledgeEntry, KnowledgeKind, KnowledgeSite } from './types.js'
 import { SKIP_TITLE_RE } from '../sites.js'
 
-const FIELD_RX = /\|\s*([^=\n|{}]{1,24})\s*=\s*([^\n]*)/g
+const FIELD_RX = /\|\s*([^=\n|{}]{1,32})\s*=\s*([^\n]*)/g
 
 const NAME_FIELDS = [
-  '本体名', '中文名', '中文译名', '国服名称', '官译', '官方译名', '角色名', '干员名',
-  '机体名称', '人形名称', '曲名', '歌曲名', '名称', '标题', '本名', '姓名',
+  '本体名', '中文名', '中文名称', '中文译名', '国服名称', '官方名称', '官译', '官方译名',
+  '角色名', '角色名称', '干员名', '干员代号', '机体名称', '人形名称', '曲名', '歌曲名',
+  '名称', '标题', '本名', '姓名',
 ]
-const EN_FIELDS = ['干员外文名', '外文名', '英文名', '英文', '英文译名', 'English', 'EN', 'en']
-const JA_FIELDS = ['干员名jp', '干员名JP', '日文名', '日文', '日文译名', 'Japanese', 'JA', 'ja']
-const KO_FIELDS = ['韩文名', '韩文', '韩文译名', 'Korean', 'KO', 'ko']
+const EN_FIELDS = [
+  '干员外文名', '外文名', '外文名称', '英文名', '英文名称', '英文', '英文译名',
+  'English', 'English name', 'EN', 'en', 'name_en',
+]
+const JA_FIELDS = [
+  '干员名jp', '干员名JP', '日文名', '日文名称', '日文', '日文译名',
+  'Japanese', 'Japanese name', 'JA', 'ja', 'name_ja',
+]
+const KO_FIELDS = [
+  '韩文名', '韩文名称', '韩文', '韩文译名',
+  'Korean', 'Korean name', 'KO', 'ko', 'name_ko',
+]
 const ALIAS_FIELDS = ['别名', '别称', '其他译名', '曾用名', '代号', '简称', '昵称', '外号']
 
 const BAD_CANONICAL = /^(角色|人物|干员|构造体|共鸣者|人形|NPC|npc|待定|未知|无|暂无|编辑|首页|图鉴|一览|列表|导航|模板|分类|文件|测试)$/u

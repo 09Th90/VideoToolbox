@@ -444,7 +444,7 @@ export class DownloadQueueService {
       current.status !== 'failed' &&
       Date.now() < deadline
     ) {
-      await this.sleep(20)
+      await this.sleep(50)
       current = this.manager.getSnapshot(jobId)
     }
     if (!current) {

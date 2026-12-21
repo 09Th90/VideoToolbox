@@ -1,22 +1,26 @@
-
 /**
  * 自动化命令后端（automation:command）。
  *
- * 四个动作都走真实实现，没有任何「假按钮」：
- * - harnessProbe   → Python CLI `status --json`（环境 / AI 配置自检）
- * - visionPlan     → Python CLI `info --json --file <素材>` 取时长，再按粒度切镜头
- * - biliDryRun     → Python CLI `bili-submit --dry-run --json --material <目录>`
- *                    （没有素材目录时退化为纯本地校验，明确说明只做了本地校验）
- * - biliFakeSubmit → 把计划 POST 给本机假服务（默认 127.0.0.1:8791），
- *                    **永不请求 B 站**；假服务没起就如实失败
- *
- * 依赖全部注入：单测不会启动 Python、不会发网络请求。
+ * 动作均走真实实现，依赖全部注入以便单测隔离：
+ * - harnessProbe    → Python CLI `status --json`
+ * - visionPlan      → Python CLI `info --json --file <素材>` 按粒度切镜头
+ * - biliDryRun      → Python CLI `bili-submit --dry-run --json --material <目录>`（无目录则纯本地校验）
+ * - biliFakeSubmit  → 本机假投稿服务（永不请求真实 B 站）
+ * - browserNavigate / browserControl / browserCapture → 主进程 Electron WebContentsView
+ * - inputSimulate   → 内置浏览器 webContents.sendInputEvent / insertText（支持 dryRun）
+ * - saveTemplate    → 保存裁剪后的 PNG 模板到 userData/auto_vision/bili
  */
 import type {
   AutomationBiliPayload,
   AutomationBiliPlan,
+  AutomationBounds,
+  AutomationBrowserCommand,
+  AutomationCapture,
+  AutomationInputPayload,
   AutomationRequest,
   AutomationResult,
+  AutomationTemplateInfo,
+  AutomationTemplatePayload,
   AutomationVisionPlan
 } from '../../shared/contracts/app'
 
@@ -29,6 +33,20 @@ export interface AutomationDeps {
   postJson(url: string, body: unknown): Promise<{ status: number; body: unknown }>
   /** 假服务地址；空串表示未启用。 */
   fakeEndpoint(): string
+  /** 可选：内置浏览器导航。 */
+  browserNavigate?(url: string, hostWindow?: unknown): Promise<{ url: string; title: string; visible: boolean }>
+  /** 可选：内置浏览器控制（前进/后退/刷新/显隐/定位）。 */
+  browserControl?(
+    command: AutomationBrowserCommand,
+    bounds?: AutomationBounds,
+    hostWindow?: unknown
+  ): { url: string; title: string; visible: boolean }
+  /** 可选：内置浏览器 capturePage 抓帧。 */
+  browserCapture?(hostWindow?: unknown): Promise<AutomationCapture>
+  /** 可选：向内置浏览器注入键鼠动作。 */
+  inputSimulate?(input: AutomationInputPayload, hostWindow?: unknown): Promise<string>
+  /** 可选：将裁剪后的 PNG dataUrl 保存为模板。 */
+  saveTemplate?(template: AutomationTemplatePayload): AutomationTemplateInfo
 }
 
 const BILI_TITLE_MAX = 80
@@ -93,7 +111,7 @@ function failResult(action: AutomationResult['action'], message: string, error?:
 }
 
 export interface AutomationOps {
-  run(request: AutomationRequest): Promise<AutomationResult>
+  run(request: AutomationRequest, context?: { window?: unknown }): Promise<AutomationResult>
 }
 
 export function createAutomationOps(deps: AutomationDeps): AutomationOps {
@@ -165,8 +183,69 @@ export function createAutomationOps(deps: AutomationDeps): AutomationOps {
     }
   }
 
+  async function browserNavigate(request: AutomationRequest, hostWindow?: unknown): Promise<AutomationResult> {
+    if (!deps.browserNavigate) return failResult('browserNavigate', '宿主未启用内置浏览器')
+    try {
+      const browser = await deps.browserNavigate(request.url ?? '', hostWindow)
+      return okResult('browserNavigate', `已打开：${browser.url}`, { browser })
+    } catch (error) {
+      return failResult('browserNavigate', '内置浏览器跳转失败', error instanceof Error ? error.message : String(error))
+    }
+  }
+
+  function browserControl(request: AutomationRequest, hostWindow?: unknown): AutomationResult {
+    if (!deps.browserControl) return failResult('browserControl', '宿主未启用内置浏览器')
+    const command = request.browserCommand ?? 'status'
+    try {
+      const browser = deps.browserControl(command, request.bounds, hostWindow)
+      return okResult('browserControl', `浏览器指令：${command}`, { browser })
+    } catch (error) {
+      return failResult('browserControl', '浏览器控制失败', error instanceof Error ? error.message : String(error))
+    }
+  }
+
+  async function browserCapture(hostWindow?: unknown): Promise<AutomationResult> {
+    if (!deps.browserCapture) return failResult('browserCapture', '宿主未启用内置浏览器抓帧')
+    try {
+      const capture = await deps.browserCapture(hostWindow)
+      return okResult('browserCapture', `已抓帧（${capture.width}×${capture.height}）`, { capture })
+    } catch (error) {
+      return failResult('browserCapture', '内置浏览器抓帧失败', error instanceof Error ? error.message : String(error))
+    }
+  }
+
+  async function inputSimulate(request: AutomationRequest, hostWindow?: unknown): Promise<AutomationResult> {
+    const input = request.input
+    if (!input) return failResult('inputSimulate', '缺少键鼠动作载荷')
+    if (input.target === 'dryRun') {
+      return okResult('inputSimulate', `演练：${input.kind}${input.x !== undefined ? ` (${Math.round(input.x)}, ${Math.round(input.y ?? 0)})` : ''}${input.keys ? ` [${input.keys}]` : ''}${input.text ? ` "${input.text}"` : ''}`)
+    }
+    if (!deps.inputSimulate) return failResult('inputSimulate', '宿主未启用键鼠模拟通道')
+    try {
+      const message = await deps.inputSimulate(input, hostWindow)
+      return okResult('inputSimulate', message)
+    } catch (error) {
+      return failResult('inputSimulate', '键鼠模拟失败', error instanceof Error ? error.message : String(error))
+    }
+  }
+
+  function saveTemplate(request: AutomationRequest): AutomationResult {
+    const payload = request.template
+    if (!payload || !payload.name.trim() || !payload.dataUrl.startsWith('data:image/png;base64,')) {
+      return failResult('saveTemplate', '模板名称或 PNG 数据无效')
+    }
+    if (!deps.saveTemplate) return failResult('saveTemplate', '宿主未启用模板保存')
+    try {
+      const template = deps.saveTemplate(payload)
+      return okResult('saveTemplate', `已保存模板：${template.name}（共 ${template.count} 张）`, { template })
+    } catch (error) {
+      return failResult('saveTemplate', '模板保存失败', error instanceof Error ? error.message : String(error))
+    }
+  }
+
   return {
-    async run(request) {
+    async run(request, context) {
+      const hostWindow = context?.window
       switch (request.action) {
         case 'harnessProbe':
           return await harnessProbe()
@@ -176,6 +255,16 @@ export function createAutomationOps(deps: AutomationDeps): AutomationOps {
           return await biliDryRun(request)
         case 'biliFakeSubmit':
           return await biliFakeSubmit(request)
+        case 'browserNavigate':
+          return await browserNavigate(request, hostWindow)
+        case 'browserControl':
+          return browserControl(request, hostWindow)
+        case 'browserCapture':
+          return await browserCapture(hostWindow)
+        case 'inputSimulate':
+          return await inputSimulate(request, hostWindow)
+        case 'saveTemplate':
+          return saveTemplate(request)
         default:
           return failResult(request.action, '未知的自动化命令')
       }

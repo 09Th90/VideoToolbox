@@ -1,6 +1,6 @@
 {
   "name": "@vt/agent-core",
-  "version": "4.27.0",
+  "version": "4.28.0",
   "private": true,
   "description": "VT Agent Core：无 Electron 依赖的 Agent 运行时 / 事件 / 工具 / LLM / MCP",
   "type": "module",

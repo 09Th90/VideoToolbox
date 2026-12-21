@@ -108,7 +108,7 @@ export interface UiConfig {
   /** 主题色，取值必须是 data/mock ACCENTS 里的十六进制色（与设置分片 enum 对齐）。 */
   accent: string
   /** 界面缩放；auto 表示跟随系统 DPI，其余为百分比字面量。 */
-  scale: 'auto' | '100' | '125' | '150' | '175' | '200'
+  scale: 'auto' | '50' | '75' | '100' | '125' | '150' | '175' | '200'
 }
 
 /** 背景图读取结果：主进程把图片缩放后以 data URL 回传（CSP 只允许 self/data/blob）。 */

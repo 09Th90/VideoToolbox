@@ -34,6 +34,7 @@ export function DownloadForm({
     setWithDanmaku,
     selectedProgress,
     canStart,
+    submitByEnter,
     addDownload,
     probeTitle
   } = workspace
@@ -53,7 +54,7 @@ export function DownloadForm({
           spellCheck={false}
           onChange={(event) => setUrl(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') void addDownload()
+            if (event.key === 'Enter') void submitByEnter()
           }}
         />
         <Btn small icon="paste" className="dl-btn-paste" onClick={() => void pasteUrl()}>

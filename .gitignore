@@ -17,6 +17,7 @@ packages/*/dist/
 *.tsbuildinfo
 .vt-spike/
 installer/build/
+installer/build-online/
 userData/
 apps/*/userData/
 
