@@ -1,6 +1,5 @@
-
 /**
- * 批量字幕扫描：只收 .srt、递归排序、跳过派生/已有译文、去重与上限。
+ * 批量字幕扫描：收 .srt/.vtt/.ass/.ssa/.json、递归排序、跳过派生/已有译文、去重与上限。
  * 直跑：node --import tsx --test tools/subtitle/translate-batch-scan.test.ts
  */
 import assert from 'node:assert/strict'
@@ -29,13 +28,14 @@ after(() => {
   fs.rmSync(ROOT, { recursive: true, force: true })
 })
 
-test('目录递归 + 自然排序 + 只收 .srt', async () => {
+test('目录递归 + 自然排序 + 收五种字幕格式', async () => {
   const dir = makeDir('basic')
   write(path.join(dir, '第10集.srt'))
   write(path.join(dir, '第2集.SRT'))
   write(path.join(dir, 'notes.txt'), 'not subtitle')
   write(path.join(dir, 'sub', '第1集.srt'))
   write(path.join(dir, 'sub', 'other.ass'), '[Script Info]')
+  write(path.join(dir, 'sub', 'clip.vtt'), 'WEBVTT\n\n00:00.000 --> 00:01.000\nhi\n')
 
   const result = await collectSubtitleSources({ paths: [dir], target: '简体中文' })
 
@@ -43,10 +43,10 @@ test('目录递归 + 自然排序 + 只收 .srt', async () => {
   assert.equal(result.truncated, false)
   assert.deepEqual(
     result.files.map((item) => path.relative(dir, item.src).replace(/\\/g, '/')),
-    ['第2集.SRT', '第10集.srt', 'sub/第1集.srt']
+    ['第2集.SRT', '第10集.srt', 'sub/第1集.srt', 'sub/clip.vtt', 'sub/other.ass']
   )
-  assert.equal(result.ignored, 2)
-  assert.equal(result.totalCandidates, 3)
+  assert.equal(result.ignored, 1)
+  assert.equal(result.totalCandidates, 5)
 })
 
 test('已有译文与派生文件不重复翻译', async () => {
@@ -64,17 +64,19 @@ test('已有译文与派生文件不重复翻译', async () => {
   assert.deepEqual(result.skipped.map((item) => item.reason), ['已有译文：a.zh.srt'])
 })
 
-test('显式 .ass 记为跳过，未知扩展名不算字幕', async () => {
+test('显式 .ass/.vtt/.ssa/.json 放行，未知扩展名跳过', async () => {
   const dir = makeDir('explicit')
   const ass = write(path.join(dir, 'x.ass'), '[Script Info]')
+  const vtt = write(path.join(dir, 'x.vtt'), 'WEBVTT\n\n00:00.000 --> 00:01.000\nhi\n')
+  const ssa = write(path.join(dir, 'x.ssa'), '[Script Info]')
+  const json = write(path.join(dir, 'x.json'), '{}')
   const txt = write(path.join(dir, 'x.txt'), 'not subtitle')
 
-  const result = await collectSubtitleSources({ paths: [ass, txt], target: '简体中文' })
+  const result = await collectSubtitleSources({ paths: [ass, vtt, ssa, json, txt], target: '简体中文' })
 
-  assert.equal(result.files.length, 0)
+  assert.equal(result.files.length, 4)
   assert.deepEqual(result.skipped.map((item) => item.reason), [
-    '当前只支持 .srt 字幕',
-    '不是 .srt 字幕'
+    '不是支持的字幕文件（支持 .srt / .vtt / .ass / .ssa / .json）'
   ])
 })
 

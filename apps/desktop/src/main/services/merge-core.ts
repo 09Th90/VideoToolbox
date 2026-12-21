@@ -21,6 +21,7 @@ import type {
   MergePairDto,
   MergeRunOptions
 } from '../../shared/contracts/media'
+import { burnCodecArgs, DEFAULT_BURN_PROFILE } from './compose-core'
 
 export type AssMode = 'burn' | 'mkv' | 'ignore'
 
@@ -407,7 +408,7 @@ export function planMergeExecution(input: MergeArgvInput): MergeExecutionPlan {
   const { ffmpeg, video, audio, audioType, subtitle, subType, assMode, output } = input
   const audioCodec = audioType === 'm4a' ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', '192k']
   const videoCodec = input.reencodeVideo
-    ? ['-c:v', 'libx264', '-crf', '18', '-preset', 'fast']
+    ? burnCodecArgs(DEFAULT_BURN_PROFILE)
     : ['-c:v', 'copy']
   const copyMode = input.reencodeVideo ? 'reencode' : 'copy'
 
@@ -472,12 +473,13 @@ export function planMergeExecution(input: MergeArgvInput): MergeExecutionPlan {
       output,
       argv: [
         ffmpeg, '-y',
+        '-hide_banner',
+        '-nostdin',
+        '-hwaccel', 'auto',
         '-i', video,
         '-i', audio,
         '-vf', vf,
-        '-c:v', 'libx264',
-        '-crf', '18',
-        '-preset', 'fast',
+        ...burnCodecArgs(DEFAULT_BURN_PROFILE),
         ...audioCodec,
         '-movflags', '+faststart',
         '-shortest',

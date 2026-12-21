@@ -119,6 +119,14 @@ export interface RunResult {
   stderr: string
 }
 
+const MAX_RUN_OUTPUT_CHARS = 2 * 1024 * 1024
+const MAX_EXTRACT_STDERR_CHARS = 16 * 1024
+
+function appendTail(current: string, chunk: string, limit: number): string {
+  const next = current + chunk
+  return next.length > limit ? next.slice(next.length - limit) : next
+}
+
 export function run(
   cmd: string,
   args: string[],
@@ -136,10 +144,10 @@ export function run(
       }, opts.timeout)
     }
     child.stdout.on('data', (chunk: Buffer) => {
-      stdout += chunk.toString('utf8')
+      stdout = appendTail(stdout, chunk.toString('utf8'), MAX_RUN_OUTPUT_CHARS)
     })
     child.stderr.on('data', (chunk: Buffer) => {
-      stderr += chunk.toString('utf8')
+      stderr = appendTail(stderr, chunk.toString('utf8'), MAX_RUN_OUTPUT_CHARS)
     })
     child.on('error', (error) => {
       if (timer) clearTimeout(timer)
@@ -193,7 +201,7 @@ export async function extractAudio(
     let stderr = ''
     child.stderr.on('data', (chunk: Buffer) => {
       const text = chunk.toString('utf8')
-      stderr += text
+      stderr = appendTail(stderr, text, MAX_EXTRACT_STDERR_CHARS)
       if (onProgress) {
         const match = /time=(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(text)
         if (match) {

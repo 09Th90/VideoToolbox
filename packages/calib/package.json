@@ -1,6 +1,6 @@
 {
   "name": "@vt/calib",
-  "version": "4.28.0",
+  "version": "4.28.1",
   "private": true,
   "description": "VT 校准域：记忆/上下文/学习/轮次/注册表/Wiki/工作流（内部子域，subpath exports）",
   "type": "module",
@@ -52,7 +52,7 @@
     "dist"
   ],
   "dependencies": {
-    "@vt/agent-core": "4.28.0"
+    "@vt/agent-core": "4.28.1"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

@@ -182,7 +182,7 @@ export interface ComposeRunOptions {
    * 与弹幕线 encode_burn 同一套「低码率、保清晰」的思路，不再用 crf 18
    * （那档会把已压过的源撑成 2~4 倍）。soft / mkv 下这些字段无效。
    */
-  encoder?: 'libx264' | 'libx265' | 'nvenc'
+  encoder?: 'libx264' | 'libx265' | 'nvenc' | 'h264_nvenc'
   /** 质量档 0~51（NVENC 下当 CQ）；缺省 22。 */
   crf?: number
   /** 编码 preset；NVENC 用 p1~p7，其余用 x264/x265 档位名。 */

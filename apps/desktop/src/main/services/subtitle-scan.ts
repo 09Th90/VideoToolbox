@@ -1,9 +1,9 @@
 
 /**
- * 字幕批量扫描：把「文件 + 文件夹」混合输入展开成确定的 .srt 任务列表。
+ * 字幕批量扫描：把「文件 + 文件夹」混合输入展开成确定的字幕任务列表。
  *
  * 纪律：
- * - 只收 .srt；.ass/.ssa/.vtt/.json 仍按不支持处理；
+ * - 收 .srt / .vtt / .ass / .ssa / .json（与底层 ASRData.from_subtitle_file 对齐）；
  * - 目录扫描跳过本应用产物与已有译文，避免重复翻译；
  * - 全程异步 fs，不阻塞主进程；符号链接/ junction 默认不跟随；
  * - 上限触发时整批拒绝，不悄悄只跑前 N 个。
@@ -14,6 +14,7 @@ import path from 'node:path'
 
 import { siblingOutput } from './file-paths'
 import { targetSuffix } from './subtitle-python'
+import { TRANSLATE_INPUT_LABEL, isTranslateSubtitleFile } from '../../shared/subtitle-formats'
 
 export interface ScanInput {
   paths: string[]
@@ -55,7 +56,7 @@ const IGNORED_DIRS = new Set([
   'system volume information'
 ])
 
-const OTHER_SUBTITLE_RE = /\.(?:ass|ssa|vtt|json)$/i
+const SUBTITLE_EXT_RE = /\.(?:srt|vtt|ass|ssa|json)$/i
 
 const NATURAL_COLLATOR = new Intl.Collator('zh', { numeric: true, sensitivity: 'base' })
 
@@ -72,8 +73,8 @@ async function realKey(input: string): Promise<string> {
   }
 }
 
-function isSrt(input: string): boolean {
-  return path.extname(input).toLowerCase() === '.srt'
+function isSupportedSubtitle(input: string): boolean {
+  return isTranslateSubtitleFile(input)
 }
 
 function escapeRegExp(value: string): string {
@@ -81,10 +82,10 @@ function escapeRegExp(value: string): string {
 }
 
 /** 本应用可能产出的派生字幕：当前目标译文 + 双语/校准/AI/翻译副本。 */
-function isDerivedSrt(name: string, target: string): boolean {
+function isDerivedSubtitle(name: string, target: string): boolean {
   const suffix = escapeRegExp(targetSuffix(target))
-  if (new RegExp(`${suffix}(?: ?\\(\\d+\\))?\\.srt$`, 'i').test(name)) return true
-  return /\.(?:bilingual|calib\d*|ai|translated)(?: ?\(\d+\))?\.srt$/i.test(name)
+  if (new RegExp(`${suffix}(?: ?\\(\\d+\\))?\\.(?:srt|vtt|ass|ssa|json)$`, 'i').test(name)) return true
+  return /\.(?:bilingual|calib\d*|ai|translated)(?: ?\(\d+\))?\.(?:srt|vtt|ass|ssa|json)$/i.test(name)
 }
 
 function isIgnoredDirName(name: string): boolean {
@@ -171,11 +172,11 @@ export async function collectSubtitleSources(input: ScanInput): Promise<ScanResu
         ignored += 1
         continue
       }
-      if (!isSrt(entry.name)) {
+      if (!isSupportedSubtitle(entry.name)) {
         ignored += 1
         continue
       }
-      if (isDerivedSrt(entry.name, target)) {
+      if (isDerivedSubtitle(entry.name, target)) {
         ignored += 1
         continue
       }
@@ -246,12 +247,8 @@ export async function collectSubtitleSources(input: ScanInput): Promise<ScanResu
       skipped.push({ path: resolved, reason: '不是文件或文件夹' })
       continue
     }
-    if (OTHER_SUBTITLE_RE.test(resolved)) {
-      skipped.push({ path: resolved, reason: '当前只支持 .srt 字幕' })
-      continue
-    }
-    if (!isSrt(resolved)) {
-      skipped.push({ path: resolved, reason: '不是 .srt 字幕' })
+    if (!SUBTITLE_EXT_RE.test(resolved)) {
+      skipped.push({ path: resolved, reason: `不是支持的字幕文件（支持 ${TRANSLATE_INPUT_LABEL}）` })
       continue
     }
     if (stat.size === 0) {

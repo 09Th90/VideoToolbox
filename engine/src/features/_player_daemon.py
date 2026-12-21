@@ -624,9 +624,18 @@ class PlayerDaemon:
             # auto-safe 让 mpv 自选平台硬解（Windows → d3d11va），已知有问题的驱动
             # 会被 mpv 自动跳过，比 auto 更稳。
             hwdec="auto-safe",
+            # 大文件预览性能与内存封顶：限制解复用缓存与预读窗口，避免 4K 长片拖爆内存或寻址抖动。
+            cache="yes",
+            demuxer_max_bytes="64MiB",
+            demuxer_max_back_bytes="32MiB",
+            demuxer_readahead_secs=5,
+            framedrop="vo",
+            hr_seek="yes",
+            hr_seek_framedrop="yes",
+            vd_lavc_threads=0,
+            sws_fast="yes",
             input_default_bindings=False,
             input_vo_keyboard=False,
-            hr_seek="yes",
             keep_open="yes",
             sub_auto="no",
             sid="no",
@@ -691,6 +700,8 @@ class PlayerDaemon:
         tick = POS_INTERVAL_MS / 1000.0
         next_tick = time.monotonic()
         z_last = 0.0
+        meta_last = 0.0
+        meta_interval = 1.0  # 静态元数据（时长/帧率/宽高比）仅在切换或低频巡检时读取，降低大文件锁竞争
         while not self.stop_flag.is_set():
             now = time.monotonic()
             if now < next_tick:
@@ -705,14 +716,6 @@ class PlayerDaemon:
                     keep_child_on_top(self.child)
                 except Exception:  # noqa: BLE001
                     pass
-            try:
-                tp = self._prop("time_pos")
-                pz = self._prop("pause", False)
-                dur = self._prop("duration")
-                cfps = self._prop("container_fps")
-                aspect = self._video_aspect_locked()
-            except Exception:  # noqa: BLE001
-                continue
             # load/close 会代际复位：新媒体的第一轮 tick 先推一组清零帧，
             # 之后再按变化推真实值（同文件重载 duration 不变也有确定帧序）。
             with self.mpv_lock:
@@ -721,9 +724,15 @@ class PlayerDaemon:
                     self._seen_gen = self._media_gen
             if gen_changed:
                 last["dur"], last["fps"], last["aspect"] = 0, 0.0, 0.0
+                meta_last = 0.0
                 self._emit({"event": "duration", "ms": 0})
                 self._emit({"event": "fps", "fps": 0.0})
                 self._emit({"event": "aspect", "aspect": 0.0})
+            try:
+                tp = self._prop("time_pos")
+                pz = self._prop("pause", False)
+            except Exception:  # noqa: BLE001
+                continue
             ms = int(round(float(tp) * 1000)) if tp is not None else -1
             pause = bool(pz)
             if pause != last["pause"]:
@@ -732,18 +741,33 @@ class PlayerDaemon:
             if ms != last["ms"] or pause != last["pause"]:
                 last["ms"] = ms
                 self._emit({"event": "pos", "ms": ms, "pause": pause})
-            dms = int(round(float(dur) * 1000)) if dur else 0
-            if dms != last["dur"]:
-                last["dur"] = dms
-                self._emit({"event": "duration", "ms": dms})
-            fps = round(float(cfps), 4) if cfps else 0.0
-            if fps != last["fps"]:
-                last["fps"] = fps
-                self._emit({"event": "fps", "fps": fps})
-            asp = round(float(aspect), 4)
-            if asp != last["aspect"]:
-                last["aspect"] = asp
-                self._emit({"event": "aspect", "aspect": asp})
+            need_meta = (
+                gen_changed
+                or not last["dur"]
+                or not last["fps"]
+                or not last["aspect"]
+                or (now - meta_last >= meta_interval)
+            )
+            if need_meta:
+                meta_last = now
+                try:
+                    dur = self._prop("duration")
+                    cfps = self._prop("container_fps")
+                    aspect = self._video_aspect_locked()
+                except Exception:  # noqa: BLE001
+                    continue
+                dms = int(round(float(dur) * 1000)) if dur else 0
+                if dms != last["dur"]:
+                    last["dur"] = dms
+                    self._emit({"event": "duration", "ms": dms})
+                fps = round(float(cfps), 4) if cfps else 0.0
+                if fps != last["fps"]:
+                    last["fps"] = fps
+                    self._emit({"event": "fps", "fps": fps})
+                asp = round(float(aspect), 4)
+                if asp != last["aspect"]:
+                    last["aspect"] = asp
+                    self._emit({"event": "aspect", "aspect": asp})
 
     # ---------- get 属性别名（MpvPlayer 同款语义） ----------
     def _get_value(self, name):

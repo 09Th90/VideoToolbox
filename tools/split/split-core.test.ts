@@ -177,7 +177,7 @@ test('copy argv：逐字节对齐 _copy_cmd（含 progress / map / avoid_negativ
   ])
 })
 
-test('encode argv：libx264 veryfast crf18 / 偶数尺寸滤镜 / aac 192k', () => {
+test('encode argv：libx264 fast crf20 + x264 调优 / 偶数尺寸滤镜 / aac 192k', () => {
   assert.deepEqual(buildEncodeArgv('ffmpeg', 'D:\\src\\v.mp4', 'D:\\out\\x.mp4', 0, 2.25), [
     'ffmpeg',
     '-hide_banner',
@@ -200,15 +200,23 @@ test('encode argv：libx264 veryfast crf18 / 偶数尺寸滤镜 / aac 192k', () 
     '-c:v',
     'libx264',
     '-preset',
-    'veryfast',
+    'fast',
     '-crf',
-    '18',
+    '20',
+    '-threads',
+    '0',
+    '-profile:v',
+    'high',
+    '-x264-params',
+    'aq-mode=3:deblock=-1,-1:psy-rd=1.0,0.15',
     '-vf',
     'scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p',
     '-c:a',
     'aac',
     '-b:a',
     '192k',
+    '-movflags',
+    '+faststart',
     'D:\\out\\x.mp4'
   ])
 })

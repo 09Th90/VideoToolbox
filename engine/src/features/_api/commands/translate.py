@@ -162,7 +162,7 @@ def run(params: dict, log, *, translator=None, rpm=None, max_retries=None,
                         code="engine-error")
 
     out_dir = os.path.abspath(params["out"]) if params.get("out") else _agent_out_dir()
-    out_path = out_dir if out_dir.lower().endswith((".srt", ".ass", ".txt")) else \
+    out_path = out_dir if out_dir.lower().endswith((".srt", ".ass", ".vtt", ".json", ".txt")) else \
         os.path.join(out_dir, os.path.splitext(os.path.basename(src))[0] + ".zh.srt")
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
 

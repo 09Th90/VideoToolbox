@@ -53,10 +53,12 @@ test('soft argv：mp4=mov_text / mkv=srt，含 progress 与 language=chi', () =>
 
 test('burn argv：字幕只给安全相对名，cwd 由执行器提供；编码走压缩配方而非 crf18', () => {
   assert.deepEqual(buildBurnArgv('ff', VIDEO, 'sub.ass', 'D:\\out\\a.mp4'), [
-    'ff', '-y', '-nostdin', '-i', VIDEO,
+    'ff', '-y', '-hide_banner', '-nostdin', '-progress', 'pipe:1', '-nostats', '-hwaccel', 'auto',
+    '-i', VIDEO,
     '-vf', 'subtitles=sub.ass',
     '-map', '0:v:0', '-map', '0:a?',
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '22', '-pix_fmt', 'yuv420p',
+    '-c:v', 'libx264', '-preset', 'medium', '-crf', '22', '-threads', '0', '-profile:v', 'high',
+    '-x264-params', 'aq-mode=3:aq-strength=1.0:deblock=-1,-1:psy-rd=1.0,0.15', '-pix_fmt', 'yuv420p',
     '-c:a', 'copy', '-movflags', '+faststart',
     'D:\\out\\a.mp4'
   ])

@@ -87,15 +87,19 @@ if (diff.code === 0) {
  * 已知偏离（2026-12-15，有意）：硬烧的编码参数从旧基线
  * `-c:v libx264 -crf 18 -preset fast` 换成压缩配方
  * `-preset medium -crf 22 -pix_fmt yuv420p [-movflags +faststart]`。
+ * 2026-12-21 起合成页的合并分支统一追加 `-hide_banner -nostdin -progress pipe:1 -nostats`
+ * 以接入进度解析，硬烧再追加 `-hwaccel auto`。
  *
  * 原因：crf 18 是「视觉近似无损」，对已压过的源再编一遍会膨胀 2~4 倍；导出的
  * 目的是交付成片，不是母版。参数细则与弹幕线 encode_burn 同源。
  * 精确 argv 已由 tools/subtitle/compose-native.test.ts 逐字节守住，这里只放行
- * 这三条，出现任何其它差异仍然 FAIL。
+ * 这几条，出现任何其它差异仍然 FAIL。
  */
 const KNOWN_DIFFS = new Set([
   'cases.burn_srt.argv',
   'cases.burn_ass.argv',
+  'cases.merge_srt_m4a.argv',
+  'cases.merge_srt_weba.argv',
   'cases.merge_ass_burn.argv'
 ])
 const lines = (diff.stdout || diff.stderr).split('\n')

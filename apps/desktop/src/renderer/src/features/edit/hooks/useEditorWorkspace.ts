@@ -506,9 +506,18 @@ const [pxPerSec, setPxPerSec] = useState(100)
     (ms: number) => {
       const clamped = Math.min(Math.max(0, ms), Math.max(durationMs, 0))
       seekInternal(clamped)
-      lastSeekAtRef.current = Date.now()
-      // 33ms 合并下发 exact seek；未 ready / 桥缺失时只保留本地播放头，不伪造命令成功。
+      const now = Date.now()
+      const isScrubbing = now - lastSeekAtRef.current < 180
+      lastSeekAtRef.current = now
+      // 连续拖动大文件时先走关键帧快速寻址（exact: false）降低解码负载，
+      // 停顿后再补一次 exact: true 精确定位，兼顾拖拽流畅度与打轴帧精度。
       if (seekTimerRef.current) clearTimeout(seekTimerRef.current)
+      if (isScrubbing) {
+        const apiNow = playerApiRef.current
+        if (apiNow && statusRef.current === 'ready') {
+          void apiNow.playerCommand({ action: 'seek', ms: clamped, exact: false }).catch(() => {})
+        }
+      }
       seekTimerRef.current = setTimeout(() => {
         seekTimerRef.current = null
         const api = playerApiRef.current
@@ -521,7 +530,7 @@ const [pxPerSec, setPxPerSec] = useState(100)
             }
           })
           .catch((error) => pushLog('edit', '[播放器] 定位异常：' + errorText(error), 'err'))
-      }, SEEK_MERGE_MS)
+      }, isScrubbing ? 120 : SEEK_MERGE_MS)
     },
     [durationMs, playerApiRef, pushLog, seekInternal]
   )
@@ -1216,6 +1225,16 @@ const [pxPerSec, setPxPerSec] = useState(100)
     const offProgress = events.onProgress((payload) => {
       if (payload.scope === 'edit') {
         setWaveProgress({ pct: payload.pct, label: payload.label })
+      } else if (payload.scope === 'compose') {
+        setComposeStatus((previous) =>
+          previous.phase === 'running'
+            ? {
+                ...previous,
+                pct: payload.pct,
+                label: payload.label ? `${payload.label} ${payload.pct}%` : `正在合成… ${payload.pct}%`
+              }
+            : previous
+        )
       }
     })
     return () => {

@@ -143,7 +143,7 @@ test('buildMergeArgv：四分支参数顺序逐字对齐；burn 转义反斜杠�
 
   const burn = buildMergeArgv({ ffmpeg: 'ff', video, audio: audioM4a, audioType: 'm4a', subtitle: subAss, subType: 'ass', assMode: 'burn', output: outMp4 })
   assert.ok(burn?.includes("subtitles='D:/素材/O\\'clock.ass'"))
-  assert.ok(burn?.includes('-c:v') && burn.includes('libx264') && burn.includes('-crf') && burn.includes('18'))
+  assert.ok(burn?.includes('-c:v') && burn.includes('libx264') && burn.includes('-crf') && burn[burn.indexOf('-crf') + 1] === '22')
   assert.ok(!burn?.includes('-avoid_negative_ts'))
 
   const mkv = buildMergeArgv({ ffmpeg: 'ff', video, audio: audioWeba, audioType: 'weba', subtitle: subAss, subType: 'ass', assMode: 'mkv', output: 'D:\\o.mkv' })

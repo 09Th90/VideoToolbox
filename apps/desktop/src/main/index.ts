@@ -792,23 +792,6 @@ function ensureLiveOverlay() {
 }
 
 app.whenReady().then(async () => {
-  // 启动即异步清理 24h 前的临时残留：旧系统 Temp 与新数据目录都扫一遍，
-  // 只删 vt- / vt_ 前缀，不阻塞首屏（失败只留主进程日志）。
-  const resolvedPaths = portablePaths
-  if (resolvedPaths) {
-    void cleanupTempResidue({
-      dirs: [resolvedPaths.temp, resolvedPaths.legacyTemp],
-      minAgeMs: 24 * 60 * 60 * 1000
-    })
-      .then((result) => {
-        if (result.deleted > 0 || result.failed > 0) {
-          console.info('[temp] 清理临时残留：', JSON.stringify(result))
-        }
-      })
-      .catch((error) => {
-        console.warn('[temp] 清理临时残留失败：', (error as Error).message)
-      })
-  }
   const runtimeCheck = verifyCalibRuntime({
     isPackaged: app.isPackaged,
     appPath: app.getAppPath(),
@@ -823,37 +806,7 @@ app.whenReady().then(async () => {
   // 优先读 VT_PYTHON_ROOT；未设置时按应用同级 / 打包资源里的 Python 工程自动发现。
   // 找不到就保持未配置，设置页会如实显示 python-not-configured，不退回 mock。
   configurePythonRuntimeFromApp(app.getAppPath())
-  // 启动体检：只跑 --version 一类只读命令，异步执行，不阻塞首屏。
-  void probeDependencies({
-    paths: resolveDependencyPaths({
-      appPath: app.getAppPath(),
-      resourcesPath: process.resourcesPath,
-      isPackaged: app.isPackaged,
-      explicit: { dataRoot: programRoot() }
-    })
-  })
-    .then((report) => {
-      console.info(`[deps] ${summarizeDependencyReport(report)}`)
-      if (!report.ok) console.warn('[deps] 缺少必需依赖：', report.missing.join('、'))
-    })
-    .catch((error) => {
-      console.warn('[deps] 体检失败：', (error as Error).message)
-    })
   ensurePlayerDaemon()
-  // 启动即异步清理 24h 前的媒体任务目录（<数据根>/data/media_jobs）；
-  // 不阻塞首屏，失败只留主进程日志（ADR §7.1）。
-  void cleanupMediaJobDirs().catch((error) => {
-    console.warn('[media-jobs] 启动清理失败：', (error as Error).message)
-  })
-  // 一次性 calib 迁移：marker 保证只跑一次；Python 已配置的键绝不覆盖。
-  // 失败只写主进程日志，不阻塞窗口启动，也不向渲染层暴露任何密钥。
-  void runCalibSettingsMigration().then((result) => {
-    if (result.status !== 'already-completed' && result.status !== 'nothing-to-migrate') {
-      console.warn('[calib-migration]', result.status, result.detail || '')
-    }
-  }).catch((error) => {
-    console.warn('[calib-migration] 失败：', (error as Error).message)
-  })
   Menu.setApplicationMenu(null)
   registerIpc()
   // 运行期插件：自定义协议 + 独立 IPC 平面 + 启动扫描/监听。
@@ -885,6 +838,60 @@ app.whenReady().then(async () => {
   // 先配悬浮窗：daemon 的首帧 cues 会写进 overlay 缓存，避免懒创建出未配置实例。
   ensureLiveOverlay()
   ensureLiveDaemon()
+
+  // 非关键启动维护任务错峰后置：避免与首屏渲染、Chromium 启动争抢 CPU / 磁盘 IO / 内存。
+  const resolvedPaths = portablePaths
+  const maintenanceTimer = setTimeout(() => {
+    if (resolvedPaths) {
+      void cleanupTempResidue({
+        dirs: [resolvedPaths.temp, resolvedPaths.legacyTemp],
+        minAgeMs: 24 * 60 * 60 * 1000
+      })
+        .then((result) => {
+          if (result.deleted > 0 || result.failed > 0) {
+            console.info('[temp] 清理临时残留：', JSON.stringify(result))
+          }
+        })
+        .catch((error) => {
+          console.warn('[temp] 清理临时残留失败：', (error as Error).message)
+        })
+    }
+    void cleanupMediaJobDirs().catch((error) => {
+      console.warn('[media-jobs] 启动清理失败：', (error as Error).message)
+    })
+    void runCalibSettingsMigration()
+      .then((result) => {
+        if (result.status !== 'already-completed' && result.status !== 'nothing-to-migrate') {
+          console.warn('[calib-migration]', result.status, result.detail || '')
+        }
+      })
+      .catch((error) => {
+        console.warn('[calib-migration] 失败：', (error as Error).message)
+      })
+  }, 1500)
+  maintenanceTimer.unref?.()
+
+  // 依赖体检含 faster_whisper / ctranslate2 / numpy 等重型模块导入，延后到首屏稳定后并行执行，
+  // 防止冷启动阶段 CPU/内存尖峰。
+  const probeTimer = setTimeout(() => {
+    void probeDependencies({
+      paths: resolveDependencyPaths({
+        appPath: app.getAppPath(),
+        resourcesPath: process.resourcesPath,
+        isPackaged: app.isPackaged,
+        explicit: { dataRoot: programRoot() }
+      })
+    })
+      .then((report) => {
+        console.info(`[deps] ${summarizeDependencyReport(report)}`)
+        if (!report.ok) console.warn('[deps] 缺少必需依赖：', report.missing.join('、'))
+      })
+      .catch((error) => {
+        console.warn('[deps] 体检失败：', (error as Error).message)
+      })
+  }, 4000)
+  probeTimer.unref?.()
+
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })

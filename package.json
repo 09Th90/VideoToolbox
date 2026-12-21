@@ -1,6 +1,6 @@
 {
   "name": "video-toolbox",
-  "version": "4.28.0",
+  "version": "4.28.1",
   "private": true,
   "description": "视频工具箱：TypeScript + Node.js + Electron + React + Vite 架构的字幕工作台",
   "workspaces": [

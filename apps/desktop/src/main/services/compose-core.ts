@@ -44,7 +44,7 @@ export type MergeAssMode = 'burn' | 'mkv' | 'ignore'
  * Windows 上要装「HEVC 视频扩展」，NVENC 还要求有对应独显。默认只能是
  * 谁的机器都能播的那一档；想要更小/更快由调用方显式传 encoder。
  */
-export type BurnEncoder = 'libx264' | 'libx265' | 'nvenc'
+export type BurnEncoder = 'libx264' | 'libx265' | 'nvenc' | 'h264_nvenc'
 
 export interface BurnProfileInput {
   encoder?: BurnEncoder
@@ -77,20 +77,25 @@ const X_PRESETS = [
   'medium', 'slow', 'slower', 'veryslow', 'placebo'
 ]
 const NV_PRESETS = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7']
+const ALLOWED_ENCODERS: readonly BurnEncoder[] = ['libx264', 'libx265', 'nvenc', 'h264_nvenc']
+
+function isNvencEncoder(encoder: BurnEncoder): boolean {
+  return encoder === 'nvenc' || encoder === 'h264_nvenc'
+}
 
 /** 归一化 + 校验；非法值直接抛错，不静默回退（编码参数错了会白跑几十分钟）。 */
 export function normalizeBurnProfile(raw?: BurnProfileInput | null): BurnProfile {
   const base = DEFAULT_BURN_PROFILE
   const encoder = (raw?.encoder ?? base.encoder) as BurnEncoder
-  if (!['libx264', 'libx265', 'nvenc'].includes(encoder)) {
-    throw new Error(`encoder 只能是 libx264 / libx265 / nvenc（收到 ${String(encoder)}）`)
+  if (!ALLOWED_ENCODERS.includes(encoder)) {
+    throw new Error(`encoder 只能是 ${ALLOWED_ENCODERS.join(' / ')}（收到 ${String(encoder)}）`)
   }
   const crf = Math.trunc(raw?.crf ?? base.crf)
   if (!Number.isFinite(crf) || crf < 0 || crf > 51) {
     throw new Error(`crf 必须是 0~51 的整数（收到 ${String(raw?.crf)}）`)
   }
   let preset = String(raw?.preset ?? base.preset).trim().toLowerCase()
-  if (encoder === 'nvenc') {
+  if (isNvencEncoder(encoder)) {
     // NVENC 只认 p1–p7；x264 的档位名传进来会直接报错，统一落到 p5（medium）。
     if (!NV_PRESETS.includes(preset)) preset = 'p5'
   } else if (!X_PRESETS.includes(preset)) {
@@ -101,8 +106,8 @@ export function normalizeBurnProfile(raw?: BurnProfileInput | null): BurnProfile
     throw new Error(`bitrate 必须是 0~200000 的整数（kbps，收到 ${String(raw?.bitrate)}）`)
   }
   const tenBit = raw?.tenBit === true
-  if (tenBit && encoder === 'libx264') {
-    throw new Error('10bit 只支持 libx265 / nvenc（libx264 为 8bit 构建）')
+  if (tenBit && (encoder === 'libx264' || encoder === 'h264_nvenc')) {
+    throw new Error('10bit 只支持 libx265 / nvenc（H.264 编码器为 8bit）')
   }
   return { encoder, crf, preset, bitrate, tenBit }
 }
@@ -110,17 +115,33 @@ export function normalizeBurnProfile(raw?: BurnProfileInput | null): BurnProfile
 /**
  * 编码参数段（不含 `-vf`/`-i`/`-map`，便于被 burn 与 merge 两处复用）。
  * 返回顺序固定：`-c:v` → preset → 质量/码率 → `-pix_fmt`。
+ *
+ * 清晰度与压缩效率调优：
+ * - libx264：aq-mode=3（暗部与渐变自适应量化）+ deblock=-1,-1（抑止抹平）+ psy-rd=1.0,0.15（保文字边缘锐度）；
+ * - libx265：aq-mode=3 + no-sao=1（消除 HEVC 默认 SAO 对字幕笔画和水彩边缘的糊化）；
+ * - nvenc / h264_nvenc：tune hq + 双 AQ + aq-strength=8 + multipass（p4–p7 fullres / p1–p3 qres）。
  */
 export function burnCodecArgs(profile: BurnProfile = DEFAULT_BURN_PROFILE): string[] {
   const { encoder, crf, preset, bitrate, tenBit } = profile
   const args: string[] = []
 
-  if (encoder === 'nvenc') {
-    args.push('-c:v', 'hevc_nvenc', '-preset', preset)
+  if (isNvencEncoder(encoder)) {
+    const nvCodec = encoder === 'h264_nvenc' ? 'h264_nvenc' : 'hevc_nvenc'
+    const multipass = ['p4', 'p5', 'p6', 'p7'].includes(preset) ? 'fullres' : 'qres'
+    args.push('-c:v', nvCodec, '-preset', preset)
     // 与 encode_burn 同一套：tune hq 关掉 NVENC 的速度优先启发式，双 AQ 把码率
     // 往暗部/渐变/文字边缘倾斜，lookahead 32 帧压掉场景切换处的糊块。
-    args.push('-tune', 'hq', '-spatial-aq', '1', '-temporal-aq', '1')
-    args.push('-rc-lookahead', '32', '-b_ref_mode', 'middle', '-tag:v', 'hvc1')
+    args.push(
+      '-tune', 'hq',
+      '-spatial-aq', '1',
+      '-temporal-aq', '1',
+      '-aq-strength', '8',
+      '-rc-lookahead', '32',
+      '-b_ref_mode', 'middle',
+      '-multipass', multipass
+    )
+    if (encoder === 'nvenc') args.push('-tag:v', 'hvc1')
+    else args.push('-profile:v', 'high')
     if (bitrate > 0) {
       // 不能同时给 -cq：它是「忽略码率的质量模式」，实测给了 cq 后 -b:v 完全失效。
       args.push(
@@ -130,13 +151,18 @@ export function burnCodecArgs(profile: BurnProfile = DEFAULT_BURN_PROFILE): stri
     } else {
       args.push('-rc', 'vbr', '-cq', String(crf), '-b:v', '0')
     }
-    if (tenBit) args.push('-profile:v', 'main10')
+    if (tenBit && encoder === 'nvenc') args.push('-profile:v', 'main10')
   } else if (encoder === 'libx265') {
     args.push('-c:v', 'libx265', '-preset', preset, '-crf', String(crf))
-    args.push('-tag:v', 'hvc1', '-x265-params', 'log-level=error')
+    args.push(
+      '-tag:v', 'hvc1',
+      '-x265-params', 'log-level=error:aq-mode=3:no-sao=1:deblock=-1,-1'
+    )
     if (bitrate > 0) args.push('-maxrate', `${bitrate}k`, '-bufsize', `${bitrate * 2}k`)
   } else {
-    args.push('-c:v', 'libx264', '-preset', preset, '-crf', String(crf))
+    args.push('-c:v', 'libx264', '-preset', preset, '-crf', String(crf), '-threads', '0')
+    args.push('-profile:v', 'high')
+    args.push('-x264-params', 'aq-mode=3:aq-strength=1.0:deblock=-1,-1:psy-rd=1.0,0.15')
     // capped CRF：码率封顶、crf 兜画面，简单段不会白白吃满码率。
     if (bitrate > 0) args.push('-maxrate', `${bitrate}k`, '-bufsize', `${bitrate * 2}k`)
   }
@@ -152,7 +178,7 @@ export function burnCodecArgs(profile: BurnProfile = DEFAULT_BURN_PROFILE): stri
 /** 一行配方摘要，写进日志方便回溯「这条成片是什么参数出来的」。 */
 export function describeBurnProfile(profile: BurnProfile = DEFAULT_BURN_PROFILE): string {
   const parts = [profile.encoder, `preset=${profile.preset}`]
-  if (profile.encoder === 'nvenc') {
+  if (isNvencEncoder(profile.encoder)) {
     parts.push(profile.bitrate > 0 ? `vbr=${profile.bitrate}kbps(qmax34)` : `cq=${profile.crf}`)
   } else {
     parts.push(
@@ -258,7 +284,14 @@ export function buildBurnArgv(
   const argv = [
     ffmpeg,
     '-y',
+    '-hide_banner',
     '-nostdin',
+    '-progress',
+    'pipe:1',
+    '-nostats',
+    // 自动硬解加速 4K/HEVC 源解码；CPU 字幕滤镜需要系统内存帧时 FFmpeg 会自动回传。
+    '-hwaccel',
+    'auto',
     '-i',
     video,
     '-vf',
@@ -289,7 +322,7 @@ export interface MergeArgvInput {
   output: string
   /** 视频流强制重编码 H.264；仅 copy 失败重试时用（救 VP8 这类）。 */
   reencodeVideo?: boolean
-  /** 仅 ass+burn 分支生效：硬烧的压缩配方（不传则用默认配方）。 */
+  /** 仅 ass+burn / reencodeVideo 分支生效：压缩配方（不传则用默认配方）。 */
   burnProfile?: BurnProfileInput | BurnProfile
   /** ASS 硬烧时 libass 的字体搜索目录（数据包字体目录；缺省不追加 fontsdir）。 */
   fontsDir?: string
@@ -301,13 +334,18 @@ export interface MergeArgvInput {
  */
 export function buildMergeArgv(input: MergeArgvInput): string[] | null {
   const { ffmpeg, video, audio, subtitle, subType, audioType, assMode, output, reencodeVideo = false, burnProfile, fontsDir } = input
+  const resolvedBurn = normalizeBurnProfile(burnProfile ?? DEFAULT_BURN_PROFILE)
   const audioCodec = audioType === 'm4a' ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', '192k']
-  const videoCodec = reencodeVideo ? ['-c:v', 'libx264', '-crf', '18', '-preset', 'fast'] : ['-c:v', 'copy']
+  const videoCodec = reencodeVideo ? burnCodecArgs(resolvedBurn) : ['-c:v', 'copy']
 
   // 无字幕
   if (!subtitle) {
     return [
       ffmpeg, '-y',
+      '-hide_banner',
+      '-nostdin',
+      '-progress', 'pipe:1',
+      '-nostats',
       '-fflags', '+genpts',
       '-i', video,
       '-i', audio,
@@ -325,6 +363,10 @@ export function buildMergeArgv(input: MergeArgvInput): string[] | null {
   if (subType === 'srt') {
     return [
       ffmpeg, '-y',
+      '-hide_banner',
+      '-nostdin',
+      '-progress', 'pipe:1',
+      '-nostats',
       '-fflags', '+genpts',
       '-i', video,
       '-i', audio,
@@ -348,10 +390,15 @@ export function buildMergeArgv(input: MergeArgvInput): string[] | null {
     const fontsPart = fontsDir ? `:fontsdir='${escapeFilterPath(fontsDir)}'` : ''
     return [
       ffmpeg, '-y',
+      '-hide_banner',
+      '-nostdin',
+      '-progress', 'pipe:1',
+      '-nostats',
+      '-hwaccel', 'auto',
       '-i', video,
       '-i', audio,
       '-vf', `subtitles='${clean}'${fontsPart}`,
-      ...burnCodecArgs(normalizeBurnProfile(burnProfile ?? DEFAULT_BURN_PROFILE)),
+      ...burnCodecArgs(resolvedBurn),
       ...audioCodec,
       '-movflags', '+faststart',
       '-shortest',

@@ -14,6 +14,7 @@ import {
   serializeSubtitle,
   toPlatformEol
 } from '../../../shared/subtitle-export'
+import { TRANSLATE_INPUT_EXTS } from '../../../shared/subtitle-formats'
 import type {
   CueDto,
   FileMeta
@@ -70,7 +71,7 @@ export const subtitleHandlers = {
         defaultPath: options.defaultPath || undefined,
         properties: ['openFile'],
         filters: [
-          { name: '字幕文件', extensions: ['srt'] },
+          { name: '字幕文件', extensions: [...TRANSLATE_INPUT_EXTS] },
           { name: '所有文件', extensions: ['*'] }
         ]
       })

@@ -99,7 +99,7 @@ export async function readSubtitlePath(
   return pickSubtitleFile(api, { path: path.trim(), withCues })
 }
 
-/** 拖拽字幕只认 SRT：翻译段允许目录/多文件由主进程扫描；校准段仍严格单文件。 */
+/** 拖拽字幕校验：翻译段支持 .srt / .vtt / .ass / .ssa / .json 及目录；校准段仍严格单文件 .srt。 */
 export function subtitleDropIssue(
   path: string,
   mode: 'translate' | 'calib' = 'calib'
@@ -107,10 +107,7 @@ export function subtitleDropIssue(
   const value = path.trim()
   if (!value) return '没有取到文件路径'
   if (mode === 'translate') {
-    if (/\.(ass|ssa|vtt|json)$/i.test(value)) {
-      return '.ass / .ssa / .vtt / .json 字幕批量翻译暂不支持，请先转成 .srt'
-    }
-    // 目录没有扩展名；是否真的是目录由主进程 stat 判断。
+    // 支持多格式字幕与目录；非字幕扩展名交由主进程扫描给出明确跳过原因。
     return null
   }
   if (/\.ass$/i.test(value) || /\.ssa$/i.test(value)) {

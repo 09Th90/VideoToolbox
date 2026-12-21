@@ -25,7 +25,7 @@ from __future__ import annotations
 
 #: 允许的编码器。``nvenc`` 与 ``hevc_nvenc`` 等价（都走 HEVC 硬编，
 #: 与 renderer.encode_burn 的既有命名保持一致）。
-ENCODERS = ("libx264", "libx265", "nvenc", "hevc_nvenc")
+ENCODERS = ("libx264", "libx265", "nvenc", "hevc_nvenc", "h264_nvenc")
 
 #: x264 / x265 的 preset 白名单；NVENC 另有 p1–p7，单独校验。
 _PRESETS = ("ultrafast", "superfast", "veryfast", "faster", "fast",
@@ -70,7 +70,7 @@ def normalize_profile(raw=None):
         return None, "crf 必须在 0~51 之间（收到 %d）" % crf
 
     preset = str(raw.get("preset") or BURN_PROFILE["preset"]).strip().lower()
-    if encoder == "nvenc":
+    if encoder in ("nvenc", "h264_nvenc"):
         if preset not in _NV_PRESETS:
             # NVENC 只认 p1–p7；把 x264 的档位名统一落到 p5（medium）。
             preset = "p5"
@@ -85,10 +85,8 @@ def normalize_profile(raw=None):
         return None, "bitrate 必须在 0~200000 kbps 之间（收到 %d）" % bitrate
 
     ten_bit = bool(raw.get("tenBit", raw.get("ten_bit", BURN_PROFILE["ten_bit"])))
-    if ten_bit and encoder == "libx264":
-        # x264 的 10bit 需要独立的 high10 构建，项目自带这份 ffmpeg 不一定带；
-        # 与其赌，不如把 10bit 明确限定在 HEVC 两种编码器上。
-        return None, "10bit 只支持 libx265 / nvenc（libx264 为 8bit 构建）"
+    if ten_bit and encoder in ("libx264", "h264_nvenc"):
+        return None, "10bit 只支持 libx265 / nvenc（H.264 编码器为 8bit）"
 
     return {
         "encoder": encoder,
@@ -147,21 +145,23 @@ def build_burn_command(ffmpeg, video, sub_name, out, profile=None, fonts_dir="")
     ten_bit = bool(profile["ten_bit"])
 
     # subtitles 滤镜能同时吃 SRT 与 ASS（内部都是 libass），比 ass 滤镜稳。
-    argv = [str(ffmpeg), "-y", "-nostdin", "-i", str(video),
+    argv = [str(ffmpeg), "-y", "-hide_banner", "-nostdin",
+            "-progress", "pipe:1", "-nostats",
+            "-hwaccel", "auto", "-i", str(video),
             "-vf", subtitle_filter(sub_name, fonts_dir), "-map", "0:v:0", "-map", "0:a?"]
 
-    if encoder == "nvenc":
-        argv += ["-c:v", "hevc_nvenc", "-preset", preset,
-                 # 与 renderer.encode_burn 同一套：tune hq 关掉 NVENC 的速度优先
-                 # 启发式，双 AQ 把码率往暗部/渐变/文字边缘倾斜，lookahead 32
-                 # 帧压掉场景切换处的糊块。
+    if encoder in ("nvenc", "h264_nvenc"):
+        nv_codec = "h264_nvenc" if encoder == "h264_nvenc" else "hevc_nvenc"
+        multipass = "fullres" if preset in ("p4", "p5", "p6", "p7") else "qres"
+        argv += ["-c:v", nv_codec, "-preset", preset,
                  "-tune", "hq", "-spatial-aq", "1", "-temporal-aq", "1",
-                 "-rc-lookahead", "32", "-b_ref_mode", "middle",
-                 "-tag:v", "hvc1"]
+                 "-aq-strength", "8", "-rc-lookahead", "32",
+                 "-b_ref_mode", "middle", "-multipass", multipass]
+        if encoder == "nvenc":
+            argv += ["-tag:v", "hvc1"]
+        else:
+            argv += ["-profile:v", "high"]
         if bitrate > 0:
-            # 不能同时给 -cq：它的语义是「忽略码率的质量模式」，实测给了 cq 后
-            # -b:v 直接失效（目标 2.1M 实际跑 4.0M 顶到 maxrate）。只留 VBR 三件
-            # 套，再用 qmax 兜质量底线。
             argv += ["-rc", "vbr", "-b:v", "%dk" % bitrate,
                      "-maxrate", "%dk" % (bitrate * 2),
                      "-bufsize", "%dk" % (bitrate * 3), "-qmax", "34"]
@@ -169,13 +169,15 @@ def build_burn_command(ffmpeg, video, sub_name, out, profile=None, fonts_dir="")
             argv += ["-rc", "vbr", "-cq", str(crf), "-b:v", "0"]
     elif encoder == "libx265":
         argv += ["-c:v", "libx265", "-preset", preset, "-crf", str(crf),
-                 "-tag:v", "hvc1", "-x265-params", "log-level=error"]
+                 "-tag:v", "hvc1",
+                 "-x265-params", "log-level=error:aq-mode=3:no-sao=1:deblock=-1,-1"]
         if bitrate > 0:
-            # capped CRF：码率封顶、crf 兜画面，简单段不会白白吃满码率。
             argv += ["-maxrate", "%dk" % bitrate,
                      "-bufsize", "%dk" % (bitrate * 2)]
     else:
-        argv += ["-c:v", "libx264", "-preset", preset, "-crf", str(crf)]
+        argv += ["-c:v", "libx264", "-preset", preset, "-crf", str(crf),
+                 "-threads", "0", "-profile:v", "high",
+                 "-x264-params", "aq-mode=3:aq-strength=1.0:deblock=-1,-1:psy-rd=1.0,0.15"]
         if bitrate > 0:
             argv += ["-maxrate", "%dk" % bitrate,
                      "-bufsize", "%dk" % (bitrate * 2)]

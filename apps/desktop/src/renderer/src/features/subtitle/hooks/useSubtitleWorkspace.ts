@@ -58,6 +58,7 @@ import { useSubtitleVoiceprint } from './useSubtitleVoiceprint'
 import type { ComposeInputs, ComposeStatus, SubtitlePaneId, TranslateDraft } from '../types'
 import { CALIB_MODES } from '../../../../../shared/calib-modes'
 import { splitBilingualCues } from '../../../../../shared/subtitle-bilingual'
+import { TRANSLATE_INPUT_LABEL, isTranslateSubtitleFile } from '../../../../../shared/subtitle-formats'
 import {
   DEFAULT_TRANSCRIBE_OUTPUT_FORMAT,
   normalizeLanguageLabel,
@@ -1180,7 +1181,7 @@ export function useSubtitleWorkspace({
       return true
     }
 
-    const isBatch = paths.length > 1 || !/\.srt$/i.test(first)
+    const isBatch = paths.length > 1 || !isTranslateSubtitleFile(first)
     if (!isBatch) {
       const issue = subtitleDropIssue(first, 'translate')
       if (issue) {
@@ -1206,7 +1207,7 @@ export function useSubtitleWorkspace({
     }
 
     const confirmed = window.confirm(
-      `将批量翻译 ${paths.length} 个路径（文件夹内 .srt 会一并扫描）到「${tlOptions.target}」，继续？`
+      `将批量翻译 ${paths.length} 个路径（文件夹内 ${TRANSLATE_INPUT_LABEL} 会一并扫描）到「${tlOptions.target}」，继续？`
     )
     if (!confirmed) {
       pushLog('translate', '[批量] 已取消', 'dim')

@@ -636,7 +636,7 @@ class ASRData:
             if "<c>" in content:
                 return ASRData.from_youtube_vtt(content)
             return ASRData.from_vtt(content)
-        elif suffix == ".ass":
+        elif suffix in (".ass", ".ssa"):
             return ASRData.from_ass(content)
         elif suffix == ".json":
             return ASRData.from_json(json.loads(content))

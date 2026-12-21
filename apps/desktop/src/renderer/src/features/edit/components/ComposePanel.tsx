@@ -35,6 +35,40 @@ const PHASE_LABEL: Record<string, string> = {
   failed: '失败'
 }
 
+const QUALITY_PRESETS = [
+  { value: 'balanced', label: '均衡推荐（H.264 / CRF 22 / medium，兼容性最佳）' },
+  { value: 'high', label: '高清锐利（H.264 / CRF 19 / medium，字幕边缘更清晰）' },
+  { value: 'small', label: '极致压缩（H.265 / CRF 24 / medium，体积约减半）' },
+  { value: 'fast-nvenc', label: '极速硬编（HEVC NVENC / CQ 23 / p5，需 NVIDIA 显卡）' },
+  { value: 'fast-h264-nvenc', label: '极速兼容（H.264 NVENC / CQ 23 / p5，需 NVIDIA 显卡）' },
+  { value: 'custom', label: '自定义编码参数…' }
+]
+
+const ENCODER_OPTIONS = [
+  { value: 'libx264', label: 'H.264 软编（libx264）' },
+  { value: 'libx265', label: 'HEVC 软编（libx265）' },
+  { value: 'nvenc', label: 'HEVC 硬编（NVENC）' },
+  { value: 'h264_nvenc', label: 'H.264 硬编（NVENC）' }
+]
+
+const X_PRESET_OPTIONS = [
+  { value: 'veryfast', label: 'veryfast（快）' },
+  { value: 'faster', label: 'faster' },
+  { value: 'fast', label: 'fast' },
+  { value: 'medium', label: 'medium（默认均衡）' },
+  { value: 'slow', label: 'slow（高压缩）' },
+  { value: 'slower', label: 'slower' }
+]
+
+const NV_PRESET_OPTIONS = [
+  { value: 'p1', label: 'p1（最快）' },
+  { value: 'p3', label: 'p3（较快）' },
+  { value: 'p4', label: 'p4（均衡）' },
+  { value: 'p5', label: 'p5（默认高质量）' },
+  { value: 'p6', label: 'p6（更高质量）' },
+  { value: 'p7', label: 'p7（最高质量）' }
+]
+
 interface ComposePanelProps {
   open: boolean
   api: SubtitleApi
@@ -61,6 +95,14 @@ export function ComposePanel({ open, api, workspace, onClose }: ComposePanelProp
   }
 
   const isBurn = inputs.mode === 'burn'
+  const qualityPreset = inputs.qualityPreset ?? 'balanced'
+  const customEncoder = inputs.encoder ?? 'libx264'
+  const isNvenc = customEncoder === 'nvenc' || customEncoder === 'h264_nvenc'
+  const customCrf = inputs.crf ?? 22
+  const customPreset = inputs.preset ?? (isNvenc ? 'p5' : 'medium')
+  const customBitrate = inputs.bitrate ?? 0
+  const customTenBit = inputs.tenBit === true
+  const canTenBit = customEncoder === 'libx265' || customEncoder === 'nvenc'
   const autoName = autoComposeName(inputs.video, inputs.mode)
   // 未选文件夹时 out 交给服务默认生成，显示也必须回自动名，避免「看到的名字不生效」。
   const hasOutDir = Boolean(inputs.outDir.trim())
@@ -154,7 +196,106 @@ export function ComposePanel({ open, api, workspace, onClose }: ComposePanelProp
         </div>
       </div>
       {isBurn ? (
-        <p className="field-note">硬字幕会重编码（默认 libx264 / crf 22 / medium）；长片耗时较长。</p>
+        <>
+          <div className="field-row">
+            <span className="field-label">压缩预设</span>
+            <div className="ctl">
+              <Combo
+                value={qualityPreset}
+                options={QUALITY_PRESETS}
+                onChange={(val) =>
+                  workspace.setComposeInput({
+                    qualityPreset: val as EditorWorkspace['composeInputs']['qualityPreset']
+                  })
+                }
+              />
+            </div>
+          </div>
+          {qualityPreset === 'custom' ? (
+            <>
+              <div className="field-row">
+                <span className="field-label">编码器</span>
+                <div className="ctl">
+                  <Combo
+                    value={customEncoder}
+                    options={ENCODER_OPTIONS}
+                    onChange={(val) => {
+                      const nextEnc = val as NonNullable<EditorWorkspace['composeInputs']['encoder']>
+                      const nextIsNv = nextEnc === 'nvenc' || nextEnc === 'h264_nvenc'
+                      workspace.setComposeInput({
+                        encoder: nextEnc,
+                        preset: nextIsNv ? 'p5' : 'medium',
+                        tenBit: nextEnc === 'libx265' || nextEnc === 'nvenc' ? customTenBit : false
+                      })
+                    }}
+                  />
+                </div>
+              </div>
+              <div className="field-row">
+                <span className="field-label">{isNvenc ? '质量 CQ' : '质量 CRF'}</span>
+                <div className="ctl">
+                  <input
+                    className="input grow"
+                    type="number"
+                    min={0}
+                    max={51}
+                    value={customCrf}
+                    onChange={(event) => {
+                      const n = Math.max(0, Math.min(51, Math.trunc(Number(event.target.value) || 0)))
+                      workspace.setComposeInput({ crf: n })
+                    }}
+                  />
+                  <span className="field-note">越小越清晰（18~26 常用）</span>
+                </div>
+              </div>
+              <div className="field-row">
+                <span className="field-label">编码预设</span>
+                <div className="ctl">
+                  <Combo
+                    value={customPreset}
+                    options={isNvenc ? NV_PRESET_OPTIONS : X_PRESET_OPTIONS}
+                    onChange={(val) => workspace.setComposeInput({ preset: val })}
+                  />
+                </div>
+              </div>
+              <div className="field-row">
+                <span className="field-label">码率上限</span>
+                <div className="ctl">
+                  <input
+                    className="input grow"
+                    type="number"
+                    min={0}
+                    max={200000}
+                    step={500}
+                    value={customBitrate}
+                    onChange={(event) => {
+                      const n = Math.max(0, Math.min(200000, Math.trunc(Number(event.target.value) || 0)))
+                      workspace.setComposeInput({ bitrate: n })
+                    }}
+                  />
+                  <span className="field-note">kbps（0 = 不封顶）</span>
+                </div>
+              </div>
+              {canTenBit ? (
+                <div className="field-row">
+                  <span className="field-label">色深</span>
+                  <div className="ctl">
+                    <label className="field-note" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <input
+                        type="checkbox"
+                        checked={customTenBit}
+                        onChange={(event) => workspace.setComposeInput({ tenBit: event.target.checked })}
+                      />
+                      启用 10-bit 输出（渐变断层更少，体积略优）
+                    </label>
+                  </div>
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <p className="field-note">已启用自适应量化（aq-mode=3）、文字锐度保护与自动硬解；长片支持实时进度。</p>
+          )}
+        </>
       ) : null}
 
       <div className="field-row">

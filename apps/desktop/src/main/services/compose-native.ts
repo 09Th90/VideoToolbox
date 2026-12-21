@@ -126,6 +126,14 @@ interface SpawnOutcome {
   startError?: Error
 }
 
+const MAX_STDERR_TAIL_CHARS = 64 * 1024
+const MAX_STDOUT_CHARS = 256 * 1024
+
+function appendTail(current: string, chunk: string, limit: number): string {
+  const next = current + chunk
+  return next.length > limit ? next.slice(next.length - limit) : next
+}
+
 function runFfmpeg(
   argv: string[],
   opts: { cwd?: string; onStdoutLine?: (line: string) => void }
@@ -136,8 +144,7 @@ function runFfmpeg(
       child = spawn(argv[0], argv.slice(1), {
         windowsHide: true,
         cwd: opts.cwd,
-        // stdin 必须断开：ffmpeg 在无 tty 时读 stdin 会挂死；不断开才能与 Python 的
-        // argv 保持逐字节一致（不额外加 -nostdin）。
+        // stdin 必须断开：ffmpeg 在无 tty 时读 stdin 会挂死。
         stdio: ['ignore', 'pipe', 'pipe']
       })
     } catch (error) {
@@ -149,19 +156,22 @@ function runFfmpeg(
     let pending = ''
     child.stdout?.on('data', (chunk: Buffer) => {
       const text = chunk.toString('utf8')
-      stdout += text
-      if (!opts.onStdoutLine) return
-      pending += text
-      let idx = pending.indexOf('\n')
-      while (idx >= 0) {
-        const line = pending.slice(0, idx).replace(/\r$/, '')
-        pending = pending.slice(idx + 1)
-        opts.onStdoutLine(line)
-        idx = pending.indexOf('\n')
+      if (opts.onStdoutLine) {
+        // 已逐行消费进度流时不再全量累积 stdout，避免长片编码持续涨内存。
+        pending += text
+        let idx = pending.indexOf('\n')
+        while (idx >= 0) {
+          const line = pending.slice(0, idx).replace(/\r$/, '')
+          pending = pending.slice(idx + 1)
+          opts.onStdoutLine(line)
+          idx = pending.indexOf('\n')
+        }
+      } else {
+        stdout = appendTail(stdout, text, MAX_STDOUT_CHARS)
       }
     })
     child.stderr?.on('data', (chunk: Buffer) => {
-      stderr += chunk.toString('utf8')
+      stderr = appendTail(stderr, chunk.toString('utf8'), MAX_STDERR_TAIL_CHARS)
     })
     child.on('error', (error) => resolve({ code: null, stdout, stderr, startError: error }))
     child.on('close', (code) => resolve({ code, stdout, stderr }))

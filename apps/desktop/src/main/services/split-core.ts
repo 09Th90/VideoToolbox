@@ -334,7 +334,7 @@ export function buildCopyArgv(ffmpeg: string, src: string, out: string, start: n
   ]
 }
 
-/** encode 精确重编码 argv。对应 `_encode_cmd`（逐字节对齐）。 */
+/** encode 精确重编码 argv。优化压缩比与边缘清晰度（aq-mode=3 + deblock=-1,-1 + faststart）。 */
 export function buildEncodeArgv(ffmpeg: string, src: string, out: string, start: number, dur: number): string[] {
   return [
     ffmpeg,
@@ -358,15 +358,22 @@ export function buildEncodeArgv(ffmpeg: string, src: string, out: string, start:
     '-c:v',
     'libx264',
     '-preset',
-    'veryfast',
+    'fast',
     '-crf',
-    '18',
+    '20',
+    '-threads',
+    '0',
+    '-profile:v',
+    'high',
+    '-x264-params',
+    'aq-mode=3:deblock=-1,-1:psy-rd=1.0,0.15',
     '-vf',
     'scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p',
     '-c:a',
     'aac',
     '-b:a',
     '192k',
+    ...(out.toLowerCase().endsWith('.mp4') ? ['-movflags', '+faststart'] : []),
     out
   ]
 }

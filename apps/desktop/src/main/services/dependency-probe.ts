@@ -98,10 +98,20 @@ export async function probeDependencies(input: ProbeDependenciesInput): Promise<
       : '未找到含 src/agent_cli.py 的目录；请在设置页指定引擎目录'
   })
 
-  if (paths.pythonExe) {
+  // 并行探测 Python 与独立二进制工具，避免 5 个子进程串行阻塞体检耗时。
+  const pythonVersionTask = (async (): Promise<DependencyItem> => {
+    if (!paths.pythonExe) {
+      return {
+        id: 'python',
+        label: 'Python 解释器',
+        required: true,
+        found: false,
+        detail: '缺少 <引擎根>/tools/python/python.exe'
+      }
+    }
     const result = await run(paths.pythonExe, ['--version'], timeoutMs)
     const version = firstLine(result.stdout || result.stderr)
-    items.push({
+    return {
       id: 'python',
       label: 'Python 解释器',
       required: true,
@@ -109,57 +119,49 @@ export async function probeDependencies(input: ProbeDependenciesInput): Promise<
       path: paths.pythonExe,
       version: version || undefined,
       detail: result.code === 0 ? undefined : '解释器无法启动；请确认随包运行时完整'
-    })
-  } else {
-    items.push({
-      id: 'python',
-      label: 'Python 解释器',
-      required: true,
-      found: false,
-      detail: '缺少 <引擎根>/tools/python/python.exe'
-    })
-  }
+    }
+  })()
 
-  if (paths.pythonExe) {
+  const pythonModulesTask = (async (): Promise<DependencyItem> => {
+    if (!paths.pythonExe) {
+      return {
+        id: 'python-modules',
+        label: '关键轮子',
+        required: true,
+        found: false,
+        detail: '解释器缺失，无法检查轮子'
+      }
+    }
     const code = `import ${REQUIRED_MODULES.join(', ')}`
     const result = await run(paths.pythonExe, ['-c', code], timeoutMs * 2)
-    items.push({
+    return {
       id: 'python-modules',
       label: `关键轮子（${REQUIRED_MODULES.join(' / ')}）`,
       required: true,
       found: result.code === 0,
       path: paths.pythonExe,
       detail: result.code === 0 ? undefined : `导入失败：${firstLine(result.stderr) || '见主进程日志'}`
-    })
-  } else {
-    items.push({
-      id: 'python-modules',
-      label: '关键轮子',
-      required: true,
-      found: false,
-      detail: '解释器缺失，无法检查轮子'
-    })
-  }
+    }
+  })()
 
   const binaries: Array<{ id: string; label: string; name: string; args: string[]; required: boolean }> = [
     { id: 'ffmpeg', label: 'ffmpeg', name: 'ffmpeg', args: ['-version'], required: true },
     { id: 'ffprobe', label: 'ffprobe', name: 'ffprobe', args: ['-version'], required: true },
     { id: 'yt-dlp', label: 'yt-dlp', name: 'yt-dlp', args: ['--version'], required: false }
   ]
-  for (const binary of binaries) {
+  const binaryTasks = binaries.map(async (binary): Promise<DependencyItem> => {
     const file = resolveTool(paths, binary.name, existsSync)
     if (!file) {
-      items.push({
+      return {
         id: binary.id,
         label: binary.label,
         required: binary.required,
         found: false,
         detail: '随包工具缺失；下载/切片/媒体信息相关功能不可用'
-      })
-      continue
+      }
     }
     const result = await run(file, binary.args, timeoutMs)
-    items.push({
+    return {
       id: binary.id,
       label: binary.label,
       required: binary.required,
@@ -167,8 +169,11 @@ export async function probeDependencies(input: ProbeDependenciesInput): Promise<
       path: file,
       version: firstLine(result.stdout),
       detail: result.code === 0 ? undefined : '命令执行失败'
-    })
-  }
+    }
+  })
+
+  const probed = await Promise.all([pythonVersionTask, pythonModulesTask, ...binaryTasks])
+  items.push(...probed)
 
   const mpv = paths.toolsRoot ? path.join(paths.toolsRoot, 'mpv', 'libmpv-2.dll') : ''
   items.push({

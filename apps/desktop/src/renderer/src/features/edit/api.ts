@@ -267,6 +267,23 @@ export function composeOutPath(inputs: ComposeInputs): string {
   return /[\\/]$/.test(dir) ? `${dir}${stem}${ext}` : `${dir}${sep}${stem}${ext}`
 }
 
+export const COMPOSE_QUALITY_PRESETS: Record<
+  Exclude<NonNullable<ComposeInputs['qualityPreset']>, 'custom'>,
+  {
+    encoder: NonNullable<ComposeInputs['encoder']>
+    crf: number
+    preset: string
+    bitrate: number
+    tenBit: boolean
+  }
+> = {
+  balanced: { encoder: 'libx264', crf: 22, preset: 'medium', bitrate: 0, tenBit: false },
+  high: { encoder: 'libx264', crf: 19, preset: 'medium', bitrate: 0, tenBit: false },
+  small: { encoder: 'libx265', crf: 24, preset: 'medium', bitrate: 0, tenBit: false },
+  'fast-nvenc': { encoder: 'nvenc', crf: 23, preset: 'p5', bitrate: 0, tenBit: false },
+  'fast-h264-nvenc': { encoder: 'h264_nvenc', crf: 23, preset: 'p5', bitrate: 0, tenBit: false }
+}
+
 export function buildComposeRequest(inputs: ComposeInputs): ComposeRunOptions {
   const container = inputs.mode === 'mkv' ? 'mkv' : 'mp4'
   const request: ComposeRunOptions = {
@@ -280,6 +297,23 @@ export function buildComposeRequest(inputs: ComposeInputs): ComposeRunOptions {
   const out = composeOutPath(inputs)
   if (out) request.out = out
   if (inputs.removeSubAfter === true) request.removeSubAfter = true
+  if (inputs.mode === 'burn' || audio) {
+    const presetKey = inputs.qualityPreset ?? 'balanced'
+    if (presetKey !== 'custom') {
+      const p = COMPOSE_QUALITY_PRESETS[presetKey]
+      request.encoder = p.encoder
+      request.crf = p.crf
+      request.preset = p.preset
+      request.bitrate = p.bitrate
+      request.tenBit = p.tenBit
+    } else {
+      if (inputs.encoder) request.encoder = inputs.encoder
+      if (inputs.crf !== undefined) request.crf = inputs.crf
+      if (inputs.preset) request.preset = inputs.preset
+      if (inputs.bitrate !== undefined) request.bitrate = inputs.bitrate
+      if (inputs.tenBit !== undefined) request.tenBit = inputs.tenBit
+    }
+  }
   return request
 }
 

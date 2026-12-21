@@ -65,6 +65,16 @@ export interface EditorUndoEntry {
   cues: EditorCue[]
 }
 
+export type ComposeQualityPreset =
+  | 'balanced'
+  | 'high'
+  | 'small'
+  | 'fast-nvenc'
+  | 'fast-h264-nvenc'
+  | 'custom'
+
+export type ComposeEncoder = 'libx264' | 'libx265' | 'nvenc' | 'h264_nvenc'
+
 export interface ComposeInputs {
   video: string
   sub: string
@@ -76,6 +86,18 @@ export interface ComposeInputs {
   outName: string
   /** 仅 burn：`sub` 是硬字幕烧录前实时生成的临时 ASS，合成结束（含失败）由主进程删除。 */
   removeSubAfter?: boolean
+  /** 硬字幕画质/压缩预设。缺省 balanced（H.264 CRF 22 / medium）。 */
+  qualityPreset?: ComposeQualityPreset
+  /** 自定义或预设解析后的编码器。 */
+  encoder?: ComposeEncoder
+  /** 质量档 0~51（NVENC 下作为 CQ）。 */
+  crf?: number
+  /** 编码预设（x264/x265: fast/medium/slow...；NVENC: p1~p7）。 */
+  preset?: string
+  /** 目标码率上限 kbps；0 = 不封顶（纯 CRF / CQ）。 */
+  bitrate?: number
+  /** 10-bit 色深（仅 libx265 / nvenc）。 */
+  tenBit?: boolean
 }
 
 export type ComposePhase =
