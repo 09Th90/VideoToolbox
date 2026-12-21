@@ -3,7 +3,7 @@
 
 视频工具箱是一款面向视频二创与字幕制作的 Windows 桌面应用，基于 TypeScript + Node.js + Electron + React + Vite 构建。功能覆盖视频下载、音画合并、视频切片、视频库、语音转录、字幕翻译、字幕校准、字幕编辑、实时字幕，以及 8 阶段自动化流水线。
 
-> 当前版本：**v4.27.0 开发版**。
+> 当前版本：**v4.28.0 开发版**。
 
 ## 版本与发布校验
 
@@ -132,7 +132,7 @@ node node_modules/electron/install.js
 - 字幕工作台：`useSubtitleWorkspace` 聚合转录/翻译/校准的文件、选项、日志、进度与动作；任务创建在首页，合成在字幕编辑页。
 - 不伪造空态/成功态：所有页面以 `ok/status/error` 信封为准，失败显示真实原因。
 
-## 功能现状（v4.27.0）
+## 功能现状（v4.28.0）
 
 | 能力 | 状态 | 说明 |
 | --- | --- | --- |
@@ -146,7 +146,7 @@ node node_modules/electron/install.js
 | 字幕编辑 | 真实 | mpv/波形/Cue/变换/导出/内嵌字幕；导出走原生另存为对话框 |
 | 实时字幕 | 真实 | 系统内录/麦克风/WAV；本地优先，云端可选 |
 | 流水线 | 真实 | 8 阶段；17 个 op；自动跳过/重试/取消 |
-| 自动化 | 演练 | 视觉拆镜/投稿演练/本机假服务；不真实投稿 |
+| 自动化 | 演练 | 内置浏览器/键鼠模拟/模板采集/拆镜/投稿演练/本机假服务；不真实投稿 |
 | AI 托管 | 诊断 | Agent Host 状态/能力/ping/RPC；非自动剪辑 |
 | 设置 | 真实 | 6 分区；主进程原生 settings-store 持久化；Cookie/同步/更新检查/外观 |
 | 扩展 | 基础 | 插件协议、主进程插件管理与渲染层运行时桥接 |
@@ -170,7 +170,8 @@ node node_modules/electron/install.js
 - 本地 faster-whisper 由随包 Python 引擎执行，首次使用按需下载模型。
 - 下载与切片任务支持暂停/继续/取消；任务状态由主进程 JobManager 统一维护。
 - 编辑页导出走原生另存为对话框；字幕未保存时不能内嵌。
-- 安装包包含 Python 3.12.10、ffmpeg/yt-dlp/mpv 运行时，模型不随包；升级需运行新版本安装包。
+- v4.28.0 起使用自研轻量化在线安装器（Windows 约 328.5 KB；macOS/Linux 为 `installer/online/install.sh`）：首次安装从 GitHub 拉取 `v4.28.0` 源码、自动引导便携 Node.js 24 并完成程序构建，仅部署程序本体，不附带本地模型；Python/ffmpeg 等媒体运行时与模型均不随在线安装器分发，按需在程序内补齐。v4.27.0 及以前的离线安装包才包含 Python 运行时。
+- 首次安装需要可访问 GitHub 与 Node.js/npm 的网络；已安装目录内存在用户数据，升级请直接运行新版本安装器。
 - 窗口背景采用深色纯色近似 Mica 材质。
 
 ## 相关文档
@@ -178,6 +179,7 @@ node node_modules/electron/install.js
 - [用户版](<docs/程序说明书(用户版).md>)
 - [开发版](<docs/程序说明书(开发版).md>)
 - [一页速查](<docs/使用说明.md>)
+- [v4.28.0 发布说明](docs/release/v4.28.0-dev.md)
 - [v4.27.0 发布说明](docs/release/v4.27.0-dev.md)
 - [v4.26.1 发布说明](docs/release/v4.26.1-dev.md)
 - [v4.26.0 发布说明](docs/release/v4.26.0-dev.md)

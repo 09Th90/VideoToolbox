@@ -3,9 +3,29 @@
 
 面向 `视频工具箱-TypeScript`（Electron + React + Vite + TypeScript）的 Windows 安装/卸载程序。
 
+## 轻量化在线安装器（v4.28.0 起，推荐）
+
+从 v4.28.0 起默认使用 `installer/online/` 下的在线安装器：只部署程序本体，不打包本地模型与 Python/ffmpeg 等媒体运行时，安装包约 328.5 KB。
+
+| 文件 | 说明 |
+| --- | --- |
+| `installer/online/OnlineProgram.cs` / `OnlineInstallEngine.cs` / `OnlineWizard.cs` | Windows 在线安装向导：从 GitHub 拉取指定标签源码 → 自动引导便携版 Node.js → `npm install` + `npm run build` → 创建启动脚本/快捷方式/卸载项 |
+| `installer/online/install.sh` / `install.command` | macOS / Linux 零环境部署脚本：无 `git` 走 HTTPS 源码归档、无 `rsync` 回退 `cp`、无 `node` 自动下载便携版 Node.js v24.22.3，支持 x64/arm64 |
+| `installer/build-online.ps1` | 自研构建入口：仅用 Windows 自带 .NET Framework `csc.exe` 编译（PowerShell 7 执行），产出 `dist\installer\v<版本>\视频工具箱TS_Setup_v<版本>.exe`、`install.sh`、`install.command`、`SHA256SUMS.txt`、`build-report.json` |
+
+```powershell
+pwsh -NoProfile -File .\installer\build-online.ps1
+```
+
+- 版本与目标标签取自根 `package.json` 的 `version`（当前 4.28.0 → `v4.28.0`），构建报告写入 `sourceCommit`、`sha256`、`platforms`、`includesLocalModels=false` 等字段。
+- 部署排除：`asr_model`、`live_model`、`ms-playwright`、`mihomo`、`engine/tools`、`.git`、`dist`、`userData`。
+- 默认部署目录：Windows `D:\VideoToolbox TS`（不可写时 `%LOCALAPPDATA%\Programs\VideoToolbox`）；macOS / Linux `~/Applications/VideoToolbox`（可用 `VT_INSTALL_DIR` 覆盖）。
+
+> 下文为 v4.27.0 及以前离线安装包（`build.ps1`，随包 Python 运行时）的归档说明。
+
 **全栈自研约束**：不使用 Inno Setup、NSIS、electron-builder、rcedit、7-Zip 或任何第三方安装器/打包器。安装向导、ZIP 解包、快捷方式、注册表、卸载、进程处理、PE 图标与版本补丁、载荷封装均由本目录代码实现；编译仅使用 Windows 自带 .NET Framework `csc.exe`，文件复制使用系统 `robocopy`。
 
-## 产物
+## 产物（旧离线安装包归档）
 
 | 文件 | 说明 |
 | --- | --- |
