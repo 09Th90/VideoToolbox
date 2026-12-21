@@ -170,7 +170,7 @@ export interface AutomationCapture {
   dataUrl: string
   width: number
   height: number
-  source: 'browser' | 'window'
+  source: 'browser' | 'hostWindow'
   url?: string
   title?: string
 }
