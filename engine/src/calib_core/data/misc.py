@@ -200,6 +200,8 @@ REACT_TERMS = {
     # 声乐/演唱术语（本片实测机翻/直译）
     "breath work": "气息运用", "breathwork": "气息运用",
     "lilt": "抑扬顿挫", "vocalism": "声乐发声",
+    # 2026-12-21 前缀冲突闸门：预训练为露希尔新增 reaction 投影后，Luciel 会切碎洛瑟菈官方错形长键 Luciela，补长键收口
+    "Luciela": "洛瑟菈",
 }
 
 # 用法：python subtitle_calib_merged.py --react <input.srt> --out out.srt
