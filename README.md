@@ -3,7 +3,7 @@
 
 视频工具箱是一款面向视频二创与字幕制作的 Electron 桌面应用，基于 TypeScript + Node.js + Electron + React + Vite 构建；Windows 提供图形安装器，macOS / Linux 提供 `install.sh` / `install.command` 在线部署脚本。功能覆盖视频下载、音画合并、视频切片、视频库、语音转录、字幕翻译、字幕校准、字幕编辑、实时字幕，以及 8 阶段自动化流水线。
 
-> 当前版本：**v4.28.1 开发版**。
+> 当前版本：**v4.29.0 开发版**。
 
 ## 版本与发布校验
 
@@ -137,7 +137,7 @@ node node_modules/electron/install.js
 - 字幕工作台：`useSubtitleWorkspace` 聚合转录/翻译/校准的文件、选项、日志、进度与动作；任务创建在首页，合成在字幕编辑页。
 - 不伪造空态/成功态：所有页面以 `ok/status/error` 信封为准，失败显示真实原因。
 
-## 功能现状（v4.28.1）
+## 功能现状（v4.29.0）
 
 | 能力 | 状态 | 说明 |
 | --- | --- | --- |
@@ -147,7 +147,7 @@ node node_modules/electron/install.js
 | 视频库 | 真实 | 扫描/缩略图/打开；原生实现 |
 | 语音转录 | 真实 | 离线 ASR Agent 默认链路（切片/预筛/热词/双模型仲裁/声纹并行）；支持本地与云端；支持 SRT / VTT 导出 |
 | 字幕翻译 | 真实 | 单文件/批量文件夹；支持 SRT / VTT / ASS / SSA / JSON；受控并发池、RPM 限速、分块重试与任务级退避 |
-| 字幕校准 | 真实 | 脚本基线 + AI 复校；只改文本；Wiki 原生 |
+| 字幕校准 | 真实 | 脚本基线 + AI 复校；全文投喂/自主分块/前缀缓存/修订账本；只改文本；Wiki 原生 |
 | 字幕编辑 | 真实 | mpv/波形/Cue/变换/导出/内嵌字幕；合成支持画质预设与 NVENC 编码；导出走原生另存为对话框 |
 | 实时字幕 | 真实 | 系统内录/麦克风/WAV；本地优先，云端可选 |
 | 流水线 | 真实 | 8 阶段；17 个 op；自动跳过/重试/取消 |
@@ -175,7 +175,7 @@ node node_modules/electron/install.js
 - 本地 faster-whisper 由 `engine/` 下的 Python 引擎执行，首次使用按需下载模型；在线安装器不附带 Python 解释器或 `engine/tools` 媒体运行时，需要另行准备或按设置页环境自检结果配置。
 - 下载与切片已接入主进程 JobManager，支持暂停/继续/取消；转录、翻译、合并仅预留 JobKind，仍走各自任务链。
 - 编辑页导出走原生另存为对话框；字幕未保存时不能内嵌。
-- v4.28.0 起使用自研轻量化在线安装器（当前 v4.28.1 Windows 版 336,384 字节、约 328.5 KiB；macOS/Linux 为 `installer/online/install.sh` / `install.command`）：首次安装从 GitHub 拉取 `v4.28.1` 源码、自动引导便携 Node.js 24.22.3 并完成程序构建，仅部署程序本体，不附带 ASAR、Python 运行时、媒体工具或本地模型。v4.27.0 及以前的离线安装包才包含 Python 运行时。
+- v4.28.0 起使用自研轻量化在线安装器（当前 v4.29.0 Windows 版 336,384 字节、约 328.5 KiB；macOS/Linux 为 `installer/online/install.sh` / `install.command`）：首次安装从 GitHub 拉取 `v4.29.0` 源码、自动引导便携 Node.js 24.22.3 并完成程序构建，仅部署程序本体，不附带 ASAR、Python 运行时、媒体工具或本地模型。v4.27.0 及以前的离线安装包才包含 Python 运行时。
 - 首次安装需要可访问 GitHub 的网络；`npm install` 由便携 Node 自带的 npm 完成依赖下载。已安装目录内存在用户数据，升级请直接运行新版本安装器。
 - 窗口背景采用深色纯色近似 Mica 材质。
 
@@ -184,6 +184,7 @@ node node_modules/electron/install.js
 - [用户版](<docs/程序说明书(用户版).md>)
 - [开发版](<docs/程序说明书(开发版).md>)
 - [一页速查](<docs/使用说明.md>)
+- [v4.29.0 发布说明](docs/release/v4.29.0-dev.md)
 - [v4.28.1 发布说明](docs/release/v4.28.1-dev.md)
 - [v4.27.0 发布说明](docs/release/v4.27.0-dev.md)
 - [v4.26.1 发布说明](docs/release/v4.26.1-dev.md)
