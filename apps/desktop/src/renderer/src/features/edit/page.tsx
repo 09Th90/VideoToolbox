@@ -59,7 +59,7 @@ export function EditFeaturePage({
     active,
     live: workspace.playerStatus === 'ready',
     // 模态是 DOM 层，压不住原生子窗，只能让子窗暂时消失（见 usePlayerRect 注释）。
-    obscured: Boolean(workspace.exportOpen) || composeOpen,
+    obscured: Boolean(workspace.exportOpen) || composeOpen || workspace.discardOpen,
     aspect: workspace.aspect
   })
 
@@ -100,6 +100,7 @@ export function EditFeaturePage({
     [workspace.cues, workspace.positionMs]
   )
   const currentCue = currentIndex >= 0 ? workspace.cues[currentIndex] ?? null : null
+  const activeTrack = workspace.tracks.find((track) => track.id === workspace.activeTrackId) ?? null
 
   /**
    * 视频区点击的主链路（`player:pointer`）。
@@ -346,6 +347,9 @@ export function EditFeaturePage({
             </div>
 
             <PropsPanel
+              key={workspace.activeTrackId ?? 'none'}
+              trackName={activeTrack?.name ?? ''}
+              trackKind={activeTrack?.kind ?? null}
               style={workspace.style}
               cues={workspace.cues}
               selection={workspace.selection}
@@ -366,6 +370,11 @@ export function EditFeaturePage({
           </div>
 
           <Timeline
+            tracks={workspace.tracks}
+            activeTrackId={workspace.activeTrackId}
+            onSelectTrack={workspace.selectTrack}
+            onToggleTrackVisible={workspace.toggleTrackVisible}
+            onRemoveTrack={workspace.removeTrack}
             cues={workspace.cues}
             selection={workspace.selection}
             anchor={workspace.anchor}

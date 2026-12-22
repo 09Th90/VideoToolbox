@@ -15,7 +15,7 @@ async function main(): Promise<void> {
   const workflow = new CalibWorkflow({
     runId,
     sourcePath,
-    mode: 'workflow-kill',
+    mode: 'workflow-g4',
     workDir,
     maxCues: 25,
     maxChars: 3000,

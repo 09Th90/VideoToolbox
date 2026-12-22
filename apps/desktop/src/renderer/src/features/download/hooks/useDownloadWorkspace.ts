@@ -248,6 +248,28 @@ export function applyJobSnapshotToTask(
   }
 }
 
+/** 由主进程 JobSnapshot 重建下载任务行（用于渲染进程崩溃重载 / 页面重建后恢复）。 */
+export function taskRowFromJobSnapshot(snapshot: JobSnapshot): DownloadTaskRow {
+  const state = JOB_STATUS_TO_TASK_STATE[snapshot.status] ?? 'downloading'
+  const base: DownloadTaskRow = {
+    jobId: snapshot.id,
+    url: snapshot.title || snapshot.id,
+    formatId: '',
+    quality: '后台恢复',
+    state,
+    pct: snapshot.progress !== null ? snapshot.progress : 0,
+    speed: snapshot.speed,
+    eta: snapshot.eta,
+    detail: snapshot.stage || snapshot.message || '后台任务进行中',
+    dir: '',
+    partial: false,
+    error: null,
+    attempt: snapshot.attempt,
+    canRetry: snapshot.capabilities.retry
+  }
+  return applyJobSnapshotToTask(base, snapshot)
+}
+
 export function useDownloadWorkspace({
   api,
   events,
@@ -279,12 +301,39 @@ export function useDownloadWorkspace({
   const tasksRef = useRef<DownloadTaskRow[]>([])
   tasksRef.current = tasks
 
-  const pushLog = useCallback((text: string, level: LogLevel = 'dim') => {
+  const pendingLogsRef = useRef<LogEntry[]>([])
+  const logFlushTimerRef = useRef<number | null>(null)
+
+  const flushLogs = useCallback(() => {
+    logFlushTimerRef.current = null
+    if (pendingLogsRef.current.length === 0) return
+    const batch = pendingLogsRef.current
+    pendingLogsRef.current = []
     setLogs((previous) => {
-      const next = [...previous, { time: nowClock(), text, tone: level }]
+      const next = previous.length > 0 ? [...previous, ...batch] : batch
       return next.length > DOWNLOAD_LOG_LIMIT ? next.slice(next.length - DOWNLOAD_LOG_LIMIT) : next
     })
   }, [])
+
+  useEffect(() => {
+    return () => {
+      if (logFlushTimerRef.current !== null) {
+        window.clearTimeout(logFlushTimerRef.current)
+        logFlushTimerRef.current = null
+      }
+      pendingLogsRef.current = []
+    }
+  }, [])
+
+  const pushLog = useCallback((text: string, level: LogLevel = 'dim') => {
+    pendingLogsRef.current.push({ time: nowClock(), text, tone: level })
+    if (pendingLogsRef.current.length > DOWNLOAD_LOG_LIMIT) {
+      pendingLogsRef.current = pendingLogsRef.current.slice(-DOWNLOAD_LOG_LIMIT)
+    }
+    if (logFlushTimerRef.current === null) {
+      logFlushTimerRef.current = window.setTimeout(flushLogs, 120)
+    }
+  }, [flushLogs])
 
   /* ---------------- 并发上限：config 是唯一真源 ---------------- */
   useEffect(() => {
@@ -363,20 +412,51 @@ export function useDownloadWorkspace({
         })
       )
     })
+    const upsertFromSnapshot = (snapshot: JobSnapshot): boolean => {
+      const mapped = JOB_STATUS_TO_TASK_STATE[snapshot.status]
+      const isActive = mapped !== undefined && !TERMINAL_STATES.has(mapped)
+      let added = false
+      setTasks((previous) => {
+        const idx = previous.findIndex((task) => task.jobId === snapshot.id)
+        if (idx >= 0) {
+          const next = [...previous]
+          next[idx] = applyJobSnapshotToTask(previous[idx], snapshot)
+          return next
+        }
+        if (!isActive) return previous
+        added = true
+        return [...previous, taskRowFromJobSnapshot(snapshot)]
+      })
+      if (added) {
+        setSelectedJobId((current) => current || snapshot.id)
+      }
+      return added
+    }
     const offJob = onJobEvent((event) => {
       const snapshot = event.snapshot
       if (snapshot.kind !== 'download') return
-      setTasks((previous) => {
-        let changed = false
-        const next = previous.map((task) => {
-          if (task.jobId !== snapshot.id) return task
-          changed = true
-          return applyJobSnapshotToTask(task, snapshot)
-        })
-        return changed ? next : previous
+      upsertFromSnapshot(snapshot)
+    })
+    // 渲染进程崩溃重载或切页重建时，主动从主进程 JobManager 拉取进行中的下载任务。
+    let alive = true
+    void sendJobCommand({ action: 'list' }).then((result) => {
+      if (!alive || !result.ok || !('jobs' in result)) return
+      const activeDownloads = result.jobs.filter((job) => {
+        if (job.kind !== 'download') return false
+        const mapped = JOB_STATUS_TO_TASK_STATE[job.status]
+        return mapped !== undefined && !TERMINAL_STATES.has(mapped)
       })
+      if (activeDownloads.length === 0) return
+      let restored = 0
+      for (const job of activeDownloads) {
+        if (upsertFromSnapshot(job)) restored += 1
+      }
+      if (restored > 0) {
+        pushLog(`[恢复] 已从后台恢复 ${restored} 个进行中的下载任务`, 'info')
+      }
     })
     return () => {
+      alive = false
       offLog()
       offProgress()
       offJob()

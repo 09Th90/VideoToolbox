@@ -49,9 +49,12 @@ import {
   NoopProposer,
   StdioCalibToolPort,
   WorkflowCancelledError,
+  collectGlobalTermEvidence,
   nextRoundArtifactPath,
   preferredResumeArtifact,
   readCalibrationChain,
+  renderTermEvidence,
+  type CalibCue,
   type CalibProposer,
   type CalibToolPort,
   type WorkflowEvent
@@ -64,6 +67,7 @@ import type {
   CalibHostLineageStatus,
   CalibHostStartParams
 } from '@vt/shared'
+import { resolveBudgetMs } from './budget'
 
 interface HostJobRecord {
   status: CalibHostJobStatus
@@ -141,7 +145,7 @@ export class CalibHostService {
   }
 
   /** v3 W7：只解析谱系身份不开跑（面板徽章/历史用）。 */
-  lineageResolve(params: { sourcePath: string; mode: string; workRoot?: string }): CalibHostLineageStatus {
+  lineageResolve(params: { sourcePath: string; mode: string; workRoot?: string; rootPath?: string }): CalibHostLineageStatus {
     const { lineageId } = this.resolveSource(params)
     return this.lineageStatus(lineageId)
   }
@@ -164,7 +168,7 @@ export class CalibHostService {
    * 锚定原始源，把产物登记为该谱系的一校产物，于是下一待办轮自然是 R2。
    * 登记幂等（已有一校产物即跳过），不写任何字幕内容。
    */
-  private resolveSource(params: { sourcePath: string; mode: string; workRoot?: string }): { lineageId: string } {
+  private resolveSource(params: { sourcePath: string; mode: string; workRoot?: string; rootPath?: string }): { lineageId: string } {
     const sourcePath = path.resolve(params.sourcePath)
     if (!fs.existsSync(sourcePath)) throw new Error(`源文件不存在：${sourcePath}`)
     const registry = this.registryFor(params.workRoot)
@@ -175,14 +179,17 @@ export class CalibHostService {
     if (!chain.calibrated) {
       return { lineageId: registry.resolve({ sha256, mode: params.mode, path: sourcePath }).lineage.id }
     }
-    if (!fs.existsSync(chain.rootPath)) {
+    // 流水线二校的输入在一校作业工作目录（file_xxx/xxx.calib.srt），原始源仍在原片目录；
+    // 调用方显式传 rootPath 时以它作为链首，不再要求原始源与产物同目录。
+    const rootPath = params.rootPath?.trim() ? path.resolve(params.rootPath.trim()) : chain.rootPath
+    if (!fs.existsSync(rootPath)) {
       throw new Error(
-        `「${path.basename(sourcePath)}」是校准产物，但原始源 ${chain.rootPath} 不在：无法建立谱系。` +
+        `「${path.basename(sourcePath)}」是校准产物，但原始源 ${rootPath} 不在：无法建立谱系。` +
           '请把原始源放回同目录，或改用「再次校准（二校）」作业入口。'
       )
     }
-    const rootSha = createHash('sha256').update(fs.readFileSync(chain.rootPath)).digest('hex')
-    const resolved = registry.resolve({ sha256: rootSha, mode: params.mode, path: chain.rootPath })
+    const rootSha = createHash('sha256').update(fs.readFileSync(rootPath)).digest('hex')
+    const resolved = registry.resolve({ sha256: rootSha, mode: params.mode, path: rootPath })
     const lineageId = resolved.lineage.id
     this.adoptAsFirstPassArtifact(lineageId, params.workRoot, sourcePath)
     return { lineageId }
@@ -820,7 +827,11 @@ export class CalibHostService {
     record: HostJobRecord,
     port: CalibToolPort,
     preset: ReturnType<typeof presetFor>
-  ): { create: () => CalibProposer } {
+  ): {
+    create: () => CalibProposer
+    /** run 级全片专名证据表（PLAN 后调一次）；noop/marker 或异常时缺省/返回 null。 */
+    buildGlobalEvidence?: (cues: CalibCue[], ctx: { sessionId: string }) => Promise<string | null>
+  } {
     const config = record.params.proposer
     if (!config || config.kind === 'noop') return { create: () => new NoopProposer() }
     if (config.kind === 'marker') return { create: () => new MarkerProposer(config.marker ?? '（校准）') }
@@ -829,12 +840,37 @@ export class CalibHostService {
     if (!roles || !Object.keys(roles).length) {
       throw new Error('agent proposer 需要 ai.roles 配置（Main 服务端注入）')
     }
-    // 每个 worker 独立 gateway，保证 per-propose 计量不串账；端点/角色配置相同。
+    const clusterConfig = (
+      record.params as unknown as {
+        cluster?: {
+          enabled?: boolean
+          members?: Array<{ role?: string; baseUrl?: string; apiKey?: string; model?: string }>
+        }
+      }
+    ).cluster
+    const clusterMembers = clusterConfig?.enabled
+      ? (clusterConfig.members ?? []).filter(
+          (m) => (!m.role || m.role === 'calibrate') && (m.baseUrl || m.apiKey || m.model)
+        )
+      : []
+    // 每个 worker 独立 gateway，保证 per-propose 计量不串账；集群模式下按成员轮转端点/Key/模型实现真正并发加速。
     const spill = new SpillStore(record.status.workDir ?? path.join(this.workRoot, record.status.jobId))
     const webCircuit = { misses: 0, disabled: false }
-    const create = () =>
-      new AgentProposer({
-        gateway: new LlmGateway({ roles }),
+    let memberCursor = 0
+    const create = () => {
+      const workerRoles = { ...roles }
+      if (clusterMembers.length > 0 && workerRoles.proposer) {
+        const member = clusterMembers[memberCursor % clusterMembers.length]
+        memberCursor += 1
+        workerRoles.proposer = {
+          ...workerRoles.proposer,
+          ...(member.baseUrl?.trim() ? { baseUrl: member.baseUrl.trim() } : {}),
+          ...(member.apiKey?.trim() ? { apiKey: member.apiKey.trim() } : {}),
+          ...(member.model?.trim() ? { model: member.model.trim() } : {})
+        }
+      }
+      return new AgentProposer({
+        gateway: new LlmGateway({ roles: workerRoles }),
         port,
         style: preset.validationPolicy.style,
         evidenceTools: config.evidenceTools ?? [...preset.toolAllowlist],
@@ -849,15 +885,39 @@ export class CalibHostService {
               )
             }
           : {}),
-        budgetMs: preset.budget.budgetMs ?? config.budgetMs,
+        budgetMs: resolveBudgetMs(preset.budget.budgetMs, config.budgetMs),
         singleShot: config.singleShot ?? process.env.VT_CALIB_SINGLE_SHOT !== '0',
-        ...(roles.extractor ? { extractorRole: 'extractor' } : {}),
-        ...(roles.adjudicator ? { adjudicatorRole: 'adjudicator' } : {}),
+        maxStalledTurns: 2,
+        verifyJsonPatch: true,
+        maxVerifyRetries: 2,
+        ...(workerRoles.extractor ? { extractorRole: 'extractor' } : {}),
+        ...(workerRoles.adjudicator ? { adjudicatorRole: 'adjudicator' } : {}),
         spill,
         webCircuit,
         contextBuilder: new ContextBuilder({ windowTokens: config?.contextTokens ?? 128_000, spill })
       })
-    return { create }
+    }
+    const buildGlobalEvidence = async (cues: CalibCue[], ctx: { sessionId: string }): Promise<string | null> => {
+      try {
+        const gateway = new LlmGateway({ roles: { ...roles } })
+        const report = await collectGlobalTermEvidence({
+          gateway,
+          role: roles.extractor ? 'extractor' : 'proposer',
+          port,
+          sessionId: ctx.sessionId,
+          mode: record.status.mode,
+          cues,
+          ...(record.status.sourcePath ? { sourceName: path.basename(record.status.sourcePath) } : {}),
+          webCircuit,
+          ...(record.controller.signal ? { signal: record.controller.signal } : {})
+        })
+        return renderTermEvidence(report)
+      } catch {
+        // 全片证据构建失败静默回退 per-chunk 预检，不阻断作业。
+        return null
+      }
+    }
+    return { create, buildGlobalEvidence }
   }
 
   private async execute(record: HostJobRecord): Promise<void> {
@@ -876,11 +936,21 @@ export class CalibHostService {
     // 原生 TS wiki 能力优先；异常/0 命中回落 Python 引擎（VT_WIKI_NATIVE=0 可整体关闭）。
     const port = new WikiToolPort(enginePort, { timeoutMs: 15000 })
     const proposerRuntime = this.buildProposerRuntime(record, port, preset)
+    const clusterCfg = (
+      params as unknown as {
+        cluster?: { enabled?: boolean; members?: Array<{ role?: string }> }
+      }
+    ).cluster
+    const clusterCalCount = clusterCfg?.enabled
+      ? (clusterCfg.members ?? []).filter((m) => !m.role || m.role === 'calibrate').length
+      : 0
+    const defaultConcurrency = clusterCfg?.enabled ? Math.min(6, Math.max(3, clusterCalCount * 2)) : 3
     const envConcurrency = Number(process.env.VT_CALIB_CHUNK_CONCURRENCY ?? NaN)
-    const requestedConcurrency = params.chunkConcurrency ?? (Number.isFinite(envConcurrency) ? envConcurrency : 1)
+    const requestedConcurrency =
+      params.chunkConcurrency ?? (Number.isFinite(envConcurrency) ? envConcurrency : defaultConcurrency)
     const chunkConcurrency = Number.isFinite(requestedConcurrency)
       ? Math.max(1, Math.min(6, Math.floor(requestedConcurrency)))
-      : 1
+      : defaultConcurrency
     const envWindow = Number(process.env.VT_CALIB_PREFETCH_WINDOW ?? NaN)
     const prefetchWindow =
       params.prefetchWindow ?? (Number.isFinite(envWindow) && envWindow > 0 ? Math.floor(envWindow) : undefined)
@@ -917,6 +987,7 @@ export class CalibHostService {
         retrySkipped: params.retrySkipped === true,
         proposer: proposerRuntime.create(),
         createProposer: proposerRuntime.create,
+        ...(proposerRuntime.buildGlobalEvidence ? { buildGlobalEvidence: proposerRuntime.buildGlobalEvidence } : {}),
         chunkConcurrency,
         ...(prefetchWindow ? { prefetchWindow } : {}),
         createPort: () => port,
@@ -989,6 +1060,17 @@ export class CalibHostService {
         state: event.state,
         chunkId: event.chunkId,
         data: event.data
+      })
+      return
+    }
+    if (event.type === 'plan.cache' || event.type === 'chunk.propose.started' || event.type === 'chunk.propose.finished') {
+      record.status.updatedAt = now()
+      this.emit(record, {
+        type: 'step',
+        at: event.at,
+        state: event.type,
+        ...(event.chunkId ? { chunkId: event.chunkId } : {}),
+        ...(event.data ? { data: event.data } : {})
       })
       return
     }

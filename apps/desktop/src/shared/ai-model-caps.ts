@@ -22,30 +22,93 @@ export const EFFORT_LABELS: Readonly<Record<EffortLevel, string>> = {
 
 export interface ModelCaps {
   contextTokens: number
+  maxOutputTokens: number
   efforts: readonly EffortLevel[]
 }
 
 const ALL: readonly EffortLevel[] = EFFORT_LEVELS
 const BASIC: readonly EffortLevel[] = ['low', 'medium', 'high']
 
-/** 启发兜底表（顺序匹配前缀；文档注明为启发值，端点 metadata 优先）。 */
+/**
+ * 启发兜底表（顺序匹配前缀，先命中先生效；端点 metadata 优先）。
+ * contextTokens 取官方模型信息页公布的「上下文长度」最大值，maxOutputTokens 取「最大输出长度」，
+ * 设置页自动匹配直接采用该最大输出（recommendOutputTokens 只钳到绝对上下限 [512, 1048576]）。
+ * 2026-12-22 按阿里云百炼模型信息页补齐长上下文系列（deepseek-v4/v4.1 1M、glm-5.x 1M、
+ * qwen3.6+/qwen4 1M）；旧版模型仍沿用原值。
+ */
 const FALLBACK_RULES: ReadonlyArray<{ prefix: string; caps: ModelCaps }> = [
-  { prefix: 'deepseek', caps: { contextTokens: 128_000, efforts: BASIC } },
-  { prefix: 'glm-4.7', caps: { contextTokens: 200_000, efforts: ALL } },
-  { prefix: 'glm', caps: { contextTokens: 128_000, efforts: ALL } },
-  { prefix: 'kimi', caps: { contextTokens: 256_000, efforts: BASIC } },
-  { prefix: 'moonshot', caps: { contextTokens: 256_000, efforts: BASIC } },
-  { prefix: 'minimax', caps: { contextTokens: 245_000, efforts: ALL } },
-  { prefix: 'qwen', caps: { contextTokens: 128_000, efforts: ALL } },
-  { prefix: 'hunyuan', caps: { contextTokens: 128_000, efforts: ALL } },
-  { prefix: 'ernie', caps: { contextTokens: 128_000, efforts: ALL } },
-  { prefix: 'doubao', caps: { contextTokens: 128_000, efforts: ALL } },
-  { prefix: 'gpt', caps: { contextTokens: 128_000, efforts: ALL } },
-  { prefix: 'o3', caps: { contextTokens: 200_000, efforts: BASIC } },
-  { prefix: 'o4', caps: { contextTokens: 200_000, efforts: BASIC } }
+  { prefix: 'deepseek-v4.1', caps: { contextTokens: 1_000_000, maxOutputTokens: 393_216, efforts: BASIC } },
+  { prefix: 'deepseek-v4', caps: { contextTokens: 1_000_000, maxOutputTokens: 393_216, efforts: BASIC } },
+  { prefix: 'deepseek', caps: { contextTokens: 128_000, maxOutputTokens: 32_768, efforts: BASIC } },
+  { prefix: 'glm-5.4', caps: { contextTokens: 1_048_576, maxOutputTokens: 131_072, efforts: ALL } },
+  { prefix: 'glm-5', caps: { contextTokens: 1_048_576, maxOutputTokens: 131_072, efforts: ALL } },
+  { prefix: 'glm-4.7', caps: { contextTokens: 200_000, maxOutputTokens: 32_768, efforts: ALL } },
+  { prefix: 'glm', caps: { contextTokens: 128_000, maxOutputTokens: 16_384, efforts: ALL } },
+  { prefix: 'kimi', caps: { contextTokens: 256_000, maxOutputTokens: 32_768, efforts: BASIC } },
+  { prefix: 'moonshot', caps: { contextTokens: 256_000, maxOutputTokens: 16_384, efforts: BASIC } },
+  { prefix: 'minimax', caps: { contextTokens: 245_000, maxOutputTokens: 32_768, efforts: ALL } },
+  { prefix: 'qwen4', caps: { contextTokens: 1_000_000, maxOutputTokens: 262_144, efforts: ALL } },
+  { prefix: 'qwen3.8', caps: { contextTokens: 1_000_000, maxOutputTokens: 131_072, efforts: ALL } },
+  { prefix: 'qwen3.7', caps: { contextTokens: 1_000_000, maxOutputTokens: 65_536, efforts: ALL } },
+  { prefix: 'qwen3.6', caps: { contextTokens: 1_000_000, maxOutputTokens: 65_536, efforts: ALL } },
+  { prefix: 'qwen', caps: { contextTokens: 128_000, maxOutputTokens: 32_768, efforts: ALL } },
+  { prefix: 'hunyuan', caps: { contextTokens: 128_000, maxOutputTokens: 16_384, efforts: ALL } },
+  { prefix: 'ernie', caps: { contextTokens: 128_000, maxOutputTokens: 16_384, efforts: ALL } },
+  { prefix: 'doubao', caps: { contextTokens: 128_000, maxOutputTokens: 32_768, efforts: ALL } },
+  { prefix: 'gpt', caps: { contextTokens: 128_000, maxOutputTokens: 16_384, efforts: ALL } },
+  { prefix: 'o3', caps: { contextTokens: 200_000, maxOutputTokens: 32_768, efforts: BASIC } },
+  { prefix: 'o4', caps: { contextTokens: 200_000, maxOutputTokens: 32_768, efforts: BASIC } }
 ]
 
-export const DEFAULT_CAPS: ModelCaps = { contextTokens: 128_000, efforts: ALL }
+export const DEFAULT_CAPS: ModelCaps = { contextTokens: 128_000, maxOutputTokens: 16_384, efforts: ALL }
+
+export const CALIB_OUTPUT_MIN = 512
+/** 单次输出上限的绝对上限（与 settings-v2 CALIB_TOKEN_RANGE.max、桥接/Python 侧 1048576 对齐）。 */
+export const CALIB_OUTPUT_MAX = 1_048_576
+
+/** 按模型能力取单次输出上限：端点 metadata 优先，其次兜底表 maxOutputTokens；只钳到绝对上下限。 */
+export function recommendOutputTokens(model: string, endpointMaxOutput?: number): number {
+  const raw =
+    typeof endpointMaxOutput === 'number' && Number.isFinite(endpointMaxOutput) && endpointMaxOutput > 0
+      ? endpointMaxOutput
+      : fallbackCaps(model).maxOutputTokens
+  return Math.max(CALIB_OUTPUT_MIN, Math.min(CALIB_OUTPUT_MAX, Math.round(raw)))
+}
+
+export interface OutputCapView {
+  tokens: number
+  source: 'endpoint' | 'fallback'
+}
+
+/** 自动输出上限（带来源）：同模型端点 metadata 优先，否则兜底表模型最大输出。 */
+export function autoOutputCaps(model: string, endpointMaxOutput?: number): OutputCapView {
+  const useEndpoint =
+    typeof endpointMaxOutput === 'number' && Number.isFinite(endpointMaxOutput) && endpointMaxOutput > 0
+  return {
+    tokens: recommendOutputTokens(model, useEndpoint ? endpointMaxOutput : undefined),
+    source: useEndpoint ? 'endpoint' : 'fallback'
+  }
+}
+
+export interface DiscoveredCapsView {
+  model: string
+  source: 'endpoint' | 'fallback'
+  models?: ReadonlyArray<{ id: string; maxOutputTokens?: number }>
+}
+
+/**
+ * 端点发现快照里当前模型的输出上限：同模型且 source=endpoint 才信；
+ * source=fallback 的旧快照只是旧兜底表的派生值，不参与解析（按当前兜底表实时取）。
+ */
+export function endpointOutputCapOf(
+  discovered: DiscoveredCapsView | null | undefined,
+  model: string
+): number | undefined {
+  if (!discovered || discovered.source !== 'endpoint' || discovered.model !== model) return undefined
+  const matched = (discovered.models ?? []).find((item) => item.id === model)
+  const value = matched?.maxOutputTokens
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined
+}
 
 export function fallbackCaps(model: string): ModelCaps {
   const id = (model || '').trim().toLowerCase()
@@ -92,6 +155,7 @@ export function normalizeEfforts(value: unknown): EffortLevel[] {
 export interface ParsedModelEntry {
   id: string
   contextWindow?: number
+  maxOutputTokens?: number
   efforts?: EffortLevel[]
 }
 
@@ -102,6 +166,13 @@ const CONTEXT_KEYS = [
   'max_context_tokens',
   'input_token_limit'
 ] as const
+const OUTPUT_KEYS = [
+  'max_output_tokens',
+  'max_completion_tokens',
+  'max_tokens',
+  'output_token_limit',
+  'max_out_tokens'
+] as const
 const EFFORT_KEYS = [
   'reasoning_efforts',
   'supported_efforts',
@@ -109,7 +180,7 @@ const EFFORT_KEYS = [
   'reasoning_effort_levels'
 ] as const
 
-/** 解析 /models 单条目：id 必需；context / efforts 缺省表示端点未反馈该维度。 */
+/** 解析 /models 单条目：id 必需；context / output / efforts 缺省表示端点未反馈该维度。 */
 export function parseModelEntry(raw: unknown): ParsedModelEntry | null {
   if (!raw || typeof raw !== 'object') return null
   const entry = raw as Record<string, unknown>
@@ -127,6 +198,13 @@ export function parseModelEntry(raw: unknown): ParsedModelEntry | null {
     const value = entry[key]
     if (typeof value === 'number' && Number.isInteger(value) && value > 0) {
       parsed.contextWindow = value
+      break
+    }
+  }
+  for (const key of OUTPUT_KEYS) {
+    const value = entry[key]
+    if (typeof value === 'number' && Number.isInteger(value) && value > 0) {
+      parsed.maxOutputTokens = value
       break
     }
   }

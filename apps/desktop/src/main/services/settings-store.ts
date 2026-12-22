@@ -157,12 +157,14 @@ export function sanitizeAiDiscovered(value: unknown): AiDiscoveredRecord | null 
           const id = str(entry.id, '')
           if (!id) return null
           const contextWindow = int(entry.contextWindow, 0)
+          const maxOutputTokens = int(entry.maxOutputTokens, 0)
           const entryEfforts = Array.isArray(entry.efforts)
             ? entry.efforts.filter((level): level is string => typeof level === 'string')
             : []
           return {
             id,
             ...(contextWindow > 0 ? { contextWindow } : {}),
+            ...(maxOutputTokens > 0 ? { maxOutputTokens } : {}),
             ...(entryEfforts.length ? { efforts: entryEfforts } : {})
           }
         })

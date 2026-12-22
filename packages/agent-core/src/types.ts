@@ -24,7 +24,11 @@ export type AgentEventType =
   | 'assistant.message'
   | 'tool.called'
   | 'tool.result'
+  | 'context.pruned'
+  | 'verify.started'
+  | 'verify.finished'
   | 'turn.finished'
+  | 'run.stalled'
   | 'run.finished'
   | 'run.failed'
   | 'run.cancelled'
@@ -37,7 +41,24 @@ export interface AgentEvent {
   data?: unknown
 }
 
-export type RunStatus = 'completed' | 'failed' | 'cancelled' | 'max-turns'
+export type RunStatus = 'completed' | 'failed' | 'cancelled' | 'max-turns' | 'stalled'
+
+export interface RunUsageSummary {
+  promptTokens: number
+  completionTokens: number
+  totalTokens: number
+  cachedTokens?: number
+  cacheWriteTokens?: number
+  reasoningTokens?: number
+  cacheObservable: boolean
+  cacheHitRate?: number
+  llmCalls: number
+  toolCalls: number
+  toolFailures: number
+  stalledTurns: number
+  verifyAttempts: number
+  durationMs: number
+}
 
 export interface RunResult {
   runId: string
@@ -45,6 +66,7 @@ export interface RunResult {
   messages: AgentMessage[]
   events: AgentEvent[]
   error?: string
+  usage?: RunUsageSummary
 }
 
 export interface ToolResult {

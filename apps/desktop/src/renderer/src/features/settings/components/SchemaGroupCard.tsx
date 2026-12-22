@@ -5,7 +5,7 @@
  * 卡片只做四件事：按 schema 循环字段、套用条件显示、提供保存 / 还原、渲染
  * schema 里声明的 test / sample 动作。没有针对任何 key 的硬编码。
  */
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import type { ReactNode } from 'react'
 import type {
   SecretState,
@@ -60,6 +60,8 @@ export interface SchemaGroupCardProps {
   customBlock?: ReactNode
   /** 自定义块已接管的字段 key：不再重复渲染 schema 行，但保留在组内参与 dirty / 保存路由。 */
   hiddenKeys?: readonly string[]
+  /** 按字段 key 原位替换成自定义行（如「输出（单次上限）」的自动匹配行）；字段仍按 schema 参与校验 / dirty / 保存。 */
+  customRows?: Readonly<Record<string, ReactNode>>
 }
 
 export function SchemaGroupCard({
@@ -89,7 +91,8 @@ export function SchemaGroupCard({
   onTest,
   onChipSave,
   customBlock,
-  hiddenKeys
+  hiddenKeys,
+  customRows
 }: SchemaGroupCardProps) {
   const [revealed, setRevealed] = useState<Record<string, boolean>>({})
   const [sampleOpen, setSampleOpen] = useState(false)
@@ -124,28 +127,32 @@ export function SchemaGroupCard({
             : `stg-fields${group.columns === 2 ? ' stg-cols-2' : ''}`
         }
       >
-        {visibleFields.map((field) => (
-          <SchemaFieldRow
-            key={field.key}
-            field={field}
-            value={draft[field.key] ?? field.defaultValue}
-            revealed={field.type === 'secret' ? revealed[field.key] === true : false}
-            onReveal={(next) => setRevealed((previous) => ({ ...previous, [field.key]: next }))}
-            onChange={(value) => onFieldChange(field.key, value)}
-            onBrowse={onBrowse}
-            disabled={disabled}
-            browsing={browsingKey === field.key}
-            secretState={secretStates[field.key]}
-            cleared={field.type === 'secret' && clearedSecrets[field.key] === true}
-            onClearSecret={() => onClearSecret(field.key)}
-            confirmChecked={acknowledged[field.key] === true}
-            onConfirmChange={(checked) => onAcknowledge(field.key, checked)}
-            migrateChecked={migrations[field.key] === true}
-            onMigrateChange={(checked) => onMigrateChange(field.key, checked)}
-            onChipSave={onChipSave}
-            variant={group.layout === 'rows' ? 'row' : 'plain'}
-          />
-        ))}
+        {visibleFields.map((field) => {
+          const customRow = customRows?.[field.key]
+          if (customRow) return <Fragment key={field.key}>{customRow}</Fragment>
+          return (
+            <SchemaFieldRow
+              key={field.key}
+              field={field}
+              value={draft[field.key] ?? field.defaultValue}
+              revealed={field.type === 'secret' ? revealed[field.key] === true : false}
+              onReveal={(next) => setRevealed((previous) => ({ ...previous, [field.key]: next }))}
+              onChange={(value) => onFieldChange(field.key, value)}
+              onBrowse={onBrowse}
+              disabled={disabled}
+              browsing={browsingKey === field.key}
+              secretState={secretStates[field.key]}
+              cleared={field.type === 'secret' && clearedSecrets[field.key] === true}
+              onClearSecret={() => onClearSecret(field.key)}
+              confirmChecked={acknowledged[field.key] === true}
+              onConfirmChange={(checked) => onAcknowledge(field.key, checked)}
+              migrateChecked={migrations[field.key] === true}
+              onMigrateChange={(checked) => onMigrateChange(field.key, checked)}
+              onChipSave={onChipSave}
+              variant={group.layout === 'rows' ? 'row' : 'plain'}
+            />
+          )
+        })}
       </div>
 
       {group.test ? (

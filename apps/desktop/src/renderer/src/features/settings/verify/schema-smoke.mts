@@ -5,7 +5,7 @@
  * 运行：npx tsx src/renderer/src/features/settings/verify/schema-smoke.mts
  *
  * 覆盖：
- *   1. 六个真实分片能解析并合并成 6 组 / 32 个字段，且没有校验问题；
+ *   1. 六个真实分片能解析并合并成 6 组 / 36 个字段，且没有校验问题；
  *   2. 只往分片 + feature.json 的 settings 里加一条声明式设置项，模型里立刻多一条
  *      （渲染层是按模型循环的，不需要改 page.tsx / SchemaField.tsx）；
  *   3. secret 字段默认掩码、日志脱敏函数把密钥换成 ***；
@@ -22,7 +22,7 @@ import {
   validateConfigFields,
   validateSettingsFields
 } from '../runtime/config'
-import { toCalibDraftValue } from '../runtime/calib'
+import { readCalibSnapshotValue, toCalibDraftValue } from '../runtime/calib'
 import { maskedDisplay, redactSettings, SECRET_MASK } from '../runtime/secret'
 import { routeOfKey } from '../runtime/routes'
 import type { SettingsFragment } from '../schema/types'
@@ -65,7 +65,7 @@ if (model.issues.length > 0) {
   throw new Error(`真实分片合并后仍有问题：${model.issues.map((issue) => issue.message).join('；')}`)
 }
 if (model.groups.length !== 6) throw new Error(`期望 6 组，实际 ${model.groups.length}`)
-if (model.keys.length !== 32) throw new Error(`期望 32 个字段，实际 ${model.keys.length}`)
+if (model.keys.length !== 36) throw new Error(`期望 36 个字段，实际 ${model.keys.length}`)
 
 const groupIds = model.groups.map((group) => group.id).join(',')
 console.log(`[1] 真实分片：groups=${groupIds} fields=${model.keys.length}`)
@@ -286,7 +286,7 @@ const noChangePatch = buildSettingsPatch(aiGroup.fields, aiBase, aiBase)
 if (noChangePatch !== null) throw new Error('完全无改动时应返回 null 补丁')
 console.log('[7.1] 只提交改动：未改的数据根被省略；完全无改动返回 null')
 
-// ---- 7.2 calib 六字段只进 settings 补丁，数字回落为 number，style 哨兵映射为 "" ----
+// ---- 7.2 calib 组：Python 字段只进 settings 补丁，calibAdvanced 字段走 config 补丁 ----
 const calibBase = Object.fromEntries(calibGroup.fields.map((field) => [field.key, field.defaultValue]))
 const calibDraft = {
   ...calibBase,
@@ -312,8 +312,23 @@ if (calibSection.reasoningEffort !== 'xhigh') throw new Error('calib.reasoningEf
 if ('blockSize' in calibSection || 'deeplKey' in calibSection) {
   throw new Error('calib 补丁不应带旧键或密钥字段')
 }
-const calibConfigPatch = buildConfigPatch(calibGroup.fields, calibDraft)
-if (calibConfigPatch !== null) throw new Error('calib 不应生成 config 补丁（config.save 必须 0 次）')
+// calibAdvanced 字段（maxTokens / thinkRounds / mediaEnabled / clusterEnabled）属于 TS config 路由：
+// 仅改 Python 字段时 config 补丁必须为 null；改 calibAdvanced 字段时才进 config 补丁。
+const calibConfigPatch = buildConfigPatch(calibGroup.fields, calibDraft, calibBase)
+if (calibConfigPatch !== null) throw new Error('仅改 calib Python 字段时不应生成 config 补丁')
+const advancedDraft = { ...calibBase, 'calibAdvanced.maxTokens': 16384, 'calibAdvanced.clusterEnabled': true }
+const advancedConfigPatch = buildConfigPatch(calibGroup.fields, advancedDraft, calibBase) as unknown as {
+  calibAdvanced?: Record<string, unknown>
+} | null
+if (advancedConfigPatch?.calibAdvanced?.maxTokens !== 16384) {
+  throw new Error('calibAdvanced.maxTokens 改动应进入 config 补丁')
+}
+if (advancedConfigPatch?.calibAdvanced?.clusterEnabled !== true) {
+  throw new Error('calibAdvanced.clusterEnabled 改动应进入 config 补丁')
+}
+if (buildSettingsPatch(calibGroup.fields, advancedDraft, calibBase) !== null) {
+  throw new Error('仅改 calibAdvanced 字段时不应生成 settings 补丁')
+}
 
 const autoStyle = buildSettingsPatch(calibGroup.fields, { ...calibBase, 'calib.style': 'auto' })
 const autoStyleSection = (autoStyle as unknown as { calib?: Record<string, unknown> } | null)?.calib
@@ -326,7 +341,32 @@ if (toCalibDraftValue('calib.style', '') !== 'auto') throw new Error('canonical 
 if (toCalibDraftValue('calib.style', 'term-locked') !== 'term-locked') throw new Error('canonical 风格应原样显示')
 if (toCalibDraftValue('calib.reasoningEffort', 'high') !== 'high') throw new Error('canonical 强度应原样显示')
 if (toCalibDraftValue('calib.chunkCues', 400) !== '400') throw new Error('快照数字应显示为字符串')
-console.log('[7.2] calib：settings 补丁唯一分区；数字 450 / 80000；auto→""；越界与非 canonical 风格被本地拦截；config 补丁 null')
+// 快照读回：裸字段名与完整路径都必须读到真实存储值（而不是分片默认值）
+const calibSnapshot = {
+  calib: {
+    chunkCues: 80,
+    maxChars: 12000,
+    style: 'rewrite',
+    thinking: true,
+    webEnabled: false,
+    reasoningEffort: 'medium',
+    agentV3: true
+  }
+} as unknown as Parameters<typeof readCalibSnapshotValue>[0]
+const calibSnapshotValues: Array<[string, unknown]> = [
+  ['chunkCues', '80'],
+  ['calib.maxChars', '12000'],
+  ['style', 'rewrite'],
+  ['webEnabled', false],
+  ['reasoningEffort', 'medium'],
+  ['agentV3', true]
+]
+for (const [field, expected] of calibSnapshotValues) {
+  if (readCalibSnapshotValue(calibSnapshot, field) !== expected) {
+    throw new Error(`快照读取 calib.${field} 应得到 ${String(expected)}`)
+  }
+}
+console.log('[7.2] calib：Python 字段进 settings 补丁、calibAdvanced 字段进 config 补丁；快照读回真实值；auto→""；越界与非 canonical 风格被本地拦截')
 
 // ---- 8. 密钥留空不提交；留空保存表示保留服务端旧值 ----
 const aiBlank = Object.fromEntries(aiGroup.fields.map((field) => [field.key, field.defaultValue]))
@@ -348,7 +388,7 @@ for (const groupId of ['ai', 'asr']) {
   const group = model.groups.find((item) => item.id === groupId)
   if (!group?.test?.target) throw new Error(`${groupId} 组缺少真实 test.target`)
 }
-if (calibGroup.fields.length !== 7) throw new Error(`calib 应有 7 个字段，实际 ${calibGroup.fields.length}`)
+if (calibGroup.fields.length !== 11) throw new Error(`calib 应有 11 个字段（7 个 Python + 4 个 calibAdvanced），实际 ${calibGroup.fields.length}`)
 if (calibGroup.test) throw new Error('calib 组不应有测试按钮')
 const dataRoot = dirsGroup.fields.find((field) => field.key === 'dirs.dataRoot')
 if (!dataRoot?.confirm) throw new Error('dirs.dataRoot 缺少迁移确认文案')
@@ -372,7 +412,7 @@ const rootMigrated = buildSettingsPatch(
 )
 if (rootMigrated?.dataRoot?.migrate !== true) throw new Error('勾选后 migrate 必须为 true')
 console.log(
-  '[9] 测试目标：ai / asr 均已声明；calib 无测试按钮且固定 6 字段；数据根目录确认与迁移开关默认均不勾选，migrate 默认 false'
+  '[9] 测试目标：ai / asr 均已声明；calib 无测试按钮且固定 11 字段（7 Python + 4 calibAdvanced）；数据根目录确认与迁移开关默认均不勾选，migrate 默认 false'
 )
 
 // ---- 10. 翻译组：number 原样写回，联合类型枚举按 options 收窄 ----

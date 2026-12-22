@@ -1,15 +1,10 @@
-
 /**
  * AI 托管积木的服务边界（唯一接触 preload 方法 / 通道语义的文件）。
  *
- * 页面只调用本文件导出的函数，不认识 agentHost:* / automation:* 通道名，
- * 也不直接读 preload 全局对象。
- *
- * 封装的真实通道：
- * - window.agentHost.status / control / ping / onStatus（宿主生命周期 + 只读 RPC）；
+ * 封装三路真实通道：
+ * - window.harness.command / onStatus / onLog（外部 DeepSeek Harness / dsh 自动探测、交互控制台与 headless 任务）；
+ * - window.agentHost.status / control / ping / onStatus（底层校准 Host 诊断）；
  * - window.api.run({ action: 'harnessProbe' })（Python 环境与 AI 配置自检）。
- *
- * 桥缺失或方法形状不符时如实返回失败信封 / 空取消函数，不伪造成功。
  */
 import type {
   AgentHostControlRequest,
@@ -24,6 +19,13 @@ import type {
   AutomationApi,
   SubtitleApi
 } from '../../../../shared/contracts/ipc-api'
+import type {
+  HarnessApi,
+  HarnessCommand,
+  HarnessCommandResult,
+  HarnessLogEvent,
+  HarnessStatus
+} from '../../../../shared/harness-contract'
 
 type FullApi = SubtitleApi & Partial<AutomationApi>
 
@@ -31,7 +33,7 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-function stoppedStatus(): AgentHostStatus {
+function stoppedHostStatus(): AgentHostStatus {
   return {
     state: 'stopped',
     pid: null,
@@ -44,11 +46,32 @@ function stoppedStatus(): AgentHostStatus {
   }
 }
 
-function controlUnavailable(message: string): AgentHostControlResult {
-  return { ok: false, status: stoppedStatus(), error: message }
+function missingHarnessStatus(): HarnessStatus {
+  return {
+    state: 'missing',
+    detail: '宿主未提供外部 harness 控制通道。',
+    dir: '',
+    source: 'missing',
+    launcher: [],
+    webAlive: false,
+    webUrl: '',
+    webPid: null,
+    runningTask: false,
+    lastError: null
+  }
 }
 
-/** 取独立事件平面桥；桥缺失或方法形状不符返回 null，由调用方降级。 */
+function controlUnavailable(message: string): AgentHostControlResult {
+  return { ok: false, status: stoppedHostStatus(), error: message }
+}
+
+function resolveHarness(): Partial<HarnessApi> | null {
+  if (typeof window === 'undefined') return null
+  const h = (window as unknown as { harness?: Partial<HarnessApi> }).harness
+  if (h && typeof h.command === 'function') return h
+  return null
+}
+
 function resolveAgentHost(): Partial<AgentHostApi> | null {
   if (typeof window === 'undefined') return null
   const host = (window as unknown as { agentHost?: Partial<AgentHostApi> }).agentHost
@@ -64,34 +87,64 @@ function resolveAgentHost(): Partial<AgentHostApi> | null {
 }
 
 export interface HarnessApiBoundary {
-  /** Agent Host 桥是否在位；false 时页面必须如实提示，不得假装在线。 */
+  harnessAvailable: boolean
   hostAvailable: boolean
-  /** 自动化命令通道（harnessProbe）是否在位。 */
   probeAvailable: boolean
+  harnessCommand(cmd: HarnessCommand): Promise<HarnessCommandResult>
+  onHarnessStatus(cb: (status: HarnessStatus) => void): () => void
+  onHarnessLog(cb: (event: HarnessLogEvent) => void): () => void
   getStatus(): Promise<AgentHostStatus>
   onStatus(cb: (status: AgentHostStatus) => void): () => void
   control(request: AgentHostControlRequest): Promise<AgentHostControlResult>
   ping(): Promise<AgentHostPingResult>
-  /** Python 环境与 AI 配置自检（automation:command / harnessProbe）。 */
   probe(): Promise<AutomationResult>
 }
 
 export function createHarnessApi(bridge?: SubtitleApi): HarnessApiBoundary {
+  const harness = resolveHarness()
   const host = resolveAgentHost()
   const candidate = bridge as FullApi | undefined
-  const hostAvailable = Boolean(host)
-  const probeAvailable = typeof candidate?.run === 'function'
 
   return {
-    hostAvailable,
-    probeAvailable,
+    harnessAvailable: Boolean(harness),
+    hostAvailable: Boolean(host),
+    probeAvailable: typeof candidate?.run === 'function',
+
+    async harnessCommand(cmd) {
+      if (!harness?.command) {
+        return {
+          ok: false,
+          status: missingHarnessStatus(),
+          error: '宿主未提供外部 harness 控制通道。'
+        }
+      }
+      try {
+        return await harness.command(cmd)
+      } catch (error) {
+        return {
+          ok: false,
+          status: missingHarnessStatus(),
+          error: '外部 harness 调用异常：' + errorText(error)
+        }
+      }
+    },
+
+    onHarnessStatus(cb) {
+      if (harness?.onStatus) return harness.onStatus(cb)
+      return () => {}
+    },
+
+    onHarnessLog(cb) {
+      if (harness?.onLog) return harness.onLog(cb)
+      return () => {}
+    },
 
     async getStatus() {
-      if (!host?.status) return stoppedStatus()
+      if (!host?.status) return stoppedHostStatus()
       try {
         return await host.status()
       } catch {
-        return stoppedStatus()
+        return stoppedHostStatus()
       }
     },
 

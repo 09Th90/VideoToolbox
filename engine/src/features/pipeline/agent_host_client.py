@@ -12,6 +12,137 @@ from pathlib import Path
 from typing import Any, Callable
 
 
+# 上下文窗口启发兜底（与 apps/desktop/src/shared/ai-model-caps.ts 的 FALLBACK_RULES 保持同步）：
+# 顺序匹配前缀，先命中先生效；值取官方模型信息页公布的「上下文长度」最大值。
+_MODEL_CONTEXT_RULES = (
+    ("deepseek-v4.1", 1_000_000),
+    ("deepseek-v4", 1_000_000),
+    ("deepseek", 128_000),
+    ("glm-5.4", 1_048_576),
+    ("glm-5", 1_048_576),
+    ("glm-4.7", 200_000),
+    ("glm", 128_000),
+    ("kimi", 256_000),
+    ("moonshot", 256_000),
+    ("minimax", 245_000),
+    ("qwen4", 1_000_000),
+    ("qwen3.8", 1_000_000),
+    ("qwen3.7", 1_000_000),
+    ("qwen3.6", 1_000_000),
+    ("qwen", 128_000),
+    ("hunyuan", 128_000),
+    ("ernie", 128_000),
+    ("doubao", 128_000),
+    ("gpt", 128_000),
+    ("o3", 200_000),
+    ("o4", 200_000),
+)
+_DEFAULT_CONTEXT_TOKENS = 128_000
+
+# 单次输出上限启发兜底（与 ai-model-caps.ts 的 FALLBACK_RULES.maxOutputTokens 保持同步）：
+# 取官方模型信息页公布的「最大输出长度」。
+_MODEL_OUTPUT_RULES = (
+    ("deepseek-v4.1", 393_216),
+    ("deepseek-v4", 393_216),
+    ("deepseek", 32_768),
+    ("glm-5.4", 131_072),
+    ("glm-5", 131_072),
+    ("glm-4.7", 32_768),
+    ("glm", 16_384),
+    ("kimi", 32_768),
+    ("moonshot", 16_384),
+    ("minimax", 32_768),
+    ("qwen4", 262_144),
+    ("qwen3.8", 131_072),
+    ("qwen3.7", 65_536),
+    ("qwen3.6", 65_536),
+    ("qwen", 32_768),
+    ("hunyuan", 16_384),
+    ("ernie", 16_384),
+    ("doubao", 32_768),
+    ("gpt", 16_384),
+    ("o3", 32_768),
+    ("o4", 32_768),
+)
+_DEFAULT_OUTPUT_TOKENS = 16_384
+_OUTPUT_MIN = 512
+_OUTPUT_MAX = 1_048_576
+
+
+def _positive_int(value: Any) -> int:
+    if isinstance(value, bool):
+        return 0
+    if isinstance(value, (int, float)) and value > 0:
+        return int(value)
+    return 0
+
+
+def _context_tokens_for_model(model: str) -> int:
+    mid = (model or "").strip().lower()
+    for prefix, tokens in _MODEL_CONTEXT_RULES:
+        if mid.startswith(prefix):
+            return tokens
+    return _DEFAULT_CONTEXT_TOKENS
+
+
+def _output_tokens_for_model(model: str) -> int:
+    mid = (model or "").strip().lower()
+    for prefix, tokens in _MODEL_OUTPUT_RULES:
+        if mid.startswith(prefix):
+            return tokens
+    return _DEFAULT_OUTPUT_TOKENS
+
+
+def _endpoint_output_tokens(settings: dict[str, Any], model: str) -> int:
+    """端点发现快照里当前模型的 maxOutputTokens：仅同模型且 source=endpoint 才信。"""
+    ai = settings.get("ai") if isinstance(settings.get("ai"), dict) else {}
+    discovered = ai.get("discovered") if isinstance(ai.get("discovered"), dict) else {}
+    if str(discovered.get("model") or "").strip() != (model or "").strip():
+        return 0
+    if discovered.get("source") != "endpoint":
+        return 0
+    models = discovered.get("models") if isinstance(discovered.get("models"), list) else []
+    for item in models:
+        if not isinstance(item, dict):
+            continue
+        if str(item.get("id") or "").strip() == (model or "").strip():
+            return _positive_int(item.get("maxOutputTokens"))
+    return 0
+
+
+def resolve_max_output_tokens(
+    settings: dict[str, Any], model: str, config: dict[str, Any] | None = None
+) -> int:
+    """单次输出上限：calibAdvanced.maxTokens（0=自动）→ 模型最大输出（端点快照 → 兜底表）。"""
+    manual = 0
+    if isinstance(config, dict):
+        advanced = config.get("calibAdvanced") if isinstance(config.get("calibAdvanced"), dict) else {}
+        manual = _positive_int(advanced.get("maxTokens"))
+    if manual > 0:
+        return max(_OUTPUT_MIN, min(_OUTPUT_MAX, manual))
+    endpoint = _endpoint_output_tokens(settings, model)
+    if endpoint > 0:
+        return max(_OUTPUT_MIN, min(_OUTPUT_MAX, endpoint))
+    return max(_OUTPUT_MIN, min(_OUTPUT_MAX, _output_tokens_for_model(model)))
+
+
+def resolve_context_tokens(settings: dict[str, Any], model: str) -> int:
+    """上下文窗口自动解析：ai.contextTokens（0=自动）→ 旧配置 calib_context_tokens
+    → 端点发现快照（同模型且 source=endpoint）→ 模型兜底表。"""
+    ai = settings.get("ai") if isinstance(settings.get("ai"), dict) else {}
+    manual = _positive_int(ai.get("contextTokens")) or _positive_int(settings.get("calib_context_tokens"))
+    if manual:
+        return manual
+    discovered = ai.get("discovered") if isinstance(ai.get("discovered"), dict) else {}
+    if (
+        str(discovered.get("model") or "").strip() == model
+        and discovered.get("source") == "endpoint"
+        and _positive_int(discovered.get("contextTokens")) > 0
+    ):
+        return _positive_int(discovered.get("contextTokens"))
+    return _context_tokens_for_model(model)
+
+
 def resolve_host_paths(engine_root: str) -> dict[str, str]:
     root = Path(engine_root)
     resources = root.parent if root.name.lower() == "python-engine" else root.parent.parent
@@ -74,19 +205,28 @@ def load_proposer(data_root: str) -> dict[str, Any]:
     base_url = base_url.rstrip("/")
     if base_url.lower().endswith("/chat/completions"):
         base_url = base_url[: -len("/chat/completions")]
+    app_config: dict[str, Any] = {}
+    for conf_path in (base / "userData" / "config.json", base / "config.json"):
+        try:
+            value = json.loads(conf_path.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(value, dict):
+            app_config = value
+            break
     role = {
         "baseUrl": base_url,
         "apiKey": api_key,
         "model": model,
         "temperature": 0.2,
-        "maxTokens": 32768,
+        "maxTokens": resolve_max_output_tokens(settings, model, app_config),
         "timeoutMs": 180000,
     }
     return {
         "kind": "agent",
         "style": "rewrite",
         "ai": {"roles": {"proposer": role}},
-        "contextTokens": int(ai.get("contextTokens") or settings.get("calib_context_tokens") or 128000),
+        "contextTokens": resolve_context_tokens(settings, model),
         "singleShot": True,
     }
 

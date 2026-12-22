@@ -98,15 +98,45 @@ export function msToTimecode(ms: number): string {
   return `${pad(h)}:${pad(m)}:${pad(s)},${pad(mmm, 3)}`
 }
 
+const TIMECODE_PART_RE =
+  /(?:(\d+):)?(\d{1,2}):(\d{1,2})(?:[.,:](\d{1,3}))?/
+
+function parseSingleTimecodeMs(raw: string): { ms: number; tc: string } | null {
+  const normalized = String(raw ?? '')
+    .trim()
+    .replace(/：/g, ':')
+    .replace(/，/g, ',')
+    .replace(/。/g, '.')
+  if (!normalized) return null
+  const full = /^(\d+):(\d{1,2}):(\d{1,2})(?:[.,:](\d{1,3}))?$/.exec(normalized)
+  if (full) {
+    const h = Number(full[1])
+    const m = Number(full[2])
+    const s = Number(full[3])
+    const ms = full[4] ? Number((full[4] + '000').slice(0, 3)) : 0
+    const total = h * 3600000 + m * 60000 + s * 1000 + ms
+    return { ms: total, tc: msToTimecode(total) }
+  }
+  const short = /^(\d{1,2}):(\d{1,2})(?:[.,:](\d{1,3}))?$/.exec(normalized)
+  if (short) {
+    const m = Number(short[1])
+    const s = Number(short[2])
+    const ms = short[3] ? Number((short[3] + '000').slice(0, 3)) : 0
+    const total = m * 60000 + s * 1000 + ms
+    return { ms: total, tc: msToTimecode(total) }
+  }
+  const embedded = TIMECODE_PART_RE.exec(normalized)
+  if (!embedded) return null
+  const h = Number(embedded[1] ?? 0)
+  const m = Number(embedded[2])
+  const s = Number(embedded[3])
+  const ms = embedded[4] ? Number((embedded[4] + '000').slice(0, 3)) : 0
+  const total = h * 3600000 + m * 60000 + s * 1000 + ms
+  return { ms: total, tc: msToTimecode(total) }
+}
+
 export function timecodeToMs(tc: string): number {
-  const m = /(\d+):(\d+):(\d+)[.,](\d+)/.exec(String(tc ?? '').trim())
-  if (!m) return 0
-  return (
-    Number(m[1]) * 3600000 +
-    Number(m[2]) * 60000 +
-    Number(m[3]) * 1000 +
-    Number((m[4] + '000').slice(0, 3))
-  )
+  return parseSingleTimecodeMs(tc)?.ms ?? 0
 }
 
 export function fmtClock(sec: number): string {
@@ -121,7 +151,7 @@ export function fmtClock(sec: number): string {
  * 解析 SRT / VTT / ASS / SSA / JSON 文本或文件为 cue 列表。
  *
  * 兼容：
- * - `.srt`：标准 SRT 时间轴（`HH:MM:SS,mmm --> HH:MM:SS,mmm`）；
+ * - `.srt`：标准及常见变体时间轴（支持缺空行/缺序号/全角标点/尾随样式）；
  * - `.vtt`：WebVTT（跳过 `WEBVTT` / `NOTE` / `STYLE` / `REGION` 头，支持省略小时位 `MM:SS.mmm`，剥离内联标签与 YouTube `<c>` 逐词时间戳）；
  * - `.ass` / `.ssa`：解析 `[Events]` 的 `Format:` 与 `Dialogue:` 行，剥离 `{...}` 特效标签、`\N`/`\n` 转换行、`\h` 转空格，并在同时存在 `Default` 与 `Secondary` 样式时按时间键配对成原文/译文；
  * - `.json`：兼容本应用 `to_json` 字典格式（`{ "1": { start_time, end_time, original_subtitle, translated_subtitle } }`）及常见数组/segments 格式。
@@ -136,11 +166,11 @@ export function parseCues(input: string | Buffer, hintExt?: string): Cue[] {
   if (Buffer.isBuffer(input)) {
     text = decodeAny(input)
   } else if (
-    /\r?\n-->|^\s*\d+\s*$/m.test(input) ||
-    /^\s*(?:WEBVTT|\[Script Info\]|\{)/i.test(input)
+    !input.includes('\n') &&
+    !input.includes('\r') &&
+    input.length <= 1024 &&
+    fs.existsSync(input)
   ) {
-    text = input
-  } else if (fs.existsSync(input)) {
     if (!ext) {
       const m = /(\.[^.\\/]+)$/.exec(input)
       ext = m ? m[1].toLowerCase() : ''
@@ -208,39 +238,88 @@ function stripVttTags(text: string): string {
     .trim()
 }
 
+const SRT_TIMELINE_RE =
+  /^\s*((?:\d+:)?\d{1,2}:\d{1,2}(?:[.,:]\d{1,3})?)\s*(?:-->|->|—>|–>)\s*((?:\d+:)?\d{1,2}:\d{1,2}(?:[.,:]\d{1,3})?)(?:\s.*)?$/
+
+function normalizeTimelineLine(line: string): string {
+  return line.replace(/：/g, ':').replace(/，/g, ',').replace(/。/g, '.')
+}
+
 function parseSrtCues(norm: string): Cue[] {
-  const blocks = norm.split(/\n{2,}/)
+  const lines = norm.split('\n')
   const cues: Cue[] = []
 
-  blocks.forEach((block) => {
-    const lines = block.split('\n')
-    while (lines.length && lines[0].trim() === '') lines.shift()
-    if (!lines.length) return
+  let curStart: { ms: number; tc: string } | null = null
+  let curEnd: { ms: number; tc: string } | null = null
+  let curBody: string[] = []
+  let curNo = 0
 
-    let index = 0
-    let no = 0
-    if (/^\d+$/.test(lines[0].trim())) {
-      no = parseInt(lines[0].trim(), 10)
-      index = 1
+  const flush = (): void => {
+    if (!curStart || !curEnd) return
+    while (curBody.length && curBody[curBody.length - 1].trim() === '') curBody.pop()
+    while (curBody.length && curBody[0].trim() === '') curBody.shift()
+    if (curBody.length === 0) {
+      curStart = null
+      curEnd = null
+      return
     }
-    const timeline = lines[index] || ''
-    const match = /(.*?)\s*-->\s*(.*?)\s*$/.exec(timeline)
-    if (!match) return
-
-    const start = match[1].trim()
-    const end = match[2].trim()
-    const body = lines.slice(index + 1)
     cues.push({
-      no: no || cues.length + 1,
-      startMs: timecodeToMs(start),
-      endMs: timecodeToMs(end),
-      start,
-      end,
-      lines: body,
-      text: body.join('\n')
+      no: curNo || cues.length + 1,
+      startMs: curStart.ms,
+      endMs: curEnd.ms,
+      start: curStart.tc,
+      end: curEnd.tc,
+      lines: curBody.slice(),
+      text: curBody.join('\n')
     })
-  })
+    curStart = null
+    curEnd = null
+    curBody = []
+    curNo = 0
+  }
 
+  for (let i = 0; i < lines.length; i += 1) {
+    const raw = lines[i]
+    const match = SRT_TIMELINE_RE.exec(normalizeTimelineLine(raw))
+    if (match) {
+      const nextStart = parseSingleTimecodeMs(match[1])
+      const nextEnd = parseSingleTimecodeMs(match[2])
+      if (nextStart && nextEnd) {
+        let nextNo = 0
+        if (curStart) {
+          while (curBody.length && curBody[curBody.length - 1].trim() === '') curBody.pop()
+          if (curBody.length && /^\d+$/.test(curBody[curBody.length - 1].trim())) {
+            nextNo = parseInt(curBody.pop()!.trim(), 10)
+          }
+          flush()
+        } else if (curBody.length) {
+          const prevTrimmed = curBody[curBody.length - 1].trim()
+          if (/^\d+$/.test(prevTrimmed)) {
+            nextNo = parseInt(prevTrimmed, 10)
+          }
+          curBody = []
+        }
+        curStart = nextStart
+        curEnd = nextEnd
+        curNo = nextNo
+        continue
+      }
+    }
+
+    if (curStart) {
+      if (raw.trim() === '') {
+        flush()
+      } else {
+        curBody.push(raw)
+      }
+    } else if (raw.trim() !== '') {
+      curBody.push(raw)
+    } else {
+      curBody = []
+    }
+  }
+
+  flush()
   return cues
 }
 
@@ -392,8 +471,9 @@ function parseAssCues(norm: string): Cue[] {
     const text = cleanAssText(textRaw)
     if (!text) continue
 
-    if (style === 'Default') seenDefault = true
-    if (style === 'Secondary') seenSecondary = true
+    const lowerStyle = style.toLowerCase()
+    if (lowerStyle === 'default') seenDefault = true
+    if (lowerStyle === 'secondary') seenSecondary = true
     rawRows.push({ startMs, endMs, style, text })
   }
 
@@ -405,8 +485,9 @@ function parseAssCues(norm: string): Cue[] {
     for (const row of rawRows) {
       const key = `${row.startMs}-${row.endMs}`
       const existing = pending.get(key)
+      const isDefault = row.style.toLowerCase() === 'default'
       if (existing) {
-        if (row.style === 'Default') {
+        if (isDefault) {
           existing.text = row.text
           existing.lines = row.text.split('\n')
         } else {
@@ -421,9 +502,9 @@ function parseAssCues(norm: string): Cue[] {
           endMs: row.endMs,
           start: msToTimecode(row.startMs),
           end: msToTimecode(row.endMs),
-          lines: row.style === 'Default' ? row.text.split('\n') : [],
-          text: row.style === 'Default' ? row.text : '',
-          translated: row.style === 'Default' ? undefined : row.text
+          lines: isDefault ? row.text.split('\n') : [],
+          text: isDefault ? row.text : '',
+          translated: isDefault ? undefined : row.text
         }
         pending.set(key, cue)
       }
@@ -453,27 +534,75 @@ function parseAssCues(norm: string): Cue[] {
   }))
 }
 
-function toMsField(value: unknown): number {
-  if (typeof value === 'number' && Number.isFinite(value)) return Math.max(0, Math.round(value))
+function toMsField(value: unknown, assumeSeconds = false): number {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    const scaled = assumeSeconds ? value * 1000 : value
+    return Math.max(0, Math.round(scaled))
+  }
   if (typeof value === 'string') {
     const trimmed = value.trim()
     if (!trimmed) return 0
-    if (/^\d+(?:\.\d+)?$/.test(trimmed)) return Math.max(0, Math.round(Number(trimmed)))
+    if (/^\d+(?:\.\d+)?$/.test(trimmed)) {
+      const num = Number(trimmed)
+      return Math.max(0, Math.round(assumeSeconds ? num * 1000 : num))
+    }
     return timecodeToMs(trimmed)
   }
   return 0
 }
 
-function parseJsonEntry(raw: unknown): Cue | null {
+function detectJsonSecondsMode(items: readonly unknown[]): boolean {
+  let numericCount = 0
+  let hasFloat = false
+  for (const raw of items) {
+    if (!raw || typeof raw !== 'object') continue
+    const item = raw as Record<string, unknown>
+    if (
+      item.start_time !== undefined ||
+      item.end_time !== undefined ||
+      item.startMs !== undefined ||
+      item.endMs !== undefined ||
+      item.start_ms !== undefined ||
+      item.end_ms !== undefined
+    ) {
+      return false
+    }
+    for (const candidate of [item.start, item.end, item.from, item.to]) {
+      if (typeof candidate === 'number' && Number.isFinite(candidate)) {
+        numericCount += 1
+        if (!Number.isInteger(candidate)) hasFloat = true
+      }
+    }
+  }
+  return numericCount > 0 && hasFloat
+}
+
+function parseJsonEntry(raw: unknown, genericInSeconds: boolean): Cue | null {
   if (!raw || typeof raw !== 'object') return null
   const item = raw as Record<string, unknown>
 
-  const startMs = toMsField(
-    item.start_time ?? item.startMs ?? item.start_ms ?? item.start ?? item.from ?? 0
-  )
-  const endMs = toMsField(
-    item.end_time ?? item.endMs ?? item.end_ms ?? item.end ?? item.to ?? 0
-  )
+  let startMs = 0
+  let endMs = 0
+  if (item.start_time !== undefined || item.startMs !== undefined || item.start_ms !== undefined) {
+    startMs = toMsField(item.start_time ?? item.startMs ?? item.start_ms ?? 0, false)
+  } else if (item.start_sec !== undefined || item.startSec !== undefined) {
+    startMs = toMsField(item.start_sec ?? item.startSec ?? 0, true)
+  } else if (Array.isArray(item.timestamp) && item.timestamp.length >= 1) {
+    startMs = toMsField(item.timestamp[0], true)
+  } else {
+    startMs = toMsField(item.start ?? item.from ?? 0, genericInSeconds)
+  }
+
+  if (item.end_time !== undefined || item.endMs !== undefined || item.end_ms !== undefined) {
+    endMs = toMsField(item.end_time ?? item.endMs ?? item.end_ms ?? 0, false)
+  } else if (item.end_sec !== undefined || item.endSec !== undefined) {
+    endMs = toMsField(item.end_sec ?? item.endSec ?? 0, true)
+  } else if (Array.isArray(item.timestamp) && item.timestamp.length >= 2) {
+    endMs = toMsField(item.timestamp[1], true)
+  } else {
+    endMs = toMsField(item.end ?? item.to ?? 0, genericInSeconds)
+  }
+
   const textRaw =
     item.original_subtitle ?? item.text ?? item.source ?? item.content ?? item.original ?? ''
   const text = String(textRaw ?? '')
@@ -493,12 +622,149 @@ function parseJsonEntry(raw: unknown): Cue | null {
   }
 }
 
+function parseConcatenatedOrJsonl(norm: string): unknown[] | null {
+  const nonEmptyLines = norm
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+
+  if (nonEmptyLines.length > 1) {
+    const lineItems: unknown[] = []
+    let allLinesValid = true
+    for (const line of nonEmptyLines) {
+      try {
+        lineItems.push(JSON.parse(line))
+      } catch {
+        allLinesValid = false
+        break
+      }
+    }
+    if (allLinesValid) return lineItems
+  }
+
+  // 兼容多行拼接 JSON 对象/数组（如 {...}\n{...}）
+  const streamItems: unknown[] = []
+  const len = norm.length
+  let pos = 0
+  while (pos < len) {
+    while (pos < len && /\s/.test(norm[pos])) pos += 1
+    if (pos >= len) break
+    const opener = norm[pos]
+    if (opener !== '{' && opener !== '[') return null
+    const closer = opener === '{' ? '}' : ']'
+    let depth = 0
+    let inString = false
+    let escaped = false
+    let end = -1
+    for (let i = pos; i < len; i += 1) {
+      const ch = norm[i]
+      if (inString) {
+        if (escaped) escaped = false
+        else if (ch === '\\') escaped = true
+        else if (ch === '"') inString = false
+        continue
+      }
+      if (ch === '"') inString = true
+      else if (ch === opener) depth += 1
+      else if (ch === closer) {
+        depth -= 1
+        if (depth === 0) {
+          end = i + 1
+          break
+        }
+      }
+    }
+    if (end < 0) return null
+    try {
+      streamItems.push(JSON.parse(norm.slice(pos, end)))
+    } catch {
+      return null
+    }
+    pos = end
+  }
+  return streamItems.length > 0 ? streamItems : null
+}
+
+function extractYoutubeLiveChatRuns(runs: unknown): string {
+  if (!Array.isArray(runs)) return ''
+  const parts: string[] = []
+  for (const run of runs) {
+    if (!run || typeof run !== 'object') continue
+    const r = run as Record<string, unknown>
+    if (typeof r.text === 'string') {
+      parts.push(r.text)
+    } else if (r.emoji && typeof r.emoji === 'object') {
+      const emoji = r.emoji as Record<string, unknown>
+      const shortcuts = Array.isArray(emoji.shortcuts) ? emoji.shortcuts : []
+      if (emoji.isCustomEmoji && typeof shortcuts[0] === 'string') {
+        parts.push(shortcuts[0])
+      } else if (typeof emoji.emojiId === 'string') {
+        parts.push(emoji.emojiId)
+      } else if (typeof shortcuts[0] === 'string') {
+        parts.push(shortcuts[0])
+      }
+    }
+  }
+  return parts.join('')
+}
+
+function parseYoutubeLiveChatEntry(raw: unknown): Cue[] {
+  if (!raw || typeof raw !== 'object') return []
+  const rcia = (raw as Record<string, unknown>).replayChatItemAction
+  if (!rcia || typeof rcia !== 'object') return []
+  const actionObj = rcia as Record<string, unknown>
+  const offsetNum = Number(actionObj.videoOffsetTimeMsec ?? 0)
+  const startMs = Number.isFinite(offsetNum) ? Math.max(0, Math.round(offsetNum)) : 0
+  const endMs = startMs + 3000
+  const actions = Array.isArray(actionObj.actions) ? actionObj.actions : []
+  const cues: Cue[] = []
+
+  for (const act of actions) {
+    if (!act || typeof act !== 'object') continue
+    const addItem = (act as Record<string, unknown>).addChatItemAction
+    if (!addItem || typeof addItem !== 'object') continue
+    const item = (addItem as Record<string, unknown>).item
+    if (!item || typeof item !== 'object') continue
+    const itemObj = item as Record<string, unknown>
+    const rendererRaw =
+      itemObj.liveChatTextMessageRenderer ?? itemObj.liveChatPaidMessageRenderer
+    if (!rendererRaw || typeof rendererRaw !== 'object') continue
+    const renderer = rendererRaw as Record<string, unknown>
+    const msg = renderer.message && typeof renderer.message === 'object'
+      ? (renderer.message as Record<string, unknown>)
+      : {}
+    let text = extractYoutubeLiveChatRuns(msg.runs).trim()
+    const amountObj = renderer.purchaseAmountText && typeof renderer.purchaseAmountText === 'object'
+      ? (renderer.purchaseAmountText as Record<string, unknown>)
+      : null
+    const amount = typeof amountObj?.simpleText === 'string' ? amountObj.simpleText.trim() : ''
+    if (amount) {
+      text = text ? `[${amount}] ${text}` : `[${amount}]`
+    }
+    if (!text) continue
+    cues.push({
+      no: 0,
+      startMs,
+      endMs,
+      start: msToTimecode(startMs),
+      end: msToTimecode(endMs),
+      lines: text.split('\n'),
+      text
+    })
+  }
+  return cues
+}
+
 function parseJsonCues(norm: string): Cue[] {
   let parsed: unknown
   try {
     parsed = JSON.parse(norm)
   } catch (error) {
-    throw new Error('JSON 字幕格式错误：' + (error instanceof Error ? error.message : String(error)))
+    const fallback = parseConcatenatedOrJsonl(norm)
+    if (!fallback) {
+      throw new Error('JSON 字幕格式错误：' + (error instanceof Error ? error.message : String(error)))
+    }
+    parsed = fallback
   }
 
   let items: unknown[] = []
@@ -510,6 +776,8 @@ function parseJsonCues(norm: string): Cue[] {
       items = obj.segments
     } else if (Array.isArray(obj.cues)) {
       items = obj.cues
+    } else if (obj.replayChatItemAction) {
+      items = [obj]
     } else {
       const keys = Object.keys(obj).sort((a, b) => {
         const na = Number(a)
@@ -521,9 +789,14 @@ function parseJsonCues(norm: string): Cue[] {
     }
   }
 
+  const genericInSeconds = detectJsonSecondsMode(items)
   const cues: Cue[] = []
   for (const item of items) {
-    const cue = parseJsonEntry(item)
+    if (item && typeof item === 'object' && 'replayChatItemAction' in (item as Record<string, unknown>)) {
+      cues.push(...parseYoutubeLiveChatEntry(item))
+      continue
+    }
+    const cue = parseJsonEntry(item, genericInSeconds)
     if (cue) cues.push(cue)
   }
   return cues

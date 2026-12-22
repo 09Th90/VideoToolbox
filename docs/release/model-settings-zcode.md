@@ -183,3 +183,23 @@
   - 同一轮的提议事件：`{"proposed":3,"model":"deepseek-v4.1-flash-1017","termHits":0,"kbSource":"D:\视频工具箱\data\calib_sync_kb_base.json"}`，模型名与设置页一致。
 - 回归：`npm run build` 通过；`tools/runtime/runtime.test.ts` 5/5、`tools/calib-workflow/workflow.test.ts` 4/4、`tools/calib-mcp/kb-glossary.test.ts` 1/1 全通过。
 - 提示：思考链是运行期信息，只在本次运行日志里；改了设置页的思考开关/强度需要重新发起一次校准才生效。
+
+## 13. 上下文窗口自动匹配模型最大上下文（2026-12-22）
+
+- 问题：设置页「上下文窗口」自动识别对 `deepseek-v4.1-flash-1214` 只显示 128K（来源 启发兜底），而模型官方上下文长度是 1M。
+- 修复：`apps/desktop/src/shared/ai-model-caps.ts` 的 `FALLBACK_RULES` 按阿里云百炼模型信息页补齐长上下文系列——`deepseek-v4` / `deepseek-v4.1` → 1,000,000，`glm-5` / `glm-5.4` → 1,048,576，`qwen3.6+` / `qwen4` → 1,000,000（旧存量前缀值不变）；`contextLabel` 把 1,000,000 / 1,048,576 显示为 `1M`。
+- 自动解析只在 `source=endpoint` 时信任发现快照；`source=fallback` 的旧快照不再钉死旧数字，按当前兜底表实时取值（`ModelServiceCard` / `readCalibContextTokens` 同口径），改表后无需重新「获取模型」。
+- 运行时同口径：`engine/src/features/pipeline/agent_host_client.py` 的 `load_proposer()` 新增 `resolve_context_tokens()`（`ai.contextTokens` > `calib_context_tokens` > 端点快照 > 模型兜底表，与 TS 表同步）；实测 `deepseek-v4.1-flash-1214` 实际生效窗口为 1,000,000。
+- 回归：`tools/settings/model-discover.test.ts` 10/10（新增 2 条）、`engine/tests/test_agent_host_client.py` 8/8。
+- 修复（同日）：「上下文窗口」手动填 512000 后点保存提示「没有可提交的改动」——`runtime/config.ts` 的 `buildSettingsPatch` 只放行 string/boolean，number 型 `ai.contextTokens` 被整条丢弃；`readSnapshotValue` 读快照同样丢 number（保存成功后生效值仍回默认 0，永远是「有未保存的改动」）。两处改为放行 number；`settings-contract.test.ts` 补「手动覆盖 number 不被补丁/快照读写丢弃」用例。
+
+## 14. 输出（单次上限）也自动匹配模型最高输出（2026-12-22）
+
+- 问题：设置页「输出（单次上限）：不能大于 32768，当前是 65536」把整个校准组的保存锁死；同时被 32768 硬上限钳制的自动匹配值根本不是模型最高输出（`deepseek-v4.1-flash-1214` 官方最大输出 393,216，`qwen3.8-flash` 131,072，`qwen4-max` 262,144，`glm-5.4` 131,072）。
+- 语义（与「上下文窗口」同口径）：`calibAdvanced.maxTokens = 0` 表示**自动**——跟随当前文本模型最大输出（同模型 `source=endpoint` 的 `maxOutputTokens` 优先，其次兜底表）；`>0` 为手动覆盖，允许区间放宽到 **512–1048576**（与桥接 / Python / Host 侧 1048576 绝对上限一致）。旧版固定默认值 32768 / 65536 不是用户手选，`config.ts` 加载时一次性迁成 0 并立刻写回磁盘（旧值 65536 从此不会再触发「不能大于」校验）。
+- 两端兜底表补齐 `maxOutputTokens`：`ai-model-caps.ts` 的 `recommendOutputTokens` 不再钳到 32768（只钳到 `[512, 1048576]`）；新增 `autoOutputCaps()` / `endpointOutputCapOf()` 统一由 `ModelServiceCard`、`OutputCapRow`、主进程 `resolveCalibMaxOutputTokens()`、Python `agent_host_client.resolve_max_output_tokens()` 共用同一解析顺序（env 门禁 > 手动覆盖 > 端点快照（同模型 source=endpoint）> 兜底表 > 16384）。
+- 顺带修掉一个让「端点 metadata」永远生效不了的 bug：`settings-store.ts` 的 `sanitizeAiDiscovered()` 只保留 `contextWindow` / `efforts`，把 `models[].maxOutputTokens` 丢掉了（发现服务明明解析到了也存不进快照）；`ai-discover.ts` 的 `source=endpoint` 判定也把「只有 `maxOutputTokens`」算作端点 metadata。
+- 接线与放开：`calib.json` 字段 `calibAdvanced.maxTokens` max 32768→1048576、default 32768→0、note/chips 更新；`settings-v2.ts` 的 `clampCalibTokens` 允许 0=自动（正数夹到 512–1048576）；`defaults.ts` 默认 0；`calib-ai-config.ts` / `calib-job-ipc.ts`（`VT_CALIB_LLM_MAX_TOKENS`）/ `calib-llm.ts` 上限统一 1048576；`python/calib_mcp_server.py` 上限 1048576，且在端点 400/413/422 报错点名 `max_tokens` 时逐次减半重试（下限 1024）；`packages/agent-core/src/llm.ts` 的 `OpenAiCompatibleProvider` 同样在 `max_tokens` 被拒时减半重试并把上限记在本实例后续请求上（不改设置）；`engine/.../agent_host_client.py` 的 `load_proposer()` 读 `userData/config.json` 的 `calibAdvanced.maxTokens` 并解析（原来硬编码 32768）。
+- 前端：「AI 校准」卡片里「输出（单次上限）」原位替换为 `OutputCapRow`（`SchemaGroupCard` 新增 `customRows` 按 key 原位渲染）：框里显示实际生效值，注记写明 `自动匹配 393216 · 来源 启发兜底` / `手动覆盖 xxx`，手动时提供「改回自动」；切换模型 / 获取模型后上下文与输出上限都归 0（自动），不再写死推荐数字。
+- 实测（真实 `userData` 拷贝到临时目录）：`config.json` 的 `maxTokens: 32768` 加载 → 内存与落盘均变 `0`，自动解析 `resolveCalibMaxOutputTokens({env:{}}) = 393216`；手动 512 / 393216 原样生效。
+- 回归：`tools/settings/model-discover.test.ts` 11/11（新增输出上限自动匹配 1 条）、`settings-v2.test.ts` 7/7、`config-v2.test.ts` 6/6、`tools/agent-core/llm-gateway.test.ts` 新增用例通过（另一条 `cacheObservable` 断言失败为既有 WIP，与本次无关）、`engine/tests/test_agent_host_client.py` 14/14、`test:ipc` 59/59、`schema-smoke.mts` PASS、desktop web `tsc --noEmit` 0 错（`tsconfig.node.json` 仅剩既有 lineage WIP 的 1 条报错）；`test:settings` 仍是原有 11 条既有失败（`calib-advanced.json` 桩 + `ai_config.json` 单源扫描，与本次无关）。

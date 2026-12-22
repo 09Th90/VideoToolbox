@@ -4,7 +4,7 @@
 set -euo pipefail
 
 REPO_URL="${VT_REPO_URL:-https://github.com/09Th90/VideoToolbox}"
-GIT_REF="${VT_GIT_REF:-v4.28.1}"
+GIT_REF="${VT_GIT_REF:-v4.29.0}"
 NODE_VERSION="${VT_NODE_VERSION:-v24.22.3}"
 INSTALL_DIR="${VT_INSTALL_DIR:-$HOME/Applications/VideoToolbox}"
 SKIP_BUILD="${VT_SKIP_BUILD:-0}"

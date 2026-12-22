@@ -145,8 +145,8 @@ test('W5 Host：同谱系 R1→R2 端到端，R2 不回退 R1，额度每轮一�
     const r2 = status.rounds.find((r: any) => r.round === 'R2' && r.status === 'done')
     assert.ok(r1?.outPath, JSON.stringify(status.rounds))
     assert.ok(r2?.outPath)
-    assert.equal(r1.presetVersion, '1.3.0')
-    assert.equal(r2.presetVersion, '1.3.0')
+    assert.equal(r1.presetVersion, '1.3.1')
+    assert.equal(r2.presetVersion, '1.3.1')
 
     // R1 真实接地改动；R2 不得回退 R1 已采纳文本（R2 可在 R1 未改的 cue 上继续精校）。
     const r1Text = fs.readFileSync(r1.outPath, 'utf8')
@@ -211,6 +211,59 @@ test('W5 Host：一校产物当输入 → 直接进二校，不从 R1 重跑', a
     const lineageId = started.lineageId as string
     const adopted = started.rounds.find((round: any) => round.round === 'R1')
     assert.equal(adopted?.status, 'done', '一校产物应登记为该谱系的 R1 产物，而不是开新区跑一校')
+    assert.equal(path.resolve(String(adopted?.outPath)), path.resolve(artifact))
+
+    const startedPoll = Date.now()
+    let status: any
+    let pollSeq = 0
+    for (;;) {
+      const pollId = `poll-${lineageId}-${++pollSeq}`
+      host.send({ id: pollId, method: 'calib.lineage.status', params: { lineageId } })
+      await waitFor(() => host.responses().some((r) => r.id === pollId), 30000)
+      status = host.responses().find((r) => r.id === pollId)?.result
+      if (status && status.driving === false) break
+      if (Date.now() - startedPoll > 120000) throw new Error('二校驱动超时')
+      await new Promise((resolve) => setTimeout(resolve, 300))
+    }
+    assert.equal(status.state, 'R2_DONE', JSON.stringify(status.rounds))
+    const r2 = status.rounds.find((r: any) => r.round === 'R2' && r.status === 'done')
+    assert.ok(r2?.outPath)
+    assert.deepEqual(timingLines(r2.outPath), timingLines(artifact))
+    assert.equal(sha256(root), rootHash, '原始源不得被改写')
+
+    await rpc(host, 'host.shutdown', {})
+    await waitFor(() => host.child.exitCode !== null, 10000)
+  } finally {
+    host.child.kill()
+    fs.rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+  }
+})
+
+test('W5 Host：工作目录的一校产物 + rootPath 原始源 → 建立谱系并直接进二校', async () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-lineage-rootpath-'))
+  const host = startHost()
+  try {
+    // 模拟流水线布局：原始源在原片目录，一校产物单独放在作业工作目录。
+    const originDir = path.join(temp, 'origin')
+    const workDir = path.join(temp, 'job-work')
+    fs.mkdirSync(originDir, { recursive: true })
+    fs.mkdirSync(workDir, { recursive: true })
+    const root = path.join(originDir, 'ep01.zh.srt')
+    fs.copyFileSync(SOURCE, root)
+    const artifact = path.join(workDir, 'ep01.zh.calib.srt')
+    fs.copyFileSync(SOURCE, artifact)
+    const rootHash = sha256(root)
+
+    const started = await rpc(host, 'calib.lineage.start', {
+      ...lineageParams(path.join(temp, 'workroot')),
+      sourcePath: artifact,
+      rootPath: root,
+      stopAfter: 'R2'
+    })
+    const lineageId = started.lineageId as string
+    assert.ok(lineageId)
+    const adopted = started.rounds.find((round: any) => round.round === 'R1')
+    assert.equal(adopted?.status, 'done', '一校产物应登记为 R1 产物')
     assert.equal(path.resolve(String(adopted?.outPath)), path.resolve(artifact))
 
     const startedPoll = Date.now()

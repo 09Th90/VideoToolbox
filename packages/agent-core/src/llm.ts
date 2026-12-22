@@ -19,11 +19,99 @@ export interface LlmRequest {
   jsonSchema?: { name: string; schema: unknown; strict?: boolean }
   parallelToolCalls?: boolean
   timeoutMs?: number
+  /** 2026-12-22：按角色下发的隐式思考开关（false → enable_thinking:false；true → enable_thinking:true，省略 temperature）。 */
+  thinking?: boolean
+  /** 思考强度档位（仅在 thinking===true 时随请求下发 reasoning_effort）。 */
+  reasoningEffort?: 'low' | 'medium' | 'high'
 }
 
 export interface LlmUsage {
   promptTokens: number
   completionTokens: number
+  /** 归一化后的缓存命中输入 token；不可观测时为 undefined。 */
+  cachedTokens?: number
+  /** 显式缓存写入 token（若供应商返回）。 */
+  cacheWriteTokens?: number
+  /** 端点响应是否包含可识别的缓存命中字段。 */
+  cacheObservable?: boolean
+  /** 隐式思考 token（completion_tokens_details.reasoning_tokens；端点返回时才有）。 */
+  reasoningTokens?: number
+}
+
+function getByDotPath(obj: unknown, dotPath: string): unknown {
+  let cur: unknown = obj
+  for (const seg of dotPath.split('.').map((s) => s.trim()).filter(Boolean)) {
+    if (!cur || typeof cur !== 'object') return undefined
+    cur = (cur as Record<string, unknown>)[seg]
+  }
+  return cur
+}
+
+/**
+ * 通用 usage 归一化：不绑定单一供应商，按顺序识别常见缓存字段形态。
+ * 找不到时返回 cacheObservable: false（cachedTokens 为 undefined）。
+ */
+export function normalizeUsage(raw: unknown, customPath?: string): LlmUsage {
+  const rec = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  const promptTokens = Number(rec.prompt_tokens ?? rec.input_tokens ?? 0) || 0
+  const completionTokens = Number(rec.completion_tokens ?? rec.output_tokens ?? 0) || 0
+  const reasoningRaw = getByDotPath(rec, 'completion_tokens_details.reasoning_tokens') ?? getByDotPath(rec, 'output_tokens_details.reasoning_tokens')
+  const reasoningTokens =
+    typeof reasoningRaw === 'number' && Number.isFinite(reasoningRaw) ? reasoningRaw : undefined
+  const reasoning = reasoningTokens !== undefined ? { reasoningTokens } : {}
+
+  if (customPath) {
+    const val = getByDotPath(rec, customPath)
+    if (typeof val === 'number' && Number.isFinite(val)) {
+      return { promptTokens, completionTokens, cachedTokens: val, cacheObservable: true, ...reasoning }
+    }
+  }
+
+  const promptDetails = rec.prompt_tokens_details as Record<string, unknown> | undefined
+  if (promptDetails && typeof promptDetails.cached_tokens === 'number') {
+    return {
+      promptTokens,
+      completionTokens,
+      cachedTokens: promptDetails.cached_tokens,
+      cacheObservable: true,
+      ...reasoning
+    }
+  }
+
+  const inputDetails = rec.input_tokens_details as Record<string, unknown> | undefined
+  if (inputDetails && typeof inputDetails.cached_tokens === 'number') {
+    return {
+      promptTokens,
+      completionTokens,
+      cachedTokens: inputDetails.cached_tokens,
+      cacheObservable: true,
+      ...reasoning
+    }
+  }
+
+  if (typeof rec.prompt_cache_hit_tokens === 'number') {
+    return {
+      promptTokens,
+      completionTokens,
+      cachedTokens: rec.prompt_cache_hit_tokens,
+      cacheObservable: true,
+      ...reasoning
+    }
+  }
+
+  if (typeof rec.cache_read_input_tokens === 'number') {
+    const writeVal = typeof rec.cache_creation_input_tokens === 'number' ? rec.cache_creation_input_tokens : undefined
+    return {
+      promptTokens,
+      completionTokens,
+      cachedTokens: rec.cache_read_input_tokens,
+      ...(writeVal !== undefined ? { cacheWriteTokens: writeVal } : {}),
+      cacheObservable: true,
+      ...reasoning
+    }
+  }
+
+  return { promptTokens, completionTokens, cacheObservable: false, ...reasoning }
 }
 
 export interface LlmResponse {
@@ -140,7 +228,9 @@ export class OpenAiCompatibleProvider implements LlmProvider {
   private readonly apiKey: string
   private readonly model: string
   private readonly fetchImpl: typeof fetch
-  private readonly defaults: { maxTokens?: number; timeoutMs?: number }
+  private readonly defaults: { maxTokens?: number; timeoutMs?: number; cacheUsagePath?: string }
+  /** 端点拒绝过大的 max_tokens 后记住它接受的上限（只降后续请求，不改设置）。 */
+  private maxTokensCeiling: number | undefined
 
   constructor(options: {
     baseUrl: string
@@ -150,16 +240,25 @@ export class OpenAiCompatibleProvider implements LlmProvider {
     fetchImpl?: typeof fetch
     maxTokens?: number
     timeoutMs?: number
+    cacheUsagePath?: string
   }) {
     this.baseUrl = options.baseUrl.replace(/\/+$/, '')
     this.apiKey = options.apiKey
     this.model = options.model
     this.name = options.name ?? 'openai-compatible'
     this.fetchImpl = options.fetchImpl ?? fetch
-    this.defaults = { maxTokens: options.maxTokens, timeoutMs: options.timeoutMs }
+    this.defaults = {
+      maxTokens: options.maxTokens,
+      timeoutMs: options.timeoutMs,
+      cacheUsagePath: options.cacheUsagePath
+    }
   }
 
-  private body(request: LlmRequest, stream: boolean): string {
+  private body(
+    request: LlmRequest,
+    stream: boolean,
+    maxTokens: number | undefined = request.maxTokens ?? this.defaults.maxTokens
+  ): string {
     const responseFormat =
       request.responseFormat === 'json_schema' && request.jsonSchema
         ? {
@@ -184,11 +283,16 @@ export class OpenAiCompatibleProvider implements LlmProvider {
             }))
           }
         : {}),
-      ...(request.temperature === undefined ? {} : { temperature: request.temperature }),
-      ...((request.maxTokens ?? this.defaults.maxTokens) === undefined
-        ? {}
-        : { max_tokens: request.maxTokens ?? this.defaults.maxTokens }),
+      ...(request.temperature === undefined || request.thinking === true ? {} : { temperature: request.temperature }),
+      ...(maxTokens === undefined ? {} : { max_tokens: maxTokens }),
       ...(request.parallelToolCalls === undefined ? {} : { parallel_tool_calls: request.parallelToolCalls }),
+      ...(request.thinking === false ? { enable_thinking: false } : {}),
+      ...(request.thinking === true
+        ? {
+            enable_thinking: true,
+            ...(request.reasoningEffort ? { reasoning_effort: request.reasoningEffort } : {})
+          }
+        : {}),
       ...(responseFormat ? { response_format: responseFormat } : {}),
       ...(stream ? { stream: true, stream_options: { include_usage: true } } : {})
     })
@@ -202,28 +306,49 @@ export class OpenAiCompatibleProvider implements LlmProvider {
   }
 
   private async post(request: LlmRequest, stream: boolean): Promise<Response> {
-    let response: Response
-    try {
-      response = await this.fetchImpl(`${this.baseUrl}/chat/completions`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${this.apiKey}` },
-        body: this.body(request, stream),
-        signal: this.signal(request)
-      })
-    } catch (error) {
-      if (request.signal?.aborted) throw new LlmGatewayError('cancelled', 'LLM 请求已取消')
-      const name = (error as Error)?.name
-      if (name === 'TimeoutError' || name === 'AbortError') {
-        throw new LlmGatewayError('timeout', `LLM 请求超时：${(error as Error).message}`)
+    const requested = request.maxTokens ?? this.defaults.maxTokens
+    let maxTokens =
+      requested === undefined
+        ? this.maxTokensCeiling
+        : this.maxTokensCeiling === undefined
+          ? requested
+          : Math.min(requested, this.maxTokensCeiling)
+    for (let downgrades = 0; ; ) {
+      let response: Response
+      try {
+        response = await this.fetchImpl(`${this.baseUrl}/chat/completions`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${this.apiKey}` },
+          body: this.body(request, stream, maxTokens),
+          signal: this.signal(request)
+        })
+      } catch (error) {
+        if (request.signal?.aborted) throw new LlmGatewayError('cancelled', 'LLM 请求已取消')
+        const name = (error as Error)?.name
+        if (name === 'TimeoutError' || name === 'AbortError') {
+          throw new LlmGatewayError('timeout', `LLM 请求超时：${(error as Error).message}`)
+        }
+        throw new LlmGatewayError('http', `LLM 网络错误：${(error as Error).message}`)
       }
-      throw new LlmGatewayError('http', `LLM 网络错误：${(error as Error).message}`)
-    }
-    if (!response.ok) {
+      if (response.ok) return response
       const text = await response.text().catch(() => '')
+      // 自动匹配的是模型官方最大输出：个别网关只接受更小的 max_tokens，
+      // 400/413/422 且报错点名 max_tokens 时减半重试，并记住这个上限（不改用户设置）。
+      if (
+        downgrades < 8 &&
+        (response.status === 400 || response.status === 413 || response.status === 422) &&
+        maxTokens !== undefined &&
+        maxTokens > 1024 &&
+        /max[_\s-]?(?:output[_\s-]?|completion[_\s-]?)?tokens?\b|maximum\s+(?:allowed\s+)?(?:output\s+)?tokens?\b/i.test(text)
+      ) {
+        downgrades += 1
+        maxTokens = Math.max(1024, Math.floor(maxTokens / 2))
+        this.maxTokensCeiling = maxTokens
+        continue
+      }
       const retryAfter = response.headers?.get?.('retry-after') ?? null
       throw classifyLlmFailure(response.status, text, parseRetryAfter(retryAfter))
     }
-    return response
   }
 
   async complete(request: LlmRequest): Promise<LlmResponse> {
@@ -258,14 +383,7 @@ export class OpenAiCompatibleProvider implements LlmProvider {
     return {
       content: message.content ?? '',
       toolCalls,
-      ...(payload.usage
-        ? {
-            usage: {
-              promptTokens: payload.usage.prompt_tokens ?? 0,
-              completionTokens: payload.usage.completion_tokens ?? 0
-            }
-          }
-        : {})
+      ...(payload.usage ? { usage: normalizeUsage(payload.usage, this.defaults.cacheUsagePath) } : {})
     }
   }
 
@@ -314,10 +432,7 @@ export class OpenAiCompatibleProvider implements LlmProvider {
             continue
           }
           if (event.usage) {
-            usage = {
-              promptTokens: event.usage.prompt_tokens ?? 0,
-              completionTokens: event.usage.completion_tokens ?? 0
-            }
+            usage = normalizeUsage(event.usage, this.defaults.cacheUsagePath)
           }
           const choice = event.choices?.[0]
           if (!choice) continue

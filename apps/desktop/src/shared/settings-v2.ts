@@ -67,7 +67,7 @@ export interface DownloadsSection {
 export interface CalibAdvancedSection {
   /** 输入上下文预算：32768–1048576。 */
   contextTokens: number
-  /** 单次输出上限：1024–1048576。 */
+  /** 单次输出上限：0 = 自动（跟随文本模型最大输出）；手动覆盖 512–1048576。 */
   maxTokens: number
   mediaEnabled: boolean
   /** 0 = 不限（内部另有 32 轮兜底）。 */
@@ -89,7 +89,8 @@ export interface UpdateSection {
   engineWorkdir?: string
 }
 
-export const CALIB_TOKEN_RANGE = { min: 1024, max: 1048576 } as const
+/** 手动输出上限的取值区间：512–1048576（与设置页 / 桥接进程硬上限一致）；0 单独表示「自动」。 */
+export const CALIB_TOKEN_RANGE = { min: 512, max: 1048576 } as const
 export const CALIB_CONTEXT_MIN = 32768
 export const CONCURRENCY_RANGE = { min: 1, max: 6 } as const
 export const THINK_ROUNDS_RANGE = { min: 0, max: 64 } as const
@@ -140,9 +141,15 @@ export function clampCalibTokens(section: { contextTokens?: unknown; maxTokens?:
   contextTokens: number
   maxTokens: number
 } {
+  // maxTokens：0（或缺省 / 非正数）= 自动匹配当前文本模型最大输出；显式正值夹到 [512, 1048576]。
+  const rawOutput = Number(section.maxTokens)
+  const maxTokens =
+    Number.isFinite(rawOutput) && rawOutput <= 0
+      ? 0
+      : clampInt(section.maxTokens, CALIB_TOKEN_RANGE.min, CALIB_TOKEN_RANGE.max, 0)
   return {
-    contextTokens: clampInt(section.contextTokens, CALIB_CONTEXT_MIN, CALIB_TOKEN_RANGE.max, 1000000),
-    maxTokens: clampInt(section.maxTokens, CALIB_TOKEN_RANGE.min, CALIB_TOKEN_RANGE.max, 65536)
+    contextTokens: clampInt(section.contextTokens, CALIB_CONTEXT_MIN, CALIB_TOKEN_RANGE.max, 128000),
+    maxTokens
   }
 }
 

@@ -10,7 +10,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 import type { PlayerStatePayload } from '../../../../../shared/player-contract'
 import { getPlayerControls, resolvePlayerApi } from '../api'
-import type { AssStyle, EditLogScope, EditorCue } from '../types'
+import type { AssStyle, EditLogScope, EditorCue, PreviewTrack } from '../types'
 
 type PlayerBridge = NonNullable<ReturnType<typeof resolvePlayerApi>>
 
@@ -77,8 +77,14 @@ export interface UseEditorPlaybackOptions {
   playerApiRef: { current: PlayerBridge | null }
   videoPath: string | null
   cues: EditorCue[]
+  /** 多轨合并后的可见字幕（缺省回退 cues）。 */
+  previewCues?: EditorCue[]
+  /** 每个可见轨道各自的 cues + 独立样式（多轨预览：弹幕 / 字幕 / 多字幕轨互不串样式）。 */
+  previewTracks?: PreviewTrack[]
   style: AssStyle | null
   cuesRef: { current: EditorCue[] }
+  previewCuesRef?: { current: EditorCue[] }
+  previewTracksRef?: { current: PreviewTrack[] }
   styleRef: { current: AssStyle | null }
   positionRef: { current: number }
   setPositionMs: Dispatch<SetStateAction<number>>
@@ -92,8 +98,12 @@ export function useEditorPlayback(options: UseEditorPlaybackOptions) {
     playerApiRef,
     videoPath,
     cues,
+    previewCues,
+    previewTracks,
     style,
     cuesRef,
+    previewCuesRef,
+    previewTracksRef,
     styleRef,
     positionRef,
     setPositionMs,
@@ -316,9 +326,11 @@ export function useEditorPlayback(options: UseEditorPlaybackOptions) {
   }, [])
 
   /**
-   * 预览字幕下发（v1.15.10）。
+   * 预览字幕下发（v1.15.10；v4.29 多轨独立样式）。
    * 视频是 libmpv 的 WS_CHILD 原生子窗，预览字幕改由 mpv 的 libass 画：
-   * 把 cues + style 交给 daemon，daemon 调 render_ass 落临时 ASS 再 sub-add。
+   * 把每条可见轨道各自的 cues + style 交给 daemon，daemon 调 render_ass_tracks
+   * 逐轨生成独立 ASS Style 再 sub-add——弹幕轨、字幕轨、多条字幕轨互不串样式。
+   * 同时附带合并后的 cues + 当前样式，兼容旧版主进程 / daemon 的单轨载荷。
    * 依赖里带 playerStatus：loadfile 会清空全部字幕轨，必须等本轮 load 的
    * status 帧（ready）到了再挂一次。
    */
@@ -327,14 +339,35 @@ export function useEditorPlayback(options: UseEditorPlaybackOptions) {
     const api = playerApiRef.current
     if (!api) return
     const timer = setTimeout(() => {
-      void api
-        .playerCommand({ action: 'sub', cues: cuesRef.current, style: styleRef.current })
-        .catch(() => {
-          /* 预览字幕失败不影响剪辑；不刷错误条，避免播放中抖动 */
-        })
+      const merged = previewCuesRef ? previewCuesRef.current : cuesRef.current
+      const trackList = previewTracksRef ? previewTracksRef.current : []
+      const tracks = trackList.map((track) => ({
+        id: track.id,
+        kind: track.kind,
+        cues: track.cues,
+        style: track.style
+      }))
+      const command = tracks.length
+        ? { action: 'sub' as const, cues: merged, style: styleRef.current, tracks }
+        : { action: 'sub' as const, cues: merged, style: styleRef.current }
+      void api.playerCommand(command).catch(() => {
+        /* 预览字幕失败不影响剪辑；不刷错误条，避免播放中抖动 */
+      })
     }, SUB_PUSH_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [videoPath, cues, style, playerStatus, playerApiRef, cuesRef, styleRef])
+  }, [
+    videoPath,
+    cues,
+    previewCues,
+    previewTracks,
+    style,
+    playerStatus,
+    playerApiRef,
+    cuesRef,
+    previewCuesRef,
+    previewTracksRef,
+    styleRef
+  ])
 
   return {
     playerStatus,

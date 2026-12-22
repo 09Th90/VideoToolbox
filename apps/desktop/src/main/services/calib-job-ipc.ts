@@ -16,7 +16,7 @@ import { emitToRenderer } from '../ipc/runtime'
 import { configureAgentHost, onAgentHostEvent } from '../agent'
 import { CalibJobService } from '../services/calib-job'
 import { CalibHostClient } from '../services/calib-host-client'
-import { readCalibAiRoles, readCalibContextTokens } from '../services/calib-ai-config'
+import { readCalibAiRoles, readCalibContextTokens, resolveCalibMaxOutputTokens } from '../services/calib-ai-config'
 import { getSettings } from '../services/settings'
 import { getConfig } from '../services/config'
 import { createCalibProposer, resolveCalibLlmSettings, setCalibReasoningSink } from './calib-llm'
@@ -61,10 +61,6 @@ function lineageUiEnabled(): boolean {
 let lastFlagPrime = 0
 
 /**
- * 校准 LLM 调用的进程环境：单次输出上限取自设置页 `calibAdvanced.maxTokens`，
- * 与桥接/Python 侧的硬上限（512–32768）对齐，避免「界面 65536、实际 8192」两套数。
- */
-/**
  * 校准的「思考模式 / 思考强度」以设置页 settings.json 为准：
  * 旧 config.json 的 calib 段同样是迁移残留，读它等于读出厂默认值。
  */
@@ -77,13 +73,13 @@ export function readCalibThinkingPrefs(): { thinking: boolean; effort: string } 
         const raw = JSON.parse(fs.readFileSync(file, 'utf8')) as { calib_thinking?: boolean; calib_reasoning_effort?: string }
         return {
           thinking: raw.calib_thinking !== false,
-          effort: typeof raw.calib_reasoning_effort === 'string' ? raw.calib_reasoning_effort : 'high'
+          effort: typeof raw.calib_reasoning_effort === 'string' ? raw.calib_reasoning_effort : 'medium'
         }
       }
     } catch {
       // 读不到就走设置页
     }
-    return { thinking: true, effort: 'high' }
+    return { thinking: true, effort: 'medium' }
   })()
   try {
     const file = path.join(app.getPath('userData'), 'settings.json')
@@ -101,13 +97,16 @@ export function readCalibThinkingPrefs(): { thinking: boolean; effort: string } 
   return fallback
 }
 
+/**
+ * 校准 LLM 调用的进程环境：单次输出上限按「手动覆盖 > 自动匹配当前文本模型最大输出」解析
+ * （VT_CALIB_LLM_MAX_TOKENS 环境变量仍可作门禁覆盖口），上限 512–1048576。
+ */
 function calibLlmEnv(): NodeJS.ProcessEnv {
-  let maxTokens = 32768
+  let maxTokens = 16_384
   try {
-    const raw = Number(getConfig().calibAdvanced?.maxTokens ?? 0)
-    if (Number.isFinite(raw) && raw > 0) maxTokens = Math.max(512, Math.min(32768, Math.round(raw)))
+    maxTokens = resolveCalibMaxOutputTokens({ env: process.env })
   } catch {
-    // 配置读不到时用硬上限默认值，不伪造用户设置
+    // 配置读不到时用兜底默认值，不伪造用户设置
   }
   const prefs = readCalibThinkingPrefs()
   return {
@@ -148,6 +147,58 @@ function ensureHostClient(): CalibHostClient | null {
 function envPositiveInt(name: string, fallback: number): number {
   const value = Number.parseInt(process.env[name] ?? '', 10)
   return Number.isFinite(value) && value > 0 ? value : fallback
+}
+
+/** 从 userData/settings.json 读取分块默认值，回落到 80/12000（不再硬编码 40/6000）。 */
+function readCalibChunkDefaults(): { chunkCues: number; maxChars: number } {
+  try {
+    const file = path.join(app.getPath('userData'), 'settings.json')
+    if (fs.existsSync(file)) {
+      const raw = JSON.parse(fs.readFileSync(file, 'utf8')) as {
+        calib?: { chunkCues?: number; maxChars?: number }
+      }
+      const chunkCues = Number(raw.calib?.chunkCues)
+      const maxChars = Number(raw.calib?.maxChars)
+      return {
+        chunkCues: Number.isFinite(chunkCues) && chunkCues >= 20 ? Math.min(1000, Math.round(chunkCues)) : 80,
+        maxChars: Number.isFinite(maxChars) && maxChars >= 1000 ? Math.min(200000, Math.round(maxChars)) : 12000
+      }
+    }
+  } catch {
+    // 读不到时使用优化默认值
+  }
+  return { chunkCues: 80, maxChars: 12000 }
+}
+
+/** 解析设置页 `calibAdvanced.clusterMembers`（每行：`角色|名称|base_url|api_key|模型`）。 */
+function readCalibClusterConfig(): {
+  enabled: boolean
+  rounds: number
+  members: Array<{ role: string; name: string; baseUrl: string; apiKey: string; model: string }>
+} {
+  try {
+    const advanced = getConfig().calibAdvanced
+    const enabled = Boolean(advanced?.clusterEnabled)
+    const rounds = Math.max(1, Math.min(5, Number(advanced?.clusterRounds) || 1))
+    const rawText = String(advanced?.clusterMembers ?? '')
+    const members: Array<{ role: string; name: string; baseUrl: string; apiKey: string; model: string }> = []
+    for (const line of rawText.split(/\r?\n/)) {
+      const trimmed = line.trim()
+      if (!trimmed || trimmed.startsWith('#')) continue
+      const parts = trimmed.split('|').map((p) => p.trim())
+      while (parts.length < 5) parts.push('')
+      const first = parts[0].toLowerCase()
+      const role = first === 'calibrate' || first === 'review' ? first : 'calibrate'
+      if (role === first) {
+        members.push({ role, name: parts[1], baseUrl: parts[2], apiKey: parts[3], model: parts[4] })
+      } else {
+        members.push({ role: 'calibrate', name: '', baseUrl: parts[0], apiKey: parts[1], model: parts[2] })
+      }
+    }
+    return { enabled, rounds, members }
+  } catch {
+    return { enabled: false, rounds: 1, members: [] }
+  }
 }
 
 function buildHostProposer(): CalibHostProposerParams {
@@ -320,7 +371,7 @@ export async function handleCalibAgentCommand(command: CalibAgentCommand): Promi
 
 /** v3 W7：谱系命令全部经 Host RPC；flag 关 / Host 不可用 ⇒ 显式回退提示（v2 链路不受影响）。 */
 async function handleLineageCommand(command: CalibAgentCommand): Promise<CalibAgentCommandResult> {
-  if (!lineageUiEnabled()) return { ok: false, error: 'calib_agent_v3 未启用（谱系面板关闭），作业执行不受影响' }
+  if (!lineageUiEnabled()) return { ok: false, error: '谱系三轮面板未开启（请在「设置 → 字幕引擎与校准」开启），作业执行不受影响' }
   const client = ensureHostClient()
   if (!client) return { ok: false, error: 'calib_agent_v3 未启用或 Host 不可用（已回退 v2 链路）' }
   const workRoot = calibWorkRoot()
@@ -332,19 +383,23 @@ async function handleLineageCommand(command: CalibAgentCommand): Promise<CalibAg
     case 'lineage':
     case 'forceRerun': {
       const paths = runtime()
-      const lineage = await client.lineageStart({
+      const clusterCfg = readCalibClusterConfig()
+      const chunkDefaults = readCalibChunkDefaults()
+      const lineageParams: Record<string, unknown> = {
         sourcePath: command.sourcePath,
         mode: command.mode,
         workRoot,
         python: { exe: paths.pythonExe, argsPrefix: paths.pythonArgsPrefix, serverPath: paths.serverPath },
         proposer: buildHostProposer(),
-        maxCues: envPositiveInt('VT_CALIB_MAX_CUES', 40),
-        maxChars: envPositiveInt('VT_CALIB_MAX_CHARS', 6000),
+        maxCues: envPositiveInt('VT_CALIB_MAX_CUES', chunkDefaults.chunkCues),
+        maxChars: envPositiveInt('VT_CALIB_MAX_CHARS', chunkDefaults.maxChars),
+        ...(clusterCfg.enabled ? { cluster: clusterCfg } : {}),
         ...(command.action === 'forceRerun' ? { forced: true, round: command.round } : {}),
         ...(command.action === 'lineage'
           ? { forced: command.forced, round: command.round, resume: command.resume, stopAfter: command.stopAfter }
           : {})
-      })
+      }
+      const lineage = await client.lineageStart(lineageParams as unknown as Parameters<typeof client.lineageStart>[0])
       return { ok: true, lineage: lineage as CalibLineageView }
     }
     case 'lineageStatus':

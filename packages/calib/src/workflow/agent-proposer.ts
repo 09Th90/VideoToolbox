@@ -3,6 +3,8 @@ import {
   AgentRuntime,
   PolicyGuard,
   ToolRegistry,
+  type AgentContextPolicy,
+  type AgentVerifier,
   type GatewayUsage,
   type JsonSchema,
   type LlmGateway,
@@ -12,7 +14,7 @@ import { estimateTokens } from '../memory/index.js'
 import { ContextBuilder, SpillStore, type ContextPart } from '../context/index.js'
 import { createHash } from 'node:crypto'
 import type { CalibToolPort } from './mcp-client.js'
-import { LlmProposerError, extractJsonArray, normalizeProposedChanges } from './llm-proposer.js'
+import { LlmProposerError, normalizePatchPayload } from './llm-proposer.js'
 import type {
   AdjudicateDecision,
   AdjudicateInput,
@@ -59,6 +61,16 @@ export interface AgentProposerOptions {
   extractorRole?: string
   /** soft 裁断使用的网关角色；缺省回退 role/proposer。 */
   adjudicatorRole?: string
+  /** 连续多少轮所有工具调用均失败/被拒则提前止损；默认 2。 */
+  maxStalledTurns?: number
+  /** 上下文清理与提示缓存保护策略；缺省按单条 8000 / 阈值 60000 / 保留最近 2 轮配置。 */
+  contextPolicy?: AgentContextPolicy
+  /** 独立验收/审查器；优先级高于 verifyJsonPatch。 */
+  verifier?: AgentVerifier
+  /** 开启后在无工具收答时做零 LLM 的 JSON 补丁格式自检，失败则追加反馈重试。 */
+  verifyJsonPatch?: boolean
+  /** 独立验收最大次数（含首次）；默认 2。 */
+  maxVerifyRetries?: number
 }
 
 /** 只读证据工具白名单：commit / calibrate / learn 永不暴露给模型。 */
@@ -186,21 +198,40 @@ const SYSTEM_PROMPT = `你是 VT-CalibAgent 的字幕精校子代理，负责一
 工作方式：
 - 上下文已随提示提供；对存疑专名调用 kb_lookup，必要时 web_search / web_fetch 查官方页面。
 - 音视频证据工具（extract_audio/extract_frames）仅在确有必要时调用，注意预算。
-- 证据收集完成后，直接输出最终答案：只输出一个 JSON 数组，不要输出其他文字。
+- 证据收集完成后，直接输出最终答案：只输出一个 JSON 对象，不要输出其他文字。
 
-最终答案格式（无需修改时输出 []）：
-[{"cueIndex":3,"text":"该条修改后的全部行文本（含原样保留的英文行）"}]
-cueIndex 只能取本块 [cue N] 里真实出现过的编号（从 1 开始），绝不写 0。`
+最终答案格式（无需修改时输出 {"checked":<本块 cue 条数>,"changes":[]}）：
+{"checked":<本块 cue 条数>,"changes":[[cueIndex,"该条改后的全部中文行（多行中文用 \\n 分隔；不要输出英文参考行，程序会按原行号原样回填）"]]}。
+changes 只放需要改动的 cue；cueIndex 必须使用输入中该条 cue 的全局编号（全文模式为【全片字幕】行首的 #N，块级模式为 [cue N] 里的 N），只允许本块范围内真实出现过的编号；它不是块内第几条，禁止按块内 1..N 重新编号，绝不写 0。`
 
 /** Phase 3：无工具单发；上下文、规则和证据已随 userParts 注入。 */
 const SINGLE_SHOT_SYSTEM = `你是 VT-CalibAgent 的字幕精校器。本轮没有工具可用，上下文、官方参考、校准库规则和专名证据已随消息提供。
 严格遵守：
-1. 只改中文行；英文参考行是只读的，必须逐字保留在同一行号，禁止翻译、改写或删除。
-2. 每条 cue 的输出 text 必须包含该条全部行，行数与行序和原文完全一致。
+1. 只改中文行；英文参考行是只读的，不要输出英文行，程序会按原行号原样回填。
+2. changes 第二项只写该条改后的全部中文行（多行中文用 \\n 分隔），不要带英文参考行、行号或解释。
 3. 保留 [方括号标记]、行首 >> 说话人标记、数字与标点；不新增原文没有的信息，不合并、不拆分 cue。
 4. 专名以官方中文/证据表为准；未查证的专名保留原文，禁止猜译。漏译必须补。
-5. 不确定的改动不要提出；宁可少改，不可错改。
-6. 只输出一个 JSON 数组，元素形如 {"cueIndex":3,"text":"完整文本"}；无需修改输出 []。不要输出解释或 Markdown 围栏。`
+5. 不确定的改动不要提出；宁可少改，不可错改；不需要改的 cue 不要放进 changes。
+6. 只输出一个 JSON 对象，形如 {"checked":<本块 cue 条数>,"changes":[[cueIndex,"改后的中文行"]]}；无需修改输出 {"checked":<本块 cue 条数>,"changes":[]}。cueIndex 必须取输入中该条 cue 的全局编号（全文模式为【全片字幕】行首的 #N，块级模式为 [cue N] 里的 N），只允许本块范围内真实出现过的编号；它不是块内第几条，禁止按块内 1..N 重新编号，绝不写 0。不要输出解释或 Markdown 围栏。`
+
+/** 极简 Diff 协议的结构化输出约束；端点不支持时由网关自动降级 json_object（根仍是对象）。 */
+const PATCH_JSON_SCHEMA = {
+  type: 'object',
+  properties: {
+    checked: { type: 'integer' },
+    changes: {
+      type: 'array',
+      items: {
+        type: 'array',
+        prefixItems: [{ type: 'integer' }, { type: 'string' }],
+        minItems: 2,
+        maxItems: 2
+      }
+    }
+  },
+  required: ['checked', 'changes'],
+  additionalProperties: false
+}
 
 /**
  * 裁断协议：硬契约（行数/英文行/时间轴/cue 归属）不在可裁断范围内，模型只在
@@ -269,14 +300,30 @@ export class AgentProposer implements CalibProposer {
   }
 
   private gatewayUsage(): GatewayUsage {
-    const total: GatewayUsage = { requests: 0, promptTokens: 0, completionTokens: 0, errors: 0, retries: 0 }
+    const total: GatewayUsage = {
+      requests: 0,
+      promptTokens: 0,
+      completionTokens: 0,
+      cachedPromptTokens: 0,
+      cacheHitRate: null,
+      cacheObservable: false,
+      errors: 0,
+      retries: 0,
+      reasoningTokens: 0
+    }
     for (const usage of Object.values(this.options.gateway.usage())) {
       total.requests += usage.requests
       total.promptTokens += usage.promptTokens
       total.completionTokens += usage.completionTokens
+      total.cachedPromptTokens += usage.cachedPromptTokens
+      total.cacheObservable = total.cacheObservable || usage.cacheObservable
       total.errors += usage.errors
       total.retries += usage.retries
+      total.reasoningTokens += usage.reasoningTokens
     }
+    total.cacheHitRate = total.cacheObservable && total.promptTokens > 0
+      ? total.cachedPromptTokens / total.promptTokens
+      : null
     return total
   }
 
@@ -334,7 +381,7 @@ export class AgentProposer implements CalibProposer {
           toolCalls += 1
           this.usageStats.toolCalls += 1
           if (toolCalls > maxToolCalls) {
-            return { error: '工具调用预算已用尽，请基于已有证据立即输出最终 JSON 数组。' }
+            return { error: '工具调用预算已用尽，请基于已有证据立即输出最终 JSON 对象。' }
           }
           const params: Record<string, unknown> = { ...(args as Record<string, unknown>), sessionId }
           if (spec.name === 'context_pack') params.chunkId = chunkId
@@ -384,13 +431,37 @@ export class AgentProposer implements CalibProposer {
       maxSameCall: this.options.maxSameCall ?? 1,
       ...(this.options.maxTokensPerChunk !== undefined ? { maxTokens: this.options.maxTokensPerChunk } : {})
     })
+    const runtimeVerifier: AgentVerifier | undefined =
+      this.options.verifier ??
+      (this.options.verifyJsonPatch
+        ? ({ assistantContent }) => {
+            try {
+              normalizePatchPayload(input, assistantContent)
+              return { ok: true }
+            } catch (error) {
+              const message = error instanceof Error ? error.message : String(error)
+              return {
+                ok: false,
+                feedback: `输出未通过 JSON 补丁校验：${message}。请严格按 {"checked":<本块 cue 条数>,"changes":[...]} 格式输出最终结果。`
+              }
+            }
+          }
+        : undefined)
     const runtime = new AgentRuntime({
       provider: this.options.gateway.providerFor(this.options.role ?? 'proposer'),
       tools: registry,
       policy,
       maxTurns: this.options.maxTurns ?? 6,
-      toolConcurrency: 2,
-      toolTimeoutMs: 30_000
+      toolConcurrency: 6,
+      toolTimeoutMs: 30_000,
+      maxDurationMs: budgetMs,
+      maxStalledTurns: this.options.maxStalledTurns ?? 2,
+      context: this.options.contextPolicy ?? {
+        maxToolOutputChars: 8_000,
+        compactThresholdChars: 60_000,
+        keepRecentToolTurns: 2
+      },
+      ...(runtimeVerifier ? { verifier: runtimeVerifier, maxVerifyRetries: this.options.maxVerifyRetries ?? 2 } : {})
     })
 
     const controller = new AbortController()
@@ -401,26 +472,33 @@ export class AgentProposer implements CalibProposer {
     let evidenceText = ''
     const preflightStart = Date.now()
     if (this.options.evidencePreflight && calibRound <= 2 && (!whitelist || whitelist.has('kb_lookup'))) {
-      try {
-        const report = await collectTermEvidence({
-          gateway: this.options.gateway,
-          ...((this.options.extractorRole ?? this.options.role)
-            ? { role: this.options.extractorRole ?? this.options.role }
-            : {}),
-          port: this.options.port,
-          sessionId,
-          mode: input.mode,
-          cues: chunk.cues,
-          ...(input.sourceName ? { sourceName: input.sourceName } : {}),
-          ...(this.options.webCircuit ? { webCircuit: this.options.webCircuit } : {}),
-          signal
-        })
-        this.lastEvidence = report.stats
-        evidenceText = renderTermEvidence(report)
-        this.usageStats.toolCalls += report.stats.candidates + report.stats.webHits
-      } catch {
+      const globalEvidence = (input.globalEvidenceText ?? '').trim()
+      if (globalEvidence) {
+        // run 级全片证据表已注入：跳过 per-chunk 抽取 LLM 与重复查库。
         this.lastEvidence = null
-        evidenceText = ''
+        evidenceText = globalEvidence
+      } else {
+        try {
+          const report = await collectTermEvidence({
+            gateway: this.options.gateway,
+            ...((this.options.extractorRole ?? this.options.role)
+              ? { role: this.options.extractorRole ?? this.options.role }
+              : {}),
+            port: this.options.port,
+            sessionId,
+            mode: input.mode,
+            cues: chunk.cues,
+            ...(input.sourceName ? { sourceName: input.sourceName } : {}),
+            ...(this.options.webCircuit ? { webCircuit: this.options.webCircuit } : {}),
+            signal
+          })
+          this.lastEvidence = report.stats
+          evidenceText = renderTermEvidence(report)
+          this.usageStats.toolCalls += report.stats.candidates + report.stats.webHits
+        } catch {
+          this.lastEvidence = null
+          evidenceText = ''
+        }
       }
     }
     profile.preflightMs = Date.now() - preflightStart
@@ -440,19 +518,29 @@ export class AgentProposer implements CalibProposer {
     }
     const agentStart = Date.now()
     try {
-      if (this.options.singleShot && this.lastEvidence?.unresolved === 0) {
+      if (
+        // 2026-12-22：证据表（含未查证=禁止改动）已随 userParts 注入，且反馈轮已改为
+        // 仅修违规 cue 的局部修复；首轮与反馈轮都优先走 single-shot JSON，
+        // 仅在解析/超时失败后才回退工具循环（避免反馈轮白耗 3–5 分钟多轮往返）。
+        this.options.singleShot
+      ) {
         profile.path = 'single-shot'
         try {
           const response = await this.options.gateway.complete(this.options.role ?? 'proposer', {
             messages: [
               { role: 'system', content: SINGLE_SHOT_SYSTEM },
-              { role: 'user', content: `${assembled.text}\n\n本轮没有工具可用；直接输出 JSON 数组。` }
+              { role: 'user', content: `${assembled.text}\n\n本轮没有工具可用；直接输出 JSON 对象。` }
             ],
+            responseFormat: 'json_schema',
+            jsonSchema: { name: 'calib_patch', strict: true, schema: PATCH_JSON_SCHEMA },
             temperature: 0.1,
-            maxTokens: 8000,
+            maxTokens: 16000,
             ...(signal ? { signal } : {})
           })
-          return normalizeProposedChanges(input, extractJsonArray(response.content))
+          const payload = normalizePatchPayload(input, response.content)
+          profile.checked = payload.checked
+          if (payload.remappedLocalIndexes?.length) profile.localIndexRemapped = payload.remappedLocalIndexes.length
+          return payload.changes
         } catch (error) {
           if (input.signal?.aborted) throw new LlmProposerError('作业已取消')
           if (controller.signal.aborted) throw new LlmProposerError(`子代理超时（${budgetMs}ms）`)
@@ -468,6 +556,14 @@ export class AgentProposer implements CalibProposer {
         signal
       })
       turns += result.events.filter((event) => event.type === 'turn.started').length
+      if (result.usage) {
+        profile.toolCalls = result.usage.toolCalls
+        profile.toolFailures = result.usage.toolFailures
+        profile.stalledTurns = result.usage.stalledTurns
+        profile.verifyAttempts = result.usage.verifyAttempts
+        if (result.usage.cacheHitRate !== undefined) profile.cacheHitRate = result.usage.cacheHitRate
+        if (result.usage.reasoningTokens !== undefined) profile.reasoningTokens = result.usage.reasoningTokens
+      }
       if (result.status === 'max-turns') {
         // 工具轮次耗尽 ≠ 没有答案：把已收集的对话收束成一次「禁工具」终答，
         // 避免一个块把整份作业拖垮（2026-12-05 job-1796461213951-1 chunk-009）。
@@ -482,7 +578,7 @@ export class AgentProposer implements CalibProposer {
             ...result.messages,
             {
               role: 'user',
-              content: '工具轮次已用尽：不要再调用任何工具，立即依据上面已收集的证据输出最终 JSON 数组（无需修改输出 []）。'
+              content: '工具轮次已用尽：不要再调用任何工具，立即依据上面已收集的证据输出最终 JSON 对象（无需修改输出 {"checked":<本块 cue 条数>,"changes":[]}）。'
             }
           ],
           signal
@@ -491,7 +587,10 @@ export class AgentProposer implements CalibProposer {
         const last = [...harvest.messages].reverse().find((m) => m.role === 'assistant' && m.content.trim())
         if (harvest.status === 'completed' && last) {
           try {
-            return normalizeProposedChanges(input, extractJsonArray(last.content))
+            const payload = normalizePatchPayload(input, last.content)
+            profile.checked = payload.checked
+            if (payload.remappedLocalIndexes?.length) profile.localIndexRemapped = payload.remappedLocalIndexes.length
+            return payload.changes
           } catch {
             /* 终答不是合法 JSON → 落回下面的统一失败，不静默吞掉 */
           }
@@ -499,11 +598,18 @@ export class AgentProposer implements CalibProposer {
       }
       if (result.status !== 'completed') {
         if (input.signal?.aborted) throw new LlmProposerError('作业已取消')
+        // 预算计时器 abort 后 runtime 会把结果收成 status='cancelled'（不抛异常）；
+        // 这里必须先于「未正常完成」判断，否则超时会被误报成 cancelled，
+        // 还会绕过 runner 的 /超时/ 不重试边界再白耗一轮预算。
+        if (controller.signal.aborted) throw new LlmProposerError(`子代理超时（${budgetMs}ms）`)
         throw new LlmProposerError(`子代理未正常完成（${result.status}）：${result.error ?? '无错误信息'}`)
       }
       const final = [...result.messages].reverse().find((m) => m.role === 'assistant' && m.content.trim())
       if (!final) throw new LlmProposerError('子代理未产出最终答案')
-      return normalizeProposedChanges(input, extractJsonArray(final.content))
+      const payload = normalizePatchPayload(input, final.content)
+      profile.checked = payload.checked
+      if (payload.remappedLocalIndexes?.length) profile.localIndexRemapped = payload.remappedLocalIndexes.length
+      return payload.changes
     } catch (error) {
       if (error instanceof LlmProposerError) throw error
       if (input.signal?.aborted) throw new LlmProposerError('作业已取消')
@@ -517,6 +623,11 @@ export class AgentProposer implements CalibProposer {
       profile.llmCalls = usageAfter.requests - usageBefore.requests
       profile.promptTokens = usageAfter.promptTokens - usageBefore.promptTokens
       profile.completionTokens = usageAfter.completionTokens - usageBefore.completionTokens
+      // 文本前缀缓存观测：只有网关能观测到 cached_tokens 时才给出缓存命中增量，供 runner 做护栏判断。
+      profile.cacheObservable = usageAfter.cacheObservable
+      if (usageAfter.cacheObservable) {
+        profile.cachedTokens = Math.max(0, usageAfter.cachedPromptTokens - usageBefore.cachedPromptTokens)
+      }
       this.lastProfileValue = profile
     }
   }
@@ -565,7 +676,7 @@ export class AgentProposer implements CalibProposer {
         tools: [],
         responseFormat: 'json_object',
         temperature: 0.1,
-        maxTokens: 16384,
+        maxTokens: 4096,
         ...(input.signal ? { signal: input.signal } : {})
       })
     } catch (error) {
@@ -674,15 +785,38 @@ function userParts(input: ProposeInput, style?: string, evidenceText?: string): 
         '一校已正确的不得为了「更好听」重写，上一轮已确认改动不得回退。'
       : '本轮是一校（第 1 轮）：按系统提示里的精校 SOP 逐句核查——专名逐个查证、漏译必补、错译重译、按上下文优化中文；时间轴与英文行零改动。'
   const attempt = input.round > 0 ? `（块内第 ${input.round + 1} 次提交）` : ''
-  const lines = chunk.cues
-    .map((cue) => `[cue ${cue.cueIndex}] ${cue.timing}\n${cue.lines.join('\n')}`)
-    .join('\n\n')
-  const parts: ContextPart[] = [
-    {
-      kind: 'chunk-cues',
-      text: `请校准以下字幕块（mode=${input.mode}）。${roundScope}${attempt}${style ? `风格要求：${style}。` : ''}\n${lines}\n\n收集必要证据后，只输出最终 JSON 数组。`
+  const parts: ContextPart[] = []
+  if (input.fullContext) {
+    // v1.2：稳定前缀层（protected=true，轮内逐字节一致；禁止动态内容）。
+    parts.push({ kind: 'full-subtitle', text: input.fullContext.subtitleText, protected: true })
+    if (input.fullContext.knowledgeGlossary) {
+      parts.push({ kind: 'knowledge-glossary', text: input.fullContext.knowledgeGlossary, protected: true })
     }
-  ]
+    if (input.fullContext.knowledgeOfficial) {
+      parts.push({ kind: 'knowledge-official', text: input.fullContext.knowledgeOfficial, protected: true })
+    }
+    parts.push({ kind: 'overview', text: input.fullContext.overviewText, protected: true })
+    // D1 动态任务段：不重复本块字幕正文，直接引用上方【全片字幕】。
+    const firstIdx = chunk.cues[0]?.cueIndex
+    const lastIdx = chunk.cues[chunk.cues.length - 1]?.cueIndex
+    const rangeLabel = firstIdx !== undefined && lastIdx !== undefined ? `#${firstIdx}–#${lastIdx}` : chunk.chunkId
+    const indexRule =
+      firstIdx !== undefined && lastIdx !== undefined
+        ? `cueIndex 必须取上方【全片字幕】每行行首的全局 #N，本块只允许 #${firstIdx}–#${lastIdx}；禁止写成 1..${chunk.cues.length} 的块内序号，绝不写 0。`
+        : `cueIndex 必须取上方【全片字幕】每行行首的全局 #N；禁止写成块内序号，绝不写 0。`
+    parts.push({
+      kind: 'chunk-cues',
+      text: `【本块任务】${chunk.chunkId}（全片编号 ${rangeLabel}，共 ${chunk.cues.length} 条，mode=${input.mode}）。${roundScope}${attempt}${style ? `风格要求：${style}。` : ''}\n原文见上方【全片字幕】，不要重复输出未改动的 cue。${indexRule}\n只输出需要改动的 JSON 对象：{"checked":${chunk.cues.length},"changes":[[cueIndex,"改后的中文行（多行中文用 \\n 分隔；不要输出英文参考行，程序会按原行号原样回填）"]]}；无需改动输出 {"checked":${chunk.cues.length},"changes":[]}`
+    })
+  } else {
+    const lines = chunk.cues
+      .map((cue) => `[cue ${cue.cueIndex}] ${cue.timing}\n${cue.lines.join('\n')}`)
+      .join('\n\n')
+    parts.push({
+      kind: 'chunk-cues',
+      text: `请校准以下字幕块（mode=${input.mode}）。${roundScope}${attempt}${style ? `风格要求：${style}。` : ''}\n${lines}\n\n收集必要证据后，只输出最终 JSON 对象（{"checked":本块 cue 条数,"changes":[[cueIndex,"改后的中文行"]]}）。`
+    })
+  }
   if (input.official?.length) {
     parts.push({
       kind: 'official',
@@ -708,10 +842,11 @@ function userParts(input: ProposeInput, style?: string, evidenceText?: string): 
   }
   const previousChanges = mergePreviousChanges(input, chunk)
   if (previousChanges.length) {
+    // 上一轮已采纳文本受 PREV_CHANGE_CONFLICT 硬保护：必须全量展示本块相关条目，
+    // 截断会让模型看不到后面被保护的 cue，反复改它们并导致整块重试失败。
     parts.push({
       kind: 'prev-changes',
-      text: `上一轮已提交修改（保持术语一致，不要回退）：\n${previousChanges
-        .slice(0, 40)
+      text: `【上一轮已确认改动（只读硬约束，禁止改写/回退；不要把这些 cue 放进 changes）】\n${previousChanges
         .map((c) => `- cue ${c.cueIndex}: ${c.text.replace(/\n/g, ' / ')}`)
         .join('\n')}`
     })

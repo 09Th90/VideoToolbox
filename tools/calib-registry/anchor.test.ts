@@ -85,8 +85,34 @@ test('跨轮防回退：二校 subtitleId 已变，仍按 cueAnchor 命中一校
   ])
   assert.equal(filtered.rejected.length, 1)
   assert.equal(filtered.rejected[0].reason, 'PREV_CHANGE_CONFLICT')
+  assert.equal(filtered.rejected[0].cueIndex, 1)
   assert.equal(filtered.rejected[0].expectedText, '一校定稿')
   assert.equal(filtered.allowed.length, 2)
+})
+
+test('旧尝试的记忆文本与当前基线不一致时视为过期，不再触发 PREV_CHANGE_CONFLICT', () => {
+  const store = new CalibMemoryStore()
+  const first = seedRun(store, SOURCE_A, 'run-1', ['原文一', '原文二'])
+  first.run.recordCommit({
+    chunkId: 'run-1-chunk-1',
+    textHash: first.binding.textHash,
+    changes: [{ cueIndex: 1, text: '一校定稿' }]
+  })
+  const second = seedRun(store, SOURCE_B, 'run-2', ['当前基线', '原文二'], 'run-1')
+  const anchor = second.binding.cueAnchors?.[1]
+  assert.ok(anchor)
+  const stale = second.run.filterPreviousChanges(
+    [{ cueIndex: 1, cueAnchor: anchor, text: '二校正常修正' }],
+    new Map([[1, '当前基线']])
+  )
+  assert.equal(stale.rejected.length, 0)
+  assert.equal(stale.allowed.length, 1)
+  const authoritative = second.run.filterPreviousChanges(
+    [{ cueIndex: 1, cueAnchor: anchor, text: '二校正常修正' }],
+    new Map([[1, '一校定稿']])
+  )
+  assert.equal(authoritative.rejected.length, 1)
+  assert.equal(authoritative.rejected[0].cueIndex, 1)
 })
 
 test('无 lineageId 的旧记忆：锚查询为空，旧 cueKey 语义不变；落盘重载兼容', () => {

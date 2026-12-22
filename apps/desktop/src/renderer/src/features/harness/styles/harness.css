@@ -1,10 +1,7 @@
-
-/* AI 托管页：Round15 响应式。
-   卡片宽度 100% 随面板拉伸；内部行改 flex 文档流，用 padding / margin / min-height
-   复现原 ref 坐标间距，不再用 position:absolute 定位。字号 / 颜色 / 圆角沿用原令牌。 */
+/* AI 托管页：自适应卡片高度，修复原定高 174px 导致的状态栏下方文字重叠裁剪问题。 */
 
 .hs-scroll {
-  padding: 14px 22px 14px;
+  padding: 14px 22px 18px;
   background: #14171a;
 }
 
@@ -23,30 +20,27 @@
   border-radius: var(--radius-card);
   padding: 16px;
   gap: 0;
-  overflow: hidden;
 }
 
 .hs-card-title {
-  height: 19px;
   font-size: 14px;
   font-weight: 600;
   color: var(--text);
-  line-height: 19px;
+  line-height: 20px;
 }
 
-/* ---- Card1: ref h174 ---- */
+/* ---- Card1: 自适应高度，不再写死 174px 截断内容 ---- */
 .hs-card-1 {
-  height: 174px;
-  min-height: 174px;
-  max-height: 174px;
+  height: auto;
+  min-height: 0;
+  max-height: none;
 }
 
-/* 状态行（原 ref 相对卡顶 45） */
 .hs-status-line {
   margin-top: 10px;
-  height: 19px;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   font-size: 14px;
   color: var(--text);
@@ -68,22 +62,37 @@
 .hs-state-ok { color: var(--state-ok); }
 .hs-state-err { color: var(--state-err); }
 
-/* 元信息 caption（原 ref 相对卡顶 74） */
+.hs-badge-ok,
+.hs-badge-dim {
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+
+.hs-badge-ok {
+  color: var(--state-ok);
+  border-color: rgba(115, 255, 168, 0.35);
+  background: rgba(115, 255, 168, 0.08);
+}
+
+.hs-badge-dim {
+  color: var(--text-dim);
+  background: #23272c;
+}
+
 .hs-status-meta {
-  margin-top: 10px;
-  height: 16px;
+  margin-top: 8px;
   display: flex;
-  flex-wrap: nowrap;
-  gap: 6px 18px;
+  flex-wrap: wrap;
+  gap: 4px 18px;
   align-items: center;
   font-size: 12px;
   color: var(--text-dim);
-  overflow: hidden;
-  white-space: nowrap;
 }
 
 .hs-entry {
-  max-width: 420px;
+  max-width: 520px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -92,18 +101,15 @@
 .hs-error {
   font-size: 12px;
   color: var(--state-err);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.5;
+  word-break: break-word;
 }
 
-/* 操作行（原 ref 相对卡顶 100）：按钮定宽不拉伸 */
 .hs-actions {
-  margin-top: 10px;
-  height: 32px;
+  margin-top: 12px;
   display: flex;
   align-items: center;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -112,7 +118,6 @@
   padding: 0 12px;
   font-size: 12px;
   white-space: nowrap;
-  overflow: hidden;
 }
 
 .hs-actions .btn:not(.btn-primary) {
@@ -121,23 +126,21 @@
   color: var(--text);
 }
 
-.hs-btn-start  { width: 148px; flex: 0 0 148px; }
-.hs-btn-stop   { width: 120px; flex: 0 0 120px; }
-.hs-btn-restart{ width: 106px; flex: 0 0 106px; }
-.hs-btn-extra  { flex: 0 0 auto; }
+.hs-btn-start { min-width: 140px; }
+.hs-btn-stop { min-width: 108px; }
+.hs-btn-restart { min-width: 96px; }
+.hs-btn-extra { flex: 0 0 auto; }
 
-/* 能力 chips / 自检结果：吃卡片剩余高度，内部滚动，不撑高卡片 */
+/* 状态卡底部说明区：与按钮行留足间距，自然撑开不重叠 */
 .hs-side {
-  flex: 1 1 auto;
-  min-height: 26px;
-  margin-top: 0;
-  overflow: auto;
+  margin-top: 12px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .hs-methods {
+  margin-top: 10px;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -156,8 +159,9 @@
 }
 
 .hs-hint {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-faint);
+  line-height: 1.5;
 }
 
 .hs-probe {
@@ -168,31 +172,36 @@
 .hs-probe-ok { color: var(--state-ok); }
 .hs-probe-err { color: var(--state-err); }
 
-/* ---- Card2: ref h255 ---- */
+/* ---- Card2 ---- */
 .hs-card-2 {
-  height: 255px;
-  min-height: 255px;
-  max-height: 255px;
+  height: auto;
+  min-height: 0;
+  max-height: none;
 }
 
 .hs-note {
-  margin-top: 10px;
-  width: 100%;
-  height: 32px;
+  margin-top: 8px;
   margin-bottom: 0;
-  overflow: hidden;
   font-size: 12px;
-  line-height: 16px;
+  line-height: 1.6;
   color: var(--text-dim);
+}
+
+.hs-note code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text);
+  background: #272a2e;
+  padding: 1px 4px;
+  border-radius: 4px;
 }
 
 .hs-card textarea.hs-textarea {
   margin-top: 10px;
   width: 100%;
   height: 110px;
-  min-height: 110px;
-  max-height: 110px;
-  resize: none;
+  min-height: 96px;
+  resize: vertical;
   font-size: 12px;
   line-height: 1.6;
   background: #272a2e;
@@ -214,64 +223,62 @@
 
 .hs-submit-row {
   margin-top: 10px;
-  height: 32px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .hs-submit {
-  width: 127px;
-  flex: 0 0 127px;
+  min-width: 127px;
   height: 32px;
-  padding: 0 12px;
+  padding: 0 14px;
   font-size: 12px;
   white-space: nowrap;
-  overflow: hidden;
 }
 
 .hs-method-input {
   height: 32px;
-  flex: 0 0 240px;
+  flex: 0 1 240px;
+  min-width: 160px;
   font-size: 12px;
   background: #272a2e;
 }
 
 .hs-ping-meta {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-faint);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-/* ---- Card3: ref h321 ---- */
+/* ---- Card3 ---- */
 .hs-output {
-  height: 321px;
-  min-height: 321px;
-  max-height: 321px;
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
 }
 
 .hs-log {
   flex: 1 1 auto;
-  min-height: 260px;
+  min-height: 190px;
+  max-height: 360px;
   width: 100%;
   margin-top: 10px;
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-ctl);
-  background: #1a1d21;
+  background: #14171a;
   font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 1.7;
+  font-size: 11px;
+  line-height: 1.65;
   color: var(--log-text);
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
-.hs-log-line { white-space: pre-wrap; }
+.hs-log-line { white-space: pre-wrap; word-break: break-word; }
 .hs-log-time { color: var(--log-dim); }
 .hs-ok { color: var(--state-ok); }
 .hs-err { color: var(--state-err); }
@@ -279,16 +286,28 @@
 .hs-dim { color: var(--text-dim); }
 .hs-info { color: var(--text); }
 
-/* 窄屏（16:10 的 1/4 窗口）：解除卡片定高并允许按钮与表单行换行 */
+/* ---- 折叠诊断区（底层校准 Host） ---- */
+.hs-diag {
+  padding: 12px 16px;
+}
+
+.hs-diag-summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-dim);
+  user-select: none;
+}
+
+.hs-diag-summary:hover {
+  color: var(--text);
+}
+
+.hs-diag-body {
+  margin-top: 6px;
+}
+
 @media (max-width: 1080px) {
   .hs-scroll { padding: 10px 12px; }
-  .hs-card-1,
-  .hs-card-2 { height: auto; min-height: 0; max-height: none; }
-  .hs-actions { height: auto; flex-wrap: wrap; gap: 8px; }
-  .hs-btn-start,
-  .hs-btn-stop,
-  .hs-btn-restart { width: auto; flex: 0 1 auto; }
-  .hs-note { height: auto; overflow: visible; }
-  .hs-submit-row { height: auto; flex-wrap: wrap; gap: 8px; }
-  .hs-method-input { flex: 1 1 160px; min-width: 0; }
+  .hs-entry { max-width: 100%; }
 }

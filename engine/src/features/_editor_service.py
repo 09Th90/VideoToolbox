@@ -214,7 +214,7 @@ def _validate_save_meta(raw):
 def _validate_save(part):
     part = kit._obj(part, "params")
     kit._reject_unknown(part, ("file", "cues", "meta", "mode", "speakerMode",
-                               "style", "persistStyle"))
+                               "style", "persistStyle", "tracks"))
     file_path = kit._read_path(part, "file", required=True, nullable=False)
     cues = _cues_from_dto(part.get("cues"))
     meta = _validate_save_meta(part.get("meta"))
@@ -227,10 +227,30 @@ def _validate_save(part):
     style = None
     if "style" in part:
         style = _validate_style(part["style"])
+    tracks = None
+    if "tracks" in part and part["tracks"] is not None:
+        raw_tracks = part["tracks"]
+        if not isinstance(raw_tracks, list):
+            kit._invalid("tracks 必须是数组", "tracks")
+        tracks = []
+        for i, item in enumerate(raw_tracks):
+            fld = "tracks[%d]" % i
+            tr = kit._obj(item, fld)
+            extra = [k for k in tr if k not in ("cues", "style", "kind")]
+            if extra:
+                kit._invalid("不支持的字段：%s" % "、".join(extra), fld)
+            tcues = _cues_from_dto(tr.get("cues"), field=fld + ".cues")
+            tstyle = None
+            if tr.get("style") is not None:
+                tstyle = _validate_style(tr["style"], fld + ".style")
+            kind = tr.get("kind")
+            if kind is not None and kind not in ("subtitle", "danmaku"):
+                kit._invalid("kind 只能是 subtitle/danmaku", fld + ".kind")
+            tracks.append({"cues": tcues, "style": tstyle, "kind": kind})
     persist = kit._read_bool(part, "persistStyle", False)
     return {"file": file_path, "cues": cues, "meta": meta, "mode": mode,
             "speaker_mode": speaker_mode, "style": style,
-            "persist_style": persist}
+            "persist_style": persist, "tracks": tracks}
 
 
 def _validate_style(raw, field="style"):
@@ -477,7 +497,18 @@ def _danmaku_cues(path):
     for row in rows:
         t = row.get("t_ms")
         kind = str(row.get("kind") or "chat").strip().lower()
-        text = " ".join(str(row.get("text") or "").split())
+        # 保留显式换行（例如双语弹幕的「上原下中」两行排版）；
+        # 若单行内是「原文 | 中文」形式，也自动拆为两行。
+        raw_lines = str(row.get("text") or "").replace("\r\n", "\n").replace("\r", "\n").split("\n")
+        clean_lines = [" ".join(ln.split()) for ln in raw_lines]
+        clean_lines = [ln for ln in clean_lines if ln]
+        if len(clean_lines) == 1:
+            m_bi = re.match(r"^(.*?)\s*[|｜]\s*(.+)$", clean_lines[0])
+            if m_bi:
+                left, right = m_bi.group(1).strip(), m_bi.group(2).strip()
+                if left and right and re.search(r"[\u4e00-\u9fff]", right):
+                    clean_lines = [left, right]
+        text = "\n".join(clean_lines)
         if isinstance(t, bool) or not isinstance(t, (int, float)) or t < 0:
             skipped += 1
             continue
@@ -490,8 +521,13 @@ def _danmaku_cues(path):
         amount = str(row.get("amount") or "").strip()
         if kind == "superchat" and amount:
             text = "[SuperChat %s] %s" % (amount, text)
+            speaker = "SuperChat"
+            hold_ms = 6000
+        else:
+            speaker = "弹幕"
+            hold_ms = DANMAKU_HOLD_MS
         start = int(t)
-        cues.append(_core.Cue(start, start + DANMAKU_HOLD_MS, text, ""))
+        cues.append(_core.Cue(start, start + hold_ms, text, speaker))
     if not cues:
         raise ServiceError("load-failed", "弹幕文件中没有可导入的聊天消息。")
     return cues, skipped
@@ -519,6 +555,13 @@ def _op_editor_load(p, emitter, deadline):
         if skipped:
             emitter.log("跳过 %d 条非聊天弹幕（系统消息 / 无时间戳 / 空正文）" % skipped, "dim")
         emitter.log("导入弹幕 %d 条" % len(cues), "ok")
+        # 弹幕轨独立样式：默认字号沿用旧版 36 的观感；之后在弹幕轨上调整字号 /
+        # 颜色等只影响这条弹幕轨（render_ass_tracks 按轨独立 Style 渲染）。
+        dm_style = _load_style()
+        try:
+            dm_style["size"] = min(int(dm_style.get("size", 32) or 32), 36)
+        except (TypeError, ValueError):
+            dm_style["size"] = 36
         return {
             "cues": _cues_to_dto(doc.cues),
             "meta": {
@@ -528,7 +571,7 @@ def _op_editor_load(p, emitter, deadline):
                 "path": path,
                 "skippedLines": int(skipped),
             },
-            "style": _load_style(),
+            "style": dm_style,
             "stats": _stats_to_dto(_core.stats(doc.cues)),
         }
     try:
@@ -581,16 +624,27 @@ def _op_editor_save(p, emitter, deadline):
     bak_created = False
 
     if mode == "export-ass":
-        # 恒 render_ass(cues, style, play_res=1920x1080)、UTF-8+LF、无 BOM
+        # 恒 UTF-8+LF、无 BOM。多轨时每条轨按自己的样式渲染（render_ass_tracks），
+        # 弹幕 / 字幕 / 多条字幕轨互不串样式；缺省单轨与旧版 render_ass 完全一致。
         style = p["style"] or _load_style()
-        text = _core.render_ass(p["cues"], style, (1920, 1080))
+        lanes = p.get("tracks")
+        if lanes:
+            text = _core.render_ass_tracks(
+                [{"cues": tr["cues"], "style": tr["style"] or style,
+                  "kind": tr["kind"]} for tr in lanes], (1920, 1080))
+            n_out = sum(1 for tr in lanes for c in tr["cues"]
+                        if str(getattr(c, "text", "") or "").strip())
+            track_note = "，%d 轨" % len(lanes)
+        else:
+            text = _core.render_ass(p["cues"], style, (1920, 1080))
+            n_out = sum(1 for c in p["cues"]
+                        if str(getattr(c, "text", "") or "").strip())
+            track_note = ""
         data = text.encode("utf-8")
-        n_out = sum(1 for c in p["cues"]
-                    if str(getattr(c, "text", "") or "").strip())
         bak_created = _write_with_bak(p["file"], data, emitter)
         files.append({"path": p["file"], "bytes": len(data), "nCues": n_out})
-        emitter.log("导出 ASS：%s（%d 条）" % (os.path.basename(p["file"]),
-                                             n_out), "ok")
+        emitter.log("导出 ASS：%s（%d 条%s）" % (os.path.basename(p["file"]),
+                                              n_out, track_note), "ok")
     elif mode == "export-srt" and p["speaker_mode"] == "split":
         # 分轨多文件：split_by_speaker 顺序 = 首次出场顺序，无归属轨恒最后
         out_dir, stem = _split_targets(p["file"])

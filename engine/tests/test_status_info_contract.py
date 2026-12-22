@@ -187,7 +187,7 @@ class InfoContractTest(ContractTestCase):
         self.assertEqual(payload["kind"], "subtitle")
         self.assertEqual(payload["format"], "srt")
         self.assertEqual(payload["n_cues"], 142)
-        self.assertEqual(payload["n_translated"], 0)
+        self.assertEqual(payload["n_translated"], 142)
         self.assertEqual(payload["duration_sec"], 59.5)
         self.assertEqual(payload["time_span"],
                          "00:00:00.000 → 00:00:59.500")

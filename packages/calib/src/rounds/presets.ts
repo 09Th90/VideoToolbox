@@ -8,7 +8,7 @@ import type { PresetSnapshot, RoundKind } from '../registry/index.js'
  * 预设变更 ⇒ PRESET_VERSION 递增；旧 run 按 registry 里记录的快照回放。
  */
 
-export const PRESET_VERSION = '1.3.0'
+export const PRESET_VERSION = '1.3.1'
 
 export interface ChunkPolicy {
   maxCues: number
@@ -81,11 +81,11 @@ export const ROUND_PRESETS: Readonly<Record<RoundKind, RoundPreset>> = deepFreez
     promptVersion: 'calib-r1@2',
     rulesVersion: 'authoritative-kb@1',
     toolAllowlist: EVIDENCE_TOOLS,
-    // 正确率优先：小块 + 整句改写 + 高预算。块越小，模型越会逐句对着英文行核。
-    chunkPolicy: { maxCues: 16, maxChars: 2400, sentenceAware: true },
+    // 效率与自主性平衡：更大语义块减少 5x 固定开销与工具往返，同时保留完整句边界。
+    chunkPolicy: { maxCues: 80, maxChars: 12000, sentenceAware: true },
     validationPolicy: { style: 'rewrite', consistency: true, prevConflict: false, adjudication: 'soft', maxOverridesPerChunk: 3 },
-    feedbackPolicy: { maxRounds: 4 },
-    budget: { maxTurns: 12, maxToolCalls: 48, budgetMs: 900000 },
+    feedbackPolicy: { maxRounds: 2 },
+    budget: { maxTurns: 6, maxToolCalls: 16, budgetMs: 480000 },
     roundNo: 1,
     start: 'source',
     readOnly: false
@@ -96,10 +96,10 @@ export const ROUND_PRESETS: Readonly<Record<RoundKind, RoundPreset>> = deepFreez
     promptVersion: 'calib-r2@2',
     rulesVersion: 'authoritative-kb@1',
     toolAllowlist: EVIDENCE_TOOLS,
-    chunkPolicy: { maxCues: 20, maxChars: 3000, sentenceAware: true },
+    chunkPolicy: { maxCues: 100, maxChars: 15000, sentenceAware: true },
     validationPolicy: { style: 'rewrite', consistency: true, prevConflict: true, adjudication: 'soft', maxOverridesPerChunk: 3 },
-    feedbackPolicy: { maxRounds: 4 },
-    budget: { maxTurns: 16, maxToolCalls: 64, budgetMs: 900000 },
+    feedbackPolicy: { maxRounds: 2 },
+    budget: { maxTurns: 8, maxToolCalls: 20, budgetMs: 240000 },
     roundNo: 2,
     start: 'r1_out',
     readOnly: false

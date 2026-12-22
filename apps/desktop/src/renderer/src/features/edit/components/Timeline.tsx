@@ -16,7 +16,8 @@ import type {
   MouseEvent as ReactMouseEvent,
   PointerEvent as ReactPointerEvent
 } from 'react'
-import type { EditorCue, DragCommit, WaveformState } from '../types'
+import type { EditorCue, DragCommit, SubtitleTrack, WaveformState } from '../types'
+import { Icon } from '../../../ui/Icon'
 import {
   MIN_DURATION_MS,
   clampDragDelta,
@@ -34,8 +35,14 @@ const ZOOM_FACTOR = 1.15
 const ZOOM_MIN = 4
 const ZOOM_MAX = 20000
 const FOLLOW_MARGIN = 0.25
+const TRACK_LANE_MIN_H = 28
 
 interface TimelineProps {
+  tracks?: SubtitleTrack[]
+  activeTrackId?: string | null
+  onSelectTrack?: (trackId: string) => void
+  onToggleTrackVisible?: (trackId: string) => void
+  onRemoveTrack?: (trackId: string) => void
   cues: EditorCue[]
   selection: number[]
   anchor: number | null
@@ -217,9 +224,14 @@ export function Timeline(props: TimelineProps) {
       }
     }
 
-    /* 波形区 */
+    /* 波形区（多轨时固定紧凑高度，给各独立字幕轨留出分层空间） */
+    const tracks = state.tracks ?? []
+    const trackCount = tracks.length
     const waveTop = RULER_H
-    const waveBottom = Math.round(RULER_H + (height - RULER_H) * 0.55)
+    const waveBottom =
+      trackCount > 1
+        ? Math.round(RULER_H + Math.min(54, Math.max(36, (height - RULER_H) * 0.3)))
+        : Math.round(RULER_H + (height - RULER_H) * 0.55)
     const waveMid = (waveTop + waveBottom) / 2
     const waveform = state.waveform
     context.fillStyle = 'rgba(128,128,128,0.16)'
@@ -259,72 +271,84 @@ export function Timeline(props: TimelineProps) {
       }
     }
 
-    /* cue 轨（虚拟化：只绘可见区） */
+    /* 多轨独立字幕区（每轨独立泳道，支持分层显示与独立配色） */
     const trackTop = waveBottom + 1
     const trackBottom = height
     context.fillStyle = colorCard
     context.fillRect(0, trackTop, width, trackBottom - trackTop)
 
-    const cues = previewRef.current ?? state.cues
     const selection = new Set(state.selection)
-    // 颜色只在绘制开头读一次：getComputedStyle 是同步样式计算，放进逐条循环
-    // 会在整片适配（6704 条全在视口内）× 播放期每帧重绘时把渲染进程拖死。
-    const colorAccentSelected = colorAccent + '66'
     const colorAccentSoft2 = cssVar('--accent-soft-2', 'rgba(69,200,119,0.3)')
     const colorAccentRing = cssVar('--accent-ring', 'rgba(69,200,119,0.45)')
+    const totalLaneArea = Math.max(1, trackBottom - trackTop)
+    const laneCount = Math.max(1, trackCount)
+    const laneH = totalLaneArea / laneCount
+
     let drawn = 0
-    if (cues.length > 0) {
-      let i = firstVisibleIndex(cues, fromMs)
-      for (; i < cues.length; i += 1) {
-        const cue = cues[i]
-        if (cue.startMs > toMs) break
-        const x0 = xOf(cue.startMs)
-        const x1 = xOf(Math.max(cue.endMs, cue.startMs + MIN_DURATION_MS))
-        const left = Math.max(-2, x0)
-        const right = Math.min(width + 2, x1)
-        if (right <= left) continue
-        drawn += 1
-        const selected = selection.has(i)
-        const isCurrent = state.currentIndex === i
-        const blockWidth = right - left
-        // 缩得很小时整屏几千条：不圆角、不描边、不写字，直接 1px 细条。
-        if (blockWidth < 3 && !selected) {
-          context.fillStyle = isCurrent ? colorAccent : colorAccentSoft2
-          context.fillRect(left, trackTop + 6, Math.max(1, blockWidth), trackBottom - trackTop - 12)
-          continue
-        }
-        context.fillStyle = selected ? colorAccentSelected : colorAccentSoft2
-        context.strokeStyle = selected ? colorAccent : colorAccentRing
-        // 当前 cue：accent 虚线描边；选中态优先（实线 + 实心）。
-        if (isCurrent && !selected) context.setLineDash([4, 3])
-        roundRect(context, left, trackTop + 5, blockWidth, trackBottom - trackTop - 10, 4)
-        context.fill()
-        context.stroke()
-        context.setLineDash([])
-        if (blockWidth > 20) {
-          context.fillStyle = colorText
-          context.textBaseline = 'top'
-          context.font = '10px sans-serif'
-          context.fillText(
-            `${i + 1} ${firstLine(cue.text).slice(0, Math.max(4, Math.floor((right - left) / 7)))}`,
-            left + 4,
-            trackTop + 7
-          )
-        }
+    if (trackCount === 0) {
+      const cues = previewRef.current ?? state.cues
+      if (cues.length === 0) {
+        context.fillStyle = colorDim
+        context.font = '12px sans-serif'
+        context.textBaseline = 'middle'
+        context.fillText('没有字幕 —— 打开或拖入字幕 / 弹幕文件（每个文件自动独立成轨）', 12, (trackTop + trackBottom) / 2)
+      } else {
+        drawn = drawCueLane(
+          context, cues, fromMs, toMs, width, xOf,
+          trackTop, trackBottom, colorAccent, colorAccentSoft2, colorAccentRing,
+          colorText, selection, state.currentIndex, true
+        )
       }
-    }
-    if (cues.length === 0) {
-      context.fillStyle = colorDim
-      context.font = '12px sans-serif'
-      context.textBaseline = 'middle'
-      context.fillText('没有字幕 —— 打开字幕（Ctrl+Shift+O）或用「插入」新建一条', 12, (trackTop + trackBottom) / 2)
-    } else if (drawn === 0) {
-      // 有字幕但一条都没落进视口：不提示的话很容易被当成「字幕丢了」。
-      // 超长片源（几小时）默认 100 px/s 只能看 10 秒，一打开就是空白区间很常见。
-      context.fillStyle = colorDim
-      context.font = '12px sans-serif'
-      context.textBaseline = 'middle'
-      context.fillText('当前视图内没有字幕 —— Ctrl+0 适配全部，或拖动下方滚动', 12, (trackTop + trackBottom) / 2)
+    } else {
+      for (let ti = 0; ti < trackCount; ti += 1) {
+        const track = tracks[ti]
+        const isActive = track.id === state.activeTrackId
+        const laneY0 = trackTop + ti * laneH
+        const laneY1 = ti === trackCount - 1 ? trackBottom : trackTop + (ti + 1) * laneH
+        // 分隔线与激活轨底色提示
+        if (ti > 0) {
+          context.strokeStyle = colorBorder
+          context.beginPath()
+          context.moveTo(0, Math.round(laneY0) + 0.5)
+          context.lineTo(width, Math.round(laneY0) + 0.5)
+          context.stroke()
+        }
+        if (isActive) {
+          context.fillStyle = 'rgba(255,255,255,0.035)'
+          context.fillRect(0, laneY0, width, laneY1 - laneY0)
+        } else if (ti % 2 === 1) {
+          context.fillStyle = 'rgba(0,0,0,0.08)'
+          context.fillRect(0, laneY0, width, laneY1 - laneY0)
+        }
+        const laneCues = isActive ? (previewRef.current ?? state.cues) : track.cues
+        const baseColor = track.color || colorAccent
+        context.save()
+        if (!track.visible) context.globalAlpha = 0.28
+        drawn += drawCueLane(
+          context,
+          laneCues,
+          fromMs,
+          toMs,
+          width,
+          xOf,
+          laneY0,
+          laneY1,
+          baseColor,
+          hexToRgba(baseColor, isActive ? 0.34 : 0.24),
+          hexToRgba(baseColor, isActive ? 0.72 : 0.48),
+          colorText,
+          isActive ? selection : new Set<number>(),
+          isActive ? state.currentIndex : -1,
+          isActive
+        )
+        context.restore()
+      }
+      if (drawn === 0 && tracks.some((t) => t.cues.length > 0)) {
+        context.fillStyle = colorDim
+        context.font = '12px sans-serif'
+        context.textBaseline = 'middle'
+        context.fillText('当前视图内没有字幕 —— Ctrl+0 适配全部，或拖动下方滚动', 12, (trackTop + trackBottom) / 2)
+      }
     }
 
     /* 框选高亮 */
@@ -411,12 +435,37 @@ export function Timeline(props: TimelineProps) {
     }
   }, [])
 
+  const waveBottomOf = useCallback((h: number, trackCount: number): number => {
+    return trackCount > 1
+      ? Math.round(RULER_H + Math.min(54, Math.max(36, (h - RULER_H) * 0.3)))
+      : Math.round(RULER_H + (h - RULER_H) * 0.55)
+  }, [])
+
+  const trackIndexAtY = useCallback(
+    (y: number): number => {
+      const tracks = stateRef.current.tracks ?? []
+      if (tracks.length === 0) return -1
+      const trackTop = waveBottomOf(size.height, tracks.length) + 1
+      if (y < trackTop) return -1
+      const laneH = Math.max(1, size.height - trackTop) / tracks.length
+      return Math.min(tracks.length - 1, Math.max(0, Math.floor((y - trackTop) / laneH)))
+    },
+    [size.height, waveBottomOf]
+  )
+
   const hitCue = useCallback((x: number, y: number): { index: number; edge: DragKind | null } => {
     const state = stateRef.current
+    const tracks = state.tracks ?? []
     const cues = previewRef.current ?? state.cues
     if (cues.length === 0) return { index: -1, edge: null }
-    const trackTop = RULER_H + Math.round((size.height - RULER_H) * 0.55) + 1
+    const trackTop = waveBottomOf(size.height, tracks.length) + 1
     if (y < trackTop) return { index: -1, edge: null }
+    if (tracks.length > 1) {
+      const ti = trackIndexAtY(y)
+      if (ti >= 0 && tracks[ti]?.id !== state.activeTrackId) {
+        return { index: -1, edge: null }
+      }
+    }
     const ms = msAtX(x)
     let i = firstVisibleIndex(cues, ms - 1)
     for (; i < cues.length; i += 1) {
@@ -432,7 +481,7 @@ export function Timeline(props: TimelineProps) {
       }
     }
     return { index: -1, edge: null }
-  }, [msAtX, size.height])
+  }, [msAtX, size.height, trackIndexAtY, waveBottomOf])
 
   /* ---------------- 指针手势 ---------------- */
 
@@ -460,6 +509,17 @@ export function Timeline(props: TimelineProps) {
       props.onSeek(Math.max(0, msAtX(point.x)))
       markDirty()
       return
+    }
+
+    // 多轨时点击非激活轨道泳道 → 直接切换为激活轨。
+    const tracks = state.tracks ?? []
+    if (tracks.length > 1) {
+      const ti = trackIndexAtY(point.y)
+      if (ti >= 0 && tracks[ti] && tracks[ti].id !== state.activeTrackId) {
+        props.onSelectTrack?.(tracks[ti].id)
+        markDirty()
+        return
+      }
     }
 
     const hit = hitCue(point.x, point.y)
@@ -495,7 +555,7 @@ export function Timeline(props: TimelineProps) {
     }
 
     // cue 轨空白 = 框选；波形区空白 = 平移。
-    const trackTop = RULER_H + Math.round((size.height - RULER_H) * 0.55) + 1
+    const trackTop = waveBottomOf(size.height, tracks.length) + 1
     if (point.y >= trackTop) {
       dragRef.current = {
         mode: 'band', button: 0, startX: point.x, startY: point.y, lastX: point.x,
@@ -630,21 +690,151 @@ export function Timeline(props: TimelineProps) {
     event.preventDefault()
   }, [])
 
+  const tracks = props.tracks ?? []
+  const waveBottomPx = waveBottomOf(size.height, tracks.length)
+  const timelineMinHeight =
+    tracks.length > 1 ? Math.max(170, waveBottomPx + 1 + tracks.length * TRACK_LANE_MIN_H) : undefined
+
   return (
-    <div className="ed-timeline" ref={containerRef} data-testid="edit-timeline">
-      <canvas
-        ref={canvasRef}
-        className="ed-timeline-canvas"
-        tabIndex={-1}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        onDoubleClick={onDoubleClick}
-        onContextMenu={onContextMenu}
-      />
+    <div
+      className="ed-timeline"
+      data-testid="edit-timeline"
+      style={timelineMinHeight ? { height: timelineMinHeight } : undefined}
+    >
+      <div className="ed-tl-main">
+        {tracks.length > 0 ? (
+          <div className="ed-tl-headers">
+            <div className="ed-tl-hdr-spacer" style={{ height: waveBottomPx + 1 }} />
+            <div className="ed-tl-hdr-list">
+              {tracks.map((track) => {
+                const isActive = track.id === props.activeTrackId
+                return (
+                  <div
+                    key={track.id}
+                    className={`ed-tl-hdr${isActive ? ' active' : ''}${!track.visible ? ' hidden' : ''}`}
+                    onClick={() => props.onSelectTrack?.(track.id)}
+                    title={`${track.name}（${track.cues.length} 条）${track.dirty ? ' · 未保存' : ''}`}
+                  >
+                    <i className="ed-tl-dot" style={{ background: track.color }} />
+                    <span className="ed-tl-name">
+                      {track.dirty ? '● ' : ''}
+                      {track.name}
+                    </span>
+                    <button
+                      type="button"
+                      className={`ed-tl-btn${!track.visible ? ' off' : ''}`}
+                      title={track.visible ? '隐藏该轨（不参与画面预览）' : '显示该轨'}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        props.onToggleTrackVisible?.(track.id)
+                      }}
+                    >
+                      <Icon name="eye" size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      className="ed-tl-btn danger"
+                      title="移除该轨道"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        props.onRemoveTrack?.(track.id)
+                      }}
+                    >
+                      <Icon name="close" size={11} />
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        ) : null}
+        <div className="ed-tl-canvas-wrap" ref={containerRef}>
+          <canvas
+            ref={canvasRef}
+            className="ed-timeline-canvas"
+            tabIndex={-1}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+            onDoubleClick={onDoubleClick}
+            onContextMenu={onContextMenu}
+          />
+        </div>
+      </div>
     </div>
   )
+}
+
+function drawCueLane(
+  context: CanvasRenderingContext2D,
+  cues: EditorCue[],
+  fromMs: number,
+  toMs: number,
+  width: number,
+  xOf: (ms: number) => number,
+  laneTop: number,
+  laneBottom: number,
+  accentColor: string,
+  fillSoft: string,
+  strokeRing: string,
+  textColor: string,
+  selection: Set<number>,
+  currentIndex: number,
+  isActive: boolean
+): number {
+  let drawn = 0
+  if (cues.length === 0) return 0
+  const pad = Math.min(5, Math.max(2, Math.floor((laneBottom - laneTop) * 0.12)))
+  const blockH = Math.max(4, laneBottom - laneTop - pad * 2)
+  const selectedFill = hexToRgba(accentColor, 0.48)
+  let i = firstVisibleIndex(cues, fromMs)
+  for (; i < cues.length; i += 1) {
+    const cue = cues[i]
+    if (cue.startMs > toMs) break
+    const x0 = xOf(cue.startMs)
+    const x1 = xOf(Math.max(cue.endMs, cue.startMs + MIN_DURATION_MS))
+    const left = Math.max(-2, x0)
+    const right = Math.min(width + 2, x1)
+    if (right <= left) continue
+    drawn += 1
+    const selected = selection.has(i)
+    const isCurrent = isActive && currentIndex === i
+    const blockWidth = right - left
+    if (blockWidth < 3 && !selected) {
+      context.fillStyle = isCurrent ? accentColor : fillSoft
+      context.fillRect(left, laneTop + pad, Math.max(1, blockWidth), blockH)
+      continue
+    }
+    context.fillStyle = selected ? selectedFill : fillSoft
+    context.strokeStyle = selected ? accentColor : strokeRing
+    if (isCurrent && !selected) context.setLineDash([4, 3])
+    roundRect(context, left, laneTop + pad, blockWidth, blockH, 3)
+    context.fill()
+    context.stroke()
+    context.setLineDash([])
+    if (blockWidth > 20 && blockH >= 14) {
+      context.fillStyle = textColor
+      context.textBaseline = 'middle'
+      context.font = '10px sans-serif'
+      context.fillText(
+        `${i + 1} ${firstLine(cue.text).slice(0, Math.max(4, Math.floor((right - left) / 7)))}`,
+        left + 4,
+        laneTop + (laneBottom - laneTop) / 2
+      )
+    }
+  }
+  return drawn
+}
+
+function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.replace('#', '')
+  if (clean.length !== 6) return `rgba(69,200,119,${alpha})`
+  const r = parseInt(clean.slice(0, 2), 16)
+  const g = parseInt(clean.slice(2, 4), 16)
+  const b = parseInt(clean.slice(4, 6), 16)
+  if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) return `rgba(69,200,119,${alpha})`
+  return `rgba(${r},${g},${b},${alpha})`
 }
 
 /** 拖拽预览副本：move 平移整条；start/end 只动对应边界（本地，不落库）。 */

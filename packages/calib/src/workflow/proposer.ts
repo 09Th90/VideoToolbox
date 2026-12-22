@@ -26,6 +26,10 @@ export interface ChunkContext {
   styleEffective?: string
   round?: number
   lineageId?: string | null
+  /** v1.3：修订账本当前版本与本块并发令牌。 */
+  baseRevision?: number
+  stateToken?: string
+  chunkStatus?: string
 }
 
 export interface ProposedChange {
@@ -93,6 +97,18 @@ export interface ProposeInput {
   sourceName?: string
   /** 官方中文参考（可选，只读；按 cue 对齐后注入）。 */
   official?: import('./official.js').OfficialChunkLine[]
+  /** v1.2：全文投喂稳定前缀包（L3–L6，同一轮内逐字节一致）。 */
+  fullContext?: FullContextBundle
+  /** 全片一次性专名证据表文本（run 级预检）；提供时本块跳过 per-chunk 抽词。 */
+  globalEvidenceText?: string
+}
+
+export interface FullContextBundle {
+  subtitleText: string
+  knowledgeGlossary?: string
+  knowledgeOfficial?: string
+  overviewText: string
+  prefixHash: string
 }
 
 export interface PreviousChangeText {
@@ -110,10 +126,23 @@ export interface ProposeProfile {
   llmCalls: number
   promptTokens: number
   completionTokens: number
+  cachedTokens?: number
+  cacheObservable?: boolean
   candidates: number
   unresolved: number
+  /** 模型自报的已核查 cue 数（极简 Diff 协议的 checked 字段；用于观测省略偏置）。 */
+  checked?: number
   /** Phase 3：本块实际走的路径；缺省按 agent 计。 */
   path?: 'agent' | 'single-shot' | 'single-shot-fallback'
+  /** 模型返回块内局部序号、由解析器无损换算回全局 #N 的条数（观测用）。 */
+  localIndexRemapped?: number
+  /** AgentRuntime 单次运行观测：工具调用/失败/停滞/验收/缓存命中率/思考 token。 */
+  toolCalls?: number
+  toolFailures?: number
+  stalledTurns?: number
+  verifyAttempts?: number
+  cacheHitRate?: number
+  reasoningTokens?: number
 }
 
 export interface CalibProposer {
@@ -129,7 +158,19 @@ export interface CalibProposer {
 }
 
 export interface ProposerUsage {
-  llm?: Record<string, { requests: number; promptTokens: number; completionTokens: number; errors: number; retries: number }>
+  llm?: Record<
+    string,
+    {
+      requests: number
+      promptTokens: number
+      completionTokens: number
+      /** 网关可观测时的累计缓存命中输入 token（旧实现/非网关 proposer 可缺省）。 */
+      cachedPromptTokens?: number
+      cacheObservable?: boolean
+      errors: number
+      retries: number
+    }
+  >
   context: {
     chunks: number
     tokens: number
@@ -141,6 +182,7 @@ export interface ProposerUsage {
 }
 
 const CJK = /[\u3400-\u9fff\uf900-\ufaff]/
+const HANGUL = /[\uac00-\ud7af\u1100-\u11ff\u3130-\u318f]/
 const LATIN = /[A-Za-z]/g
 const ALPHA = /\p{L}/gu
 
@@ -150,6 +192,14 @@ export function isEnglishLine(line: string): boolean {
   const latin = text.match(LATIN)?.length ?? 0
   const alpha = text.match(ALPHA)?.length ?? 0
   return latin > 0 && alpha > 0 && latin / alpha >= 0.8
+}
+
+/** 只读参考行：英文行或不含汉字的韩文行。用于代码侧自动回填参考行，避免模型只回中文时触发 2→1 丢行。 */
+export function isReferenceLine(line: string): boolean {
+  if (isEnglishLine(line)) return true
+  const text = line.trim()
+  if (!text || CJK.test(text)) return false
+  return HANGUL.test(text)
 }
 
 /**

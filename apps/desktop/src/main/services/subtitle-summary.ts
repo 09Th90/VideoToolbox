@@ -28,8 +28,11 @@ const CHAPTER_COUNT = 10
 const MIN_SEGMENT_SEC = 5
 const MAX_LABEL_CHARS = 16
 const MAX_TITLE_CHARS = 80
-/** 喂给模型的字幕正文上限：2 小时直播约 1400 条，全量约 6 万字，超限按步长抽样。 */
-const MAX_TRANSCRIPT_CHARS = 32000
+/** 喂给模型的字幕正文上限：双语字幕先剥离英文重复行并过滤纯语气词/音效后，2 小时直播全量通常在 3–6 万字，留足 10 万字避免抽样丢失热点与剧情转折。 */
+const MAX_TRANSCRIPT_CHARS = 100000
+const CJK_RE = /[\u4e00-\u9fff]/
+const NOISE_LINE_RE =
+  /^(?:\[[^\]]*\]|\([^)]*\)|（[^）]*）|♪+|~+|\.+|…+|um+|uh+|ah+|oh+|hmm+|erm+|okay|ok|yeah|yep|yup|no|nope|nah|yes|wow|lol|haha+|heh+|嗯+|啊+|哦+|呃+|哈+|哎+|嘿+)$/i
 
 function pad(value: number, width = 2): string {
   return String(value).padStart(width, '0')
@@ -53,15 +56,28 @@ function parseClock(text: string): number | null {
 }
 
 function cleanCueText(text: string): string {
-  return text
+  const rawLines = text
     .replace(/\r/g, '')
-    .replace(/\s*\n\s*/g, ' / ')
-    .replace(/\s+/g, ' ')
-    .trim()
+    .split('\n')
+    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+  if (rawLines.length === 0) return ''
+  // 双语字幕优先只保留含中文的行，避免英文重复行挤占上下文并导致后端抽样丢掉热点/剧情。
+  const cjkLines = rawLines.filter((line) => CJK_RE.test(line))
+  const chosen = cjkLines.length > 0 ? cjkLines : rawLines
+  const joined = chosen.join(' / ').trim()
+  if (!joined || NOISE_LINE_RE.test(joined)) return ''
+  return joined
 }
 
-/** 组带时间戳的正文；超长时按等步长抽样，首尾必留。 */
-export function buildTranscript(cues: Cue[]): { text: string; cueCount: number; durationSec: number } {
+/** 组带时间戳的正文；尽量全量保留，仅在极端超长时按等步长抽样（首尾必留）。 */
+export function buildTranscript(cues: Cue[]): {
+  text: string
+  cueCount: number
+  durationSec: number
+  keptCount: number
+  sampled: boolean
+} {
   const lines: string[] = []
   for (const cue of cues) {
     const body = cleanCueText(cue.text)
@@ -70,58 +86,231 @@ export function buildTranscript(cues: Cue[]): { text: string; cueCount: number; 
   }
   const totalChars = lines.reduce((sum, line) => sum + line.length + 1, 0)
   let picked = lines
+  let sampled = false
   if (totalChars > MAX_TRANSCRIPT_CHARS && lines.length > 0) {
+    sampled = true
     const stride = Math.ceil(totalChars / MAX_TRANSCRIPT_CHARS)
     picked = lines.filter((_, index) => index % stride === 0)
     const last = lines[lines.length - 1]
     if (picked[picked.length - 1] !== last) picked.push(last)
   }
   const durationSec = cues.length ? cues[cues.length - 1].endMs / 1000 : 0
-  return { text: picked.join('\n'), cueCount: cues.length, durationSec }
+  return {
+    text: picked.join('\n'),
+    cueCount: cues.length,
+    durationSec,
+    keptCount: picked.length,
+    sampled
+  }
+}
+
+export interface SidecarMetadata {
+  creator?: string
+  title?: string
+  sourceFile?: string
+}
+
+const CREATOR_KEYS = [
+  'channel',
+  'uploader',
+  'author',
+  'creator',
+  'artist',
+  'channel_name',
+  'uploader_name'
+] as const
+const NESTED_META_KEYS = ['info', 'meta', 'metadata', 'data'] as const
+const SUBTITLE_DOT_SUFFIX_RE =
+  /\.(?:calib\d*|zh(?:-cn|-tw|-hans|-hant)?|en|ja|ko|bi|bilingual|sub|raw|src|orig|translated|final|clean)$/i
+const SUBTITLE_SEP_SUFFIX_RE =
+  /[_-](?:双语|中文|英文|中英|校对|一校|二校|字幕|原片|zh|en|bi|bilingual|calib\d*)$/i
+
+function stripSubtitleSuffixes(stem: string): string {
+  let current = stem.trim()
+  for (let i = 0; i < 6; i += 1) {
+    const next = current
+      .replace(SUBTITLE_DOT_SUFFIX_RE, '')
+      .replace(SUBTITLE_SEP_SUFFIX_RE, '')
+      .trim()
+    if (!next || next === current) break
+    current = next
+  }
+  return current
+}
+
+function cleanMetaText(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  const text = value.trim()
+  if (!text || /^https?:\/\//i.test(text)) return ''
+  return text
+}
+
+function pickCreatorFromRecord(obj: Record<string, unknown>): string {
+  for (const key of CREATOR_KEYS) {
+    const hit = cleanMetaText(obj[key])
+    if (hit) return hit
+  }
+  const owner = obj.owner
+  if (owner && typeof owner === 'object') {
+    const name = cleanMetaText((owner as Record<string, unknown>).name)
+    if (name) return name
+  }
+  return ''
+}
+
+function pickTitleFromRecord(obj: Record<string, unknown>): string {
+  return cleanMetaText(obj.fulltitle) || cleanMetaText(obj.title)
+}
+
+/** 自动读取字幕同目录下的 .info.json / .meta.json / info.json / meta.json，提取频道/博主名与原视频标题。 */
+export function readSidecarMetadata(sourcePath: string): SidecarMetadata {
+  const dir = path.dirname(sourcePath)
+  let entries: string[]
+  try {
+    entries = fs.readdirSync(dir)
+  } catch {
+    return {}
+  }
+  const lowerMap = new Map<string, string>()
+  const metaFiles: string[] = []
+  for (const entry of entries) {
+    const lower = entry.toLowerCase()
+    if (!lower.endsWith('.json')) continue
+    lowerMap.set(lower, entry)
+    if (
+      lower.endsWith('.info.json') ||
+      lower.endsWith('.meta.json') ||
+      lower === 'info.json' ||
+      lower === 'meta.json'
+    ) {
+      metaFiles.push(entry)
+    }
+  }
+  if (metaFiles.length === 0) return {}
+
+  const stem = path.basename(sourcePath).replace(/\.[^.]+$/, '')
+  const baseStem = stripSubtitleSuffixes(stem)
+  const candidateNames = [
+    `${stem}.info.json`,
+    `${stem}.meta.json`,
+    ...(baseStem && baseStem !== stem ? [`${baseStem}.info.json`, `${baseStem}.meta.json`] : []),
+    'info.json',
+    'meta.json'
+  ]
+  const ordered: string[] = []
+  const seen = new Set<string>()
+  for (const name of candidateNames) {
+    const actual = lowerMap.get(name.toLowerCase())
+    if (actual && !seen.has(actual)) {
+      seen.add(actual)
+      ordered.push(actual)
+    }
+  }
+  if (baseStem) {
+    const baseLower = baseStem.toLowerCase()
+    for (const entry of metaFiles) {
+      if (!seen.has(entry) && entry.toLowerCase().startsWith(baseLower)) {
+        seen.add(entry)
+        ordered.push(entry)
+      }
+    }
+  }
+  if (ordered.length === 0 && metaFiles.length === 1) {
+    ordered.push(metaFiles[0])
+  }
+
+  for (const fileName of ordered) {
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(fs.readFileSync(path.join(dir, fileName), 'utf8'))
+    } catch {
+      continue
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) continue
+    const root = parsed as Record<string, unknown>
+    let creator = pickCreatorFromRecord(root)
+    let title = pickTitleFromRecord(root)
+    if (!creator || !title) {
+      for (const nestedKey of NESTED_META_KEYS) {
+        const nested = root[nestedKey]
+        if (!nested || typeof nested !== 'object' || Array.isArray(nested)) continue
+        const rec = nested as Record<string, unknown>
+        if (!creator) creator = pickCreatorFromRecord(rec)
+        if (!title) title = pickTitleFromRecord(rec)
+      }
+    }
+    if (creator || title) {
+      return {
+        ...(creator ? { creator } : {}),
+        ...(title ? { title } : {}),
+        sourceFile: fileName
+      }
+    }
+  }
+  return {}
 }
 
 function buildMessages(
   fileName: string,
-  transcript: { text: string; cueCount: number; durationSec: number }
+  transcript: { text: string; cueCount: number; durationSec: number; keptCount: number; sampled: boolean },
+  meta: SidecarMetadata = {}
 ): LlmChatMessage[] {
   const system: LlmChatMessage = {
     role: 'system',
     content:
-      '你是资深游戏区视频发布编辑，负责把 reaction 直播的字幕整理成 B 站投稿物料。' +
+      '你是深谙 B 站游戏区流量规律的资深编辑与剧情整理师，负责把长视频/直播/reaction 字幕整理成可直接投稿的 B 站发布物料。' +
+      '你必须忠实字幕原话，优先抓住 B 站观众最关心的热点话题、社区争议、重磅信息、真实打分态度与核心剧情推进节点。' +
       '你只输出一个 JSON 对象，不写解释、不写 Markdown 代码块。'
   }
 
+  const titleCreatorRule = meta.creator
+    ? `7. 中文标题 ≤80 个字，格式固定为【游戏名】正文【${meta.creator}】（末尾必须原样使用已确认的博主名「${meta.creator}」，不要改动、翻译或臆造其他称呼）。`
+    : '7. 中文标题 ≤80 个字，格式为【游戏名】正文；只有在字幕或文件名里明确出现频道名/人名时才在末尾加【主播名】，确认不了就直接省略末尾方括号，严禁编造「歌剧歌手」等职业标签或臆测身份。'
+
   const rules = [
     '【时间轴】',
-    '1. 正好 10 段。第一段起点必须是 "00:00:00"，最后一段一直覆盖到片尾。',
-    '2. 每段时长 ≥5 秒；10 段尽量均匀（相邻起点间隔接近 总时长/10），但切点必须落在内容转折处（曲目切换 / 话题转向 / 情绪起落），不要按固定秒数硬切。',
-    '3. 切点必须是字幕里真实出现的时间点：优先取新曲目报幕、新话题开始的那一条，不取一句中间。',
-    '4. 每段标题（label）≤16 个字，概括本段内容，不带序号、不带书名号以外的符号。',
+    '1. 正好 10 段。第一段起点必须是 "00:00:00"，最后一段必须覆盖到真实片尾（不要提前十几分钟就标「收尾」）。',
+    '2. 每段时长 ≥5 秒；10 段间隔尽量均衡（参考 总时长/10），但切点必须落在真实的内容转折处（版本/任务切换、新地图/新角色/新剧情、重大话题/评价转折），不要按固定秒数硬切。',
+    '3. 切点必须是字幕里真实出现的时间点，严禁编造或挪动时间戳。',
+    '4. 每段标题（label）≤16 个字，写清楚具体剧情节点、任务名、地图/角色或热点话题（如「8分评价与保底机制」「汉斯季默配乐与炒股」），禁止用「杂谈」「闲聊」「探索」「收尾」这种空泛词敷衍整段；不带序号、不带书名号以外的符号。',
     '',
     '【标签】',
-    '5. 正好 10 个，每个 2–8 个字，覆盖游戏名、厂商、曲名/场景、音乐风格、评价关键词等，彼此不重复。',
+    '5. 正好 10 个，每个 2–8 个字，彼此不重复。优先选择 B 站观众真实会搜索的热词与剧情关键词：游戏名/简称、版本号、关键地图/章节、角色/NPC/势力、核心玩法/机制、大咖合作/奖项/对比游戏、社区热点梗。禁止使用「电子音色」「环境音景」「概率透明」「角色塑造」这类泛泛无搜索量的凑数词。',
     '6. 任何一个标签都不得与标题中的词重复（标题里出现过的字词不要再用）。',
     '',
     '【标题】',
-    '7. 中文标题 ≤80 个字，格式固定：【游戏名】正文【主播名】。',
-    '8. 正文写本场主播的具体评价：夸了什么、哪首被他封神、有什么反应；要具体、可被字幕佐证，可以高点击但不夸大失实。正文只写与【游戏名】直接相关的内容，跑题到别的游戏 / 话题的段落不要当卖点。',
-    '9. 不要出现“XX主播”“主播说”这类说法。',
-    '10. 主播名只取字幕或文件名里明确出现的频道名 / 人名（频道自报名、署名）；patreon、社交链接里的网址片段不算名字，确认不了就写「歌剧歌手」这类描述性称呼。',
+    titleCreatorRule,
+    '8. 正文必须直击本场最能打动 B 站观众的 2–3 个真实看点：',
+    '   - 热点爆点：如大咖/奖项/业界消息、与其他热门游戏的对比、抽卡/保底/氪金机制争议、社区节奏、反直觉真香或锐评原话；',
+    '   - 剧情重点：如关键版本推进、新区域/核心谜团、重头任务或转折。',
+    '   可以有 B 站网感、高点击，但绝不能夸大或曲解字幕事实。',
+    '9. 严格核对数字与态度：若主播先给 8 分再说可能到 9 分，就如实写「8分/有望9分」，不能偷换成「打九分」；若主播说不想自己手搭工厂、偏爱用蓝图，不能写成「夸工厂」。',
+    '10. 不要出现“XX主播”“主播说”这类说法。正文只写与【游戏名】直接相关的内容，不要把跑题闲聊或一笔带过的边角细节（如顺口提到的某个乐器）当主卖点。',
     '',
     '【输出格式】',
     '{"title":"…","tags":["…","…"],"chapters":[{"start":"HH:MM:SS","label":"…"}]}',
     'chapters 必须 10 项，start 严格递增。除这个 JSON 外不要输出任何文字。'
   ].join('\n')
 
+  const samplingNote = transcript.sampled
+    ? `已抽样保留 ${transcript.keptCount}/${transcript.cueCount} 条有效字幕，时间戳仍然真实`
+    : `已保留全部 ${transcript.keptCount} 条有效字幕（双语已去重英文重复行）`
+
+  const header = [
+    `素材：${fileName}`,
+    ...(meta.creator ? [`博主/频道：${meta.creator}${meta.sourceFile ? `（来自 ${meta.sourceFile}）` : ''}`] : []),
+    ...(meta.title ? [`原视频标题：${meta.title}`] : []),
+    `时长：${clockOf(transcript.durationSec)}　字幕条数：${transcript.cueCount}（${samplingNote}）`
+  ]
+
   const user: LlmChatMessage = {
     role: 'user',
     content: [
-      `素材：${fileName}`,
-      `时长：${clockOf(transcript.durationSec)}　字幕条数：${transcript.cueCount}`,
+      ...header,
       '',
       rules,
       '',
-      '【字幕正文】（格式：[起点] 内容；超长时已按等步长抽样，时间戳仍然真实）',
+      '【字幕正文】（格式：[起点] 内容）',
       transcript.text
     ].join('\n')
   }
@@ -305,6 +494,7 @@ export async function runSubtitleSummary(
 
   const fileName = path.basename(sourcePath)
   const transcript = buildTranscript(cues)
+  const sidecarMeta = readSidecarMetadata(sourcePath)
   // 总结是结构化整理，不需要长思考链：思考型模型会把 token 全花在 reasoning 上，
   // 出现 finish_reason=length / 正文为空（实测 glm-4.7-flash 22k 字符思考后空回包）。
   const llmOptions = {
@@ -313,9 +503,9 @@ export async function runSubtitleSummary(
   }
   let content = ''
   try {
-    content = await completeLlmChat(llmOptions, buildMessages(fileName, transcript), {
+    content = await completeLlmChat(llmOptions, buildMessages(fileName, transcript, sidecarMeta), {
       maxTokens: 16384,
-      temperature: 0.5,
+      temperature: 0.2,
       timeoutMs: 180000
     })
   } catch (error) {

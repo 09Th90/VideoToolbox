@@ -654,6 +654,23 @@
           "$ref": "#/$defs/AssStyle",
           "description": "export-ass 用样式；缺省时服务读 subtitle_style.json（缺省 ASS_DEFAULT_STYLE）。"
         },
+        "tracks": {
+          "type": "array",
+          "description": "export-ass 多轨渲染：每条轨道各自携带 cues + 独立样式（弹幕轨 / 多条字幕轨互不串样式，逐轨生成独立 ASS Style）；缺省时按单轨 cues + style 渲染。",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["cues"],
+            "properties": {
+              "cues": {
+                "type": "array",
+                "items": { "$ref": "#/$defs/EditorCue" }
+              },
+              "style": { "$ref": "#/$defs/AssStyle" },
+              "kind": { "enum": ["subtitle", "danmaku"] }
+            }
+          }
+        },
         "persistStyle": {
           "type": "boolean",
           "default": false,

@@ -386,7 +386,7 @@ export function buildMergeArgv(input: MergeArgvInput): string[] | null {
   }
   // ASS 硬烧（视频必须重编码）
   if (assMode === 'burn') {
-    const clean = resolvePathLike(subtitle).replace(/\\/g, '/').replace(/'/g, "\\'")
+    const clean = escapeFilterPath(resolvePathLike(subtitle))
     const fontsPart = fontsDir ? `:fontsdir='${escapeFilterPath(fontsDir)}'` : ''
     return [
       ffmpeg, '-y',

@@ -303,8 +303,8 @@ if (calibSave.changed.join(',') !== [
   'calib.chunkCues',
   'calib.maxChars',
   'calib.style',
-  'calib.thinking',
-  'calib.reasoningEffort'
+  'calib.reasoningEffort',
+  'calib.thinking'
 ].join(',')) {
   throw new Error('calib changed 只应包含改动的五个字段：' + calibSave.changed.join(','))
 }

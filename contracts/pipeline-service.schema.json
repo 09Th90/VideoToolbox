@@ -1648,12 +1648,22 @@
         "chunkDone": {
           "type": "integer",
           "minimum": 0,
-          "description": "校准块已完成数（run.events.jsonl 的 COMMIT 事件去重计数）；非校准任务为 0。2026-12-12 增，旧 daemon 可缺省。"
+          "description": "校准块已完成数（revisions/ledger.jsonl 账本 head 中 committed 且属于当前 plan.json 的块数；无账本的旧任务回退 run.events.jsonl 的 COMMIT 事件去重计数）；非校准任务为 0。2026-12-12 增，旧 daemon 可缺省。"
         },
         "chunkTotal": {
           "type": "integer",
           "minimum": 0,
-          "description": "校准块总数（run.events.jsonl 的 PLAN 事件 chunks 长度）；非校准任务为 0。2026-12-12 增，旧 daemon 可缺省。"
+          "description": "校准块总数（revisions/plan.json 的 chunks 长度；旧任务回退 run.events.jsonl 的 PLAN 事件 chunks 长度）；非校准任务为 0。2026-12-12 增，旧 daemon 可缺省。"
+        },
+        "cueDone": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "已提交校准块覆盖的 cue 数（cue 加权进度分子）；非校准任务或旧 daemon 可缺省/为 0。2026-12-22 增。"
+        },
+        "cueTotal": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "当前校准计划全部块的 cue 数（cue 加权进度分母）；非校准任务或旧 daemon 可缺省/为 0。2026-12-22 增。"
         },
         "stages": {
           "type": "array",

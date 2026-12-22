@@ -46,6 +46,54 @@
           "note": "界面「自动」写入 Python 的空字符串；另外两项原样写入 term-locked / rewrite。"
         },
         {
+          "key": "calib.reasoningEffort",
+          "label": "思考强度",
+          "type": "enum",
+          "default": "high",
+          "options": [
+            { "value": "low", "label": "低" },
+            { "value": "medium", "label": "中" },
+            { "value": "high", "label": "高" },
+            { "value": "xhigh", "label": "极高" },
+            { "value": "max", "label": "极致" }
+          ],
+          "apply": "hot",
+          "group": "calib",
+          "note": "只在思考模式开启时由 Python 使用；写入英文键值，不写旧的中文标签。"
+        },
+        {
+          "key": "calibAdvanced.maxTokens",
+          "label": "输出（单次上限）",
+          "type": "number",
+          "default": 0,
+          "min": 0,
+          "max": 1048576,
+          "step": 1024,
+          "options": [],
+          "apply": "hot",
+          "group": "calib",
+          "note": "0 = 自动匹配当前文本模型的最高输出（如 deepseek-v4.1-flash → 393216）；手动填 512–1048576 即固定覆盖。",
+          "chips": [
+            { "label": "自动", "value": 0 },
+            { "label": "32K", "value": 32768 },
+            { "label": "64K", "value": 65536 },
+            { "label": "128K", "value": 131072 }
+          ]
+        },
+        {
+          "key": "calibAdvanced.thinkRounds",
+          "label": "思考轮次上限",
+          "type": "number",
+          "default": 0,
+          "min": 0,
+          "max": 64,
+          "step": 1,
+          "options": [],
+          "apply": "hot",
+          "group": "calib",
+          "note": "0 = 不限（内部仍有 32 轮安全上限）；只在开启联网查证时有意义。"
+        },
+        {
           "key": "calib.thinking",
           "label": "思考模式",
           "type": "boolean",
@@ -66,30 +114,34 @@
           "note": "允许 AI 复校时联网核对术语；关闭后只用本地术语表与模型知识。"
         },
         {
-          "key": "calib.reasoningEffort",
-          "label": "思考强度",
-          "type": "enum",
-          "default": "high",
-          "options": [
-            { "value": "low", "label": "低" },
-            { "value": "medium", "label": "中" },
-            { "value": "high", "label": "高" },
-            { "value": "xhigh", "label": "极高" },
-            { "value": "max", "label": "极致" }
-          ],
-          "apply": "hot",
-          "group": "calib",
-          "note": "只在思考模式开启时由 Python 使用；写入英文键值，不写旧的中文标签。"
-        },
-        {
-          "key": "calib.agentV3",
-          "label": "v3 Agent 链路（谱系三轮）",
+          "key": "calibAdvanced.mediaEnabled",
+          "label": "音画证据",
           "type": "boolean",
           "default": false,
           "options": [],
           "apply": "hot",
           "group": "calib",
-          "note": "开启后 AI 校准走 Agent Host 谱系链路（一校/二校/总结三轮 + 内联总结卡）；关闭时行为与旧版逐字一致。Host 不可用自动回退旧链路。"
+          "note": "允许校准参考音频/画面证据；任一通道缺失会自动降级，不打断校准。"
+        },
+        {
+          "key": "calibAdvanced.clusterEnabled",
+          "label": "集群模式",
+          "type": "boolean",
+          "default": false,
+          "options": [],
+          "apply": "hot",
+          "group": "calib",
+          "note": "开启后允许校准任务使用多智能体集群协作；关闭时与单智能体行为一致。"
+        },
+        {
+          "key": "calib.agentV3",
+          "label": "谱系三轮面板（v3）",
+          "type": "boolean",
+          "default": false,
+          "options": [],
+          "apply": "hot",
+          "group": "calib",
+          "note": "控制一校/二校/总结三轮谱系面板与内联总结卡是否显示；AI 校准作业默认已走 Host，关闭仅隐藏面板，不影响作业执行。"
         }
       ]
     }

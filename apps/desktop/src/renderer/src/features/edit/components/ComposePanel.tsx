@@ -109,7 +109,7 @@ export function ComposePanel({ open, api, workspace, onClose }: ComposePanelProp
   const nameValue = hasOutDir ? inputs.outName || autoName : autoName
   const outPath = composeOutPath(inputs)
   const subNote = isBurn
-    ? '硬字幕：按编辑页当前内容（含未保存改动）与当前样式（字体/字号/颜色/描边/位置）实时生成临时 ASS 烧录，与预览一致；合成结束自动清理。'
+    ? '硬字幕：按编辑页当前内容（含未保存改动）与每条可见轨道的独立样式（字体/字号/颜色/描边/位置）实时生成临时 ASS 烧录，与预览一致；合成结束自动清理。'
     : inputs.sub
       ? ''
       : '当前字幕尚未保存到文件：先 Ctrl+S 保存后再内嵌。'
@@ -147,7 +147,7 @@ export function ComposePanel({ open, api, workspace, onClose }: ComposePanelProp
     workspace.composeReady &&
     !workspace.busy.compose &&
     Boolean(inputs.video) &&
-    (isBurn ? workspace.cues.length > 0 : Boolean(inputs.sub))
+    (isBurn ? workspace.previewTracks.length > 0 : Boolean(inputs.sub))
 
   return (
     <Modal open={open} title="内嵌字幕（软封装 copy / 硬字幕重编码）" onClose={onClose} width={560}>

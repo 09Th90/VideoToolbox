@@ -159,11 +159,6 @@ export function CalibPane({ workspace }: { workspace: SubtitleWorkspace }) {
             </span>
           </div>
 
-          <details className="calib-fold">
-            <summary>工具时间线与拒绝原因</summary>
-            <LogView entries={workspace.logs.calib} height={140} />
-          </details>
-
           {summary ? (
             <div className="calib-summary-card" id="calibSummaryCard">
               <h3 className="calib-section">{summary.title}</h3>
@@ -335,7 +330,7 @@ export function CalibPane({ workspace }: { workspace: SubtitleWorkspace }) {
       )}
 
       <p className="calib-advanced-note">
-        思考 / 联网 / 强度 / 分块 / token / 集群等高级项由引擎设置仓库持有，单次作业不覆盖；模型服务见「设置 → 全局 AI」，思考强度与分块等见「设置 → AI 校准」。
+        思考 / 联网 / 强度 / 分块 / 输出上限等由设置仓库统一持有，单次作业不覆盖；模型服务见「设置 → 全局 AI」，校准与谱系面板见「设置 → 字幕引擎与校准」。
       </p>
     </>
   )

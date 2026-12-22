@@ -2,6 +2,7 @@
 import { spawn } from 'node:child_process'
 import path from 'node:path'
 import { LlmProposer, type CalibProposer, type LlmChatMessage } from '@vt/calib/workflow'
+import { CALIB_OUTPUT_MAX } from '../../shared/ai-model-caps'
 
 export interface CalibLlmOptions {
   pythonRoot?: string | null
@@ -97,7 +98,7 @@ export function resolveCalibLlmSettings(options: CalibLlmOptions): CalibLlmSetti
   const style = (env.VT_CALIB_LLM_STYLE ?? '').toLowerCase().includes('term') ? 'term' : 'rewrite'
   return {
     style,
-    maxTokens: positiveInt(env.VT_CALIB_LLM_MAX_TOKENS, 32768, 512, 32768),
+    maxTokens: positiveInt(env.VT_CALIB_LLM_MAX_TOKENS, 16_384, 512, CALIB_OUTPUT_MAX),
     temperature: Math.max(0, Math.min(1, Number(env.VT_CALIB_LLM_TEMPERATURE ?? 0.2) || 0)),
     timeoutMs: positiveInt(env.VT_CALIB_LLM_TIMEOUT_MS, 180000, 30000, 300000),
     dataDir
@@ -220,7 +221,7 @@ export function completeLlmChat(
   const base = resolveCalibLlmSettings(options)
   const settings: CalibLlmSettings = {
     style: base.style,
-    maxTokens: Math.max(512, Math.min(32768, overrides.maxTokens ?? base.maxTokens)),
+    maxTokens: Math.max(512, Math.min(CALIB_OUTPUT_MAX, overrides.maxTokens ?? base.maxTokens)),
     temperature: Math.max(0, Math.min(1, overrides.temperature ?? base.temperature)),
     timeoutMs: Math.max(30000, Math.min(300000, overrides.timeoutMs ?? base.timeoutMs)),
     dataDir: base.dataDir

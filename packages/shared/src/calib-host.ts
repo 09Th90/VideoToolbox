@@ -16,11 +16,15 @@ export interface CalibHostAiRole {
   temperature?: number
   maxTokens?: number
   timeoutMs?: number
+  /** 2026-12-22：按角色的隐式思考开关与强度档位；不填=沿用端点默认。 */
+  thinking?: boolean
+  reasoningEffort?: 'low' | 'medium' | 'high'
   capabilities?: {
     tools?: boolean
     parallelToolCalls?: boolean
     jsonSchema?: boolean
     stream?: boolean
+    thinking?: boolean
   }
 }
 
@@ -54,6 +58,11 @@ export interface CalibHostPythonParams {
 /** v3 W5：谱系级启动（轮次驱动器在 Host 内 loop R1→R2→SUMMARY）。 */
 export interface CalibHostLineageStartParams {
   sourcePath: string
+  /**
+   * 校准链原始源路径（可选）。sourcePath 是流水线工作目录里的 .calib.srt 时，
+   * 原始源通常在原片目录而不在产物同目录；流水线显式传入它以建立谱系身份。
+   */
+  rootPath?: string
   mode: string
   workRoot?: string
   /** 流水线轮次产物目录；缺省沿用 Host 默认的源文件同目录。 */

@@ -329,24 +329,34 @@ export function deterministicMeta(
   }
 }
 
-export const SUMMARY_MAP_SYSTEM = `你是章节摘要子代理，只读不改字幕。
+export const SUMMARY_MAP_SYSTEM = `你是 B 站游戏/播客向章节摘要子代理，只读不改字幕。
 只输出一个 JSON 对象：{"chapter_title":"≤20字","chapter_digest":"≤200字","key_terms":["真实出现的专名"],"boundary_confidence":0到1}。
-key_terms 只允许输入文本中真实出现的词；不得编造剧情、人名或译名。`
+要求：
+- chapter_title 用有画面感、抓冲突或核心话题的短标题（不要写「开场/讨论/总结」等空泛词）；
+- chapter_digest 除概括剧情推进外，必须尽量提取主播的鲜明观点、锐评、争议点、情绪转折或关键事实依据，供后续总结合成高点击率标题与章节；
+- key_terms 只允许输入文本中真实出现的词；不得编造剧情、观点、人名或译名。`
 
-export const SUMMARY_REDUCE_SYSTEM = `你是总结合成子代理，只读不改字幕。
+export const SUMMARY_REDUCE_SYSTEM = `你是 B 站高点击率视频包装与总结合成子代理，只读不改字幕。
 只输出一个 JSON 对象：{"title":"…","tags":["恰好10个"],"synopsis":"≤300字","segments10":[{"startCue":0,"endCue":n,"label":"≤16字"}×10]}。
 
-标题 title：
+标题 title（B 站主流高点击率标准）：
 - 不超过 80 字，格式固定为【游戏名】标题正文【主播名】；
-- 正文基于主播（上传者）对内容的评价来写，参考英文原始标题，偏点击率但不夸大；
-- 主播名直接写名字，不要写成「XX主播」；标题里出现过的词不要再进 tags。
+- 主播名直接写原名/常用译名，严禁出现「XX主播」「某主播」等说法；
+- 正文基于字幕中主播的真实评价与核心观点提炼，优先参考英文原标题的钩子结构；
+- 允许适度锐评、暴论、悬念、反差和“标题党”表达来拉高点击率（例如直击痛点的判断、前后打脸/反转、极强情绪词或争议结论），但必须严格符合视频实际观点、有字幕事实依据，严禁无中生有或歪曲原意；
+- 优先使用 B 站用户熟悉的节奏感短句（可用「？」「！」「……」或冒号制造张力），避免平铺直叙的翻译腔和流水账；
+- 标题里已经出现过的词，不要再放进 tags。
 
-tags：恰好 10 个，互不重复，不与标题重复，必须字幕里真实出现过，不得编造。
+tags（B 站高引流搜索标签）：
+- 恰好 10 个，互不重复，且不得与标题正文或方括号内词语重复（含中英文对应/明显包含关系）；
+- 必须立足字幕真实出现过的专名、角色、机制、版本、话题词，兼顾搜索大词与精准垂直词，避免空泛无意义的凑数词（如「视频」「游戏」「讨论」）；
+- 严禁编造字幕未提及的人名、游戏或译名。
 
-segments10：恰好 10 段，startCue 从 0 连续覆盖到末尾 cue，label ≤16 字；
-- 时间轴起点为 00:00:00，每段时长 ≥5 秒，尽量均匀；
-- 切分按剧情节点（话题/章节切换），不要机械等分；
-- label 用该段剧情要点，不要写「第N段」。`
+segments10（适配 B 站章节文本编辑器 HH:MM:SS 章节标题）：
+- 恰好 10 段，startCue 从 0 连续覆盖到末尾 cue（每段 endCue 等于下一段 startCue）；
+- 对应时间轴起点为 00:00:00，每段时长必须 ≥5 秒，整体节奏尽可能均匀；
+- 切分必须卡在剧情转折/话题切换节点，不要机械等分；
+- label ≤16 字，直接写出该段看点/话题核心（紧凑、一眼看懂，可直接复制粘贴进 B 站章节编辑器），严禁写「第N段」「分段N」或带时间戳。`
 
 export function buildMapPrompt(sample: SummaryCue[], segment: ChapterSegment, confirmedTerms: string[]): string {
   const body = sample.map((cue) => `[cue ${cue.cueIndex + 1}] ${cue.lines.join(' / ')}`).join('\n')
@@ -354,19 +364,49 @@ export function buildMapPrompt(sample: SummaryCue[], segment: ChapterSegment, co
 已确认术语：${confirmedTerms.slice(0, 40).join('、') || '（无）'}
 段内采样：
 ${body}
-请输出本章 JSON 摘要。`
+请输出本章 JSON 摘要（注意捕捉主播鲜明评价与关键事实依据）。`
 }
 
-export function buildReducePrompt(chapters: ChapterOutput[], confirmedTerms: string[], cueCount: number): string {
+export function buildReducePrompt(
+  chapters: ChapterOutput[],
+  confirmedTerms: string[],
+  cueCount: number,
+  origTitle?: string
+): string {
   const body = chapters
     .map((chapter, i) => `${i + 1}. ${chapter.chapter_title}：${chapter.chapter_digest}（关键词：${chapter.key_terms.join('、') || '无'}）`)
     .join('\n')
+  const origLine = origTitle?.trim() ? `英文原始标题（供参考钩子与主题）：${origTitle.trim()}\n` : ''
   return `全片共 ${cueCount} 条 cue，章节摘要如下：
 ${body}
-已确认术语：${confirmedTerms.slice(0, 60).join('、') || '（无）'}
+${origLine}已确认术语：${confirmedTerms.slice(0, 60).join('、') || '（无）'}
 
 请合成全片 JSON 总结：
-- title：≤80 字，格式【游戏名】…【主播名】，基于主播评价、参考英文原标题、偏点击率；
-- tags：恰好 10 个，不与标题重复，必须真实出现；
-- segments10：10 段，从 cue 0 连续覆盖到 ${cueCount - 1}，起点 00:00:00，每段 ≥5 秒、按剧情尽量均匀，label ≤16 字。`
+- title：≤80 字，格式【游戏名】…【主播名】，禁写「XX主播」，基于主播评价与事实依据提炼 B 站高点击率标题（允许符合视频观点的暴论/“标题党”）；
+- tags：恰好 10 个，与标题完全不重复，必须源自字幕真实内容并兼顾 B 站搜索引流；
+- segments10：10 段，从 cue 0 连续覆盖到 ${cueCount - 1}，起点 00:00:00，每段 ≥5 秒、按剧情尽量均匀，label ≤16 字，可直接用于 B 站「HH:MM:SS 章节标题」编辑器。`
+}
+
+function formatMsHms(ms: number): string {
+  const totalSec = Math.max(0, Math.floor(ms / 1000))
+  const h = Math.floor(totalSec / 3600)
+  const m = Math.floor((totalSec % 3600) / 60)
+  const s = totalSec % 60
+  return [h, m, s].map((v) => String(v).padStart(2, '0')).join(':')
+}
+
+/** 导出为可直接复制粘贴进 B 站「章节文本编辑器」的 `HH:MM:SS 章节标题` 行文本（首段固定 00:00:00）。 */
+export function formatChaptersBilibili(
+  segments: readonly SummarySegment10[],
+  cues: readonly SummaryCue[]
+): string {
+  const byIndex = new Map(cues.map((cue) => [cue.cueIndex, cue]))
+  return segments
+    .map((segment, i) => {
+      const startCue = byIndex.get(segment.startCue)
+      const range = startCue ? timingRange(startCue.timing) : undefined
+      const ts = i === 0 ? '00:00:00' : formatMsHms(range?.startMs ?? 0)
+      return `${ts} ${segment.label.trim()}`
+    })
+    .join('\n')
 }

@@ -5,7 +5,12 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 
-import { getConfig, updateConfig } from '../../apps/desktop/src/main/services/config'
+import {
+  getConfig,
+  migrateLegacyCalibDefaults,
+  updateConfig
+} from '../../apps/desktop/src/main/services/config'
+import type { AppConfig } from '../../apps/desktop/src/shared/contracts/settings'
 
 // config.ts 在非 Electron 环境下把配置文件放在 cwd/config.local.json，
 // 因此切到临时目录即可隔离真实配置。
@@ -40,7 +45,29 @@ test('校准高级项 token 越界夹取', () => {
   updateConfig({ calibAdvanced: { contextTokens: 1, maxTokens: 1 } })
   const cfg = getConfig()
   assert.equal(cfg.calibAdvanced.contextTokens, 32768)
-  assert.equal(cfg.calibAdvanced.maxTokens, 1024)
+  assert.equal(cfg.calibAdvanced.maxTokens, 512)
+})
+
+test('输出（单次上限）支持模型最高输出：65536 原样保存、0=自动、超 1M 夹到 1048576', () => {
+  updateConfig({ calibAdvanced: { maxTokens: 65536 } })
+  assert.equal(getConfig().calibAdvanced.maxTokens, 65536)
+  updateConfig({ calibAdvanced: { maxTokens: 393216 } })
+  assert.equal(getConfig().calibAdvanced.maxTokens, 393216)
+  updateConfig({ calibAdvanced: { maxTokens: 9999999 } })
+  assert.equal(getConfig().calibAdvanced.maxTokens, 1048576)
+  updateConfig({ calibAdvanced: { maxTokens: 0 } })
+  assert.equal(getConfig().calibAdvanced.maxTokens, 0)
+})
+
+test('旧版固定输出上限默认值（32768 / 65536）迁成 0=自动，手动值不动', () => {
+  for (const legacyValue of [32768, 65536]) {
+    const legacy = { calibAdvanced: { maxTokens: legacyValue } } as unknown as AppConfig
+    assert.equal(migrateLegacyCalibDefaults(legacy), true)
+    assert.equal(legacy.calibAdvanced.maxTokens, 0)
+  }
+  const manual = { calibAdvanced: { maxTokens: 131072 } } as unknown as AppConfig
+  assert.equal(migrateLegacyCalibDefaults(manual), false)
+  assert.equal(manual.calibAdvanced.maxTokens, 131072)
 })
 
 test('非法补丁一律拒绝，且不落盘', () => {

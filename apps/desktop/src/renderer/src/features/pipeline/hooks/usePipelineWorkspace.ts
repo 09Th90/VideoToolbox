@@ -27,6 +27,7 @@ import { createPipelineApi } from '../api'
 import type { PipelineApiBoundary } from '../api'
 import type { PipelineConnStatus, PipelineLogLine, PipelineNotice } from '../types'
 import { LOG_BUFFER_LIMIT, PIPELINE_WORKERS_MAX, PIPELINE_WORKERS_MIN } from '../types'
+import { pipelineLogDedupeKey } from '../../../../../shared/pipeline-log-history'
 
 interface WorkspaceDeps {
   api: SubtitleApi
@@ -47,6 +48,16 @@ function isStatus(value: unknown): value is PipelineStatus {
   if (!value || typeof value !== 'object') return false
   const candidate = value as PipelineStatus
   return Array.isArray(candidate.jobs) && typeof candidate.auto === 'boolean'
+}
+
+/** daemon 事件 ISO 时间 → 面板时钟（回放历史日志时显示原始时间，不用挂载时刻冒充）。 */
+function clockFromTs(ts?: string): string | undefined {
+  if (!ts) return undefined
+  const date = new Date(ts)
+  if (Number.isNaN(date.getTime())) return undefined
+  return [date.getHours(), date.getMinutes(), date.getSeconds()]
+    .map((value) => String(value).padStart(2, '0'))
+    .join(':')
 }
 
 /** 从 op 响应 result 中取全量快照：status op 的 result 本身即快照，其余变体挂在 status 字段。 */
@@ -159,12 +170,41 @@ export function usePipelineWorkspace({ api, config, events }: WorkspaceDeps): Pi
     setStatus(full)
   }, [])
 
-  const pushLog = useCallback((tone: LogTone, text: string) => {
+  const pendingLogsRef = useRef<PipelineLogLine[]>([])
+  const logFlushTimerRef = useRef<number | null>(null)
+  /** 已入队日志去重键：主进程回放快照与实时帧可能交叠，同一条只显示一次。 */
+  const seenLogKeysRef = useRef<Set<string>>(new Set())
+
+  const flushLogs = useCallback(() => {
+    logFlushTimerRef.current = null
+    if (pendingLogsRef.current.length === 0) return
+    const batch = pendingLogsRef.current
+    pendingLogsRef.current = []
     setLogs((previous) => {
-      const next = [...previous, { time: nowClock(), text, tone }]
+      const next = previous.length > 0 ? [...previous, ...batch] : batch
       return next.length > LOG_BUFFER_LIMIT ? next.slice(next.length - LOG_BUFFER_LIMIT) : next
     })
   }, [])
+
+  useEffect(() => {
+    return () => {
+      if (logFlushTimerRef.current !== null) {
+        window.clearTimeout(logFlushTimerRef.current)
+        logFlushTimerRef.current = null
+      }
+      pendingLogsRef.current = []
+    }
+  }, [])
+
+  const pushLog = useCallback((tone: LogTone, text: string, time?: string) => {
+    pendingLogsRef.current.push({ time: time ?? nowClock(), text, tone })
+    if (pendingLogsRef.current.length > LOG_BUFFER_LIMIT) {
+      pendingLogsRef.current = pendingLogsRef.current.slice(-LOG_BUFFER_LIMIT)
+    }
+    if (logFlushTimerRef.current === null) {
+      logFlushTimerRef.current = window.setTimeout(flushLogs, 120)
+    }
+  }, [flushLogs])
 
   const showNotice = useCallback((next: PipelineNotice) => {
     setNotice(next)
@@ -228,7 +268,16 @@ export function usePipelineWorkspace({ api, config, events }: WorkspaceDeps): Pi
       setStatus((previous) => applyDiff(previous, event))
     })
     const offLog = pipelineApi.onLog((event: PipelineLogEvent) => {
-      pushLog(event.level, event.message)
+      const key = pipelineLogDedupeKey(event)
+      const seen = seenLogKeysRef.current
+      if (seen.has(key)) return
+      seen.add(key)
+      if (seen.size > LOG_BUFFER_LIMIT * 4) {
+        const keep = [...seen].slice(-LOG_BUFFER_LIMIT * 2)
+        seen.clear()
+        for (const item of keep) seen.add(item)
+      }
+      pushLog(event.level, event.message, clockFromTs(event.ts))
     })
     void refresh()
     return () => {

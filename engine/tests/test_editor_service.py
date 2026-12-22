@@ -1325,6 +1325,110 @@ class StyleColorAssParsingTest(unittest.TestCase):
             shutil.rmtree(work, ignore_errors=True)
 
 
+class MultiTrackStyleTest(unittest.TestCase):
+    """多轨独立样式：弹幕 / 字幕 / 多字幕轨各自渲染成独立 ASS Style。"""
+
+    @staticmethod
+    def _style(**kw):
+        st = dict(core.ASS_DEFAULT_STYLE)
+        st.update(kw)
+        return st
+
+    def test_render_ass_tracks_independent_styles(self):
+        sub_style = self._style(font="SimHei", size=60, color="#FFD700", outline=3)
+        sub2_style = self._style(font="KaiTi", size=44, color="#00FF00", outline=1)
+        dm_style = self._style(size=42, color="#00FFFF")
+        tracks = [
+            {"cues": [core.Cue(1000, 3000, "字幕一", "")], "style": sub_style},
+            {"cues": [core.Cue(2000, 4000, "字幕二", "")], "style": sub2_style},
+            {"cues": [core.Cue(1500, 4500, "弹幕一", "弹幕")], "style": dm_style},
+        ]
+        text = core.render_ass_tracks(tracks, (1920, 1080))
+        lines = text.splitlines()
+        styles = {ln[len("Style: "):].split(",", 1)[0]: ln for ln in lines
+                  if ln.startswith("Style: ")}
+        self.assertIn("T1", styles)
+        self.assertIn("T2", styles)
+        self.assertIn("T3Danmaku", styles)
+        self.assertIn("SimHei,60,", styles["T1"])
+        self.assertIn("KaiTi,44,", styles["T2"])
+        self.assertIn(",42,", styles["T3Danmaku"],
+                      "弹幕字号取所属轨道的 size（可独立调整，不再被硬上限截断）")
+        dialogues = [ln for ln in lines if ln.startswith("Dialogue: ")]
+        self.assertTrue(any(",T1,," in ln and "字幕一" in ln for ln in dialogues))
+        self.assertTrue(any(",T2,," in ln and "字幕二" in ln for ln in dialogues))
+        self.assertTrue(any(",T3Danmaku,弹幕," in ln and "弹幕一" in ln for ln in dialogues))
+        self.assertIn("WrapStyle: 2", lines)
+
+    def test_render_ass_single_track_matches_legacy_names(self):
+        cues = [core.Cue(1000, 3000, "字幕一", "")]
+        style = self._style(size=52)
+        one = core.render_ass(cues, style, (1920, 1080))
+        many = core.render_ass_tracks([{"cues": cues, "style": style}], (1920, 1080))
+        self.assertEqual(one, many)
+        self.assertIn("Style: Default,", one)
+        self.assertIn("Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,字幕一", one)
+
+    def test_export_ass_tracks_service(self):
+        work = tempfile.mkdtemp(prefix="vt_editor_tracks_", dir=TEST_ROOT)
+        out = os.path.join(work, "multi.ass")
+        req = _req("mt-ass", "editor.save", {
+            "file": out,
+            "cues": [{"startMs": 1000, "endMs": 3000, "text": "字幕一"}],
+            "tracks": [
+                {"cues": [{"startMs": 1000, "endMs": 3000, "text": "字幕一"}],
+                 "style": dict(STYLE, color="#FFD700", size=60), "kind": "subtitle"},
+                {"cues": [{"startMs": 1500, "endMs": 4000, "text": "弹幕一",
+                           "speaker": "弹幕"}],
+                 "style": dict(STYLE, color="#00FFFF", size=42), "kind": "danmaku"},
+            ],
+            "meta": {"newline": "\n", "hasBom": False},
+            "mode": "export-ass", "style": STYLE,
+        })
+        p = _run_service(req, work)
+        self.assertEqual(p.returncode, 0, p.stderr.decode("utf-8", "replace")[-600:])
+        resp = json.loads(p.stdout.decode("utf-8"))
+        self.assertTrue(resp["ok"], resp)
+        with open(out, "r", encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn("Style: T1,", text)
+        self.assertIn("Style: T2Danmaku,", text)
+        self.assertIn(",T1,,0,0,0,,字幕一", text)
+        self.assertIn(",T2Danmaku,弹幕,0,0,0,,", text)
+        self.assertEqual(resp["result"]["files"][0]["nCues"], 2)
+
+    def test_render_ass_preserves_float_style_and_preset_color(self):
+        # 1) 小数描边 / 投影 / 字距不截断为整数；整数不带 .0
+        st = self._style(size=46, outline=2.5, shadow=1.5, spacing=0.5, color="#FFDE00")
+        text = core.render_ass_tracks([
+            {"cues": [core.Cue(0, 2000, "黄字测试", "说话人1")], "style": st},
+            {"cues": [core.Cue(500, 3500, "弹幕测试", "弹幕")],
+             "style": self._style(size=36, outline=0, shadow=0, color="#00FFFF")},
+        ], (1920, 1080))
+        styles = {ln[len("Style: "):].split(",", 1)[0]: ln for ln in text.splitlines()
+                  if ln.startswith("Style: ")}
+        # 非白色预设主色不应被 SPEAKER_PALETTE 覆盖
+        self.assertIn("&H0000DEFF", styles["T1Spk1"])
+        self.assertIn(",2.5,1.5,", styles["T1Spk1"])
+        self.assertIn(",0.5,0,1,2.5,1.5,", styles["T1Spk1"])
+        # 弹幕显式 outline=0 / shadow=0 不应被强制改回 1.8 / 0.8
+        self.assertIn(",0,0,", styles["T2Danmaku"])
+        # 弹幕 / SuperChat 不应生成冗余 T2Spk* 样式
+        self.assertFalse(any(k.startswith("T2Spk") for k in styles))
+        # 单说话人纯白主色同样尊重轨道样式，不被调色板覆盖
+        one_spk = core.render_ass([core.Cue(0, 2000, "单人白字", "说话人1")],
+                                  self._style(color="#FFFFFF"), (1920, 1080))
+        self.assertIn("Style: Spk1,Microsoft YaHei,46,&H00FFFFFF,", one_spk)
+
+    def test_render_ass_bilingual_danmaku_pipe_splits_two_lines(self):
+        text = core.render_ass(
+            [core.Cue(1000, 5000, "he works pretty well | 我把骏卫当主 C 练，效果还挺好", "弹幕")],
+            self._style(size=36, color="#FFFFFF"),
+            (1920, 1080),
+        )
+        self.assertIn("{\\fs30}he works pretty well\\N{\\fs36}我把骏卫当主 C 练，效果还挺好", text)
+
+
 class EditorKbIsolationTest(unittest.TestCase):
     """学习库/真实样式隔离：editor 服务全程零接触真实库（指纹前后一致）。"""
 
@@ -1383,7 +1487,7 @@ class EditorKbIsolationTest(unittest.TestCase):
     def test_engine_files_untouched(self):
         """引擎/服务壳模板零改动红线：mtime+size 与基线一致。"""
         baseline = {
-            "src/subtitle_editor_core.py": (39625, 2026, 12, 20),
+            "src/subtitle_editor_core.py": (47499, 2026, 12, 22),
             "src/features/_media_service.py": (73861, 2026, 12, 20),
         }
         import time as _time

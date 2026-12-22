@@ -45,6 +45,7 @@ export interface PreviousChange {
 }
 
 export interface RejectedPreviousChange {
+  cueIndex: number
   cueKey: string
   reason: 'PREV_CHANGE_CONFLICT'
   expectedText: string
@@ -276,9 +277,17 @@ export class CalibRunMemory {
     }))
   }
 
-  /** 多轮提案不得覆盖/回退已采纳文本；相同文本视为无操作。 */
-  filterPreviousChanges(changes: Array<{ cueKey?: string; cueAnchor?: string; text: string }>): {
-    allowed: Array<{ cueKey?: string; cueAnchor?: string; text: string }>
+  /**
+   * 多轮提案不得覆盖/回退已采纳文本；相同文本视为无操作。
+   * 传入 baselineByCueIndex 时，仅当历史采纳文本与当前基线一致才视为有效定稿：
+   * 谱系记忆里可能残留旧一校尝试/被取代 run 的 L3 记录，那些文本不在当前基线中，
+   * 不能拿来拒绝二校对基线的正常修正。
+   */
+  filterPreviousChanges(
+    changes: Array<{ cueIndex?: number; cueKey?: string; cueAnchor?: string; text: string }>,
+    baselineByCueIndex?: Map<number, string>
+  ): {
+    allowed: Array<{ cueIndex?: number; cueKey?: string; cueAnchor?: string; text: string }>
     rejected: RejectedPreviousChange[]
   } {
     // 只有续跑（parentRunId 存在）才受历史定稿约束；全新一轮校准允许重新翻译。
@@ -293,14 +302,18 @@ export class CalibRunMemory {
     const byKey = new Map(
       this.previousChanges(keyWanted.length ? keyWanted : undefined).map((item) => [item.cueKey, item])
     )
-    const allowed: Array<{ cueKey?: string; cueAnchor?: string; text: string }> = []
+    const allowed: Array<{ cueIndex?: number; cueKey?: string; cueAnchor?: string; text: string }> = []
     const rejected: RejectedPreviousChange[] = []
     for (const change of changes) {
       const prior =
         (change.cueAnchor ? byAnchor.get(change.cueAnchor) : undefined) ??
         (change.cueKey ? byKey.get(change.cueKey) : undefined)
-      if (prior && prior.text !== change.text) {
+      const baseline =
+        change.cueIndex !== undefined && baselineByCueIndex ? baselineByCueIndex.get(change.cueIndex) : undefined
+      const staleMemory = prior !== undefined && baseline !== undefined && baseline !== prior.text
+      if (prior && !staleMemory && prior.text !== change.text) {
         rejected.push({
+          cueIndex: change.cueIndex ?? prior.cueIndex,
           cueKey: change.cueKey ?? prior.cueKey,
           reason: 'PREV_CHANGE_CONFLICT',
           expectedText: prior.text,

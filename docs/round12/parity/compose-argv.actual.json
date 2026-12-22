@@ -252,7 +252,7 @@
         "-i",
         "D:\\素材\\音轨 1.m4a",
         "-vf",
-        "subtitles='D:/素材/字幕 O\\'clock.ass'",
+        "subtitles='D\\:/素材/字幕 O\\'clock.ass'",
         "-c:v",
         "libx264",
         "-preset",

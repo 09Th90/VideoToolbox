@@ -19,6 +19,12 @@ import type { ChunkPolicy, RoundPreset } from './presets.js'
  *   强制重校 forced=true 走显式新 run，留痕但不占默认额度语义。
  */
 
+const LEGACY_CHUNK_POLICY: Readonly<Record<RoundKind, Pick<ChunkPolicy, 'maxCues' | 'maxChars'>>> = {
+  R1: { maxCues: 16, maxChars: 2400 },
+  R2: { maxCues: 20, maxChars: 3000 },
+  SUMMARY: { maxCues: 40, maxChars: 6000 }
+}
+
 export interface RoundRunRequest {
   lineageId: string
   round: RoundKind
@@ -151,6 +157,9 @@ export class RoundDriver {
             maxCues: interrupted.preset.chunkPolicy.maxCues,
             maxChars: interrupted.preset.chunkPolicy.maxChars
           }
+        } else {
+          // 旧快照（chunkPolicy 引入前）按当时冻结的预设回放，不跟随当前代码默认值。
+          chunkPolicy = LEGACY_CHUNK_POLICY[next]
         }
       } else if (next === 'R1') {
         chunkPolicy = options.chunkPolicy ?? { maxCues: 40, maxChars: 6000 }

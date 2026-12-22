@@ -44,6 +44,9 @@ try:
 except Exception:  # noqa: BLE001 - 适配器缺失时 legacy 会话仍可用
     engine_adapter = None
 
+# v1.3：追加式 cue 级修订账本（唯一权威状态 + 回滚 + 原子输出）。
+import calib_ledger as ledger_mod
+
 CJK_RE = re.compile(r"[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]")
 LATIN_RE = re.compile(r"[A-Za-z]")
 TIMING_RE = re.compile(r"^\d{1,2}:\d{2}:\d{2}[,.]\d{1,3}\s*-->\s*\d{1,2}:\d{2}:\d{2}[,.]\d{1,3}")
@@ -140,6 +143,9 @@ class Session:
     rules_state: dict[str, Any] = field(default_factory=dict)
     # v3 W7：SUMMARY 只读会话——commit 硬拒，字幕零改动。
     read_only: bool = False
+    # v1.3：修订账本与基线 hash。
+    ledger: Any = None
+    base_hash: str = ""
 
 
 SESSIONS: dict[str, Session] = {}
@@ -164,13 +170,30 @@ def parse_srt(text: str) -> tuple[list[Cue], str]:
     return cues, eol
 
 
-def render_srt(session: Session) -> str:
+def render_srt_from_map(session: Session, committed_map: dict[int, str]) -> str:
     blocks: list[str] = []
     for cue in session.cues:
-        lines = session.committed.get(cue.index, None)
+        lines = committed_map.get(cue.index, None)
         text_lines = lines.split("\n") if isinstance(lines, str) else cue.text_lines
         blocks.append("\n".join([str(cue.index), cue.timing, *text_lines]))
     return (session.eol + session.eol).join(blocks) + session.eol
+
+
+def render_srt(session: Session) -> str:
+    return render_srt_from_map(session, session.committed)
+
+
+def chunk_cue_indices(session: Session, chunk: dict[str, Any]) -> list[int]:
+    start_i, end_i = int(chunk["startIndex"]), int(chunk["endIndex"])
+    return [cue.index for cue in session.cues if start_i <= cue.index <= end_i]
+
+
+def materialize_srt_text(session: Session, committed_map: dict[int, str]) -> str:
+    if session.engine_mode == "delegate":
+        adapter = require_adapter()
+        mapping = adapter.zh_mapping(session.e_cues, committed_map)
+        return adapter.rebuild(session.e_lines, session.e_cues, mapping, session.e_crlf, session.e_bom)
+    return render_srt_from_map(session, committed_map)
 
 
 def require_session(arguments: dict[str, Any]) -> Session:
@@ -374,16 +397,8 @@ def validate_changes(
             item["justification"] = proof["justification"]
             item["evidence"] = proof["evidence"]
             matched.add(key)
-    for key in overrides:
-        if key not in matched:
-            violations.append(
-                _violation(
-                    "unmatched_override",
-                    f"cue {key[0]} 的 {key[1]} 裁断没有对应违规",
-                    "hard",
-                    key[0],
-                )
-            )
+    # 历史裁断豁免在模型已把违规改合规后可能不再命中当前 soft 违规：
+    # 静默忽略陈旧豁免，不再把它判为 hard 违规（否则会触发整块作废重跑/3 轮跳过）。
     return normalized, violations
 
 
@@ -498,10 +513,34 @@ def web_fetch(url: str, max_bytes: int = 2_000_000) -> dict[str, Any]:
         return {"url": url, "status": response.status, "bytes": len(raw), "text": text}
 
 
+def _pipeline_work_roots() -> list[Path]:
+    """应用流水线的任务工作区（VT_DATA_ROOT/data/pipeline_work 等）。
+
+    流水线阶段（一校/二校）会把最终产物写到 ``<DATA_DIR>/pipeline_work/<job>/``，
+    它与会话 workDir（lineage 轮次目录）不同；这里放行应用自己的流水线工作区，
+    避免 ``calib_finalize`` 被 ``ensure_output_path`` 误判为路径越界。
+    """
+    data_root = str(os.environ.get("VT_DATA_ROOT") or "").strip()
+    if not data_root:
+        return []
+    base = Path(data_root)
+    candidates = [base / "data" / "pipeline_work", base / "pipeline_work"]
+    roots: list[Path] = []
+    for item in candidates:
+        try:
+            resolved = item.resolve()
+        except OSError:
+            continue
+        if resolved.is_dir() and resolved not in roots:
+            roots.append(resolved)
+    return roots
+
+
 def ensure_output_path(path: Path, session: "Session") -> Path:
-    """输出/校验路径只能落在源文件目录或会话工作目录，阻止任意路径写入。"""
+    """输出/校验路径只能落在源文件目录、会话工作目录或应用流水线工作区，阻止任意路径写入。"""
     target = path.resolve()
     roots = [session.source_path.resolve().parent, session.work_dir.resolve()]
+    roots.extend(_pipeline_work_roots())
     for root in roots:
         try:
             target.relative_to(root)
@@ -765,6 +804,7 @@ TOOLS: list[dict[str, Any]] = [
                 "prevChanges": {"type": "array"},
                 "lineageId": {"type": "string"},
                 "readOnly": {"type": "boolean"},
+                "runId": {"type": "string"},
             },
             "required": ["sourcePath", "mode"],
             "additionalProperties": False,
@@ -789,7 +829,32 @@ TOOLS: list[dict[str, Any]] = [
                 "sessionId": {"type": "string"},
                 "maxCues": {"type": "integer"},
                 "maxChars": {"type": "integer"},
+                "reuse": {"type": "boolean"},
+                "ranges": {
+                    "type": "array",
+                    "description": "AI 自主分块范围（可选）：提供时按此注册，校验全覆盖 1..N 后持久化。",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "startIndex": {"type": "integer"},
+                            "endIndex": {"type": "integer"},
+                            "title": {"type": "string"},
+                            "summary": {"type": "string"},
+                        },
+                        "required": ["startIndex", "endIndex"],
+                    },
+                },
             },
+            "required": ["sessionId"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "calib_full_cues",
+        "description": "只读返回会话全量 cues（用于全文投喂与 AI 自主分块）。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"sessionId": {"type": "string"}},
             "required": ["sessionId"],
             "additionalProperties": False,
         },
@@ -855,6 +920,11 @@ TOOLS: list[dict[str, Any]] = [
                 "validationToken": {"type": "string"},
                 "changes": {"type": "array"},
                 "idempotencyKey": {"type": "string"},
+                "mode": {"type": "string", "enum": ["merge", "replaceChunk"]},
+                "expectedStateToken": {"type": "string"},
+                "baseRevision": {"type": "integer"},
+                "reason": {"type": "string"},
+                "runId": {"type": "string"},
                 "acceptedOverrides": {
                     "type": "array",
                     "description": "模型裁断：仅 soft 违规可接受，需 cueIndex/code/justification/evidence，单块最多 3 条。",
@@ -880,7 +950,67 @@ TOOLS: list[dict[str, Any]] = [
         "description": "合并全部已提交改动，写出最终 SRT。",
         "inputSchema": {
             "type": "object",
-            "properties": {"sessionId": {"type": "string"}, "outPath": {"type": "string"}},
+            "properties": {
+                "sessionId": {"type": "string"},
+                "outPath": {"type": "string"},
+                "revision": {"type": "integer"},
+            },
+            "required": ["sessionId"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "calib_rollback",
+        "description": "追加式回滚：支持 chunk / range / revision / source，先 dryRun 预览 conflicts 与 previewHash，再执行。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "sessionId": {"type": "string"},
+                "scope": {
+                    "type": "object",
+                    "properties": {
+                        "kind": {"type": "string", "enum": ["chunk", "range", "revision", "source"]},
+                        "chunkId": {"type": "string"},
+                        "startCue": {"type": "integer"},
+                        "endCue": {"type": "integer"},
+                        "targetRev": {"type": "integer"},
+                    },
+                    "required": ["kind"],
+                },
+                "strategy": {"type": "string", "enum": ["safe", "force"]},
+                "resumeAfter": {"type": "boolean"},
+                "dryRun": {"type": "boolean"},
+                "previewHash": {"type": "string"},
+                "reason": {"type": "string"},
+                "runId": {"type": "string"},
+            },
+            "required": ["sessionId", "scope"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "calib_revision_log",
+        "description": "列出修订账本事务历史（rev / txId / kind / chunkId / writeCount / reason / at）。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "sessionId": {"type": "string"},
+                "limit": {"type": "integer"},
+            },
+            "required": ["sessionId"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "calib_materialize",
+        "description": "按指定 revision（省略为 head）折叠输出完整 SRT 文本与 sha256，不修改工作状态。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "sessionId": {"type": "string"},
+                "revision": {"type": "integer"},
+                "outPath": {"type": "string"},
+            },
             "required": ["sessionId"],
             "additionalProperties": False,
         },
@@ -1080,30 +1210,61 @@ def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                 prev_changes=list(arguments.get("prevChanges") or []),
                 read_only=bool(arguments.get("readOnly")) or max(1, int(arguments.get("round") or 1)) >= 3,
             )
+            base_path = Path(resume_from) if resume_from else source
+            base_text = text
             if engine_mode == "delegate":
                 adapter = require_adapter()
                 # 起点语义（权威引擎 calibrate 的 resume_from）：二校从一校产物起步，
                 # 绝不从原始源重跑基线。不变量仍以原始源为基准。
-                base = Path(resume_from) if resume_from else source
-                if not base.exists():
-                    raise ValueError(f"resumeFrom 起点不存在：{base}")
-                parsed = adapter.parse(base)
+                if not base_path.exists():
+                    raise ValueError(f"resumeFrom 起点不存在：{base_path}")
+                parsed = adapter.parse(base_path)
                 session.e_lines = parsed["lines"]
                 session.e_cues = parsed["cues"]
                 session.e_crlf = parsed["crlf"]
                 session.e_bom = parsed["bom"]
                 if resume_from:
-                    base_text = base.read_text(encoding="utf-8-sig")
+                    base_text = base_path.read_text(encoding="utf-8-sig")
                     base_cues, base_eol = parse_srt(base_text)
                     if base_cues:
                         session.cues = base_cues
                         session.eol = base_eol
                 session.rules_state = adapter.build_rules(session.mode)
+            elif resume_from and base_path.exists():
+                base_text = base_path.read_text(encoding="utf-8-sig")
+                base_cues, base_eol = parse_srt(base_text)
+                if base_cues:
+                    session.cues = base_cues
+                    session.eol = base_eol
+            session.base_hash = sha256_text(base_text)
+            # v1.3：打开/初始化追加式修订账本（存在则折叠恢复 head）。
+            base_cue_map = {cue.index: "\n".join(cue.text_lines) for cue in session.cues}
+            ledger = ledger_mod.RevisionLedger(work_dir, base_cue_map)
+            open_res = ledger.open_or_init(
+                source_sha256=session.source_hash,
+                base_path=str(base_path),
+                base_sha256=session.base_hash,
+                mode=session.mode,
+                style=session.style,
+                round_no=session.round_no,
+                lineage_id=session.lineage_id,
+            )
+            if not open_res.get("ok"):
+                return tool_result(open_res, f"SESSION_MISMATCH: {'; '.join(open_res.get('mismatches') or [])}", True)
+            session.ledger = ledger
+            session.committed = ledger.current_cue_map()
+            session.revision = ledger.head.revision
+            session.idempotency = dict(ledger.head.idempotency)
+            if ledger.plan_data and isinstance(ledger.plan_data.get("chunks"), list):
+                session.chunks = list(ledger.plan_data["chunks"])
             SESSIONS[session_id] = session
             payload: dict[str, Any] = {
                 "sessionId": session_id, "mode": session.mode, "cueCount": len(session.cues),
                 "sourceHash": session.source_hash, "workDir": str(work_dir),
                 "engine": engine_mode, "style": session.style, "round": session.round_no,
+                "revision": open_res["revision"], "planHash": open_res["planHash"],
+                "chunks": open_res["chunks"], "resumed": open_res["resumed"],
+                "droppedPartialLines": open_res["droppedPartialLines"],
             }
             if engine_mode == "delegate":
                 payload["rulesStats"] = session.rules_state.get("stats", {})
@@ -1115,8 +1276,77 @@ def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             SESSIONS.pop(session.session_id, None)
             return tool_result({"closed": True, "sessionId": session.session_id})
 
+        if name == "calib_full_cues":
+            session = require_session(arguments)
+            cues_payload = [
+                {"cueIndex": cue.index, "timing": cue.timing, "lines": list(cue.text_lines)}
+                for cue in session.cues
+            ]
+            return tool_result({
+                "sessionId": session.session_id,
+                "cueCount": len(cues_payload),
+                "cues": cues_payload,
+            })
+
         if name == "calib_plan":
             session = require_session(arguments)
+            req_ranges = arguments.get("ranges")
+            if isinstance(req_ranges, list) and req_ranges:
+                # v1.2：注册 AI 自主分块 ranges，严格校验连续覆盖全部 cues。
+                by_index = {cue.index: cue for cue in session.cues}
+                all_indices = [cue.index for cue in session.cues]
+                first_idx, last_idx = all_indices[0], all_indices[-1]
+                expected = first_idx
+                ai_chunks: list[dict[str, Any]] = []
+                for pos, item in enumerate(req_ranges, 1):
+                    if not isinstance(item, dict):
+                        return tool_error(f"ranges[{pos - 1}] 必须是对象")
+                    try:
+                        s = int(item["startIndex"])
+                        e = int(item["endIndex"])
+                    except (KeyError, TypeError, ValueError):
+                        return tool_error(f"ranges[{pos - 1}] 缺少合法 startIndex/endIndex")
+                    if s != expected or e < s or e > last_idx:
+                        return tool_error(
+                            f"ranges[{pos - 1}] 不连续或越界：{s}..{e}（期望 startIndex={expected}，最大 {last_idx}）"
+                        )
+                    cues = [by_index[idx] for idx in range(s, e + 1) if idx in by_index]
+                    if not cues:
+                        return tool_error(f"ranges[{pos - 1}] 范围内无 cue：{s}..{e}")
+                    chunk = make_chunk(session, cues)
+                    chunk["chunkId"] = f"chunk-{pos:03d}"
+                    if item.get("title"):
+                        chunk["title"] = str(item["title"]).strip()
+                    if item.get("summary"):
+                        chunk["summary"] = str(item["summary"]).strip()
+                    ai_chunks.append(chunk)
+                    expected = e + 1
+                if expected != last_idx + 1:
+                    return tool_error(f"ranges 未覆盖到末条 cue={last_idx}（当前仅到 {expected - 1}）")
+                session.chunks = ai_chunks
+                plan_hash = ""
+                if session.ledger is not None:
+                    plan_hash = session.ledger.save_plan(session.chunks, session.base_hash)
+                return tool_result({
+                    "sessionId": session.session_id,
+                    "chunks": session.chunks,
+                    "count": len(session.chunks),
+                    "planHash": plan_hash,
+                    "source": "ai",
+                    "reused": False,
+                })
+            reuse = bool(arguments.get("reuse", True))
+            if reuse and session.ledger is not None:
+                reused = session.ledger.load_reusable_plan(session.base_hash)
+                if reused is not None:
+                    session.chunks = list(reused["chunks"])
+                    return tool_result({
+                        "sessionId": session.session_id,
+                        "chunks": session.chunks,
+                        "count": len(session.chunks),
+                        "planHash": reused.get("planHash") or "",
+                        "reused": True,
+                    })
             max_cues = int(arguments.get("maxCues") or 40)
             max_chars = int(arguments.get("maxChars") or 6000)
             if session.engine_mode == "delegate":
@@ -1133,7 +1363,17 @@ def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                 session.chunks = build_chunks(session, max_cues, max_chars)
             for index, chunk in enumerate(session.chunks, 1):
                 chunk["chunkId"] = f"chunk-{index:03d}"
-            return tool_result({"sessionId": session.session_id, "chunks": session.chunks, "count": len(session.chunks)})
+            plan_hash = ""
+            if session.ledger is not None:
+                plan_hash = session.ledger.save_plan(session.chunks, session.base_hash)
+            return tool_result({
+                "sessionId": session.session_id,
+                "chunks": session.chunks,
+                "count": len(session.chunks),
+                "planHash": plan_hash,
+                "source": "deterministic",
+                "reused": False,
+            })
 
         if name == "calib_chunk_context":
             session = require_session(arguments)
@@ -1143,6 +1383,11 @@ def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                 for cue in session.cues
                 if chunk["startIndex"] <= cue.index <= chunk["endIndex"]
             ]
+            base_rev, state_tok, chunk_status = (0, "", "pending")
+            if session.ledger is not None:
+                base_rev, state_tok, chunk_status = session.ledger.chunk_state_token(
+                    chunk["chunkId"], chunk_cue_indices(session, chunk)
+                )
             payload: dict[str, Any] = {
                 "sessionId": session.session_id,
                 "chunkId": chunk["chunkId"],
@@ -1151,6 +1396,9 @@ def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                 "glossary": [],
                 "kb": {},
                 "validationToken": validation_token(session, chunk),
+                "baseRevision": base_rev,
+                "stateToken": state_tok,
+                "chunkStatus": chunk_status,
                 "engine": session.engine_mode,
             }
             if session.engine_mode == "delegate":
@@ -1242,6 +1490,34 @@ def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             errors = [item["message"] for item in violations if not item["overridden"]]
             if errors:
                 return tool_result({"ok": False, "errors": errors, "violations": violations}, "；".join(errors), True)
+            commit_mode = str(arguments.get("mode") or "merge")
+            expected_state_token = arguments.get("expectedStateToken")
+            reason = arguments.get("reason")
+            run_id = str(arguments.get("runId") or "")
+            if session.ledger is not None:
+                res = session.ledger.record_commit(
+                    chunk_id=chunk["chunkId"],
+                    cue_indices=chunk_cue_indices(session, chunk),
+                    changes=normalized,
+                    idempotency_key=idem,
+                    mode=commit_mode,
+                    expected_state_token=str(expected_state_token) if expected_state_token else None,
+                    accepted_overrides=accepted,
+                    reason=str(reason) if reason is not None else None,
+                    run_id=run_id,
+                )
+                if not res.get("ok"):
+                    err_msg = "；".join(res.get("errors") or [str(res.get("error") or "COMMIT_REJECTED")])
+                    return tool_result(res, err_msg, False)
+                session.committed = session.ledger.current_cue_map()
+                session.revision = int(res["revision"])
+                payload = {
+                    **res,
+                    "sessionId": session.session_id,
+                    "overridden": sum(1 for item in violations if item["overridden"]),
+                }
+                session.idempotency[idem] = payload
+                return tool_result(payload)
             for change in normalized:
                 session.committed[int(change["cueIndex"])] = change["text"]
             session.revision += 1
@@ -1256,18 +1532,82 @@ def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             session.idempotency[idem] = payload
             return tool_result(payload)
 
+        if name == "calib_rollback":
+            session = require_session(arguments)
+            if session.read_only:
+                return tool_error("只读会话（SUMMARY）禁止 rollback")
+            if session.ledger is None:
+                return tool_error("当前会话未启用修订账本")
+            scope = arguments.get("scope")
+            if not isinstance(scope, dict):
+                raise ValueError("scope 必须是对象")
+            res = session.ledger.rollback(
+                scope=scope,
+                strategy=str(arguments.get("strategy") or "safe"),
+                resume_after=bool(arguments.get("resumeAfter", False)),
+                dry_run=bool(arguments.get("dryRun", True)),
+                reason=str(arguments.get("reason") or ""),
+                expected_preview_hash=str(arguments["previewHash"]) if arguments.get("previewHash") else None,
+                run_id=str(arguments.get("runId") or ""),
+            )
+            if not res.get("ok"):
+                err_msg = "；".join(res.get("errors") or [str(res.get("error") or "ROLLBACK_FAILED")])
+                return tool_result(res, err_msg, False)
+            if not res.get("dryRun"):
+                session.committed = session.ledger.current_cue_map()
+                session.revision = int(res["revision"])
+            return tool_result({**res, "sessionId": session.session_id})
+
+        if name == "calib_revision_log":
+            session = require_session(arguments)
+            if session.ledger is None:
+                return tool_result({"sessionId": session.session_id, "revision": session.revision, "entries": []})
+            limit = int(arguments.get("limit") or 100)
+            return tool_result({
+                "sessionId": session.session_id,
+                "revision": session.ledger.head.revision,
+                "entries": session.ledger.revision_log(limit),
+            })
+
+        if name == "calib_materialize":
+            session = require_session(arguments)
+            req_rev = arguments.get("revision")
+            target_rev = int(req_rev) if req_rev is not None else None
+            committed_map = session.ledger.cue_map_at_revision(target_rev) if session.ledger is not None else dict(session.committed)
+            text = materialize_srt_text(session, committed_map)
+            digest = sha256_text(text)
+            out_arg = arguments.get("outPath")
+            out_path_str = None
+            if out_arg:
+                out = ensure_output_path(Path(str(out_arg)), session)
+                ledger_mod.atomic_write_text(out, text)
+                out_path_str = str(out)
+            return tool_result({
+                "sessionId": session.session_id,
+                "revision": target_rev if target_rev is not None else session.revision,
+                "sha256": digest,
+                "changedCues": len(committed_map),
+                "outputPath": out_path_str,
+                "text": text if out_path_str is None else None,
+            })
+
         if name == "calib_finalize":
             session = require_session(arguments)
             out = ensure_output_path(Path(str(arguments.get("outPath") or (session.work_dir / f"{session.source_path.stem}.calib.srt"))), session)
-            out.parent.mkdir(parents=True, exist_ok=True)
-            if session.engine_mode == "delegate":
-                adapter = require_adapter()
-                mapping = adapter.zh_mapping(session.e_cues, session.committed)
-                text = adapter.rebuild(session.e_lines, session.e_cues, mapping, session.e_crlf, session.e_bom)
-            else:
-                text = render_srt(session)
-            out.write_text(text, encoding="utf-8", newline="")
-            return tool_result({"outputPath": str(out), "sha256": sha256_text(text), "cueCount": len(session.cues), "changedCues": len(session.committed)})
+            req_rev = arguments.get("revision")
+            target_rev = int(req_rev) if req_rev is not None else None
+            committed_map = session.ledger.cue_map_at_revision(target_rev) if session.ledger is not None else session.committed
+            text = materialize_srt_text(session, committed_map)
+            if session.ledger is not None:
+                ledger_mod.backup_history_output(out, session.ledger.history_dir, session.revision)
+            ledger_mod.atomic_write_text(out, text)
+            return tool_result({
+                "outputPath": str(out),
+                "sha256": sha256_text(text),
+                "cueCount": len(session.cues),
+                "changedCues": len(committed_map),
+                "revision": target_rev if target_rev is not None else session.revision,
+            })
 
         if name == "calib_verify":
             session = require_session(arguments)
@@ -1586,7 +1926,8 @@ def _llm_chat(argv: list[str]) -> int:
         ]
         config = _load_llm_config(data_dir)
         max_tokens = int(request.get("maxTokens") or config["config"].get("calib_max_tokens") or 8192)
-        max_tokens = max(512, min(32768, max_tokens))
+        # 自动匹配的是模型官方最大输出（deepseek-v4.1-flash 393216 等），硬上限放宽到 1M。
+        max_tokens = max(512, min(1048576, max_tokens))
         temperature = float(request.get("temperature", 0.2))
         temperature = max(0.0, min(1.0, temperature))
         timeout_ms = int(os.environ.get("VT_CALIB_LLM_TIMEOUT_MS") or 180000)
@@ -1605,20 +1946,18 @@ def _llm_chat(argv: list[str]) -> int:
         # 接口只认 low/medium/high；xhigh/max 归到 high，空值不传。
         if effort not in ("low", "medium", "high"):
             effort = "high" if effort in ("xhigh", "max") else ""
-        base_body: dict[str, Any] = {
+        body_obj: dict[str, Any] = {
             "model": config["model"],
             "messages": messages,
             "temperature": temperature,
             "max_tokens": max_tokens,
             "stream": False,
         }
-        body_obj = dict(base_body)
         if thinking:
             # 兼容模式（DashScope 系）用 enable_thinking；仍不支持时下一次请求去掉它重试。
             body_obj["enable_thinking"] = True
             if effort in ("low", "medium", "high"):
                 body_obj["reasoning_effort"] = effort
-        body = json.dumps(body_obj, ensure_ascii=False).encode("utf-8")
         def post(raw_body: bytes) -> dict[str, Any]:
             req = urllib.request.Request(
                 _chat_endpoint(config["base_url"]),
@@ -1632,18 +1971,27 @@ def _llm_chat(argv: list[str]) -> int:
             with urllib.request.urlopen(req, timeout=timeout_s) as response:  # noqa: S310 - 用户配置的 AI 端点
                 return json.loads(response.read().decode("utf-8"))
 
-        try:
-            payload = post(body)
-        except urllib.error.HTTPError as exc:
-            detail = _redact_secret(exc.read().decode("utf-8", "replace"))[:300]
-            # 端点不认思考参数时退回普通请求，不让一个可选开关把整个作业打死。
-            if thinking and exc.code in (400, 422):
-                payload = post(json.dumps(base_body, ensure_ascii=False).encode("utf-8"))
-                thinking = False
-            else:
+        while True:
+            body = json.dumps(body_obj, ensure_ascii=False).encode("utf-8")
+            try:
+                payload = post(body)
+                break
+            except urllib.error.HTTPError as exc:
+                detail = _redact_secret(exc.read().decode("utf-8", "replace"))[:300]
+                # 端点不认思考参数时退回普通请求，不让一个可选开关把整个作业打死。
+                if thinking and exc.code in (400, 422):
+                    thinking = False
+                    body_obj.pop("enable_thinking", None)
+                    body_obj.pop("reasoning_effort", None)
+                    continue
+                # 个别网关只接受比模型上限更小的 max_tokens：报错里提到 token 就减半重试。
+                if exc.code in (400, 413, 422) and "token" in detail.lower() and max_tokens > 1024:
+                    max_tokens = max(1024, max_tokens // 2)
+                    body_obj["max_tokens"] = max_tokens
+                    continue
                 raise RuntimeError(f"LLM HTTP {exc.code}：{detail}") from exc
-        except urllib.error.URLError as exc:
-            raise RuntimeError(f"LLM 连接失败：{exc.reason}") from exc
+            except urllib.error.URLError as exc:
+                raise RuntimeError(f"LLM 连接失败：{exc.reason}") from exc
         if isinstance(payload, dict) and isinstance(payload.get("error"), dict):
             raise RuntimeError("LLM 接口报错：" + _redact_secret(str(payload["error"].get("message") or ""))[:300])
         choices = payload.get("choices") if isinstance(payload, dict) else None

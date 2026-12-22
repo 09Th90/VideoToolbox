@@ -23,12 +23,18 @@ import {
   discoverAiModels,
   resetDiscoverCache
 } from '../../apps/desktop/src/main/services/ai-discover'
-import { readCalibContextTokens } from '../../apps/desktop/src/main/services/calib-ai-config'
+import {
+  readCalibContextTokens,
+  resolveCalibMaxOutputTokens
+} from '../../apps/desktop/src/main/services/calib-ai-config'
 import {
   applySettingsRequest,
   invalidateSettingsStore,
-  readSettingsStore
+  readSettingsStore,
+  writeAiDiscovered
 } from '../../apps/desktop/src/main/services/settings-store'
+import { fallbackCaps, recommendOutputTokens } from '../../apps/desktop/src/shared/ai-model-caps'
+import { contextLabel } from '../../apps/desktop/src/renderer/src/features/settings/schema/context-label'
 
 function tempStore(): { root: string; restore: () => void } {
   const cwd = process.cwd()
@@ -209,6 +215,118 @@ test('上下文解析：手动覆盖 > 发现快照（同模型）> 启发兜底
     assert.equal(readCalibContextTokens({ env: {} }), 64000)
     // env 门禁覆盖口优先于手动
     assert.equal(readCalibContextTokens({ env: { VT_CALIB_CONTEXT_TOKENS: '32000' } }), 32000)
+  } finally {
+    store.restore()
+  }
+})
+
+test('长上下文系列：auto 自动匹配模型最大上下文（deepseek-v4/v4.1、glm-5、qwen3.6+/qwen4）', () => {
+  assert.equal(fallbackCaps('deepseek-v4.1-flash-1214').contextTokens, 1_000_000)
+  assert.equal(fallbackCaps('deepseek-v4-pro').contextTokens, 1_000_000)
+  assert.equal(fallbackCaps('deepseek-chat').contextTokens, 128_000)
+  assert.equal(fallbackCaps('glm-5.4').contextTokens, 1_048_576)
+  assert.equal(fallbackCaps('glm-5.3').contextTokens, 1_048_576)
+  assert.equal(fallbackCaps('glm-4.7').contextTokens, 200_000)
+  assert.equal(fallbackCaps('qwen3.8-max').contextTokens, 1_000_000)
+  assert.equal(fallbackCaps('qwen4-max').contextTokens, 1_000_000)
+  assert.equal(fallbackCaps('qwen-max').contextTokens, 128_000)
+  // 展示文案：1M 系列不再显示成 1000K / 裸数字
+  assert.equal(contextLabel(1_000_000), '1M')
+  assert.equal(contextLabel(1_048_576), '1M')
+  assert.equal(contextLabel(128_000), '128K')
+})
+
+test('自动模式跟随当前兜底表：旧 fallback 快照不钉死，端点 metadata 仍优先', async () => {
+  const store = tempStore()
+  try {
+    applySettingsRequest({ ai: { baseUrl: BASE, textModel: 'deepseek-v4.1-flash-1214', contextTokens: 0 } })
+    // 旧模型的 fallback 快照（128K）不影响当前模型
+    writeAiDiscovered({
+      model: 'deepseek-v4.1-flash-1017',
+      contextTokens: 128000,
+      efforts: ['low', 'medium', 'high'],
+      source: 'fallback',
+      at: '2026-12-19T13:43:37.076Z',
+      models: [{ id: 'deepseek-v4.1-flash-1214' }]
+    })
+    assert.equal(readCalibContextTokens({ env: {} }), 1_000_000)
+
+    // 同模型但 source=fallback 的旧快照同样不沿用，按当前兜底表重算
+    writeAiDiscovered({
+      model: 'deepseek-v4.1-flash-1214',
+      contextTokens: 128000,
+      efforts: ['low', 'medium', 'high'],
+      source: 'fallback',
+      at: '2026-12-19T13:43:37.076Z',
+      models: [{ id: 'deepseek-v4.1-flash-1214' }]
+    })
+    assert.equal(readCalibContextTokens({ env: {} }), 1_000_000)
+
+    // 端点确实返回 metadata 时，仍以端点为准
+    resetDiscoverCache()
+    const endpoint = await discoverAiModels(
+      {},
+      { fetchImpl: async () => jsonResponse({ data: [{ id: 'deepseek-v4.1-flash-1214', context_length: 512000 }] }) }
+    )
+    assert.equal(endpoint.source, 'endpoint')
+    assert.equal(readCalibContextTokens({ env: {} }), 512000)
+
+    // 端点只有模型列表、没有 metadata → fallback 记录也按模型表给 1M
+    resetDiscoverCache()
+    const noMeta = await discoverAiModels(
+      {},
+      { fetchImpl: async () => jsonResponse({ data: [{ id: 'deepseek-v4.1-flash-1214' }] }) }
+    )
+    assert.equal(noMeta.source, 'fallback')
+    assert.equal(noMeta.discovered?.contextTokens, 1_000_000)
+  } finally {
+    store.restore()
+  }
+})
+
+test('输出上限自动匹配：模型最大输出（deepseek-v4.1 393216）+ 端点 metadata 优先 + 手动覆盖优先', async () => {
+  const store = tempStore()
+  try {
+    applySettingsRequest({ ai: { baseUrl: BASE, textModel: 'deepseek-v4.1-flash-1214', contextTokens: 0 } })
+    // 无发现快照 → 兜底表模型最大输出 393216（不再被 32768 钳制）
+    assert.equal(resolveCalibMaxOutputTokens({ env: {}, manualMaxTokens: 0 }), 393_216)
+    assert.equal(recommendOutputTokens('deepseek-v4.1-flash-1214'), 393_216)
+    assert.equal(recommendOutputTokens('glm-5.4'), 131_072)
+    assert.equal(recommendOutputTokens('qwen4-max'), 262_144)
+    assert.equal(recommendOutputTokens('qwen3.8-flash'), 131_072)
+    assert.equal(recommendOutputTokens('deepseek-chat'), 32_768)
+
+    // 手动覆盖优先；超绝对上限夹到 1M
+    assert.equal(resolveCalibMaxOutputTokens({ env: {}, manualMaxTokens: 65536 }), 65_536)
+    assert.equal(resolveCalibMaxOutputTokens({ env: {}, manualMaxTokens: 2_000_000 }), 1_048_576)
+
+    // 端点返回 max_output_tokens → source=endpoint，快照保留 maxOutputTokens 并优先于兜底表
+    resetDiscoverCache()
+    const endpoint = await discoverAiModels(
+      {},
+      {
+        fetchImpl: async () =>
+          jsonResponse({ data: [{ id: 'deepseek-v4.1-flash-1214', max_output_tokens: 262144 }] })
+      }
+    )
+    assert.equal(endpoint.source, 'endpoint')
+    assert.equal(endpoint.models.find((m) => m.id === 'deepseek-v4.1-flash-1214')?.maxOutputTokens, 262144)
+    assert.equal(
+      readSettingsStore().ai.discovered?.models[0]?.maxOutputTokens,
+      262144,
+      '快照落盘不得丢 maxOutputTokens'
+    )
+    assert.equal(resolveCalibMaxOutputTokens({ env: {}, manualMaxTokens: 0 }), 262_144)
+
+    // 换模型且未重新发现 → 回落兜底表（不沿用旧模型输出上限）
+    applySettingsRequest({ ai: { textModel: 'qwen3.8-flash' } })
+    assert.equal(resolveCalibMaxOutputTokens({ env: {}, manualMaxTokens: 0 }), 131_072)
+
+    // env 门禁覆盖口优先于手动
+    assert.equal(
+      resolveCalibMaxOutputTokens({ env: { VT_CALIB_LLM_MAX_TOKENS: '8192' }, manualMaxTokens: 65536 }),
+      8192
+    )
   } finally {
     store.restore()
   }

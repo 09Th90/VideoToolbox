@@ -319,11 +319,37 @@ export function useSubtitleWorkspace({
   const [modes, setModes] = useState<CalibModeInfo[]>([...CALIB_MODES])
   const [calibSrc, setCalibSrc] = useState('')
   const [calibOut, setCalibOut] = useState('')
-  const [calibMode, setCalibMode] = useState('bi')
-  const [calibFixEn, setCalibFixEn] = useState(false)
-  const [calibReport, setCalibReport] = useState(true)
-  const [calibStatsOnly, setCalibStatsOnly] = useState(false)
-  const [calibAgentMode, setCalibAgentMode] = useState(false)
+  const [calibPrefs] = useState(() => {
+    try {
+      const raw = window.localStorage.getItem('vt.calib.options.v1')
+      if (!raw) return null
+      const parsed = JSON.parse(raw) as Record<string, unknown>
+      return parsed && typeof parsed === 'object' ? parsed : null
+    } catch {
+      return null
+    }
+  })
+  const [calibMode, setCalibMode] = useState(() => (typeof calibPrefs?.mode === 'string' && calibPrefs.mode ? calibPrefs.mode : 'bi'))
+  const [calibFixEn, setCalibFixEn] = useState(() => typeof calibPrefs?.fixEn === 'boolean' ? calibPrefs.fixEn : false)
+  const [calibReport, setCalibReport] = useState(() => typeof calibPrefs?.report === 'boolean' ? calibPrefs.report : true)
+  const [calibStatsOnly, setCalibStatsOnly] = useState(() => typeof calibPrefs?.statsOnly === 'boolean' ? calibPrefs.statsOnly : false)
+  const [calibAgentMode, setCalibAgentMode] = useState(() => typeof calibPrefs?.agentMode === 'boolean' ? calibPrefs.agentMode : false)
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        'vt.calib.options.v1',
+        JSON.stringify({
+          mode: calibMode,
+          fixEn: calibFixEn,
+          report: calibReport,
+          statsOnly: calibStatsOnly,
+          agentMode: calibAgentMode
+        })
+      )
+    } catch {
+      /* 忽略 storage 不可用 */
+    }
+  }, [calibMode, calibFixEn, calibReport, calibStatsOnly, calibAgentMode])
   const [calibJobId, setCalibJobId] = useState('')
   const [calibJobState, setCalibJobState] = useState<CalibJobState | 'idle'>('idle')
   const [calibProgress, setCalibProgress] = useState(0)
@@ -777,10 +803,64 @@ export function useSubtitleWorkspace({
   }, [events, pushLog])
 
   // CalibAgent 事件：只接受当前作业，完成/失败/取消时收口 busy。
+  // 渲染进程崩溃重载后，先向主进程查询进行中的校准作业并恢复界面状态。
   useEffect(() => {
     const client = window.vt?.calibAgent
     if (!client) return
-    return client.onEvent((event: CalibAgentEvent) => {
+    let alive = true
+    const nonTerminalEvents = new Set([
+      'job.started',
+      'stage',
+      'step',
+      'propose',
+      'reasoning',
+      'commit',
+      'validation',
+      'consistency',
+      'resumed'
+    ])
+    void client
+      .status()
+      .then((result) => {
+        if (!alive || !result.ok || !Array.isArray(result.jobs)) return
+        if (calibJobRef.current) return
+        const active = result.jobs
+          .filter((job) => job.state === 'queued' || job.state === 'running' || job.state === 'cancelling')
+          .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0]
+        if (!active) return
+        calibJobRef.current = active.jobId
+        calibInputRef.current = {
+          src: active.sourcePath || '',
+          out: active.outputPath || '',
+          roundNo: active.roundNo
+        }
+        setCalibAgentMode(true)
+        setCalibJobId(active.jobId)
+        setCalibJobState(active.state)
+        setCalibStage(active.stage || '后台校准进行中')
+        const pct =
+          active.chunks > 0
+            ? Math.min(95, Math.max(10, Math.round((active.commits / active.chunks) * 95)))
+            : 10
+        setCalibProgress(pct)
+        if (active.sourcePath) setCalibSrc((current) => current || active.sourcePath)
+        if (active.outputPath) setCalibOut((current) => current || active.outputPath || '')
+        if (active.mode) setCalibMode((current) => current || active.mode)
+        setBusy((previous) => ({ ...previous, calib: true }))
+        pushLog('calib', `[恢复] 已接管后台进行中的校准任务：${active.jobId}`, 'info')
+      })
+      .catch(() => {
+        // 静默忽略恢复查询失败，不影响手动发起新任务。
+      })
+    const offEvent = client.onEvent((event: CalibAgentEvent) => {
+      if (!calibJobRef.current && event.jobId && nonTerminalEvents.has(event.type)) {
+        calibJobRef.current = event.jobId
+        setCalibAgentMode(true)
+        setCalibJobId(event.jobId)
+        setCalibJobState('running')
+        setBusy((previous) => ({ ...previous, calib: true }))
+        pushLog('calib', `[恢复] 已从事件流接管后台校准任务：${event.jobId}`, 'info')
+      }
       if (event.jobId !== calibJobRef.current) return
       if (event.type === 'stage') {
         const stage = event.state || '处理中'
@@ -812,6 +892,64 @@ export function useSubtitleWorkspace({
         const preview = lines.slice(0, 6).join(' / ').slice(0, 600)
         const more = lines.length > 6 || text.length > 600 ? ' …' : ''
         pushLog('calib', `[思考] ${preview}${more}`, 'dim')
+        return
+      }
+      if (event.type === 'step') {
+        const step = event.state || ''
+        if (step === 'plan.cache') {
+          const data = (event.data ?? {}) as {
+            action?: string
+            prefixTokens?: number
+            dynamicReserve?: number
+            cues?: number
+            chunks?: number
+          }
+          const tokens = typeof data.prefixTokens === 'number' ? `前缀 ${data.prefixTokens} tokens` : ''
+          const reserve = typeof data.dynamicReserve === 'number' ? ` · 预留 ${data.dynamicReserve}` : ''
+          const scope =
+            typeof data.cues === 'number' || typeof data.chunks === 'number'
+              ? ` · ${data.cues ?? 0} 条 / ${data.chunks ?? 0} 块`
+              : ''
+          const detail = [tokens, reserve, scope].join('')
+          pushLog('calib', `[缓存] ${data.action || 'init'}${detail ? ` · ${detail.replace(/^ · /, '')}` : ''}`, 'dim')
+          return
+        }
+        if (step === 'chunk.propose.started') {
+          const data = (event.data ?? {}) as { window?: { start?: number; size?: number }; worker?: number }
+          const worker = typeof data.worker === 'number' ? `worker ${data.worker}` : ''
+          const win =
+            data.window && typeof data.window.start === 'number' && typeof data.window.size === 'number'
+              ? `窗口 ${data.window.start + 1}–${data.window.start + data.window.size}`
+              : ''
+          const meta = [worker, win].filter(Boolean).join('，')
+          pushLog('calib', `[提议] ${event.chunkId || ''} 开始${meta ? `（${meta}）` : ''}`, 'dim')
+          return
+        }
+        if (step === 'chunk.propose.finished') {
+          const data = (event.data ?? {}) as {
+            ok?: boolean
+            changes?: number
+            error?: string
+            cacheHit?: boolean
+            fastPath?: boolean
+            budgetSkipped?: boolean
+          }
+          if (data.fastPath) {
+            pushLog('calib', `[提议] ${event.chunkId || ''} 快路径跳过（0 改动）`, 'dim')
+            return
+          }
+          if (data.budgetSkipped) {
+            pushLog('calib', `[提议] ${event.chunkId || ''} 预算耗尽跳过`, 'warn')
+            return
+          }
+          if (data.ok) {
+            const hit = data.cacheHit ? ' · 命中缓存' : ''
+            pushLog('calib', `[提议] ${event.chunkId || ''} 完成（改动 ${data.changes ?? 0} 条${hit}）`, 'info')
+            return
+          }
+          pushLog('calib', `[提议] ${event.chunkId || ''} 失败：${data.error ?? '未知错误'}`, 'warn')
+          return
+        }
         return
       }
       if (event.type === 'propose') {
@@ -936,6 +1074,10 @@ export function useSubtitleWorkspace({
         pushLog('calib', '[取消] 作业已停止；可从检查点恢复。', 'warn')
       }
     })
+    return () => {
+      alive = false
+      offEvent()
+    }
   }, [pushLog])
 
   // 片源模式 + ffmpeg 自检；服务失败只记录，不阻止页面。
@@ -1211,7 +1353,7 @@ export function useSubtitleWorkspace({
     )
     if (!confirmed) {
       pushLog('translate', '[批量] 已取消', 'dim')
-      if (/\.srt$/i.test(first)) {
+      if (isTranslateSubtitleFile(first)) {
         const result = await readSubtitlePath(api, first)
         if (result.ok) return applyTranslateFile(result)
       }

@@ -761,7 +761,103 @@
   line-height: 1.5;
   color: var(--text-faint);
 }
+/* 校准组「输出（单次上限）」自动匹配行：数字框收窄，给「改回自动」按钮留位；来源徽标换行显示 */
+#page-settings .grp-calib .oc-row .stg-inline .input { flex: 0 0 120px; width: 120px; }
+#page-settings .grp-calib .oc-row .oc-badge {
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--text-faint);
+  white-space: normal;
+  word-break: break-word;
+}
 .ms-foot { margin-top: 2px; }
+
+/* AI 校准（Agent级）：参数区双列对齐，开关区统一成紧凑卡片行 */
+#page-settings .grp-calib .stg-fields.stg-cols-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+  row-gap: 10px;
+}
+#page-settings .grp-calib .field-row {
+  height: auto;
+  min-height: 32px;
+  align-items: center;
+  gap: 10px;
+}
+#page-settings .grp-calib .field-label {
+  flex: 0 0 116px;
+  width: 116px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+#page-settings .grp-calib .ctl,
+#page-settings .grp-calib .stg-field-body,
+#page-settings .grp-calib .stg-inline {
+  height: auto;
+  min-height: 30px;
+}
+#page-settings .grp-calib .input,
+#page-settings .grp-calib .spin {
+  height: 30px;
+}
+#page-settings .grp-calib .combo {
+  height: 30px;
+  width: 100%;
+  min-width: 0;
+}
+#page-settings .grp-calib .combo-trigger {
+  width: 100%;
+}
+#page-settings .grp-calib .stg-control {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+#page-settings .grp-calib .field-row.has-chips {
+  align-items: flex-start;
+}
+#page-settings .grp-calib .field-row.has-chips .field-label {
+  line-height: 30px;
+}
+#page-settings .grp-calib .field-row.has-chips .stg-inline {
+  flex: 0 0 auto;
+}
+#page-settings .grp-calib .field-row.has-chips .stg-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* 布尔开关统一排成左右对齐的紧凑条目，避免长短标签导致开关位置参差不齐 */
+#page-settings .grp-calib .field-row:has(.switch) {
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  background: var(--bg-soft, rgba(255, 255, 255, 0.03));
+  justify-content: space-between;
+}
+#page-settings .grp-calib .field-row:has(.switch) .field-label {
+  flex: 1 1 auto;
+  width: auto;
+  white-space: nowrap;
+}
+#page-settings .grp-calib .field-row:has(.switch) .ctl,
+#page-settings .grp-calib .field-row:has(.switch) .stg-field-body,
+#page-settings .grp-calib .field-row:has(.switch) .stg-inline {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+#page-settings .grp-calib .field-row:has(.switch) .switch {
+  margin-left: auto;
+}
+#page-settings .grp-calib .stg-actions {
+  margin-top: 14px;
+}
+@media (max-width: 900px) {
+  #page-settings .grp-calib .stg-fields.stg-cols-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 
 
 

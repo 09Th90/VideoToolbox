@@ -399,7 +399,8 @@ def encode_burn(ffmpeg: Path, ass: Path, source: Path, out: Path,
         cmd += ["-c:v", "hevc_nvenc", "-preset", nv_preset,
                 # tune hq 关掉 NVENC 默认的速度优先启发式；双 AQ 把码率往暗部、
                 # 渐变、文字边缘倾斜；lookahead 32 帧减少场景切换处的糊块。
-                "-tune", "hq", "-spatial-aq", "1", "-temporal-aq", "1",
+                "-tune", "hq", "-spatial-aq", "1", "-temporal-aq", "0",
+                "-aq-strength", "6",
                 "-rc-lookahead", "32", "-b_ref_mode", "middle",
                 "-tag:v", "hvc1"]
         if bitrate and bitrate > 0:
@@ -416,8 +417,10 @@ def encode_burn(ffmpeg: Path, ass: Path, source: Path, out: Path,
         if multipass:
             cmd += ["-multipass", "fullres"]
     else:
-        cmd += ["-c:v", "libx264", "-preset", preset or "veryfast",
-                "-crf", str(crf)]
+        cmd += ["-c:v", "libx264", "-preset", preset or "medium",
+                "-crf", str(crf), "-threads", "0",
+                "-profile:v", "high",
+                "-x264-params", "aq-mode=3:aq-strength=1.0:deblock=-1,-1:psy-rd=1.0,0.15"]
     pix_fmt = "p010le" if (ten_bit and encoder in ("nvenc", "hevc_nvenc")) else "yuv420p"
     if ten_bit and encoder in ("nvenc", "hevc_nvenc"):
         cmd += ["-profile:v", "main10"]

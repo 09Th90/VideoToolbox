@@ -63,6 +63,7 @@ from features.pipeline.agent_host_client import (
     load_proposer,
     resolve_host_paths,
 )
+from features.pipeline import calib_progress as _calib_progress
 
 # ---------- 状态与常量 ----------
 WAITING, READY, RUNNING, DONE, FAILED, SKIPPED, CANCELLED = (
@@ -361,6 +362,83 @@ def _heal_no_content(job):
                    "auto_skip": False, "no_content": True})
 
 
+def _srt_has_cues(path):
+    """安全检测 SRT 文件是否确实包含至少一条有效字幕块。"""
+    if not path or not str(path).lower().endswith(".srt") or not os.path.isfile(path):
+        return False
+    try:
+        return bool(_parse_srt_cues(engine.read_text_any(path)))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _reset_downstream_stages(job, after_key, states=None):
+    """把 chain 中 ``after_key`` 之后的阶段复位为 WAITING（返回复位数量）。"""
+    if not job.chain_contains(after_key):
+        return 0
+    idx = job.chain.index(after_key)
+    reset_count = 0
+    for key in job.chain[idx + 1:]:
+        st = job.stages.get(key)
+        if not st:
+            continue
+        if states is not None and st.get("state") not in states:
+            continue
+        st.update({"state": WAITING, "error": "", "reason": "",
+                   "auto_skip": False, "no_content": False,
+                   "recover": 0, "ts": time.time()})
+        reset_count += 1
+    return reset_count
+
+
+def _heal_stale_no_content(job):
+    """自愈「上游已有有效字幕，但下游仍停在旧的 no_content 跳过态」。
+
+    典型故障（2026-12-21 实机）：`transcribe` 产出了 130KB 有效字幕（ts 更新），
+    但此前某次运行已把 `translate / calib1 / calib2 / publish` 写成
+    `skipped (no_content=True, auto_skip=False)`，`package` 也已 `done`——
+    任务卡片长期误报「已跳过：字幕没有可翻译的正文」。
+    另外修复 `publish` 因 AI 未启用而误标 `no_content=True` 的历史状态。
+    """
+    healed = False
+    # 1) 历史 publish「AI 未启用」不属于无内容跳过
+    pub_st = job.stages.get(STAGE_PUBLISH) or {}
+    if (pub_st.get("state") == SKIPPED and pub_st.get("no_content")
+            and "AI 未启用" in str(pub_st.get("reason") or "")):
+        pub_st["no_content"] = False
+        healed = True
+
+    # 2) 上游已完成并产出有效 SRT，但下游还停在无内容跳过态 → 级联复位
+    tr_st = job.stages.get(STAGE_TRANSLATE) or {}
+    tr_out = str(tr_st.get("out") or "")
+    ts_st = job.stages.get(STAGE_TRANSCRIBE) or {}
+    ts_out = str(ts_st.get("out") or "")
+    src_for_tr = _pick_source_srt(job, for_translate=True)
+    has_src_for_tr = _srt_has_cues(src_for_tr)
+    has_ts_srt = ts_st.get("state") == DONE and _srt_has_cues(ts_out)
+    has_tr_srt = tr_st.get("state") == DONE and _srt_has_cues(tr_out)
+
+    stale_from = None
+    if tr_st.get("state") == SKIPPED and tr_st.get("no_content"):
+        if has_src_for_tr or has_ts_srt:
+            stale_from = STAGE_TRANSLATE
+    c1_st = job.stages.get(STAGE_CALIB1) or {}
+    if stale_from is None and c1_st.get("state") == SKIPPED and c1_st.get("no_content"):
+        if has_tr_srt or has_ts_srt or _srt_has_cues(job.srt()):
+            stale_from = STAGE_CALIB1
+    if stale_from is not None and job.chain_contains(stale_from):
+        idx = job.chain.index(stale_from)
+        for key in job.chain[idx:]:
+            st = job.stages.get(key)
+            if not st or st.get("state") == RUNNING:
+                continue
+            st.update({"state": WAITING, "error": "", "reason": "",
+                       "auto_skip": False, "no_content": False,
+                       "recover": 0, "ts": time.time()})
+            healed = True
+    return healed
+
+
 def _stage_download_ready(job, registry):
     """下载完成：链接任务有 URL 就绪（执行时真正去下载）；
     目录任务要求视频已落盘（连续两次观察内容未变 + 同目录无 .part）。"""
@@ -598,7 +676,9 @@ def _stage_transcribe_run(job, ctx):
 
 
 def _stage_translate_ready(job, registry):
-    """有原文字幕才翻译；双语或中文字幕直接跳过。"""
+    """有原文字幕才翻译；双语或中文字幕直接跳过；转录未结束前不抢跑。"""
+    if job.chain_contains(STAGE_TRANSCRIBE) and job.state(STAGE_TRANSCRIBE) in (WAITING, READY, RUNNING):
+        return False
     src = _pick_source_srt(job, for_translate=True)
     if not src or _is_bilingual_srt(src):
         return False
@@ -619,7 +699,9 @@ def _stage_translate_run(job, ctx):
 
 
 def _stage_calib1_ready(job, registry):
-    """字幕校准（脚本基线）：有 srt 就校准（翻译产物优先，其次原始字幕）。"""
+    """字幕校准（脚本基线）：有 srt 就校准（翻译产物优先，其次原始字幕）；转录未结束前不抢跑。"""
+    if job.chain_contains(STAGE_TRANSCRIBE) and job.state(STAGE_TRANSCRIBE) in (WAITING, READY, RUNNING):
+        return False
     return bool(_pick_source_srt(job) or job.srt())
 
 
@@ -706,6 +788,261 @@ def _resolve_chunk_concurrency(raw):
     return max(1, min(4, value))
 
 
+_CALIB_ROUND_LABELS = {"R1": "一校", "R2": "二校"}
+
+
+class _CalibEventTailer:
+    """增量 tail 校准 run.events.jsonl，把关键事件转成「流水线日志」。
+
+    只看不改：任何异常都停用（disabled=True），但会尝试通过 log 留一行错误原因，
+    绝不向上抛异常影响轮询与取消。
+    * 首次 poll 静默播种已有事件里的 done/total（resume 后进度仍是真实的 n/总数），
+      只对 attach 之后新写入的事件打日志；
+    * 有 ``revisions/`` 修订账本（v1.3）时，done/total/cue 权重以账本 head +
+      plan.json 为唯一权威（2026-12-22）：同一 lineage 的事件文件追加写，续跑/重启
+      会残留旧 run 的 COMMIT、resume.replay 又不会重发 COMMIT；只按事件累计会把
+      已作废的提交也计入、并让并发提交的几行日志卡在同一个分子上。没有账本的
+      旧目录才按事件流增量累计；
+    * 新事件：chunk.propose.finished（成功→改动数；失败→错误原因）、
+      step.finished COMMIT（提交进度 n/总块数）、chunk.skipped（跳过原因）。
+    """
+
+    def __init__(self, path, log, label, work_dir=None):
+        self.path = path
+        self.log = log
+        self.label = label
+        # 轮次目录（.../lineage/<id>/<round>）：revisions/ 与 run.events.jsonl 同级
+        self.work_dir = work_dir or os.path.dirname(os.path.abspath(path))
+        self.offset = None      # None = 尚未 attach
+        self.partial = b""
+        self.done = set()
+        self.total = 0
+        self.plan_ids = set()
+        self.cue_counts = {}
+        self.cue_total = 0
+        self.generation = None
+        self.disabled = False
+        # 账本优先：revisions/ 存在时以账本 head 为准（见 calib_progress）
+        self.ledger_mode = False
+        self._progress_cache = {}
+        self._resume_note = False
+
+    def poll(self):
+        if self.disabled:
+            return
+        try:
+            self._poll()
+        except Exception as exc:  # noqa: BLE001
+            self.disabled = True
+            try:
+                self.log("[%s] 事件监听已停用：%s" % (self.label, exc))
+            except Exception:  # noqa: BLE001
+                pass
+
+    def _sync_from_ledger(self):
+        """把 done/total/cue 权重同步为账本 head；有 revisions/ 时返回 True。"""
+        try:
+            prog = _calib_progress.read_progress(self.work_dir, cache=self._progress_cache)
+        except Exception:  # noqa: BLE001
+            return False
+        if prog.get("source") != "ledger":
+            self.ledger_mode = False
+            return False
+        self.ledger_mode = True
+        self.plan_ids = set(str(cid) for cid in (prog.get("planIds") or []))
+        self.total = int(prog.get("chunkTotal") or 0)
+        self.cue_counts = dict(prog.get("cueCounts") or {})
+        self.cue_total = int(prog.get("cueTotal") or 0)
+        self.done = set(str(cid) for cid in (prog.get("doneIds") or []))
+        return True
+
+    def _poll(self):
+        if self.offset is None:
+            self._seed()
+            return
+        try:
+            size = os.path.getsize(self.path)
+        except OSError:
+            return
+        if size < self.offset:
+            # 文件被重写（新一轮）：清零后从头按新事件上报
+            self.offset = 0
+            self.partial = b""
+            self.done = set()
+            self.total = 0
+            self.plan_ids = set()
+            self.cue_counts = {}
+            self.cue_total = 0
+            self.generation = None
+            self.ledger_mode = False
+            self._resume_note = False
+        if size == self.offset:
+            return
+        with open(self.path, "rb") as fh:
+            fh.seek(self.offset)
+            data = fh.read(size - self.offset)
+        self.offset += len(data)
+        for raw in self._split_lines(data):
+            self._consume(raw, emit=True)
+        # 账本为唯一权威：批末对账，修正漏事件 / 账本被外部回滚等漂移
+        self._sync_from_ledger()
+        if self._resume_note:
+            self._resume_note = False
+            if self.total > 0 and self.done:
+                self.log("[%s] 继续上次：已完成 %d/%d 块（%d%%）"
+                         % (self.label, len(self.done), self.total, self._pct()))
+
+    def _seed(self):
+        try:
+            with open(self.path, "rb") as fh:
+                data = fh.read()
+        except OSError:
+            self.offset = 0
+            self._sync_from_ledger()
+            return
+        tail = b""
+        if data and not data.endswith(b"\n"):
+            tail = data[data.rfind(b"\n") + 1:]
+        body = data[: len(data) - len(tail)]
+        self.offset = len(body)
+        self.partial = tail
+        for raw in body.splitlines():
+            self._consume(raw, emit=False)
+        # 账本优先：历史事件里残留的旧 run COMMIT 不能进入 done 的起点
+        self._sync_from_ledger()
+
+    def _split_lines(self, data):
+        buf = self.partial + data
+        lines = buf.split(b"\n")
+        self.partial = lines.pop()
+        return lines
+
+    def _pct(self):
+        if self.cue_total > 0 and self.cue_counts:
+            cue_done = sum(self.cue_counts.get(cid, 0) for cid in self.done)
+            return int(round(cue_done * 100.0 / self.cue_total))
+        return int(round(len(self.done) * 100.0 / self.total)) if self.total else 0
+
+    def _consume(self, raw, emit):
+        raw = raw.strip()
+        if not raw:
+            return
+        try:
+            event = json.loads(raw.decode("utf-8", errors="replace"))
+        except ValueError:
+            return
+        if not isinstance(event, dict):
+            return
+        etype = event.get("type")
+        state = event.get("state")
+        chunk = str(event.get("chunkId") or "")
+        data = event.get("data") if isinstance(event.get("data"), dict) else {}
+        if etype == "run.started" or (etype == "step.finished" and state == "OPEN"):
+            # 新 run / 续跑会话打开：账本可能被重建或续上，先与账本 head 对齐
+            self._sync_from_ledger()
+            return
+        if etype == "resume.replay":
+            # 账本续跑：已提交块只回放 resume.replay，不重发 COMMIT 事件；
+            # 这里补齐 done，后续「提交」日志的分子才不会少算/错位
+            if self._sync_from_ledger() and emit:
+                self._resume_note = True
+            return
+        if etype == "state.entered" and state == "PLAN":
+            if emit:
+                self.log("[%s] 正在规划分块…" % self.label)
+            return
+        if etype == "step.finished" and state == "PLAN":
+            chunks = data.get("chunks")
+            if isinstance(chunks, list):
+                new_gen = data.get("generation")
+                new_ids = {
+                    str(c.get("chunkId"))
+                    for c in chunks
+                    if isinstance(c, dict) and c.get("chunkId")
+                }
+                if (new_gen is not None and self.generation is not None and new_gen != self.generation) or (
+                    self.plan_ids and new_ids and new_ids != self.plan_ids
+                ):
+                    self.done = {cid for cid in self.done if cid in new_ids}
+                self.generation = new_gen
+                self.plan_ids = new_ids
+                self.total = len(chunks)
+                self.cue_counts = {
+                    str(c.get("chunkId")): int(c.get("cueCount") or 0)
+                    for c in chunks
+                    if isinstance(c, dict) and c.get("chunkId")
+                }
+                self.cue_total = sum(self.cue_counts.values())
+                if emit:
+                    src = data.get("source")
+                    if src == "ai":
+                        ptok = data.get("prefixTokens")
+                        extra = "（prefix %s tokens）" % ptok if ptok else ""
+                        self.log("[%s] AI 分块完成：%d 块%s" % (self.label, self.total, extra))
+                    elif src == "fallback":
+                        reason = data.get("fallbackReason") or "未知原因"
+                        self.log("[%s] AI 分块失败，已回退确定性分块：%s（%d 块）"
+                                 % (self.label, reason, self.total))
+            return
+        if etype == "plan.cache":
+            if emit:
+                action = str(data.get("action") or "")
+                labels = {"warm": "预热前缀缓存", "renew": "续期前缀缓存", "rewarm": "缓存已过期，重新预热", "miss": "前缀缓存未命中"}
+                self.log("[%s] [缓存] %s" % (self.label, labels.get(action, action)))
+            return
+        if etype in ("rollback.finished", "revision.rollback"):
+            affected = data.get("affectedChunks") or []
+            for cid in affected:
+                self.done.discard(str(cid))
+            if chunk:
+                self.done.discard(chunk)
+            if emit:
+                reverted = data.get("revertedCues", 0)
+                target = chunk or ",".join(str(c) for c in affected)
+                self.log("[%s] [回滚] %s 还原 %s 条 cue（当前 %d/%d 块，%d%%）"
+                         % (self.label, target, reverted, len(self.done), self.total, self._pct()))
+            return
+        if etype == "step.finished" and state == "COMMIT":
+            if not chunk:
+                return
+            if not self.plan_ids or chunk in self.plan_ids:
+                self.done.add(chunk)
+            if emit:
+                self.log("[%s] 提交 %s（%d/%d 块，%d%%）"
+                         % (self.label, chunk, len(self.done), self.total, self._pct()))
+            return
+        if etype == "chunk.propose.finished":
+            if not emit:
+                return
+            if data.get("ok"):
+                self.log("[%s] %s 提议完成（改动 %s 处）"
+                         % (self.label, chunk, data.get("changes", 0)))
+            else:
+                self.log("[%s] %s 提议失败：%s"
+                         % (self.label, chunk, data.get("error") or "未知错误"))
+            return
+        if etype == "chunk.skipped":
+            if emit:
+                self.log("[%s] %s 跳过（保持原文）：%s"
+                         % (self.label, chunk, data.get("reason") or "未知原因"))
+            return
+
+
+def _job_origin_subtitle(job, fallback):
+    """定位任务的原始字幕源。
+
+    R1 的 src 就是原始源；R2 的 src 是工作目录里的一校产物（...calib.srt），
+    原始源仍在原片目录（job.source_path / files.subtitle）。Agent Host 建立
+    谱系时需要原始源，显式传给 rootPath，不能再假设原始源与产物同目录。
+    """
+    candidates = [getattr(job, "source_path", "")]
+    candidates.extend((getattr(job, "files", {}) or {}).get("subtitle") or [])
+    for candidate in candidates:
+        if candidate and os.path.isfile(candidate):
+            return candidate
+    return fallback
+
+
 def _run_agent_round(job, ctx, src, round_name, out):
     """通过 TS Agent Host 执行一轮校准，等待该轮结算。"""
     host = ctx.pipeline.agent_host()
@@ -724,6 +1061,8 @@ def _run_agent_round(job, ctx, src, round_name, out):
         os.environ.get("VT_CALIB_CHUNK_CONCURRENCY", "3"))
     params = {
         "sourcePath": src,
+        # 原始源锚点：二校的 src 是工作目录的一校产物，原始源在 job.source_path。
+        "rootPath": _job_origin_subtitle(job, src),
         "mode": mode,
         "workRoot": WORK_ROOT,
         "outputDir": os.path.dirname(out),
@@ -757,6 +1096,18 @@ def _run_agent_round(job, ctx, src, round_name, out):
     if not lineage_id:
         raise RuntimeError("Agent Host 未返回 lineageId")
     job.active_lineage_id = lineage_id
+
+    def _new_tailer():
+        # 校准轮内部的逐块进展只写 run.events.jsonl；增量转成流水线日志，
+        # 否则「流水线日志」整个一校期间只有阶段开头一行。
+        # work_dir 同步传给 tailer：有 revisions/ 账本时进度以账本 head 为准。
+        round_dir = os.path.join(WORK_ROOT, "lineage", lineage_id, round_name)
+        return _CalibEventTailer(
+            os.path.join(round_dir, "run.events.jsonl"),
+            ctx.log, _CALIB_ROUND_LABELS.get(round_name, round_name),
+            work_dir=round_dir)
+
+    tailer = _new_tailer()
     # 2026-12-09：轮次预算按 cue 数缩放。固定 30 分钟只够短视频；
     # 45 分钟片（约 1100 cue / 29 块、每块约 4 分钟）需约 2 小时，
     # 固定 deadline 会把健康的长校准误判成超时。
@@ -766,9 +1117,13 @@ def _run_agent_round(job, ctx, src, round_name, out):
         cue_count = 0
     deadline = time.time() + max(1800, cue_count * 10)
     recoveries = 0
+    # 中断轮自动「继续上次」的次数与最近一次已发续跑请求的 interrupted runId。
+    # 同一个中断轮只请求一次，避免 driver 还没登记新 run 时重复计数/重复入队。
+    interrupt_resumes = 0
+    resumed_interrupted_run = None
 
     def start_new_lineage():
-        nonlocal lineage_id
+        nonlocal lineage_id, tailer
         try:
             status = host.lineage_start(params)
         except AgentHostRestarted:
@@ -777,6 +1132,7 @@ def _run_agent_round(job, ctx, src, round_name, out):
         if not lineage_id:
             raise RuntimeError("Agent Host 未返回 lineageId")
         job.active_lineage_id = lineage_id
+        tailer = _new_tailer()
         ctx.log("[校准] 已重新登记谱系：%s" % lineage_id)
 
     try:
@@ -810,13 +1166,49 @@ def _run_agent_round(job, ctx, src, round_name, out):
             rounds = status.get("rounds") or []
             target = next((item for item in reversed(rounds)
                            if item.get("round") == round_name), None)
+            if target and target.get("status") == "interrupted":
+                # Host 原生崩溃/重启会把在途轮标为 interrupted（不自动复活）。
+                # 不能干等 deadline：按「继续上次」语义自动续跑——RoundDriver
+                # 以 resume=true 起新 run，复用同目录 run.events.jsonl 回放已提交
+                # 块与跳过记录，从未完成块继续 live。
+                interrupted_run = str(target.get("runId") or "")
+                if interrupted_run and interrupted_run == resumed_interrupted_run:
+                    # 已为该中断轮发过续跑请求，等新 run 登记/推进。
+                    if ctx.cancel.is_set():
+                        host.lineage_cancel(lineage_id)
+                        raise RuntimeError("用户已取消")
+                    tailer.poll()
+                    time.sleep(0.5)
+                    continue
+                blocker = target.get("blockerCode") or target.get("status")
+                if interrupt_resumes >= 3:
+                    tailer.poll()
+                    raise RuntimeError(
+                        "Agent %s 连续中断（%s），已自动续跑 %s 次仍失败"
+                        % (round_name, blocker, interrupt_resumes))
+                interrupt_resumes += 1
+                resumed_interrupted_run = interrupted_run
+                ctx.log("[校准] %s 中断（%s），自动继续上次（第 %s 次）"
+                        % (round_name, blocker, interrupt_resumes))
+                try:
+                    host.lineage_resume(lineage_id, params, WORK_ROOT)
+                except Exception as resume_exc:  # noqa: BLE001
+                    # 新 Host 不认识谱系/续跑被拒：退回重新登记（同 source 会复用
+                    # 同一谱系，run.events.jsonl 仍在，同样能回放）。
+                    resumed_interrupted_run = None
+                    ctx.log("[校准] 谱系无法恢复（%s），重新登记" % resume_exc)
+                    start_new_lineage()
+                continue
             if target and target.get("status") == "done":
+                tailer.poll()  # 收尾前把最后几条事件也转出去
                 return str(target.get("outPath") or out)
             if target and target.get("status") in ("failed", "cancelled"):
+                tailer.poll()
                 raise RuntimeError("Agent %s 失败：%s" % (round_name, target.get("blockerCode") or target.get("status")))
             if ctx.cancel.is_set():
                 host.lineage_cancel(lineage_id)
                 raise RuntimeError("用户已取消")
+            tailer.poll()
             time.sleep(0.5)
         raise TimeoutError("Agent Host 轮次超时：%s" % round_name)
     finally:
@@ -908,10 +1300,11 @@ def _write_back_material(job, ctx, source_dir=""):
 def _stage_publish_run(job, ctx):
     """素材：TS Agent SUMMARY（只读）→ 投稿信息/code/tags。"""
     if not ctx.ai_enabled():
-        raise SkipStage("AI 未启用，跳过发布素材", no_content=True)
+        raise SkipStage("AI 未启用，跳过发布素材", no_content=False)
     src = job.stage_out(STAGE_CALIB2) or job.stage_out(STAGE_CALIB1)
     if not src or not os.path.isfile(src):
-        raise SkipStage("无校准字幕，跳过发布素材", no_content=True)
+        raise SkipStage("无校准字幕，跳过发布素材",
+                        no_content=not _srt_has_cues(job.srt()))
     work = ctx.work_dir(job)
     out = os.path.join(work, _safe_name(job.name) + "_素材")
     info = os.path.join(out, "投稿信息.txt")
@@ -1238,10 +1631,10 @@ class Job:
         """当前有效的最终 srt：二次校准 > 脚本校准 > 翻译 > 原始字幕。"""
         for key in (STAGE_CALIB2, STAGE_CALIB1, STAGE_TRANSLATE):
             p = self.stage_out(key)
-            if p and os.path.isfile(p) and p.lower().endswith(".srt"):
+            if p and p.lower().endswith(".srt") and _nonempty_file(p):
                 return p
         for p in (self.files.get("subtitle") or []):
-            if p.lower().endswith(".srt") and os.path.isfile(p):
+            if p.lower().endswith(".srt") and _nonempty_file(p):
                 return p
         return ""
 
@@ -1325,6 +1718,7 @@ class Job:
                     "ts": float(st.get("ts") or 0.0),
                     "auto_skip": bool(st.get("auto_skip")),
                     "no_content": bool(st.get("no_content")),
+                    "content_sig": list(st.get("content_sig") or []),
                     "recover": int(st.get("recover") or 0)})
         # 校准血缘：重启后仍需用它定位 run.events.jsonl 还原块进度。
         job.active_lineage_id = str(data.get("active_lineage_id") or "")
@@ -1799,6 +2193,55 @@ def _parse_srt_cues(text):
     return blocks
 
 
+def _nonempty_file(path):
+    """文件存在且非空。0 字节的字幕（下载失败留下的空壳）一律当作「没有字幕」。"""
+    try:
+        return bool(path) and os.path.isfile(path) and os.path.getsize(path) > 0
+    except OSError:
+        return False
+
+
+def _srt_has_body(path):
+    """srt 是否真有可处理的正文：0 字节，或只有序号/时间轴的块都不算。"""
+    if not _nonempty_file(path):
+        return False
+    try:
+        blocks = _parse_srt_cues(engine.read_text_any(path))
+    except Exception:  # noqa: BLE001
+        return False
+    for block in blocks:
+        for line in block:
+            s = line.strip()
+            if s and not _CUE_ID_RE.match(s) and not _CUE_TIME_RE.match(s):
+                return True
+    return False
+
+
+def _job_subtitle_sig(job):
+    """当前字幕候选的 [路径, mtime_ns, 大小] 快照（JSON 可序列化）。
+
+    用于判断「字幕内容相对阶段跳过时有没有补上/改写」：no_content 型跳过
+    只有在字幕快照发生变化后才允许复活，避免「空字幕→跳过→立刻复活」死循环。
+    """
+    cands = []
+    for key in (STAGE_TRANSLATE, STAGE_CALIB1, STAGE_CALIB2):
+        p = job.stage_out(key)
+        if p:
+            cands.append(p)
+    cands.extend(job.files.get("subtitle") or [])
+    sig, seen = [], set()
+    for p in cands:
+        if not p or p in seen or not str(p).lower().endswith(".srt"):
+            continue
+        seen.add(p)
+        try:
+            st = os.stat(p)
+        except OSError:
+            continue
+        sig.append([p, st.st_mtime_ns, st.st_size])
+    return sig
+
+
 def _chinese_ratio(text):
     """中文字符占全部字母类字符的比例（无字母时：有汉字=1，否则 0）。"""
     han = sum(1 for ch in text if "\u4e00" <= ch <= "\u9fff")
@@ -1836,6 +2279,31 @@ def _classify_input(path):
     if ext in _INPUT_TEXT_EXTS:
         return "text"
     return None
+
+
+_LINK_LINE_RE = re.compile(r"^https?://\S+$", re.I)
+
+
+def _is_bare_link_line(line):
+    """整行就是一条 http(s) 链接（不带标题/说明等前后缀）。"""
+    return bool(_LINK_LINE_RE.match(line))
+
+
+def _looks_like_link_list(text):
+    """整份文本是否就是纯链接清单：非空、非 # 注释行全部是裸链接。
+
+    文件夹递归接管时用：投稿信息里的“视频信息.txt”会把原简介里的
+    社交/频道链接单独成行地抄进来，不能当成待下载链接任务导入。
+    """
+    seen = 0
+    for raw in str(text or "").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if not _is_bare_link_line(line):
+            return False
+        seen += 1
+    return seen > 0
 
 
 _LANG_TOKEN = (r"en|eng|ja|jpn|ko|kor|zh|chs|cht|zh-hans|zh-hant|"
@@ -2023,10 +2491,12 @@ def _pick_source_srt(job, for_translate=False):
     """
     if not for_translate:
         p = job.stage_out(STAGE_TRANSLATE)
-        if p and os.path.isfile(p):
+        if _nonempty_file(p):
             return p
+    # 0 字节的 .srt 是下载失败留下的空壳，不是可用字幕（2026-12-21：
+    # 它就是让 transcribe 误判「已有字幕」跳过、translate 误判「没有正文」的元凶）
     srts = [p for p in (job.files.get("subtitle") or [])
-            if p.lower().endswith(".srt") and os.path.isfile(p)]
+            if p.lower().endswith(".srt") and _nonempty_file(p)]
     if not srts:
         return ""
     bilingual = [p for p in srts if _is_bilingual_srt(p)]
@@ -2554,6 +3024,19 @@ class Pipeline(_Emitter):
             message += f"，忽略 {invalid} 行非链接内容"
         return job_ids, message
 
+    def _add_folder_text(self, path):
+        """文件夹里的 .txt：只有整份是纯链接清单才导入，普通文本/投稿信息直接跳过。"""
+        try:
+            text = engine.read_text_any(path)
+        except OSError as exc:
+            self._log(f"[流水线] 跳过无法读取的文本：{os.path.basename(path)}（{exc}）")
+            return []
+        if not _looks_like_link_list(text):
+            self._log(f"[流水线] 跳过非链接文本：{os.path.basename(path)}")
+            return []
+        job_ids, _message = self.add_text(text)
+        return job_ids
+
     def add_input(self, path):
         """接管单个文件或递归接管文件夹。返回 (job_ids, 提示)。"""
         path = os.path.abspath(str(path or "").strip().strip('"'))
@@ -2575,13 +3058,16 @@ class Pipeline(_Emitter):
                 for file_path in _iter_folder_files(path):
                     file_kind = _classify_input(file_path)
                     if file_kind == "text":
-                        ids, _msg = self.add_input(file_path)
+                        ids = self._add_folder_text(file_path)
+                        if not ids:
+                            # 普通文本/投稿信息（如“视频信息.txt”）：不是链接清单，静默跳过
+                            continue
                     else:
                         jid, _msg = self._add_file(file_path, file_kind, path)
                         ids = [jid] if jid else []
+                        if not ids:
+                            failed += 1
                     job_ids.extend(ids)
-                    if not ids:
-                        failed += 1
                 self._drop_shadow_watch_jobs(path, folder=True)
             finally:
                 self._intake_end()
@@ -3055,7 +3541,19 @@ class Pipeline(_Emitter):
                 # ⚠ 只复活 auto_skip 那一类（由下方 optional 分支设置）——执行体
                 #   主动 SkipStage 的（如「字幕已是中文，无需翻译」）其 ready 恒真，
                 #   若一并复活会与执行体判定形成死循环（实测日志刷屏）。
-                if not sd.optional or not st.get("auto_skip"):
+                # 2026-12-21：no_content 型跳过（跳过时字幕里没有可处理的正文）
+                # 同样是「当时条件」的快照。下载若留下 0 字节空字幕，translate /
+                # calib1 会误判「没正文」跳过；重新转录出真实字幕后上游已补齐，
+                # 必须复活下游阶段，否则整条链停在一堆 skipped 上。复活条件比
+                # auto_skip 更严：还要「字幕确有正文」且「字幕快照已变化」，
+                # 二者缺一都可能每拍复活又重新跳过。
+                auto = bool(sd.optional and st.get("auto_skip"))
+                fresh_content = (
+                    bool(st.get("no_content"))
+                    and _job_subtitle_sig(job) != (st.get("content_sig") or [])
+                    and _srt_has_body(_pick_source_srt(job) or job.srt())
+                )
+                if not auto and not fresh_content:
                     continue
                 try:
                     if not sd.ready(job, self.registry):
@@ -3065,6 +3563,7 @@ class Pipeline(_Emitter):
                 st["state"] = READY
                 st["reason"] = ""
                 st["auto_skip"] = False
+                st["no_content"] = False
                 st["ts"] = time.time()
                 return sd.key, None
             if state == RUNNING:
@@ -3209,7 +3708,18 @@ class Pipeline(_Emitter):
                 st["out"] = out or ""
                 st["error"] = ""
                 st["recover"] = 0
+                st["auto_skip"] = False
+                st["no_content"] = False
                 st["ts"] = time.time()
+                if key in (STAGE_DOWNLOAD, STAGE_MERGE, STAGE_TRANSCRIBE,
+                           STAGE_TRANSLATE, STAGE_CALIB1, STAGE_CALIB2):
+                    # 上游产出了新结果：把下游此前因「无内容/自动跳过」停住的
+                    # 阶段复位为 WAITING，防止 transcribe 完成后 translate 仍停在旧 skipped。
+                    _reset_downstream_stages(
+                        job, key,
+                        states=(SKIPPED,) if key != STAGE_TRANSCRIBE else (SKIPPED, DONE))
+                    if key == STAGE_TRANSCRIBE:
+                        _heal_stale_no_content(job)
             self._log(f"[完成] {job.name} → {sd.label}")
             if key == STAGE_TRANSLATE:
                 # 机翻快照：只使用翻译阶段产物，一校/二校/成品都不再覆盖。
@@ -3228,6 +3738,8 @@ class Pipeline(_Emitter):
                 # 执行体主动判定「无需执行」→ 不属可复活类（否则 ready 恒真会死循环）
                 st["auto_skip"] = False
                 st["no_content"] = bool(getattr(e, "no_content", False))
+                # 记下跳过时的字幕快照：后续字幕补上/改写了才允许 no_content 复活
+                st["content_sig"] = (_job_subtitle_sig(job) if st["no_content"] else [])
                 st["ts"] = time.time()
             self._log(f"[跳过] {job.name} → {sd.label}：{e}")
         except Exception as e:  # noqa: BLE001
@@ -3359,6 +3871,7 @@ class Pipeline(_Emitter):
             for job in self.jobs.values():
                 _heal_skippable_calib2(job)
                 _heal_no_content(job)
+                _heal_stale_no_content(job)
             self._first_sync_done = True
 
     # ---------- 对外查询 ----------
@@ -3432,8 +3945,15 @@ class Pipeline(_Emitter):
             self._log(f"[取消] {name}：已从队列移除")
         return {"ok": True, "cancelled": True}
 
-    def retry(self, jid, stage=None):
-        """重试失败的阶段；也用于手动启动"存量任务"（不传则重试所有停滞阶段）。"""
+    def retry(self, jid, stage=None, cascade=True):
+        """重试失败的阶段；也用于手动启动"存量任务"（不传则重试所有停滞阶段）。
+
+        - 整链重试（stage=None）：重置 FAILED / CANCELLED / auto_skip=True 阶段，
+          保留「已有字幕 / 已是中文」这类主动跳过（auto_skip=False）；
+          若下游存在过期的 no_content 跳过态（上游已有有效字幕），自动一并自愈。
+        - 单阶段重试（stage!=None）：重置目标阶段；cascade=True 时级联复位下游
+          DONE / SKIPPED / FAILED / CANCELLED 阶段，避免下游留着旧产物。
+        """
         with self._lock:
             job = self.jobs.get(jid)
             if job is None:
@@ -3453,17 +3973,33 @@ class Pipeline(_Emitter):
             self._dismissed.pop(jid, None)  # 用户手动执行 → 撤销"清空"隐藏
             keys = [stage] if stage else list(job.chain)
             n = 0
+            if not stage and _heal_stale_no_content(job):
+                n += 1
             for k in keys:
                 st = job.stages.get(k)
-                if st and st["state"] in (FAILED, SKIPPED, CANCELLED):
-                    if (jid, k) in self._running:
-                        continue
+                if not st or (jid, k) in self._running:
+                    continue
+                state = st["state"]
+                if stage:
+                    should_reset = state in (FAILED, SKIPPED, CANCELLED, DONE)
+                else:
+                    should_reset = (
+                        state in (FAILED, CANCELLED)
+                        or (state == SKIPPED and st.get("auto_skip"))
+                    )
+                if should_reset:
                     st["state"] = WAITING
                     st["error"] = ""
                     st["reason"] = ""
                     st["recover"] = 0
+                    st["auto_skip"] = False
+                    st["no_content"] = False
+                    st["content_sig"] = []
                     st["ts"] = time.time()
                     n += 1
+                    if stage and cascade:
+                        n += _reset_downstream_stages(
+                            job, k, states=(DONE, SKIPPED, FAILED, CANCELLED))
             if not n and not stage:
                 n = 1                        # 存量任务：无失败项也要重新评估一次
         if n:
@@ -3594,10 +4130,12 @@ class Pipeline(_Emitter):
                     st["state"] = CANCELLED
                 elif st["state"] not in (WAITING, DONE, FAILED, SKIPPED, CANCELLED):
                     st["state"] = WAITING
-                # DONE 阶段的产物若已被删掉 → 回退到 WAITING 重做
+                # DONE 阶段的产物若已被删掉 → 回退到 WAITING 重做并级联复位下游
                 if st["state"] == DONE and st["out"] and not os.path.exists(st["out"]):
                     if k != STAGE_DOWNLOAD:
                         st["state"] = WAITING
+                        _reset_downstream_stages(job, k, states=(DONE, SKIPPED))
+            _heal_stale_no_content(job)
             if not same_session:
                 resumable = any(st["state"] in (WAITING, READY)
                                 for st in job.stages.values())

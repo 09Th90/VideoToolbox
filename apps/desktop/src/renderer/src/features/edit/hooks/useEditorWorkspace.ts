@@ -46,11 +46,14 @@ import type {
   EditorStats,
   EditorTransformResult,
   EditorUndoEntry,
+  PreviewTrack,
+  SubtitleTrack,
   WaveformState
 } from '../types'
 import {
   DEFAULT_ASS_STYLE,
   POS_KEYS,
+  baseName,
   buildEditorBurnAssPath,
   classifyDroppedPath,
   computeDisplayStats,
@@ -84,6 +87,8 @@ const DEFAULT_FRAME_MS = 1000 / 30
 const SEEK_MERGE_MS = 33
 const WAVEFORM_DELAY_MS = 2500
 
+const TRACK_COLORS = ['#45c877', '#38bdf8', '#f59e0b', '#a78bfa', '#fb7185', '#2dd4bf']
+
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
@@ -91,6 +96,13 @@ function errorText(error: unknown): string {
 export interface EditorWorkspace {
   editorReady: boolean
   composeReady: boolean
+  tracks: SubtitleTrack[]
+  activeTrackId: string | null
+  previewCues: EditorCue[]
+  previewTracks: PreviewTrack[]
+  selectTrack: (trackId: string) => void
+  toggleTrackVisible: (trackId: string) => void
+  removeTrack: (trackId: string) => void
   cues: EditorCue[]
   meta: EditorMeta | null
   style: AssStyle | null
@@ -231,6 +243,106 @@ export function useEditorWorkspace({
   const dirtyRef = useRef(false)
   dirtyRef.current = dirty
 
+  /* ---------------- 多轨字幕分层状态 ---------------- */
+  const [tracks, setTracks] = useState<SubtitleTrack[]>([])
+  const tracksRef = useRef<SubtitleTrack[]>([])
+  const [activeTrackId, setActiveTrackId] = useState<string | null>(null)
+  const activeTrackIdRef = useRef<string | null>(null)
+
+  const setTracksSynced = useCallback((next: SubtitleTrack[]) => {
+    tracksRef.current = next
+    setTracks(next)
+  }, [])
+
+  const flushActiveTrack = useCallback((): SubtitleTrack[] => {
+    const id = activeTrackIdRef.current
+    const current = tracksRef.current
+    if (!id) return current
+    const idx = current.findIndex((t) => t.id === id)
+    if (idx < 0) return current
+    const nextMeta = metaRef.current
+    const updated: SubtitleTrack = {
+      ...current[idx],
+      cues: cuesRef.current,
+      meta: nextMeta,
+      style: styleRef.current ?? { ...DEFAULT_ASS_STYLE },
+      dirty: dirtyRef.current,
+      styleDirty: styleDirtyRef.current,
+      name: nextMeta?.path ? baseName(nextMeta.path) : current[idx].name
+    }
+    const nextList = current.slice()
+    nextList[idx] = updated
+    tracksRef.current = nextList
+    return nextList
+  }, [])
+
+  // 把激活轨的实时编辑态同步回 tracks，保证时间轴与 previewCues 实时一致。
+  useEffect(() => {
+    const id = activeTrackIdRef.current
+    if (!id) return
+    setTracks((prev) => {
+      const idx = prev.findIndex((t) => t.id === id)
+      if (idx < 0) return prev
+      const target = prev[idx]
+      const nextStyle = style ?? target.style
+      const nextName = meta?.path ? baseName(meta.path) : target.name
+      if (
+        target.cues === cues &&
+        target.meta === meta &&
+        target.style === nextStyle &&
+        target.dirty === dirty &&
+        target.styleDirty === styleDirty &&
+        target.name === nextName
+      ) {
+        return prev
+      }
+      const nextList = prev.slice()
+      nextList[idx] = {
+        ...target,
+        cues,
+        meta,
+        style: nextStyle,
+        dirty,
+        styleDirty,
+        name: nextName
+      }
+      tracksRef.current = nextList
+      return nextList
+    })
+  }, [cues, meta, style, dirty, styleDirty, activeTrackId])
+
+  // 所有可见轨道合并为画面预览字幕（按 startMs 排序；单轨时零拷贝）。
+  const previewCues = useMemo(() => {
+    const visible = tracks.filter((t) => t.visible && t.cues.length > 0)
+    if (visible.length === 0) return []
+    if (visible.length === 1) return visible[0].cues
+    const merged: EditorCue[] = []
+    for (const track of visible) {
+      for (const cue of track.cues) merged.push(cue)
+    }
+    merged.sort((a, b) => (a.startMs !== b.startMs ? a.startMs - b.startMs : a.endMs - b.endMs))
+    return merged
+  }, [tracks])
+  const previewCuesRef = useRef<EditorCue[]>([])
+  previewCuesRef.current = previewCues
+
+  // 多轨预览：每个可见轨道各自携带 cues + 自己的样式（弹幕 / 字幕 / 多字幕轨互不串样式）。
+  // 激活轨取实时编辑态，避免等同步 effect 跑完预览才更新。
+  const previewTracks = useMemo<PreviewTrack[]>(() => {
+    const out: PreviewTrack[] = []
+    for (const track of tracks) {
+      if (!track.visible) continue
+      const isActive = track.id === activeTrackId
+      const trackCues = isActive ? cues : track.cues
+      if (!trackCues.length) continue
+      const trackStyle = (isActive ? style : null) ?? track.style
+      out.push({ id: track.id, kind: track.kind, cues: trackCues, style: trackStyle })
+    }
+    return out
+  }, [tracks, activeTrackId, cues, style])
+  const previewTracksRef = useRef<PreviewTrack[]>([])
+  previewTracksRef.current = previewTracks
+
   /** 待确认的替换动作（脏退出 / 替换字幕共用确认对话框）。 */
   const [pendingDiscard, setPendingDiscard] = useState<{
     label: string
@@ -293,8 +405,12 @@ const [pxPerSec, setPxPerSec] = useState(100)
     playerApiRef,
     videoPath,
     cues,
+    previewCues,
+    previewTracks,
     style,
     cuesRef,
+    previewCuesRef,
+    previewTracksRef,
     styleRef,
     positionRef,
     setPositionMs,
@@ -304,13 +420,25 @@ const [pxPerSec, setPxPerSec] = useState(100)
   })
   /* ---------------- 脏退出 / 替换确认（P6-4） ---------------- */
 
+  /** 只有确实存在可保存的字幕内容（任一轨道有条目或已打开文件）且有真实未保存改动时，才需要拦截丢弃确认。 */
+  const hasUnsavedWork = useCallback(() => {
+    const activeHasDoc = cuesRef.current.length > 0 || Boolean(metaRef.current?.path)
+    if (activeHasDoc && (dirtyRef.current || styleDirtyRef.current)) return true
+    return tracksRef.current.some(
+      (t) =>
+        t.id !== activeTrackIdRef.current &&
+        (t.cues.length > 0 || Boolean(t.meta?.path)) &&
+        (t.dirty || t.styleDirty)
+    )
+  }, [])
+
   const requestDiscard = useCallback((label: string, run: () => void | Promise<void>) => {
-    if (dirtyRef.current || styleDirtyRef.current) {
+    if (hasUnsavedWork()) {
       setPendingDiscard({ label, run })
       return
     }
     void run()
-  }, [])
+  }, [hasUnsavedWork])
 
   const confirmDiscard = useCallback(() => {
     const pending = pendingDiscardRef.current
@@ -327,7 +455,7 @@ const [pxPerSec, setPxPerSec] = useState(100)
   useEffect(() => {
     const handler = (event: BeforeUnloadEvent) => {
       if (window.__playerCloseBypass) return
-      if (dirtyRef.current || styleDirtyRef.current) {
+      if (hasUnsavedWork()) {
         event.preventDefault()
         event.returnValue = ''
         // 自建确认对话框：确认后 closeWindowNow() 置旁路再关窗；取消则留在页面。
@@ -336,7 +464,7 @@ const [pxPerSec, setPxPerSec] = useState(100)
     }
     window.addEventListener('beforeunload', handler)
     return () => window.removeEventListener('beforeunload', handler)
-  }, [])
+  }, [hasUnsavedWork])
 
 /* ---------------- 撤销 / 重做子域（useEditorHistory） ---------------- */
   const { undoTop, redoTop, pushUndo, undo, redo } = useEditorHistory({
@@ -496,11 +624,11 @@ const [pxPerSec, setPxPerSec] = useState(100)
   const durationMs = useMemo(() => {
     const fromPlayer = playerDurationMs ?? 0
     const fromMedia = waveform && waveform.durationSec > 0 ? waveform.durationSec * 1000 : 0
-    const fromCues = cuesEndMs(cues) + 5000
+    const fromCues = cuesEndMs(previewCues.length ? previewCues : cues) + 5000
     // 有真实媒体时长时以 player duration 为准；无视频退回波形 / SRT 时长。
     if (fromPlayer > 0) return Math.max(fromPlayer, positionMs)
     return Math.max(fromMedia, fromCues, positionMs)
-  }, [playerDurationMs, waveform, cues, positionMs])
+  }, [playerDurationMs, waveform, previewCues, cues, positionMs])
 
   const seek = useCallback(
     (ms: number) => {
@@ -658,7 +786,117 @@ const [pxPerSec, setPxPerSec] = useState(100)
     }
   }, [])
 
-  /* ---------------- 打开 / 关闭 / 拖拽 ---------------- */
+  /* ---------------- 多轨管理与打开 / 关闭 / 拖拽 ---------------- */
+
+  const activateTrack = useCallback(
+    (track: SubtitleTrack) => {
+      activeTrackIdRef.current = track.id
+      setActiveTrackId(track.id)
+      applyCues(track.cues)
+      adoptMeta(track.meta)
+      adoptStyle(track.style)
+      dirtyRef.current = track.dirty
+      setDirty(track.dirty)
+      styleDirtyRef.current = track.styleDirty
+      setStyleDirty(track.styleDirty)
+      setSelection([])
+      setAnchor(null)
+    },
+    [adoptMeta, adoptStyle, applyCues]
+  )
+
+  const selectTrack = useCallback(
+    (trackId: string) => {
+      if (trackId === activeTrackIdRef.current) return
+      const flushed = flushActiveTrack()
+      setTracksSynced(flushed)
+      const target = flushed.find((t) => t.id === trackId)
+      if (!target) return
+      activateTrack(target)
+      pushLog('edit', `已切换轨道：${target.name}（${target.cues.length} 条）`, 'dim')
+    },
+    [activateTrack, flushActiveTrack, pushLog, setTracksSynced]
+  )
+
+  const toggleTrackVisible = useCallback(
+    (trackId: string) => {
+      const flushed = flushActiveTrack()
+      const nextList = flushed.map((t) => (t.id === trackId ? { ...t, visible: !t.visible } : t))
+      setTracksSynced(nextList)
+    },
+    [flushActiveTrack, setTracksSynced]
+  )
+
+  const removeTrackNow = useCallback(
+    (trackId: string) => {
+      const flushed = flushActiveTrack()
+      const nextList = flushed.filter((t) => t.id !== trackId)
+      setTracksSynced(nextList)
+      if (activeTrackIdRef.current === trackId) {
+        if (nextList.length > 0) {
+          activateTrack(nextList[nextList.length - 1])
+        } else {
+          activeTrackIdRef.current = null
+          setActiveTrackId(null)
+          applyCues([])
+          adoptMeta(null)
+          adoptStyle({ ...DEFAULT_ASS_STYLE })
+          dirtyRef.current = false
+          setDirty(false)
+          styleDirtyRef.current = false
+          setStyleDirty(false)
+          setSelection([])
+          setAnchor(null)
+        }
+      }
+      pushLog('edit', `已移除轨道（剩余 ${nextList.length} 轨）`, 'dim')
+    },
+    [activateTrack, adoptMeta, adoptStyle, applyCues, flushActiveTrack, pushLog, setTracksSynced]
+  )
+
+  const removeTrack = useCallback(
+    (trackId: string) => {
+      const flushed = flushActiveTrack()
+      const target = flushed.find((t) => t.id === trackId)
+      if (!target) return
+      if ((target.dirty || target.styleDirty) && (target.cues.length > 0 || target.meta?.path)) {
+        requestDiscard(`移除轨道「${target.name}」将丢弃未保存改动`, () => removeTrackNow(trackId))
+        return
+      }
+      removeTrackNow(trackId)
+    },
+    [flushActiveTrack, removeTrackNow, requestDiscard]
+  )
+
+  const addLoadedTrack = useCallback(
+    (kind: 'subtitle' | 'danmaku', path: string, normalized: EditorCue[], loadedMeta: EditorMeta, loadedStyle: AssStyle) => {
+      const flushed = flushActiveTrack()
+      const existing = flushed.find((t) => t.meta?.path && t.meta.path.toLowerCase() === path.toLowerCase())
+      if (existing) {
+        setTracksSynced(flushed)
+        activateTrack(existing)
+        pushLog('edit', `该文件已在轨道中，已切换至：${existing.name}`, 'info')
+        return existing
+      }
+      const newTrack: SubtitleTrack = {
+        id: `trk_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        name: baseName(path),
+        kind,
+        cues: normalized,
+        meta: loadedMeta,
+        style: loadedStyle,
+        dirty: false,
+        styleDirty: false,
+        visible: true,
+        color: TRACK_COLORS[flushed.length % TRACK_COLORS.length]
+      }
+      const nextList = [...flushed, newTrack]
+      setTracksSynced(nextList)
+      activateTrack(newTrack)
+      return newTrack
+    },
+    [activateTrack, flushActiveTrack, pushLog, setTracksSynced]
+  )
 
   const loadSubtitleFrom = useCallback(
     async (path: string) => {
@@ -674,17 +912,17 @@ const [pxPerSec, setPxPerSec] = useState(100)
           pushLog('edit', '[失败] ' + (result.error?.message || '读取字幕失败'), 'err')
           return
         }
-        applyCues(normalizeCues(result.cues))
-        adoptMeta(result.meta)
-        adoptStyle(result.style || { ...DEFAULT_ASS_STYLE })
-        setStyleDirty(false)
-        setDirty(false)
-        setSelection([])
-        setAnchor(null)
+        const track = addLoadedTrack(
+          'subtitle',
+          path,
+          normalizeCues(result.cues),
+          result.meta,
+          result.style || { ...DEFAULT_ASS_STYLE }
+        )
         const newlineLabel = result.meta.newline === '\r\n' ? 'CRLF' : 'LF'
         pushLog(
           'edit',
-          `已载入 ${result.stats.nCues} 条（编码 ${result.meta.encoding}，换行 ${newlineLabel}）` +
+          `[新轨道] 已载入 ${track.name}（${result.stats.nCues} 条，编码 ${result.meta.encoding}，换行 ${newlineLabel}，当前共 ${tracksRef.current.length} 轨）` +
             (result.meta.skippedLines > 0 ? `；跳过 ${result.meta.skippedLines} 行无法识别的内容` : ''),
           'ok'
         )
@@ -692,7 +930,7 @@ const [pxPerSec, setPxPerSec] = useState(100)
         setBusy((previous) => ({ ...previous, load: false }))
       }
     },
-    [adoptMeta, adoptStyle, applyCues, pushLog]
+    [addLoadedTrack, pushLog]
   )
 
   const openVideo = useCallback(async () => {
@@ -764,14 +1002,12 @@ const [pxPerSec, setPxPerSec] = useState(100)
       pushLog('edit', result.error || '选择字幕失败', 'err')
       return
     }
-    const target = result.path
-    requestDiscard('替换当前字幕将丢弃未保存改动', () => void loadSubtitleFrom(target))
-  }, [api, loadSubtitleFrom, pushLog, requestDiscard])
+    void loadSubtitleFrom(result.path)
+  }, [api, loadSubtitleFrom, pushLog])
 
   /**
    * 导入弹幕 JSON（YouTube live_chat / 标准化 jsonl）。
-   * 解析与「每条弹幕 → 字幕条（start=t_ms，显示 4 秒）」在 Python editor-service
-   * 的 editor.load 里完成；这里只换原文的载入日志，便于和普通字幕区分。
+   * 每个文件自动新建一条独立轨道，不覆盖已有字幕，也不弹放弃改动确认。
    */
   const loadDanmakuFrom = useCallback(
     async (path: string) => {
@@ -787,16 +1023,16 @@ const [pxPerSec, setPxPerSec] = useState(100)
           pushLog('edit', '[失败] ' + (result.error?.message || '导入弹幕失败'), 'err')
           return
         }
-        applyCues(normalizeCues(result.cues))
-        adoptMeta(result.meta)
-        adoptStyle(result.style || { ...DEFAULT_ASS_STYLE })
-        setStyleDirty(false)
-        setDirty(false)
-        setSelection([])
-        setAnchor(null)
+        const track = addLoadedTrack(
+          'danmaku',
+          path,
+          normalizeCues(result.cues),
+          result.meta,
+          result.style || { ...DEFAULT_ASS_STYLE }
+        )
         pushLog(
           'edit',
-          `已导入弹幕 ${result.stats.nCues} 条（每条显示 4 秒，可像字幕一样编辑 / 导出）` +
+          `[新轨道] 已导入弹幕 ${track.name}（${result.stats.nCues} 条，当前共 ${tracksRef.current.length} 轨）` +
             (result.meta.skippedLines > 0 ? `；跳过 ${result.meta.skippedLines} 条非聊天内容` : ''),
           'ok'
         )
@@ -804,7 +1040,7 @@ const [pxPerSec, setPxPerSec] = useState(100)
         setBusy((previous) => ({ ...previous, load: false }))
       }
     },
-    [adoptMeta, adoptStyle, applyCues, pushLog]
+    [addLoadedTrack, pushLog]
   )
 
   const importDanmaku = useCallback(async () => {
@@ -819,26 +1055,32 @@ const [pxPerSec, setPxPerSec] = useState(100)
       pushLog('edit', '请选择 .live_chat.json 或 .jsonl 弹幕文件：' + target, 'warn')
       return
     }
-    requestDiscard('导入弹幕将替换当前字幕（丢弃未保存改动）', () => void loadDanmakuFrom(target))
-  }, [api, loadDanmakuFrom, pushLog, requestDiscard])
+    void loadDanmakuFrom(target)
+  }, [api, loadDanmakuFrom, pushLog])
 
   const newSubtitle = useCallback(() => {
-    requestDiscard('新建空字幕将丢弃当前改动', () => {
-      applyCues([])
-      adoptMeta(null)
-      adoptStyle({ ...DEFAULT_ASS_STYLE })
-      setStyleDirty(false)
-      setDirty(false)
-      setSelection([])
-      setAnchor(null)
-      pushLog('edit', '已新建空字幕', 'dim')
-    })
-  }, [adoptMeta, adoptStyle, applyCues, pushLog, requestDiscard])
+    const flushed = flushActiveTrack()
+    const emptyTrack: SubtitleTrack = {
+      id: `trk_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      name: `新建字幕 ${flushed.length + 1}`,
+      kind: 'subtitle',
+      cues: [],
+      meta: null,
+      style: { ...DEFAULT_ASS_STYLE },
+      dirty: false,
+      styleDirty: false,
+      visible: true,
+      color: TRACK_COLORS[flushed.length % TRACK_COLORS.length]
+    }
+    setTracksSynced([...flushed, emptyTrack])
+    activateTrack(emptyTrack)
+    pushLog('edit', `已新建独立轨道：${emptyTrack.name}`, 'dim')
+  }, [activateTrack, flushActiveTrack, pushLog, setTracksSynced])
 
   /**
    * 拖入本机路径（DOM drop 解析出的路径，或 mpv 子窗 WM_DROPFILES 报上来的路径）：
    * 按扩展名分发——视频 / 字幕（srt·ass·txt）/ 弹幕 JSON（.json·.jsonl）。
-   * 每一条成功或失败都写 edit 日志，拖入无反应时能直接从日志判断事件有没有到。
+   * 支持一次拖入多个字幕/弹幕文件，每个文件自动新建独立轨道，不再弹放弃改动弹窗。
    */
   const handleDropPaths = useCallback(
     (paths: readonly string[]) => {
@@ -848,25 +1090,31 @@ const [pxPerSec, setPxPerSec] = useState(100)
         return
       }
       pushLog('edit', `收到拖入 ${clean.length} 个文件：${clean.join('；')}`, 'dim')
+      const subPaths: string[] = []
+      const dmPaths: string[] = []
+      let videoToLoad: string | null = null
       for (const path of clean) {
         const kind = classifyDroppedPath(path)
-        if (kind === 'subtitle') {
-          requestDiscard('载入字幕将丢弃未保存改动', () => void loadSubtitleFrom(path))
-          return
-        }
-        if (kind === 'danmaku') {
-          requestDiscard('载入弹幕将丢弃未保存改动', () => void loadDanmakuFrom(path))
-          return
-        }
-        if (kind === 'video') {
-          setVideoPath(path)
-          pushLog('edit', '[视频] ' + path, 'dim')
-          return
-        }
+        if (kind === 'subtitle') subPaths.push(path)
+        else if (kind === 'danmaku') dmPaths.push(path)
+        else if (kind === 'video' && !videoToLoad) videoToLoad = path
       }
-      pushLog('edit', '拖入的文件不是可识别的视频、字幕或弹幕 JSON：' + clean.join('；'), 'warn')
+      if (videoToLoad) {
+        setVideoPath(videoToLoad)
+        pushLog('edit', '[视频] ' + videoToLoad, 'dim')
+      }
+      if (subPaths.length || dmPaths.length) {
+        void (async () => {
+          for (const path of subPaths) await loadSubtitleFrom(path)
+          for (const path of dmPaths) await loadDanmakuFrom(path)
+        })()
+        return
+      }
+      if (!videoToLoad) {
+        pushLog('edit', '拖入的文件不是可识别的视频、字幕或弹幕 JSON：' + clean.join('；'), 'warn')
+      }
     },
-    [loadDanmakuFrom, loadSubtitleFrom, pushLog, requestDiscard]
+    [loadDanmakuFrom, loadSubtitleFrom, pushLog]
   )
 
   const handleDrop = useCallback(
@@ -927,7 +1175,13 @@ const [pxPerSec, setPxPerSec] = useState(100)
         pushLog('edit', 'ASS 目标必须使用 .ass 扩展名', 'warn')
         return
       }
-      if (!cuesRef.current.length) {
+      const exportTracks =
+        mode === 'export-ass'
+          ? previewTracksRef.current
+              .map((track) => ({ cues: track.cues, style: track.style, kind: track.kind }))
+              .filter((track) => track.cues.some((cue) => cue.text.trim().length > 0))
+          : []
+      if (mode === 'export-ass' ? !exportTracks.length && !cuesRef.current.length : !cuesRef.current.length) {
         pushLog('edit', '当前没有可保存的字幕', 'warn')
         return
       }
@@ -945,6 +1199,7 @@ const [pxPerSec, setPxPerSec] = useState(100)
           mode,
           speakerMode,
           ...(styleRef.current ? { style: styleRef.current } : {}),
+          ...(exportTracks.length ? { tracks: exportTracks } : {}),
           persistStyle: persist
         })
         if (!result.ok) {
@@ -1111,29 +1366,46 @@ const [pxPerSec, setPxPerSec] = useState(100)
   /* ---------------- 样式（POS_KEYS 语义） ---------------- */
 
   const updateStyle = useCallback((patch: Partial<AssStyle>) => {
-    setStyle((previous) => {
-      const base = previous ?? { ...DEFAULT_ASS_STYLE }
-      const next: AssStyle = { ...base, ...patch }
-      const touchesPosKeys = POS_KEYS.some((key) => key in patch)
-      if (touchesPosKeys && patch.pos_x === undefined && patch.pos_y === undefined) {
-        next.pos_x = null
-        next.pos_y = null
+    const base = styleRef.current ?? { ...DEFAULT_ASS_STYLE }
+    const next: AssStyle = { ...base, ...patch }
+    const touchesPosKeys = POS_KEYS.some((key) => key in patch)
+    if (touchesPosKeys && patch.pos_x === undefined && patch.pos_y === undefined) {
+      next.pos_x = null
+      next.pos_y = null
+    }
+    const keys = Object.keys(next) as Array<keyof AssStyle>
+    const changed = keys.some((key) => {
+      const a = base[key]
+      const b = next[key]
+      if (typeof a === 'string' && typeof b === 'string' && (key === 'color' || key === 'outline_color' || key === 'back_color')) {
+        return a.trim().toUpperCase() !== b.trim().toUpperCase()
       }
-      styleRef.current = next
-      return next
+      return a !== b
     })
+    if (!changed) return
+    styleRef.current = next
+    setStyle(next)
     setStyleDirty(true)
   }, [])
 
   /* ---------------- 内嵌字幕 ---------------- */
 
-  const [composeInputs, setComposeInputs] = useState<ComposeInputs>({
-    video: '',
-    sub: '',
-    audio: '',
-    mode: 'soft',
-    outDir: '',
-    outName: ''
+  const COMPOSE_OUT_DIR_KEY = 'vt.edit.compose.outDir.v1'
+  const [composeInputs, setComposeInputs] = useState<ComposeInputs>(() => {
+    let savedOutDir = ''
+    try {
+      savedOutDir = window.localStorage.getItem(COMPOSE_OUT_DIR_KEY) ?? ''
+    } catch {
+      savedOutDir = ''
+    }
+    return {
+      video: '',
+      sub: '',
+      audio: '',
+      mode: 'soft',
+      outDir: savedOutDir,
+      outName: ''
+    }
   })
   const [composeStatus, setComposeStatus] = useState<ComposeStatus>({
     phase: 'idle',
@@ -1151,6 +1423,15 @@ const [pxPerSec, setPxPerSec] = useState(100)
   }, [meta])
 
   const setComposeInput = useCallback((patch: Partial<ComposeInputs>) => {
+    if ('outDir' in patch) {
+      const nextDir = (patch.outDir ?? '').trim()
+      try {
+        if (nextDir) window.localStorage.setItem(COMPOSE_OUT_DIR_KEY, nextDir)
+        else window.localStorage.removeItem(COMPOSE_OUT_DIR_KEY)
+      } catch {
+        // localStorage 不可用时不阻断编辑
+      }
+    }
     setComposeInputs((previous) => ({ ...previous, ...patch }))
   }, [])
 
@@ -1174,7 +1455,11 @@ const [pxPerSec, setPxPerSec] = useState(100)
           fail('宿主未提供 edit:save，无法生成硬字幕 ASS')
           return
         }
-        if (!cuesNow.length) {
+        // 所有可见轨道按各自独立样式一起烧录（弹幕轨 / 字幕轨 / 多字幕轨互不串样式）
+        const burnTracks = previewTracksRef.current
+          .map((track) => ({ cues: track.cues, style: track.style, kind: track.kind }))
+          .filter((track) => track.cues.some((cue) => cue.text.trim().length > 0))
+        if (!burnTracks.length) {
           fail('当前没有可烧录的字幕')
           return
         }
@@ -1185,7 +1470,7 @@ const [pxPerSec, setPxPerSec] = useState(100)
           return
         }
         const sourceMeta = metaRef.current
-        pushLog('compose', '[硬字幕] 按当前编辑内容 + 当前样式渲染临时 ASS：' + tempAss, 'dim')
+        pushLog('compose', '[硬字幕] 按当前编辑内容 + 每条轨道的独立样式渲染临时 ASS：' + tempAss, 'dim')
         const saved = await editSave(currentEditor, {
           file: tempAss,
           cues: cuesNow,
@@ -1196,6 +1481,7 @@ const [pxPerSec, setPxPerSec] = useState(100)
           mode: 'export-ass',
           speakerMode: 'merged',
           ...(styleRef.current ? { style: styleRef.current } : {}),
+          tracks: burnTracks,
           // 临时 ASS 只为烧录，不回写 subtitle_style.json
           persistStyle: false
         })
@@ -1249,6 +1535,13 @@ const [pxPerSec, setPxPerSec] = useState(100)
   return {
     editorReady: Boolean(editor),
     composeReady,
+    tracks,
+    activeTrackId,
+    previewCues,
+    previewTracks,
+    selectTrack,
+    toggleTrackVisible,
+    removeTrack,
     cues,
     meta,
     style,

@@ -117,7 +117,7 @@ import tempfile
 import threading
 import time
 import unicodedata
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 SCRIPT_NAME = "subtitle_calib_merged.py"
 
@@ -2659,9 +2659,12 @@ def calibrate(src: str, out: str = None, report: str = None, mode_flag: str = ""
 
         # ---------- 5~6. 逐块调用 + 证据校验（长片源带断点续跑）----------
         accepted, rejected = {}, []
-        ckpt_path = (os.path.join(workdir, "ckpt.tsv")
+        _ckpt_tag = hashlib.sha256(
+            f"{os.path.normcase(os.path.abspath(src))}|r{round_no}".encode("utf-8", "ignore")
+        ).hexdigest()[:12]
+        ckpt_path = (os.path.join(workdir, f"ckpt.{_ckpt_tag}.tsv")
                      if (workdir and checkpoint) else None)
-        done_path = (os.path.join(workdir, "ckpt.done")
+        done_path = (os.path.join(workdir, f"ckpt.{_ckpt_tag}.done")
                      if (workdir and checkpoint) else None)
         done_blocks = set()
         if done_path and os.path.isfile(done_path):
@@ -2842,10 +2845,11 @@ def calibrate(src: str, out: str = None, report: str = None, mode_flag: str = ""
         # 评审 Agent 出 JSON 驳回单 → 驳回理由回喂提议方整改，全部落日志/报告。
         cl = dict(cluster or {})
         cl_on = bool(cl.get("enabled"))
-        cl_members = [m for m in (cl.get("members") or []) if isinstance(m, dict)]
-        cl_cal = [m for m in cl_members if m.get("role") == "calibrate"]
-        cl_rev = [m for m in cl_members if m.get("role") == "review"]
-        cl_rounds = max(1, int(cl.get("rounds") or 1))
+        cl_members = [m for m in (cl.get("members") or []) if isinstance(m, dict)] if cl_on else []
+        cl_cal = [m for m in cl_members if m.get("role") == "calibrate"] if cl_on else []
+        cl_rev = [m for m in cl_members if m.get("role") == "review"] if cl_on else []
+        cl_rounds = max(1, min(5, int(cl.get("rounds") or 1)))
+        _cl_lock = threading.Lock()
         result["cluster"] = {"enabled": cl_on, "calibrate": len(cl_cal),
                              "review": len(cl_rev), "rounds": cl_rounds,
                              "reviewed": 0, "rejected": 0, "revised": 0}
@@ -2867,8 +2871,27 @@ def calibrate(src: str, out: str = None, report: str = None, mode_flag: str = ""
                                  f"回落全局通道：{str(e)[:80]}", "err")
             return chat
 
+        def _ask_one_reviewer(m, prompt_txt):
+            """调用单个评审智能体并返回 (成员名, 解析后的驳回 dict 或 None)。"""
+            _tick()
+            name = m.get("name") or "review"
+            try:
+                raw = _chat_of(m)(prompt_txt,
+                                  CLUSTER_REVIEW_SYSTEM,
+                                  max_tokens=min(max_tokens, 8192))
+            except Exception as e:  # noqa: BLE001
+                _log_do(log, f"  ⚠ 评审智能体「{name}」调用失败，"
+                             f"本次按放行处理：{str(e)[:80]}", "err")
+                return name, None
+            got = _parse_rejects(raw)
+            if got is None:
+                _log_do(log, f"  ⚠ 评审智能体「{name}」回复无法解析，"
+                             f"本次按放行处理", "err")
+                return name, None
+            return name, got
+
         def _cluster_review(idx, chunk, changes, propose_chat, rules_txt_i, scope):
-            """提议 → 多评审成员投票 → 驳回则回喂整改（最多 cl_rounds 轮）。
+            """提议 → 多评审成员并发投票 → 驳回则回喂整改（最多 cl_rounds 轮）。
 
             返回 (最终改动列表, [(序号, 驳回理由), ...])；评审调用异常一律按放行降级
             （评审是加严手段，不能因评审方抽风卡死主流程）。
@@ -2876,30 +2899,26 @@ def calibrate(src: str, out: str = None, report: str = None, mode_flag: str = ""
             rej_log, bad = [], {}
             for rnd in range(1, cl_rounds + 1):
                 votes = {}
-                for m in cl_rev:
-                    _tick()
-                    try:
-                        raw = _chat_of(m)(build_review_prompt(chunk, changes),
-                                          CLUSTER_REVIEW_SYSTEM,
-                                          max_tokens=min(max_tokens, 8192))
-                    except Exception as e:  # noqa: BLE001
-                        _log_do(log, f"  ⚠ 评审智能体「{m.get('name')}」调用失败，"
-                                     f"本次按放行处理：{str(e)[:80]}", "err")
-                        continue
-                    got = _parse_rejects(raw)
-                    if got is None:
-                        _log_do(log, f"  ⚠ 评审智能体「{m.get('name')}」回复无法解析，"
-                                     f"本次按放行处理", "err")
+                review_prompt = build_review_prompt(chunk, changes)
+                if len(cl_rev) <= 1:
+                    rev_results = [_ask_one_reviewer(m, review_prompt) for m in cl_rev]
+                else:
+                    with ThreadPoolExecutor(max_workers=len(cl_rev)) as rev_pool:
+                        rev_results = list(rev_pool.map(
+                            lambda m: _ask_one_reviewer(m, review_prompt), cl_rev))
+                for name, got in rev_results:
+                    if not got:
                         continue
                     for n, why in got.items():
-                        votes.setdefault(n, []).append(f"{m.get('name')}: {why}")
+                        votes.setdefault(n, []).append(f"{name}: {why}")
                 nums = {str(c.get("num") or c.get("index") or "").strip()
                         for c in changes if isinstance(c, dict)}
                 bad = {n: v for n, v in votes.items() if n in nums}
                 if not bad:
                     _log_do(log, f"  ✓ 第 {idx} 块经 {len(cl_rev)} 个评审智能体复核通过"
                                  f"（{len(changes)} 处改动）", "ok")
-                    result["cluster"]["reviewed"] += len(changes)
+                    with _cl_lock:
+                        result["cluster"]["reviewed"] += len(changes)
                     return changes, rej_log
                 if rnd >= cl_rounds:
                     break
@@ -2908,7 +2927,8 @@ def calibrate(src: str, out: str = None, report: str = None, mode_flag: str = ""
                       + "\n".join(f"- 序号 {n}：{'；'.join(v)}" for n, v in bad.items()))
                 _log_do(log, f"  ↻ 第 {idx} 块 {len(bad)} 处被评审驳回，回喂提议智能体"
                              f"整改（第 {rnd + 1}/{cl_rounds} 轮）", "err")
-                result["cluster"]["revised"] += 1
+                with _cl_lock:
+                    result["cluster"]["revised"] += 1
                 new_changes, _f = _ask_block(
                     propose_chat, mode_flag, rules_txt_i, chunk, round_no,
                     max_tokens, log, _tick, style=style, with_ref=include_ref,
@@ -2923,9 +2943,11 @@ def calibrate(src: str, out: str = None, report: str = None, mode_flag: str = ""
                     and str(c.get("num") or c.get("index") or "").strip() not in bad]
             for n, v in bad.items():
                 rej_log.append((n, "集群评审驳回：" + "；".join(v)[:100]))
-            result["cluster"]["rejected"] += len(bad)
+            with _cl_lock:
+                result["cluster"]["reviewed"] += len(kept)
+                result["cluster"]["rejected"] += len(bad)
             _log_do(log, f"  ⚠ 第 {idx} 块 {len(bad)} 处改动被评审驳回并丢弃"
-                         f"（协作轮数已用尽）", "err")
+                         f"（保留 {len(kept)} 处，协作轮数已用尽）", "err")
             return kept, rej_log
 
         def _run_block(job):
@@ -2966,24 +2988,52 @@ def calibrate(src: str, out: str = None, report: str = None, mode_flag: str = ""
 
         conc = result["concurrency"]
         if conc > 1:
-            _log_do(log, f"  → 并发调用：{conc} 路（只并发取回提议，"
-                         f"校验合并仍按块序串行）", "ok")
-        for bi in range(0, len(pending), conc):
-            batch = pending[bi:bi + conc]
-            _tick()
-            for idx, chunk in batch:
-                first, last = chunk[0][0], chunk[-1][0]
-                _log_do(log, f"[5/8] 第 {idx}/{n_chunks} 块"
-                             f"（{len(chunk)} 条，{first}–{last}）…")
-                _traj(f"block {idx}/{n_chunks} cues={first}-{last} start")
+            _log_do(log, f"  → 滑动窗口并发调用：{conc} 路（动态补位，校验合并按块序串行）", "ok")
+        def _iter_block_results():
             if conc <= 1:
-                results = [_run_block(job) for job in batch]
-            else:
-                # pool.map：按块序回收结果；任一 worker 抛取消异常会向上传播
-                #（其余 worker 因 cancel 已置位会在下一次 _tick 快速退出）
-                with ThreadPoolExecutor(max_workers=conc) as pool:
-                    results = list(pool.map(_run_block, batch))
-            for idx, chunk, changes, block_fail, cl_rej in results:
+                for job in pending:
+                    _tick()
+                    idx, chunk = job
+                    first, last = chunk[0][0], chunk[-1][0]
+                    _log_do(log, f"[5/8] 第 {idx}/{n_chunks} 块（{len(chunk)} 条，{first}–{last}）…")
+                    _traj(f"block {idx}/{n_chunks} cues={first}-{last} start")
+                    yield _run_block(job)
+                return
+            # 滑动窗口：谁先完成谁释放槽位，避免固定批次的木桶等待；按块序缓存并提交。
+            next_pos = 0
+            buffered = {}
+            ordered_idxs = [j[0] for j in pending]
+            with ThreadPoolExecutor(max_workers=conc) as pool:
+                in_flight = {}
+                cursor = 0
+                while cursor < len(pending) and len(in_flight) < conc:
+                    _tick()
+                    job = pending[cursor]
+                    idx, chunk = job
+                    first, last = chunk[0][0], chunk[-1][0]
+                    _log_do(log, f"[5/8] 第 {idx}/{n_chunks} 块（{len(chunk)} 条，{first}–{last}）…")
+                    _traj(f"block {idx}/{n_chunks} cues={first}-{last} start")
+                    in_flight[pool.submit(_run_block, job)] = idx
+                    cursor += 1
+                while in_flight:
+                    done = next(as_completed(list(in_flight.keys())))
+                    in_flight.pop(done)
+                    res = done.result()
+                    buffered[res[0]] = res
+                    while cursor < len(pending) and len(in_flight) < conc:
+                        _tick()
+                        job = pending[cursor]
+                        idx, chunk = job
+                        first, last = chunk[0][0], chunk[-1][0]
+                        _log_do(log, f"[5/8] 第 {idx}/{n_chunks} 块（{len(chunk)} 条，{first}–{last}）…")
+                        _traj(f"block {idx}/{n_chunks} cues={first}-{last} start")
+                        in_flight[pool.submit(_run_block, job)] = idx
+                        cursor += 1
+                    while next_pos < len(ordered_idxs) and ordered_idxs[next_pos] in buffered:
+                        yield buffered.pop(ordered_idxs[next_pos])
+                        next_pos += 1
+        if True:
+            for idx, chunk, changes, block_fail, cl_rej in _iter_block_results():
                 first, last = chunk[0][0], chunk[-1][0]
                 if block_fail:
                     failed_blocks += 1

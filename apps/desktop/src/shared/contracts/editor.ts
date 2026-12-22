@@ -198,6 +198,13 @@ export type EditorLoadResult =
   | ({ ok: true; status: 'ok' } & EditorLoadPayload & { error: null })
   | { ok: false; status: 'failed' | 'timeout'; error: EditorServiceError }
 
+/** 多轨导出 / 预览的渲染单元：一条轨道自己的 cues 与样式（kind 仅用于标识）。 */
+export interface EditorStyleTrack {
+  cues: EditorCue[]
+  style?: AssStyle | null
+  kind?: 'subtitle' | 'danmaku'
+}
+
 export interface EditorSaveOptions {
   /** 目标文件绝对路径；export-srt + speakerMode=split 时为输出目录。 */
   file: string
@@ -206,6 +213,8 @@ export interface EditorSaveOptions {
   mode: 'save' | 'export-srt' | 'export-ass'
   speakerMode?: 'merged' | 'split'
   style?: AssStyle
+  /** export-ass 多轨：每条轨道各自携带 cues + 独立样式（弹幕轨 / 多条字幕轨互不串样式）。 */
+  tracks?: EditorStyleTrack[]
   persistStyle?: boolean
 }
 
@@ -281,7 +290,16 @@ export interface PlayerServiceError {
  * 与 Chromium 合成平面同父同级，DOM 覆盖层永远被它盖住——字幕只能交给
  * mpv 的 libass 画。载荷是 cues + style（daemon 侧调 render_ass 渲染，
  * 与导出/烧录同一份实现），空 cues = 摘轨。
+ * 多轨（v4.29）：`tracks` 携带每条可见轨道各自的 cues + 独立样式（daemon 侧
+ * render_ass_tracks 逐轨生成独立 ASS Style，弹幕 / 字幕 / 多条字幕轨互不串样式）；
+ * 同时附带合并后的 `cues` + 当前样式，兼容旧版主进程 / daemon 的单轨载荷。
  */
+export interface PlayerSubTrack extends EditorStyleTrack {
+  id?: string
+  cues: EditorCue[]
+  style: AssStyle | null
+}
+
 export type PlayerCommandAction =
   | { action: 'load'; file: string }
   | { action: 'play' }
@@ -290,7 +308,8 @@ export type PlayerCommandAction =
   | { action: 'step'; n: number }
   | { action: 'speed'; rate: number }
   | { action: 'close' }
-  | { action: 'sub'; cues: EditorCue[]; style: AssStyle | null }
+  | { action: 'sub'; cues: EditorCue[]; style: AssStyle | null; tracks?: PlayerSubTrack[] }
+  | { action: 'sub'; tracks: PlayerSubTrack[]; cues?: undefined; style?: undefined }
 
 /**
  * player:command 结果：无 partial（命令要么受理要么失败）；

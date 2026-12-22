@@ -652,6 +652,19 @@ class PlayerDaemon:
             self.player = mod.MPV(**kw)
         except Exception as e:  # noqa: BLE001
             return "创建 MPV 实例失败：%s" % e
+        # 弹幕横向滚动预览平滑化（仅作用于预览渲染，不改变源视频或导出视频帧率）。
+        # 逐项容错设置，避免旧版 libmpv 构建因单个未知属性导致播放器无法启动。
+        for opt, val in (
+            ("sub-ass-hinting", "none"),          # 关闭像素吸附，减少水平移动抖动/拖拽感
+            ("blend-subtitles", "no"),            # 字幕/弹幕独立按窗口分辨率渲染
+            ("video-sync", "display-resample"),   # 对齐显示器刷新率（60/90/120Hz+）
+            ("interpolation", True),              # 消除低帧率源下滚动弹幕的跳帧感
+            ("tscale", "oversample"),             # 轻量清晰的时间插值核
+        ):
+            try:
+                self.player.command("set", opt, val)
+            except Exception:  # noqa: BLE001
+                pass
         # osc 是 mpv 内置 Lua 脚本开关，no-Lua 构建里不存在该选项
         #（MpvPlayer L332 同款容错）。
         try:
@@ -813,12 +826,17 @@ class PlayerDaemon:
         return os.path.join(tempfile.gettempdir(), "vt_sub_preview", "preview.ass")
 
     def _op_sub(self, o):
-        """把 cues + style 渲成 ASS 挂到 mpv；cues 缺省/空数组 = 摘轨。
+        """把 cues + style（或多轨 tracks）渲成 ASS 挂到 mpv；空 = 摘轨。
 
         字幕为什么必须由 mpv 画：视频是 libmpv 自己的 WS_CHILD 原生子窗，
         它和 Chromium 的合成平面同父同级，永远盖住那块像素——DOM 层再漂亮
-        也叠不上去。所以预览走 sub-add，渲染用 `render_ass`（导出 / 烧录
-        同一份实现），预览即所得，双语两行也按 `\\N` 正常断行。
+        也叠不上去。所以预览走 sub-add，渲染用 `render_ass` / `render_ass_tracks`
+        （导出 / 烧录同一份实现），预览即所得，双语两行也按 `\\N` 正常断行。
+
+        载荷兼容两种形态：
+        * 多轨（新）：{"tracks": [{"cues": [...], "style": {...}, "kind": ...}, ...]}，
+          每条轨道独立渲染成自己的 ASS Style，弹幕 / 字幕 / 多条字幕轨互不串样式；
+        * 单轨（旧）：{"cues": [...], "style": {...}}，等价于一条轨道，行为不变。
 
         两段式沿用 Qt 版 `set_subtitles`：首次 `sub-add <path> select`，之后
         只覆盖文件内容 + `sub-reload`——反复 add 会堆出一串字幕轨各自渲染。
@@ -826,8 +844,34 @@ class PlayerDaemon:
         if not self.player:
             raise ValueError("sub requires player")
 
-        raw = o.get("cues")
-        if not raw:
+        import subtitle_editor_core as _core  # noqa: PLC0415（引擎模块，延迟导入免得拖慢启动）
+
+        def _to_cues(raw):
+            out = []
+            for c in raw or []:
+                out.append(_core.Cue(int(c["startMs"]), int(c["endMs"]),
+                                     str(c.get("text") or ""),
+                                     str(c.get("speaker") or "")))
+            return out
+
+        tracks = []
+        raw_tracks = o.get("tracks")
+        if isinstance(raw_tracks, list):
+            for tr in raw_tracks:
+                if not isinstance(tr, dict):
+                    continue
+                tcues = _to_cues(tr.get("cues"))
+                if not tcues:
+                    continue
+                tracks.append({"cues": tcues, "style": tr.get("style") or None,
+                               "kind": tr.get("kind")})
+        if not tracks:
+            legacy = _to_cues(o.get("cues"))
+            if legacy:
+                tracks = [{"cues": legacy, "style": o.get("style") or None}]
+
+        n_cues = sum(len(tr["cues"]) for tr in tracks)
+        if not n_cues:
             with self.mpv_lock:
                 if self._sub_added:
                     try:
@@ -837,15 +881,7 @@ class PlayerDaemon:
                     self._sub_added = None
             return {"cleared": True, "nCues": 0}
 
-        import subtitle_editor_core as _core  # noqa: PLC0415（引擎模块，延迟导入免得拖慢启动）
-
-        cues = []
-        for c in raw:
-            cues.append(_core.Cue(int(c["startMs"]), int(c["endMs"]),
-                                  str(c.get("text") or ""),
-                                  str(c.get("speaker") or "")))
-        style = o.get("style") or None
-        ass = _core.render_ass(cues, style, (1920, 1080))
+        ass = _core.render_ass_tracks(tracks, (1920, 1080))
 
         path = self._sub_preview_path()
         try:
@@ -855,7 +891,7 @@ class PlayerDaemon:
                 fh.write(ass)
             os.replace(tmp, path)
         except OSError as e:
-            return {"attached": False, "nCues": len(cues), "err": str(e)}
+            return {"attached": False, "nCues": n_cues, "err": str(e)}
 
         with self.mpv_lock:
             try:
@@ -864,12 +900,12 @@ class PlayerDaemon:
                 else:
                     self.player.command("sub-add", path, "select")
                     # 启动参数带 sid=no（不选任何字幕轨），select 已重选，
-                    # 这里再显式打开可见性，防构建差异把字幕藏起来。
+                    # 这里再显式打开可见性，防止构建差异把字幕藏起来。
                     self.player.command("set", "sub-visibility", True)
                     self._sub_added = path
             except Exception as e:  # noqa: BLE001
-                return {"attached": False, "nCues": len(cues), "err": str(e)}
-        return {"attached": True, "nCues": len(cues), "bytes": len(ass)}
+                return {"attached": False, "nCues": n_cues, "err": str(e)}
+        return {"attached": True, "nCues": n_cues, "bytes": len(ass)}
 
     # ---------- 命令分发 ----------
     def _op(self, o):

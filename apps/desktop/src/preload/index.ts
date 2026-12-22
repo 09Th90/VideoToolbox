@@ -31,12 +31,22 @@ import {
   type PlayerStatePayload
 } from '../shared/player-contract'
 import { PIPELINE_EVENT_CHANNELS } from '../shared/pipeline-contract'
+import { PIPELINE_LOG_SYNC_REQUEST } from '../shared/pipeline-log-history'
 import {
   LIVE_EVENT_CHANNELS,
   OVERLAY_EVENT_CHANNELS,
   OVERLAY_SEND_CHANNELS
 } from '../shared/live-contract'
 import { WINDOW_EVENT_CHANNELS, WINDOW_SEND_CHANNELS } from '../shared/window-contract'
+import {
+  HARNESS_COMMAND_CHANNEL,
+  HARNESS_EVENT_CHANNELS,
+  type HarnessApi,
+  type HarnessCommand,
+  type HarnessCommandResult,
+  type HarnessLogEvent,
+  type HarnessStatus
+} from '../shared/harness-contract'
 import {
   JOB_COMMAND_CHANNEL,
   JOB_EVENT_CHANNELS,
@@ -154,8 +164,13 @@ const playerControls: PlayerControlsApi = {
 const pipelineControls: PipelineControlsApi = {
   onPipelineState: (callback) =>
     subscribeRaw<PipelineStateEvent>(PIPELINE_EVENT_CHANNELS.state, callback),
-  onPipelineLog: (callback) =>
-    subscribeRaw<PipelineLogEvent>(PIPELINE_EVENT_CHANNELS.log, callback)
+  onPipelineLog: (callback) => {
+    const off = subscribeRaw<PipelineLogEvent>(PIPELINE_EVENT_CHANNELS.log, callback)
+    // 页面挂载/切页后日志缓冲从空开始：先挂监听，再向主进程要最近日志快照。
+    // 主进程只在该通道识别控制 marker 并回投；实时广播不受影响。
+    ipcRenderer.send(PIPELINE_EVENT_CHANNELS.log, { type: PIPELINE_LOG_SYNC_REQUEST })
+    return off
+  }
 }
 
 /**
@@ -399,6 +414,14 @@ const pluginHost: PluginHostApi = {
     subscribeRaw<PluginChangeEvent>(PLUGIN_EVENT_CHANNELS.changed, callback)
 }
 
+const harnessBridge: HarnessApi = {
+  command: (cmd: HarnessCommand) =>
+    ipcRenderer.invoke(HARNESS_COMMAND_CHANNEL, cmd) as Promise<HarnessCommandResult>,
+  onStatus: (callback) => subscribeRaw<HarnessStatus>(HARNESS_EVENT_CHANNELS.status, callback),
+  onLog: (callback) => subscribeRaw<HarnessLogEvent>(HARNESS_EVENT_CHANNELS.log, callback)
+}
+
+contextBridge.exposeInMainWorld('harness', Object.freeze(harnessBridge))
 contextBridge.exposeInMainWorld('pluginHost', Object.freeze(pluginHost))
 contextBridge.exposeInMainWorld('playerControls', Object.freeze(playerControls))
 contextBridge.exposeInMainWorld('pipelineControls', Object.freeze(pipelineControls))

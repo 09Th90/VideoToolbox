@@ -24,6 +24,7 @@ import type { SettingsFailure } from './api'
 import { SchemaGroupCard } from './components/SchemaGroupCard'
 import type { SchemaGroupNotice } from './components/SchemaGroupCard'
 import { ModelServiceCard } from './components/ModelServiceCard'
+import { OutputCapRow } from './components/OutputCapRow'
 import { SchemaIssues } from './components/SchemaIssues'
 import { SETTINGS_ENTRIES, SettingsHome } from './components/SettingsHome'
 import type { SettingsEntryId } from './components/SettingsHome'
@@ -91,6 +92,8 @@ export function SettingsFeaturePage({
 
   /** 自动保存读到的一定是最新草稿：拖动时 state 还没提交，只能认这个 ref。 */
   const draftRef = useRef(draft)
+  /** 上一次同步过的 TS 配置快照：用于判断 config 路由字段的草稿是否被用户改过。 */
+  const lastConfigValues = useRef(config.values)
   const autoSaveTimers = useRef<Record<string, number>>({})
   /** 每组一条串行队列：连续拖动时后一次写盘必须排在前一次之后，避免旧值覆盖新值。 */
   const saveChains = useRef<Record<string, Promise<void>>>({})
@@ -145,10 +148,20 @@ export function SettingsFeaturePage({
     setDraft((previous) => mergeRouteValues(previous, next, 'settings'))
   }, [loadState, snapshot])
 
-  /** TS 配置变化后，只同步 config 路由字段，保留 Python 组的未保存草稿。 */
+  /**
+   * TS 配置变化后，只同步 config 路由字段：没动过的草稿跟随新配置，有未保存改动的草稿保留，
+   * 避免别的分组 / 页面写一次 config.save（如下载并发、模型推荐输出上限）就把未保存草稿冲掉。
+   */
   useEffect(() => {
-    const next = buildConfigRouteValues(SETTINGS_GROUPS, config.values)
-    const merged = mergeRouteValues(draftRef.current, next, 'config')
+    const previousValues = lastConfigValues.current
+    lastConfigValues.current = config.values
+    const previousRoute = buildConfigRouteValues(SETTINGS_GROUPS, previousValues)
+    const nextRoute = buildConfigRouteValues(SETTINGS_GROUPS, config.values)
+    const merged = { ...draftRef.current }
+    for (const [key, value] of Object.entries(nextRoute)) {
+      const clean = merged[key] === previousRoute[key]
+      if (clean || merged[key] === value) merged[key] = value
+    }
     draftRef.current = merged
     setDraft(merged)
   }, [config.values])
@@ -269,6 +282,20 @@ export function SettingsFeaturePage({
             ? ['ai.baseUrl', 'ai.textModel', 'ai.key', 'ai.contextTokens']
             : undefined
         }
+        customRows={
+          group.id === 'calib'
+            ? {
+                'calibAdvanced.maxTokens': (
+                  <OutputCapRow
+                    draft={draft}
+                    snapshot={snapshot}
+                    disabled={isGroupLocked(group)}
+                    onFieldChange={changeField}
+                  />
+                )
+              }
+            : undefined
+        }
       />
     )
   }
@@ -329,7 +356,6 @@ export function SettingsFeaturePage({
 
               {entry === 'subtitle' ? (
                 <>
-                  {groupOf('calib-advanced') ? renderGroupCard(groupOf('calib-advanced')!) : null}
                   {groupOf('calib') ? renderGroupCard(groupOf('calib')!) : null}
                   {groupOf('translate') ? renderGroupCard(groupOf('translate')!) : null}
                   <SyncSection config={config} service={service} />

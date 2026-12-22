@@ -27,7 +27,14 @@ import {
 import { parseFeatureManifest } from '../../apps/desktop/src/renderer/src/app/feature-manifest'
 import { assembleSettingsModel } from '../../apps/desktop/src/renderer/src/features/settings/schema/assemble'
 import { parseSettingsFragment } from '../../apps/desktop/src/renderer/src/features/settings/schema/parse'
-import { buildConfigPatch, buildSettingsPatch, defaultsOf, validateConfigFields } from '../../apps/desktop/src/renderer/src/features/settings/runtime/config'
+import {
+  buildConfigPatch,
+  buildSettingsPatch,
+  defaultsOf,
+  isGroupDirty,
+  readSnapshotValue,
+  validateConfigFields
+} from '../../apps/desktop/src/renderer/src/features/settings/runtime/config'
 import {
   SETTINGS_PYTHON_ONLY_KEYS,
   routeOfGroup
@@ -273,10 +280,14 @@ test('设置 schema：每个 key 都在默认配置里，且 settings/feature.js
 
 test('设置 schema：每个分组只写一个配置分区（AI / ASR / dirs 不混写）', () => {
   const { model } = loadModel()
+  // calib 与 calibAdvanced 同属校准分区：v4.29 起界面合并为单一 calib 分组。
+  const partitionOf = (key: string): string => {
+    const section = sectionOf(key)
+    return section === 'calibAdvanced' ? 'calib' : section
+  }
   for (const group of model.groups) {
-    const sections = new Set(group.fields.map((field) => sectionOf(field.key)))
+    const sections = new Set(group.fields.map((field) => partitionOf(field.key)))
     assert.equal(sections.size, 1, `分组 ${group.id} 跨分区：${[...sections].join(', ')}`)
-    // 分组 id 与分区名可以不同（如 calib-advanced → calibAdvanced），但必须只有一个分区。
     assert.ok([...sections][0].length > 0, `分组 ${group.id} 缺少分区`)
   }
 })
@@ -501,6 +512,37 @@ test('设置补丁：密钥留空整键省略（保留），非空才更新；�
   assert.equal(Object.prototype.hasOwnProperty.call(clearedAi, 'key'), false, '清除补丁不得使用旧 key 别名')
 })
 
+test('AI 上下文窗口手动覆盖（number）不被补丁 / 快照读写丢弃', () => {
+  // 只读 ai.json（不走 loadModel 全量合并，避免受其它分片在制状态影响）。
+  const aiFragmentPath = path.join(SETTINGS_DIR, 'groups', 'ai.json')
+  const parsed = parseSettingsFragment(readJson(aiFragmentPath), aiFragmentPath)
+  assert.equal(parsed.ok, true, `ai.json 解析失败：${parsed.issues.map((issue) => issue.message).join('；')}`)
+  const aiGroup = parsed.fragment.groups.find((group) => group.id === 'ai')
+  assert.ok(aiGroup, '缺少 ai 分组')
+  const field = aiGroup.fields.find((item) => item.key === 'ai.contextTokens')
+  assert.ok(field, '缺少 ai.contextTokens 字段')
+  assert.equal(field.type, 'number')
+
+  const effective = defaultsOf(aiGroup.fields)
+  const draft = { ...effective, 'ai.contextTokens': 512000 }
+  assert.equal(isGroupDirty(aiGroup.fields, draft, effective), true)
+  const patch = buildSettingsPatch(aiGroup.fields, draft, effective)
+  assert.ok(patch, '数值型 ai.contextTokens 改动必须生成补丁（此前被 typeof 过滤成空补丁）')
+  assert.equal((patch as Record<string, Record<string, unknown>>).ai.contextTokens, 512000)
+
+  // 服务端快照回读：contextTokens 是 number，不得被 readSnapshotValue 当成非法类型丢掉，
+  // 否则生效值永远回落到默认 0、保存成功后仍判「有未保存的改动」。
+  const snapshot = { ai: { contextTokens: 512000 }, asr: {}, dirs: {}, calib: {} }
+  const readBack = readSnapshotValue(
+    snapshot as unknown as Parameters<typeof readSnapshotValue>[0],
+    'ai.contextTokens'
+  )
+  assert.equal(readBack, 512000)
+  const effectiveFromServer = { ...effective, 'ai.contextTokens': readBack ?? 0 }
+  const draftAfterReload = { ...effectiveFromServer }
+  assert.equal(isGroupDirty(aiGroup.fields, draftAfterReload, effectiveFromServer), false)
+})
+
 test('密钥展示：默认掩码，空值不显示圆点；redactSettings 覆盖嵌套密钥', () => {
   const secret = 'sk-secret-value'
   assert.equal(RENDERER_SECRET_MASK, SERVICE_SECRET_MASK, '渲染层与服务层掩码必须一致')
@@ -541,10 +583,12 @@ test('单源路由：生产源码不出现 Python ai_config.json 第二配置源
   // 「Python 默认值」；该文件只读、只补缺键、且由独立迁移测试覆盖。
   // 例外只允许**只读**桥接：calib 一次性迁移读目标原始 JSON 区分「已配置」与
   // 「Python 默认值」；calib-job-ipc 读同一份 JSON 拿真实模型名与思考开关，
-  // 否则日志会报出根本没被调用的模型。两处都不写该文件。
+  // 否则日志会报出根本没被调用的模型；harness 仅在原生 settings-store 为空时
+  // 回退读取旧版 ai_config.json 供外部联调桥接。三处都不写该文件。
   const MIGRATION_ALLOWLIST = [
     path.join('apps', 'desktop', 'src', 'main', 'services', 'calib-migration.ts'),
-    path.join('apps', 'desktop', 'src', 'main', 'services', 'calib-job-ipc.ts')
+    path.join('apps', 'desktop', 'src', 'main', 'services', 'calib-job-ipc.ts'),
+    path.join('apps', 'desktop', 'src', 'main', 'harness', 'index.ts')
   ]
   const files = walk(path.join(ROOT, 'apps', 'desktop', 'src')).filter((file) => !isTestFile(file))
   for (const file of files) {

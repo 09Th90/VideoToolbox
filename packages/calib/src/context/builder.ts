@@ -19,6 +19,10 @@ export type PartKind =
   | 'system'
   | 'tool-schema'
   | 'output-schema'
+  | 'full-subtitle'
+  | 'knowledge-glossary'
+  | 'knowledge-official'
+  | 'overview'
   | 'chunk-cues'
   | 'hot-rules'
   | 'official'
@@ -31,6 +35,11 @@ const ORDER: Record<PartKind, number> = {
   system: 0,
   'tool-schema': 1,
   'output-schema': 2,
+  // v1.2：稳定前缀层（字节稳定、protected=true，严禁被裁剪）。
+  'full-subtitle': 2.1,
+  'knowledge-glossary': 2.2,
+  'knowledge-official': 2.3,
+  overview: 2.4,
   'chunk-cues': 3,
   'hot-rules': 4,
   // 官方中文是二校的逐句依据，优先于专名证据/剧情记忆。
@@ -48,6 +57,8 @@ export interface ContextPart {
   relevance?: number
   /** 大工具结果标记：超 maxInlineTokens 自动 spill。 */
   spillRef?: { tool: string; argsHash: string }
+  /** v1.2：受保护前缀层，裁剪循环绝不丢弃。 */
+  protected?: boolean
 }
 
 export interface AssembleResult {
@@ -65,6 +76,8 @@ export interface ContextBuilderOptions extends BudgetOptions {
   spill?: SpillStore
   maxInlineTokens?: number
   digestBudgetTokens?: number
+  /** v1.2：全文模式允许直接指定 inputBudget = W - O - B，绕过旧 blockBudget 上限。 */
+  budgetOverride?: number
 }
 
 export class ContextBuilder {
@@ -73,7 +86,7 @@ export class ContextBuilder {
   private readonly digestBudget: number
 
   constructor(private readonly options: ContextBuilderOptions) {
-    this.budget = blockBudget(options)
+    this.budget = options.budgetOverride ?? blockBudget(options)
     this.maxInline = options.maxInlineTokens ?? 1500
     this.digestBudget = options.digestBudgetTokens ?? Math.floor(this.budget * 0.25)
   }
@@ -88,11 +101,11 @@ export class ContextBuilder {
     let compacted = false
     const working = [...parts].sort((a, b) => ORDER[a.kind] - ORDER[b.kind])
 
-    // D4：大工具结果先 spill（头/尾预览 + 取回提示）。
+    // D4：大工具结果先 spill（头/尾预览 + 取回提示）；跳过 protected 前缀层。
     if (this.options.spill) {
       for (let i = 0; i < working.length; i += 1) {
         const part = working[i]
-        if (part.spillRef && estimateTokens(part.text) > this.maxInline) {
+        if (!part.protected && part.spillRef && estimateTokens(part.text) > this.maxInline) {
           const result = this.options.spill.put(part.spillRef.tool, part.spillRef.argsHash, part.text)
           spilled.push(result)
           working[i] = { ...part, text: spillPlaceholder(result) }
@@ -111,14 +124,14 @@ export class ContextBuilder {
     while (size() > this.budget) {
       const candidates = working
         .map((part, index) => ({ part, index }))
-        .filter(({ part }) => part.kind === 'evidence' && (part.relevance ?? 1) < 0.5)
+        .filter(({ part }) => !part.protected && part.kind === 'evidence' && (part.relevance ?? 1) < 0.5)
         .sort((a, b) => (a.part.relevance ?? 1) - (b.part.relevance ?? 1))
       if (!candidates.length) break
       drop(candidates[0].index, 'evidence:community')
     }
     // 2) 低相关规则（hot 头部保留，尾部 warm 先丢）。
     while (size() > this.budget) {
-      const index = working.findIndex((part) => part.kind === 'hot-rules' && (part.relevance ?? 1) < 0.7)
+      const index = working.findIndex((part) => !part.protected && part.kind === 'hot-rules' && (part.relevance ?? 1) < 0.7)
       if (index < 0) break
       drop(index, 'rules:low-relevance')
     }
@@ -126,7 +139,7 @@ export class ContextBuilder {
     if (this.options.spill) {
       for (let i = 0; i < working.length && size() > this.budget; i += 1) {
         const part = working[i]
-        if (part.kind === 'evidence' && estimateTokens(part.text) > this.maxInline) {
+        if (!part.protected && part.kind === 'evidence' && estimateTokens(part.text) > this.maxInline) {
           const ref = part.spillRef ?? { tool: 'evidence', argsHash: `${i}-${estimateTokens(part.text)}` }
           const result = this.options.spill.put(ref.tool, ref.argsHash, part.text)
           spilled.push(result)

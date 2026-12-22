@@ -12,6 +12,7 @@ export function StatusBar({ workspace }: { workspace: EditorWorkspace }) {
   const segments: string[] = []
   segments.push('视频：' + (workspace.videoPath ? baseName(workspace.videoPath) : '未打开'))
   segments.push('字幕：' + (meta?.path ? baseName(meta.path) : workspace.dirty ? '未保存' : '未打开'))
+  if (workspace.tracks.length > 1) segments.push(`${workspace.tracks.length} 轨`)
   segments.push(`${workspace.stats.nCues} 条 / ${workspace.stats.totalChars} 字`)
   if (workspace.stats.overlaps > 0) segments.push(`重叠 ${workspace.stats.overlaps}`)
   if (workspace.stats.tooShort > 0) segments.push(`过短 ${workspace.stats.tooShort}`)

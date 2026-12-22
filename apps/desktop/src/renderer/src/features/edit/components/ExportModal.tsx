@@ -63,7 +63,13 @@ export function ExportModal({ open, workspace, api, onClose, onOpenCompose }: Ex
     [mode, effective, workspace.meta?.path, workspace.videoPath]
   )
   const value = selectedPath ?? suggested
-  const emptyDoc = workspace.cues.length === 0
+  const hasVisibleExportableTrack = workspace.previewTracks.some((track) =>
+    track.cues.some((cue) => cue.text.trim().length > 0)
+  )
+  const emptyDoc =
+    effective === 'export-ass'
+      ? !hasVisibleExportableTrack && workspace.cues.length === 0
+      : workspace.cues.length === 0
   const askSpeaker = effective === 'export-srt' && workspace.speakers >= 2
   const subtitleReady = !emptyDoc && Boolean(value.trim()) && target === 'subtitle'
   const canSubmit = mode === 'save' ? !emptyDoc && Boolean(value.trim()) : subtitleReady
@@ -212,7 +218,7 @@ export function ExportModal({ open, workspace, api, onClose, onOpenCompose }: Ex
 
       {effective === 'export-ass' ? (
         <p className="field-note">
-          ASS 使用当前样式面板的样式（persistStyle 随保存写入 subtitle_style.json）。
+          ASS 会导出全部可见轨道（含字幕轨与弹幕轨，各自保留独立样式；persistStyle 随保存写入 subtitle_style.json）。
         </p>
       ) : null}
     </>

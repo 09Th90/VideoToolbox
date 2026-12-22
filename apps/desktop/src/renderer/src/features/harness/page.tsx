@@ -1,49 +1,65 @@
-
 /**
  * AI 托管页（底部导航）。
  *
- * 真实接线：
- * - 状态卡：window.agentHost.status() 拉取首帧，window.agentHost.onStatus 订阅状态变化；
- * - 启动 / 停止 / 重启：window.agentHost.control({ action })；
- * - 能力：control({ action: 'capabilities' }) 渲染 Host 已注册 methods；
- * - ping / 延迟：window.agentHost.ping()；
- * - 任务：control({ action: 'rpc', method, params }) 透传，失败如实显示 Host 返回的 error；
- * - 环境自检：经本页 api.ts 边界调用自动化命令通道 harnessProbe。
+ * 主通道（外部 DeepSeek Harness / dsh，通过 window.harness 独立平面）：
+ * - 自动探测：VT_HARNESS_DIR > data/harness_config.json > <程序根>\harness > ../视频工具箱/harness；
+ * - 打开交互控制台 / 停止控制台：启动或停止 `dsh web --no-open --host 127.0.0.1 --port <port>` 并用默认浏览器打开带令牌地址；
+ * - 交给 AI 托管：调用 `dsh --profile headless <任务>`，实时把 reasoning 流推到「运行输出」；
  *
- * 桥缺失、Host 未就绪或 RPC 方法不存在时，页面只显示真实返回，不写死成功文案。
+ * 折叠诊断区（底层校准 RPC Host，window.agentHost）：保留 ping / 获取能力 / 手动 RPC 透传。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FeaturePageProps } from '../../app/feature-types'
 import type {
-  AgentHostControlAction,
   AgentHostStatus,
   AutomationResult
 } from '../../../../shared/contracts/app'
+import type {
+  HarnessLogTone,
+  HarnessState,
+  HarnessStatus
+} from '../../../../shared/harness-contract'
 import { createHarnessApi, type HarnessApiBoundary } from './api'
 import './styles/harness.css'
 
-type LogTone = 'dim' | 'info' | 'ok' | 'warn' | 'err'
-
 interface LogEntry {
   at: string
-  tone: LogTone
+  tone: HarnessLogTone
   text: string
 }
 
-const STATE_LABEL: Record<AgentHostStatus['state'], string> = {
+const HARNESS_STATE_LABEL: Record<HarnessState, string> = {
+  ready: '就绪',
+  missing: '未找到',
+  no_node: '缺少 Node',
+  not_installed: '未安装依赖',
+  no_launcher: '未构建',
+  disabled: '已禁用'
+}
+
+const HARNESS_STATE_CLASS: Record<HarnessState, string> = {
+  ready: 'hs-state-ok',
+  missing: 'hs-state-err',
+  no_node: 'hs-state-err',
+  not_installed: 'hs-state-err',
+  no_launcher: 'hs-state-err',
+  disabled: 'hs-state-stopped'
+}
+
+const SOURCE_LABEL: Record<HarnessStatus['source'], string> = {
+  env: '环境变量 VT_HARNESS_DIR',
+  config: 'harness_config.json',
+  appRoot: '软件目录自动链接',
+  sibling: '同级目录自动回退',
+  missing: '未定位'
+}
+
+const HOST_STATE_LABEL: Record<AgentHostStatus['state'], string> = {
   stopped: '已停止',
   starting: '启动中',
   ready: '就绪',
   restarting: '重启中',
   failed: '失败'
-}
-
-const STATE_CLASS: Record<AgentHostStatus['state'], string> = {
-  stopped: 'hs-state-stopped',
-  starting: 'hs-state-running',
-  ready: 'hs-state-ok',
-  restarting: 'hs-state-running',
-  failed: 'hs-state-err'
 }
 
 function now(): string {
@@ -67,7 +83,11 @@ export function HarnessPage({ active, api }: FeaturePageProps) {
   }
   const service = serviceRef.current
 
-  const [status, setStatus] = useState<AgentHostStatus | null>(null)
+  // 防止 React StrictMode 双挂载导致重复跑环境自检、打印两条相同日志
+  const didInitRef = useRef(false)
+
+  const [harness, setHarness] = useState<HarnessStatus | null>(null)
+  const [hostStatus, setHostStatus] = useState<AgentHostStatus | null>(null)
   const [methods, setMethods] = useState<string[]>([])
   const [methodsLoaded, setMethodsLoaded] = useState(false)
   const [pingInfo, setPingInfo] = useState<{ uptimeMs: number | null; pid: number | null } | null>(null)
@@ -77,86 +97,92 @@ export function HarnessPage({ active, api }: FeaturePageProps) {
   const [busy, setBusy] = useState<string | null>(null)
   const [logs, setLogs] = useState<LogEntry[]>([])
 
-  const pushLog = useCallback((text: string, tone: LogTone = 'info') => {
+  const pushLog = useCallback((text: string, tone: HarnessLogTone = 'info') => {
     setLogs((previous) => [...previous, { at: now(), tone, text }])
   }, [])
 
-  // 首帧状态 + 订阅状态事件；挂载时跑一次环境自检。
   useEffect(() => {
-    let unsubscribe: (() => void) | null = null
-    void (async () => {
-      const current = await service.getStatus()
-      setStatus(current)
-      unsubscribe = service.onStatus((next) => setStatus(next))
-      const probeResult = await service.probe()
-      setProbe(probeResult)
-      pushLog(
-        probeResult.ok
-          ? `环境自检：${probeResult.message}`
-          : `环境自检失败：${probeResult.error ?? probeResult.message}`,
-        probeResult.ok ? 'ok' : 'err'
-      )
-    })()
+    const unsubHarnessStatus = service.onHarnessStatus((next) => setHarness(next))
+    const unsubHarnessLog = service.onHarnessLog((event) => {
+      setLogs((previous) => [...previous, event])
+    })
+    const unsubHostStatus = service.onStatus((next) => setHostStatus(next))
+
+    if (!didInitRef.current) {
+      didInitRef.current = true
+      void (async () => {
+        const [harnessRes, currentHost, probeResult] = await Promise.all([
+          service.harnessCommand({ action: 'probe' }),
+          service.getStatus(),
+          service.probe()
+        ])
+        setHarness(harnessRes.status)
+        setHostStatus(currentHost)
+        setProbe(probeResult)
+        pushLog(
+          harnessRes.ok
+            ? `外部 harness：${harnessRes.status.detail}（${SOURCE_LABEL[harnessRes.status.source]}）`
+            : `外部 harness：${harnessRes.status.detail}`,
+          harnessRes.ok ? 'ok' : 'warn'
+        )
+        pushLog(
+          probeResult.ok
+            ? `环境自检：${probeResult.message}`
+            : `环境自检失败：${probeResult.error ?? probeResult.message}`,
+          probeResult.ok ? 'ok' : 'err'
+        )
+      })()
+    }
+
     return () => {
-      unsubscribe?.()
+      unsubHarnessStatus()
+      unsubHarnessLog()
+      unsubHostStatus()
     }
   }, [service, pushLog])
 
-  const runControl = useCallback(
-    async (action: AgentHostControlAction, label: string) => {
-      setBusy(action)
-      try {
-        const result = await service.control({ action })
-        if (result.status) setStatus(result.status)
-        if (result.ok) {
-          pushLog(`${label}：已下发`, 'ok')
-        } else {
-          pushLog(`${label}失败：${result.error ?? '未知错误'}`, 'err')
-        }
-        return result
-      } finally {
-        setBusy(null)
-      }
-    },
-    [service, pushLog]
-  )
-
-  const handleStart = useCallback(() => void runControl('start', '启动控制台'), [runControl])
-  const handleStop = useCallback(() => void runControl('stop', '停止控制台'), [runControl])
-  const handleRestart = useCallback(() => void runControl('restart', '重新检测'), [runControl])
-
-  const handleCapabilities = useCallback(async () => {
-    setBusy('capabilities')
+  const handleOpenWeb = useCallback(async () => {
+    setBusy('openWeb')
     try {
-      const result = await service.control({ action: 'capabilities' })
-      if (result.status) setStatus(result.status)
-      if (result.ok && Array.isArray(result.methods)) {
-        setMethods(result.methods)
-        setMethodsLoaded(true)
-        pushLog(`能力查询：Host 提供 ${result.methods.length} 个方法`, 'ok')
+      const res = await service.harnessCommand({ action: 'openWeb' })
+      setHarness(res.status)
+      if (res.ok) {
+        pushLog(`交互控制台已就绪：${res.url ?? res.status.webUrl}`, 'ok')
       } else {
-        pushLog(`能力查询失败：${result.error ?? 'Host 未返回方法列表'}`, 'err')
+        pushLog(`打开交互控制台失败：${res.error ?? res.status.detail}`, 'err')
       }
     } finally {
       setBusy(null)
     }
   }, [service, pushLog])
 
-  const handlePing = useCallback(async () => {
-    setBusy('ping')
+  const handleStopWeb = useCallback(async () => {
+    setBusy('stopWeb')
     try {
-      const result = await service.ping()
-      setPingInfo({ uptimeMs: result.uptimeMs ?? null, pid: result.pid ?? null })
-      pushLog(`ping：pong，pid=${result.pid ?? '未知'}，uptime=${result.uptimeMs ?? '?'}ms`, 'ok')
-    } catch (error) {
-      pushLog(`ping 失败：${error instanceof Error ? error.message : String(error)}`, 'err')
+      const res = await service.harnessCommand({ action: 'stopWeb' })
+      setHarness(res.status)
+      if (!res.ok) pushLog(`停止控制台失败：${res.error ?? '未知错误'}`, 'err')
     } finally {
       setBusy(null)
     }
   }, [service, pushLog])
 
-  const handleProbe = useCallback(async () => {
-    setBusy('probe')
+  const handleReprobe = useCallback(async () => {
+    setBusy('probeHarness')
+    try {
+      const res = await service.harnessCommand({ action: 'probe' })
+      setHarness(res.status)
+      pushLog(
+        `重新检测：${res.status.detail}（${SOURCE_LABEL[res.status.source]}）`,
+        res.ok ? 'ok' : 'warn'
+      )
+    } finally {
+      setBusy(null)
+    }
+  }, [service, pushLog])
+
+  const handleProbeEnv = useCallback(async () => {
+    setBusy('probeEnv')
     try {
       const result = await service.probe()
       setProbe(result)
@@ -169,17 +195,69 @@ export function HarnessPage({ active, api }: FeaturePageProps) {
     }
   }, [service, pushLog])
 
-  const handleSubmit = useCallback(async () => {
-    const targetMethod = method.trim()
+  const handleRunTask = useCallback(async () => {
     const payload = task.trim()
+    if (!payload) {
+      pushLog('任务未提交：请输入要交给 AI 托管的任务内容。', 'warn')
+      return
+    }
+    setBusy('runTask')
+    try {
+      const res = await service.harnessCommand({ action: 'runTask', task: payload })
+      setHarness(res.status)
+      if (!res.ok) {
+        pushLog(`任务失败：${res.error ?? '未知错误'}`, 'err')
+      }
+    } finally {
+      setBusy(null)
+    }
+  }, [service, task, pushLog])
+
+  const handleStopTask = useCallback(async () => {
+    const res = await service.harnessCommand({ action: 'stopTask' })
+    setHarness(res.status)
+  }, [service])
+
+  const handleHostPing = useCallback(async () => {
+    setBusy('ping')
+    try {
+      const result = await service.ping()
+      setPingInfo({ uptimeMs: result.uptimeMs ?? null, pid: result.pid ?? null })
+      pushLog(`Host ping：pong，pid=${result.pid ?? '未知'}，uptime=${result.uptimeMs ?? '?'}ms`, 'ok')
+    } catch (error) {
+      pushLog(`Host ping 失败：${error instanceof Error ? error.message : String(error)}`, 'err')
+    } finally {
+      setBusy(null)
+    }
+  }, [service, pushLog])
+
+  const handleHostCapabilities = useCallback(async () => {
+    setBusy('capabilities')
+    try {
+      const result = await service.control({ action: 'capabilities' })
+      if (result.status) setHostStatus(result.status)
+      if (result.ok && Array.isArray(result.methods)) {
+        setMethods(result.methods)
+        setMethodsLoaded(true)
+        pushLog(`Host 能力查询：提供 ${result.methods.length} 个方法`, 'ok')
+      } else {
+        pushLog(`Host 能力查询失败：${result.error ?? '未返回方法列表'}`, 'err')
+      }
+    } finally {
+      setBusy(null)
+    }
+  }, [service, pushLog])
+
+  const handleHostRpc = useCallback(async () => {
+    const targetMethod = method.trim()
     if (!targetMethod) {
-      pushLog('任务未提交：请填写要调用的 Host 方法名。', 'warn')
+      pushLog('RPC 未提交：请填写要调用的 Host 方法名。', 'warn')
       return
     }
     setBusy('rpc')
     try {
-      const result = await service.control({ action: 'rpc', method: targetMethod, params: payload })
-      if (result.status) setStatus(result.status)
+      const result = await service.control({ action: 'rpc', method: targetMethod, params: task.trim() })
+      if (result.status) setHostStatus(result.status)
       if (result.ok) {
         pushLog(`RPC ${targetMethod} 成功：${summarizeResponse(result.result) || '无返回值'}`, 'ok')
       } else {
@@ -190,63 +268,52 @@ export function HarnessPage({ active, api }: FeaturePageProps) {
     }
   }, [service, method, task, pushLog])
 
-  const state = status?.state ?? 'stopped'
-  const stateLabel = status ? STATE_LABEL[state] : '检测中 …'
+  const hState = harness?.state ?? 'missing'
+  const hLabel = harness ? HARNESS_STATE_LABEL[hState] : '检测中…'
   const busyNow = busy !== null
+  const isTaskRunning = Boolean(harness?.runningTask) || busy === 'runTask'
 
   return (
     <section className={`page${active ? ' active' : ''}`} id="page-harness" data-feature="harness">
       <div className="page-scroll hs-scroll">
         <div className="hs-stack">
           <div className="card hs-card hs-card-1">
-            <div className="card-title hs-card-title">AI 托管 · 状态</div>
-            <div className={`hs-status-line ${STATE_CLASS[state]}`}>
+            <div className="card-title hs-card-title">AI 托管 · 外部 Harness 状态</div>
+            <div className={`hs-status-line ${HARNESS_STATE_CLASS[hState]}`}>
               <span className="hs-dot" />
-              <span className="hs-state-text">{stateLabel}</span>
+              <span className="hs-state-text">{hLabel}</span>
+              {harness?.webAlive ? (
+                <span className="hs-badge-ok">控制台运行中{harness.webPid ? `（PID ${harness.webPid}）` : ''}</span>
+              ) : (
+                <span className="hs-badge-dim">控制台未启动</span>
+              )}
             </div>
             <div className="hs-status-meta">
-              <span>PID：{status?.pid ?? '—'}</span>
-              <span>重启：{status?.restarts ?? 0}</span>
-              <span>延迟：{status?.lastPingMs != null ? `${status.lastPingMs} ms` : '—'}</span>
-              <span className="hs-entry">入口：{status?.entry ?? '—'}</span>
+              <span>来源：{harness ? SOURCE_LABEL[harness.source] : '—'}</span>
+              <span className="hs-entry" title={harness?.dir ?? ''}>目录：{harness?.dir || '—'}</span>
+              {harness?.webUrl ? (
+                <span className="hs-entry" title={harness.webUrl}>地址：{harness.webUrl}</span>
+              ) : null}
             </div>
 
             <div className="hs-actions">
-              <button type="button" className="btn btn-primary hs-btn-start" onClick={handleStart} disabled={busyNow}>
+              <button type="button" className="btn btn-primary hs-btn-start" onClick={handleOpenWeb} disabled={busyNow}>
                 打开交互控制台
               </button>
-              <button type="button" className="btn hs-btn-stop" onClick={handleStop} disabled={busyNow}>
+              <button type="button" className="btn hs-btn-stop" onClick={handleStopWeb} disabled={busyNow}>
                 停止控制台
               </button>
-              <button type="button" className="btn hs-btn-restart" onClick={handleRestart} disabled={busyNow}>
+              <button type="button" className="btn hs-btn-restart" onClick={handleReprobe} disabled={busyNow}>
                 重新检测
               </button>
-              <button type="button" className="btn hs-btn-extra" onClick={handlePing} disabled={busyNow}>
-                ping / 延迟
-              </button>
-              <button type="button" className="btn hs-btn-extra" onClick={handleProbe} disabled={busyNow}>
+              <button type="button" className="btn hs-btn-extra" onClick={handleProbeEnv} disabled={busyNow}>
                 环境自检
-              </button>
-              <button type="button" className="btn hs-btn-extra" onClick={handleCapabilities} disabled={busyNow}>
-                获取能力
               </button>
             </div>
 
             <div className="hs-side">
-              {status?.lastError ? <div className="hs-error">最近错误：{status.lastError}</div> : null}
-              {methodsLoaded ? (
-                methods.length > 0 ? (
-                  <div className="hs-methods">
-                    {methods.map((name) => (
-                      <span key={name} className="hs-chip">{name}</span>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="hs-hint">Host 当前未注册额外方法。</div>
-                )
-              ) : (
-                <div className="hs-hint">点击「获取能力」读取 Host 方法列表。</div>
-              )}
+              {harness?.lastError ? <div className="hs-error">最近错误：{harness.lastError}</div> : null}
+              {harness ? <div className="hs-hint">{harness.detail}</div> : null}
               {probe ? (
                 <div className={`hs-probe ${probe.ok ? 'hs-probe-ok' : 'hs-probe-err'}`}>
                   {probe.ok ? '环境自检通过：' : '环境自检未通过：'}
@@ -258,40 +325,25 @@ export function HarnessPage({ active, api }: FeaturePageProps) {
           </div>
 
           <div className="card hs-card hs-card-2">
-            <div className="card-title hs-card-title">任务（与首页任务框同一个入口）</div>
+            <div className="card-title hs-card-title">任务（直接调用外部 harness）</div>
             <p className="hs-note">
-              在首页任务框输入纯文本（不是文件、也不是链接）并回车，会自动跳到本页执行；也可以直接在这里输入。AI 的模型 / 密钥 / 接口地址全部取自「设置」页，harness 工作目录 = 程序根目录，AI 可读写文件、执行命令来托管本程序。
+              将软件目录下的 <code>harness</code> 文件夹（或同级目录）自动链接，调用 <code>dsh --profile headless</code> 执行自然语言任务。模型 / 密钥 / 接口地址全部同步自「设置」页，不修改 <code>harness</code> 目录。
             </p>
             <textarea
               className="input hs-textarea"
               value={task}
               onChange={(event) => setTask(event.target.value)}
-              placeholder="描述要让 AI 完成的任务，例如：把 downloads 里最新的视频转录并翻译成中文 SRT"
+              placeholder="描述要让 AI 完成的任务，例如：检查 downloads 里最新的视频并生成中文 SRT"
               spellCheck={false}
             />
             <div className="hs-submit-row">
-              <button type="button" className="btn btn-primary hs-submit" onClick={handleSubmit} disabled={busyNow}>
-                交给 AI 托管
+              <button type="button" className="btn btn-primary hs-submit" onClick={handleRunTask} disabled={busyNow || isTaskRunning}>
+                {isTaskRunning ? '执行中…' : '交给 AI 托管'}
               </button>
-              <input
-                id="hs-rpc-method"
-                className="input hs-method-input"
-                list="hs-method-list"
-                value={method}
-                onChange={(event) => setMethod(event.target.value)}
-                placeholder="RPC 方法（可选，host.ping）"
-                spellCheck={false}
-              />
-              <datalist id="hs-method-list">
-                {methods.map((name) => (
-                  <option key={name} value={name} />
-                ))}
-              </datalist>
-              {pingInfo ? (
-                <span className="hs-ping-meta">
-                  上次 ping：{pingInfo.pid != null ? `pid=${pingInfo.pid}，` : ''}
-                  {pingInfo.uptimeMs != null ? `运行 ${pingInfo.uptimeMs} ms` : '延迟未回传'}
-                </span>
+              {isTaskRunning ? (
+                <button type="button" className="btn hs-btn-extra" onClick={handleStopTask}>
+                  停止任务
+                </button>
               ) : null}
             </div>
           </div>
@@ -300,7 +352,7 @@ export function HarnessPage({ active, api }: FeaturePageProps) {
             <div className="card-title hs-card-title">运行输出</div>
             <div className="hs-log">
               {logs.length === 0 ? (
-                <div className="hs-log-line hs-hint">等待 Host 状态与任务结果…</div>
+                <div className="hs-log-line hs-hint">等待 harness 状态与任务结果…</div>
               ) : (
                 logs.map((entry, index) => (
                   <div className={`hs-log-line hs-${entry.tone}`} key={index}>
@@ -310,6 +362,53 @@ export function HarnessPage({ active, api }: FeaturePageProps) {
               )}
             </div>
           </div>
+
+          <details className="card hs-card hs-diag">
+            <summary className="hs-diag-summary">
+              底层校准 Host 诊断（vt-agent-host：{hostStatus ? HOST_STATE_LABEL[hostStatus.state] : '—'}
+              {hostStatus?.pid ? ` · PID ${hostStatus.pid}` : ''}）
+            </summary>
+            <div className="hs-diag-body">
+              <div className="hs-actions">
+                <button type="button" className="btn hs-btn-extra" onClick={handleHostPing} disabled={busyNow}>
+                  ping / 延迟
+                </button>
+                <button type="button" className="btn hs-btn-extra" onClick={handleHostCapabilities} disabled={busyNow}>
+                  获取能力
+                </button>
+                <input
+                  id="hs-rpc-method"
+                  className="input hs-method-input"
+                  list="hs-method-list"
+                  value={method}
+                  onChange={(event) => setMethod(event.target.value)}
+                  placeholder="RPC 方法（如 host.ping）"
+                  spellCheck={false}
+                />
+                <datalist id="hs-method-list">
+                  {methods.map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
+                <button type="button" className="btn hs-btn-extra" onClick={handleHostRpc} disabled={busyNow}>
+                  调用 RPC
+                </button>
+                {pingInfo ? (
+                  <span className="hs-ping-meta">
+                    上次 ping：{pingInfo.pid != null ? `pid=${pingInfo.pid}，` : ''}
+                    {pingInfo.uptimeMs != null ? `运行 ${pingInfo.uptimeMs} ms` : '延迟未回传'}
+                  </span>
+                ) : null}
+              </div>
+              {methodsLoaded && methods.length > 0 ? (
+                <div className="hs-methods">
+                  {methods.map((name) => (
+                    <span key={name} className="hs-chip">{name}</span>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          </details>
         </div>
       </div>
     </section>

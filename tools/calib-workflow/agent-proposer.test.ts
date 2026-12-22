@@ -202,7 +202,7 @@ test('AgentProposer：unresolved=0 时 single-shot 一次完成，不进入工�
     async close() {}
   }
   const proposer = new AgentProposer({ gateway, port, evidencePreflight: true, singleShot: true })
-  const changes = await proposer.propose(makeInput())
+  const changes = await proposer.propose({ ...makeInput(), round: 0 })
 
   assert.deepEqual(changes, [])
   assert.deepEqual(calls.map((call) => call.name), ['kb_lookup'])
@@ -211,10 +211,91 @@ test('AgentProposer：unresolved=0 时 single-shot 一次完成，不进入工�
   assert.equal(proposer.lastProfile()?.turns, 0)
 })
 
-test('AgentProposer：unresolved>0 时不走 single-shot，交给 agent 继续查证', async () => {
+test('AgentProposer：全量投喂提示词声明全片全局编号，局部序号自动换算并计数', async () => {
+  const bodies: Array<Record<string, unknown>> = []
+  const gateway = scriptedGateway(
+    [finalResponse('{"checked":2,"changes":[[1,"第一条改文"]]}')],
+    bodies
+  )
+  const proposer = new AgentProposer({ gateway, port: fakePort([]), singleShot: true })
+  const changes = await proposer.propose({
+    mode: 'bi',
+    round: 0,
+    feedback: [],
+    previousChanges: [],
+    fullContext: {
+      subtitleText: '【全片字幕（只读基线，紧凑格式）】\n#200 [00:01] 旧一\n#201 [00:02] 旧二',
+      overviewText: '【全片总纲与分块】',
+      prefixHash: 'h1'
+    },
+    chunk: {
+      sessionId: 's1',
+      chunkId: 'chunk-003',
+      mode: 'bi',
+      validationToken: 't1',
+      glossary: [],
+      cues: [
+        { cueIndex: 200, timing: '00:00:01,000 --> 00:00:02,000', lines: ['旧一'] },
+        { cueIndex: 201, timing: '00:00:02,000 --> 00:00:03,000', lines: ['旧二'] }
+      ]
+    }
+  })
+  assert.deepEqual(changes, [{ cueIndex: 200, text: '第一条改文' }])
+  assert.equal(proposer.lastProfile()?.localIndexRemapped, 1)
+  const body = bodies[0] as { messages?: Array<{ role: string; content: string }> }
+  const system = body.messages?.find((message) => message.role === 'system')?.content ?? ''
+  const user = body.messages?.find((message) => message.role === 'user')?.content ?? ''
+  assert.match(system, /禁止按块内 1\.\.N 重新编号/)
+  assert.match(user, /全片编号 #200–#201/)
+  assert.match(user, /禁止写成 1\.\.2 的块内序号/)
+})
+
+test('AgentProposer：上一轮已确认改动超过 40 条时全量注入，不截断硬保护的 cue', async () => {
+  const bodies: Array<Record<string, unknown>> = []
+  const gateway = scriptedGateway([finalResponse('{"checked":2,"changes":[]}')], bodies)
+  const proposer = new AgentProposer({ gateway, port: fakePort([]), singleShot: true })
+  await proposer.propose({
+    ...makeInput(),
+    previousChanges: Array.from({ length: 45 }, (_, index) => ({
+      cueIndex: index + 1,
+      text: `上一轮第${index + 1}条确认改动`
+    }))
+  })
+  const body = bodies[0] as { messages?: Array<{ role: string; content: string }> }
+  const user = body.messages?.find((message) => message.role === 'user')?.content ?? ''
+  assert.match(user, /只读硬约束，禁止改写\/回退/)
+  assert.match(user, /cue 1: 上一轮第1条确认改动/)
+  assert.match(user, /cue 45: 上一轮第45条确认改动/)
+})
+
+test('AgentProposer：反馈轮（round>0）也优先 single-shot JSON，不进入工具循环', async () => {
   clearTermEvidenceCache()
+  const calls: Array<{ name: string; args: Record<string, unknown> }> = []
   const bodies: Array<Record<string, unknown>> = []
   const gateway = scriptedGateway([finalResponse('["漂泊者"]'), finalResponse('[]')], bodies)
+  const port: CalibToolPort = {
+    async start() {},
+    async callTool(name: string, args: Record<string, unknown>) {
+      calls.push({ name, args })
+      if (name === 'kb_lookup') return { matches: [{ wrong: '漂泊者', right: '漂泊者', status: 'confirmed' }] }
+      return {}
+    },
+    async close() {}
+  }
+  const proposer = new AgentProposer({ gateway, port, evidencePreflight: true, singleShot: true })
+  await proposer.propose({ ...makeInput(), round: 1, feedback: ['cue 0 行宽超限'] })
+
+  assert.equal(bodies.length, 2, '一次抽词 + 一次 single-shot，不应再进工具轮')
+  assert.equal(proposer.lastProfile()?.path, 'single-shot')
+  const second = bodies[1] as { tools?: unknown[] }
+  assert.ok(!second.tools || second.tools.length === 0, '反馈轮首轮提交不应携带工具定义')
+  clearTermEvidenceCache()
+})
+
+test('AgentProposer：unresolved>0 时 round 0 仍走 single-shot（未决只记录，工具循环作兜底）', async () => {
+  clearTermEvidenceCache()
+  const bodies: Array<Record<string, unknown>> = []
+  const gateway = scriptedGateway([finalResponse('["漂泊者"]'), finalResponse('{"checked":2,"changes":[]}')], bodies)
   const port: CalibToolPort = {
     async start() {},
     async callTool(name: string) {
@@ -225,10 +306,11 @@ test('AgentProposer：unresolved>0 时不走 single-shot，交给 agent 继续�
     async close() {}
   }
   const proposer = new AgentProposer({ gateway, port, evidencePreflight: true, singleShot: true })
-  await proposer.propose(makeInput())
+  await proposer.propose({ ...makeInput(), round: 0 })
   assert.equal(bodies.length, 2)
-  assert.equal(proposer.lastProfile()?.path, 'agent')
+  assert.equal(proposer.lastProfile()?.path, 'single-shot')
   assert.equal(proposer.lastProfile()?.unresolved, 1)
+  assert.equal(proposer.lastProfile()?.checked, 2)
   clearTermEvidenceCache()
 })
 
@@ -250,7 +332,7 @@ test('AgentProposer：single-shot 输出不合法时回退 agent，保留工具�
     async close() {}
   }
   const proposer = new AgentProposer({ gateway, port, evidencePreflight: true, singleShot: true })
-  const changes = await proposer.propose(makeInput())
+  const changes = await proposer.propose({ ...makeInput(), round: 0 })
 
   assert.deepEqual(changes, [])
   assert.equal(bodies.length, 3, 'single-shot 失败后应回退一次 agent 终答')
@@ -465,4 +547,175 @@ test('AgentProposer：同参重复工具调用被 PolicyGuard 拦截并回给模
   assert.deepEqual(changes, [])
   assert.equal(calls.filter((call) => call.name === 'context_pack').length, 1, '重复的同参调用不应真正执行')
   assert.equal(proposer.usage().toolCalls, 1)
+})
+
+/** 永不返回的 fetch：只有 abort 信号能让它结束，模拟真实请求被预算计时器掐断。 */
+function hangingFetch(): typeof fetch {
+  return ((_url: string, init: { signal?: AbortSignal }) =>
+    new Promise<Response>((_resolve, reject) => {
+      const abort = () => {
+        const error = new Error('aborted')
+        error.name = 'AbortError'
+        reject(error)
+      }
+      if (init?.signal?.aborted) abort()
+      else init?.signal?.addEventListener('abort', abort, { once: true })
+    })) as unknown as typeof fetch
+}
+
+test('AgentProposer：预算耗尽（runtime 返回 cancelled）→ 报错为 子代理超时，而非 cancelled', async () => {
+  const gateway = new LlmGateway({
+    roles: { proposer: { baseUrl: 'http://fake.local/v1', apiKey: 'test-secret-key', model: 'mock' } },
+    retry: { maxAttempts: 1, baseDelayMs: 1 },
+    sleep: async () => {},
+    fetchImpl: hangingFetch()
+  })
+  const proposer = new AgentProposer({
+    gateway,
+    port: fakePort([]),
+    evidencePreflight: false,
+    singleShot: false,
+    budgetMs: 60
+  })
+  await assert.rejects(
+    () => proposer.propose(makeInput()),
+    (error: unknown) => {
+      assert.ok(error instanceof LlmProposerError)
+      assert.match((error as Error).message, /子代理超时（60ms）/)
+      assert.doesNotMatch((error as Error).message, /cancelled|未正常完成/)
+      return true
+    }
+  )
+})
+
+test('AgentProposer：用户取消（input.signal.aborted）仍报 作业已取消，不混为超时', async () => {
+  const controller = new AbortController()
+  const fetchImpl = ((url: string, init: { signal?: AbortSignal }) => {
+    setTimeout(() => controller.abort(), 20)
+    return (hangingFetch() as unknown as (u: string, i: { signal?: AbortSignal }) => Promise<Response>)(url, init)
+  }) as unknown as typeof fetch
+  const gateway = new LlmGateway({
+    roles: { proposer: { baseUrl: 'http://fake.local/v1', apiKey: 'test-secret-key', model: 'mock' } },
+    retry: { maxAttempts: 1, baseDelayMs: 1 },
+    sleep: async () => {},
+    fetchImpl
+  })
+  const proposer = new AgentProposer({
+    gateway,
+    port: fakePort([]),
+    evidencePreflight: false,
+    singleShot: false,
+    budgetMs: 5000
+  })
+  await assert.rejects(
+    () => proposer.propose({ ...makeInput(), signal: controller.signal }),
+    (error: unknown) => {
+      assert.ok(error instanceof LlmProposerError)
+      assert.match((error as Error).message, /作业已取消/)
+      return true
+    }
+  )
+})
+
+test('AgentProposer：连续两轮工具全失败触发 stalled 提前止损并记录 profile', async () => {
+  const calls: Array<{ name: string; args: Record<string, unknown> }> = []
+  const gateway = scriptedGateway([
+    toolCallResponse([{ id: 't1', name: 'delete_everything', args: {} }]),
+    toolCallResponse([{ id: 't2', name: 'delete_everything', args: {} }]),
+    finalResponse('[]')
+  ])
+  const proposer = new AgentProposer({
+    gateway,
+    port: fakePort(calls),
+    evidencePreflight: false,
+    singleShot: false,
+    maxTurns: 5,
+    maxStalledTurns: 2
+  })
+  await assert.rejects(
+    () => proposer.propose(makeInput()),
+    (error: unknown) => {
+      assert.ok(error instanceof LlmProposerError)
+      assert.match((error as Error).message, /stalled/)
+      return true
+    }
+  )
+  assert.deepEqual(calls, [], '越权工具不应真正执行')
+  const profile = proposer.lastProfile()
+  assert.ok(profile)
+  assert.equal(profile.llmCalls, 2)
+  assert.equal(profile.toolCalls, 2)
+  assert.equal(profile.toolFailures, 2)
+  assert.equal(profile.stalledTurns, 2)
+})
+
+test('AgentProposer：verifyJsonPatch 在无工具收答时拦截畸形 JSON 并追加反馈重试', async () => {
+  const bodies: Array<Record<string, unknown>> = []
+  const gateway = scriptedGateway(
+    [finalResponse('not valid json'), finalResponse('{"checked":2,"changes":[]}')],
+    bodies
+  )
+  const proposer = new AgentProposer({
+    gateway,
+    port: fakePort([]),
+    evidencePreflight: false,
+    singleShot: false,
+    verifyJsonPatch: true,
+    maxVerifyRetries: 2,
+    maxTurns: 4
+  })
+  const changes = await proposer.propose(makeInput())
+  assert.deepEqual(changes, [])
+  assert.equal(bodies.length, 2)
+  const secondMessages = (bodies[1] as { messages: Array<{ role: string; content: string }> }).messages
+  assert.match(secondMessages.at(-1)?.content ?? '', /输出未通过 JSON 补丁校验/)
+  const profile = proposer.lastProfile()
+  assert.ok(profile)
+  assert.equal(profile.verifyAttempts, 2)
+})
+
+test('AgentProposer：lastProfile 透传工具统计与缓存命中率', async () => {
+  const calls: Array<{ name: string; args: Record<string, unknown> }> = []
+  const cachedToolResp = {
+    choices: [
+      {
+        finish_reason: 'tool_calls',
+        message: {
+          content: '',
+          tool_calls: [
+            {
+              id: 't1',
+              type: 'function',
+              function: { name: 'kb_lookup', arguments: JSON.stringify({ sessionId: 's1', query: '漂泊者' }) }
+            }
+          ]
+        }
+      }
+    ],
+    usage: { prompt_tokens: 100, completion_tokens: 10, prompt_tokens_details: { cached_tokens: 75 } }
+  }
+  const cachedFinalResp = {
+    choices: [{ finish_reason: 'stop', message: { content: '{"checked":2,"changes":[]}' } }],
+    usage: { prompt_tokens: 100, completion_tokens: 10, prompt_tokens_details: { cached_tokens: 75 } }
+  }
+  const gateway = scriptedGateway([cachedToolResp, cachedFinalResp])
+  const proposer = new AgentProposer({
+    gateway,
+    port: fakePort(calls),
+    evidencePreflight: false,
+    singleShot: false,
+    verifyJsonPatch: true,
+    maxTurns: 4
+  })
+  const changes = await proposer.propose(makeInput())
+  assert.deepEqual(changes, [])
+  const profile = proposer.lastProfile()
+  assert.ok(profile)
+  assert.equal(profile.toolCalls, 1)
+  assert.equal(profile.toolFailures, 0)
+  assert.equal(profile.stalledTurns, 0)
+  assert.equal(profile.verifyAttempts, 1)
+  assert.equal(profile.cacheObservable, true)
+  assert.equal(profile.cachedTokens, 150)
+  assert.equal(profile.cacheHitRate, 0.75)
 })

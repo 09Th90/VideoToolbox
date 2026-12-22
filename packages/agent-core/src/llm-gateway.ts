@@ -16,13 +16,16 @@ export interface LlmCapabilities {
   parallelToolCalls: boolean
   jsonSchema: boolean
   stream: boolean
+  /** 端点是否接受 enable_thinking / reasoning_effort 参数（400 探测降级为 false）。 */
+  thinking: boolean
 }
 
 export const DEFAULT_CAPABILITIES: LlmCapabilities = {
   tools: true,
   parallelToolCalls: true,
   jsonSchema: true,
-  stream: true
+  stream: true,
+  thinking: true
 }
 
 export interface LlmRoleConfig {
@@ -33,14 +36,30 @@ export interface LlmRoleConfig {
   temperature?: number
   maxTokens?: number
   timeoutMs?: number
+  /** 2026-12-22：按角色默认思考开关；不填=不发 enable_thinking（沿用端点默认）。 */
+  thinking?: boolean
+  /** 思考强度档位（仅 thinking===true 时生效）。 */
+  reasoningEffort?: 'low' | 'medium' | 'high'
   /** 显式能力声明优先于探测（v2 §6.5 口径）。 */
   capabilities?: Partial<LlmCapabilities>
+  /** v1.2：通用前缀缓存配置（不按 baseUrl 硬编码判断供应商）。 */
+  cacheMode?: 'auto' | 'explicit' | 'off'
+  cacheTtlSeconds?: number
+  cachePricingRatio?: number
+  cacheUsagePath?: string
 }
 
 export interface GatewayUsage {
   requests: number
   promptTokens: number
   completionTokens: number
+  /** 归一化后的累计缓存命中输入 token。 */
+  cachedPromptTokens: number
+  /** 不可观测时为 null，避免误导显示 0%。 */
+  cacheHitRate: number | null
+  cacheObservable: boolean
+  /** 累计隐式思考 token（供应商返回 reasoning_tokens 时才有）。 */
+  reasoningTokens: number
   errors: number
   retries: number
 }
@@ -80,6 +99,9 @@ function defaultSleep(ms: number, signal?: AbortSignal): Promise<void> {
 /** 端点不支持某能力时的 400 文案探测（启发式；显式声明永远优先）。 */
 function probeCapability(message: string): Partial<LlmCapabilities> | undefined {
   const text = message.toLowerCase()
+  if (/enable_thinking|reasoning_effort/.test(text) && /unsupported|not support|invalid|unknown|unrecognized|does not/.test(text)) {
+    return { thinking: false }
+  }
   if (/tool/.test(text) && /unsupported|not support|invalid|unknown|unrecognized|does not/.test(text)) {
     return { tools: false, parallelToolCalls: false }
   }
@@ -135,7 +157,17 @@ export class LlmGateway {
     this.random = options.random ?? Math.random
     for (const role of Object.keys(this.roles)) {
       this.caps.set(role, { ...DEFAULT_CAPABILITIES, ...this.roles[role].capabilities })
-      this.usageMap.set(role, { requests: 0, promptTokens: 0, completionTokens: 0, errors: 0, retries: 0 })
+      this.usageMap.set(role, {
+        requests: 0,
+        promptTokens: 0,
+        completionTokens: 0,
+        cachedPromptTokens: 0,
+        cacheHitRate: null,
+        cacheObservable: false,
+        reasoningTokens: 0,
+        errors: 0,
+        retries: 0
+      })
     }
   }
 
@@ -164,7 +196,8 @@ export class LlmGateway {
         name: config.name ?? `raw:${role}`,
         fetchImpl: this.fetchImpl,
         maxTokens: config.maxTokens,
-        timeoutMs: config.timeoutMs
+        timeoutMs: config.timeoutMs,
+        cacheUsagePath: config.cacheUsagePath
       })
       this.rawProviders.set(role, provider)
     }
@@ -198,22 +231,37 @@ export class LlmGateway {
     if (response?.usage) {
       usage.promptTokens += response.usage.promptTokens
       usage.completionTokens += response.usage.completionTokens
+      if (response.usage.cacheObservable && response.usage.cachedTokens !== undefined) {
+        usage.cacheObservable = true
+        usage.cachedPromptTokens += response.usage.cachedTokens
+        usage.cacheHitRate = usage.promptTokens > 0 ? usage.cachedPromptTokens / usage.promptTokens : 0
+      }
+      if (response.usage.reasoningTokens !== undefined) {
+        usage.reasoningTokens += response.usage.reasoningTokens
+      }
     }
   }
 
   private adapt(role: string, request: LlmRequest): LlmRequest {
     const config = this.roles[role]
     const caps = this.capabilitiesFor(role)
+    const thinking = request.thinking ?? config?.thinking
+    const reasoningEffort = request.reasoningEffort ?? (thinking === true ? config?.reasoningEffort : undefined)
     let adapted: LlmRequest = {
       ...request,
       temperature: request.temperature ?? config?.temperature,
       maxTokens: request.maxTokens ?? config?.maxTokens,
-      timeoutMs: request.timeoutMs ?? config?.timeoutMs
+      timeoutMs: request.timeoutMs ?? config?.timeoutMs,
+      ...(thinking === undefined ? {} : { thinking }),
+      ...(reasoningEffort === undefined ? {} : { reasoningEffort })
     }
     if (!caps.tools) {
       adapted = { ...adapted, tools: undefined, parallelToolCalls: undefined }
     } else if (!caps.parallelToolCalls) {
       adapted = { ...adapted, parallelToolCalls: undefined }
+    }
+    if (!caps.thinking) {
+      adapted = { ...adapted, thinking: undefined, reasoningEffort: undefined }
     }
     if (!caps.jsonSchema && adapted.responseFormat === 'json_schema') {
       adapted = { ...adapted, responseFormat: 'json_object', jsonSchema: undefined }

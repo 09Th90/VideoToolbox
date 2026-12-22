@@ -39,16 +39,24 @@ test('并发夹取与 Python 一致：1–6，越界夹取不报错', () => {
   assert.equal(clampConcurrency('abc', 2), 2)
 })
 
-test('token 预算夹取：输入下限 32768，输出下限 1024，上限 1M', () => {
+test('token 预算夹取：输入下限 32768，输出 0=自动、手动下限 512、上限 1M', () => {
   assert.deepEqual(clampCalibTokens({ contextTokens: 1000, maxTokens: 100 }), {
     contextTokens: 32768,
-    maxTokens: 1024
+    maxTokens: 512
   })
   assert.deepEqual(clampCalibTokens({ contextTokens: 9999999, maxTokens: 9999999 }), {
     contextTokens: 1048576,
     maxTokens: 1048576
   })
-  assert.deepEqual(clampCalibTokens({}), { contextTokens: 1000000, maxTokens: 65536 })
+  assert.deepEqual(clampCalibTokens({ contextTokens: 1000000, maxTokens: 65536 }), {
+    contextTokens: 1000000,
+    maxTokens: 65536
+  })
+  assert.deepEqual(clampCalibTokens({ contextTokens: 1000000, maxTokens: 0 }), {
+    contextTokens: 1000000,
+    maxTokens: 0
+  })
+  assert.deepEqual(clampCalibTokens({}), { contextTokens: 128000, maxTokens: 0 })
 })
 
 test('Cookie 行显隐：browser/file/guest/auto 各自对应', () => {
@@ -108,5 +116,5 @@ test('normalizeV2Patch 只夹取已声明数值，不动其它字段', () => {
   assert.equal(out.downloads.maxConcurrent, 6)
   assert.equal(out.calibAdvanced.thinkRounds, 64)
   assert.equal(out.calibAdvanced.clusterRounds, 1)
-  assert.equal(out.calibAdvanced.maxTokens, 65536, '未提交的 token 保持基线值')
+  assert.equal(out.calibAdvanced.maxTokens, 65536, '未提交的输出上限保留基线值（65536 已在 512–1048576 合法区间内）')
 })

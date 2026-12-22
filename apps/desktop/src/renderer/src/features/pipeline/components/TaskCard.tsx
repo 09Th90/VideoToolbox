@@ -5,8 +5,9 @@
  *
  * 完成度口径：后端 `progress` 仅上报下载阶段进度，终态任务 progress 归 0；
  * 因此卡片完成度由 stages 计数派生（done / failed / skipped），不伪造后端 progress。
- * 校准链另有一条真实进度：daemon 从 run.events.jsonl 统计的 chunkDone/chunkTotal
- * （22 块里做完几块），running 时优先展示它，下载任务回退到 progress 百分比。
+ * 校准链另有一条真实进度：daemon 以修订账本 head（revisions/ledger.jsonl +
+ * plan.json）统计的 chunkDone/chunkTotal（多少块已提交）与 cueDone/cueTotal；
+ * running 时优先展示它（有 cue 权重按 cue 加权），下载任务回退到 progress 百分比。
  */
 import type {
   PipelineJob,
@@ -50,11 +51,23 @@ export function TaskCard({ job, busy, onRetry, onStop, onJump }: TaskCardProps) 
   const statusLabel = job.statusText || STAGE_STATE_LABEL[job.status]
   // 后端上报值（仅下载阶段）；running 态原样保留，终态不拿它当完成度。
   const backendProgress = Math.max(0, Math.min(100, Math.round(job.progress || 0)))
-  // 校准块进度：daemon 从 run.events.jsonl 的 PLAN/COMMIT 事件统计。
+  // 校准块进度：daemon 以修订账本 head 为准统计（无账本的旧任务回退事件流）；
   // 非校准任务（下载/转录）没有块概念，chunkTotal 为 0，走下面的百分比回退。
   const chunkTotal = Math.max(0, Math.round(job.chunkTotal || 0))
   const chunkDone = Math.max(0, Math.min(chunkTotal, Math.round(job.chunkDone || 0)))
-  const chunkPct = chunkTotal > 0 ? Math.round((chunkDone / chunkTotal) * 100) : 0
+  // 2026-12-22：AI 分块大小不均，百分比优先按 cue 加权（旧 daemon 无 cue 字段时按块数）。
+  const cueTotal = Math.max(0, Math.round(job.cueTotal || 0))
+  const cueDone = Math.max(0, Math.min(cueTotal, Math.round(job.cueDone || 0)))
+  const chunkPct =
+    cueTotal > 0
+      ? Math.round((cueDone / cueTotal) * 100)
+      : chunkTotal > 0
+        ? Math.round((chunkDone / chunkTotal) * 100)
+        : 0
+  // 校准阶段已启动但账本还没有计划（PLAN 之前）：显示「规划分块中…」而不是 0%。
+  const calibRunning = job.stages.some(
+    (s) => (s.key === 'calib1' || s.key === 'calib2') && s.state === 'running'
+  )
   const { total, done, derived } = stageSummary(job)
 
   // 进度条数值：running 优先校准块进度，其次后端下载百分比；
@@ -63,9 +76,13 @@ export function TaskCard({ job, busy, onRetry, onStop, onJump }: TaskCardProps) 
   const progressValue = running ? runningPct : failed || cancelled ? derived : doneJob ? 100 : derived
   let progressText: string | null = null
   if (running) {
-    progressText = chunkTotal > 0
-      ? `${chunkDone}/${chunkTotal} 块 · ${chunkPct}%`
-      : `${backendProgress}%`
+    if (chunkTotal > 0) {
+      progressText = `${chunkDone}/${chunkTotal} 块 · ${chunkPct}%`
+    } else if (calibRunning) {
+      progressText = '规划分块中…'
+    } else {
+      progressText = `${backendProgress}%`
+    }
   } else if (doneJob) {
     progressText = `${done}/${total} 阶段完成`
   } else if (failed) {

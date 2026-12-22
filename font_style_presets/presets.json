@@ -422,6 +422,293 @@
       },
       "source": "font_style_presets_datapack",
       "basisSize": 60
+    },
+    {
+      "id": "font_style_presets_datapack::preset_25",
+      "name": "综艺橙黄字深棕边",
+      "nameEn": "Amber Yellow Fill / Deep Brown Outline",
+      "category": "outline",
+      "style": {
+        "color": "#FFB703",
+        "outline_color": "#3D1E00",
+        "back_color": "#000000",
+        "outline": 5,
+        "shadow": 0,
+        "border_style": 1,
+        "bold": true
+      },
+      "source": "font_style_presets_datapack",
+      "basisSize": 60
+    },
+    {
+      "id": "font_style_presets_datapack::preset_26",
+      "name": "荧光绿字黑边",
+      "nameEn": "Neon Green Fill / Black Outline",
+      "category": "outline",
+      "style": {
+        "color": "#39FF14",
+        "outline_color": "#000000",
+        "back_color": "#000000",
+        "outline": 5,
+        "shadow": 0,
+        "border_style": 1,
+        "bold": true
+      },
+      "source": "font_style_presets_datapack",
+      "basisSize": 60
+    },
+    {
+      "id": "font_style_presets_datapack::preset_27",
+      "name": "赛博青字深蓝边",
+      "nameEn": "Cyber Cyan Fill / Navy Outline",
+      "category": "outline",
+      "style": {
+        "color": "#00F5FF",
+        "outline_color": "#0A1A3F",
+        "back_color": "#000000",
+        "outline": 5,
+        "shadow": 0,
+        "border_style": 1,
+        "bold": true
+      },
+      "source": "font_style_presets_datapack",
+      "basisSize": 60
+    },
+    {
+      "id": "font_style_presets_datapack::preset_28",
+      "name": "亮紫字黑边",
+      "nameEn": "Bright Purple Fill / Black Outline",
+      "category": "outline",
+      "style": {
+        "color": "#D580FF",
+        "outline_color": "#000000",
+        "back_color": "#000000",
+        "outline": 5,
+        "shadow": 0,
+        "border_style": 1,
+        "bold": true
+      },
+      "source": "font_style_presets_datapack",
+      "basisSize": 60
+    },
+    {
+      "id": "font_style_presets_datapack::preset_29",
+      "name": "樱花粉字深紫边",
+      "nameEn": "Sakura Pink Fill / Deep Plum Outline",
+      "category": "outline",
+      "style": {
+        "color": "#FFB7D5",
+        "outline_color": "#4A154B",
+        "back_color": "#000000",
+        "outline": 5,
+        "shadow": 0,
+        "border_style": 1,
+        "bold": true
+      },
+      "source": "font_style_presets_datapack",
+      "basisSize": 60
+    },
+    {
+      "id": "font_style_presets_datapack::preset_30",
+      "name": "电影暖黄字细黑边",
+      "nameEn": "Cinema Warm Yellow / Thin Black Outline",
+      "category": "outline",
+      "style": {
+        "color": "#F5D061",
+        "outline_color": "#000000",
+        "back_color": "#000000",
+        "outline": 3,
+        "shadow": 0,
+        "border_style": 1,
+        "bold": false
+      },
+      "source": "font_style_presets_datapack",
+      "basisSize": 60
+    },
+    {
+      "id": "font_style_presets_datapack::preset_31",
+      "name": "白字深蓝边",
+      "nameEn": "White Fill / Deep Blue Outline",
+      "category": "outline",
+      "style": {
+        "color": "#FFFFFF",
+        "outline_color": "#1D3557",
+        "back_color": "#000000",
+        "outline": 5,
+        "shadow": 0,
+        "border_style": 1,
+        "bold": true
+      },
+      "source": "font_style_presets_datapack",
+      "basisSize": 60
+    },
+    {
+      "id": "font_style_presets_datapack::preset_32",
+      "name": "正红字白边",
+      "nameEn": "Red Fill / White Outline",
+      "category": "outline",
+      "style": {
+        "color": "#FF3B30",
+        "outline_color": "#FFFFFF",
+        "back_color": "#000000",
+        "outline": 5,
+        "shadow": 0,
+        "border_style": 1,
+        "bold": true
+      },
+      "source": "font_style_presets_datapack",
+      "basisSize": 60
+    },
+    {
+      "id": "font_style_presets_datapack::preset_33",
+      "name": "深蓝底白字",
+      "nameEn": "White Text / Deep Blue Box",
+      "category": "background_box",
+      "style": {
+        "color": "#FFFFFF",
+        "outline_color": "#1E3A5F",
+        "back_color": "#000000",
+        "outline": 8,
+        "shadow": 0,
+        "border_style": 3,
+        "bold": true
+      },
+      "source": "font_style_presets_datapack",
+      "basisSize": 60,
+      "notes": [
+        "背景圆角 ASS 不支持，已按直角处理"
+      ]
+    },
+    {
+      "id": "font_style_presets_datapack::preset_34",
+      "name": "正红底白字",
+      "nameEn": "White Text / Crimson Box",
+      "category": "background_box",
+      "style": {
+        "color": "#FFFFFF",
+        "outline_color": "#C62828",
+        "back_color": "#000000",
+        "outline": 8,
+        "shadow": 0,
+        "border_style": 3,
+        "bold": true
+      },
+      "source": "font_style_presets_datapack",
+      "basisSize": 60,
+      "notes": [
+        "背景圆角 ASS 不支持，已按直角处理"
+      ]
+    },
+    {
+      "id": "font_style_presets_datapack::preset_35",
+      "name": "墨绿底米白字",
+      "nameEn": "Cream Text / Forest Green Box",
+      "category": "background_box",
+      "style": {
+        "color": "#FFF8E1",
+        "outline_color": "#1B4332",
+        "back_color": "#000000",
+        "outline": 8,
+        "shadow": 0,
+        "border_style": 3,
+        "bold": true
+      },
+      "source": "font_style_presets_datapack",
+      "basisSize": 60,
+      "notes": [
+        "背景圆角 ASS 不支持，已按直角处理"
+      ]
+    },
+    {
+      "id": "font_style_presets_datapack::preset_36",
+      "name": "暗紫底浅粉字",
+      "nameEn": "Light Pink Text / Deep Purple Box",
+      "category": "background_box",
+      "style": {
+        "color": "#FCE4EC",
+        "outline_color": "#4A148C",
+        "back_color": "#000000",
+        "outline": 8,
+        "shadow": 0,
+        "border_style": 3,
+        "bold": true
+      },
+      "source": "font_style_presets_datapack",
+      "basisSize": 60,
+      "notes": [
+        "背景圆角 ASS 不支持，已按直角处理"
+      ]
+    },
+    {
+      "id": "font_style_presets_datapack::preset_37",
+      "name": "黑底明黄字",
+      "nameEn": "Yellow Text / Black Box",
+      "category": "background_box",
+      "style": {
+        "color": "#FFDE00",
+        "outline_color": "#000000",
+        "back_color": "#000000",
+        "outline": 8,
+        "shadow": 0,
+        "border_style": 3,
+        "bold": true
+      },
+      "source": "font_style_presets_datapack",
+      "basisSize": 60,
+      "notes": [
+        "背景圆角 ASS 不支持，已按直角处理"
+      ]
+    },
+    {
+      "id": "font_style_presets_datapack::preset_38",
+      "name": "白字深黑投影",
+      "nameEn": "White Text / Black Drop Shadow",
+      "category": "drop_shadow",
+      "style": {
+        "color": "#FFFFFF",
+        "outline_color": "#000000",
+        "back_color": "#000000",
+        "outline": 0,
+        "shadow": 5,
+        "border_style": 1,
+        "bold": true
+      },
+      "source": "font_style_presets_datapack",
+      "basisSize": 60
+    },
+    {
+      "id": "font_style_presets_datapack::preset_39",
+      "name": "明黄字深蓝投影",
+      "nameEn": "Yellow Text / Navy Drop Shadow",
+      "category": "drop_shadow",
+      "style": {
+        "color": "#FFDE00",
+        "outline_color": "#000000",
+        "back_color": "#1D3557",
+        "outline": 0,
+        "shadow": 5,
+        "border_style": 1,
+        "bold": true
+      },
+      "source": "font_style_presets_datapack",
+      "basisSize": 60
+    },
+    {
+      "id": "font_style_presets_datapack::preset_40",
+      "name": "冰蓝字深紫投影",
+      "nameEn": "Ice Blue Text / Deep Purple Drop Shadow",
+      "category": "drop_shadow",
+      "style": {
+        "color": "#B3E5FC",
+        "outline_color": "#000000",
+        "back_color": "#4A148C",
+        "outline": 0,
+        "shadow": 5,
+        "border_style": 1,
+        "bold": true
+      },
+      "source": "font_style_presets_datapack",
+      "basisSize": 60
     }
   ]
 }

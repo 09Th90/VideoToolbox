@@ -109,8 +109,6 @@
     "calibAdvanced.mediaEnabled",
     "calibAdvanced.thinkRounds",
     "calibAdvanced.clusterEnabled",
-    "calibAdvanced.clusterMembers",
-    "calibAdvanced.clusterRounds",
     "update.checkAtStartup",
     "update.mica"
   ],

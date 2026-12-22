@@ -104,7 +104,7 @@ test('二校提示词：标注第 2 轮与起点，全片逐句核查、不得�
   assert.match(messages[0].content, /对当前块每一条 cue 逐句核查/)
   assert.match(messages[0].content, /不得整块跳过/)
   assert.match(messages[1].content, /【本轮】第 2 轮 · 二校（R2，起点：D:\\原片\\demo\\ep01\.zh\.calib\.srt）/)
-  assert.match(messages[1].content, /【已确认改动（只读，不得回退）】/)
+  assert.match(messages[1].content, /【已确认改动（只读硬约束，禁止改写\/回退）】/)
 })
 
 test('块内校验重试与校准轮次分开表达，不会把重试说成「第 2 轮」', () => {

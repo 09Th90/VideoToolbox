@@ -11,6 +11,10 @@ import {
   type PlayerDropPayload
 } from '../shared/player-contract'
 import { PIPELINE_EVENT_CHANNELS, type PipelineEventChannel } from '../shared/pipeline-contract'
+import {
+  PIPELINE_LOG_SYNC_REQUEST,
+  createPipelineLogHistory
+} from '../shared/pipeline-log-history'
 import { LIVE_EVENT_CHANNELS, OVERLAY_EVENT_CHANNELS } from '../shared/live-contract'
 import type {
   LiveCuesEvent,
@@ -27,6 +31,7 @@ import { registerPluginIpc } from './ipc/plugin-plane'
 import { registerPluginProtocol, registerPluginScheme } from './plugins/protocol'
 import { PluginManager } from './services/plugin-manager'
 import { stopAgentHost } from './agent'
+import { stopAllHarness } from './harness'
 import { runCalibSettingsMigration } from './services/calib-migration'
 import { configurePythonRuntimeFromApp } from './services/python-runtime'
 import { resolveDependencyPaths } from './services/dependency-resolver'
@@ -704,12 +709,47 @@ function broadcastPipelineState(payload: PipelineStateEvent): void {
 }
 
 /** pipeline:log 与 state 同口径广播到渲染层（pipelineControls.onPipelineLog），同时写主进程日志。 */
+const DOWNLOAD_PROGRESS_LINE_RE = /^\[download\]\s+[\d.]+%/
+let lastDownloadProgressEmitAt = 0
+let lastRepeatLogText = ''
+let lastRepeatLogEmitAt = 0
+/**
+ * 主进程保留最近 N 条流水线日志：页面挂载/切页/HMR 重载后 preload 会发同步请求，
+ * 这里把历史快照回投给对应窗口，避免「任务在跑但日志面板整块空白」。
+ */
+const pipelineLogHistory = createPipelineLogHistory()
+
 function handlePipelineLogEvent(payload: PipelineLogEvent): void {
+  const msg = String(payload.message ?? '')
+  const now = Date.now()
+  const isNormal = payload.level !== 'err' && payload.level !== 'warn'
+  if (isNormal && DOWNLOAD_PROGRESS_LINE_RE.test(msg)) {
+    // yt-dlp 单个分片每秒可输出几十行百分比进度：按 250ms 节流，避免 IPC/DOM 洪泛与日志膨胀。
+    if (now - lastDownloadProgressEmitAt < 250) return
+    lastDownloadProgressEmitAt = now
+  } else if (isNormal && msg === lastRepeatLogText && now - lastRepeatLogEmitAt < 300) {
+    // 连续完全相同的普通阶段行（如 [Agent Host] stage）在 300ms 内去重。
+    return
+  } else if (isNormal) {
+    lastRepeatLogText = msg
+    lastRepeatLogEmitAt = now
+  }
+  pipelineLogHistory.push(payload)
   broadcastPipelineEvent(PIPELINE_EVENT_CHANNELS.log, payload)
   const text = `[pipeline] ${payload.message}`
   if (payload.level === 'err' || payload.level === 'warn') console.warn(text)
   else console.info(text)
 }
+
+// preload 订阅 pipeline:log 时在同一通道发一条控制载荷；主进程只认这个 marker，
+// 把缓冲的最近日志逐条回投给发起的 webContents（实时广播不变）。
+ipcMain.on(PIPELINE_EVENT_CHANNELS.log, (event, payload: unknown) => {
+  const marker = payload && typeof payload === 'object' ? (payload as { type?: unknown }).type : undefined
+  if (marker !== PIPELINE_LOG_SYNC_REQUEST) return
+  const sender = event.sender
+  if (sender.isDestroyed()) return
+  for (const item of pipelineLogHistory.snapshot()) sender.send(PIPELINE_EVENT_CHANNELS.log, item)
+})
 
 /**
  * 流水线 daemon 单例：只配置依赖（状态广播 / 日志 / supervisor 诊断），
@@ -907,6 +947,7 @@ const runQuitCleanup = createQuitCleanup([
   () => terminateLiveDaemon('应用退出'),
   () => terminateLiveOverlay(),
   () => stopAgentHost(),
+  () => stopAllHarness(),
   () => pluginManager?.dispose(),
   // 退出收口：两条同步通道各给 3s，超时即放弃，留待下次动作补传。
   () => pushAllOnQuit()

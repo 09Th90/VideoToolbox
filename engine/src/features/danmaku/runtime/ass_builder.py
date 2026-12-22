@@ -31,9 +31,9 @@ LANE_H = 46
 SCROLL_TOP = 112          # 顶部给 SuperChat 留 2 条轨道
 BOTTOM_RESERVED = 120     # 底部给对白字幕留空间
 LANES = max(1, (PLAY_H - BOTTOM_RESERVED - SCROLL_TOP) // LANE_H)
-SPEED = 260.0             # px/s，固定速度避免长弹幕追尾
+SPEED = 240.0             # px/s（60fps=整4px/帧，30fps=整8px/帧，兼顾可读停留时间与防跳动）
 GAP = 36.0                # 同轨前后弹幕最小间距
-MAX_TEXT_WIDTH = 2500.0   # 单条弹幕最大显示宽度
+MAX_TEXT_WIDTH = 1280.0   # 单条弹幕最大显示宽度，避免长条横跨全屏拖拽
 MAX_DELAY = 3.0           # 峰值时允许的最大延迟（秒），超过则丢弃
 SUPER_TOP = 16
 SUPER_LANE_H = 58
@@ -43,11 +43,16 @@ BIDI_RE = re.compile(r"[\u202a-\u202e\u2066-\u2069\u200b-\u200f\ufeff]")
 SPACE_RE = re.compile(r"\s+")
 
 
-def clean_text(text: str) -> str:
+def clean_text(text: str, preserve_newlines: bool = False) -> str:
     text = html.unescape(text or "")
     text = EMOJI_RE.sub("", text)
     text = BIDI_RE.sub("", text)
     text = text.replace("\\", "／").replace("{", "｛").replace("}", "｝")
+    if preserve_newlines:
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
+        parts = [SPACE_RE.sub(" ", ln).strip() for ln in text.split("\n")]
+        parts = [ln for ln in parts if ln]
+        return "\\N".join(parts)
     text = SPACE_RE.sub(" ", text).strip()
     return text
 
@@ -204,7 +209,7 @@ def build_ass(items, out_path: str, start: float, end: float | None, title: str,
         dur = (PLAY_W + width) / SPEED
         lane_free[lane] = st + (width + GAP) / SPEED
         y = SCROLL_TOP + lane * LANE_H
-        txt = "{\\an7\\move(%d,%d,%d,%d)}" % (
+        txt = "{\\an7\\blur0.4\\move(%d,%d,%d,%d)}" % (
             PLAY_W, y, int(-width), y)
         if prefix and not single_color:
             txt += "{\\c&H9A9A9A&}%s{\\c&HFFFFFF&}%s" % (prefix, body)
@@ -223,12 +228,12 @@ WrapStyle: 2
 ScaledBorderAndShadow: yes
 PlayResX: %d
 PlayResY: %d
-YCbCr Matrix: TV.601
+YCbCr Matrix: TV.709
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Danmaku,Microsoft YaHei,%d,&H00FFFFFF,&H00FFFFFF,&H00101010,&H00000000,0,0,0,0,100,100,0,0,1,1.2,0.6,7,0,0,0,1
-Style: SuperChat,Microsoft YaHei,%d,&H0000D7FF,&H0000D7FF,&H00101010,&H00000000,0,0,0,0,100,100,0,0,1,2,0.8,8,0,0,0,1
+Style: Danmaku,Microsoft YaHei,%d,&H26FFFFFF,&H26FFFFFF,&H20101010,&H00000000,0,0,0,0,100,100,0,0,1,2.0,1.0,7,0,0,0,1
+Style: SuperChat,Microsoft YaHei,%d,&H1A00D7FF,&H1A00D7FF,&H20101010,&H00000000,0,0,0,0,100,100,0,0,1,2.2,1.0,8,0,0,0,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text

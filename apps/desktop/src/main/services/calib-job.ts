@@ -103,7 +103,7 @@ export class CalibJobService {
     if (outPath && outPath === sourcePath) {
       throw new Error('输出路径不能与源字幕相同，请另存为其他文件')
     }
-    const workDir = input.workDir ?? (outPath ? path.dirname(outPath) : path.join(this.options.workRoot, jobId))
+    const workDir = input.workDir ?? path.join(this.options.workRoot, jobId)
     // 轮次由输入自证：原始源 = 一校；一校产物（.calib/.r2/.ai）= 二校，起点就是该产物。
     // 以前这里恒按一校起跑，把已校稿当新源重做一遍（已采纳改动被重写、甚至改回错形）。
     const chain = readCalibrationChain(sourcePath)
@@ -438,7 +438,7 @@ export class CalibJobService {
         maxRounds: preset.feedbackPolicy.maxRounds,
         adjudication: preset.validationPolicy.adjudication === 'soft',
         maxOverridesPerChunk: preset.validationPolicy.maxOverridesPerChunk,
-        memoryPath: this.options.memoryPath ?? path.join(this.options.workRoot, 'calib-memory.jsonl'),
+        memoryPath: this.options.memoryPath ?? path.join(record.status.workDir, 'calib-memory.jsonl'),
         parentRunId: record.status.parentRunId,
         // 轮次必须一路带到工作流：否则二校会按一校提示词重跑（本 bug 的根因）。
         roundNo: record.status.roundNo,

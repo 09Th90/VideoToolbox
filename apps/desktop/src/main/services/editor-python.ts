@@ -467,6 +467,14 @@ export async function editorSave(
     persistStyle: options.persistStyle === true
   }
   if (options.style) params.style = options.style
+  if (Array.isArray(options.tracks) && options.tracks.length > 0) {
+    // export-ass 多轨：每条轨道的 cues 用自己的样式渲染（弹幕 / 字幕 / 多字幕轨独立）。
+    params.tracks = options.tracks.map((track) => ({
+      cues: track.cues,
+      ...(track.style ? { style: track.style } : {}),
+      ...(track.kind ? { kind: track.kind } : {})
+    }))
+  }
 
   deps.onLog?.(EDITOR_SCOPE, `[保存] ${mode} → ${path.basename(file)}`, 'dim')
 

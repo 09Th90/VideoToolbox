@@ -634,129 +634,320 @@ class ASRData:
             return ASRData.from_srt(content)
         elif suffix == ".vtt":
             if "<c>" in content:
-                return ASRData.from_youtube_vtt(content)
+                yt_data = ASRData.from_youtube_vtt(content)
+                if yt_data.segments:
+                    return yt_data
             return ASRData.from_vtt(content)
         elif suffix in (".ass", ".ssa"):
             return ASRData.from_ass(content)
         elif suffix == ".json":
-            return ASRData.from_json(json.loads(content))
+            return ASRData.from_json(ASRData._load_json_or_jsonl(content))
         else:
             raise ValueError(f"Unsupported file format: {suffix}")
 
     @staticmethod
-    def from_json(json_data: dict) -> "ASRData":
+    def _load_json_or_jsonl(content: str):
+        """解析标准 JSON；若遇到 JSONL / NDJSON 或拼接 JSON 对象流则逐段解析。"""
+        stripped = content.lstrip("\ufeff").strip()
+        try:
+            return json.loads(stripped)
+        except json.JSONDecodeError:
+            decoder = json.JSONDecoder()
+            items = []
+            idx = 0
+            length = len(stripped)
+            while idx < length:
+                while idx < length and stripped[idx].isspace():
+                    idx += 1
+                if idx >= length:
+                    break
+                obj, next_idx = decoder.raw_decode(stripped, idx)
+                items.append(obj)
+                idx = next_idx
+            return items
+
+    @staticmethod
+    def _json_time_to_ms(value, assume_seconds: bool = False) -> int:
+        if isinstance(value, (int, float)):
+            return max(0, int(round(value * 1000 if assume_seconds else value)))
+        if isinstance(value, str):
+            raw = value.strip().replace("：", ":").replace("，", ",").replace("。", ".")
+            if not raw:
+                return 0
+            if re.match(r"^\d+(?:\.\d+)?$", raw):
+                num = float(raw)
+                return max(0, int(round(num * 1000 if assume_seconds else num)))
+            m = re.match(r"^(?:(\d+):)?(\d{1,2}):(\d{1,2})(?:[.,:](\d{1,3}))?", raw)
+            if m:
+                h = int(m.group(1) or 0)
+                mi = int(m.group(2))
+                se = int(m.group(3))
+                ms = int((m.group(4) or "").ljust(3, "0")[:3]) if m.group(4) else 0
+                return h * 3600000 + mi * 60000 + se * 1000 + ms
+        return 0
+
+    @staticmethod
+    def _extract_youtube_live_chat_runs(runs) -> str:
+        if not isinstance(runs, list):
+            return ""
+        parts = []
+        for run in runs:
+            if not isinstance(run, dict):
+                continue
+            if isinstance(run.get("text"), str):
+                parts.append(run["text"])
+            elif isinstance(run.get("emoji"), dict):
+                emoji = run["emoji"]
+                shortcuts = emoji.get("shortcuts") if isinstance(emoji.get("shortcuts"), list) else []
+                if emoji.get("isCustomEmoji") and shortcuts and isinstance(shortcuts[0], str):
+                    parts.append(shortcuts[0])
+                elif isinstance(emoji.get("emojiId"), str):
+                    parts.append(emoji["emojiId"])
+                elif shortcuts and isinstance(shortcuts[0], str):
+                    parts.append(shortcuts[0])
+        return "".join(parts)
+
+    @staticmethod
+    def _parse_youtube_live_chat_entry(entry) -> List[ASRDataSeg]:
+        if not isinstance(entry, dict):
+            return []
+        rcia = entry.get("replayChatItemAction")
+        if not isinstance(rcia, dict):
+            return []
+        try:
+            start_time = max(0, int(round(float(rcia.get("videoOffsetTimeMsec", 0)))))
+        except (TypeError, ValueError):
+            start_time = 0
+        end_time = start_time + 3000
+        actions = rcia.get("actions") if isinstance(rcia.get("actions"), list) else []
+        out = []
+        for act in actions:
+            if not isinstance(act, dict):
+                continue
+            add_item = act.get("addChatItemAction")
+            if not isinstance(add_item, dict):
+                continue
+            item = add_item.get("item")
+            if not isinstance(item, dict):
+                continue
+            renderer = item.get("liveChatTextMessageRenderer") or item.get("liveChatPaidMessageRenderer")
+            if not isinstance(renderer, dict):
+                continue
+            msg = renderer.get("message") if isinstance(renderer.get("message"), dict) else {}
+            text = ASRData._extract_youtube_live_chat_runs(msg.get("runs")).strip()
+            amount_obj = renderer.get("purchaseAmountText") if isinstance(renderer.get("purchaseAmountText"), dict) else {}
+            amount = str(amount_obj.get("simpleText") or "").strip()
+            if amount:
+                text = f"[{amount}] {text}" if text else f"[{amount}]"
+            if not text:
+                continue
+            out.append(ASRDataSeg(text=text, start_time=start_time, end_time=end_time))
+        return out
+
+    @staticmethod
+    def from_json(json_data) -> "ASRData":
         """Create ASRData from JSON data.
 
-        输入即 :meth:`to_json` 的输出形状（引擎字幕表格模型 ``_data`` 的
-        结构）：键为字符串序号，值为
-        ``{start_time, end_time, original_subtitle, translated_subtitle}``。
+        兼容本应用 ``to_json`` 字典形状以及列表 / segments / cues / YouTube ``live_chat.json`` 常见结构。
         """
+        items = []
+        if isinstance(json_data, list):
+            items = json_data
+        elif isinstance(json_data, dict):
+            if isinstance(json_data.get("segments"), list):
+                items = json_data["segments"]
+            elif isinstance(json_data.get("cues"), list):
+                items = json_data["cues"]
+            elif "replayChatItemAction" in json_data:
+                items = [json_data]
+            else:
+                def _sort_key(k):
+                    try:
+                        return (0, int(k))
+                    except (TypeError, ValueError):
+                        return (1, str(k))
+                for k in sorted(json_data.keys(), key=_sort_key):
+                    items.append(json_data[k])
+
+        assume_seconds = False
+        has_explicit_ms = any(
+            isinstance(it, dict)
+            and any(k in it for k in ("start_time", "end_time", "startMs", "endMs", "start_ms", "end_ms"))
+            for it in items
+        )
+        if not has_explicit_ms:
+            for it in items:
+                if isinstance(it, dict):
+                    for k in ("start", "end", "from", "to"):
+                        if isinstance(it.get(k), float):
+                            assume_seconds = True
+                            break
+                if assume_seconds:
+                    break
+
         segments = []
-        for i in sorted(json_data.keys(), key=int):
-            segment_data = json_data[i]
-            segment = ASRDataSeg(
-                text=segment_data["original_subtitle"],
-                translated_text=segment_data["translated_subtitle"],
-                start_time=segment_data["start_time"],
-                end_time=segment_data["end_time"],
+        for segment_data in items:
+            if not isinstance(segment_data, dict):
+                continue
+            if "replayChatItemAction" in segment_data:
+                segments.extend(ASRData._parse_youtube_live_chat_entry(segment_data))
+                continue
+            if any(k in segment_data for k in ("start_time", "startMs", "start_ms")):
+                start_time = ASRData._json_time_to_ms(
+                    segment_data.get("start_time", segment_data.get("startMs", segment_data.get("start_ms", 0))),
+                    False,
+                )
+            elif "start_sec" in segment_data or "startSec" in segment_data:
+                start_time = ASRData._json_time_to_ms(
+                    segment_data.get("start_sec", segment_data.get("startSec", 0)), True
+                )
+            elif isinstance(segment_data.get("timestamp"), list) and len(segment_data["timestamp"]) >= 1:
+                start_time = ASRData._json_time_to_ms(segment_data["timestamp"][0], True)
+            else:
+                start_time = ASRData._json_time_to_ms(
+                    segment_data.get("start", segment_data.get("from", 0)), assume_seconds
+                )
+
+            if any(k in segment_data for k in ("end_time", "endMs", "end_ms")):
+                end_time = ASRData._json_time_to_ms(
+                    segment_data.get("end_time", segment_data.get("endMs", segment_data.get("end_ms", 0))),
+                    False,
+                )
+            elif "end_sec" in segment_data or "endSec" in segment_data:
+                end_time = ASRData._json_time_to_ms(
+                    segment_data.get("end_sec", segment_data.get("endSec", 0)), True
+                )
+            elif isinstance(segment_data.get("timestamp"), list) and len(segment_data["timestamp"]) >= 2:
+                end_time = ASRData._json_time_to_ms(segment_data["timestamp"][1], True)
+            else:
+                end_time = ASRData._json_time_to_ms(
+                    segment_data.get("end", segment_data.get("to", 0)), assume_seconds
+                )
+
+            text = str(
+                segment_data.get("original_subtitle")
+                if "original_subtitle" in segment_data
+                else segment_data.get("text", segment_data.get("source", segment_data.get("content", segment_data.get("original", "")))) or ""
             )
-            segments.append(segment)
+            translated_text = str(
+                segment_data.get("translated_subtitle")
+                if "translated_subtitle" in segment_data
+                else segment_data.get("translated", segment_data.get("translation", "")) or ""
+            )
+            if not text.strip() and not translated_text.strip():
+                continue
+            segments.append(
+                ASRDataSeg(
+                    text=text,
+                    translated_text=translated_text,
+                    start_time=start_time,
+                    end_time=end_time,
+                )
+            )
         return ASRData(segments)
 
-    #: SRT 时间行（序号行之后的第二行），时/分/秒位宽与引擎一致
+    #: SRT 时间行（兼容省略小时位、1~3 位毫秒、多空格/无空格/箭头变体及尾随样式）
     _SRT_TIME_RE = re.compile(
-        r"(\d{2}):(\d{2}):(\d{1,2})[.,](\d{3})\s-->\s(\d{2}):(\d{2}):(\d{1,2})[.,](\d{3})"
+        r"^\s*(?:(\d+):)?(\d{1,2}):(\d{1,2})(?:[.,:](\d{1,3}))?\s*(?:-->|->|—>|–>)\s*(?:(\d+):)?(\d{1,2}):(\d{1,2})(?:[.,:](\d{1,3}))?(?:\s.*)?$"
     )
 
     @staticmethod
     def _srt_ts_parts(match) -> Tuple[int, int]:
         """SRT 时间行匹配 → (起点毫秒, 终点毫秒)。"""
-        parts = list(map(int, match.groups()))
-        start = parts[0] * 3600000 + parts[1] * 60000 + parts[2] * 1000 + parts[3]
-        end = parts[4] * 3600000 + parts[5] * 60000 + parts[6] * 1000 + parts[7]
-        return start, end
+        g = match.groups()
+        h1, m1, s1 = int(g[0] or 0), int(g[1]), int(g[2])
+        ms1 = int((g[3] or "").ljust(3, "0")[:3]) if g[3] else 0
+        h2, m2, s2 = int(g[4] or 0), int(g[5]), int(g[6])
+        ms2 = int((g[7] or "").ljust(3, "0")[:3]) if g[7] else 0
+        return (
+            h1 * 3600000 + m1 * 60000 + s1 * 1000 + ms1,
+            h2 * 3600000 + m2 * 60000 + s2 * 1000 + ms2,
+        )
 
     @classmethod
     def from_srt(cls, srt_str: str) -> "ASRData":
-        """Create ASRData from SRT format string.
+        """Create ASRData from SRT format string."""
+        raw_items: List[Tuple[int, int, List[str]]] = []
+        cur_start = None
+        cur_end = None
+        cur_lines: List[str] = []
 
-        Uses language detection to distinguish between bilingual subtitles
-        (original + translation) and multiline single-language subtitles.
+        def _flush_item():
+            nonlocal cur_start, cur_end, cur_lines
+            if cur_start is None or cur_end is None:
+                return
+            while cur_lines and not cur_lines[-1].strip():
+                cur_lines.pop()
+            while cur_lines and not cur_lines[0].strip():
+                cur_lines.pop(0)
+            if cur_lines:
+                raw_items.append((cur_start, cur_end, list(cur_lines)))
+            cur_start = None
+            cur_end = None
+            cur_lines = []
 
-        双语判定：所有块均为 4 行，且前 50 块中 ≥70% 的第 3/4 行语言不同。
+        for raw in srt_str.lstrip("\ufeff").splitlines():
+            norm_line = raw.replace("：", ":").replace("，", ",").replace("。", ".")
+            match = cls._SRT_TIME_RE.match(norm_line)
+            if match:
+                if cur_start is not None:
+                    while cur_lines and not cur_lines[-1].strip():
+                        cur_lines.pop()
+                    if cur_lines and cur_lines[-1].strip().isdigit():
+                        cur_lines.pop()
+                    _flush_item()
+                else:
+                    cur_lines = []
+                cur_start, cur_end = cls._srt_ts_parts(match)
+                continue
+            if cur_start is not None:
+                if not raw.strip():
+                    _flush_item()
+                else:
+                    cur_lines.append(raw)
+            elif raw.strip():
+                cur_lines.append(raw)
+            else:
+                cur_lines = []
+        _flush_item()
 
-        Args:
-            srt_str: SRT format subtitle string
-
-        Returns:
-            Parsed ASRData instance
-        """
-        segments = []
-        blocks = re.split(r"\n\s*\n", srt_str.strip())
-
-        # Detect bilingual mode: all 4-line + 70% different languages
-        def is_different_lang(block: str) -> bool:
-            lines = block.splitlines()
-            if len(lines) != 4:
+        def is_different_lang(text_lines: List[str]) -> bool:
+            if len(text_lines) != 2:
                 return False
-            a, b = _detect(lines[2]), _detect(lines[3])
+            a, b = _detect(text_lines[0]), _detect(text_lines[1])
             if not a or not b:
                 return False
             return a != b
 
-        all_four_lines = all(len(b.splitlines()) == 4 for b in blocks)
+        all_two_lines = bool(raw_items) and all(len(item[2]) == 2 for item in raw_items)
+        sample = raw_items[:50]
         is_bilingual = (
-            all_four_lines
-            and sum(map(is_different_lang, blocks[:50])) / min(len(blocks), 50) >= 0.7
+            all_two_lines
+            and len(sample) > 0
+            and sum(1 for item in sample if is_different_lang(item[2])) / len(sample) >= 0.7
         )
 
-        # Process all blocks based on detected mode
-        for block in blocks:
-            lines = block.splitlines()
-            if len(lines) < 3:
-                continue
-
-            match = cls._SRT_TIME_RE.match(lines[1])
-            if not match:
-                continue
-
-            start_time, end_time = cls._srt_ts_parts(match)
-
-            text_lines = lines[2:]
+        segments = []
+        for start_time, end_time, text_lines in raw_items:
             if is_bilingual and len(text_lines) >= 2:
-                # First line = original, second line = translation
-                segments.append(
-                    ASRDataSeg(text_lines[0], start_time, end_time, text_lines[1])
-                )
+                segments.append(ASRDataSeg(text_lines[0], start_time, end_time, text_lines[1]))
             elif len(text_lines) == 1:
                 segments.append(ASRDataSeg(text_lines[0], start_time, end_time))
             else:
-                # Multi-line subtitle: preserve line breaks with \n
-                segments.append(
-                    ASRDataSeg("\n".join(text_lines), start_time, end_time)
-                )
+                segments.append(ASRDataSeg("\n".join(text_lines), start_time, end_time))
 
         return ASRData(segments)
 
-    #: VTT 时间行（小时位可省，毫秒点为 .）
+    #: VTT 时间行（小时位可省，兼容 . 或 , 及 1~3 位毫秒）
     _VTT_TIME_RE = re.compile(
-        r"(?:(\d{2}):)?(\d{2}):(\d{2})\.(\d{3})\s*-->\s*(?:(\d{2}):)?(\d{2}):(\d{2})\.(\d{3})"
+        r"(?:(\d+):)?(\d{1,2}):(\d{1,2})[.,](\d{1,3})\s*-->\s*(?:(\d+):)?(\d{1,2}):(\d{1,2})[.,](\d{1,3})"
     )
 
     @staticmethod
     def from_vtt(vtt_str: str) -> "ASRData":
-        """Create ASRData from VTT format string.
-
-        Args:
-            vtt_str: VTT format subtitle string
-
-        Returns:
-            ASRData instance
-        """
+        """Create ASRData from VTT format string."""
         segments = []
-        # Split by blank lines, skip the WEBVTT header block
-        blocks = vtt_str.strip().split("\n\n")
-        # Find first block after header (skip WEBVTT line and any NOTE/STYLE blocks)
+        blocks = re.split(r"\n\s*\n", vtt_str.lstrip("\ufeff").strip())
         content = []
         header_done = False
         for block in blocks:
@@ -766,9 +957,16 @@ class ASRData:
                     stripped.startswith("WEBVTT")
                     or stripped.startswith("NOTE")
                     or stripped.startswith("STYLE")
+                    or stripped.startswith("REGION")
                 ):
                     continue
                 header_done = True
+            elif (
+                stripped.startswith("NOTE")
+                or stripped.startswith("STYLE")
+                or stripped.startswith("REGION")
+            ):
+                continue
             if stripped:
                 content.append(stripped)
 
@@ -887,83 +1085,99 @@ class ASRData:
 
         return ASRData(segments)
 
-    #: ASS Dialogue 行（Style 与 Text 段非贪婪跨逗号）
+    #: ASS Dialogue 行（兼容冒号后可变空格与 1~3 位小数时间）
     _ASS_TIME_RE = re.compile(
-        r"Dialogue: \d+,(\d+:\d{2}:\d{2}\.\d{2}),(\d+:\d{2}:\d{2}\.\d{2}),(.*?),.*?,\d+,\d+,\d+,.*?,(.*?)$"
+        r"Dialogue:\s*\d+,(\d+:\d{1,2}:\d{1,2}[.,]\d{1,3}),(\d+:\d{1,2}:\d{1,2}[.,]\d{1,3}),(.*?),.*?,[-+]?\d*,[-+]?\d*,[-+]?\d*,.*?,(.*)$"
     )
 
     @staticmethod
     def _parse_ass_time(time_str: str) -> int:
         """Convert ASS timestamp to milliseconds"""
-        hours, minutes, seconds = time_str.split(":")
-        seconds, centiseconds = seconds.split(".")
-        return (
-            int(hours) * 3600000
-            + int(minutes) * 60000
-            + int(seconds) * 1000
-            + int(centiseconds) * 10
-        )
+        m = re.match(r"(\d+):(\d{1,2}):(\d{1,2})[.,](\d{1,3})", time_str.strip())
+        if not m:
+            return 0
+        hours, minutes, seconds = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        frac = m.group(4)
+        ms = int(frac) * 10 if len(frac) == 2 else int((frac + "000")[:3])
+        return hours * 3600000 + minutes * 60000 + seconds * 1000 + ms
 
     @classmethod
     def from_ass(cls, ass_str: str) -> "ASRData":
         """Create ASRData from ASS format string.
 
-        存在 Default + Secondary 双样式时按同时间键配对（Default=原文，
-        Secondary=译文）；单样式时每条 Dialogue 为一段原文。
-
-        Args:
-            ass_str: ASS format subtitle string
-
-        Returns:
-            ASRData instance
+        兼容 [Events] 自定义 Format: 列顺序与大小写不敏感的 Default / Secondary 配对。
         """
+        in_events = False
+        fields = ["layer", "start", "end", "style", "name", "marginl", "marginr", "marginv", "effect", "text"]
+        seen_default = False
+        seen_secondary = False
+        raw_rows = []
+
+        for raw_line in ass_str.lstrip("\ufeff").splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            if line.startswith("[") and line.endswith("]"):
+                in_events = line.lower() == "[events]"
+                continue
+            if in_events and line.lower().startswith("format:"):
+                parsed = [item.strip().lower() for item in line[len("format:"):].split(",")]
+                if len(parsed) >= 4 and "start" in parsed and "end" in parsed and "text" in parsed:
+                    fields = parsed
+                continue
+            if not line.lower().startswith("dialogue:"):
+                continue
+
+            payload = line[len("dialogue:"):].lstrip()
+            parts = payload.split(",", len(fields) - 1)
+            if len(parts) < len(fields):
+                continue
+
+            start_idx = fields.index("start")
+            end_idx = fields.index("end")
+            text_idx = fields.index("text")
+            style_idx = fields.index("style") if "style" in fields else -1
+
+            start_time = cls._parse_ass_time(parts[start_idx])
+            end_time = cls._parse_ass_time(parts[end_idx])
+            style = parts[style_idx].strip() if style_idx >= 0 else ""
+            text = re.sub(r"\{[^}]*\}", "", parts[text_idx])
+            text = text.replace("\\N", "\n").replace("\\n", "\n").replace("\\h", " ").strip()
+            if not text:
+                continue
+
+            lower_style = style.lower()
+            if lower_style == "default":
+                seen_default = True
+            elif lower_style == "secondary":
+                seen_secondary = True
+            raw_rows.append((start_time, end_time, lower_style, text))
+
         segments = []
-
-        # 检查是否有翻译: 同时存在Default和Secondary样式
-        has_default = "Dialogue:" in ass_str and ",Default," in ass_str
-        has_secondary = ",Secondary," in ass_str
-        has_translation = has_default and has_secondary
-        temp_segments = {}
-
-        for line in ass_str.splitlines():
-            if line.startswith("Dialogue:"):
-                match = cls._ASS_TIME_RE.match(line)
-                if match:
-                    start_time = cls._parse_ass_time(match.group(1))
-                    end_time = cls._parse_ass_time(match.group(2))
-                    style = match.group(3).strip()
-                    text = match.group(4)
-
-                    text = re.sub(r"\{[^}]*\}", "", text)
-                    text = text.replace("\\N", "\n")
-                    text = text.strip()
-
-                    if not text:
-                        continue
-
-                    if has_translation:
-                        time_key = f"{start_time}-{end_time}"
-                        if time_key in temp_segments:
-                            # Default style = original text, Secondary = translated
-                            if style == "Default":
-                                temp_segments[time_key].text = text
-                            else:
-                                temp_segments[time_key].translated_text = text
-                            segments.append(temp_segments[time_key])
-                            del temp_segments[time_key]
-                        else:
-                            segment = ASRDataSeg(
-                                text="", start_time=start_time, end_time=end_time
-                            )
-                            if style == "Default":
-                                segment.text = text
-                            else:
-                                segment.translated_text = text
-                            temp_segments[time_key] = segment
+        if seen_default and seen_secondary:
+            temp_segments = {}
+            for start_time, end_time, lower_style, text in raw_rows:
+                time_key = f"{start_time}-{end_time}"
+                if time_key in temp_segments:
+                    if lower_style == "default":
+                        temp_segments[time_key].text = text
                     else:
-                        segments.append(ASRDataSeg(text, start_time, end_time))
-
-        for segment in temp_segments.values():
-            segments.append(segment)
+                        temp_segments[time_key].translated_text = text
+                    segments.append(temp_segments.pop(time_key))
+                else:
+                    segment = ASRDataSeg(text="", start_time=start_time, end_time=end_time)
+                    if lower_style == "default":
+                        segment.text = text
+                    else:
+                        segment.translated_text = text
+                    temp_segments[time_key] = segment
+            for segment in temp_segments.values():
+                if not segment.text and segment.translated_text:
+                    segment.text = segment.translated_text
+                    segment.translated_text = ""
+                segments.append(segment)
+        else:
+            for start_time, end_time, _, text in raw_rows:
+                segments.append(ASRDataSeg(text, start_time, end_time))
 
         return ASRData(segments)

@@ -53,10 +53,14 @@ export interface PipelineJob {
   skipPackage?: boolean
   /** 下载进度 0–100（校准链不写该字段，恒 0；块进度看 chunkDone/chunkTotal）。 */
   progress: number
-  /** 校准块已完成数（来自 run.events.jsonl 的 COMMIT 事件；非校准任务为 0）。 */
+  /** 校准块已完成数（修订账本 head 中 committed 的块数；无账本的旧任务回退事件流；非校准任务为 0）。 */
   chunkDone?: number
-  /** 校准块总数（来自 run.events.jsonl 的 PLAN 事件；非校准任务为 0）。 */
+  /** 校准块总数（revisions/plan.json 的块数；旧任务回退 PLAN 事件 chunks 长度；非校准任务为 0）。 */
   chunkTotal?: number
+  /** 已提交块覆盖的 cue 数（cue 加权进度分子；旧 daemon 可缺省）。 */
+  cueDone?: number
+  /** 当前计划全部块的 cue 数（cue 加权进度分母；旧 daemon 可缺省）。 */
+  cueTotal?: number
   stages: PipelineStage[]
 }
 

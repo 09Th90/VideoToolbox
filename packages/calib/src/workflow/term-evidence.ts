@@ -67,7 +67,7 @@ interface CacheEntry<T> {
   expires: number
 }
 
-const CACHE_TTL_MS = 10 * 60 * 1000
+const CACHE_TTL_MS = 2 * 60 * 60 * 1000
 const extractionCache = new Map<string, CacheEntry<string[]>>()
 const kbCache = new Map<string, CacheEntry<TermEvidenceItem>>()
 const webCache = new Map<string, CacheEntry<TermEvidenceItem>>()
@@ -217,6 +217,82 @@ function snippetOf(result: unknown): { snippet?: string; url?: string } {
   return { ...(text ? { snippet: text.slice(0, 1200) } : {}), ...(url ? { url } : {}) }
 }
 
+/** 单个专名的本地校准库查证（带模块级 TTL 缓存，逐块预检与全片预检共享）。 */
+async function lookupKbItem(
+  port: CalibToolPort,
+  sessionId: string,
+  mode: string,
+  term: string
+): Promise<TermEvidenceItem> {
+  const key = `kb:${mode}:${term}`
+  try {
+    const cachedItem = await cached(kbCache, key, async () => {
+      try {
+        const kb = await port.callTool('kb_lookup', {
+          sessionId,
+          query: term,
+          mode,
+          limit: 5
+        })
+        const payload = kb as { matches?: unknown; entityMatches?: unknown }
+        const picked = officialFromKb(payload.matches, payload.entityMatches, term, mode)
+        if (picked.official) {
+          return {
+            term,
+            official: picked.official,
+            source: 'kb' as const,
+            confidence: picked.confirmed ? ('high' as const) : ('medium' as const)
+          }
+        }
+      } catch {
+        /* KB 不可用不阻塞：缓存未命中，后面还要走联网 */
+      }
+      return { term, source: 'unverified' as const, confidence: 'low' as const }
+    })
+    return { ...cachedItem }
+  } catch {
+    return { term, source: 'unverified', confidence: 'low' }
+  }
+}
+
+/** 单个未查证专名的联网查证（带模块级 TTL 缓存）。 */
+async function lookupWebItem(
+  port: CalibToolPort,
+  sessionId: string,
+  mode: string,
+  hint: string,
+  item: TermEvidenceItem
+): Promise<void> {
+  const key = `web:${mode}:${hint}:${item.term}`
+  try {
+    const resolved = await cached(webCache, key, async () => {
+      try {
+        const result = await port.callTool('web_search', {
+          sessionId,
+          query: `${hint} ${item.term} 官方 中文名 维基`.trim()
+        })
+        const found = snippetOf(result)
+        if (found.snippet) {
+          return {
+            ...item,
+            source: 'web' as const,
+            confidence: 'medium' as const,
+            snippet: found.snippet,
+            ...(found.url ? { url: found.url } : {})
+          }
+        }
+      } catch {
+        /* 联网失败保持 unverified；不要把失败写进负缓存 */
+        throw new Error('web search failed')
+      }
+      return { ...item }
+    })
+    Object.assign(item, resolved)
+  } catch {
+    /* 保持 unverified */
+  }
+}
+
 export async function collectTermEvidence(options: TermEvidenceOptions): Promise<TermEvidenceReport> {
   const maxCandidates = options.maxCandidates ?? 24
   const maxWebLookups = options.maxWebLookups ?? 12
@@ -256,71 +332,122 @@ export async function collectTermEvidence(options: TermEvidenceOptions): Promise
   )
   if (!terms.length) return empty
 
-  const items = await mapLimit(terms, 4, async (term): Promise<TermEvidenceItem> => {
-    const key = `kb:${options.mode}:${term}`
-    try {
-      const cachedItem = await cached(kbCache, key, async () => {
-        try {
-          const kb = await options.port.callTool('kb_lookup', {
-            sessionId: options.sessionId,
-            query: term,
-            mode: options.mode,
-            limit: 5
-          })
-          const payload = kb as { matches?: unknown; entityMatches?: unknown }
-          const picked = officialFromKb(payload.matches, payload.entityMatches, term, options.mode)
-          if (picked.official) {
-            return {
-              term,
-              official: picked.official,
-              source: 'kb' as const,
-              confidence: picked.confirmed ? ('high' as const) : ('medium' as const)
-            }
-          }
-        } catch {
-          /* KB 不可用不阻塞：缓存未命中，后面还要走联网 */
-        }
-        return { term, source: 'unverified' as const, confidence: 'low' as const }
-      })
-      return { ...cachedItem }
-    } catch {
-      return { term, source: 'unverified', confidence: 'low' }
-    }
-  })
+  const items = await mapLimit(terms, 4, (term): Promise<TermEvidenceItem> =>
+    lookupKbItem(options.port, options.sessionId, options.mode, term)
+  )
 
   // 只对「库里没有」的词联网查证；熔断后 maxWebLookups=0。
   const unresolved = items.filter((item) => item.source === 'unverified')
   const webLimit = options.webCircuit?.disabled ? 0 : maxWebLookups
-  await mapLimit(unresolved.slice(0, webLimit), 3, async (item) => {
-    const key = `web:${options.mode}:${hint}:${item.term}`
+  await mapLimit(unresolved.slice(0, webLimit), 3, (item) =>
+    lookupWebItem(options.port, options.sessionId, options.mode, hint, item)
+  )
+
+  const stats: TermEvidenceStats = {
+    candidates: terms.length,
+    kbHits: items.filter((item) => item.source === 'kb').length,
+    webHits: items.filter((item) => item.source === 'web').length,
+    unresolved: items.filter((item) => item.source === 'unverified').length
+  }
+  if (options.webCircuit && !options.webCircuit.disabled) {
+    if (stats.unresolved > 0 && stats.webHits === 0) {
+      options.webCircuit.misses += 1
+      if (options.webCircuit.misses >= 5) options.webCircuit.disabled = true
+    } else {
+      options.webCircuit.misses = 0
+    }
+  }
+  return { items, stats }
+}
+
+export interface GlobalTermEvidenceOptions {
+  gateway: LlmGateway
+  role?: string
+  port: CalibToolPort
+  sessionId: string
+  mode: string
+  cues: readonly CalibCue[]
+  sourceName?: string
+  signal?: AbortSignal
+  webCircuit?: WebCircuit
+  /** 每批送给抽取模型的字符预算（默认 8000，与单块抽词同口径；全片按批不截断）。 */
+  batchChars?: number
+  /** 候选专名总量上限（默认 120）。 */
+  maxCandidates?: number
+  /** 全片联网查证上限（默认 12）。 */
+  maxWebLookups?: number
+  /** 单条联网摘录截断长度（默认 600 字符，防止全局证据表把每块尾部撑爆）。 */
+  maxSnippetChars?: number
+}
+
+/**
+ * 全片一次性专名证据表：全片 cues 按批抽词（不再逐块调抽取 LLM）→ 全局去重 →
+ * 复用 kbCache/webCache 查证。由 runner 在 PLAN 后调用一次，各块直接复用。
+ */
+export async function collectGlobalTermEvidence(options: GlobalTermEvidenceOptions): Promise<TermEvidenceReport> {
+  const maxCandidates = options.maxCandidates ?? 120
+  const maxWebLookups = options.maxWebLookups ?? 12
+  const batchChars = Math.max(200, options.batchChars ?? 8000)
+  const maxSnippetChars = Math.max(120, options.maxSnippetChars ?? 600)
+  const empty: TermEvidenceReport = { items: [], stats: { candidates: 0, kbHits: 0, webHits: 0, unresolved: 0 } }
+  if (!options.cues.length) return empty
+  const hint = termHint(options.sourceName)
+
+  const batches: string[] = []
+  let current: string[] = []
+  let size = 0
+  for (const cue of options.cues) {
+    const line = `#${cue.cueIndex} ${cue.lines.join(' / ')}`
+    if (current.length && size + line.length > batchChars) {
+      batches.push(current.join('\n'))
+      current = []
+      size = 0
+    }
+    current.push(line)
+    size += line.length + 1
+  }
+  if (current.length) batches.push(current.join('\n'))
+
+  const extractedBatches = await mapLimit(batches, 2, async (lines): Promise<string[]> => {
     try {
-      const resolved = await cached(webCache, key, async () => {
-        try {
-          const result = await options.port.callTool('web_search', {
-            sessionId: options.sessionId,
-            query: `${hint} ${item.term} 官方 中文名 维基`.trim()
-          })
-          const found = snippetOf(result)
-          if (found.snippet) {
-            return {
-              ...item,
-              source: 'web' as const,
-              confidence: 'medium' as const,
-              snippet: found.snippet,
-              ...(found.url ? { url: found.url } : {})
-            }
-          }
-        } catch {
-          /* 联网失败保持 unverified；不要把失败写进负缓存 */
-          throw new Error('web search failed')
-        }
-        return { ...item }
+      const extractionKey = createHash('sha256')
+        .update(JSON.stringify({ hint, mode: options.mode, lines }))
+        .digest('hex')
+      return await cached(extractionCache, `extract-global:${extractionKey}`, async () => {
+        const response = await options.gateway.complete(options.role ?? 'proposer', {
+          messages: [
+            { role: 'system', content: CANDIDATE_SYSTEM },
+            { role: 'user', content: `片名线索：${hint || '未知'}\n\n${lines}` }
+          ],
+          temperature: 0,
+          maxTokens: 1200,
+          ...(options.signal ? { signal: options.signal } : {})
+        })
+        return parseStringArray(response.content)
       })
-      Object.assign(item, resolved)
     } catch {
-      /* 保持 unverified */
+      return []
     }
   })
+
+  const terms = [
+    ...new Set(extractedBatches.flat().map(normalizeCandidate).filter((term): term is string => Boolean(term)))
+  ].slice(0, maxCandidates)
+  if (!terms.length) return empty
+
+  const items = await mapLimit(terms, 4, (term): Promise<TermEvidenceItem> =>
+    lookupKbItem(options.port, options.sessionId, options.mode, term)
+  )
+  const unresolved = items.filter((item) => item.source === 'unverified')
+  const webLimit = options.webCircuit?.disabled ? 0 : maxWebLookups
+  await mapLimit(unresolved.slice(0, webLimit), 3, (item) =>
+    lookupWebItem(options.port, options.sessionId, options.mode, hint, item)
+  )
+  for (const item of items) {
+    if (item.source === 'web' && item.snippet && item.snippet.length > maxSnippetChars) {
+      item.snippet = item.snippet.slice(0, maxSnippetChars)
+    }
+  }
 
   const stats: TermEvidenceStats = {
     candidates: terms.length,

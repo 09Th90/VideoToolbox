@@ -68,7 +68,9 @@ test('用量报表：run 报告携带 usage 分解', async () => {
     })
     const report = await workflow.run()
     assert.ok(report.usage)
-    assert.deepEqual(report.usage.llm, stubUsage)
+    assert.deepEqual(report.usage.llm, {
+      proposer: { ...stubUsage.proposer, cachedPromptTokens: 0, cacheObservable: false }
+    })
     assert.equal(report.usage.context.tokens, 42)
   } finally {
     fs.rmSync(workDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })

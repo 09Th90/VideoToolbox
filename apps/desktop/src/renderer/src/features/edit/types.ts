@@ -8,7 +8,9 @@
  * 与字幕积木 CueDto（timecode 字符串）不混用：编辑域 cue 是 int 毫秒。
  */
 import type {
+  AssStyle,
   EditorCue,
+  EditorMeta,
   EditorTransformAction
 } from '../../../../shared/contracts/editor'
 import type { ComposeRunResult } from '../../../../shared/contracts/subtitle'
@@ -63,6 +65,29 @@ export interface DragCommit {
 export interface EditorUndoEntry {
   label: string
   cues: EditorCue[]
+}
+
+/** 独立字幕轨道（分层显示与预览，每导入一个字幕/弹幕文件新建一轨）。 */
+export interface SubtitleTrack {
+  id: string
+  name: string
+  kind: 'subtitle' | 'danmaku'
+  cues: EditorCue[]
+  meta: EditorMeta | null
+  style: AssStyle
+  dirty: boolean
+  styleDirty: boolean
+  visible: boolean
+  /** 轨道在时间轴上的标识色（HEX）。 */
+  color: string
+}
+
+/** 预览 / 烧录下发用的单轨快照：每条轨自带 cues 与自己的样式（互不串样式）。 */
+export interface PreviewTrack {
+  id: string
+  kind: 'subtitle' | 'danmaku'
+  cues: EditorCue[]
+  style: AssStyle
 }
 
 export type ComposeQualityPreset =

@@ -144,7 +144,7 @@ test('TS info 服务 → 真实 Python：fixture 仍为 142 cue，文件不变',
   assert.equal(info.kind, 'subtitle', 'kind')
   assert.equal(info.format, 'srt', 'format')
   assert.equal(info.nCues, EXPECTED_CUES, `fixture_bi.srt 必须是 ${EXPECTED_CUES} cue`)
-  assert.equal(info.nTranslated, 0, '夹具不应有译文')
+  assert.equal(info.nTranslated, EXPECTED_CUES, '双语夹具第二行识别为译文')
   assert.equal(info.durationSec, 59.5, '字幕数值时长应为 59.5s')
   assert.equal(info.timeSpan, '00:00:00.000 → 00:00:59.500', '字幕时间轴起止')
 

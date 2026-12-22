@@ -677,6 +677,17 @@ export const TEST_ENTRIES = Object.freeze([
     ]
   },
   {
+    "id": "test:pipeline:log-history",
+    "suite": "unit",
+    "domain": "pipeline",
+    "kind": "tsx-test",
+    "cwd": ".",
+    "timeoutMs": 60000,
+    "files": [
+      "tools/pipeline/log-history.test.ts"
+    ]
+  },
+  {
     "id": "test:pipeline:e2e",
     "suite": "e2e",
     "domain": "pipeline",

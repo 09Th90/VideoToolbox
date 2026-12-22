@@ -193,6 +193,7 @@ export interface SecretState {
 export interface AiDiscoveredModel {
   id: string
   contextWindow?: number
+  maxOutputTokens?: number
   efforts?: string[]
 }
 

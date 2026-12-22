@@ -81,11 +81,12 @@ export const DEFAULT_CONFIG: AppConfig = {
     cookieFile: ''
   },
   calibAdvanced: {
-    // v3.4.0 出厂值：输入 1M、输出 64K、音画证据关、不限轮次、集群关。
-    contextTokens: 1000000,
-    maxTokens: 65536,
+    // maxTokens：0 = 自动匹配当前文本模型最大输出（与「上下文窗口」同口径）；旧版固定默认值
+    // 32768 / 65536 在 config 加载时迁移为 0。手动覆盖允许 512–1048576。
+    contextTokens: 128000,
+    maxTokens: 0,
     mediaEnabled: false,
-    thinkRounds: 0,
+    thinkRounds: 2,
     clusterEnabled: false,
     clusterMembers: '',
     clusterRounds: 1

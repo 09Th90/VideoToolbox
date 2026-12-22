@@ -94,7 +94,7 @@ test('merge argv：srt 走 mov_text；ass+burn 转义引号与反斜杠；ass+mk
     subType: 'ass', audioType: 'weba', assMode: 'burn', output: 'D:\\o.mp4'
   })
   assert.ok(burn)
-  assert.ok(burn.includes("subtitles='D:/素材/O\\'clock.ass'"))
+  assert.ok(burn.includes("subtitles='D\\:/素材/O\\'clock.ass'"))
   assert.ok(burn.includes('aac') && burn.includes('192k'))
 
   const mkv = buildMergeArgv({

@@ -10,6 +10,8 @@ export type WorkflowEventType =
   | 'step.finished'
   | 'resume.replay'
   | 'chunk.skipped'
+  // 本块中尝试改写上一轮已采纳文本的条目被丢弃（保留其它有效改动，不整块失败）。
+  | 'chunk.prev_conflict'
   // 运行级 token 预算耗尽导致的跳过（不写入 chunk.skipped 检查点，续跑可重试）。
   | 'chunk.budget_skipped'
   | 'validation.adjudicated'
@@ -18,6 +20,13 @@ export type WorkflowEventType =
   // 前者才是 LLM 实际在飞区间，用于按块区间时间戳验证并发重叠。
   | 'chunk.propose.started'
   | 'chunk.propose.finished'
+  // v1.2：前缀缓存生命周期打点（warm / renew / rewarm / miss）。
+  | 'plan.cache'
+  // 提速改造：PLAN 后全片块上下文预扫、run 级全片专名证据、全文前缀护栏事件。
+  | 'plan.prescan'
+  | 'evidence.global'
+  | 'prefix.disabled'
+  | 'prefix.fallback'
   | 'run.finished'
 
 export interface WorkflowEvent {

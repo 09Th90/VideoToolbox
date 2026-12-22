@@ -154,8 +154,8 @@ def build_burn_command(ffmpeg, video, sub_name, out, profile=None, fonts_dir="")
         nv_codec = "h264_nvenc" if encoder == "h264_nvenc" else "hevc_nvenc"
         multipass = "fullres" if preset in ("p4", "p5", "p6", "p7") else "qres"
         argv += ["-c:v", nv_codec, "-preset", preset,
-                 "-tune", "hq", "-spatial-aq", "1", "-temporal-aq", "1",
-                 "-aq-strength", "8", "-rc-lookahead", "32",
+                 "-tune", "hq", "-spatial-aq", "1", "-temporal-aq", "0",
+                 "-aq-strength", "6", "-rc-lookahead", "32",
                  "-b_ref_mode", "middle", "-multipass", multipass]
         if encoder == "nvenc":
             argv += ["-tag:v", "hvc1"]

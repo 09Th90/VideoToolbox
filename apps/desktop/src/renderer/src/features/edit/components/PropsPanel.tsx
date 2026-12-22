@@ -11,8 +11,12 @@ import { useRef, useState } from 'react'
 import { Btn, Combo, Slider, Spin } from '../../../ui/primitives'
 import type { AssStyle, EditorCue, StylePreset, StylePresetFont } from '../types'
 import { DEFAULT_ASS_STYLE, scalePresetStyle } from '../model'
+import { P3ColorPicker } from './P3ColorPicker'
 
 interface PropsPanelProps {
+  /** 当前编辑轨道（样式面板只作用于这条轨道，切换轨道时面板随 key 重置）。 */
+  trackName?: string
+  trackKind?: 'subtitle' | 'danmaku' | null
   style: AssStyle | null
   cues: EditorCue[]
   selection: number[]
@@ -37,11 +41,78 @@ interface PropsPanelProps {
 const ALIGNMENT_ORDER = [7, 8, 9, 4, 5, 6, 1, 2, 3]
 
 const FONTS = [
-  { value: 'Microsoft YaHei', label: 'Microsoft YaHei' },
+  // 中文常用（无衬线 / 黑体）
+  { value: 'Microsoft YaHei', label: 'Microsoft YaHei（微软雅黑）' },
+  { value: 'Microsoft JhengHei', label: 'Microsoft JhengHei（微软正黑）' },
   { value: 'SimHei', label: 'SimHei（黑体）' },
+  { value: 'DengXian', label: 'DengXian（等线）' },
+  { value: 'PingFang SC', label: 'PingFang SC（苹方）' },
+  { value: 'Source Han Sans SC', label: 'Source Han Sans SC（思源黑体）' },
+  { value: 'Noto Sans CJK SC', label: 'Noto Sans CJK SC' },
+  { value: 'Noto Sans SC', label: 'Noto Sans SC' },
+  { value: 'WenQuanYi Micro Hei', label: 'WenQuanYi Micro Hei（文泉驿微米黑）' },
+  // 中文常用（衬线 / 楷体 / 圆体 / 书法）
   { value: 'SimSun', label: 'SimSun（宋体）' },
-  { value: 'Noto Sans CJK SC', label: 'Noto Sans CJK SC' }
+  { value: 'NSimSun', label: 'NSimSun（新宋体）' },
+  { value: 'FangSong', label: 'FangSong（仿宋）' },
+  { value: 'KaiTi', label: 'KaiTi（楷体）' },
+  { value: 'YouYuan', label: 'YouYuan（幼圆）' },
+  { value: 'LiSu', label: 'LiSu（隶书）' },
+  { value: 'STSong', label: 'STSong（华文宋体）' },
+  { value: 'STKaiti', label: 'STKaiti（华文楷体）' },
+  { value: 'STXingkai', label: 'STXingkai（华文行楷）' },
+  { value: 'STXinwei', label: 'STXinwei（华文新魏）' },
+  { value: 'STCaiyun', label: 'STCaiyun（华文彩云）' },
+  { value: 'FZYaoTi', label: 'FZYaoTi（方正姚体）' },
+  { value: 'FZShuTi', label: 'FZShuTi（方正舒体）' },
+  { value: 'Source Han Serif SC', label: 'Source Han Serif SC（思源宋体）' },
+  { value: 'Noto Serif CJK SC', label: 'Noto Serif CJK SC' },
+  // 外语 / 日韩 / 通用
+  { value: 'Arial', label: 'Arial' },
+  { value: 'Arial Black', label: 'Arial Black' },
+  { value: 'Impact', label: 'Impact' },
+  { value: 'Segoe UI', label: 'Segoe UI' },
+  { value: 'Verdana', label: 'Verdana' },
+  { value: 'Tahoma', label: 'Tahoma' },
+  { value: 'Trebuchet MS', label: 'Trebuchet MS' },
+  { value: 'Georgia', label: 'Georgia' },
+  { value: 'Times New Roman', label: 'Times New Roman' },
+  { value: 'Consolas', label: 'Consolas' },
+  { value: 'Meiryo', label: 'Meiryo（日文）' },
+  { value: 'Yu Gothic', label: 'Yu Gothic（日文）' },
+  { value: 'Malgun Gothic', label: 'Malgun Gothic（韩文）' }
 ]
+
+const COLOR_SWATCHES = [
+  { value: '#FFFFFF', label: '纯白' },
+  { value: '#FFF8E1', label: '米白' },
+  { value: '#F9F3C4', label: '奶黄' },
+  { value: '#FFDE00', label: '字幕黄' },
+  { value: '#FFFF00', label: '柠檬黄' },
+  { value: '#FFB703', label: '琥珀金' },
+  { value: '#FF8C00', label: '亮橙' },
+  { value: '#FE8A80', label: '珊瑚红' },
+  { value: '#FF3B30', label: '正红' },
+  { value: '#C62828', label: '深红' },
+  { value: '#FFD9E8', label: '浅粉' },
+  { value: '#FF619D', label: '桃红' },
+  { value: '#E1BEE7', label: '淡紫' },
+  { value: '#BA68C8', label: '紫罗兰' },
+  { value: '#6A1B9A', label: '深紫' },
+  { value: '#C0F1F5', label: '冰蓝' },
+  { value: '#4FC3F7', label: '天蓝' },
+  { value: '#469DF3', label: '亮蓝' },
+  { value: '#1D3557', label: '深蓝' },
+  { value: '#00F5FF', label: '赛博青' },
+  { value: '#69F0AE', label: '薄荷绿' },
+  { value: '#39FF14', label: '荧光绿' },
+  { value: '#81C784', label: '草绿' },
+  { value: '#1B4332', label: '墨绿' },
+  { value: '#B0BEC5', label: '浅灰' },
+  { value: '#4A4238', label: '深棕' },
+  { value: '#212121', label: '炭黑' },
+  { value: '#000000', label: '纯黑' }
+] as const
 
 const WEIGHTS = [
   { value: 'Regular', label: 'Regular' },
@@ -63,6 +134,8 @@ function normalizeHex(value: string): string {
 }
 
 export function PropsPanel({
+  trackName = '',
+  trackKind = null,
   style,
   cues,
   selection,
@@ -87,6 +160,8 @@ export function PropsPanel({
   const [preset, setPreset] = useState('')
   const [followAlign, setFollowAlign] = useState(true)
   const [weight, setWeight] = useState('Regular')
+  const [colorTarget, setColorTarget] = useState<'color' | 'outline_color' | 'back_color'>('color')
+  const [p3Open, setP3Open] = useState(true)
   // 选色按钮只是触发隐藏的 <input type="color">，避免两个假的死按钮。
   const colorInputRef = useRef<HTMLInputElement>(null)
   const outlineInputRef = useRef<HTMLInputElement>(null)
@@ -160,6 +235,11 @@ export function PropsPanel({
             </Btn>
           </div>
           <div className="ps-body">
+            {trackName ? (
+              <div className="ps-hint" title={trackName}>
+                当前轨道：{trackKind === 'danmaku' ? '弹幕' : '字幕'} · {trackName}（独立样式）
+              </div>
+            ) : null}
             <Combo value={preset} options={presetOptions} onChange={applyPreset} />
             {presetMessage ? (
               <div className="ps-hint">{presetMessage}</div>
@@ -263,6 +343,7 @@ export function PropsPanel({
                 <input type="color" value={normalizeHex(current.color)} onChange={(e) => onStyleChange({ color: e.target.value })} />
               </span>
               <Btn small onClick={() => colorInputRef.current?.click()}>填充</Btn>
+              <span className="color-hex">{normalizeHex(current.color)}</span>
               <input
                 ref={colorInputRef}
                 type="color"
@@ -284,6 +365,7 @@ export function PropsPanel({
               <Btn small onClick={() => outlineInputRef.current?.click()}>
                 {current.border_style === 3 ? '底框色' : '描边'}
               </Btn>
+              <span className="color-hex">{normalizeHex(current.outline_color)}</span>
             </div>
             <div className="color-row">
               <label className="ed-toggle" title="不透明底框（BorderStyle=3）：底色用上面的底框色，描边数值作框内边距">
@@ -325,6 +407,63 @@ export function PropsPanel({
                 onChange={(e) => onStyleChange({ back_color: e.target.value })}
               />
               <Spin value={current.shadow} min={0} max={10} step={0.5} onChange={(shadow) => onStyleChange({ shadow })} />
+            </div>
+            <div className="color-palette-block">
+              <div className="color-palette-targets">
+                <span className="dim ed-mini">常用色</span>
+                <button
+                  type="button"
+                  className={`fmt-btn${colorTarget === 'color' ? ' on' : ''}`}
+                  onClick={() => setColorTarget('color')}
+                >
+                  填充
+                </button>
+                <button
+                  type="button"
+                  className={`fmt-btn${colorTarget === 'outline_color' ? ' on' : ''}`}
+                  onClick={() => setColorTarget('outline_color')}
+                >
+                  {current.border_style === 3 ? '底框' : '描边'}
+                </button>
+                <button
+                  type="button"
+                  className={`fmt-btn${colorTarget === 'back_color' ? ' on' : ''}`}
+                  onClick={() => setColorTarget('back_color')}
+                >
+                  阴影
+                </button>
+              </div>
+              <div className="color-palette-grid">
+                {COLOR_SWATCHES.map((swatch) => {
+                  const active = normalizeHex(current[colorTarget]) === swatch.value
+                  return (
+                    <button
+                      key={swatch.value}
+                      type="button"
+                      className={`color-palette-item${active ? ' on' : ''}`}
+                      style={{ background: swatch.value }}
+                      title={`${swatch.label}（${swatch.value}）`}
+                      aria-label={`${swatch.label} ${swatch.value}`}
+                      onClick={() => onStyleChange({ [colorTarget]: swatch.value })}
+                    />
+                  )
+                })}
+              </div>
+              <button
+                type="button"
+                className={`fmt-btn${p3Open ? ' on' : ''}`}
+                style={{ width: '100%', height: 22, marginTop: 2, fontWeight: 500, fontSize: 11 }}
+                onClick={() => setP3Open((prev) => !prev)}
+              >
+                {p3Open ? '收起 P3 调色盘' : '展开 100% Display P3 调色盘'}
+              </button>
+              {p3Open ? (
+                <P3ColorPicker
+                  value={normalizeHex(current[colorTarget])}
+                  targetLabel={colorTarget === 'color' ? '填充' : colorTarget === 'outline_color' ? (current.border_style === 3 ? '底框' : '描边') : '阴影'}
+                  onChange={(hex) => onStyleChange({ [colorTarget]: hex })}
+                />
+              ) : null}
             </div>
           </div>
         </div>

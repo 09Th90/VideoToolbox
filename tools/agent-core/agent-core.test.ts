@@ -184,7 +184,7 @@ test('OpenAiCompatibleProvider：请求映射与 tool_calls 解析；HTTP 错误
   assert.equal((captured?.body.messages as unknown[]).length, 3)
   assert.equal(response.toolCalls[0].name, 'web_search')
   assert.deepEqual(response.toolCalls[0].arguments, { query: 'PGR' })
-  assert.deepEqual(response.usage, { promptTokens: 3, completionTokens: 4 })
+  assert.deepEqual(response.usage, { promptTokens: 3, completionTokens: 4, cacheObservable: false })
 
   const failing = new OpenAiCompatibleProvider({
     baseUrl: 'https://llm.example/v1',
@@ -361,4 +361,148 @@ test('AgentRuntime：PolicyGuard 拒绝（越权/同参重复）以工具错误�
   assert.equal(rejected[2]!.ok, false)
   assert.match(rejected[2]!.error ?? '', /白名单|工具/)
   assert.equal(result.messages.at(-1)?.content, '基于已有证据作答')
+})
+
+test('AgentRuntime：单条工具输出截断 + 超阈值清理旧工具输出且不动开头前缀', async () => {
+  const tools = new ToolRegistry()
+  tools.register(
+    defineTool({
+      name: 'read_blob',
+      description: 'read big blob',
+      parameters: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
+      handler: async (args) => ({ id: (args as { id: string }).id, text: 'A'.repeat(400) })
+    })
+  )
+  const provider = new MockProvider([
+    { content: '', toolCalls: [{ id: 'c1', name: 'read_blob', arguments: { id: '1' } }] },
+    { content: '', toolCalls: [{ id: 'c2', name: 'read_blob', arguments: { id: '2' } }] },
+    { content: '', toolCalls: [{ id: 'c3', name: 'read_blob', arguments: { id: '3' } }] },
+    { content: '完成', toolCalls: [] }
+  ])
+  const runtime = new AgentRuntime({
+    provider,
+    tools,
+    maxTurns: 5,
+    context: {
+      maxToolOutputChars: 240,
+      compactThresholdChars: 300,
+      keepRecentToolTurns: 1
+    }
+  })
+  const result = await runtime.run({
+    runId: 'run-ctx',
+    messages: [
+      { role: 'system', content: 'SYSTEM_PREFIX' },
+      { role: 'user', content: '读取三段内容' }
+    ]
+  })
+
+  assert.equal(result.status, 'completed')
+  assert.equal(result.messages[0]?.content, 'SYSTEM_PREFIX')
+  assert.equal(result.messages[1]?.content, '读取三段内容')
+  const toolMessages = result.messages.filter((m) => m.role === 'tool')
+  assert.equal(toolMessages.length, 3)
+  assert.match(toolMessages[0]!.content, /已清理历史工具输出.*c1/)
+  assert.match(toolMessages[1]!.content, /已清理历史工具输出.*c2/)
+  assert.match(toolMessages[2]!.content, /"truncated":true/)
+  assert.ok(result.events.some((e) => e.type === 'context.pruned'))
+})
+
+test('AgentRuntime：连续全失败触发 stalled 提前止损并记录用量与缓存命中率', async () => {
+  const tools = new ToolRegistry()
+  tools.register(
+    defineTool({
+      name: 'boom',
+      description: 'always fail',
+      parameters: { type: 'object' },
+      handler: async () => {
+        throw new Error('执行失败')
+      }
+    })
+  )
+  const provider = new MockProvider([
+    {
+      content: '',
+      toolCalls: [{ id: 'c1', name: 'boom', arguments: {} }],
+      usage: { promptTokens: 100, completionTokens: 20, cachedTokens: 60, cacheObservable: true }
+    },
+    {
+      content: '',
+      toolCalls: [{ id: 'c2', name: 'boom', arguments: {} }],
+      usage: { promptTokens: 100, completionTokens: 20, cachedTokens: 80, cacheObservable: true }
+    },
+    { content: '不应该走到这里', toolCalls: [] }
+  ])
+  const telemetry = new Telemetry()
+  const runtime = new AgentRuntime({ provider, tools, telemetry, maxTurns: 5, maxStalledTurns: 2 })
+  const result = await runtime.run({ runId: 'run-stall', messages: [{ role: 'user', content: '试一下' }] })
+
+  assert.equal(result.status, 'stalled')
+  assert.ok(result.events.some((e) => e.type === 'run.stalled'))
+  assert.equal(result.usage?.llmCalls, 2)
+  assert.equal(result.usage?.toolCalls, 2)
+  assert.equal(result.usage?.toolFailures, 2)
+  assert.equal(result.usage?.stalledTurns, 2)
+  assert.equal(result.usage?.promptTokens, 200)
+  assert.equal(result.usage?.completionTokens, 40)
+  assert.equal(result.usage?.cachedTokens, 140)
+  assert.equal(result.usage?.cacheObservable, true)
+  assert.equal(result.usage?.cacheHitRate, 0.7)
+  assert.deepEqual(telemetry.snapshot().histograms['llm.cached_tokens'], [60, 80])
+})
+
+test('AgentRuntime：独立验收拒绝过早收答，追加反馈到末尾直至通过', async () => {
+  const tools = new ToolRegistry()
+  const seenLastContents: string[] = []
+  const provider = new MockProvider([
+    { content: '草稿答案', toolCalls: [] },
+    (req) => {
+      seenLastContents.push(req.messages.at(-1)?.content ?? '')
+      return { content: '附带证据的最终答案', toolCalls: [] }
+    }
+  ])
+  let attempts = 0
+  const runtime = new AgentRuntime({
+    provider,
+    tools,
+    maxTurns: 4,
+    maxVerifyRetries: 2,
+    verifier: ({ assistantContent }) => {
+      attempts += 1
+      if (!assistantContent.includes('证据')) {
+        return { ok: false, feedback: '缺少可核查的证据' }
+      }
+      return { ok: true }
+    }
+  })
+  const result = await runtime.run({ runId: 'run-verify', messages: [{ role: 'user', content: '完成任务' }] })
+
+  assert.equal(result.status, 'completed')
+  assert.equal(attempts, 2)
+  assert.equal(result.usage?.verifyAttempts, 2)
+  assert.match(seenLastContents[0] ?? '', /独立审查未通过：缺少可核查的证据/)
+  assert.equal(result.messages.at(-1)?.content, '附带证据的最终答案')
+  assert.deepEqual(
+    result.events.filter((e) => e.type.startsWith('verify.')).map((e) => e.type),
+    ['verify.started', 'verify.finished', 'verify.started', 'verify.finished']
+  )
+})
+
+test('AgentRuntime：独立验收耗尽重试次数时返回 failed', async () => {
+  const tools = new ToolRegistry()
+  const provider = new MockProvider([
+    { content: '仍无证据', toolCalls: [] },
+    { content: '还是无证据', toolCalls: [] }
+  ])
+  const runtime = new AgentRuntime({
+    provider,
+    tools,
+    maxTurns: 4,
+    maxVerifyRetries: 2,
+    verifier: () => ({ ok: false, feedback: '测试未通过' })
+  })
+  const result = await runtime.run({ runId: 'run-verify-fail', messages: [{ role: 'user', content: '完成' }] })
+  assert.equal(result.status, 'failed')
+  assert.match(result.error ?? '', /测试未通过/)
+  assert.equal(result.usage?.verifyAttempts, 2)
 })

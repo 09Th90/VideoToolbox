@@ -17,7 +17,7 @@ import type { ProposeInput, ProposedChange } from './proposer.js'
  * - 缓存文件损坏/不可写时静默降级为未命中，不影响校准主流程。
  */
 
-export const PROPOSE_CACHE_VERSION = 1
+export const PROPOSE_CACHE_VERSION = 2
 export const DEFAULT_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000
 export const DEFAULT_MAX_CACHE_ENTRIES = 2000
 export const DEFAULT_FLUSH_DELAY_MS = 300
@@ -85,7 +85,12 @@ export function proposeCacheKey(input: ProposeInput, salt = ''): string {
       .map((item) => [item.cueKey, item.cueIndex, item.text, item.textHash])
       .sort((a, b) => String(a[0]).localeCompare(String(b[0])) || Number(a[1]) - Number(b[1])),
     digest: input.digest ?? null,
-    feedback: input.feedback ?? []
+    feedback: input.feedback ?? [],
+    // 2026-12-22：全文前缀与全局证据表会改变提示词输入，纳入键避免跨形态误复用。
+    prefixHash: input.fullContext?.prefixHash ?? '',
+    globalEvidenceHash: input.globalEvidenceText
+      ? createHash('sha256').update(input.globalEvidenceText).digest('hex').slice(0, 16)
+      : ''
   }
   return createHash('sha256').update(JSON.stringify(stable(payload))).digest('hex')
 }

@@ -1,6 +1,6 @@
 
 import {
-  isEnglishLine,
+  isReferenceLine,
   type CalibCue,
   type CalibProposer,
   type ProposeInput,
@@ -46,7 +46,7 @@ const SYSTEM_REWRITE = `你是字幕精校器，按人工精校标准修正机�
 4) 每条 cue 的输出 text 必须包含该条的全部行，行数与行序和原文完全一致；EN(只读) 行必须原样复制到同一行号；
 5) 保留 [方括号标记]、行首 >> 说话人标记、数字、标点和时间轴语义；不得改动时间轴，也不得改校准脚本；
 6) 同一专名在本块内保持一致，缩写与全称不混用；按上下文优化中文语序、指代、断句与口语感，但不新增原文没有的信息，不合并、不拆分 cue，不改变 cue 顺序；
-7) 只输出严格 JSON 数组，元素形如 {"cueIndex":12,"text":"完整文本"}；
+7) 只输出严格 JSON 数组，每个元素包含整数 "cueIndex" 和字符串 "text"；cueIndex 必须照抄本块该条行首的 #N（全片全局编号，不是块内序号），text 为该 cue 完整文本；
 8) 不需要改的 cue 不要输出；全部无需改动时输出 []。不要输出解释、Markdown 代码围栏或任何前后缀。
 9) 输出前逐条自检，不允许整块返回 [] 了事：专名是否与官方/片名一致、英文说了而中文漏掉的有没有补、中文是否读得通；发现问题就必须改。
 10) 不得丢字减信息：只能等义改写，不能把「卡尔的」改成「卡尔」、不能把整句压成一个词；改写后中文信息量必须不少于原文。`
@@ -59,7 +59,7 @@ const SYSTEM_TERM = `你是字幕术语校准器，以官方中文版本为依�
 3) 英文参考行只读，必须逐字保留；
 4) 每条 cue 的输出 text 必须包含该条的全部行，行数与行序和原文完全一致；EN(只读) 行必须原样复制到同一行号；
 5) 保留 [方括号标记]、行首 >> 说话人标记、数字与标点；时间轴、序号、空行一律不动，也不改校准脚本；
-6) 同一专名在本块内统一；只输出严格 JSON 数组，元素形如 {"cueIndex":12,"text":"完整文本"}；
+6) 同一专名在本块内统一；只输出严格 JSON 数组，每个元素包含整数 "cueIndex" 和字符串 "text"；cueIndex 必须照抄本块该条行首的 #N（全片全局编号，不是块内序号）；
 7) 不需要改的 cue 不要输出；全部无需改动时输出 []。不要输出解释或代码围栏。
 8) 输出前逐条自检：专名逐个对照官方/片名，英文有而中文漏的补上；有问题就必须改，不允许整块返回 []。`
 
@@ -81,7 +81,7 @@ function cueTable(cues: readonly CalibCue[]): string {
   return cues
     .map((cue) => {
       const rows = cue.lines.map((line, index) => {
-        const role = isEnglishLine(line) ? 'EN(只读)' : 'ZH'
+        const role = isReferenceLine(line) ? 'EN(只读)' : 'ZH'
         return `${role}[${index + 1}]: ${line}`
       })
       return `#${cue.cueIndex} ${cue.timing}\n${rows.join('\n')}`
@@ -95,12 +95,12 @@ function previousTable(input: ProposeInput): string {
   for (const change of input.chunk.prevChanges ?? []) {
     if (!byCue.has(change.cueIndex)) byCue.set(change.cueIndex, change.text)
   }
+  // 全量展示本块相关的一校已确认改动，避免模型看不到被硬保护的 cue 后反复改写。
   const rows = [...byCue.entries()]
     .sort(([left], [right]) => left - right)
-    .slice(0, 12)
     .map(([cueIndex, text]) => `#${cueIndex} ${text}`)
   if (!rows.length) return ''
-  return `\n\n【已确认改动（只读，不得回退）】\n${rows.join('\n')}`
+  return `\n\n【已确认改动（只读硬约束，禁止改写/回退）】\n${rows.join('\n')}`
 }
 
 export function buildLlmProposePrompt(input: ProposeInput, style: 'rewrite' | 'term'): LlmChatMessage[] {
@@ -135,7 +135,7 @@ export function buildLlmProposePrompt(input: ProposeInput, style: 'rewrite' | 't
 【本块字幕】
 ${cueTable(input.chunk.cues)}${previousTable(input)}${feedback}
 
-请输出需要修改的 cue JSON 数组，元素形如 {"cueIndex":12,"text":"完整文本"}；text 必须是该 cue 的完整文本（含英文参考行原样）。`
+请输出需要修改的 cue JSON 数组，每个元素包含 "cueIndex" 和 "text"；cueIndex 必须照抄【本块字幕】该条行首的 #N（全局编号，不是块内序号），text 必须是该 cue 的完整文本（含英文参考行原样）。`
 
   return [
     { role: 'system', content: system },
@@ -214,13 +214,13 @@ export function preserveEnglishLines(source: readonly string[], proposed: readon
   const cleaned = proposed.map(stripRolePrefix)
   if (source.length === cleaned.length) {
     return source
-      .map((line, index) => (isEnglishLine(line) ? line : cleaned[index]))
+      .map((line, index) => (isReferenceLine(line) ? line : cleaned[index]))
       .join('\n')
   }
-  // 模型常把「英文行 + 中文行」只回成中文行：按非英文行位置回填，英文行原样归位。
+  // 模型常把「英文/韩文参考行 + 中文行」只回成中文行：按非参考行位置回填，参考行原样归位。
   // 只有中文行数量完全对得上才重建；否则保持原样交给 MCP 硬拒（不猜结构）。
   const chineseIndexes = source
-    .map((line, index) => (isEnglishLine(line) ? -1 : index))
+    .map((line, index) => (isReferenceLine(line) ? -1 : index))
     .filter((index) => index >= 0)
   if (cleaned.length === chineseIndexes.length) {
     const rebuilt = [...source]
@@ -252,15 +252,56 @@ export function preserveSpeakerPrefix(source: readonly string[], proposed: reado
     .join('\n')
 }
 
-/** 英文行硬保护 + 说话人前缀保护的统一入口。 */
+/**
+ * 保留源行里的 `[...]` 标记（含不间断空格 `\u00a0`，如 YouTube 自动字幕的 `[ __ ]`）。
+ *
+ * 模型经常把 `[ __ ]` 归一化成普通空格 `[ __ ]` 或漏改内部空白，导致引擎校验
+ * 连续拒绝 5 轮并跳过整块（实测 job-1797858651354-2 chunk-035/042/056/086）。
+ * 按去空白规范形匹配并还原为源行原样字节；只在源/提案行数一致时按行处理。
+ */
+export function preserveBracketMarkers(source: readonly string[], proposed: readonly string[]): string {
+  if (source.length !== proposed.length) return proposed.join('\n')
+  return source
+    .map((line, index) => {
+      const markers = line.match(/\[[^\[\]\r\n]+\]/g)
+      if (!markers?.length) return proposed[index]
+      let current = proposed[index]
+      for (const marker of markers) {
+        if (current.includes(marker)) continue
+        const normMarker = marker.replace(/\s+/g, '')
+        const candidateMatch = (current.match(/\[[^\[\]\r\n]+\]/g) ?? []).find(
+          (cand) => cand.replace(/\s+/g, '') === normMarker
+        )
+        if (candidateMatch) {
+          current = current.replace(candidateMatch, marker)
+        }
+      }
+      return current
+    })
+    .join('\n')
+}
+
+/** 英文行硬保护 + 说话人前缀保护 + 方括号标记（含 NBSP）保护的统一入口。 */
 export function normalizeCueText(source: readonly string[], proposedText: string): string {
   const englishProtected = preserveEnglishLines(source, proposedText.split('\n'))
-  return preserveSpeakerPrefix(source, englishProtected.split('\n'))
+  const speakerProtected = preserveSpeakerPrefix(source, englishProtected.split('\n'))
+  return preserveBracketMarkers(source, speakerProtected.split('\n'))
+}
+
+export interface NormalizeCueDiagnostics {
+  /** 模型把块内局部序号 1..N 当 cueIndex 时，换算回全片全局 #N 的记录。 */
+  remappedLocalIndexes: Array<{ from: number; to: number }>
 }
 
 /** 把模型输出的 JSON 数组归一化为 ProposedChange[]；英文参考行代码侧硬保护。 */
-export function normalizeProposedChanges(input: ProposeInput, parsed: unknown[]): ProposedChange[] {
+export function normalizeProposedChanges(
+  input: ProposeInput,
+  parsed: unknown[],
+  diagnostics?: NormalizeCueDiagnostics
+): ProposedChange[] {
   const byCue = new Map(input.chunk.cues.map((cue) => [cue.cueIndex, cue]))
+  const firstCueIndex = input.chunk.cues[0]?.cueIndex
+  const canRemapLocalOrdinal = Number.isInteger(firstCueIndex) && Number(firstCueIndex) >= 1
   const changes = new Map<number, ProposedChange>()
   const outOfBlock: number[] = []
   for (const item of parsed) {
@@ -272,25 +313,159 @@ export function normalizeProposedChanges(input: ProposeInput, parsed: unknown[])
     const text = textField(record.text ?? record.new_zh ?? record.newText)
     if (cueIndex === undefined) throw new LlmProposerError('模型返回的改动缺少 cueIndex')
     if (text === undefined) throw new LlmProposerError(`cue ${cueIndex} 的改动缺少 text`)
-    const cue = byCue.get(cueIndex)
+    let cue = byCue.get(cueIndex)
+    let resolvedCueIndex = cueIndex
+    if (!cue && canRemapLocalOrdinal && cueIndex >= 1 && cueIndex <= input.chunk.cues.length) {
+      // 全量投喂时模型偶发把块内第几条（1..N）当成 cueIndex；块顺序确定，
+      // 可无损换算回该条在全片字幕里的 #N（如 #300–#399 块里的 12 → #311）。
+      const localCue = input.chunk.cues[cueIndex - 1]
+      if (localCue && byCue.has(localCue.cueIndex)) {
+        cue = localCue
+        resolvedCueIndex = localCue.cueIndex
+        diagnostics?.remappedLocalIndexes.push({ from: cueIndex, to: resolvedCueIndex })
+      }
+    }
     if (!cue) {
-      // 模型偶发照抄提示词里的示例编号（如 0）：丢弃单条越界项，不让它拖垮整块；
-      // 若整批都越界，仍在末尾按硬错误处理，避免「静默零改动」蒙混过关。
       outOfBlock.push(cueIndex)
       continue
     }
     const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
-    if (!normalized.trim()) throw new LlmProposerError(`cue ${cueIndex} 的 text 为空`)
+    if (!normalized.trim()) throw new LlmProposerError(`cue ${resolvedCueIndex} 的 text 为空`)
     // 英文参考行由代码侧硬保护：即使模型误译/误删，也按行号回填原文；
     // 同时保留 `>>` 说话人前缀，避免 cue 271 一类块被引擎连续硬拒后跳过。
     const merged = normalizeCueText(cue.lines, normalized)
     if (merged === cue.lines.join('\n')) continue
-    changes.set(cueIndex, { cueIndex, text: merged })
+    changes.set(resolvedCueIndex, { cueIndex: resolvedCueIndex, text: merged })
   }
-  if (!changes.size && outOfBlock.length) {
-    throw new LlmProposerError(`模型返回了不属于本块的 cue ${outOfBlock[0]}`)
+  // 绝不静默丢弃：局部序号已在上方换算；仍越界的编号说明协议错乱，整块硬失败，
+  // 避免「混合全局/局部编号时悄悄漏改」被当成成功提交。
+  if (outOfBlock.length) {
+    const first = input.chunk.cues[0]?.cueIndex
+    const last = input.chunk.cues[input.chunk.cues.length - 1]?.cueIndex
+    const range = first !== undefined && last !== undefined ? `本块 #${first}–#${last}，共 ${input.chunk.cues.length} 条` : `共 ${input.chunk.cues.length} 条`
+    throw new LlmProposerError(
+      `模型返回了不属于本块的 cue ${outOfBlock[0]}（${range}；越界 ${outOfBlock.length} 项，既非本块全局编号也非 1..${input.chunk.cues.length} 的块内序号）`
+    )
   }
   return [...changes.values()]
+}
+
+/**
+ * 从模型回复里提取第一个平衡的 JSON 值（对象或数组）；容忍代码围栏与前后说明。
+ * 紧凑 Diff 协议的根是 `{"checked":n,"changes":[...]}` 对象，旧协议是裸数组，两条都吃。
+ */
+export function extractJsonPayload(raw: string): unknown {
+  const text = raw.replace(/^\uFEFF/, '').trim()
+  if (!text) throw new LlmProposerError('模型返回空内容')
+
+  let candidate = text
+  const fence = /```(?:json)?\s*([\s\S]*?)```/i.exec(text)
+  if (fence) candidate = fence[1].trim()
+
+  const objStart = candidate.indexOf('{')
+  const arrStart = candidate.indexOf('[')
+  let start = -1
+  if (objStart >= 0 && arrStart >= 0) start = Math.min(objStart, arrStart)
+  else start = Math.max(objStart, arrStart)
+  if (start < 0) throw new LlmProposerError(`模型回复不是合法 JSON：${text.slice(0, 160)}`)
+
+  const open = candidate[start]
+  const close = open === '{' ? '}' : ']'
+  let depth = 0
+  let inString = false
+  let escaped = false
+  for (let index = start; index < candidate.length; index += 1) {
+    const char = candidate[index]
+    if (inString) {
+      if (escaped) escaped = false
+      else if (char === '\\') escaped = true
+      else if (char === '"') inString = false
+      continue
+    }
+    if (char === '"') {
+      inString = true
+      continue
+    }
+    if (char === open) depth += 1
+    else if (char === close) {
+      depth -= 1
+      if (depth === 0) {
+        const slice = candidate.slice(start, index + 1)
+        try {
+          const parsed: unknown = JSON.parse(slice)
+          if (!parsed || typeof parsed !== 'object') throw new LlmProposerError('模型回复的 JSON 不是对象或数组')
+          return parsed
+        } catch (error) {
+          if (error instanceof LlmProposerError) throw error
+          throw new LlmProposerError(`模型返回的 JSON 无法解析：${(error as Error).message}`)
+        }
+      }
+    }
+  }
+  throw new LlmProposerError('模型返回的 JSON 未闭合（可能被截断）')
+}
+
+export interface PatchPayloadResult {
+  changes: ProposedChange[]
+  /** 模型自报的核查条数（用于观测省略偏置，缺失不报错）。 */
+  checked?: number
+  /** 局部序号自动换算记录；为空表示模型直接使用了全局 #N。 */
+  remappedLocalIndexes?: Array<{ from: number; to: number }>
+}
+
+/**
+ * 极简 Diff 协议的本地无损拼装入口：
+ * - 兼容 `{"checked":n,"changes":[[cueIndex,"改后的中文行"],…]}`、裸数组、旧 `[{cueIndex,text}]`；
+ * - 二元组只带中文行，这里转成 `{cueIndex,text}` 后复用 normalizeProposedChanges：
+ *   英文参考行 / `>>` 说话人标记 / `[...]` 标记由代码按原行号回填，行数行序不变。
+ */
+export function normalizePatchPayload(input: ProposeInput, raw: string): PatchPayloadResult {
+  return normalizePatchItems(input, extractJsonPayload(raw))
+}
+
+export function normalizePatchItems(input: ProposeInput, payload: unknown): PatchPayloadResult {
+  let items: unknown[]
+  let checked: number | undefined
+  if (Array.isArray(payload)) {
+    items = payload
+  } else if (payload && typeof payload === 'object') {
+    const record = payload as Record<string, unknown>
+    checked = numberField(record.checked)
+    const rawChanges = record.changes ?? record.patches ?? record.items
+    if (rawChanges === undefined) throw new LlmProposerError('模型返回的 JSON 缺少 changes 字段')
+    if (!Array.isArray(rawChanges)) throw new LlmProposerError('模型返回的 changes 必须是数组')
+    items = rawChanges
+  } else {
+    throw new LlmProposerError('模型返回的 JSON 不是对象或数组')
+  }
+
+  const mapped: Array<{ cueIndex: number; text: string }> = []
+  for (const item of items) {
+    if (Array.isArray(item)) {
+      const cueIndex = numberField(item[0])
+      const text = typeof item[1] === 'string' ? item[1] : undefined
+      if (cueIndex === undefined || text === undefined) {
+        throw new LlmProposerError('模型返回的改动二元组必须是 [cueIndex, "中文行"]')
+      }
+      mapped.push({ cueIndex, text })
+    } else if (item && typeof item === 'object') {
+      const record = item as Record<string, unknown>
+      const cueIndex = numberField(record.cueIndex ?? record.num ?? record.index)
+      const text = textField(record.text ?? record.new_zh ?? record.zh ?? record.newText)
+      if (cueIndex === undefined) throw new LlmProposerError('模型返回的改动缺少 cueIndex')
+      if (text === undefined) throw new LlmProposerError(`cue ${cueIndex} 的改动缺少 text`)
+      mapped.push({ cueIndex, text })
+    } else {
+      throw new LlmProposerError('模型返回的数组元素不是对象或二元组')
+    }
+  }
+  const diagnostics: NormalizeCueDiagnostics = { remappedLocalIndexes: [] }
+  const changes = mapped.length ? normalizeProposedChanges(input, mapped, diagnostics) : []
+  return {
+    changes,
+    ...(checked !== undefined ? { checked } : {}),
+    ...(diagnostics.remappedLocalIndexes.length ? { remappedLocalIndexes: diagnostics.remappedLocalIndexes } : {})
+  }
 }
 
 export class LlmProposer implements CalibProposer {

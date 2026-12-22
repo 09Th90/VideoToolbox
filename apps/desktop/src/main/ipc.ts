@@ -54,6 +54,7 @@ import { transcribeHandlers } from './ipc/features/transcribe'
 import { translateHandlers } from './ipc/features/translate'
 import { voiceprintHandlers } from './ipc/features/voiceprint'
 import { ipcRegistry, registerFeatureIpc, unregisterFeatureIpc } from './ipc/host'
+import { registerHarnessIpc } from './ipc/harness-plane'
 import { registerJobIpc } from './ipc/job-plane'
 import type { FeatureIpcHandlers } from './ipc/registry'
 
@@ -104,6 +105,8 @@ export function registerIpc(): void {
   registerOverlayIpc()
   // 统一 Job 独立平面（job:command / job:event）：非业务通道，不计入通道表。
   registerJobIpc()
+  // 外部 DeepSeek Harness（dsh）独立平面：不计入业务通道契约。
+  registerHarnessIpc()
   assertAllChannelsRegistered()
 }
 

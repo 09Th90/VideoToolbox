@@ -2,7 +2,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { LlmGateway } from '@vt/agent-core'
-import { collectTermEvidence, clearTermEvidenceCache, renderTermEvidence } from '../../packages/calib/src/workflow/term-evidence'
+import {
+  collectGlobalTermEvidence,
+  collectTermEvidence,
+  clearTermEvidenceCache,
+  renderTermEvidence
+} from '../../packages/calib/src/workflow/term-evidence'
 import type { CalibToolPort } from '../../packages/calib/src/workflow/mcp-client'
 import type { CalibCue } from '../../packages/calib/src/workflow/proposer'
 
@@ -184,5 +189,49 @@ test('证据预检：连续 5 次联网 0 命中后熔断，第 6 次不再 web_
   const sixth = await run(6)
   assert.equal(sixth.stats.unresolved, 1)
   assert.equal(calls.filter((call) => call.name === 'web_search').length, 5, '熔断后不得再联网')
+  clearTermEvidenceCache()
+})
+
+test('全片证据：分批抽词（不截断全片）+ 全局去重 + kb/web 缓存复用 + 摘录截断', async () => {
+  clearTermEvidenceCache()
+  const calls: Array<{ name: string; args: Record<string, unknown> }> = []
+  let extracts = 0
+  const gateway = {
+    async complete(_role: string, request: { messages: Array<{ content: string }> }) {
+      extracts += 1
+      const user = request.messages[1]?.content ?? ''
+      if (user.includes('今州')) return { content: '["卡提希娅","今州"]' }
+      return { content: '["卡提希娅","漂泊者"]' }
+    }
+  } as unknown as LlmGateway
+  const globalCues: CalibCue[] = [
+    { cueIndex: 1, timing: '00:00:01,000 --> 00:00:02,000', lines: [`卡提希娅回到今州${'啊'.repeat(220)}`] },
+    { cueIndex: 2, timing: '00:00:02,000 --> 00:00:03,000', lines: [`漂泊者${'嗯'.repeat(220)}`] },
+    { cueIndex: 3, timing: '00:00:03,000 --> 00:00:04,000', lines: [`卡提希娅再次出现${'哦'.repeat(220)}`] }
+  ]
+  const port = fakePort(
+    calls,
+    { 卡提希娅: [{ wrong: '卡提西亚', right: '卡提希娅', status: 'confirmed' }] },
+    { 今州: { results: [{ title: '今州', snippet: `今州（Jinzhou）是城邦。${'补充说明'.repeat(60)}`, url: 'https://example.com' }] } }
+  )
+  const report = await collectGlobalTermEvidence({
+    gateway,
+    port,
+    sessionId: 's1',
+    mode: 'global-test',
+    cues: globalCues,
+    sourceName: '全片测试',
+    batchChars: 200,
+    maxWebLookups: 3,
+    maxSnippetChars: 120
+  })
+  assert.ok(extracts >= 2, '全片应按批抽词，不截断')
+  assert.deepEqual(report.stats, { candidates: 3, kbHits: 1, webHits: 1, unresolved: 1 })
+  assert.equal(calls.filter((call) => call.name === 'kb_lookup').length, 3, '唯一专名每个只查一次 KB')
+  const text = renderTermEvidence(report)
+  assert.match(text, /卡提希娅 → 卡提希娅（校准库·已确认）/)
+  assert.match(text, /漂泊者 → 未查证（禁止改动该专名）/)
+  const webItem = report.items.find((item) => item.term === '今州')
+  assert.ok((webItem?.snippet?.length ?? 0) <= 120, '全局摘录按 maxSnippetChars 截断')
   clearTermEvidenceCache()
 })

@@ -68,11 +68,16 @@ export function readSnapshotValue(
     // secret / 旧表单路径 key 都是只读状态对象，不是可编辑值。
     if (field === 'secret' || field === 'key') return ''
     const value = (snapshot[partition] as unknown as Record<string, unknown>)[field]
-    return typeof value === 'string' || typeof value === 'boolean' ? value : undefined
+    // ai.contextTokens 是 number（0 = 自动，>0 手动覆盖）；只认 string/boolean 会把数字丢掉，
+    // 导致生效值永远落回默认 0、保存后仍显示「有未保存的改动」。
+    return typeof value === 'string' || typeof value === 'boolean' || typeof value === 'number'
+      ? value
+      : undefined
   }
   if (partition === 'calib') {
     // 旧宿主没有 calib 段时返回 undefined，界面用分片默认值并标注「等待 R4-02」。
-    return readCalibSnapshotValue(snapshot, field)
+    // 传完整 key（calib.xxx）：calib 适配层按 canonical 键分派字段，裸字段名永远匹配不上。
+    return readCalibSnapshotValue(snapshot, key)
   }
   return undefined
 }
@@ -240,7 +245,15 @@ export function buildSettingsPatch(
     const parts = splitKey(field.key)
     if (!parts) continue
     const draftValue = draft[field.key]
-    if (typeof draftValue !== 'string' && typeof draftValue !== 'boolean') continue
+    // settings 路由里 ai.contextTokens 是 number（其余历史字段是 string / boolean）；
+    // 只认 string/boolean 会把数值型改动整条丢弃，最终被判成「没有可提交的改动」。
+    if (
+      typeof draftValue !== 'string' &&
+      typeof draftValue !== 'boolean' &&
+      typeof draftValue !== 'number'
+    ) {
+      continue
+    }
     if (effective && effective[field.key] === draftValue) {
       // 值没变，但用户可能显式标记了清除密钥；清除命令仍要下发。
       if (!(field.type === 'secret' && clears?.[field.key] === true)) continue

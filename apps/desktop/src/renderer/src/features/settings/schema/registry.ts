@@ -21,7 +21,7 @@ const manifestModules = import.meta.glob<Record<string, unknown>>('../../*/featu
 })
 
 const fragmentModules = import.meta.glob<Record<string, unknown>>(
-  ['../groups/*.json', '../../*/settings/*.json'],
+  ['../groups/*.json', '!../groups/calib-advanced.json', '../../*/settings/*.json'],
   { eager: true, import: 'default' }
 )
 

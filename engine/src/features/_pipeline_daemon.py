@@ -70,6 +70,7 @@ if _SRC not in sys.path:
     sys.path.insert(0, _SRC)
 
 from features import _service_kit as kit  # noqa: E402  (纯标准库骨架)
+from features.pipeline import calib_progress as _calib_progress  # noqa: E402  (纯标准库)
 
 ServiceError = kit.ServiceError
 
@@ -271,6 +272,25 @@ class _Lock:
 # ===============================================================
 # daemon 主体
 # ===============================================================
+def _calib_chunk_stats(engine, cache, lineage_id: str) -> dict:
+    """校准块进度详情（账本 head 优先，旧任务回退事件流；见 calib_progress.py）。
+
+    模块级函数：自检/单测用 ``SimpleNamespace(engine=..., _chunk_cache={})`` 替身
+    直接调用 ``_chunk_progress`` 时不需要替身具备其它方法。
+    """
+    if not lineage_id or engine is None:
+        return _calib_progress.empty_progress()
+    try:
+        base = os.path.join(engine.DATA_DIR, "pipeline_work",
+                            "lineage", str(lineage_id))
+        round_dir = _calib_progress.find_latest_round_dir(base)
+        if not round_dir:
+            return _calib_progress.empty_progress()
+        return _calib_progress.read_progress(round_dir, cache=cache)
+    except Exception:  # noqa: BLE001
+        return _calib_progress.empty_progress()
+
+
 class PipelineDaemon:
     def __init__(self, args):
         self.args = args
@@ -284,8 +304,12 @@ class PipelineDaemon:
         self.pipe = None
         self.registry = None
         self._last_snap = None
-        # 块级进度缓存：path -> (mtime, size, (done, total))
+        # 块级进度缓存：work_dir -> (文件签名, 进度 dict)；见 features/pipeline/calib_progress.py
         self._chunk_cache = {}
+        # 序列化 _push_diff（tick 线程 / pipeline 事件线程 / 主线程都会触发）
+        self._push_lock = threading.Lock()
+        # 日志触发的进度差分节流（monotonic 秒）
+        self._last_progress_check = 0.0
         root = (os.environ.get("VT_DATA_ROOT") or "").strip() or _APP_ROOT
         self._crash_path = os.path.join(os.path.abspath(root), CRASH_NAME)
         self._started = time.perf_counter()
@@ -402,73 +426,20 @@ class PipelineDaemon:
             sd.run = lambda job, ctx, _k=key: fake_run(job, ctx, _k)
 
     # ---------- 状态快照 / 差分 ----------
-    def _chunk_progress(self, lineage_id: str):
-        """从 run.events.jsonl 统计校准块进度，返回 (已完成, 总数)。
+    def _chunk_stats(self, lineage_id: str) -> dict:
+        """校准块进度详情（账本 head 优先，旧任务回退事件流；见 calib_progress.py）。
 
-        校准链的实时进度只在这里可得：``job.progress`` 是下载专用字段（校准
-        任务恒 0），``stages`` 只有阶段枚举，看不出「22 块里做完几块」。判定
-        口径与 calib runner 一致：
-
-        * 总块数取 ``step.finished(state=PLAN)`` 的 ``data.chunks`` 长度；
-        * 已完成取 ``step.finished(state=COMMIT)`` 的 ``chunkId`` 去重数
-          （跳过/重试的块不会重复计数）。
-
-        按 ``(mtime, size)`` 缓存解析结果，避免每次状态快照重读整份事件流。
-        任何异常都退化为 ``(0, 0)``，绝不影响状态快照本身。
+        返回 ``{source, chunkDone, chunkTotal, cueDone, cueTotal, ...}``；任何异常
+        都退化为全 0，绝不影响状态快照本身。
         """
-        if not lineage_id:
-            return (0, 0)
-        try:
-            base = os.path.join(self.engine.DATA_DIR, "pipeline_work",
-                                "lineage", lineage_id)
-            best, best_mtime = "", -1.0
-            for name in os.listdir(base):
-                if not name.startswith("R"):
-                    continue
-                path = os.path.join(base, name, "run.events.jsonl")
-                try:
-                    mtime = os.path.getmtime(path)
-                except OSError:
-                    continue
-                if mtime > best_mtime:
-                    best_mtime, best = mtime, path
-            if not best:
-                return (0, 0)
-            size = os.path.getsize(best)
-            cached = self._chunk_cache.get(best)
-            if cached and cached[0] == best_mtime and cached[1] == size:
-                return cached[2]
-            done = set()
-            total = 0
-            with open(best, encoding="utf-8", errors="replace") as f:
-                for line in f:
-                    line = line.strip()
-                    if not line:
-                        continue
-                    try:
-                        event = json.loads(line)
-                    except ValueError:
-                        continue      # 损坏行跳过，与 runner 的读法一致
-                    if not isinstance(event, dict):
-                        continue
-                    if event.get("type") != "step.finished":
-                        continue
-                    state = event.get("state")
-                    data = event.get("data") or {}
-                    if state == "PLAN":
-                        chunks = data.get("chunks")
-                        if isinstance(chunks, list):
-                            total = len(chunks)
-                    elif state == "COMMIT":
-                        # chunkId 在事件顶层（runner 的 append 形状），不在 data 里。
-                        chunk_id = event.get("chunkId") or data.get("chunkId")
-                        if chunk_id:
-                            done.add(str(chunk_id))
-            result = (len(done) if total else 0, total)
-            self._chunk_cache[best] = (best_mtime, size, result)
-            return result
-        except Exception:  # noqa: BLE001
-            return (0, 0)
+        return _calib_chunk_stats(getattr(self, "engine", None),
+                                  getattr(self, "_chunk_cache", None), lineage_id)
+
+    def _chunk_progress(self, lineage_id: str):
+        """返回 (chunkDone, chunkTotal)；兼容旧调用方与自检脚本。"""
+        stats = _calib_chunk_stats(getattr(self, "engine", None),
+                                   getattr(self, "_chunk_cache", None), lineage_id)
+        return (int(stats.get("chunkDone") or 0), int(stats.get("chunkTotal") or 0))
 
     def _map_job(self, jd: dict) -> dict:
         stages = []
@@ -484,9 +455,9 @@ class PipelineDaemon:
             })
         progress = float(getattr(self.pipe.get_job(jd.get("id") or ""),
                                  "progress", 0.0) or 0.0)
-        # 校准链的块级进度（22 块里做完几块）；下载/其它任务为 (0, 0)。
-        chunk_done, chunk_total = self._chunk_progress(
-            str(jd.get("active_lineage_id") or ""))
+        # 校准链的块级进度：账本 head 统计的已提交块数 / 总块数 + cue 加权分子分母；
+        # 下载/其它任务为全 0（2026-12-22：不再用事件并集，旧 run 的 COMMIT 不再计入）。
+        chunk_stats = self._chunk_stats(str(jd.get("active_lineage_id") or ""))
         # 2026-12-08：与 Qt status_text 同口径（job_status 单源），修复
         # 「任一 done 即整条 done」把下载失败/等待显示成已完成的问题。
         status, status_text = self.pipe_mod.job_status(
@@ -506,8 +477,10 @@ class PipelineDaemon:
             "sourceRoot": str(jd.get("source_root") or ""),
             "skipPackage": bool(jd.get("skip_package")),
             "progress": progress,
-            "chunkDone": chunk_done,
-            "chunkTotal": chunk_total,
+            "chunkDone": int(chunk_stats.get("chunkDone") or 0),
+            "chunkTotal": int(chunk_stats.get("chunkTotal") or 0),
+            "cueDone": int(chunk_stats.get("cueDone") or 0),
+            "cueTotal": int(chunk_stats.get("cueTotal") or 0),
             "stages": stages,
         }
 
@@ -533,6 +506,11 @@ class PipelineDaemon:
         }
 
     def _push_diff(self):
+        # tick 线程 / pipeline 事件线程 / 主线程都会调用：串行化读取并更新 _last_snap + 发送，避免交错差分丢字段
+        with self._push_lock:
+            self._push_diff_locked()
+
+    def _push_diff_locked(self):
         snap = self._snapshot()
         last = self._last_snap
         changed: dict = {}
@@ -583,6 +561,48 @@ class PipelineDaemon:
         self._emit({"type": "pipeline:state", "seq": seq, "ts": _iso_ts(),
                     "changed": changed, "removed": removed})
 
+    def _active_progress_signature(self) -> dict:
+        """在跑校准任务的块进度签名：{jobId: (done, total, cueDone, cueTotal)}。"""
+        out: dict = {}
+        try:
+            jobs = self.pipe.job_list()
+        except Exception:  # noqa: BLE001
+            return out
+        for jd in jobs:
+            lid = str(jd.get("active_lineage_id") or "")
+            if not lid:
+                continue
+            st = self._chunk_stats(lid)
+            out[str(jd.get("id") or "")] = (
+                int(st.get("chunkDone") or 0), int(st.get("chunkTotal") or 0),
+                int(st.get("cueDone") or 0), int(st.get("cueTotal") or 0))
+        return out
+
+    def _push_progress_if_changed(self):
+        """校准块进度有变化就立刻推差分。
+
+        校准进行中账本/事件文件在写，但 pipeline 不会发 jobs 事件；不主动推的话
+        任务卡进度会停在页面打开那一刻（2026-12-22 实测：日志已到 chunk-013，
+        卡片仍停在 18/37）。tick 线程每秒兜底 + 流水线日志到达时节流触发，
+        与日志文案同源（calib_progress.read_progress）保证一致。
+        """
+        if self._last_snap is None:
+            return
+        sig = self._active_progress_signature()
+        if not sig:
+            return
+        last_by_id = {str(j.get("id") or ""): j for j in (self._last_snap.get("jobs") or [])}
+        for jid, vals in sig.items():
+            job = last_by_id.get(jid)
+            if job is None:
+                self._push_diff()
+                return
+            cur = (int(job.get("chunkDone") or 0), int(job.get("chunkTotal") or 0),
+                   int(job.get("cueDone") or 0), int(job.get("cueTotal") or 0))
+            if cur != vals:
+                self._push_diff()
+                return
+
     # ---------- pipeline 事件回调 ----------
     def _on_pipe_event(self, payload: dict):
         if not isinstance(payload, dict):
@@ -590,6 +610,14 @@ class PipelineDaemon:
         kind = payload.get("type")
         if kind == "log":
             self._emit_log(str(payload.get("text") or ""), "info")
+            # 校准日志（提交/回滚/继续上次）到达时，顺手把块进度差分推给 UI
+            now = time.monotonic()
+            if now - self._last_progress_check >= 0.25:
+                self._last_progress_check = now
+                try:
+                    self._push_progress_if_changed()
+                except Exception:  # noqa: BLE001  进度推送异常不打断调度
+                    pass
             return
         if kind in ("jobs", "auto", "workers"):
             try:
@@ -749,6 +777,11 @@ class PipelineDaemon:
             try:
                 self.registry.refresh()
                 self.pipe.manual_evaluate()
+            except Exception:  # noqa: BLE001
+                pass
+            try:
+                # 兜底：校准账本/事件文件推进不会触发 pipeline 事件，这里每秒比对并推差分
+                self._push_progress_if_changed()
             except Exception:  # noqa: BLE001
                 pass
 

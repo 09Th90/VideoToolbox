@@ -110,6 +110,7 @@ function toView(entry: ParsedModelEntry): AiDiscoveredModel {
   return {
     id: entry.id,
     ...(entry.contextWindow ? { contextWindow: entry.contextWindow } : {}),
+    ...(entry.maxOutputTokens ? { maxOutputTokens: entry.maxOutputTokens } : {}),
     ...(entry.efforts?.length ? { efforts: [...entry.efforts] } : {})
   }
 }
@@ -206,7 +207,7 @@ async function runDiscover(
   const contextTokens = entry?.contextWindow ?? caps.contextTokens
   const efforts = entry?.efforts?.length ? entry.efforts : caps.efforts
   const source: 'endpoint' | 'fallback' =
-    entry && (entry.contextWindow || entry.efforts?.length) ? 'endpoint' : 'fallback'
+    entry && (entry.contextWindow || entry.maxOutputTokens || entry.efforts?.length) ? 'endpoint' : 'fallback'
   const record = buildRecord(focus, contextTokens, efforts, source, models, now)
   writeAiDiscovered(record)
   return { ok: true, source, models, discovered: record }

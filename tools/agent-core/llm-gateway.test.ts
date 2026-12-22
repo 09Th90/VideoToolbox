@@ -61,6 +61,30 @@ test('请求映射：max_tokens/response_format/parallel_tool_calls/角色默认
   assert.ok(Array.isArray(body.tools))
 })
 
+test('端点拒绝过大的 max_tokens：自动减半重试并记住上限（不改设置）', async () => {
+  const { impl, calls } = mockFetch((call) => {
+    const max = Number(call.body.max_tokens)
+    if (max > 32768) {
+      return jsonResponse({ error: { message: 'Range of max_tokens should be [1, 32768]' } }, 400)
+    }
+    return okResponse('done')
+  })
+  const gateway = new LlmGateway({
+    roles: { proposer: { ...ROLE, maxTokens: 393216 } },
+    fetchImpl: impl
+  })
+  const first = await gateway.complete('proposer', { messages: [{ role: 'user', content: 'hi' }] })
+  assert.equal(first.content, 'done')
+  assert.deepEqual(
+    calls.map((call) => call.body.max_tokens),
+    [393216, 196608, 98304, 49152, 24576],
+    '393216 逐次减半直到 24576（≤ 32768）'
+  )
+  // 后续请求直接按端点接受的上限发送，不再从 393216 重新试探
+  await gateway.complete('proposer', { messages: [{ role: 'user', content: 'hi2' }] })
+  assert.equal(calls.at(-1)?.body.max_tokens, 24576)
+})
+
 test('能力矩阵：显式 tools=false 剥离工具；jsonSchema=false 降级 json_object', async () => {
   const { impl, calls } = mockFetch(() => okResponse())
   const gateway = new LlmGateway({
@@ -265,7 +289,7 @@ test('流式：SSE 文本增量 + tool_call 分片重组 + usage + done', async 
   assert.equal(response.toolCalls.length, 1)
   assert.equal(response.toolCalls[0].name, 'kb_lookup')
   assert.deepEqual(response.toolCalls[0].arguments, { q: 'PGR' })
-  assert.deepEqual(response.usage, { promptTokens: 10, completionTokens: 5 })
+  assert.deepEqual(response.usage, { promptTokens: 10, completionTokens: 5, cacheObservable: false })
 })
 
 test('流式降级：capabilities.stream=false 走 complete 合成 chunks', async () => {
@@ -278,5 +302,54 @@ test('流式降级：capabilities.stream=false 走 complete 合成 chunks', asyn
   for await (const chunk of gateway.stream('proposer', { messages: [] })) chunks.push(chunk)
   assert.equal(chunks[chunks.length - 1].type, 'done')
   assert.equal(gateway.capabilitiesFor('proposer').stream, false)
-  assert.deepEqual(DEFAULT_CAPABILITIES, { tools: true, parallelToolCalls: true, jsonSchema: true, stream: true })
+  assert.deepEqual(DEFAULT_CAPABILITIES, { tools: true, parallelToolCalls: true, jsonSchema: true, stream: true, thinking: true })
+})
+
+test('thinking 按角色下发：false 发 enable_thinking:false；true 发 enable_thinking:true + reasoning_effort 且省略 temperature', async () => {
+  const { impl, calls } = mockFetch(() => okResponse())
+  const gateway = new LlmGateway({
+    roles: {
+      off: { ...ROLE, temperature: 0.1, thinking: false },
+      on: { ...ROLE, temperature: 0.1, thinking: true, reasoningEffort: 'low' }
+    },
+    fetchImpl: impl
+  })
+  await gateway.complete('off', { messages: [{ role: 'user', content: 'hi' }] })
+  assert.equal(calls[0].body.enable_thinking, false)
+  assert.equal(calls[0].body.temperature, 0.1)
+  assert.equal(calls[0].body.reasoning_effort, undefined)
+
+  await gateway.complete('on', { messages: [{ role: 'user', content: 'hi' }] })
+  assert.equal(calls[1].body.enable_thinking, true)
+  assert.equal(calls[1].body.reasoning_effort, 'low')
+  assert.equal(calls[1].body.temperature, undefined, '开启思考时省略 temperature（部分端点要求 temperature=1）')
+})
+
+test('thinking 能力探测：400 报 enable_thinking 不支持 → 自动剥离并重试成功，记住能力', async () => {
+  const { impl, calls } = mockFetch((_call, index) =>
+    index === 0
+      ? jsonResponse({ error: { message: 'enable_thinking is not supported by this model' } }, 400)
+      : okResponse()
+  )
+  const gateway = new LlmGateway({
+    roles: { proposer: { ...ROLE, thinking: true, reasoningEffort: 'medium' } },
+    fetchImpl: impl
+  })
+  const response = await gateway.complete('proposer', { messages: [{ role: 'user', content: 'hi' }] })
+  assert.equal(response.content, 'ok')
+  assert.equal(calls.length, 2)
+  assert.equal(calls[0].body.enable_thinking, true)
+  assert.equal(calls[1].body.enable_thinking, undefined)
+  assert.equal(calls[1].body.reasoning_effort, undefined)
+  assert.equal(gateway.capabilitiesFor('proposer').thinking, false)
+})
+
+test('usage 归一化：completion_tokens_details.reasoning_tokens → reasoningTokens 并累计到网关计量', async () => {
+  const { impl } = mockFetch(() =>
+    okResponse('ok', { prompt_tokens: 10, completion_tokens: 50, completion_tokens_details: { reasoning_tokens: 30 } })
+  )
+  const gateway = new LlmGateway({ roles: { proposer: ROLE }, fetchImpl: impl })
+  const response = await gateway.complete('proposer', { messages: [{ role: 'user', content: 'hi' }] })
+  assert.equal(response.usage?.reasoningTokens, 30)
+  assert.equal(gateway.usage().proposer?.reasoningTokens, 30)
 })

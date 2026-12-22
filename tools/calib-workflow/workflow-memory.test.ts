@@ -54,6 +54,7 @@ test('工作流接入记忆：身份键全链路一致、reviewer 异常降级�
       proposer: new MarkerProposer(),
       createPort: port,
       memoryStore: store,
+      lineageId: 'mem-lineage-1',
       reviewer: brokenReviewer
     })
     const report1 = await first.run()
@@ -85,7 +86,9 @@ test('工作流接入记忆：身份键全链路一致、reviewer 异常降级�
     const second = new CalibWorkflow({
       runId: 'mem-run-2',
       parentRunId: 'mem-run-1',
-      sourcePath: SOURCE,
+      lineageId: 'mem-lineage-1',
+      // 真实二校的输入是一校产物；用一校输出作为基线，已采纳文本才会与当前 cue 完全一致。
+      sourcePath: report1.outputPath,
       mode: 'workflow-g5',
       workDir: path.join(temp, 'run2'),
       maxCues: 25,
@@ -96,11 +99,67 @@ test('工作流接入记忆：身份键全链路一致、reviewer 异常降级�
     })
     const report2 = await second.run()
     assert.equal(report2.parentRunId, 'mem-run-1')
-    assert.equal(report2.subtitleId, report1.subtitleId)
+    assert.notEqual(report2.subtitleId, report1.subtitleId)
     assert.ok(secondProposer.previousCounts.every((count) => count > 0))
     assert.notEqual(report2.runDigest, report1.runDigest)
     assert.equal(report2.verify.ok, true)
     assert.equal(report2.changedCues, 0)
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true })
+  }
+})
+
+class ConflictProposer implements CalibProposer {
+  async propose(input: ProposeInput) {
+    const cue = input.chunk.cues.find((item) => item.cueIndex === 1)
+    if (!cue) return []
+    const lines = cue.lines.map((line) => line.replace('（校准）', '（二校试图改写）'))
+    return [{ cueIndex: 1, text: lines.join('\n') }]
+  }
+}
+
+test('二校改写一校已采纳 cue：只丢弃冲突项，不整块失败', async () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-g5-conflict-'))
+  try {
+    const store = new CalibMemoryStore()
+    const first = new CalibWorkflow({
+      runId: 'conflict-run-1',
+      lineageId: 'conflict-lineage-1',
+      sourcePath: SOURCE,
+      mode: 'workflow-g5',
+      workDir: path.join(temp, 'run1'),
+      maxCues: 25,
+      maxChars: 3000,
+      proposer: new MarkerProposer(),
+      createPort: port,
+      memoryStore: store
+    })
+    const report1 = await first.run()
+    assert.equal(report1.verify.ok, true)
+    const second = new CalibWorkflow({
+      runId: 'conflict-run-2',
+      parentRunId: 'conflict-run-1',
+      lineageId: 'conflict-lineage-1',
+      sourcePath: report1.outputPath,
+      mode: 'workflow-g5',
+      workDir: path.join(temp, 'run2'),
+      maxCues: 25,
+      maxChars: 3000,
+      proposer: new ConflictProposer(),
+      createPort: port,
+      memoryStore: store
+    })
+    const report2 = await second.run()
+    assert.equal(report2.verify.ok, true)
+    assert.equal(report2.changedCues, 0)
+    const events = fs
+      .readFileSync(path.join(temp, 'run2', 'run.events.jsonl'), 'utf8')
+      .trim()
+      .split(/\r?\n/)
+      .map((line) => JSON.parse(line))
+    const conflicts = events.filter((event) => event.type === 'chunk.prev_conflict')
+    assert.ok(conflicts.length > 0, '应记录被丢弃的上一轮已采纳文本冲突项')
+    assert.equal(conflicts.some((event) => event.chunkId === 'chunk-001' && event.data.dropped >= 1), true)
   } finally {
     fs.rmSync(temp, { recursive: true, force: true })
   }

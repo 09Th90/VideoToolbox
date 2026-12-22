@@ -345,34 +345,74 @@ function parseCommand(
     case 'close':
       return { ok: true, op: 'close', params: {}, timeoutMs: defaultTimeoutMs }
     case 'sub': {
-      // 预览字幕：整份 cues 一次送过去（daemon 侧 render_ass 全量重建）。
+      // 预览字幕：整份 cues 一次送过去（daemon 侧 render_ass_tracks 全量重建）。
       // 上限 5 万条只为挡住畸形载荷；本机 5805 条的片源约 600 KB，按
       // 「改文本 / 改样式 / 换片」这类低频事件发送，不需要增量协议。
+      // 多轨：tracks 里每条可见轨道携带自己的 cues + style（弹幕 / 字幕 / 多条
+      // 字幕轨各自独立样式）；同时带上合并后的 cues + 当前 style，旧版 daemon
+      // 会忽略 tracks 并按单轨渲染，不会直接失效。
+      const rawTracks = Array.isArray(action.tracks) ? action.tracks : null
       const cues = Array.isArray(action.cues) ? action.cues : null
-      if (!cues) {
+      if (!rawTracks && !cues) {
         return { ok: false, error: failedResult('failed', 'invalid-request', 'sub 命令的 cues 必须是数组。', false) }
       }
-      if (cues.length > 50000) {
-        return { ok: false, error: failedResult('failed', 'invalid-request', 'sub 命令的 cues 超过 5 万条上限。', false) }
-      }
-      for (const cue of cues) {
-        if (
-          !cue ||
-          typeof cue !== 'object' ||
-          typeof cue.startMs !== 'number' ||
-          typeof cue.endMs !== 'number' ||
-          typeof cue.text !== 'string'
-        ) {
-          return {
-            ok: false,
-            error: failedResult('failed', 'invalid-request', 'sub 命令的每条字幕需要 startMs / endMs / text。', false)
+      const badCue = (list: unknown[]): string | null => {
+        for (const cue of list) {
+          if (
+            !cue ||
+            typeof cue !== 'object' ||
+            typeof (cue as { startMs?: unknown }).startMs !== 'number' ||
+            typeof (cue as { endMs?: unknown }).endMs !== 'number' ||
+            typeof (cue as { text?: unknown }).text !== 'string'
+          ) {
+            return 'sub 命令的每条字幕需要 startMs / endMs / text。'
           }
+        }
+        return null
+      }
+      let totalCues = 0
+      const tracks: Array<Record<string, unknown>> = []
+      if (rawTracks) {
+        for (const track of rawTracks) {
+          if (!track || typeof track !== 'object' || !Array.isArray(track.cues)) {
+            return {
+              ok: false,
+              error: failedResult('failed', 'invalid-request', 'sub 命令的 tracks 每项需要 cues 数组。', false)
+            }
+          }
+          totalCues += track.cues.length
+          if (totalCues > 50000) {
+            return { ok: false, error: failedResult('failed', 'invalid-request', 'sub 命令的 cues 超过 5 万条上限。', false) }
+          }
+          const bad = badCue(track.cues)
+          if (bad) {
+            return { ok: false, error: failedResult('failed', 'invalid-request', bad, false) }
+          }
+          tracks.push({
+            ...(typeof track.id === 'string' ? { id: track.id } : {}),
+            ...(track.kind === 'subtitle' || track.kind === 'danmaku' ? { kind: track.kind } : {}),
+            cues: track.cues,
+            ...(track.style ? { style: { ...track.style } as Record<string, unknown> } : {})
+          })
+        }
+      } else {
+        totalCues = cues ? cues.length : 0
+        if (totalCues > 50000) {
+          return { ok: false, error: failedResult('failed', 'invalid-request', 'sub 命令的 cues 超过 5 万条上限。', false) }
+        }
+        const bad = badCue(cues ?? [])
+        if (bad) {
+          return { ok: false, error: failedResult('failed', 'invalid-request', bad, false) }
         }
       }
       return {
         ok: true,
         op: 'sub',
-        params: { cues, ...(action.style ? { style: { ...action.style } as Record<string, unknown> } : {}) },
+        params: {
+          ...(rawTracks ? { tracks } : {}),
+          ...(cues ? { cues } : {}),
+          ...(action.style ? { style: { ...action.style } as Record<string, unknown> } : {})
+        },
         timeoutMs: SUB_ATTACH_TIMEOUT_MS
       }
     }

@@ -402,9 +402,9 @@ const CALIB_UNSUPPORTED_REASONS: ReadonlyArray<{ key: string; reason: string }> 
   { key: 'contextTokens', reason: '输入上下文预算由引擎设置仓库持有，校准 CLI 不随作业下发' },
   { key: 'maxTokens', reason: '输出 token 上限由引擎设置仓库持有，校准 CLI 不随作业下发' },
   { key: 'thinkRounds', reason: '思考轮次由引擎内部兜底与设置仓库控制，CLI 不随作业下发' },
-  { key: 'clusterEnabled', reason: '集群评审是 Agent 托管模式能力，单次 CLI 进程不支持多模型协作' },
-  { key: 'clusterMembers', reason: '集群成员名单仅 Agent 托管模式生效，单次 CLI 进程不读取' },
-  { key: 'clusterRounds', reason: '评审-整改轮次仅 Agent 托管模式生效，单次 CLI 进程不读取' },
+  { key: 'clusterEnabled', reason: '旧版单次 CLI 进程不支持多模型协作；Host v3 校准链路已支持集群多成员轮转并发加速' },
+  { key: 'clusterMembers', reason: '旧版单次 CLI 进程不读取；Host v3 校准链路已支持读取并轮转分发' },
+  { key: 'clusterRounds', reason: '旧版单次 CLI 进程不读取；Host v3 校准链路默认按并发加速而非多轮评审执行' },
   { key: 'mediaEnabled', reason: '音画证据需在页面选择证据媒体文件；开关本身不是路径，CLI mediaPath 无法据此取值' }
 ]
 

@@ -191,7 +191,7 @@ test('info fixture_bi.srt = 142 cue，且文件哈希前后不变', { skip: need
   assert.equal(payload.kind, 'subtitle', 'info.kind')
   assert.equal(payload.format, 'srt', 'info.format')
   assert.equal(payload.n_cues, EXPECTED_CUES, `fixture_bi.srt 必须是 ${EXPECTED_CUES} cue`)
-  assert.equal(payload.n_translated, 0, 'fixture_bi.srt 不应有译文')
+  assert.equal(payload.n_translated, EXPECTED_CUES, 'fixture_bi.srt 双语第二行识别为译文')
 
   const second = runCli(['info', FIXTURE, '--json'])
   const again = assertJsonEnvelope(second, true, 'info 第二次')

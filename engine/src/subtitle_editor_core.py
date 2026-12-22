@@ -648,6 +648,12 @@ SPEAKER_PALETTE = (
     "#F06292",  # 粉
     "#AED581",  # 黄绿
     "#90A4AE",  # 蓝灰
+    "#FFDE00",  # 字幕黄
+    "#00F5FF",  # 赛博青
+    "#69F0AE",  # 薄荷绿
+    "#FF619D",  # 桃红
+    "#D580FF",  # 亮紫
+    "#F9F3C4",  # 奶黄
 )
 
 
@@ -750,12 +756,12 @@ def speaker_voice_map(speakers, voices):
 
 
 def ms_to_ass(ms):
-    """int 毫秒 -> `H:MM:SS.cc`（ASS 用**厘秒**，不是毫秒）。"""
-    ms = max(0, int(ms))
-    h, rem = divmod(ms, 3600000)
-    m, rem = divmod(rem, 60000)
-    s, milli = divmod(rem, 1000)
-    return "%d:%02d:%02d.%02d" % (h, m, s, milli // 10)
+    """int 毫秒 -> `H:MM:SS.cc`（ASS 用**厘秒**，四舍五入避免系统性截断误差）。"""
+    cs = (max(0, int(round(float(ms)))) + 5) // 10
+    s, cs = divmod(cs, 100)
+    m, s = divmod(s, 60)
+    h, m = divmod(m, 60)
+    return "%d:%02d:%02d.%02d" % (h, m, s, cs)
 
 
 def ass_escape(text):
@@ -901,6 +907,20 @@ def parse_ass_style(text):
     return st
 
 
+def _ass_num(value, default=0):
+    """格式化 ASS 数值：整数不带小数点，小数保留最多 2 位并去尾零。"""
+    try:
+        n = float(default if value is None else value)
+    except (TypeError, ValueError):
+        n = float(default)
+    if n != n or n in (float("inf"), float("-inf")):
+        n = float(default)
+    rounded = round(n, 2)
+    if abs(rounded - round(rounded)) < 1e-6:
+        return "%d" % int(round(rounded))
+    return ("%.2f" % rounded).rstrip("0").rstrip(".")
+
+
 def _ass_style_line(name, color, st):
     """按样式字典生成一条 `Style:` 行。
 
@@ -911,10 +931,10 @@ def _ass_style_line(name, color, st):
       MarginV, Encoding
     抽成函数是为了给「每个说话人一条 Style」复用——否则那段格式串要抄 N 遍。
     """
-    return ("Style: %s,%s,%d,%s,&H000000FF,%s,%s,%d,%d,%d,%d,%d,%d,%d,0,%d,%d,%d,%d,%d,%d,%d,1" % (
+    return ("Style: %s,%s,%s,%s,&H000000FF,%s,%s,%d,%d,%d,%d,%s,%s,%s,0,%d,%s,%s,%d,%d,%d,%d,1" % (
         name,
         st["font"],
-        int(st.get("size", 46)),
+        _ass_num(st.get("size"), 46),
         _ass_color(color),
         _ass_color(st.get("outline_color", "#000000")),
         _ass_color(st.get("back_color", "#000000")),     # BackColour
@@ -922,12 +942,12 @@ def _ass_style_line(name, color, st):
         1 if st.get("italic") else 0,
         1 if st.get("underline") else 0,
         1 if st.get("strikeout") else 0,
-        int(st.get("scale_x", 100)),
-        int(st.get("scale_y", 100)),
-        int(st.get("spacing", 0)),
+        _ass_num(st.get("scale_x"), 100),
+        _ass_num(st.get("scale_y"), 100),
+        _ass_num(st.get("spacing"), 0),
         int(st.get("border_style", 1)),
-        int(st.get("outline", 2)),
-        int(st.get("shadow", 0)),
+        _ass_num(st.get("outline"), 2),
+        _ass_num(st.get("shadow"), 0),
         int(st.get("alignment", 2)),
         int(st.get("margin_l", 10)),
         int(st.get("margin_r", 10)),
@@ -935,33 +955,106 @@ def _ass_style_line(name, color, st):
     ))
 
 
-def render_ass(cues, style=None, play_res=ASS_PLAY_RES):
-    """把 cues 渲染成一份完整 ASS 文本（供 `MpvPlayer.set_subtitles` 用）。
-
-    纯函数：只读 cues 与样式，不碰源字幕文件，也不落任何媒体中间文件。
-    空文本的条目会被跳过——预览是为了"看当前这句长什么样"，
-    空条目在画面上本来就该是空的。
-
-    彩色多人字幕（v1.15.9）：条目带 `speaker` 时，按出场顺序为每个说话人
-    生成一条独立 Style（颜色取自 `SPEAKER_PALETTE`），Dialogue 引用对应
-    Style、并把说话人标签写进 ASS 的 `Name` 列——导出即 B 站 / YouTube
-    风格的彩色多人字幕；重新导入时说话人信息也能从 Name 列还原。
-    无说话人的条目仍走 `Default`，与旧版行为完全一致。
-    """
+def _ass_style_with_defaults(style):
+    """AssStyle 字典 -> 键齐全的渲染样式（None 值不覆盖默认）。"""
     st = dict(ASS_DEFAULT_STYLE)
     if style:
         for k, v in style.items():
             if v is not None:
                 st[k] = v
-    w, h = play_res
     try:
         st["font"] = str(st["font"]).replace(",", " ")   # 逗号会截断 Style 行
     except Exception:  # noqa: BLE001
         st["font"] = "Microsoft YaHei"
+    return st
 
-    # 说话人 -> 颜色 / Style 名。无归属条目统一走 Default（用面板主色）。
-    colors = speaker_color_map(cue_speakers(cues))
-    spk_style = {spk: "Spk%d" % (i + 1) for i, spk in enumerate(colors)}
+
+def _ass_danmaku_styles(st):
+    """由轨道基础样式派生弹幕 / SuperChat 样式（每条轨道各自一份）。
+
+    字号直接取轨道样式的 size：导入弹幕时服务端已把默认样式收敛到 36，
+    之后用户在弹幕轨上把字号调大 / 调小都应生效，不再被硬上限截断。
+    outline / shadow 允许显式设为 0（如「无样式」预设），仅在缺失 / None 时回落默认。
+    """
+    dm_font_size = max(16, int(round(float(st.get("size", 32) or 32))))
+    raw_outline = st.get("outline")
+    raw_shadow = st.get("shadow")
+    dm_outline = 2.0 if raw_outline is None else max(0.0, float(raw_outline))
+    dm_shadow = 1.0 if raw_shadow is None else max(0.0, float(raw_shadow))
+    dm_st = dict(st)
+    dm_st["size"] = dm_font_size
+    dm_st["alignment"] = 7
+    dm_st["outline"] = dm_outline
+    dm_st["shadow"] = dm_shadow
+    dm_st["outline_color"] = st.get("outline_color") or "#101010"
+    sc_st = dict(dm_st)
+    sc_st["size"] = dm_font_size + 4
+    sc_st["bold"] = True
+    sc_st["outline"] = max(2.2, dm_outline) if dm_outline > 0 else 0.0
+    sc_st["shadow"] = max(1.0, dm_shadow) if dm_shadow > 0 else 0.0
+    sc_st["alignment"] = 8
+    return dm_st, sc_st
+
+
+def render_ass_tracks(tracks, play_res=ASS_PLAY_RES):
+    """多轨渲染：每条轨道（cues + 自己的 style）生成独立 ASS Style。
+
+    `tracks` 为 [{"cues": [Cue, ...], "style": dict | None}, ...]。
+    单轨时 Style 命名与旧版逐字一致（Default / Spk1 / Danmaku / SuperChat）；
+    多轨时按轨道加前缀（T1 / T1Spk1 / T1Danmaku / T1SuperChat、T2 ...），
+    让弹幕与字幕、字幕与字幕各自按自己的样式渲染，互不覆盖。
+    """
+    lanes = []
+    for item in (tracks or []):
+        if isinstance(item, dict):
+            raw_cues = item.get("cues") or []
+            raw_style = item.get("style")
+        else:
+            raw_cues, raw_style = item
+        cues = list(raw_cues or [])
+        st = _ass_style_with_defaults(raw_style)
+        all_speakers = cue_speakers(cues)
+        normal_speakers = [s for s in all_speakers if s not in ("弹幕", "SuperChat")]
+        colors = speaker_color_map(normal_speakers)
+        has_dm = any(
+            str(getattr(c, "speaker", "") or "").strip() in ("弹幕", "SuperChat")
+            for c in cues
+        )
+        lanes.append({"cues": cues, "st": st, "colors": colors, "has_dm": has_dm})
+    if not lanes:
+        lanes.append({"cues": [], "st": _ass_style_with_defaults(None),
+                      "colors": {}, "has_dm": False})
+
+    multi = len(lanes) > 1
+    w, h = play_res
+    style_lines = []
+    for idx, lane in enumerate(lanes):
+        st = lane["st"]
+        base_color = str(st.get("color", "#FFFFFF") or "#FFFFFF").strip()
+        # 只有「多说话人 (>=2) 且仍为默认纯白主色」时才自动套用调色板分色；
+        # 单说话人或用户已选择预设主色时，尊重轨道预设 color，避免覆盖预设样式。
+        use_palette = len(lane["colors"]) >= 2 and base_color.upper() == "#FFFFFF"
+        prefix = "T%d" % (idx + 1) if multi else ""
+        default_name = prefix or "Default"
+        lane["default_name"] = default_name
+        lane["spk_names"] = {
+            spk: "%sSpk%d" % (prefix, i + 1) for i, spk in enumerate(lane["colors"])
+        }
+        style_lines.append(_ass_style_line(default_name, base_color, st))
+        for spk, pal_color in lane["colors"].items():   # 每个说话人一条 Style（按出场顺序）
+            eff_color = pal_color if use_palette else base_color
+            style_lines.append(_ass_style_line(lane["spk_names"][spk], eff_color, st))
+        if lane["has_dm"]:
+            dm_st, sc_st = _ass_danmaku_styles(st)
+            lane["dm_font"] = int(dm_st["size"])
+            lane["dm_name"] = "%sDanmaku" % prefix
+            lane["sc_name"] = "%sSuperChat" % prefix
+            style_lines.append(_ass_style_line(lane["dm_name"], base_color, dm_st))
+            style_lines.append(_ass_style_line(lane["sc_name"], "#FFD700", sc_st))
+        else:
+            lane["dm_font"] = 0
+            lane["dm_name"] = "Danmaku"
+            lane["sc_name"] = "SuperChat"
 
     lines = [
         "[Script Info]",
@@ -977,18 +1070,135 @@ def render_ass(cues, style=None, play_res=ASS_PLAY_RES):
          "OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, "
          "ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, "
          "MarginL, MarginR, MarginV, Encoding"),
-        _ass_style_line("Default", st.get("color", "#FFFFFF"), st),
-    ]
-    for spk in colors:                       # 每个说话人一条 Style（按出场顺序）
-        lines.append(_ass_style_line(spk_style[spk], colors[spk], st))
-    lines += [
+        *style_lines,
         "",
         "[Events]",
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
-    for c in cues:
-        body = ass_escape(getattr(c, "text", ""))
-        if not body.strip():
+
+    dm_lanes = [ln for ln in lanes if ln["has_dm"]]
+    if dm_lanes:
+        import unicodedata
+        max_dm_font = max(ln["dm_font"] for ln in dm_lanes)
+        # 自动检测是否存在双语多行弹幕（如「上原下中」），对应抬高轨道间距
+        def _normalize_dm_text(text_str):
+            raw = str(text_str or "").replace("\r\n", "\n").replace("\r", "\n")
+            if "\n" not in raw:
+                m = re.match(r"^(.*?)\s*[|｜]\s*(.+)$", raw)
+                if m:
+                    left, right = m.group(1).strip(), m.group(2).strip()
+                    if left and right and re.search(r"[\u4e00-\u9fff]", right):
+                        raw = left + "\n" + right
+            return raw
+
+        max_lines = 1
+        for ln in dm_lanes:
+            for c in ln["cues"]:
+                if str(getattr(c, "speaker", "") or "").strip() == "弹幕":
+                    norm_text = _normalize_dm_text(getattr(c, "text", ""))
+                    cnt = len([x for x in norm_text.split("\n") if x.strip()])
+                    if cnt > max_lines:
+                        max_lines = cnt
+        line_h = int(max_dm_font * 1.18)
+        lane_h = max(line_h * min(max_lines, 3) + 12, 46)
+        scroll_top = 128 if any(
+            str(getattr(c, "speaker", "") or "").strip() == "SuperChat"
+            for ln in dm_lanes for c in ln["cues"]
+        ) else 24
+        bottom_reserved = 120
+        num_lanes = max(1, (int(h) - bottom_reserved - scroll_top) // lane_h)
+        speed = 240.0
+        gap = 56.0
+        max_delay = 3.0
+        lane_free = [0.0] * num_lanes
+        super_free = [0.0] * 2
+        # 弹幕模式下禁用自动换行（WrapStyle: 2），避免滚动途中因像素宽差突然折行跳变
+        for idx, hdr in enumerate(lines):
+            if hdr == "WrapStyle: 0":
+                lines[idx] = "WrapStyle: 2"
+                break
+
+        def _est_width(text_str, font_sz):
+            best = 0.0
+            for ln_text in str(text_str or "").split("\n"):
+                tw = 0.0
+                for ch in ln_text:
+                    if ch == " ":
+                        tw += font_sz * 0.30
+                    elif unicodedata.east_asian_width(ch) in ("W", "F"):
+                        tw += font_sz * 1.00
+                    elif ch.isupper():
+                        tw += font_sz * 0.62
+                    else:
+                        tw += font_sz * 0.50
+                if tw > best:
+                    best = tw
+            return best
+
+        def _bilingual_dm_body(escaped_body, font_sz):
+            parts = escaped_body.split("\\N")
+            if len(parts) < 2:
+                return escaped_body
+            top_sz = max(14, int(round(font_sz * 0.76)))
+            # 不写死 \c&HE8E8E8& / \c&HFFFFFF&，避免覆盖用户设置的字幕颜色；
+            # 仅通过字号与轻度透明（\1a&H66&）拉开双语主次层次。
+            return "{\\fs%d\\1a&H66&}%s\\N{\\fs%d\\1a&H00&}%s" % (
+                top_sz, parts[0], font_sz, "\\N".join(parts[1:])
+            )
+    else:
+        def _normalize_dm_text(text_str):
+            return str(text_str or "")
+        num_lanes = 1
+        lane_h = 46
+        scroll_top = 24
+        lane_free = [0.0]
+        super_free = [0.0] * 2
+
+    events = []
+    seq = 0
+    for li, lane in enumerate(lanes):
+        for c in lane["cues"]:
+            raw_c_text = getattr(c, "text", "")
+            spk_c = str(getattr(c, "speaker", "") or "").strip()
+            if dm_lanes and spk_c == "弹幕":
+                raw_c_text = _normalize_dm_text(raw_c_text)
+            body = ass_escape(raw_c_text)
+            if not body.strip():
+                continue
+            events.append((int(getattr(c, "start", 0)), seq, li, c, body, raw_c_text))
+            seq += 1
+    if multi:
+        events.sort(key=lambda e: (e[0], e[1]))
+
+    for _, __, li, c, body, raw_c_text in events:
+        lane = lanes[li]
+        st = lane["st"]
+        spk = str(getattr(c, "speaker", "") or "").strip()
+        if dm_lanes and spk == "SuperChat":
+            t0 = max(0.0, float(c.start) / 1000.0)
+            super_lane = 0 if super_free[0] <= super_free[1] else 1
+            st_sec = max(t0, super_free[super_lane])
+            dur = 6.0
+            super_free[super_lane] = st_sec + dur + 0.4
+            y = 18 + super_lane * (lane["dm_font"] * 2 + 16)
+            lines.append("Dialogue: 1,%s,%s,%s,%s,0,0,0,,{\\an8\\pos(%.0f,%d)}%s" % (
+                ms_to_ass(int(st_sec * 1000)), ms_to_ass(int((st_sec + dur) * 1000)),
+                lane["sc_name"], spk, float(w) / 2.0, y, body))
+            continue
+        if dm_lanes and spk == "弹幕":
+            t0 = max(0.0, float(c.start) / 1000.0)
+            width = max(60.0, min(1280.0, _est_width(raw_c_text, lane["dm_font"])))
+            lane_idx = min(range(num_lanes), key=lambda i: lane_free[i])
+            st_sec = max(t0, lane_free[lane_idx])
+            if st_sec - t0 > max_delay:
+                continue
+            dur = (float(w) + width) / speed
+            lane_free[lane_idx] = st_sec + (width + gap) / speed
+            y = scroll_top + lane_idx * lane_h
+            lines.append("Dialogue: 0,%s,%s,%s,%s,0,0,0,,{\\an7\\blur0.4\\move(%.1f,%d,%.1f,%d)}%s" % (
+                ms_to_ass(int(round(st_sec * 1000))), ms_to_ass(int(round((st_sec + dur) * 1000))),
+                lane["dm_name"], spk, float(w), y, -width, y,
+                _bilingual_dm_body(body, lane["dm_font"])))
             continue
         # 自由位置（v1.14.2）：\an7 让 \pos 的坐标成为**文字块左上角**，
         # 与画面预览层 SubtitleStage 的算法一致；没有 pos 就纯走样式定位。
@@ -996,12 +1206,28 @@ def render_ass(cues, style=None, play_res=ASS_PLAY_RES):
         px, py = st.get("pos_x"), st.get("pos_y")
         if px is not None and py is not None:
             prefix = "{\\an7\\pos(%.0f,%.0f)}" % (float(px), float(py))
-        spk = str(getattr(c, "speaker", "") or "").strip()
         lines.append("Dialogue: 0,%s,%s,%s,%s,0,0,0,,%s%s" % (
             ms_to_ass(c.start), ms_to_ass(c.end),
-            spk_style.get(spk, "Default"), spk, prefix, body))
+            lane["spk_names"].get(spk, lane["default_name"]), spk, prefix, body))
     lines.append("")
     return "\n".join(lines)
+
+
+def render_ass(cues, style=None, play_res=ASS_PLAY_RES):
+    """把 cues 渲染成一份完整 ASS 文本（供 `MpvPlayer.set_subtitles` 用）。
+
+    纯函数：只读 cues 与样式，不碰源字幕文件，也不落任何媒体中间文件。
+    空文本的条目会被跳过——预览是为了"看当前这句长什么样"，
+    空条目在画面上本来就该是空的。
+
+    彩色多人字幕（v1.15.9）：条目带 `speaker` 时，按出场顺序为每个说话人
+    生成一条独立 Style（颜色取自 `SPEAKER_PALETTE`），Dialogue 引用对应
+    Style、并把说话人标签写进 ASS 的 `Name` 列——导出即 B 站 / YouTube
+    风格的彩色多人字幕；重新导入时说话人信息也能从 Name 列还原。
+    无说话人的条目仍走 `Default`，与旧版行为完全一致。
+    多轨版本（每轨独立样式）见 render_ass_tracks。
+    """
+    return render_ass_tracks([{"cues": cues, "style": style}], play_res)
 
 
 def cues_signature(cues):

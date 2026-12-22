@@ -140,10 +140,34 @@ def srt_snapshot(folder: str, before=None):
             st = os.stat(path)
         except OSError:
             continue
+        # 0 字节 .srt 是 yt-dlp 失败时留下的空壳（转换/限流），不算字幕：
+        # 统计成「已下载」会让流水线误判已有字幕，跳过转录后整条字幕链空转。
+        if st.st_size <= 0:
+            continue
         now[path] = (st.st_mtime_ns, st.st_size)
     if before is None:
         return now
     return sorted(p for p, sig in now.items() if before.get(p) != sig)
+
+
+def _drop_zero_byte_srts(folder: str) -> int:
+    """清掉目录里的 0 字节 .srt 空壳（yt-dlp 转换/限流失败时留下）。"""
+    removed = 0
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return 0
+    for name in names:
+        if not name.lower().endswith(".srt"):
+            continue
+        path = os.path.join(folder, name)
+        try:
+            if os.path.isfile(path) and os.path.getsize(path) == 0:
+                os.remove(path)
+                removed += 1
+        except OSError:
+            continue
+    return removed
 
 
 def _log(log, message: str, level: str = "dim") -> None:
@@ -700,6 +724,10 @@ def fetch_subtitles(
                 hint="视频、封面、信息文件不受影响；该视频没有可下载的字幕。")
             _log(log, "[字幕] 字幕未下载：%s。已在视频文件夹写入 %s。"
                  % (reason, _FAILURE_MARKER), "err")
+    shells = _drop_zero_byte_srts(folder)
+    if shells:
+        _log(log, "[字幕] 已清理 %d 个 0 字节空字幕文件（下载失败留下的空壳）"
+             % shells, "dim")
     return fresh
 
 

@@ -101,6 +101,16 @@ export function assertSettingsOwnedSections(patch: ConfigPatch): void {
   }
 }
 
+/** 旧版固定的「输出（单次上限）」默认值：不是用户手选，加载时迁成 0 = 自动匹配模型最大输出。 */
+const LEGACY_CALIB_MAX_TOKENS_DEFAULTS = new Set([32768, 65536])
+
+/** 把旧版固定输出上限默认值（32768 / 65536）迁成 0（自动）；返回是否发生迁移。 */
+export function migrateLegacyCalibDefaults(config: AppConfig): boolean {
+  if (!LEGACY_CALIB_MAX_TOKENS_DEFAULTS.has(config.calibAdvanced?.maxTokens)) return false
+  config.calibAdvanced.maxTokens = 0
+  return true
+}
+
 function load(): AppConfig {
   if (cache) return cache
   let saved: unknown = {}
@@ -110,7 +120,11 @@ function load(): AppConfig {
   } catch {
     saved = {}
   }
-  cache = deepMerge(deepClone(DEFAULT_CONFIG), saved)
+  const merged = deepMerge(deepClone(DEFAULT_CONFIG), saved)
+  const migrated = migrateLegacyCalibDefaults(merged)
+  cache = merged
+  // 迁移结果立即落盘：Python 引擎链路（load_proposer）直接读 config.json，不能等下次保存才对齐。
+  if (migrated) save()
   return cache
 }
 
