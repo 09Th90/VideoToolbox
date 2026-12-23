@@ -4,7 +4,7 @@
 
 ## 现行：轻量化在线安装器（v4.28.0 起）
 
-在线安装器只负责“拉源码 → 引导 Node.js → 安装依赖并构建 → 写入启动脚本/快捷方式/卸载项”。它**不内置** Electron 发行包、ASAR、Python 解释器、ffmpeg / ffprobe / yt-dlp / mpv、本地模型或 `engine/tools` 运行时。Windows 安装包为单文件 `视频工具箱TS_Setup_v4.30.0.exe`（大小与 SHA-256 见 v4.30.0 发布说明）。
+在线安装器只负责“拉源码 → 引导 Node.js → 安装依赖并构建 → 写入启动脚本/快捷方式/卸载项”。它**不内置** Electron 发行包、ASAR、Python 解释器、ffmpeg / ffprobe / yt-dlp / mpv、本地模型或 `engine/tools` 运行时。Windows 安装包为单文件 `视频工具箱TS_Setup_v4.30.0.exe`（336,384 字节，约 328.5 KiB）。
 
 ### 文件与平台
 
@@ -39,7 +39,7 @@ pwsh -NoProfile -File .\installer\build-online.ps1
 | `SHA256SUMS.txt` | 安装器字节数与 SHA-256 清单 |
 | `build-report.json` | 构建元数据：版本、tag、`sourceCommit`、安装器大小/哈希、平台列表、`includesLocalModels=false` 等 |
 
-`v4.30.0` 安装器大小与 SHA-256 见 [发布说明](../docs/release/v4.30.0-dev.md)（构建后回填）。
+`v4.30.0` 安装器 SHA-256：`095f5282dba3ba388b70235ba8877594a1db2fac1ec233e480559e19585df76f`；`install.sh` SHA-256：`36719d8d90a390d93dfbdfd81218badae3d45903896d58628cd74475d5b35286`。
 
 ### 部署内容与默认目录
 

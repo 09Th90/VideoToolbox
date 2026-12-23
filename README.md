@@ -175,7 +175,7 @@ node node_modules/electron/install.js
 - 本地 faster-whisper 由 `engine/` 下的 Python 引擎执行，首次使用按需下载模型；在线安装器不附带 Python 解释器或 `engine/tools` 媒体运行时，需要另行准备或按设置页环境自检结果配置。
 - 下载与切片已接入主进程 JobManager，支持暂停/继续/取消；转录、翻译、合并仅预留 JobKind，仍走各自任务链。
 - 编辑页导出走原生另存为对话框；字幕未保存时不能内嵌。
-- v4.28.0 起使用自研轻量化在线安装器（当前 v4.30.0 Windows 版，大小与 SHA-256 见 [v4.30.0 发布说明](docs/release/v4.30.0-dev.md)；macOS/Linux 为 `installer/online/install.sh` / `install.command`）：首次安装从 GitHub 拉取 `v4.30.0` 源码、自动引导便携 Node.js 24.22.3 并完成程序构建，仅部署程序本体，不附带 ASAR、Python 运行时、媒体工具或本地模型。v4.27.0 及以前的离线安装包才包含 Python 运行时。
+- v4.28.0 起使用自研轻量化在线安装器（当前 v4.30.0 Windows 版 336,384 字节、约 328.5 KiB，SHA-256 `095f5282dba3ba388b70235ba8877594a1db2fac1ec233e480559e19585df76f`，详见 [v4.30.0 发布说明](docs/release/v4.30.0-dev.md)；macOS/Linux 为 `installer/online/install.sh` / `install.command`）：首次安装从 GitHub 拉取 `v4.30.0` 源码、自动引导便携 Node.js 24.22.3 并完成程序构建，仅部署程序本体，不附带 ASAR、Python 运行时、媒体工具或本地模型。v4.27.0 及以前的离线安装包才包含 Python 运行时。
 - 首次安装需要可访问 GitHub 的网络；`npm install` 由便携 Node 自带的 npm 完成依赖下载。已安装目录内存在用户数据，升级请直接运行新版本安装器。
 - 窗口背景采用深色纯色近似 Mica 材质。
 
