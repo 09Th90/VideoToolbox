@@ -100,8 +100,10 @@ test('安全：畸形入参返回错误而不是崩溃，源文件不存在不�
 
 test('安全：子进程不经过 shell，仓库源码无硬编码密钥', () => {
   const python = fs.readFileSync(SERVER, 'utf8')
+  const mediaAgent = fs.readFileSync(path.join(ROOT, 'engine', 'src', 'features', 'calibrate', 'calib_media_agent.py'), 'utf8')
   assert.doesNotMatch(python, /shell\s*=\s*True/)
-  assert.match(python, /subprocess\.run\(cmd, capture_output/)
+  assert.doesNotMatch(mediaAgent, /shell\s*=\s*True/)
+  assert.match(mediaAgent, /subprocess\.run\(cmd, stdout=subprocess\.PIPE, stderr=subprocess\.PIPE,/)
   for (const file of [
     'apps/desktop/src/main/services/calib-job.ts',
     'apps/desktop/src/main/services/agent-event-bridge.ts',
