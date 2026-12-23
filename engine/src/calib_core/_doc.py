@@ -8,6 +8,14 @@
 # audit 跨游戏误伤不采纳。
 
 USAGE_DOC = '''字幕校准统一脚本（唯一入口，可复用，每次校准任务优先调用本脚本）
+# 2026-12-22 《FINISHING 1.2 AND STARTING 1.4 (For Real this time)》1.2/1.4/2.0 reaction（5608 cue，中上英下）二次校准
+#   片源：D:\\原片\\FINISHING 1.2 AND STARTING 1.4 (For Real this time)\\【一校】…srt（5608 cue，CRLF 无 BOM）。
+#   分 15 段逐句人工复核，净改 717 条中文行；序号/时间轴/英文参考行/空行 0 差异，CRLF/BOM 原样。
+#   二校固化（ENDFIELD_TERMS / ENDFIELD_BI_TERMS / ENDFIELD_BI_CONTEXT / ENDFIELD_MISSING_CHECK 同步补入）：
+#     界石坪→首墩（Marker Stone）、天师柱阵→天师桩阵列、息壤中枢→枢壤仪（Xiranite Nexus）、
+#     侵蚀雾→侵蚀瘴（blight miasma）、侵蚀暗影→蚀影（blight shades）、光之暗影→白色蚀影（light shades）、
+#     再构者/重构者→再旅者（Reconvener）、基金会→基石（Foundation）、甚大裂隙（very large rift）、
+#     Wooling→武陵、Yingloom/Yinlong Pass→应龙关、Warfaren→华法琳、Ink Spirit 墨魂→墨魉。
 # 2026-12-18 《I Tried Punishing Gray Raven for The First Time on the 7th Anniversary》（Kekvin，463s）纠错沉淀：
 #   字幕：画面叠字 A nihil originator＝空属性·源质角色；ASR 把 nihil 听成 Nier，谷翻/二校误作「来自《尼尔》的创始者角色」；
 #   Chaos 被直译「混沌」（官方=卡俄斯）。
@@ -21,12 +29,12 @@ USAGE_DOC = '''字幕校准统一脚本（唯一入口，可复用，每次校�
 #     · 角色/人名：Typhon·Typhoeus→提弗洛斯（终末地官方名，勿作本体「提丰」）、通通→汤汤、方宜→庄方宜（Fang yi 锚定）、
 #       聂菲斯 Nephareth、阿达希尔 Ardashir、阿莱克琉斯 Alekrios、骏卫 Pogranichnik、弭弗 Mifue、洛茜 Rossi、
 #       黎风 Li Feng、阮一 Ruan Yi、大潘 Da Pan、小刻 Kay；Arknights 本体的「Chen」用 ctx 回滚为「陈」（星熊同场）。
-#     · 地名/机构：凤星大道→方兴衢（Fengxing Avenue）、清波寨 Qingbo、景玉谷 Jungu Vale、界石坪 Marker Stone、
+#     · 地名/机构：凤星大道→方兴衢（Fengxing Avenue）、清波寨 Qingbo、景玉谷 Jungu Vale、首墩 Marker Stone、
 #       应龙关 Yinglong Pass、应龙特勤队、宏山/宏山科学院（Hongshan / HGS）、北部禁区。
 #     · 1.2 武陵物项：赫铜 Hetonite、赤铜 Cuprium、壤晶 Zironite、息壤/重息壤 Shironite、源石外壳/源石矿 Originium crust·ore、
-#       天有洪炉 Forge of the Sky、天师柱阵 Tian Shi Pillar Array、息壤大坝/息壤计划、沉积酸、芽针 Yazhen、沙叶 Sandleaf、
+#       天有洪炉 Forge of the Sky、天师桩阵列 Tian Shi Pillar Array、息壤大坝/息壤计划、沉积酸、芽针 Yazhen、沙叶 Sandleaf、
 #       播种机 seed machine、液体泵、电线杆 pylon、管道分流器 splitter、巡卫 watch guards、苍泽海寇 Cangze pirates。
-#     · 机器误译/残形：PAC→协议核心、墨灵→墨魂、La Fantoma→菈梵朵玛、AIC→集成工业系统、以太→超域、阿森纳→武库、
+#     · 机器误译/残形：PAC→协议核心、墨灵→墨魉（Ink Spirit）、La Fantoma→菈梵朵玛、AIC→集成工业系统、以太→超域、阿森纳→武库、
 #       Hyper Griff→鹰角网络、Warframe→《星际战甲》、装甲→护甲、Dang→靠、Sic→酷、Min erals→矿物、MS Q→MSQ、
 #       sy ring es→注射器、1 3 5 k→135k、4 0 0,0 0 0→400,000、6 9 %→69% 等 ASR 拆字归一。
 #   复检：missing --mode endo 锚命中 4 cue，未发现漏译；audit --loose 残余拉丁串均为有意保留的社区专名/按键（Wolsey、Kiyosta V 等）。

@@ -102,11 +102,14 @@ export function SchemaFieldRow({
       />
     )
   } else if (field.type === 'enum') {
-    control = (
-      <div className={`stg-control${disabled ? ' is-disabled' : ''}`}>
-        <Combo value={String(value)} options={field.options} onChange={(next) => onChange(next)} />
-      </div>
-    )
+    control =
+      field.options.length > 0 ? (
+        <div className={`stg-control${disabled ? ' is-disabled' : ''}`}>
+          <Combo value={String(value)} options={field.options} onChange={(next) => onChange(next)} />
+        </div>
+      ) : (
+        <span className="field-note">当前模型没有可选档位</span>
+      )
   } else if (field.type === 'secret') {
     control = (
       <>

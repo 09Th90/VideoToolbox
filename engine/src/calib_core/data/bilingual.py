@@ -1802,6 +1802,24 @@ BILINGUAL_TERMS = {
     "Wing Waves": "鸣潮",
     "Melatron": "梅洛特隆", "melatron": "梅洛特隆", "梅洛特龙": "梅洛特隆", "美乐特朗": "梅洛特隆",
     "Cartia": "卡提希娅", "Kingdom of Hearts": "王国之心",
+    # --- 2026-12-22 鸣潮 4.0《Anna Viewer Pulls, New Federation, and More!》二校回灌 ---
+    #   官方依据：4.0「归于暮乡的旧痂」/「永明的烬焰」、岁主普露丝、普罗米厄/普罗米厄熔炉、
+    #   逆相黑石、共鸣者监测装置、深空联合/星炬学院、灰岭能源、水牛岩/布法罗山脉/
+    #   无法地带/旧伊甸/普罗文塔斯、鹰爪淘金客、拉贝尔、爱普利、安娜/露希尔/洛瑟菈。
+    #   只收整串唯一的官方名/ASR 形，避免伤及常用词；逐 cue 细节由 --wuwa40anna 侧车钉正。
+    "Promeus": "普罗米厄", "Promeius": "普罗米厄",
+    "Promeus Crucible": "普罗米厄熔炉", "Promoth Crucible": "普罗米厄熔炉",
+    "Promised Crucible": "普罗米厄熔炉",
+    "inverse tacetite": "逆相黑石", "Inverse Tacetite": "逆相黑石",
+    "inverse tacetites": "逆相黑石",
+    "Resonator Monitoring Device": "共鸣者监测装置",
+    "resonator monitoring device": "共鸣者监测装置",
+    "Hawk Gold Runners": "鹰爪淘金客", "Hawk Gold Runner": "鹰爪淘金客",
+    "Hawk Goldrunners": "鹰爪淘金客",
+    "Larabel": "拉贝尔", "Apier": "爱普利",
+    "Ash Energy": "灰岭能源", "Ash Energies": "灰岭能源",
+    "Spacetrek Collective": "深空联合", "Space Trek Collective": "深空联合",
+    "Sentinel Prus": "岁主普露丝", "Sentinel Pruss": "岁主普露丝",
 }
 
 

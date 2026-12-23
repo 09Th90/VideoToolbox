@@ -229,6 +229,19 @@ export function microcompact(digest: SemanticDigest, budgetTokens: number): Sema
   return next
 }
 
+/**
+ * P1-1：块校准（propose）专用 digest 视图。
+ * chapterCandidates 只服务 SUMMARY 的章节归并，每次提交最多追加数十条、最多 400 条，
+ * 会把动态 prompt 从 ~7k 线性拉到 ~29k，且它在稳定前缀层之后 → 每块重发、每块全价。
+ * propose 时剔除（存储层与 SUMMARY 仍保留全量）；confirmedTerms / unresolved 保真不动。
+ * 若剔除后仍超过 maxTokens，则仅把 unresolved 截到最近 80 条用于 prompt（存盘仍全量）。
+ */
+export function slimDigestForPropose(digest: SemanticDigest, maxTokens = 6000): SemanticDigest {
+  const slim: SemanticDigest = { ...digest, chapterCandidates: [] }
+  if (estimateTokens(JSON.stringify(slim)) <= maxTokens) return slim
+  return { ...slim, unresolved: slim.unresolved.slice(-80) }
+}
+
 /** 压缩后重注入的铁律提醒（防长 run 遗忘）。 */
 export function digestReminders(): string[] {
   return [

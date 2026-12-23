@@ -16,7 +16,9 @@ kb_lookup / web_search / web_fetch / media evidence。
 
 from __future__ import annotations
 
+import base64
 import hashlib
+import importlib.util
 import ipaddress
 import json
 import os
@@ -49,6 +51,9 @@ import calib_ledger as ledger_mod
 
 CJK_RE = re.compile(r"[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]")
 LATIN_RE = re.compile(r"[A-Za-z]")
+# 中文/全角标点：纯拉丁中文行（如「Wooling。」「Exorder。」）靠它识别，与权威引擎
+# calib_core.text._split_cue_text 的中文标点兜底口径一致；不含全角空格/字母/数字。
+ZH_PUNCT_RE = re.compile(r"[\u3001-\u303f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65]")
 TIMING_RE = re.compile(r"^\d{1,2}:\d{2}:\d{2}[,.]\d{1,3}\s*-->\s*\d{1,2}:\d{2}:\d{2}[,.]\d{1,3}")
 PRIVATE_HOSTS = {"localhost", "127.0.0.1", "0.0.0.0", "::1"}
 
@@ -101,7 +106,7 @@ def sha256_text(text: str) -> str:
 
 def is_english_line(line: str) -> bool:
     text = line.strip()
-    if not text or CJK_RE.search(text):
+    if not text or CJK_RE.search(text) or ZH_PUNCT_RE.search(text):
         return False
     latin = len(LATIN_RE.findall(text))
     alpha = sum(1 for char in text if char.isalpha())
@@ -762,23 +767,542 @@ def kb_lookup(query: str, mode: str, limit: int) -> dict[str, Any]:
     return {"source": None, "query": query, "mode": mode, "matches": [], "note": "未找到知识库文件"}
 
 
+def _media_data_dir() -> Path:
+    for raw in (os.environ.get("VT_CALIB_DATA_DIR"),):
+        if raw and Path(raw).is_dir():
+            return Path(raw)
+    root = os.environ.get("VT_PYTHON_ROOT")
+    if root and (Path(root) / "data").is_dir():
+        return Path(root) / "data"
+    return Path(__file__).resolve().parent / "data"
+
+
+def _media_json(path: Path) -> dict[str, Any]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _media_ai_settings() -> tuple[dict[str, Any], dict[str, Any]]:
+    data_dir = _media_data_dir()
+    candidates = [data_dir, Path(__file__).resolve().parent / "data", Path(__file__).resolve().parents[1] / "data" / "data"]
+    ai: dict[str, Any] = {}
+    creds: dict[str, Any] = {}
+    for folder in candidates:
+        cfg = _media_json(folder / "ai_config.json")
+        if cfg and not ai:
+            ai = cfg
+        cred = _media_json(folder / "credentials.json")
+        if cred and not creds:
+            creds = cred
+        if ai and creds:
+            break
+    # Host 可在启动 MCP 时注入当前生效的媒体配置/密钥（env 优先于磁盘旧配置）。
+    ai = dict(ai)
+    creds = dict(creds)
+    for cfg_key, env_key in (
+        ("asr_mode", "VT_CALIB_MEDIA_ASR_MODE"),
+        ("asr_protocol", "VT_CALIB_MEDIA_ASR_PROTOCOL"),
+        ("asr_base_url", "VT_CALIB_MEDIA_ASR_BASE_URL"),
+        ("asr_model", "VT_CALIB_MEDIA_ASR_MODEL"),
+        ("asr_language", "VT_CALIB_MEDIA_ASR_LANGUAGE"),
+        ("asr_prompt", "VT_CALIB_MEDIA_ASR_PROMPT"),
+        ("asr_local_model", "VT_CALIB_MEDIA_ASR_LOCAL_MODEL"),
+        ("asr_local_model_dir", "VT_CALIB_MEDIA_ASR_LOCAL_MODEL_DIR"),
+        ("vision_model", "VT_CALIB_MEDIA_VISION_MODEL"),
+        ("vision_base_url", "VT_CALIB_MEDIA_VISION_BASE_URL"),
+        ("vision_fallback_model", "VT_CALIB_MEDIA_VISION_FALLBACK_MODEL"),
+    ):
+        val = str(os.environ.get(env_key) or "").strip()
+        if val:
+            ai[cfg_key] = val
+    if str(os.environ.get("VT_CALIB_MEDIA_ASR_KEY") or "").strip():
+        creds["asr_api_key"] = str(os.environ.get("VT_CALIB_MEDIA_ASR_KEY")).strip()
+    if str(os.environ.get("VT_CALIB_MEDIA_VISION_KEY") or "").strip():
+        creds["vision_api_key"] = str(os.environ.get("VT_CALIB_MEDIA_VISION_KEY")).strip()
+    return ai, creds
+
+
+def _media_engine_module():
+    candidates: list[Path] = []
+    engine_root = os.environ.get("VT_CALIB_ENGINE_ROOT")
+    if engine_root:
+        candidates.append(Path(engine_root) / "engine" / "src" / "features" / "calibrate" / "calib_media_agent.py")
+        candidates.append(Path(engine_root) / "src" / "features" / "calibrate" / "calib_media_agent.py")
+    candidates.append(Path(__file__).resolve().parents[1] / "engine" / "src" / "features" / "calibrate" / "calib_media_agent.py")
+    for candidate in candidates:
+        if candidate.is_file():
+            spec = importlib.util.spec_from_file_location("vt_calib_media_agent", str(candidate))
+            if spec is None or spec.loader is None:
+                continue
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+    return None
+
+
+_MEDIA_NATIVE_PATH = "/api/v1/services/aigc/multimodal-generation/generation"
+_MEDIA_EVIDENCE_CACHE: dict[tuple[Any, ...], str] = {}
+_MEDIA_LOCAL_MODELS: dict[str, Any] = {}
+
+
+def _media_chat_url(base: str) -> str:
+    b = (base or "").rstrip("/")
+    if not b:
+        return ""
+    if b.endswith("/chat/completions"):
+        return b
+    tail = b.rsplit("/", 1)[-1].lower()
+    if tail.startswith("v") and tail[1:2].isdigit():
+        return b + "/chat/completions"
+    return b + "/v1/chat/completions"
+
+
+def _media_native_url(base: str) -> str:
+    b = (base or "").strip().rstrip("/")
+    if b.lower().endswith(_MEDIA_NATIVE_PATH.lower()):
+        return b
+    if "//" in b:
+        scheme, rest = b.split("//", 1)
+        return scheme + "//" + rest.split("/", 1)[0] + _MEDIA_NATIVE_PATH
+    return "https://" + b.split("/", 1)[0] + _MEDIA_NATIVE_PATH
+
+
+def _media_language_code(label: str) -> str:
+    raw = str(label or "").strip().lower()
+    if raw in ("", "自动检测", "auto"):
+        return ""
+    table = {"英语": "en", "英文": "en", "日语": "ja", "日文": "ja", "中文": "zh",
+             "中文普通话": "zh", "韩语": "ko", "韩文": "ko", "粤语": "yue"}
+    return table.get(str(label or "").strip(), raw if len(raw) <= 5 else "")
+
+
+def _media_http_json(url: str, payload: dict[str, Any], api_key: str, timeout: int) -> dict[str, Any]:
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        method="POST",
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw = resp.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        detail = ""
+        try:
+            detail = e.read().decode("utf-8", "replace").strip()[:300]
+        except Exception:  # noqa: BLE001
+            pass
+        raise RuntimeError(f"HTTP {e.code}: {detail or e.reason}") from e
+    try:
+        data = json.loads(raw)
+    except ValueError as e:
+        raise RuntimeError(f"响应不是 JSON：{raw[:200]}") from e
+    return data if isinstance(data, dict) else {"data": data}
+
+
+def _media_extract_asr_text(data: dict[str, Any]) -> str:
+    def _content_text(value: Any) -> str:
+        if isinstance(value, str):
+            return value.strip()
+        if isinstance(value, list):
+            return "".join(
+                str(part.get("text") or "") for part in value if isinstance(part, dict)
+            ).strip()
+        return ""
+
+    top = data.get("text")
+    if isinstance(top, str) and top.strip():
+        return top.strip()
+    try:
+        choices = data.get("choices")
+        if isinstance(choices, list) and choices:
+            message = choices[0].get("message") or {}
+            text = _content_text(message.get("content"))
+            if text:
+                return text
+    except Exception:  # noqa: BLE001
+        pass
+    out = data.get("output") if isinstance(data.get("output"), dict) else {}
+    sents = out.get("sentences") if isinstance(out.get("sentences"), list) else None
+    if sents:
+        joined = "".join(str(s.get("text") or "") for s in sents if isinstance(s, dict)).strip()
+        if joined:
+            return joined
+    sent = out.get("sentence") if isinstance(out.get("sentence"), dict) else {}
+    for candidate in (
+        sent.get("text") if isinstance(sent, dict) else "",
+        out.get("text"),
+        data.get("sentence", {}).get("text") if isinstance(data.get("sentence"), dict) else "",
+    ):
+        if isinstance(candidate, str) and candidate.strip():
+            return candidate.strip()
+    return ""
+
+
+def _make_media_vision(ai: dict[str, Any], creds: dict[str, Any]):
+    base = str(ai.get("vision_base_url") or ai.get("base_url") or "").strip()
+    model = str(ai.get("vision_model") or ai.get("model") or "").strip()
+    fallback_model = str(ai.get("vision_fallback_model") or "").strip()
+    key = str(os.environ.get("VT_CALIB_MEDIA_VISION_KEY") or creds.get("vision_api_key")
+              or creds.get("api_key") or "").strip()
+    url = _media_chat_url(base)
+    if not url or not model or not key:
+        return None
+    max_tokens = int(ai.get("vision_max_tokens") or 1600)
+
+    def _describe(prompt: str, frames: list[bytes]) -> str:
+        content: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
+        for png in frames:
+            b64 = base64.b64encode(png).decode("ascii")
+            content.append({"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}})
+        payload: dict[str, Any] = {
+            "model": model,
+            "messages": [{"role": "user", "content": content}],
+            "temperature": 0.1,
+            "max_tokens": max_tokens,
+            # 关闭思考链，避免 max_tokens 被 reasoning 吃光只剩空 content。
+            "thinking": {"type": "disabled"},
+        }
+        try:
+            try:
+                body = _media_http_json(url, payload, key, 120)
+            except RuntimeError as e:
+                low = str(e).lower()
+                if "thinking" in low or "unrecognized" in low or "unknown" in low or "not supported" in low:
+                    payload.pop("thinking", None)
+                    body = _media_http_json(url, payload, key, 120)
+                elif any(k in low for k in ("429", "1305", "1302", "overloaded")) and fallback_model and fallback_model != model:
+                    payload["model"] = fallback_model
+                    body = _media_http_json(url, payload, key, 120)
+                else:
+                    raise
+        except RuntimeError as e:
+            low = str(e).lower()
+            if any(k in low for k in ("429", "1305", "1302", "overloaded")) and fallback_model and fallback_model != model:
+                payload["model"] = fallback_model
+                body = _media_http_json(url, payload, key, 120)
+            else:
+                raise
+        choices = body.get("choices") if isinstance(body.get("choices"), list) else []
+        message = (choices[0].get("message") if choices and isinstance(choices[0], dict) else {}) or {}
+        text = message.get("content")
+        if isinstance(text, list):
+            text = "".join(
+                str(part.get("text") or "") for part in text
+                if isinstance(part, dict) and part.get("type") in (None, "text")
+            )
+        text = str(text or "").strip()
+        if not text:
+            finish = choices[0].get("finish_reason") if choices and isinstance(choices[0], dict) else ""
+            reasoning = message.get("reasoning_content") or message.get("reasoning") or ""
+            raise RuntimeError(
+                "视觉通道返回空描述（model=%s, finish_reason=%s, reasoning_chars=%d）"
+                % (payload.get("model"), finish or "?", len(str(reasoning or "")))
+            )
+        return text
+
+    return _describe
+
+
+def _media_asr_config(ai: dict[str, Any], creds: dict[str, Any]) -> dict[str, Any]:
+    mode = str(ai.get("asr_mode") or "service").strip().lower()
+    if mode not in ("service", "local"):
+        mode = "service"
+    raw_protocol = str(ai.get("asr_protocol") or "auto").strip().lower()
+    model = str(ai.get("asr_model") or "").strip()
+    asr_base = str(ai.get("asr_base_url") or ai.get("base_url") or "").strip()
+    mlow = model.lower()
+    blow = asr_base.lower()
+    if raw_protocol in ("", "auto"):
+        if ("aliyuncs.com" in blow or "dashscope" in blow) and any(
+            k in mlow for k in ("qwen-audio", "qwen3-asr", "qwen-asr", "fun-asr")
+        ):
+            protocol = "dashscope_native"
+        elif any(k in mlow for k in ("qwen3-asr", "mimo-v2.5-asr")):
+            protocol = "chat_audio"
+        else:
+            protocol = "openai"
+    elif raw_protocol == "dashscope":
+        protocol = "chat_audio"
+    else:
+        protocol = raw_protocol
+    env_key = str(os.environ.get("VT_CALIB_MEDIA_ASR_KEY") or "").strip()
+    env_host = str(os.environ.get("VT_CALIB_MEDIA_ASR_KEY_HOST") or "").strip().lower()
+    try:
+        asr_host = (urllib.parse.urlparse(asr_base).hostname or "").lower()
+    except Exception:  # noqa: BLE001
+        asr_host = ""
+    same_host_key = bool(env_key and env_host and asr_host and env_host == asr_host)
+    api_key = same_host_key and env_key or str(creds.get("asr_api_key") or creds.get("api_key") or "").strip()
+    return {
+        "mode": mode,
+        "base_url": asr_base,
+        "api_key": api_key,
+        "model": model,
+        "protocol": "local" if mode == "local" else protocol,
+        "language": _media_language_code(ai.get("asr_language") or ""),
+        "prompt": str(ai.get("asr_prompt") or "").strip(),
+        "local_model": str(ai.get("asr_local_model") or "large-v3").strip() or "large-v3",
+        "local_model_dir": str(ai.get("asr_local_model_dir") or "").strip(),
+    }
+
+
+def _media_ffmpeg(module: Any) -> str | None:
+    ffmpeg = os.environ.get("VT_FFMPEG") or None
+    try:
+        return module._ffmpeg_bin(ffmpeg)
+    except Exception:  # noqa: BLE001
+        return ffmpeg
+
+
+def _media_extract_wav(module: Any, source: Path, start: float, duration: float, ffmpeg: str | None) -> bytes:
+    s = max(0.0, float(start) - 2.0)
+    e = float(start) + float(duration) + 2.0
+    if e - s > 60.0:
+        e = s + 60.0
+    if e <= s:
+        raise RuntimeError("区间无效")
+    return module._run_ffmpeg(ffmpeg, [
+        "-ss", "%.3f" % s, "-to", "%.3f" % e, "-i", str(source),
+        "-vn", "-sn", "-dn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", "-f", "wav", "pipe:1",
+    ], timeout=max(30, int(e - s) * 2 + 30))
+
+
+def _media_local_model_ref(asr: dict[str, Any]) -> tuple[str, bool]:
+    model_name = str(asr.get("local_model") or "large-v3")
+    raw_dir = str(asr.get("local_model_dir") or "").strip()
+    if raw_dir and Path(raw_dir).exists():
+        return raw_dir, True
+    roots: list[Path] = []
+    for env_key in ("VT_PYTHON_ROOT", "VT_CALIB_ENGINE_ROOT"):
+        raw = os.environ.get(env_key)
+        if raw:
+            roots.append(Path(raw))
+    repo_root = Path(__file__).resolve().parents[1]
+    roots.extend([repo_root, repo_root / "engine"])
+    candidates: list[Path] = []
+    if raw_dir:
+        candidates.append(Path(raw_dir))
+    for root in roots:
+        candidates.extend([
+            root / "tools" / "asr_model" / "faster-whisper" / model_name,
+            root / "tools" / "asr_model" / model_name,
+            root / "models" / "faster-whisper" / model_name,
+        ])
+    for cand in candidates:
+        if cand.is_dir() and (cand / "model.bin").is_file():
+            return str(cand), True
+    # 交给 faster-whisper 走缓存/自动下载（若缓存里已有可用模型）
+    return model_name, False
+
+
+def _media_local_transcribe(asr: dict[str, Any], wav_bytes: bytes) -> str:
+    try:
+        from faster_whisper import WhisperModel  # type: ignore
+    except Exception as e:  # noqa: BLE001
+        raise RuntimeError(f"本地 ASR 不可用：未安装 faster_whisper（{e}）") from e
+    ref, is_dir = _media_local_model_ref(asr)
+    model = _MEDIA_LOCAL_MODELS.get(ref)
+    if model is None:
+        model = WhisperModel(ref, device="cpu", compute_type="int8", local_files_only=is_dir)
+        _MEDIA_LOCAL_MODELS[ref] = model
+    tmp = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
+    try:
+        tmp.write(wav_bytes)
+        tmp.close()
+        kwargs: dict[str, Any] = {"beam_size": 1, "vad_filter": True, "condition_on_previous_text": False}
+        lang = str(asr.get("language") or "").strip()
+        if lang:
+            kwargs["language"] = lang
+        segments, _info = model.transcribe(tmp.name, **kwargs)
+        text = "".join(str(getattr(seg, "text", "") or "") for seg in segments).strip()
+    finally:
+        try:
+            os.unlink(tmp.name)
+        except OSError:
+            pass
+    if not text:
+        raise RuntimeError("本地 ASR 返回空文本")
+    return text
+
+
+def _media_service_transcribe(module: Any, asr: dict[str, Any], wav_bytes: bytes) -> str:
+    base = str(asr.get("base_url") or "").strip()
+    key = str(asr.get("api_key") or "").strip()
+    model = str(asr.get("model") or "").strip()
+    protocol = str(asr.get("protocol") or "openai").strip().lower()
+    if not base or not key or not model:
+        raise RuntimeError("ASR 配置不完整（base_url/api_key/model）")
+    lang = str(asr.get("language") or "").strip()
+    prompt = str(asr.get("prompt") or "").strip()
+    timeout = 90
+    if protocol == "openai":
+        url = module.asr_url(base)
+        fields = {"model": model, "response_format": "json"}
+        if lang:
+            fields["language"] = lang
+        if prompt:
+            fields["prompt"] = prompt
+        raw = module._multipart_post(
+            url, list(fields.items()),
+            [("file", "evidence.wav", wav_bytes, "audio/wav")], key, timeout,
+        )
+        try:
+            data = json.loads(raw.decode("utf-8", "replace"))
+            text = _media_extract_asr_text(data) if isinstance(data, dict) else ""
+            if not text:
+                text = str(data.get("text") or "").strip() if isinstance(data, dict) else ""
+        except ValueError:
+            text = raw.decode("utf-8", "replace").strip()
+        if not text:
+            raise RuntimeError("ASR 返回空文本")
+        return text
+    if protocol == "chat_audio":
+        b64 = base64.b64encode(wav_bytes).decode("ascii")
+        content = [{"type": "input_audio", "input_audio": {"data": "data:audio/wav;base64," + b64}}]
+        if prompt:
+            content.append({"type": "text", "text": prompt})
+        body: dict[str, Any] = {
+            "model": model,
+            "messages": [{"role": "user", "content": content}],
+            "stream": False,
+        }
+        if lang and lang != "zh":
+            body["asr_options"] = {"language": lang}
+        data = _media_http_json(_media_chat_url(base), body, key, timeout)
+        text = _media_extract_asr_text(data)
+        if not text:
+            raise RuntimeError(f"ASR 返回空文本：{json.dumps(data, ensure_ascii=False)[:200]}")
+        return text
+    if protocol == "dashscope_native":
+        b64 = base64.b64encode(wav_bytes).decode("ascii")
+        body = {
+            "model": model,
+            "input": {"messages": [{"role": "user", "content": [
+                {"type": "input_audio", "input_audio": {"data": "data:audio/wav;base64," + b64}}
+            ]}]},
+            "parameters": {"format": "wav", "sample_rate": "16000"},
+        }
+        try:
+            data = _media_http_json(_media_native_url(base), body, key, timeout)
+        except RuntimeError as e:
+            # 百炼原生对静音/无语音片段会回 400 空体；作为无内容而非致命错误。
+            if "HTTP 400" in str(e) and str(e).strip().endswith(("400:", "{}")):
+                return ""
+            raise
+        text = _media_extract_asr_text(data)
+        if not text:
+            # 兼容旧探针返回形态 output.choices[0].message.content[0].text
+            try:
+                node = data["output"]["choices"][0]["message"]["content"][0]
+                text = str(node.get("text") if isinstance(node, dict) else node).strip()
+            except Exception:  # noqa: BLE001
+                text = ""
+        if not text:
+            raise RuntimeError(f"ASR 返回空文本：{json.dumps(data, ensure_ascii=False)[:200]}")
+        return text
+    raise RuntimeError(f"ASR 协议 {protocol!r} 暂未接入音画证据工具")
+
+
+def _media_audio_text(module: Any, source: Path, start: float, duration: float,
+                      ai: dict[str, Any], creds: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    asr = _media_asr_config(ai, creds)
+    mode = asr["mode"]
+    meta = {"mode": mode, "protocol": asr["protocol"], "model": asr["local_model"] if mode == "local" else asr["model"]}
+    if mode == "local":
+        ffmpeg = _media_ffmpeg(module)
+        if not ffmpeg:
+            raise RuntimeError("未找到 ffmpeg")
+        wav = _media_extract_wav(module, source, start, duration, ffmpeg)
+        return _media_local_transcribe(asr, wav), meta
+    if not asr.get("base_url") or not asr.get("model"):
+        raise RuntimeError("ASR 配置不完整（base_url/model）")
+    ffmpeg = _media_ffmpeg(module)
+    if not ffmpeg:
+        raise RuntimeError("未找到 ffmpeg")
+    wav = _media_extract_wav(module, source, start, duration, ffmpeg)
+    return _media_service_transcribe(module, asr, wav), meta
+
+
 def media_evidence(kind: str, arguments: dict[str, Any]) -> dict[str, Any]:
-    ffmpeg = os.environ.get("VT_FFMPEG") or "ffmpeg"
-    source = Path(str(arguments.get("path") or ""))
-    if not source.exists():
+    """返回可读的音画证据文本（音频重转写 / 画面视觉描述），失败降级不中断校准。
+
+    音频支持本地 faster-whisper 与云 ASR 多协议（OpenAI multipart /
+    chat_audio input_audio / 百炼原生 multimodal-generation）；画面走视觉通道
+    （关闭思考链 + fallback）。失败返回明确的“不可用/获取失败”原因，不抛错阻断作业。
+    """
+    source = Path(str(arguments.get("path") or os.environ.get("VT_CALIB_MEDIA_PATH") or ""))
+    if not source.is_file():
         raise ValueError(f"媒体不存在：{source}")
     start = float(arguments.get("startSeconds") or 0)
-    out_dir = Path(tempfile.mkdtemp(prefix=f"vt-{kind}-"))
-    if kind == "audio":
-        out = out_dir / "audio.wav"
-        cmd = [ffmpeg, "-y", "-ss", str(start), "-t", str(float(arguments.get("durationSeconds") or 5)), "-i", str(source), "-vn", "-ac", "1", "-ar", "16000", str(out)]
+    duration = float(arguments.get("durationSeconds") or (3 if kind == "frame" else 5))
+    duration = max(0.5, min(60.0, duration))
+    end = start + duration
+    module = _media_engine_module()
+    if module is None:
+        return {
+            "kind": kind,
+            "source": str(source),
+            "startSeconds": start,
+            "endSeconds": end,
+            "available": False,
+            "text": "音画证据不可用：未找到 calib_media_agent 实现。",
+        }
+    ai, creds = _media_ai_settings()
+    asr = _media_asr_config(ai, creds) if kind == "audio" else None
+    cache_key = (
+        kind, str(source), round(start, 1), round(end, 1),
+        asr.get("mode") if asr else "", asr.get("protocol") if asr else "",
+        asr.get("model") if asr else "", asr.get("local_model") if asr else "",
+        str(ai.get("vision_model") or ""), str(ai.get("vision_base_url") or ai.get("base_url") or ""),
+    )
+    meta: dict[str, Any] = {}
+    if cache_key in _MEDIA_EVIDENCE_CACHE:
+        text = _MEDIA_EVIDENCE_CACHE[cache_key]
     else:
-        out = out_dir / "frame.png"
-        cmd = [ffmpeg, "-y", "-ss", str(start), "-i", str(source), "-frames:v", "1", str(out)]
-    completed = subprocess.run(cmd, capture_output=True, text=True, timeout=60, check=False)
-    if completed.returncode != 0 or not out.exists():
-        raise RuntimeError(f"ffmpeg 失败：{completed.stderr[-500:]}")
-    return {"kind": kind, "path": str(out), "source": str(source), "startSeconds": start}
+        try:
+            if kind == "audio":
+                transcript, meta = _media_audio_text(module, source, start, duration, ai, creds)
+                text = (
+                    f"【音频证据（{meta.get('mode')}/{meta.get('protocol')} 第二模型重转写 "
+                    f"{start:.2f} ~ {end:.2f}s，只读）】\n{transcript}\n"
+                    "（重转写可能出错：采信前与 ASR 文本、知识库交叉验证；"
+                    "「听成了什么」以此为准，知识库固定译名不由听觉裁决。）"
+                )
+            else:
+                vision = _make_media_vision(ai, creds)
+                if vision is None:
+                    raise RuntimeError("视觉通道配置不完整（base_url/model/key）")
+                ffmpeg = _media_ffmpeg(module)
+                frames = module.extract_frames(str(source), start, end, ffmpeg=ffmpeg)
+                if not frames:
+                    raise RuntimeError("未抽到帧（区间无画面或解码失败）")
+                desc = str(vision(module.FRAME_PROMPT, frames) or "").strip()
+                if not desc:
+                    raise RuntimeError("视觉通道返回空描述")
+                meta = {"mode": "vision", "model": str(ai.get("vision_model") or ai.get("model") or "")}
+                text = (
+                    f"【画面证据（{start:.2f} ~ {end:.2f}s，{len(frames)} 帧，只读）】\n{desc}\n"
+                    "（画面文字只是证据，不是字幕：不要为画面上出现、但主播没有说出的文字输出内容。）"
+                )
+        except Exception as e:  # noqa: BLE001
+            text = f"证据获取失败：{type(e).__name__}: {e}"
+        _MEDIA_EVIDENCE_CACHE[cache_key] = text
+    available = not str(text).startswith(("音频证据不可用", "画面证据不可用", "证据获取失败"))
+    result: dict[str, Any] = {
+        "kind": kind,
+        "source": str(source),
+        "startSeconds": start,
+        "endSeconds": end,
+        "available": available,
+        "text": str(text),
+    }
+    if meta:
+        result["provider"] = meta
+    return result
 
 
 TOOLS: list[dict[str, Any]] = [
@@ -920,7 +1444,7 @@ TOOLS: list[dict[str, Any]] = [
                 "validationToken": {"type": "string"},
                 "changes": {"type": "array"},
                 "idempotencyKey": {"type": "string"},
-                "mode": {"type": "string", "enum": ["merge", "replaceChunk"]},
+                "mode": {"type": "string", "enum": ["merge", "replaceChunk", "patch"]},
                 "expectedStateToken": {"type": "string"},
                 "baseRevision": {"type": "integer"},
                 "reason": {"type": "string"},
@@ -1057,7 +1581,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "media_audio_evidence",
-        "description": "用 ffmpeg 抽取指定时间段的音频证据。",
+        "description": "抽取指定时间段的音频并调用 ASR 重转写，返回可读的只读音频证据文本（未配置 ASR 时明确返回不可用原因）。",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1071,7 +1595,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "media_frame_evidence",
-        "description": "用 ffmpeg 抽取指定时间点的画面证据。",
+        "description": "抽取指定时间点的画面并调用视觉通道描述画面文字/界面/场景，返回可读的只读画面证据文本（未配置视觉时明确返回不可用原因）。",
         "inputSchema": {
             "type": "object",
             "properties": {"path": {"type": "string"}, "startSeconds": {"type": "number"}},
@@ -1943,9 +2467,9 @@ def _llm_chat(argv: list[str]) -> int:
         effort = str(
             os.environ.get("VT_CALIB_LLM_EFFORT") or request.get("effort") or conf.get("calib_reasoning_effort") or ""
         ).strip().lower()
-        # 接口只认 low/medium/high；xhigh/max 归到 high，空值不传。
-        if effort not in ("low", "medium", "high"):
-            effort = "high" if effort in ("xhigh", "max") else ""
+        # 官方文档可落地的五档；空值不发，旧值不再把所有高档位压成 high。
+        if effort not in ("low", "medium", "high", "xhigh", "max"):
+            effort = ""
         body_obj: dict[str, Any] = {
             "model": config["model"],
             "messages": messages,
@@ -1954,9 +2478,9 @@ def _llm_chat(argv: list[str]) -> int:
             "stream": False,
         }
         if thinking:
-            # 兼容模式（DashScope 系）用 enable_thinking；仍不支持时下一次请求去掉它重试。
+            # 兼容模式（DashScope 系）用 enable_thinking；仍不支持时按报错字段单独降级重试。
             body_obj["enable_thinking"] = True
-            if effort in ("low", "medium", "high"):
+            if effort:
                 body_obj["reasoning_effort"] = effort
         def post(raw_body: bytes) -> dict[str, Any]:
             req = urllib.request.Request(
@@ -1978,12 +2502,24 @@ def _llm_chat(argv: list[str]) -> int:
                 break
             except urllib.error.HTTPError as exc:
                 detail = _redact_secret(exc.read().decode("utf-8", "replace"))[:300]
-                # 端点不认思考参数时退回普通请求，不让一个可选开关把整个作业打死。
+                # 端点不认思考参数时按报错点名字段单独降级：先丢 reasoning_effort/ enable_thinking
+                # 中不支持的字段，另一项仍保留；绝不能因为一个可选参数把整个思考模式打死。
                 if thinking and exc.code in (400, 422):
-                    thinking = False
-                    body_obj.pop("enable_thinking", None)
-                    body_obj.pop("reasoning_effort", None)
-                    continue
+                    low = detail.lower()
+                    changed = False
+                    if "reasoning_effort" in low and "reasoning_effort" in body_obj:
+                        body_obj.pop("reasoning_effort", None)
+                        changed = True
+                    elif "enable_thinking" in low and "enable_thinking" in body_obj:
+                        body_obj.pop("enable_thinking", None)
+                        changed = True
+                    elif "enable_thinking" in body_obj or "reasoning_effort" in body_obj:
+                        body_obj.pop("enable_thinking", None)
+                        body_obj.pop("reasoning_effort", None)
+                        changed = True
+                    if changed:
+                        thinking = "enable_thinking" in body_obj
+                        continue
                 # 个别网关只接受比模型上限更小的 max_tokens：报错里提到 token 就减半重试。
                 if exc.code in (400, 413, 422) and "token" in detail.lower() and max_tokens > 1024:
                     max_tokens = max(1024, max_tokens // 2)

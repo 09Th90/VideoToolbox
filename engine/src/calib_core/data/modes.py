@@ -550,6 +550,21 @@ WW40SP_INFO = {
 }
 WW40SP_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww40sp_preview_bi_override.tsv"
 
+# 2026-12-22 鸣潮 4.0《4.0 WUWA PATCH - Anna Viewer Pulls, New Federation, and More!》直播 reaction
+#   （6556 cue，英语 ASR + 一校双语，中文在上/英文参考在下，UTF-8 无 BOM、CRLF）
+#   二校以官方中文逐段复核，净改 818 条中文行（专名漏校/漏译/机翻病句/抽卡术语统一）。
+#   用法：python subtitle_calib_merged.py --wuwa40anna
+#   与 --wuwa40sp 同构：bi 规则层 + 6556 条逐 cue 终稿侧车整行覆盖（命中即不叠加术语表）。
+#   官方依据：4.0 新联邦/普罗文塔斯/水牛岩/布法罗山脉/无法地带/旧伊甸/灰岭能源/
+#     柯林奇联合广播公司/哈莫威医疗中心/鹰爪淘金客/淘金客/深空联合/星炬学院/岁主普露丝/
+#     普罗米厄/普罗米厄熔炉/逆相黑石/残象/声骸/隧者/隧铠/共鸣者监测装置/魇欲/月相/
+#     洛瑟菈/露希尔/安娜/爱普利/拉贝尔/艾比·弗劳尔。
+WW40ANNA_INFO = {
+    "src": r"D:\原片\4.0 WUWA PATCH - Anna Viewer Pulls, New Federation, and More! Wuthering Waves\【一校】4.0 WUWA PATCH - Anna Viewer Pulls, New Federation, and More! _ Wuthering Waves.srt",
+    "dst": r"D:\原片\4.0 WUWA PATCH - Anna Viewer Pulls, New Federation, and More! Wuthering Waves\【二校】4.0 WUWA PATCH - Anna Viewer Pulls, New Federation, and More! _ Wuthering Waves.srt",
+}
+WW40ANNA_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ww40_anna_bi_override.tsv"
+
 # 3.8 鸣潮「第二索拉：未名之梦」Reaction 片 —— 双语逐 cue 侧车整行覆盖
 # 用法：python subtitle_calib_merged.py --wuwasol
 #   二校 1407 cue；侧车为六段人工复核合并后的终稿，供一键重跑与后续增量校准时对位。
@@ -1177,6 +1192,15 @@ MODE_REGISTRY = {
                   "layers": ("term", "ctx", "exclude", "word_map",
                              "override:bi", "override_nocjk"),
                   "markers": (), "sidecar": WW40SP_OVERRIDES_SRC},
+    # 2026-12-22 鸣潮 4.0《Anna Viewer Pulls, New Federation, and More!》直播 reaction（6556 cue）
+    #   bi 同版式；6556 条终稿侧车整行覆盖，命中即不叠加术语表。
+    "wuwa-40anna": {"terms": "BILINGUAL_TERMS", "ctx": "CONTEXT_MAP",
+                    "project_terms": "BILINGUAL_TERMS", "project_ctx": "CONTEXT_MAP",
+                    "name": "鸣潮-4.0安娜直播reaction", "parent": "wuwa",
+                    "layout": "bilingual",
+                    "layers": ("term", "ctx", "exclude", "word_map",
+                               "override:bi", "override_nocjk"),
+                    "markers": (), "sidecar": WW40ANNA_OVERRIDES_SRC},
     # 2026-11-29 鸣潮全角色战斗演示 reaction（1259 cue）：bi 同版式 + 增量术语表 + 1259 条侧车
     #   一校人工重写 1155 条、补译 28 条；二校逐句复核净改 16 条。侧车命中即终稿，零漂移。
     "wuwa-showcase": {"terms": "__WWSHOWCASE_MERGE__", "ctx": "CONTEXT_MAP",
@@ -1393,6 +1417,11 @@ _RERUN = {
     "wuwa40anim": {"mode": "wuwa-40anim", "info": WW40ANIM_INFO, "overrides": WW40ANIM_OVERRIDES_SRC},
     "wuwa40vs": {"mode": "wuwa-40vs", "info": WW40VS_INFO, "overrides": WW40VS_OVERRIDES_SRC},
     "wuwa40sp": {"mode": "wuwa-40sp", "info": WW40SP_INFO, "overrides": WW40SP_OVERRIDES_SRC},
+    # 2026-12-22 鸣潮 4.0 Anna 直播 reaction（6556 cue，二校 818 条中文行修正）
+    #   zh_first=True：本片中文行含大量纯拉丁残片（wormies./Promeus./Colinch...），
+    #   语言探测会把两行颠倒；强制首文本行=中文后走 bilingual 两行式侧车，零漂移。
+    "wuwa40anna": {"mode": "wuwa-40anna", "info": WW40ANNA_INFO,
+                   "overrides": WW40ANNA_OVERRIDES_SRC, "zh_first": True},
     "wuwa40ja": {"mode": "wuwa-ja", "info": WW40JA_INFO, "overrides": WW40JA_OVERRIDES_SRC},
     "wuwasol": {"mode": "bi", "info": WUSOL_INFO, "overrides": WUSOL_OVERRIDES_SRC},
     "wuwaall": {"mode": "bi", "info": WUWAALL_INFO, "overrides": WUWAALL_OVERRIDES_SRC, "zh_first": True},
@@ -1468,6 +1497,7 @@ _MODE_TERM_TABLE = {
     "wuwa-40anim": "BILINGUAL_TERMS",
     "wuwa-40vs": "BILINGUAL_TERMS",
     "wuwa-40sp": "BILINGUAL_TERMS",
+    "wuwa-40anna": "BILINGUAL_TERMS",
     "wuwa-showcase": "WWSHOWCASE_TERMS",
     "ak": "AK_TERMS", "ak-ko": "AK_KO_TERMS", "ak-ko-zh": "AK_KO_TERMS", "zho": "ZH_ONLY_TERMS",
     "ak-lowlight": "AK_TERMS",
@@ -1502,6 +1532,7 @@ _MODE_CTX_TABLE = {
     "wuwa-40anim": "CONTEXT_MAP",
     "wuwa-40vs": "CONTEXT_MAP",
     "wuwa-40sp": "CONTEXT_MAP",
+    "wuwa-40anna": "CONTEXT_MAP",
     "wuwa-showcase": "CONTEXT_MAP",
     "ak-ko": "AK_KO_CONTEXT", "ak-ko-zh": "AK_KO_CONTEXT", "wuwa-ko": "KO_CONTEXT", "wuwa-40ko": "WW40KO_CONTEXT", "wuwa-40ign": "WW40IGN_CONTEXT", "wuwa-40pv": "WW40PV_CONTEXT", "ak": "AK_CONTEXT", "ak-lowlight": "AK_CONTEXT", "wuwa-38ly": "WUWA38LY_CONTEXT",
     "endo-ko": "ENDFIELD_KO_CONTEXT", "pkm": "POKEMON_CONTEXT",
@@ -1539,6 +1570,7 @@ _MODE_NAMES = {
     "wuwa-40anim": "鸣潮-4.0IGN实机reaction",
     "wuwa-40vs": "鸣潮-4.0对原神论战",
     "wuwa-40sp": "鸣潮-4.0前瞻通讯",
+    "wuwa-40anna": "鸣潮-4.0安娜直播reaction",
     "wuwa-showcase": "鸣潮-全角色战斗演示",
     "ak": "明日方舟", "ak-ko": "明日方舟-韩语", "ak-ko-zh": "明日方舟-韩语歌词", "zho": "中文行专属",
     "ak-lowlight": "明日方舟-海猫见面记",

@@ -184,22 +184,33 @@ export class PrefixCacheTracker {
   /**
    * 记录一次业务请求的缓存观测结果；若判定提前失效则返回 true（调用方应补预热）。
    */
-  recordObservation(params: { observable?: boolean; cachedTokens?: number; nowMs?: number }): boolean {
+  recordObservation(params: {
+    observable?: boolean
+    cachedTokens?: number
+    nowMs?: number
+    /** 命中门槛：cachedTokens 低于该值按 0 命中计（防止 system-only 的小命中被当成全文前缀命中）。 */
+    minHitTokens?: number
+    /** 冷启动（从未确认过命中）允许的连续 0 命中次数；默认 3（领跑者冷写 + 最多 1 次竞态 miss）。 */
+    coldMissLimit?: number
+  }): boolean {
     const now = params.nowMs ?? Date.now()
     if (!params.observable) {
       // 不可观测：不能确认缓存有效，不刷新 lastConfirmedAt、不标 WARM；
       // 由调用方（runner）决定是否回退块级上下文，避免盲付全片前缀 Prefill。
       return false
     }
-    if ((params.cachedTokens ?? 0) > 0) {
+    const cached = params.cachedTokens ?? 0
+    const floor = Math.max(1, params.minHitTokens ?? 1)
+    if (cached >= floor) {
       this.lastConfirmedAt = now
       this.state = 'WARM'
       this.consecutiveZeroHits = 0
       return false
     }
     this.consecutiveZeroHits += 1
-    if (this.consecutiveZeroHits >= 2) {
-      // 冷启动从未确认过（lastConfirmedAt=0）也判失效：连续 2 块 0 命中说明前缀根本没被缓存。
+    const missLimit = this.lastConfirmedAt > 0 ? 2 : Math.max(1, params.coldMissLimit ?? 3)
+    if (this.consecutiveZeroHits >= missLimit) {
+      // 冷启动从未确认过（lastConfirmedAt=0）也判失效：连续多次 0 命中说明前缀根本没被缓存。
       if (this.lastConfirmedAt > 0) {
         const observedAge = Math.max(60_000, now - this.lastConfirmedAt)
         this.effectiveTtlMs = Math.min(this.effectiveTtlMs, Math.floor(observedAge * 0.8))

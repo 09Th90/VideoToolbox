@@ -8,6 +8,9 @@
  * ============================================================ */
 
 .app-frame {
+  /* 关窗确认框（壳层 Modal）的定位基准：.modal-mask 是 absolute inset:0，
+     没有定位祖先时会落到 initial containing block，界面缩放（#root zoom）下尺寸对不上。 */
+  position: relative;
   display: grid;
   grid-template-columns: var(--nav-w) minmax(0, 1fr);
   grid-template-rows: var(--titlebar-h) minmax(0, 1fr) var(--statusbar-h);

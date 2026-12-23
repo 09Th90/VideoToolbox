@@ -59,7 +59,18 @@
           ],
           "apply": "hot",
           "group": "calib",
-          "note": "只在思考模式开启时由 Python 使用；写入英文键值，不写旧的中文标签。"
+          "note": "可选档位跟随当前文本模型的官方 API 文档自动变化；写入英文键值，请求层按模型支持的 reasoning_effort 真实下发。"
+        },
+        {
+          "key": "calibAdvanced.customReasoningEffort",
+          "label": "自定义思考强度值",
+          "type": "string",
+          "default": "",
+          "options": [],
+          "apply": "hot",
+          "group": "calib",
+          "placeholder": "如 ultra、minimal、none 或该模型文档中的其他取值；留空则使用下拉所选档位",
+          "note": "在「思考强度」下拉底部的「自定义」项内直接填写任意 reasoning_effort 值：填写后原样下发，优先级高于下拉档位与内置文档映射；用于模型文档未覆盖、套餐自定义档位或自建网关。清空后恢复下拉所选档位。"
         },
         {
           "key": "calibAdvanced.maxTokens",
@@ -132,6 +143,68 @@
           "apply": "hot",
           "group": "calib",
           "note": "开启后允许校准任务使用多智能体集群协作；关闭时与单智能体行为一致。"
+        },
+        {
+          "key": "calibAdvanced.clusterSubModel",
+          "label": "子模型配置",
+          "type": "string",
+          "default": "",
+          "options": [],
+          "apply": "hot",
+          "group": "calib",
+          "placeholder": "如 deepseek-v4.1-flash-1214$high（模型名，或 模型名$low|medium|high|xhigh|max；留空继承全局文本模型）",
+          "note": "集群子代理默认使用的模型：成员行里单独填写的模型优先，其次用这里的子模型，留空继承全局 AI 文本模型；可带 $low / $medium / $high / $xhigh / $max 指定思考档位（自定义模型档位可在上方「自定义思考档位」声明）。"
+        },
+        {
+          "key": "calibAdvanced.clusterMaxConcurrency",
+          "label": "并发上限",
+          "type": "number",
+          "default": 0,
+          "min": 0,
+          "max": 8,
+          "step": 1,
+          "options": [],
+          "apply": "hot",
+          "group": "calib",
+          "note": "同时运行的集群子代理上限；0 = 自动（当前按激活成员数×2，至少 4、最多 8），手填 1–8 直接覆盖。",
+          "chips": [
+            { "label": "自动", "value": 0 },
+            { "label": "2", "value": 2 },
+            { "label": "4", "value": 4 },
+            { "label": "6", "value": 6 },
+            { "label": "8", "value": 8 }
+          ]
+        },
+        {
+          "key": "calibAdvanced.clusterMembers",
+          "label": "集群成员",
+          "type": "string",
+          "default": "",
+          "options": [],
+          "apply": "hot",
+          "group": "calib",
+          "placeholder": "calibrate|成员A|||模型A; calibrate|成员B|||模型B（角色|名称|base_url|api_key|模型，空字段继承全局）",
+          "note": "多个成员用分号或换行分隔；空 base_url / api_key / model 默认继承全局 AI 配置，只填需要覆盖的字段；api_key 只写不读。"
+        },
+        {
+          "key": "calibAdvanced.clusterRounds",
+          "label": "协作轮数",
+          "type": "number",
+          "default": 0,
+          "min": 0,
+          "max": 5,
+          "step": 1,
+          "options": [],
+          "apply": "hot",
+          "group": "calib",
+          "note": "0 = 自决（按评审与一致性修补需要自动决定，不预设固定轮数）；手填 1–5 为固定上限。",
+          "chips": [
+            { "label": "自决", "value": 0 },
+            { "label": "1", "value": 1 },
+            { "label": "2", "value": 2 },
+            { "label": "3", "value": 3 },
+            { "label": "5", "value": 5 }
+          ]
         },
         {
           "key": "calib.agentV3",

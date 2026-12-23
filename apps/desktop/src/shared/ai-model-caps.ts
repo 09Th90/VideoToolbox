@@ -5,9 +5,19 @@
  * 口径：
  * - 端点 metadata 优先（/models 返回的 context_length / reasoning_efforts 等键）；
  * - 端点未给 metadata 时用本表启发兜底，并在 UI 明示 source=fallback，不假装端点识别；
- * - 思考强度全局枚举五档不变（low/medium/high/xhigh/max）；端点反馈的档位只落发现快照留痕，
- *   界面不再据此渲染拉条（拉条方案已按验收反馈撤销，见 docs/release/model-settings-zcode.md §8）。
+ * - 思考强度档位以官方 API 文档能力表为准（见 packages/shared/src/model-effort.ts），
+ *   设置页下拉按当前文本模型动态显示文档支持的档位，请求层按同一张表映射后真实下发。
  */
+import { resolveModelEffortProfile } from '@vt/shared'
+
+export {
+  describeModelEffort,
+  effortOptionsForModel,
+  defaultEffortForModel,
+  resolveEffortForModel,
+  normalizeEffortForModel,
+  resolveModelEffortProfile
+} from '@vt/shared'
 
 export const EFFORT_LEVELS = ['low', 'medium', 'high', 'xhigh', 'max'] as const
 export type EffortLevel = (typeof EFFORT_LEVELS)[number]
@@ -112,10 +122,11 @@ export function endpointOutputCapOf(
 
 export function fallbackCaps(model: string): ModelCaps {
   const id = (model || '').trim().toLowerCase()
+  const efforts = resolveModelEffortProfile(id).efforts
   for (const rule of FALLBACK_RULES) {
-    if (id.startsWith(rule.prefix)) return rule.caps
+    if (id.startsWith(rule.prefix)) return { ...rule.caps, efforts }
   }
-  return DEFAULT_CAPS
+  return { ...DEFAULT_CAPS, efforts }
 }
 
 /** 端点不可达 / 无列表时的候选模型（供下拉兜底，明示 fallback）。 */
@@ -234,6 +245,9 @@ export const PROVIDER_DEFAULT_MODEL: Readonly<Record<string, string>> = {
   minimax: 'MiniMax-M2',
   hunyuan: 'hunyuan-turbos-latest',
   qianfan: 'ernie-4.5-turbo-128k',
+  xiaomi: 'mimo-v2.6-pro',
+  stepfun: 'step-5',
+  xfyun: 'astron-code-latest',
   openai: 'gpt-4o',
   custom: ''
 }
@@ -244,14 +258,73 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
   {
     id: 'bigmodel',
     label: 'Z.ai · BigModel',
-    endpoints: ['https://open.bigmodel.cn/api/paas/v4', 'https://open.bigmodel.cn/api/coding/paas/v4']
+    endpoints: [
+      'https://open.bigmodel.cn/api/paas/v4',
+      'https://open.bigmodel.cn/api/coding/paas/v4',
+      'https://api.z.ai/api/coding/paas/v4'
+    ]
   },
-  { id: 'kimi', label: 'Kimi · Moonshot', endpoints: ['https://api.moonshot.cn/v1'] },
-  { id: 'volcano', label: '火山引擎 · 方舟', endpoints: ['https://ark.cn-beijing.volces.com/api/v3'] },
-  { id: 'bailian', label: '阿里云百炼', endpoints: ['https://dashscope.aliyuncs.com/compatible-mode/v1'] },
-  { id: 'minimax', label: 'MiniMax', endpoints: ['https://api.minimaxi.com/v1'] },
-  { id: 'hunyuan', label: '腾讯混元', endpoints: ['https://api.hunyuan.cloud.tencent.com/v1'] },
-  { id: 'qianfan', label: '百度千帆', endpoints: ['https://qianfan.baidubce.com/v2'] },
+  {
+    id: 'kimi',
+    label: 'Kimi · Moonshot',
+    endpoints: ['https://api.moonshot.cn/v1', 'https://api.kimi.com/coding/v1']
+  },
+  {
+    id: 'volcano',
+    label: '火山引擎 · 方舟',
+    endpoints: ['https://ark.cn-beijing.volces.com/api/v3', 'https://ark.cn-beijing.volces.com/api/coding/v3']
+  },
+  {
+    id: 'bailian',
+    label: '阿里云百炼',
+    endpoints: [
+      'https://dashscope.aliyuncs.com/compatible-mode/v1',
+      'https://coding.dashscope.aliyuncs.com/v1',
+      'https://coding-intl.dashscope.aliyuncs.com/v1',
+      'https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1'
+    ]
+  },
+  { id: 'minimax', label: 'MiniMax', endpoints: ['https://api.minimaxi.com/v1', 'https://api.minimax.cn/v1'] },
+  {
+    id: 'hunyuan',
+    label: '腾讯云 TokenHub',
+    endpoints: [
+      'https://api.hunyuan.cloud.tencent.com/v1',
+      'https://tokenhub.tencentmaas.com/plan/v3',
+      'https://tokenhub-intl.tencentcloudmaas.com/plan/v3',
+      'https://api.lkeap.cloud.tencent.com/plan/v3',
+      'https://api.lkeap.cloud.tencent.com/coding/v3'
+    ]
+  },
+  {
+    id: 'qianfan',
+    label: '百度千帆',
+    endpoints: ['https://qianfan.baidubce.com/v2', 'https://qianfan.baidubce.com/v2/coding']
+  },
+  {
+    id: 'xiaomi',
+    label: '小米 MiMo Token Plan',
+    endpoints: [
+      'https://api.xiaomimimo.com/v1',
+      'https://token-plan-cn.xiaomimimo.com/v1',
+      'https://token-plan-sgp.xiaomimimo.com/v1',
+      'https://token-plan-ams.xiaomimimo.com/v1'
+    ]
+  },
+  {
+    id: 'stepfun',
+    label: '阶跃星辰 Step Plan',
+    endpoints: [
+      'https://api.stepfun.com/v1',
+      'https://api.stepfun.com/step_plan/v1',
+      'https://api.stepfun.ai/step_plan/v1'
+    ]
+  },
+  {
+    id: 'xfyun',
+    label: '讯飞星辰 Coding Plan',
+    endpoints: ['https://maas-coding-api.cn-huabei-1.xf-yun.com/v2']
+  },
   { id: 'openai', label: 'OpenAI', endpoints: ['https://api.openai.com/v1'] },
   { id: 'custom', label: '自定义', endpoints: [] }
 ]
@@ -271,12 +344,15 @@ export function providerForBaseUrl(baseUrl: string): string {
   }
   if (host.includes('deepseek')) return 'deepseek'
   if (host.includes('bigmodel') || host.includes('z.ai')) return 'bigmodel'
-  if (host.includes('moonshot')) return 'kimi'
-  if (host.includes('volces')) return 'volcano'
-  if (host.includes('dashscope')) return 'bailian'
+  if (host.includes('moonshot') || host.includes('kimi')) return 'kimi'
+  if (host.includes('volces') || host.includes('bytepluses')) return 'volcano'
+  if (host.includes('dashscope') || host.includes('aliyuncs')) return 'bailian'
   if (host.includes('minimax')) return 'minimax'
-  if (host.includes('hunyuan')) return 'hunyuan'
+  if (host.includes('hunyuan') || host.includes('tencentmaas') || host.includes('tencentcloudmaas') || host.includes('lkeap')) return 'hunyuan'
   if (host.includes('baidubce')) return 'qianfan'
+  if (host.includes('xiaomimimo')) return 'xiaomi'
+  if (host.includes('stepfun')) return 'stepfun'
+  if (host.includes('xf-yun')) return 'xfyun'
   if (host.includes('openai')) return 'openai'
   return 'custom'
 }

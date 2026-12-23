@@ -1,6 +1,7 @@
 
 import {
   AgentRuntime,
+  LlmGatewayError,
   PolicyGuard,
   ToolRegistry,
   type AgentContextPolicy,
@@ -8,6 +9,7 @@ import {
   type GatewayUsage,
   type JsonSchema,
   type LlmGateway,
+  type LlmToolSpec,
   type ToolDefinition
 } from '@vt/agent-core'
 import { estimateTokens } from '../memory/index.js'
@@ -21,10 +23,14 @@ import type {
   AdjudicatedOverride,
   CalibProposer,
   ChunkContext,
+  FullContextBundle,
+  MediaCallRecord,
+  MediaUsageSummary,
   ProposeInput,
   ProposeProfile,
   ProposedChange,
-  ValidationViolation
+  ValidationViolation,
+  WarmPrefixResult
 } from './proposer.js'
 import { collectTermEvidence, renderTermEvidence, type TermEvidenceStats } from './term-evidence.js'
 
@@ -57,6 +63,12 @@ export interface AgentProposerOptions {
   webCircuit?: import('./term-evidence.js').WebCircuit
   /** Phase 3：预检 unresolved=0 时先走一次无工具 single-shot；失败回退 agent。 */
   singleShot?: boolean
+  /** 已校验可用的源音视频路径；设置后才向模型暴露音画证据工具并关闭 single-shot。 */
+  mediaPath?: string
+  /** 每次音画证据工具调用后即时回调（chunkId + 审计记录），用于 Host 落 media.tool.called 事件；覆盖反馈轮/修补轮。 */
+  onMediaCall?: (chunkId: string, call: MediaCallRecord) => void
+  /** 单发输出上限（token）；缺省按块大小在 32k–64k 自适应（思考模型 16k 会因 reasoning 截断回退工具循环）。 */
+  singleShotMaxTokens?: number
   /** 预检抽取使用的网关角色；缺省回退 role/proposer。 */
   extractorRole?: string
   /** soft 裁断使用的网关角色；缺省回退 role/proposer。 */
@@ -129,13 +141,13 @@ const EVIDENCE_TOOLS: Array<{ name: string; description: string; parameters: Jso
   },
   {
     name: 'extract_audio',
-    description: '按时间区间从源视频提取音频片段证据（返回路径与元信息）。仅在听译存疑时调用。',
+    description: '按时间区间抽取音频并做 ASR 重转写，返回可读的只读音频证据文本。仅在听译存疑、需要第二模型复核听感时调用。',
     parameters: {
       type: 'object',
       properties: {
         sessionId: { type: 'string' },
-        start: { type: 'string', description: '起始时间 HH:MM:SS.mmm' },
-        end: { type: 'string', description: '结束时间 HH:MM:SS.mmm' }
+        start: { type: 'string', description: '起始时间，格式 HH:MM:SS.mmm（也接受 MM:SS 或纯秒数），必须早于 end，例如 00:05:32.000' },
+        end: { type: 'string', description: '结束时间，格式 HH:MM:SS.mmm，必须晚于 start，建议与 start 相差 3–15 秒，例如 00:05:40.000' }
       },
       required: ['sessionId', 'start', 'end'],
       additionalProperties: false
@@ -143,7 +155,7 @@ const EVIDENCE_TOOLS: Array<{ name: string; description: string; parameters: Jso
   },
   {
     name: 'extract_frames',
-    description: '按时间点抽取画面帧证据（OCR/画面文字佐证）。仅在画面文字相关存疑时调用。',
+    description: '按时间点抽取画面帧并调用视觉通道描述画面文字/界面/场景，返回可读的只读画面证据文本。仅在画面文字相关存疑时调用。',
     parameters: {
       type: 'object',
       properties: {
@@ -155,6 +167,9 @@ const EVIDENCE_TOOLS: Array<{ name: string; description: string; parameters: Jso
     }
   }
 ]
+
+const MEDIA_EVIDENCE_RULE =
+  '- 音画证据工具（extract_audio/extract_frames）已可用且当前块尚未做过音画核验时：必须先调用且只调用一次（二选一：用 extract_audio 复核一处听译/专名存疑时间段，或用 extract_frames 核对一处画面线索；参数用 HH:MM:SS.mmm，start 必须早于 end，跨度 3–15 秒）；拿到结果后立即输出最终 JSON，不要再调用任何其他工具，也不要重复调用媒体工具。结果只读，不改动时间轴与英文行。'
 
 const SYSTEM_PROMPT = `你是 VT-CalibAgent 的字幕精校子代理，负责一个字幕块的证据收集与修改提议。
 
@@ -197,22 +212,108 @@ const SYSTEM_PROMPT = `你是 VT-CalibAgent 的字幕精校子代理，负责一
 
 工作方式：
 - 上下文已随提示提供；对存疑专名调用 kb_lookup，必要时 web_search / web_fetch 查官方页面。
-- 音视频证据工具（extract_audio/extract_frames）仅在确有必要时调用，注意预算。
+${MEDIA_EVIDENCE_RULE}
 - 证据收集完成后，直接输出最终答案：只输出一个 JSON 对象，不要输出其他文字。
 
 最终答案格式（无需修改时输出 {"checked":<本块 cue 条数>,"changes":[]}）：
 {"checked":<本块 cue 条数>,"changes":[[cueIndex,"该条改后的全部中文行（多行中文用 \\n 分隔；不要输出英文参考行，程序会按原行号原样回填）"]]}。
 changes 只放需要改动的 cue；cueIndex 必须使用输入中该条 cue 的全局编号（全文模式为【全片字幕】行首的 #N，块级模式为 [cue N] 里的 N），只允许本块范围内真实出现过的编号；它不是块内第几条，禁止按块内 1..N 重新编号，绝不写 0。`
 
-/** Phase 3：无工具单发；上下文、规则和证据已随 userParts 注入。 */
-const SINGLE_SHOT_SYSTEM = `你是 VT-CalibAgent 的字幕精校器。本轮没有工具可用，上下文、官方参考、校准库规则和专名证据已随消息提供。
+/**
+ * 统一系统提示：校准提议（single-shot）与校验裁断共用同一份 system 字节，
+ * 配合同一段全片稳定前缀（全片字幕+规则+总纲+证据表），让所有请求共享供应商前缀缓存。
+ * 任务差异只放在 user 尾部（【本块任务】/【校验裁断】），不改 system。
+ */
+const UNIFIED_SYSTEM_PROMPT = `你是 VT-CalibAgent 的字幕精校器。上下文、官方参考、校准库规则和专名证据已随消息提供；本轮没有工具可用。
 严格遵守：
 1. 只改中文行；英文参考行是只读的，不要输出英文行，程序会按原行号原样回填。
 2. changes 第二项只写该条改后的全部中文行（多行中文用 \\n 分隔），不要带英文参考行、行号或解释。
 3. 保留 [方括号标记]、行首 >> 说话人标记、数字与标点；不新增原文没有的信息，不合并、不拆分 cue。
 4. 专名以官方中文/证据表为准；未查证的专名保留原文，禁止猜译。漏译必须补。
 5. 不确定的改动不要提出；宁可少改，不可错改；不需要改的 cue 不要放进 changes。
-6. 只输出一个 JSON 对象，形如 {"checked":<本块 cue 条数>,"changes":[[cueIndex,"改后的中文行"]]}；无需修改输出 {"checked":<本块 cue 条数>,"changes":[]}。cueIndex 必须取输入中该条 cue 的全局编号（全文模式为【全片字幕】行首的 #N，块级模式为 [cue N] 里的 N），只允许本块范围内真实出现过的编号；它不是块内第几条，禁止按块内 1..N 重新编号，绝不写 0。不要输出解释或 Markdown 围栏。`
+6. 只输出一个 JSON 对象，不要输出解释或 Markdown 围栏。
+
+【校准提议】（用户消息含【本块任务】时执行）
+形如 {"checked":<本块 cue 条数>,"changes":[[cueIndex,"改后的中文行"]]}；无需修改输出 {"checked":<本块 cue 条数>,"changes":[]}。cueIndex 必须取输入中该条 cue 的全局编号（全文模式为【全片字幕】行首的 #N，块级模式为 [cue N] 里的 N），只允许本块范围内真实出现过的编号；它不是块内第几条，禁止按块内 1..N 重新编号，绝不写 0。
+
+【校验裁断】（用户消息含【校验裁断】时执行）
+提议已通过结构硬检查，只对列出的语义类 soft 违规二选一，不得引入新的结构改动：
+- override（带证接受）：在 accepted 中逐条给出 {"cueIndex":N,"code":"...","justification":"为什么语义上是对的","evidence":"逐字引用源英文行/官方中文/校准库条目"}；最多接受消息里给出的额度，同一 cue 同一 code 只能接受一次；证据不足、只有「感觉更好」必须改走 revise。
+- revise（按更小改动重写）：给出 {"changes":[{"cueIndex":N,"text":"该条修改后的全部中文行"}]}，不能改行数/英文行/标记/时间轴，不能与原文相同。
+只输出 JSON 对象：{"decision":"override","accepted":[...],"justification":"...","evidence":"..."} 或 {"decision":"revise","changes":[...],"justification":"...","evidence":"..."}。
+常见误报必须 override，不要为消违规把正常中文改坏：官方名表里的常用词（展示/画面/感觉/角色）在句中只是普通语义、并非专名；源英文行的 OCR 空格或拼写（Gen ie→Genie、Arkn Rights→Arknights）；补译漏译或修正断句导致的长度增长不是注水。若消息带【上一次裁断】，必须按上次失败原因纠偏；同一 cue 同一 code 不得重复申领额度。`
+
+const SINGLE_SHOT_SYSTEM = UNIFIED_SYSTEM_PROMPT
+
+/** 正式 agent 请求的 system：媒体开关只替换音画规则行，其余字节保持一致。 */
+function buildAgentSystemPrompt(mediaEnabled: boolean): string {
+  return mediaEnabled
+    ? SYSTEM_PROMPT
+    : SYSTEM_PROMPT.replace(MEDIA_EVIDENCE_RULE, '- 本轮未启用音视频证据工具，不要尝试调用。')
+}
+
+/**
+ * 预热探针使用的工具清单：必须与 AgentRuntime/ToolRegistry.specs() 的名称、顺序、描述、
+ * 参数 schema 完全一致。供应商前缀缓存把 tools 定义算进请求前缀，任何差异都会导致 cached=0。
+ */
+function buildEvidenceToolSpecs(evidenceTools?: string[]): LlmToolSpec[] {
+  const whitelist = evidenceTools?.length ? new Set(evidenceTools) : null
+  return EVIDENCE_TOOLS.filter((spec) => !whitelist || whitelist.has(spec.name)).map(
+    ({ name, description, parameters }) => ({ name, description, parameters })
+  )
+}
+
+/** 单发输出上限：思考模型的 reasoning 本身可达 17–18k tokens，且长块可能超过 32k；80 cue 起步 49152、大块到 65536。 */
+function singleShotTokenBudget(cueCount: number, configuredCap?: number): number {
+  const adaptive = Math.max(49152, Math.min(65536, Math.ceil((Math.max(1, cueCount) * 512) / 1024) * 1024))
+  if (configuredCap && Number.isFinite(configuredCap) && configuredCap > 0) {
+    return Math.max(4096, Math.min(adaptive, Math.floor(configuredCap)))
+  }
+  return adaptive
+}
+
+function isTruncatedLlmError(error: unknown): boolean {
+  if (error instanceof LlmGatewayError) return error.kind === 'truncated'
+  const message = error instanceof Error ? error.message : String(error)
+  return /截断|finish_reason=length|truncated/i.test(message)
+}
+
+/** 解析 HH:MM:SS.mmm / MM:SS / 纯秒数为秒数；非法返回 null。 */
+function clockToSeconds(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return Math.max(0, value)
+  const raw = String(value ?? '').trim()
+  if (!raw) return null
+  if (/^\d+(?:\.\d+)?$/.test(raw)) return Math.max(0, Number(raw))
+  const parts = raw.split(':').map((part) => Number(part))
+  if (parts.some((part) => !Number.isFinite(part) || part < 0)) return null
+  return parts.reduce((total, part) => total * 60 + part, 0)
+}
+
+/**
+ * 归一化 extract_audio 的起止时间：模型偶尔把 start/end 写反、写成相等或漏写一端。
+ * 两端都有效时交换倒置区间；相等/只给一端时按 5 秒窗口兜底；两端都非法才报错（并回显原参数便于模型自纠）。
+ */
+function normalizeAudioRange(
+  startRaw: unknown,
+  endRaw: unknown
+): { startSeconds: number; endSeconds: number } | { error: string } {
+  let start = clockToSeconds(startRaw)
+  let end = clockToSeconds(endRaw)
+  if (start !== null && end !== null) {
+    if (end < start) [start, end] = [end, start]
+    if (end - start < 0.5) end = start + 5
+  } else if (start !== null) {
+    end = start + 5
+  } else if (end !== null) {
+    start = Math.max(0, end - 5)
+  }
+  if (start === null || end === null) {
+    return {
+      error: `extract_audio 时间参数非法：start=${String(startRaw ?? '')}, end=${String(endRaw ?? '')}；请传 HH:MM:SS.mmm 且 start 早于 end。`
+    }
+  }
+  return { startSeconds: start, endSeconds: end }
+}
 
 /** 极简 Diff 协议的结构化输出约束；端点不支持时由网关自动降级 json_object（根仍是对象）。 */
 const PATCH_JSON_SCHEMA = {
@@ -265,6 +366,81 @@ function adjudicatorPrompt(maxOverrides: number, previousAttempt?: { decision: '
 {"decision":"revise","changes":[{"cueIndex":25,"text":"该条修改后的全部行"}],"justification":"…","evidence":"…"}`
 }
 
+/** 判定一次媒体工具返回是否真的给出了可用证据；只提取状态，不保存证据正文。 */
+function mediaResultStatus(result: unknown): { available: boolean; error?: string } {
+  if (Array.isArray(result)) {
+    const statuses = result.map((item) => mediaResultStatus(item))
+    const failed = statuses.find((item) => !item.available)
+    return failed ? { available: false, error: failed.error } : { available: true }
+  }
+  if (!result || typeof result !== 'object') return { available: true }
+  const obj = result as Record<string, unknown>
+  if (obj.available === false) {
+    const rawError = typeof obj.error === 'string' ? obj.error : typeof obj.text === 'string' ? obj.text : '证据不可用'
+    return { available: false, error: rawError.slice(0, 240) }
+  }
+  if (typeof obj.error === 'string' && obj.error.trim()) return { available: false, error: obj.error.trim().slice(0, 240) }
+  if (typeof obj.text === 'string' && /^(证据获取失败|音画证据不可用)/.test(obj.text.trim())) {
+    return { available: false, error: obj.text.trim().slice(0, 240) }
+  }
+  return { available: true }
+}
+
+/**
+ * 音画证据结果瘦身：只回传模型真正需要的字段，去掉本地源路径/provider 元数据，
+ * 并把可读证据正文截断到 maxChars；完整原始结果仍由 SpillStore 落盘，降低工具轮未缓存增量。
+ */
+function compactMediaEvidence(result: unknown, maxChars = 1200): unknown {
+  if (Array.isArray(result)) return result.map((item) => compactMediaEvidence(item, maxChars))
+  if (!result || typeof result !== 'object') return result
+  const obj = result as Record<string, unknown>
+  const out: Record<string, unknown> = {}
+  if (typeof obj.kind === 'string') out.kind = obj.kind
+  if (typeof obj.available === 'boolean') out.available = obj.available
+  for (const key of ['startSeconds', 'endSeconds'] as const) {
+    if (typeof obj[key] === 'number' && Number.isFinite(obj[key] as number)) out[key] = obj[key]
+  }
+  if (Array.isArray(obj.times)) out.times = obj.times
+  if (Array.isArray(obj.results)) out.results = obj.results.map((item) => compactMediaEvidence(item, maxChars))
+  if (typeof obj.text === 'string') {
+    out.text = obj.text.length > maxChars ? `${obj.text.slice(0, maxChars)}…` : obj.text
+    if (obj.text.length > maxChars) out.truncated = true
+  }
+  if (typeof obj.error === 'string' && obj.error.trim()) out.error = obj.error.trim().slice(0, 240)
+  if (obj.provider && typeof obj.provider === 'object') {
+    const provider = obj.provider as Record<string, unknown>
+    const brief: Record<string, unknown> = {}
+    for (const key of ['mode', 'protocol', 'model'] as const) {
+      if (typeof provider[key] === 'string') brief[key] = provider[key]
+    }
+    if (Object.keys(brief).length) out.provider = brief
+  }
+  return Object.keys(out).length ? out : { available: false, error: '音画证据结果缺少可用字段' }
+}
+
+/** 工具结果超过 token 阈值时落盘并仅保留预览（与 AgentRuntime 的字符封顶互补）。 */
+function spillToolResult(
+  spill: SpillStore | undefined,
+  tool: string,
+  argsHash: string,
+  result: unknown,
+  compact?: unknown
+): unknown {
+  const raw = result
+  if (!spill) return compact ?? raw
+  const text = JSON.stringify(raw)
+  if (estimateTokens(text) <= 1500) return compact ?? raw
+  const spilled = spill.put(tool, argsHash, text)
+  const base = compact && typeof compact === 'object' && !Array.isArray(compact)
+    ? (compact as Record<string, unknown>)
+    : { preview: spilled.preview }
+  return {
+    ...base,
+    artifactPath: spilled.artifactPath,
+    hint: '完整结果已 spill；如确需全文可经该路径查看，不要重复调用本工具。'
+  }
+}
+
 /**
  * v3 W3：提议器子代理。
  *
@@ -280,7 +456,13 @@ export class AgentProposer implements CalibProposer {
     budget: 0,
     trimmed: [] as string[],
     spilled: 0,
-    toolCalls: 0
+    toolCalls: 0,
+    media: {
+      calls: 0,
+      available: 0,
+      unavailable: 0,
+      byTool: {}
+    } as MediaUsageSummary
   }
 
   /** 最近一块的术语预检统计（PROPOSE 事件/日志用；noop 时为 null）。 */
@@ -309,7 +491,12 @@ export class AgentProposer implements CalibProposer {
       cacheObservable: false,
       errors: 0,
       retries: 0,
-      reasoningTokens: 0
+      reasoningTokens: 0,
+      completedRequests: 0,
+      timeouts: 0,
+      unaccountedTimeouts: 0,
+      servedModels: {},
+      byModel: {}
     }
     for (const usage of Object.values(this.options.gateway.usage())) {
       total.requests += usage.requests
@@ -320,6 +507,32 @@ export class AgentProposer implements CalibProposer {
       total.errors += usage.errors
       total.retries += usage.retries
       total.reasoningTokens += usage.reasoningTokens
+      total.completedRequests = (total.completedRequests ?? 0) + (usage.completedRequests ?? 0)
+      total.timeouts = (total.timeouts ?? 0) + (usage.timeouts ?? 0)
+      total.unaccountedTimeouts = (total.unaccountedTimeouts ?? 0) + (usage.unaccountedTimeouts ?? 0)
+      for (const [model, count] of Object.entries(usage.servedModels ?? {})) {
+        const models = (total.servedModels ??= {})
+        models[model] = (models[model] ?? 0) + count
+      }
+      for (const [model, stat] of Object.entries(usage.byModel ?? {})) {
+        const models = (total.byModel ??= {})
+        const target = (models[model] ??= {
+          requests: 0,
+          completedRequests: 0,
+          promptTokens: 0,
+          completionTokens: 0,
+          cachedPromptTokens: 0,
+          timeouts: 0,
+          unaccountedTimeouts: 0
+        })
+        target.requests += stat.requests
+        target.completedRequests += stat.completedRequests
+        target.promptTokens += stat.promptTokens
+        target.completionTokens += stat.completionTokens
+        target.cachedPromptTokens += stat.cachedPromptTokens
+        target.timeouts += stat.timeouts
+        target.unaccountedTimeouts += stat.unaccountedTimeouts
+      }
     }
     total.cacheHitRate = total.cacheObservable && total.promptTokens > 0
       ? total.cachedPromptTokens / total.promptTokens
@@ -327,7 +540,24 @@ export class AgentProposer implements CalibProposer {
     return total
   }
 
+  private noteMediaCall(record: MediaCallRecord): void {
+    const media = this.usageStats.media
+    media.calls += 1
+    const ok = record.available !== false
+    if (ok) media.available += 1
+    else {
+      media.unavailable += 1
+      if (record.error) media.lastError = record.error
+    }
+    const byTool = (media.byTool[record.tool] ??= { calls: 0, available: 0, unavailable: 0, ms: 0 })
+    byTool.calls += 1
+    byTool.ms += Math.max(0, Math.round(record.ms))
+    if (ok) byTool.available += 1
+    else byTool.unavailable += 1
+  }
+
   usage(): import('./proposer.js').ProposerUsage {
+    const media = this.usageStats.media
     return {
       llm: this.options.gateway.usage(),
       context: {
@@ -337,7 +567,14 @@ export class AgentProposer implements CalibProposer {
         trimmed: [...new Set(this.usageStats.trimmed)],
         spilled: this.usageStats.spilled
       },
-      toolCalls: this.usageStats.toolCalls
+      toolCalls: this.usageStats.toolCalls,
+      media: {
+        calls: media.calls,
+        available: media.available,
+        unavailable: media.unavailable,
+        byTool: Object.fromEntries(Object.entries(media.byTool).map(([key, item]) => [key, { ...item }])),
+        ...(media.lastError ? { lastError: media.lastError } : {})
+      }
     }
   }
 
@@ -358,11 +595,18 @@ export class AgentProposer implements CalibProposer {
       completionTokens: 0,
       candidates: 0,
       unresolved: 0,
+      digestTokens: input.digest ? estimateTokens(JSON.stringify(input.digest)) : 0,
       path: 'agent'
     }
     this.lastProfileValue = profile
     const usageBefore = this.gatewayUsage()
+    const mediaCalls: MediaCallRecord[] = []
     let turns = 0
+    // 单块音画调用约束：一轮只允许一个媒体调用执行（并发同响应的多个媒体调用也只放行第一个）；
+    // 成功取得证据后不再允许重复调用，失败最多给一次纠参重试。
+    let mediaAttempts = 0
+    let mediaReserved = false
+    let mediaSuccesses = 0
 
     const maxToolCalls = this.options.maxToolCalls ?? 12
     const budgetMs = this.options.budgetMs ?? 180_000
@@ -383,6 +627,12 @@ export class AgentProposer implements CalibProposer {
           if (toolCalls > maxToolCalls) {
             return { error: '工具调用预算已用尽，请基于已有证据立即输出最终 JSON 对象。' }
           }
+          const isMediaTool = spec.name === 'extract_audio' || spec.name === 'extract_frames'
+          // 音画模式优先做一次音画核验：未发起过媒体调用前先不放行 kb/web 等文字工具，
+          // 避免模型先兜圈检索数分钟再调媒体，拉长轮次间隔并放大缓存过期/驱逐风险。
+          if (!isMediaTool && this.options.mediaPath && mediaAttempts === 0 && !mediaReserved && mediaSuccesses === 0) {
+            return { error: '尚未完成音画证据核验：请先调用一次 extract_audio 或 extract_frames，再使用其他工具或输出最终 JSON。' }
+          }
           const params: Record<string, unknown> = { ...(args as Record<string, unknown>), sessionId }
           if (spec.name === 'context_pack') params.chunkId = chunkId
           if (spec.name === 'kb_lookup') {
@@ -400,8 +650,132 @@ export class AgentProposer implements CalibProposer {
             }
           }
           try {
-            const result = await this.options.port.callTool(spec.name, params)
-            // D4：超 inline 上限的工具结果 spill，上下文只留预览 + 取回提示。
+            let result: unknown
+            if (spec.name === 'extract_audio' || spec.name === 'extract_frames') {
+              // Host 侧消费音画证据：模型只传会话/时间，源媒体路径由 Host 校验后注入；
+              // 参数名与 Python MCP 的 media_audio_evidence/media_frame_evidence 对齐。
+              const mediaPath = this.options.mediaPath
+              const started = Date.now()
+              const recordMedia = (record: MediaCallRecord): void => {
+                const snapshot: MediaCallRecord = { ...record }
+                mediaCalls.push(snapshot)
+                this.noteMediaCall(snapshot)
+                if (mediaReserved) mediaReserved = false
+                if (snapshot.available !== false) mediaSuccesses += 1
+                try {
+                  this.options.onMediaCall?.(chunkId, snapshot)
+                } catch {
+                  /* 审计回调失败不影响证据工具本身 */
+                }
+              }
+              if (!mediaPath) {
+                const error = '音画证据工具未启用：没有可用的源音视频文件；请基于已有文字证据判断。'
+                recordMedia({ tool: spec.name, available: false, ms: 0, error })
+                return { error }
+              }
+              if (mediaSuccesses > 0 || mediaReserved) {
+                return { error: '本块音画证据已取得（或正在核验中），请立即输出最终 JSON，不要再次调用媒体工具。' }
+              }
+              if (mediaAttempts >= 2) {
+                return { error: '本块音画证据尝试次数已用尽，请基于已有证据立即输出最终 JSON。' }
+              }
+              mediaAttempts += 1
+              mediaReserved = true
+              if (spec.name === 'extract_audio') {
+                const range = normalizeAudioRange(params.start, params.end)
+                if ('error' in range) {
+                  recordMedia({ tool: 'extract_audio', available: false, ms: 0, error: range.error })
+                  return { error: range.error }
+                }
+                const start = range.startSeconds
+                const duration = Math.max(0.5, Math.min(60, range.endSeconds - start))
+                try {
+                  result = await this.options.port.callTool('media_audio_evidence', {
+                    path: mediaPath,
+                    startSeconds: start,
+                    durationSeconds: duration
+                  })
+                } catch (error) {
+                  const message = error instanceof Error ? error.message : String(error)
+                  recordMedia({
+                    tool: 'extract_audio',
+                    startSeconds: start,
+                    durationSeconds: duration,
+                    available: false,
+                    ms: Date.now() - started,
+                    error: message.slice(0, 240)
+                  })
+                  return { error: message }
+                }
+                const status = mediaResultStatus(result)
+                recordMedia({
+                  tool: 'extract_audio',
+                  startSeconds: start,
+                  durationSeconds: duration,
+                  available: status.available,
+                  ms: Date.now() - started,
+                  ...(status.error ? { error: status.error } : {})
+                })
+              } else {
+                const rawTimes = Array.isArray(params.times)
+                  ? params.times
+                  : params.times === undefined || params.times === null
+                    ? []
+                    : [params.times]
+                const times: number[] = []
+                for (const raw of rawTimes.slice(0, 4)) {
+                  const seconds = clockToSeconds(raw)
+                  if (seconds === null) {
+                    const error = `extract_frames 时间点非法：${String(raw)}`
+                    recordMedia({ tool: 'extract_frames', times, available: false, ms: Date.now() - started, error })
+                    return { error }
+                  }
+                  times.push(seconds)
+                }
+                if (!times.length) {
+                  const error = 'extract_frames 需要至少一个 HH:MM:SS.mmm 时间点。'
+                  recordMedia({ tool: 'extract_frames', times, available: false, ms: Date.now() - started, error })
+                  return { error }
+                }
+                const results: unknown[] = []
+                try {
+                  for (const seconds of times) {
+                    results.push(
+                      await this.options.port.callTool('media_frame_evidence', {
+                        path: mediaPath,
+                        startSeconds: seconds
+                      })
+                    )
+                  }
+                } catch (error) {
+                  const message = error instanceof Error ? error.message : String(error)
+                  recordMedia({
+                    tool: 'extract_frames',
+                    times,
+                    available: false,
+                    ms: Date.now() - started,
+                    error: message.slice(0, 240)
+                  })
+                  return { error: message }
+                }
+                const status = mediaResultStatus(results)
+                recordMedia({
+                  tool: 'extract_frames',
+                  times,
+                  available: status.available,
+                  ms: Date.now() - started,
+                  ...(status.error ? { error: status.error } : {})
+                })
+                result = { kind: 'extract_frames', source: mediaPath, times, results }
+              }
+            } else {
+              result = await this.options.port.callTool(spec.name, params)
+            }
+            // D4：音画证据瘦身后回传（去掉源路径/provider 元数据并截断正文），完整结果超限时落盘；
+            // 其余工具维持原 spill 逻辑。
+            if (spec.name === 'extract_audio' || spec.name === 'extract_frames') {
+              return spillToolResult(this.options.spill, spec.name, argsHash, result, compactMediaEvidence(result))
+            }
             if (this.options.spill) {
               const text = JSON.stringify(result)
               if (estimateTokens(text) > 1500) {
@@ -431,7 +805,7 @@ export class AgentProposer implements CalibProposer {
       maxSameCall: this.options.maxSameCall ?? 1,
       ...(this.options.maxTokensPerChunk !== undefined ? { maxTokens: this.options.maxTokensPerChunk } : {})
     })
-    const runtimeVerifier: AgentVerifier | undefined =
+    const jsonVerifier: AgentVerifier | undefined =
       this.options.verifier ??
       (this.options.verifyJsonPatch
         ? ({ assistantContent }) => {
@@ -447,6 +821,21 @@ export class AgentProposer implements CalibProposer {
             }
           }
         : undefined)
+    const mediaRequired = Boolean(this.options.mediaPath)
+    // 音画模式轻量校验：模型首轮无工具直接交卷时强制提示一次音画核验（只纠偏一次，失败不循环）。
+    const runtimeVerifier: AgentVerifier | undefined =
+      jsonVerifier || mediaRequired
+        ? async (ctx) => {
+            if (mediaRequired && mediaAttempts === 0 && ctx.attempt <= 1) {
+              return {
+                ok: false,
+                feedback:
+                  '尚未取得音画证据：请先调用一次 extract_audio 或 extract_frames（优先核验一处听译/专名存疑时间段，只调用一次），拿到结果后立即输出最终 JSON。'
+              }
+            }
+            return jsonVerifier ? jsonVerifier(ctx) : { ok: true }
+          }
+        : undefined
     const runtime = new AgentRuntime({
       provider: this.options.gateway.providerFor(this.options.role ?? 'proposer'),
       tools: registry,
@@ -456,6 +845,7 @@ export class AgentProposer implements CalibProposer {
       toolTimeoutMs: 30_000,
       maxDurationMs: budgetMs,
       maxStalledTurns: this.options.maxStalledTurns ?? 2,
+      cacheStablePrefix: mediaRequired,
       context: this.options.contextPolicy ?? {
         maxToolOutputChars: 8_000,
         compactThresholdChars: 60_000,
@@ -517,40 +907,76 @@ export class AgentProposer implements CalibProposer {
       throw new LlmProposerError(`chunk ${chunkId} 超上下文预算且裁剪穷尽，需二分块（不静默截断）`)
     }
     const agentStart = Date.now()
+    const systemPrompt = buildAgentSystemPrompt(Boolean(this.options.mediaPath))
     try {
       if (
         // 2026-12-22：证据表（含未查证=禁止改动）已随 userParts 注入，且反馈轮已改为
         // 仅修违规 cue 的局部修复；首轮与反馈轮都优先走 single-shot JSON，
         // 仅在解析/超时失败后才回退工具循环（避免反馈轮白耗 3–5 分钟多轮往返）。
-        this.options.singleShot
+        // 2026-12-23：音画证据开关生效时强制走工具循环，否则 single-shot 永远用不到媒体工具。
+        this.options.singleShot &&
+        !this.options.mediaPath
       ) {
         profile.path = 'single-shot'
+        const singleStarted = Date.now()
+        let maxTokens = singleShotTokenBudget(chunk.cues.length, this.options.singleShotMaxTokens)
+        const singleCap =
+          this.options.singleShotMaxTokens && Number.isFinite(this.options.singleShotMaxTokens) && this.options.singleShotMaxTokens > 0
+            ? Math.max(4096, Math.min(65536, Math.floor(this.options.singleShotMaxTokens)))
+            : 65536
+        let attempts = 0
         try {
-          const response = await this.options.gateway.complete(this.options.role ?? 'proposer', {
-            messages: [
-              { role: 'system', content: SINGLE_SHOT_SYSTEM },
-              { role: 'user', content: `${assembled.text}\n\n本轮没有工具可用；直接输出 JSON 对象。` }
-            ],
-            responseFormat: 'json_schema',
-            jsonSchema: { name: 'calib_patch', strict: true, schema: PATCH_JSON_SCHEMA },
-            temperature: 0.1,
-            maxTokens: 16000,
-            ...(signal ? { signal } : {})
-          })
-          const payload = normalizePatchPayload(input, response.content)
-          profile.checked = payload.checked
-          if (payload.remappedLocalIndexes?.length) profile.localIndexRemapped = payload.remappedLocalIndexes.length
-          return payload.changes
+          const promptCacheKey = (
+            input.fullContext?.prefixHash
+              ? `vt-calib:${input.fullContext.prefixHash}`
+              : `vt-calib:${input.mode}:r${input.calibRound ?? 1}:${input.sourceName ?? 'default'}`
+          ).slice(0, 64)
+          for (;;) {
+            attempts += 1
+            profile.singleShotAttempts = attempts
+            profile.singleShotMaxTokens = maxTokens
+            try {
+              const response = await this.options.gateway.complete(this.options.role ?? 'proposer', {
+                messages: [
+                  { role: 'system', content: SINGLE_SHOT_SYSTEM },
+                  { role: 'user', content: `${assembled.text}\n\n直接输出 JSON。` }
+                ],
+                responseFormat: 'json_schema',
+                jsonSchema: { name: 'calib_patch', strict: true, schema: PATCH_JSON_SCHEMA },
+                temperature: 0.1,
+                maxTokens,
+                promptCacheKey,
+                ...(signal ? { signal } : {})
+              })
+              profile.singleShotMs = Date.now() - singleStarted
+              const payload = normalizePatchPayload(input, response.content)
+              delete profile.singleShotError
+              profile.checked = payload.checked
+              if (payload.remappedLocalIndexes?.length) profile.localIndexRemapped = payload.remappedLocalIndexes.length
+              return payload.changes
+            } catch (error) {
+              profile.singleShotMs = Date.now() - singleStarted
+              if (input.signal?.aborted || controller.signal.aborted) throw error
+              // 截断兜底：先提额重试一次单发（同一前缀/缓存键），仍截断才回退工具循环。
+              const nextMaxTokens = Math.min(singleCap, maxTokens * 2)
+              if (isTruncatedLlmError(error) && nextMaxTokens > maxTokens) {
+                maxTokens = nextMaxTokens
+                continue
+              }
+              throw error
+            }
+          }
         } catch (error) {
           if (input.signal?.aborted) throw new LlmProposerError('作业已取消')
           if (controller.signal.aborted) throw new LlmProposerError(`子代理超时（${budgetMs}ms）`)
+          profile.singleShotError = (error instanceof Error ? error.message : String(error)).slice(0, 300)
           profile.path = 'single-shot-fallback'
         }
       }
       const result = await runtime.run({
         runId: `calib-${chunkId}`,
         messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'system', content: systemPrompt },
           { role: 'user', content: assembled.text }
         ],
         signal
@@ -619,6 +1045,7 @@ export class AgentProposer implements CalibProposer {
       clearTimeout(timer)
       profile.agentMs = Date.now() - agentStart
       profile.turns = turns
+      if (mediaCalls.length) profile.mediaCalls = [...mediaCalls]
       const usageAfter = this.gatewayUsage()
       profile.llmCalls = usageAfter.requests - usageBefore.requests
       profile.promptTokens = usageAfter.promptTokens - usageBefore.promptTokens
@@ -664,19 +1091,37 @@ export class AgentProposer implements CalibProposer {
           .join('\n')}`
       : ''
     const content = `mode=${input.mode}${input.sourceName ? ` source=${input.sourceName}` : ''}\n\n【源字幕块】\n${cues}${official}\n\n【待校验的改动】\n${changes}\n\n【soft 违规】\n${violations}\n\n可用裁断额度：${maxOverrides}`
+    const retryNote = input.previousAttempt
+      ? `\n【上一次裁断】decision=${input.previousAttempt.decision}，但重校验仍被拒：${input.previousAttempt.errors.join('；')}。本轮必须纠偏：属常见误报就 override 并给证据；若仍 revise，必须给出与上次不同、且不与原文相同的文本。`
+      : ''
+    // v1.2：全文模式下与 propose 共用同一 system + 稳定前缀（全片字幕/规则/总纲/证据表），
+    // 只把裁断任务作为动态后缀，命中供应商前缀缓存；块级旧模式保持原精简裁断提示不变。
+    const useSharedPrefix = Boolean(input.fullContext?.subtitleText)
+    const messages = useSharedPrefix && input.fullContext
+      ? [
+          { role: 'system' as const, content: UNIFIED_SYSTEM_PROMPT },
+          {
+            role: 'user' as const,
+            content: `${fullContextStableText(input.fullContext, input.globalEvidenceText)}\n\n【校验裁断】\n${content}${retryNote}`
+          }
+        ]
+      : [
+          { role: 'system' as const, content: adjudicatorPrompt(maxOverrides, input.previousAttempt) },
+          { role: 'user' as const, content }
+        ]
     let response: { content: string }
     try {
       response = await this.options.gateway.complete(
         this.options.adjudicatorRole ?? this.options.role ?? 'proposer',
         {
-        messages: [
-          { role: 'system', content: adjudicatorPrompt(maxOverrides, input.previousAttempt) },
-          { role: 'user', content }
-        ],
+        messages,
         tools: [],
         responseFormat: 'json_object',
         temperature: 0.1,
-        maxTokens: 4096,
+        maxTokens: 8192,
+        ...(useSharedPrefix && input.fullContext?.prefixHash
+          ? { promptCacheKey: `vt-calib:${input.fullContext.prefixHash}`.slice(0, 64) }
+          : {}),
         ...(input.signal ? { signal: input.signal } : {})
       })
     } catch (error) {
@@ -685,6 +1130,65 @@ export class AgentProposer implements CalibProposer {
     }
     const allowedCues = new Set(input.chunk.cues.map((cue) => cue.cueIndex))
     return parseAdjudication(response.content, eligible, prior, maxOverrides, allowedCues)
+  }
+
+  /**
+   * v1.2 前缀预热探针：与 single-shot propose 使用完全相同的 system + 稳定前缀字节，
+   * 仅在尾部加极短指令；先写入端点缓存，随后所有块/裁断/修补请求即可并行命中。
+   * 注意：不要改 thinking/reasoning 参数（端点会据此改变提示模板，导致前缀键不一致而全未命中）。
+   */
+  async warmPrefix(input: {
+    fullContext: FullContextBundle
+    globalEvidenceText?: string
+    signal?: AbortSignal
+  }): Promise<WarmPrefixResult> {
+    const started = Date.now()
+    const promptCacheKey = `vt-calib:${input.fullContext.prefixHash}`.slice(0, 64)
+    const user = `${fullContextStableText(input.fullContext, input.globalEvidenceText)}\n\n只回复 OK`
+    // 2026-12-23：媒体模式强制走 agent 工具循环，供应商按严格前缀缓存（换 system 或增删 tools 即 cached=0），
+    // 因此预热必须复用与正式请求完全相同的 system 与工具清单；非媒体模式保持 single-shot 的
+    // UNIFIED_SYSTEM_PROMPT + 无工具预热，避免影响既有热身/裁断命中。
+    const mediaMode = Boolean(this.options.mediaPath)
+    try {
+      const response = await this.options.gateway.complete(this.options.role ?? 'proposer', {
+        messages: [
+          { role: 'system', content: mediaMode ? buildAgentSystemPrompt(true) : UNIFIED_SYSTEM_PROMPT },
+          { role: 'user', content: user }
+        ],
+        ...(mediaMode ? { tools: buildEvidenceToolSpecs(this.options.evidenceTools) } : { temperature: 0.1 }),
+        // 思考模型可能把 8–16 token 全用在 reasoning 上触发 truncated；给足 2048 让它自然收尾并回传 usage。
+        maxTokens: 2048,
+        promptCacheKey,
+        ...(input.signal ? { signal: input.signal } : {})
+      })
+      return {
+        ok: true,
+        ms: Date.now() - started,
+        ...(response.usage
+          ? {
+              promptTokens: response.usage.promptTokens,
+              ...(response.usage.cacheObservable && response.usage.cachedTokens !== undefined
+                ? { cachedTokens: response.usage.cachedTokens, cacheObservable: true }
+                : {})
+            }
+          : {})
+      }
+    } catch (error) {
+      // truncated 说明服务端已完成整段前缀 prefill（缓存写入成功），只是短输出被截断；
+      // 仍按成功处理，避免误回退到单飞门闩。
+      if (error instanceof Error && /truncated|截断/i.test(error.message)) {
+        const usage = (error as { usage?: { promptTokens?: number; cachedTokens?: number; cacheObservable?: boolean } }).usage
+        return {
+          ok: true,
+          ms: Date.now() - started,
+          ...(usage?.promptTokens !== undefined ? { promptTokens: usage.promptTokens } : {}),
+          ...(usage?.cacheObservable && usage.cachedTokens !== undefined
+            ? { cachedTokens: usage.cachedTokens, cacheObservable: true }
+            : {})
+        }
+      }
+      return { ok: false, ms: Date.now() - started, error: (error instanceof Error ? error.message : String(error)).slice(0, 300) }
+    }
   }
 }
 
@@ -775,6 +1279,34 @@ function mergePreviousChanges(
     .map(([cueIndex, text]) => ({ cueIndex, text }))
 }
 
+/**
+ * 全文模式的稳定前缀层（appendix：顺序必须与 ContextBuilder.ORDER 一致）：
+ * 全片字幕 → 全局术语/规则知识包 → 官方参考知识包 → 全片总纲 → 全局专名证据表。
+ * propose / warmPrefix / adjudicate 三条路径都从这里取前缀，保证逐字节一致以命中供应商前缀缓存。
+ */
+export function fullContextStableParts(fullContext: FullContextBundle, globalEvidenceText?: string): ContextPart[] {
+  const parts: ContextPart[] = [{ kind: 'full-subtitle', text: fullContext.subtitleText, protected: true }]
+  if (fullContext.knowledgeGlossary) {
+    parts.push({ kind: 'knowledge-glossary', text: fullContext.knowledgeGlossary, protected: true })
+  }
+  if (fullContext.knowledgeOfficial) {
+    parts.push({ kind: 'knowledge-official', text: fullContext.knowledgeOfficial, protected: true })
+  }
+  parts.push({ kind: 'overview', text: fullContext.overviewText, protected: true })
+  const evidence = (globalEvidenceText ?? fullContext.evidenceText ?? '').trim()
+  if (evidence) {
+    parts.push({ kind: 'global-evidence', text: evidence, protected: true })
+  }
+  return parts
+}
+
+/** 与 propose 的 assembled.text 开头逐字节一致的稳定前缀文本（不含任何块级动态内容）。 */
+export function fullContextStableText(fullContext: FullContextBundle, globalEvidenceText?: string): string {
+  return fullContextStableParts(fullContext, globalEvidenceText)
+    .map((part) => part.text)
+    .join('\n')
+}
+
 function userParts(input: ProposeInput, style?: string, evidenceText?: string): ContextPart[] {
   const chunk = input.chunk
   const calibRound = Math.max(1, Math.floor(input.calibRound ?? 1))
@@ -786,36 +1318,13 @@ function userParts(input: ProposeInput, style?: string, evidenceText?: string): 
       : '本轮是一校（第 1 轮）：按系统提示里的精校 SOP 逐句核查——专名逐个查证、漏译必补、错译重译、按上下文优化中文；时间轴与英文行零改动。'
   const attempt = input.round > 0 ? `（块内第 ${input.round + 1} 次提交）` : ''
   const parts: ContextPart[] = []
+  const hasGlobalRules = Boolean(input.fullContext?.knowledgeGlossary?.trim())
   if (input.fullContext) {
     // v1.2：稳定前缀层（protected=true，轮内逐字节一致；禁止动态内容）。
-    parts.push({ kind: 'full-subtitle', text: input.fullContext.subtitleText, protected: true })
-    if (input.fullContext.knowledgeGlossary) {
-      parts.push({ kind: 'knowledge-glossary', text: input.fullContext.knowledgeGlossary, protected: true })
-    }
-    if (input.fullContext.knowledgeOfficial) {
-      parts.push({ kind: 'knowledge-official', text: input.fullContext.knowledgeOfficial, protected: true })
-    }
-    parts.push({ kind: 'overview', text: input.fullContext.overviewText, protected: true })
-    // D1 动态任务段：不重复本块字幕正文，直接引用上方【全片字幕】。
-    const firstIdx = chunk.cues[0]?.cueIndex
-    const lastIdx = chunk.cues[chunk.cues.length - 1]?.cueIndex
-    const rangeLabel = firstIdx !== undefined && lastIdx !== undefined ? `#${firstIdx}–#${lastIdx}` : chunk.chunkId
-    const indexRule =
-      firstIdx !== undefined && lastIdx !== undefined
-        ? `cueIndex 必须取上方【全片字幕】每行行首的全局 #N，本块只允许 #${firstIdx}–#${lastIdx}；禁止写成 1..${chunk.cues.length} 的块内序号，绝不写 0。`
-        : `cueIndex 必须取上方【全片字幕】每行行首的全局 #N；禁止写成块内序号，绝不写 0。`
-    parts.push({
-      kind: 'chunk-cues',
-      text: `【本块任务】${chunk.chunkId}（全片编号 ${rangeLabel}，共 ${chunk.cues.length} 条，mode=${input.mode}）。${roundScope}${attempt}${style ? `风格要求：${style}。` : ''}\n原文见上方【全片字幕】，不要重复输出未改动的 cue。${indexRule}\n只输出需要改动的 JSON 对象：{"checked":${chunk.cues.length},"changes":[[cueIndex,"改后的中文行（多行中文用 \\n 分隔；不要输出英文参考行，程序会按原行号原样回填）"]]}；无需改动输出 {"checked":${chunk.cues.length},"changes":[]}`
-    })
-  } else {
-    const lines = chunk.cues
-      .map((cue) => `[cue ${cue.cueIndex}] ${cue.timing}\n${cue.lines.join('\n')}`)
-      .join('\n\n')
-    parts.push({
-      kind: 'chunk-cues',
-      text: `请校准以下字幕块（mode=${input.mode}）。${roundScope}${attempt}${style ? `风格要求：${style}。` : ''}\n${lines}\n\n收集必要证据后，只输出最终 JSON 对象（{"checked":本块 cue 条数,"changes":[[cueIndex,"改后的中文行"]]}）。`
-    })
+    // 与 warmPrefix/adjudicate 的 fullContextStableText 共用同一个构造函数，避免字节漂移。
+    parts.push(...(input.fullContext.evidenceText?.trim() || input.globalEvidenceText?.trim()
+      ? fullContextStableParts(input.fullContext, input.globalEvidenceText ?? input.fullContext.evidenceText)
+      : fullContextStableParts(input.fullContext, '')))
   }
   if (input.official?.length) {
     parts.push({
@@ -828,13 +1337,22 @@ function userParts(input: ProposeInput, style?: string, evidenceText?: string): 
     })
   }
   if (evidenceText) {
-    parts.push({ kind: 'term-evidence', relevance: 0.98, text: evidenceText })
+    const globalEvidence = (input.globalEvidenceText ?? '').trim()
+    if (input.fullContext && globalEvidence && evidenceText.trim() === globalEvidence) {
+      // 已由 fullContextStableParts 放进共享前缀，不重复注入动态段。
+    } else if (globalEvidence && evidenceText === globalEvidence) {
+      // 块级模式：全局证据表按 ORDER 2.45 排在热规则/块字幕之前，跨块共享前缀。
+      parts.push({ kind: 'global-evidence', text: evidenceText, relevance: 0.98 })
+    } else {
+      // 逐块预检得到的证据表只与本块相关：留在动态层，不污染跨块前缀。
+      parts.push({ kind: 'term-evidence', relevance: 0.98, text: evidenceText })
+    }
   }
   const rulesText = (chunk.rulesText ?? '').trim()
-  if (rulesText) {
-    // 权威引擎 select_rules_for_chunk 已按本块筛过；直接注入，替代强制 context_pack。
+  if (rulesText && !hasGlobalRules) {
+    // 块级模式或未构建全局规则时：权威引擎 select_rules_for_chunk 已按本块筛过，直接注入。
     parts.push({ kind: 'hot-rules', relevance: 0.95, text: `校准库命中规则（本块已筛好，必须遵守）：\n${rulesText}` })
-  } else if (chunk.glossary.length) {
+  } else if (chunk.glossary.length && !hasGlobalRules) {
     parts.push({ kind: 'hot-rules', relevance: 0.9, text: `术语表（必须遵守）：\n${chunk.glossary.map((g) => `- ${g}`).join('\n')}` })
   }
   if (input.digest) {
@@ -849,6 +1367,30 @@ function userParts(input: ProposeInput, style?: string, evidenceText?: string): 
       text: `【上一轮已确认改动（只读硬约束，禁止改写/回退；不要把这些 cue 放进 changes）】\n${previousChanges
         .map((c) => `- cue ${c.cueIndex}: ${c.text.replace(/\n/g, ' / ')}`)
         .join('\n')}`
+    })
+  }
+  // P0-2：动态块任务/字幕置于稳定共享层之后，避免打断前缀缓存。
+  if (input.fullContext) {
+    // D1 动态任务段：只保留块级最小信息（块号/编号范围/条数/提交次数），口径说明已在稳定层的总纲里；
+    // 动态尾越短，单请求缓存命中率越高（稳定前缀约 14k tokens，动态尾 <150 tokens）。
+    const firstIdx = chunk.cues[0]?.cueIndex
+    const lastIdx = chunk.cues[chunk.cues.length - 1]?.cueIndex
+    const rangeLabel = firstIdx !== undefined && lastIdx !== undefined ? `#${firstIdx}–#${lastIdx}` : chunk.chunkId
+    const indexRule =
+      firstIdx !== undefined && lastIdx !== undefined
+        ? `cueIndex 取上方【全片字幕】行首全局 #N，本块只允许 #${firstIdx}–#${lastIdx}；禁止写成 1..${chunk.cues.length} 的块内序号，绝不写 0。`
+        : `cueIndex 取上方【全片字幕】行首全局 #N；禁止写成块内序号，绝不写 0。`
+    parts.push({
+      kind: 'chunk-cues',
+      text: `【本块任务】${chunk.chunkId}（全片编号 ${rangeLabel}，${chunk.cues.length} 条，mode=${input.mode}）${attempt}${style ? `风格：${style}。` : ''}${input.feedback.length ? '按末尾反馈修正。' : ''}\n只校准本块；原文见上方【全片字幕】。${indexRule}\n只输出 JSON：{"checked":${chunk.cues.length},"changes":[[cueIndex,"改后的中文行"]]}；无需改动 changes 为空。`
+    })
+  } else {
+    const lines = chunk.cues
+      .map((cue) => `[cue ${cue.cueIndex}] ${cue.timing}\n${cue.lines.join('\n')}`)
+      .join('\n\n')
+    parts.push({
+      kind: 'chunk-cues',
+      text: `请校准以下字幕块（mode=${input.mode}）。${roundScope}${attempt}${style ? `风格要求：${style}。` : ''}\n${lines}\n\n收集必要证据后，只输出最终 JSON 对象（{"checked":本块 cue 条数,"changes":[[cueIndex,"改后的中文行"]]}）。`
     })
   }
   if (input.feedback.length) {

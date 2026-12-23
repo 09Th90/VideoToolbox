@@ -67,6 +67,11 @@ export interface AgentRuntimeOptions {
   maxStalledTurns?: number
   /** 上下文清理与提示缓存保护策略。 */
   context?: AgentContextPolicy
+  /**
+   * 缓存安全前缀模式：末轮也保留同一份 tools 清单、且不改写历史 tool 消息（跳过上下文清理）。
+   * 适合供应商按严格前缀缓存（换 tools 或回改历史消息都会令 cached_tokens 归零）的音画工具循环。
+   */
+  cacheStablePrefix?: boolean
   /** 独立验收/审查器：在模型无工具调用准备收答时触发。 */
   verifier?: AgentVerifier
   /** 独立验收最大次数（含首次）；默认 2。 */
@@ -137,6 +142,7 @@ export class AgentRuntime {
   private readonly maxDurationMs?: number
   private readonly maxStalledTurns?: number
   private readonly context?: AgentContextPolicy
+  private readonly cacheStablePrefix: boolean
   private readonly verifier?: AgentVerifier
   private readonly maxVerifyRetries: number
 
@@ -153,6 +159,7 @@ export class AgentRuntime {
     this.maxDurationMs = options.maxDurationMs
     this.maxStalledTurns = options.maxStalledTurns
     this.context = options.context
+    this.cacheStablePrefix = Boolean(options.cacheStablePrefix)
     this.verifier = options.verifier
     this.maxVerifyRetries = Math.max(1, options.maxVerifyRetries ?? 2)
   }
@@ -232,7 +239,8 @@ export class AgentRuntime {
       }
 
       emit('turn.started', { turn })
-      this.maybePruneOldToolOutputs(messages, emit)
+      // 缓存安全前缀模式禁止回改历史 tool 消息，否则服务商严格前缀缓存会整轮失效。
+      if (!this.cacheStablePrefix) this.maybePruneOldToolOutputs(messages, emit)
 
       // 最后一轮强制收束：不再暴露工具，逼模型给出最终答案而不是继续检索。
       // 提示追加在消息末尾，避免修改系统前缀破坏提示缓存。
@@ -240,6 +248,9 @@ export class AgentRuntime {
       if (finalTurn) {
         messages.push({ role: 'user', content: '工具轮次已用尽：本轮禁止调用任何工具，必须直接输出最终答案。' })
       }
+      // 缓存安全前缀模式保留与原轮次一致的 tools 清单（仅靠末尾提示约束不调用工具），
+      // 避免末轮删除 tools 定义导致整段前缀缓存未命中。
+      const turnTools = this.cacheStablePrefix ? this.tools.specs() : finalTurn ? [] : this.tools.specs()
       const span = this.telemetry?.startSpan('llm.complete', { runId, turn, provider: this.provider.name })
 
       let response
@@ -247,7 +258,7 @@ export class AgentRuntime {
         llmCalls += 1
         response = await this.provider.complete({
           messages,
-          tools: finalTurn ? [] : this.tools.specs(),
+          tools: turnTools,
           signal
         })
         if (span) this.telemetry?.endSpan(span)

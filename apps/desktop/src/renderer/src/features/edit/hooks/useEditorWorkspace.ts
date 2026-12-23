@@ -20,6 +20,7 @@ import type {
   PlayerStatePayload
 } from '../../../../../shared/player-contract'
 import type { FeatureEventsApi, FeatureShellContext } from '../../../app/feature-types'
+import { requestCloseGuard } from '../../../app/close-guard'
 import type { LogEntry } from '../../../ui/primitives'
 import {
   closeWindowNow,
@@ -450,7 +451,8 @@ const [pxPerSec, setPxPerSec] = useState(100)
     setPendingDiscard(null)
   }, [])
 
-  // 窗口关闭拦截：脏状态下 beforeunload 弹窗；closeWindowNow() 置旁路标记后放行。
+  // 窗口关闭拦截：脏状态下 beforeunload 拦下关闭，确认框交给壳层（任意页面都可见）。
+  // 确认后 closeWindowNow() 置旁路标记再关窗；取消则留在页面。
   // 页面切换不拦（积木常驻、状态不丢）。
   useEffect(() => {
     const handler = (event: BeforeUnloadEvent) => {
@@ -458,8 +460,9 @@ const [pxPerSec, setPxPerSec] = useState(100)
       if (hasUnsavedWork()) {
         event.preventDefault()
         event.returnValue = ''
-        // 自建确认对话框：确认后 closeWindowNow() 置旁路再关窗；取消则留在页面。
-        setPendingDiscard({ label: '关闭窗口将丢弃未保存改动', run: () => closeWindowNow() })
+        // 不能弹在本页内部的 pendingDiscard 里：切到别的页面后本页 display:none，
+        // 对话框会跟着消失，而 beforeunload 仍拦着关窗——表现就是「点 × 没反应」。
+        requestCloseGuard({ label: '关闭窗口将丢弃未保存改动', confirm: () => closeWindowNow() })
       }
     }
     window.addEventListener('beforeunload', handler)

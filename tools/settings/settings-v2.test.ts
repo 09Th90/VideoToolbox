@@ -105,16 +105,74 @@ test('normalizeV2Patch 只夹取已声明数值，不动其它字段', () => {
       mediaEnabled: false,
       thinkRounds: 0,
       clusterEnabled: false,
+      clusterSubModel: '',
+      clusterMaxConcurrency: 0,
       clusterMembers: '',
-      clusterRounds: 1
+      clusterRounds: 1,
+      customReasoningEffort: ''
     }
   }
   const out = normalizeV2Patch(
-    { downloads: { maxConcurrent: 99 }, calibAdvanced: { thinkRounds: 999, clusterRounds: 0 } },
+    {
+      downloads: { maxConcurrent: 99 },
+      calibAdvanced: {
+        thinkRounds: 999,
+        clusterRounds: 0,
+        clusterSubModel: '  deepseek-v4.1-flash-1214$high  ',
+        clusterMaxConcurrency: 99
+      }
+    },
     base
   ) as Record<string, any>
   assert.equal(out.downloads.maxConcurrent, 6)
   assert.equal(out.calibAdvanced.thinkRounds, 64)
-  assert.equal(out.calibAdvanced.clusterRounds, 1)
+  assert.equal(out.calibAdvanced.clusterRounds, 0)
+  const roundsHigh = normalizeV2Patch({ calibAdvanced: { clusterRounds: 99 } }, base) as Record<string, any>
+  assert.equal(roundsHigh.calibAdvanced.clusterRounds, 5)
+  const roundsLow = normalizeV2Patch({ calibAdvanced: { clusterRounds: -3 } }, base) as Record<string, any>
+  assert.equal(roundsLow.calibAdvanced.clusterRounds, 0)
+  assert.equal(out.calibAdvanced.clusterSubModel, 'deepseek-v4.1-flash-1214$high')
+  assert.equal(out.calibAdvanced.clusterMaxConcurrency, 8)
   assert.equal(out.calibAdvanced.maxTokens, 65536, '未提交的输出上限保留基线值（65536 已在 512–1048576 合法区间内）')
+})
+
+test('集群子模型与并发上限：类型校验、上下界夹取', () => {
+  assert.deepEqual(validateV2Patch({ calibAdvanced: { clusterSubModel: 'model$high', clusterMaxConcurrency: 6 } }), [])
+  assert.equal(
+    validateV2Patch({ calibAdvanced: { clusterSubModel: 123 } })[0]?.field,
+    'calibAdvanced.clusterSubModel'
+  )
+  assert.equal(
+    validateV2Patch({ calibAdvanced: { clusterMaxConcurrency: 'many' } })[0]?.field,
+    'calibAdvanced.clusterMaxConcurrency'
+  )
+  assert.deepEqual(validateV2Patch({ calibAdvanced: { customReasoningEffort: 'ultra' } }), [])
+  assert.equal(
+    validateV2Patch({ calibAdvanced: { customReasoningEffort: 123 } })[0]?.field,
+    'calibAdvanced.customReasoningEffort'
+  )
+  const base = {
+    downloads: { maxConcurrent: 2, cookieMode: 'auto' as const, cookieBrowser: 'chrome' as const, cookieFile: '' },
+    calibAdvanced: {
+      contextTokens: 1000000,
+      maxTokens: 65536,
+      mediaEnabled: false,
+      thinkRounds: 0,
+      clusterEnabled: false,
+      clusterSubModel: '',
+      clusterMaxConcurrency: 0,
+      clusterMembers: '',
+      clusterRounds: 1,
+      customReasoningEffort: ''
+    }
+  }
+  const low = normalizeV2Patch({ calibAdvanced: { clusterMaxConcurrency: -3 } }, base) as Record<string, any>
+  assert.equal(low.calibAdvanced.clusterMaxConcurrency, 0)
+  const high = normalizeV2Patch({ calibAdvanced: { clusterMaxConcurrency: 4.9 } }, base) as Record<string, any>
+  assert.equal(high.calibAdvanced.clusterMaxConcurrency, 4)
+  const trimmed = normalizeV2Patch(
+    { calibAdvanced: { customReasoningEffort: '  ultra  ' } },
+    base
+  ) as Record<string, any>
+  assert.equal(trimmed.calibAdvanced.customReasoningEffort, 'ultra')
 })

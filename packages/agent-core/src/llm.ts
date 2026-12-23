@@ -7,6 +7,12 @@ export interface LlmToolSpec {
   parameters: unknown
 }
 
+/**
+ * 思考强度档位：内置文档表按五档 canonical 值映射后传入；
+ * 也允许设置页手动填写的自定义值（如 minimal/none/ultra 或第三方网关自定义档位）原样透传。
+ */
+export type LlmReasoningEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max' | (string & {})
+
 export interface LlmRequest {
   messages: AgentMessage[]
   tools?: LlmToolSpec[]
@@ -21,8 +27,10 @@ export interface LlmRequest {
   timeoutMs?: number
   /** 2026-12-22：按角色下发的隐式思考开关（false → enable_thinking:false；true → enable_thinking:true，省略 temperature）。 */
   thinking?: boolean
-  /** 思考强度档位（仅在 thinking===true 时随请求下发 reasoning_effort）。 */
-  reasoningEffort?: 'low' | 'medium' | 'high'
+  /** 思考强度档位（thinking!==false 时随请求下发 reasoning_effort；thinking===true 时同时发 enable_thinking:true）。 */
+  reasoningEffort?: LlmReasoningEffort
+  /** 可选前缀缓存路由亲和键（端点不支持时自动降级，不影响兼容）。 */
+  promptCacheKey?: string
 }
 
 export interface LlmUsage {
@@ -118,6 +126,8 @@ export interface LlmResponse {
   content: string
   toolCalls: ToolCall[]
   usage?: LlmUsage
+  /** 平台响应里回报的实际服务模型名（可能与请求别名不同）。 */
+  model?: string
 }
 
 export type LlmStreamChunk =
@@ -148,6 +158,8 @@ export type LlmErrorKind =
   | 'invalid_json'
   | 'cancelled'
   | 'timeout'
+  /** 传输层失败（fetch failed / 连接重置 / 响应读取中断）：属于瞬态错误，网关自动重试。 */
+  | 'network'
   | 'http'
   | 'invalid_response'
 
@@ -155,8 +167,10 @@ export class LlmGatewayError extends LlmError {
   readonly kind: LlmErrorKind
   readonly status?: number
   readonly retryAfterMs?: number
+  /** 请求已产生计费/缓存用量但输出被截断等失败时，随错误带回真实用量（便于诚实计量与缓存观测）。 */
+  readonly usage?: LlmUsage
 
-  constructor(kind: LlmErrorKind, message: string, status?: number, retryAfterMs?: number) {
+  constructor(kind: LlmErrorKind, message: string, status?: number, retryAfterMs?: number, usage?: LlmUsage) {
     super(
       kind === 'cancelled' ? 'aborted' : kind === 'invalid_response' || kind === 'invalid_json' ? 'invalid_response' : 'http',
       message
@@ -165,11 +179,12 @@ export class LlmGatewayError extends LlmError {
     this.kind = kind
     this.status = status
     this.retryAfterMs = retryAfterMs
+    this.usage = usage
   }
 
   /** 网关层可自动重试的类别；其余交由工作流决策（裁剪/二分/跳过）。 */
   get retryable(): boolean {
-    if (this.kind === 'rate_limit' || this.kind === 'timeout') return true
+    if (this.kind === 'rate_limit' || this.kind === 'timeout' || this.kind === 'network') return true
     return this.kind === 'http' && this.status !== undefined && this.status >= 500
   }
 }
@@ -231,6 +246,8 @@ export class OpenAiCompatibleProvider implements LlmProvider {
   private readonly defaults: { maxTokens?: number; timeoutMs?: number; cacheUsagePath?: string }
   /** 端点拒绝过大的 max_tokens 后记住它接受的上限（只降后续请求，不改设置）。 */
   private maxTokensCeiling: number | undefined
+  /** 端点拒绝 prompt_cache_key 后记住并静默跳过，避免每次多一次 400 往返。 */
+  private promptCacheKeyRejected = false
 
   constructor(options: {
     baseUrl: string
@@ -287,12 +304,11 @@ export class OpenAiCompatibleProvider implements LlmProvider {
       ...(maxTokens === undefined ? {} : { max_tokens: maxTokens }),
       ...(request.parallelToolCalls === undefined ? {} : { parallel_tool_calls: request.parallelToolCalls }),
       ...(request.thinking === false ? { enable_thinking: false } : {}),
-      ...(request.thinking === true
-        ? {
-            enable_thinking: true,
-            ...(request.reasoningEffort ? { reasoning_effort: request.reasoningEffort } : {})
-          }
+      ...(request.thinking === true ? { enable_thinking: true } : {}),
+      ...(request.thinking !== false && request.reasoningEffort
+        ? { reasoning_effort: request.reasoningEffort }
         : {}),
+      ...(request.promptCacheKey && !this.promptCacheKeyRejected ? { prompt_cache_key: request.promptCacheKey } : {}),
       ...(responseFormat ? { response_format: responseFormat } : {}),
       ...(stream ? { stream: true, stream_options: { include_usage: true } } : {})
     })
@@ -328,7 +344,7 @@ export class OpenAiCompatibleProvider implements LlmProvider {
         if (name === 'TimeoutError' || name === 'AbortError') {
           throw new LlmGatewayError('timeout', `LLM 请求超时：${(error as Error).message}`)
         }
-        throw new LlmGatewayError('http', `LLM 网络错误：${(error as Error).message}`)
+        throw new LlmGatewayError('network', `LLM 网络错误：${(error as Error).message}`)
       }
       if (response.ok) return response
       const text = await response.text().catch(() => '')
@@ -346,6 +362,15 @@ export class OpenAiCompatibleProvider implements LlmProvider {
         this.maxTokensCeiling = maxTokens
         continue
       }
+      if (
+        !this.promptCacheKeyRejected &&
+        request.promptCacheKey &&
+        (response.status === 400 || response.status === 422) &&
+        /prompt_cache_key|cache_key|unknown\s+(?:parameter|field)|extra[_\s-]?forbidden/i.test(text)
+      ) {
+        this.promptCacheKeyRejected = true
+        continue
+      }
       const retryAfter = response.headers?.get?.('retry-after') ?? null
       throw classifyLlmFailure(response.status, text, parseRetryAfter(retryAfter))
     }
@@ -354,6 +379,7 @@ export class OpenAiCompatibleProvider implements LlmProvider {
   async complete(request: LlmRequest): Promise<LlmResponse> {
     const response = await this.post(request, false)
     let payload: {
+      model?: string
       choices?: Array<{
         finish_reason?: string | null
         message?: { content?: string | null; tool_calls?: Array<{ id: string; function: { name: string; arguments: string } }> }
@@ -362,14 +388,19 @@ export class OpenAiCompatibleProvider implements LlmProvider {
     }
     try {
       payload = (await response.json()) as typeof payload
-    } catch {
-      throw new LlmGatewayError('invalid_json', 'LLM 响应不是合法 JSON')
+    } catch (error) {
+      if (request.signal?.aborted) throw new LlmGatewayError('cancelled', 'LLM 请求已取消')
+      if ((error as Error)?.name === 'SyntaxError') {
+        throw new LlmGatewayError('invalid_json', 'LLM 响应不是合法 JSON')
+      }
+      throw new LlmGatewayError('network', `LLM 响应读取中断：${(error as Error).message}`)
     }
     const choice = payload.choices?.[0]
     const message = choice?.message
     if (!message) throw new LlmGatewayError('invalid_response', 'LLM 响应缺少 choices[0].message')
+    const usage = payload.usage ? normalizeUsage(payload.usage, this.defaults.cacheUsagePath) : undefined
     if (choice?.finish_reason === 'length') {
-      throw new LlmGatewayError('truncated', 'LLM 输出被截断（finish_reason=length）')
+      throw new LlmGatewayError('truncated', 'LLM 输出被截断（finish_reason=length）', undefined, undefined, usage)
     }
     const toolCalls: ToolCall[] = (message.tool_calls ?? []).map((call) => {
       let args: unknown = {}
@@ -383,7 +414,8 @@ export class OpenAiCompatibleProvider implements LlmProvider {
     return {
       content: message.content ?? '',
       toolCalls,
-      ...(payload.usage ? { usage: normalizeUsage(payload.usage, this.defaults.cacheUsagePath) } : {})
+      ...(usage ? { usage } : {}),
+      ...(payload.model ? { model: payload.model } : {})
     }
   }
 
@@ -403,6 +435,7 @@ export class OpenAiCompatibleProvider implements LlmProvider {
     let usage: LlmUsage | undefined
     const partial = new Map<number, { id: string; name: string; arguments: string }>()
     let finishReason: string | null | undefined
+    let servedModel: string | undefined
     try {
       for (;;) {
         const { done, value } = await reader.read()
@@ -417,6 +450,7 @@ export class OpenAiCompatibleProvider implements LlmProvider {
           const data = line.slice(5).trim()
           if (data === '[DONE]') continue
           let event: {
+            model?: string
             choices?: Array<{
               finish_reason?: string | null
               delta?: {
@@ -431,6 +465,7 @@ export class OpenAiCompatibleProvider implements LlmProvider {
           } catch {
             continue
           }
+          if (event.model) servedModel = event.model
           if (event.usage) {
             usage = normalizeUsage(event.usage, this.defaults.cacheUsagePath)
           }
@@ -451,6 +486,14 @@ export class OpenAiCompatibleProvider implements LlmProvider {
           }
         }
       }
+    } catch (error) {
+      if (error instanceof LlmGatewayError) throw error
+      if (request.signal?.aborted) throw new LlmGatewayError('cancelled', 'LLM 请求已取消')
+      const name = (error as Error)?.name
+      if (name === 'TimeoutError' || name === 'AbortError') {
+        throw new LlmGatewayError('timeout', `LLM 流式请求超时：${(error as Error).message}`)
+      }
+      throw new LlmGatewayError('network', `LLM 流式连接中断：${(error as Error).message}`)
     } finally {
       reader.releaseLock()
     }
@@ -468,7 +511,7 @@ export class OpenAiCompatibleProvider implements LlmProvider {
         }
         return { id: call.id, name: call.name, arguments: args }
       })
-    const full: LlmResponse = { content, toolCalls, ...(usage ? { usage } : {}) }
+    const full: LlmResponse = { content, toolCalls, ...(usage ? { usage } : {}), ...(servedModel ? { model: servedModel } : {}) }
     for (const call of toolCalls) yield { type: 'tool_call', call }
     yield { type: 'done', response: full }
   }

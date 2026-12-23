@@ -24,6 +24,7 @@ import {
   resetDiscoverCache
 } from '../../apps/desktop/src/main/services/ai-discover'
 import {
+  readCalibAiRoles,
   readCalibContextTokens,
   resolveCalibMaxOutputTokens
 } from '../../apps/desktop/src/main/services/calib-ai-config'
@@ -103,7 +104,8 @@ test('端点无 metadata / 失败 / 空列表 → fallback 明示，不假装端
     assert.equal(noMeta.ok, true)
     assert.equal(noMeta.source, 'fallback')
     assert.equal(noMeta.discovered?.contextTokens, 128000)
-    assert.deepEqual(noMeta.discovered?.efforts, ['low', 'medium', 'high'])
+    // deepseek-chat 未收录官方 reasoning_effort 档位文档，不猜测档位。
+    assert.deepEqual(noMeta.discovered?.efforts, [])
 
     resetDiscoverCache()
     const failed = await discoverAiModels({}, { fetchImpl: async () => jsonResponse({ error: 'nope' }, 401) })
@@ -343,6 +345,47 @@ test('ai.contextTokens 补丁校验：整数 0–2000000；ai.discovered 不可�
     assert.equal(bad.ok, false)
     const readonly = await patchSettings({ ai: { discovered: { model: 'x' } } as never })
     assert.equal(readonly.ok, false)
+  } finally {
+    store.restore()
+  }
+})
+
+test('校准角色思考强度：按当前模型官方文档映射，不再把 xhigh/max 压成 high', () => {
+  const store = tempStore()
+  try {
+    applySettingsRequest({
+      ai: {
+        baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+        textModel: 'deepseek-v4.1-flash-1214',
+        secret: 'sk-test-0123456789'
+      }
+    })
+    assert.equal(
+      readCalibAiRoles({ env: { VT_CALIB_REASONING_EFFORT: 'max', VT_CALIB_THINKING: '1' } }).roles.proposer
+        ?.reasoningEffort,
+      'max'
+    )
+    assert.equal(
+      readCalibAiRoles({ env: { VT_CALIB_REASONING_EFFORT: 'xhigh', VT_CALIB_THINKING: '1' } }).roles.proposer
+        ?.reasoningEffort,
+      'high'
+    )
+
+    // 换模型后同一份设置值按新模型文档映射：Qwen3.8 的 high 落到 xhigh。
+    applySettingsRequest({ ai: { textModel: 'qwen3.8-flash' } })
+    assert.equal(
+      readCalibAiRoles({ env: { VT_CALIB_REASONING_EFFORT: 'high', VT_CALIB_THINKING: '1' } }).roles.proposer
+        ?.reasoningEffort,
+      'xhigh'
+    )
+
+    // 未收录档位的模型不下发 reasoning_effort，避免端点 400。
+    applySettingsRequest({ ai: { textModel: 'qwen3.7-plus' } })
+    assert.equal(
+      readCalibAiRoles({ env: { VT_CALIB_REASONING_EFFORT: 'max', VT_CALIB_THINKING: '1' } }).roles.proposer
+        ?.reasoningEffort,
+      undefined
+    )
   } finally {
     store.restore()
   }

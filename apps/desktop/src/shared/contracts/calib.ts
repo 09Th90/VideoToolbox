@@ -172,6 +172,8 @@ export type CalibAgentEventType =
   | 'commit'
   | 'validation'
   | 'consistency'
+  | 'media.status'
+  | 'media.tool.called'
   | 'resumed'
   | 'job.done'
   | 'job.failed'

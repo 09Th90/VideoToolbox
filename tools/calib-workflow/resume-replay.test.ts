@@ -199,3 +199,132 @@ test('续跑回放：带 acceptedOverrides 重新校验/提交，chunk-001 不�
     fs.rmSync(temp, { recursive: true, force: true })
   }
 })
+
+test('续跑 P0-1：retrySkipped 遇到 skipped 块不再 break，其后已提交块直接重放不重跑', async () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-resume-p01-'))
+  try {
+    const sourcePath = path.join(temp, 'source.srt')
+    const sourceText =
+      '1\n00:00:01,000 --> 00:00:03,000\nOne.\n一\n\n' +
+      '2\n00:00:04,000 --> 00:00:06,000\nTwo.\n二\n\n' +
+      '3\n00:00:07,000 --> 00:00:09,000\nThree.\n三\n'
+    fs.writeFileSync(sourcePath, sourceText, 'utf8')
+    const sourceSha256 = createHash('sha256').update(fs.readFileSync(sourcePath)).digest('hex')
+
+    const oldRunId = 'lineage:R1:oldrun02'
+    const eventsPath = path.join(temp, 'run.events.jsonl')
+    const seed = [
+      {
+        type: 'run.started',
+        at: '2026-12-22T02:00:00.000Z',
+        runId: oldRunId,
+        data: { sourcePath, sourceSha256, subtitleId: 'sub-old', workDir: temp }
+      },
+      {
+        type: 'chunk.skipped',
+        at: '2026-12-22T02:02:00.000Z',
+        runId: oldRunId,
+        chunkId: 'chunk-001',
+        data: { reason: '上次超时跳过' }
+      },
+      {
+        type: 'step.finished',
+        at: '2026-12-22T02:04:00.000Z',
+        runId: oldRunId,
+        state: 'COMMIT',
+        chunkId: 'chunk-002',
+        data: {
+          subtitleId: 'sub-old',
+          runId: oldRunId,
+          textHash: 'hash-chunk-002',
+          changes: [{ cueIndex: 2, text: '二（已提交）' }],
+          idempotencyKey: `${oldRunId}:chunk-002:seedkey:def`,
+          revision: 1,
+          committed: 1
+        }
+      }
+    ]
+    fs.writeFileSync(eventsPath, `${seed.map((event) => JSON.stringify(event)).join('\n')}\n`, 'utf8')
+
+    const cuesMap: Record<string, Array<{ cueIndex: number; timing: string; lines: string[] }>> = {
+      'chunk-001': [{ cueIndex: 1, timing: '00:00:01,000 --> 00:00:03,000', lines: ['One.', '一'] }],
+      'chunk-002': [{ cueIndex: 2, timing: '00:00:04,000 --> 00:00:06,000', lines: ['Two.', '二'] }],
+      'chunk-003': [{ cueIndex: 3, timing: '00:00:07,000 --> 00:00:09,000', lines: ['Three.', '三'] }]
+    }
+    const port: CalibToolPort = {
+      async start() {},
+      async close() {},
+      async callTool<T = unknown>(name: string, args: Record<string, unknown>): Promise<T> {
+        if (name === 'calib_session_open') return { sessionId: 's2', cueCount: 3 } as T
+        if (name === 'calib_plan') {
+          return {
+            sessionId: 's2',
+            count: 3,
+            chunks: [
+              { chunkId: 'chunk-001', startIndex: 1, endIndex: 1, cueCount: 1 },
+              { chunkId: 'chunk-002', startIndex: 2, endIndex: 2, cueCount: 1 },
+              { chunkId: 'chunk-003', startIndex: 3, endIndex: 3, cueCount: 1 }
+            ]
+          } as T
+        }
+        if (name === 'calib_chunk_context') {
+          const chunkId = String(args.chunkId)
+          return {
+            sessionId: 's2',
+            chunkId,
+            mode: 'test',
+            cues: cuesMap[chunkId] ?? [],
+            glossary: [],
+            validationToken: `tok-${chunkId}`,
+            engine: 'delegate'
+          } as T
+        }
+        if (name === 'calib_validate_change') return { ok: true, errors: [], violations: [] } as T
+        if (name === 'calib_commit_chunk') {
+          return {
+            ok: true,
+            sessionId: 's2',
+            chunkId: String(args.chunkId),
+            committed: (args.changes as unknown[] | undefined)?.length ?? 0,
+            revision: 1
+          } as T
+        }
+        if (name === 'calib_finalize') {
+          const outPath = path.join(String(args.outPath))
+          fs.mkdirSync(path.dirname(outPath), { recursive: true })
+          fs.writeFileSync(outPath, sourceText, 'utf8')
+          return { outputPath: outPath, sha256: 'out-sha', cueCount: 3, changedCues: 2 } as T
+        }
+        if (name === 'calib_verify') {
+          return { ok: true, errors: [], outputPath: String(args.outputPath), sha256: 'out-sha' } as T
+        }
+        throw new Error(`unexpected tool ${name}`)
+      }
+    }
+
+    const proposed: string[] = []
+    const proposer: CalibProposer = {
+      async propose(input: ProposeInput): Promise<ProposedChange[]> {
+        proposed.push(input.chunk.chunkId)
+        return []
+      }
+    }
+
+    const report = await new CalibWorkflow({
+      sourcePath,
+      mode: 'test',
+      workDir: temp,
+      maxCues: 1,
+      maxChars: 1000,
+      retrySkipped: true,
+      proposer,
+      createPort: () => port
+    }).run()
+
+    assert.equal(report.verify.ok, true)
+    assert.equal(report.replayedCommits, 1)
+    assert.deepEqual(proposed, ['chunk-001', 'chunk-003'], 'chunk-002 已提交必须跳过，不得被重跑覆盖')
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true })
+  }
+})

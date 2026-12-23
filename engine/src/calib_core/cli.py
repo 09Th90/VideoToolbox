@@ -10,7 +10,7 @@ import shutil
 import sys
 import unicodedata
 from ._doc import USAGE_DOC
-from .data.modes import AK_INFO, AK_KO_INFO, ARCAK_AMIYA_INFO, ARCAK_AMIYA_OVERRIDES_SRC, ENDO_INFO, KO_INFO, MODE_REGISTRY, PGR_INFO, PGR_OVERRIDES_SRC, WWOC_INFO, WW38_INFO, WW38_OVERRIDES_SRC, WW38B_INFO, WW38B_OVERRIDES_SRC, WW38H_INFO, WW38H_OVERRIDES_SRC, WW38_J_INFO, WW38_J_OVERRIDES_SRC, WW40_INFO, WW40_OVERRIDES_SRC, WW40IGN_INFO, WW40IGN_OVERRIDES_SRC, WW40JA_INFO, WW40JA_OVERRIDES_SRC, WW40KO_INFO, WW40KO_OVERRIDES_SRC, WW40REVEAL_INFO, WW40REVEAL_OVERRIDES_SRC, WW40SP_INFO, WW40SP_OVERRIDES_SRC, WUSOL_INFO, WUSOL_OVERRIDES_SRC, WUWAALL_INFO, WUWAALL_OVERRIDES_SRC, ZHO_INFO, _MODE_FLAGS, _RERUN, normalize_mode
+from .data.modes import AK_INFO, AK_KO_INFO, ARCAK_AMIYA_INFO, ARCAK_AMIYA_OVERRIDES_SRC, ENDO_INFO, KO_INFO, MODE_REGISTRY, PGR_INFO, PGR_OVERRIDES_SRC, WWOC_INFO, WW38_INFO, WW38_OVERRIDES_SRC, WW38B_INFO, WW38B_OVERRIDES_SRC, WW38H_INFO, WW38H_OVERRIDES_SRC, WW38_J_INFO, WW38_J_OVERRIDES_SRC, WW40_INFO, WW40_OVERRIDES_SRC, WW40IGN_INFO, WW40IGN_OVERRIDES_SRC, WW40JA_INFO, WW40JA_OVERRIDES_SRC, WW40KO_INFO, WW40KO_OVERRIDES_SRC, WW40REVEAL_INFO, WW40REVEAL_OVERRIDES_SRC, WW40SP_INFO, WW40SP_OVERRIDES_SRC, WW40ANNA_INFO, WW40ANNA_OVERRIDES_SRC, WUSOL_INFO, WUSOL_OVERRIDES_SRC, WUWAALL_INFO, WUWAALL_OVERRIDES_SRC, ZHO_INFO, _MODE_FLAGS, _RERUN, normalize_mode
 from .engine import _load_override_tsv, process
 from .coldstart import _cmd_coldstart, _cmd_terms_ingest
 from .format import _cmd_flow, _cmd_length, _cmd_rewrap, _cmd_stabilize
@@ -176,6 +176,8 @@ def main_argv(argv=None):
              "wuwa-40vs": "鸣潮-4.0对原神论战 (BILINGUAL_TERMS + CONTEXT_MAP + 侧车 {} 条)".format(
                  len(bi_override) if bi_override else 0),
              "wuwa-40sp": "鸣潮-4.0前瞻通讯 (BILINGUAL_TERMS + CONTEXT_MAP + 侧车 {} 条)".format(
+                 len(bi_override) if bi_override else 0),
+             "wuwa-40anna": "鸣潮-4.0安娜直播reaction (BILINGUAL_TERMS + CONTEXT_MAP + 侧车 {} 条)".format(
                  len(bi_override) if bi_override else 0),
              "wuwa-showcase": "鸣潮-全角色战斗演示 (BILINGUAL_TERMS ∪ WWSHOWCASE_TERMS + 侧车 {} 条)".format(
                  len(bi_override) if bi_override else 0),

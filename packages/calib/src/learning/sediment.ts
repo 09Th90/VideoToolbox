@@ -64,6 +64,31 @@ export function diffSegment(oldLine: string, newLine: string): { oldSeg: string;
   return { oldSeg, newSeg }
 }
 
+const STOPWORD_TERMS = new Set([
+  '的', '了', '着', '过', '用', '在', '是', '有', '也', '就', '都', '而', '并', '和', '与',
+  '这', '那', '个', '它', '他', '她', '我', '你', '们', '来', '去', '要', '会', '能', '说',
+  '把', '被', '让', '给', '从', '到', '为', '以', '对', '中', '上', '下', '不', '没', '很',
+  '认为', '觉得', '没有', '一个', '没有一个', '这个', '那个', '我们', '他们', '你们'
+])
+
+/** 确定性沉淀候选过滤：剔除 ASR 脏字符、单字/停用词与过长整句。 */
+export function isValidSedimentCandidate(oldSeg: string, newSeg: string): boolean {
+  const term = oldSeg.trim()
+  const official = newSeg.trim()
+  if (!term || !official || term === official) return false
+  // 连续 > 属于 ASR 说话人脏前缀（如 >>>> / >>>>>>）。
+  if (/>>/.test(term) || />>/.test(official)) return false
+  // 过长或包含句末标点视为整句碎片，不作为术语候选。
+  if (term.length > 20 || official.length > 24) return false
+  if (/[。！？!?；;]/.test(term) || /[。！？!?；;]/.test(official)) return false
+  // 单字汉字/符号或高频停用词。
+  if (term.length < 2 && /[\u3400-\u9fff]/.test(term)) return false
+  if (STOPWORD_TERMS.has(term) || STOPWORD_TERMS.has(official)) return false
+  // 剔除纯标点/空白。
+  if (/^[\s.,:;!?'"，。：；！？“”‘’、—…\-()\[\]{}]+$/.test(term)) return false
+  return true
+}
+
 export function sedimentTerms(input: SedimentInput): SedimentResult {
   const sourceByIndex = new Map(input.sourceCues.map((cue) => [cue.cueIndex, cue.text]))
   const canon = [...new Set(input.canonicals.filter((term) => term.length >= 2))].sort(
@@ -84,6 +109,7 @@ export function sedimentTerms(input: SedimentInput): SedimentResult {
     for (let i = 0; i < oldLines.length; i += 1) {
       const seg = diffSegment(oldLines[i], newLines[i])
       if (!seg) continue
+      if (!isValidSedimentCandidate(seg.oldSeg, seg.newSeg)) continue
       const hit = canon.find((term) => seg.newSeg.includes(term))
       if (!hit) continue
       const key = `${input.mode}|${seg.oldSeg}|${seg.newSeg}`

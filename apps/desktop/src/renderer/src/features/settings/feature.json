@@ -109,6 +109,11 @@
     "calibAdvanced.mediaEnabled",
     "calibAdvanced.thinkRounds",
     "calibAdvanced.clusterEnabled",
+    "calibAdvanced.clusterSubModel",
+    "calibAdvanced.clusterMaxConcurrency",
+    "calibAdvanced.clusterMembers",
+    "calibAdvanced.clusterRounds",
+    "calibAdvanced.customReasoningEffort",
     "update.checkAtStartup",
     "update.mica"
   ],

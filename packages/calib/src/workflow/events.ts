@@ -12,6 +12,8 @@ export type WorkflowEventType =
   | 'chunk.skipped'
   // 本块中尝试改写上一轮已采纳文本的条目被丢弃（保留其它有效改动，不整块失败）。
   | 'chunk.prev_conflict'
+  // P1-1：重试耗尽时仅剔除违规 cue（回退原字幕），保留其余合法改动提交。
+  | 'chunk.partial_drop'
   // 运行级 token 预算耗尽导致的跳过（不写入 chunk.skipped 检查点，续跑可重试）。
   | 'chunk.budget_skipped'
   | 'validation.adjudicated'

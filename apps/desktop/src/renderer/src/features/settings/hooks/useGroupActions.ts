@@ -29,6 +29,9 @@ import type { SettingsField, SettingsGroup, SettingsValue } from '../schema/type
 /** 界面 / 外观两组：改一下就写盘，不用再点「保存并应用」。 */
 const AUTO_APPLY_GROUPS: ReadonlySet<string> = new Set(['appearance', 'ui'])
 
+/** 这些组里的布尔开关改动后立即防抖写盘，避免用户误以为开关本身会自动固化。 */
+const AUTO_SAVE_BOOLEAN_GROUPS: ReadonlySet<string> = new Set(['calib'])
+
 /** 拖动滑杆会连续触发 change，合并成一次写盘，避免每 1% 都打一次 IPC。 */
 const AUTO_APPLY_DELAY = 220
 
@@ -199,9 +202,12 @@ export function useGroupActions(context: GroupActionsContext) {
       .catch(() => undefined)
   }
 
-  /** 界面 / 外观的字段改动后防抖合并，再走一次静默保存。 */
-  function scheduleAutoSave(group: SettingsGroup): void {
-    if (!AUTO_APPLY_GROUPS.has(group.id) || isGroupLocked(group)) return
+  /** 界面 / 外观字段或校准布尔开关改动后防抖合并，再走一次静默保存。 */
+  function scheduleAutoSave(group: SettingsGroup, field?: SettingsField): void {
+    const autoApply =
+      AUTO_APPLY_GROUPS.has(group.id) ||
+      (field?.type === 'boolean' && AUTO_SAVE_BOOLEAN_GROUPS.has(group.id))
+    if (!autoApply || isGroupLocked(group)) return
     const timer = autoSaveTimers.current[group.id]
     if (timer) window.clearTimeout(timer)
     autoSaveTimers.current[group.id] = window.setTimeout(() => {
@@ -244,8 +250,8 @@ export function useGroupActions(context: GroupActionsContext) {
         delete next[owner.id]
         return next
       })
-      // 界面 / 外观：改一下就写盘，滑杆拖动当场见效，不用再点「保存并应用」。
-      scheduleAutoSave(owner)
+      // 界面 / 外观 / 校准布尔开关：改一下就写盘，不用再点「保存并应用」。
+      scheduleAutoSave(owner, field)
     }
   }
 

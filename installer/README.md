@@ -4,7 +4,7 @@
 
 ## 现行：轻量化在线安装器（v4.28.0 起）
 
-在线安装器只负责“拉源码 → 引导 Node.js → 安装依赖并构建 → 写入启动脚本/快捷方式/卸载项”。它**不内置** Electron 发行包、ASAR、Python 解释器、ffmpeg / ffprobe / yt-dlp / mpv、本地模型或 `engine/tools` 运行时。Windows 安装包为单文件 `视频工具箱TS_Setup_v4.29.0.exe`（336,384 字节，约 328.5 KiB）。
+在线安装器只负责“拉源码 → 引导 Node.js → 安装依赖并构建 → 写入启动脚本/快捷方式/卸载项”。它**不内置** Electron 发行包、ASAR、Python 解释器、ffmpeg / ffprobe / yt-dlp / mpv、本地模型或 `engine/tools` 运行时。Windows 安装包为单文件 `视频工具箱TS_Setup_v4.30.0.exe`（大小与 SHA-256 见 v4.30.0 发布说明）。
 
 ### 文件与平台
 
@@ -27,7 +27,7 @@ pwsh -NoProfile -File .\installer\build-online.ps1
 可选参数：
 
 - `-RepoUrl "https://github.com/09Th90/VideoToolbox"`：覆盖默认源码仓库地址（默认取 `BuildInfo.DefaultRepoUrl`）。
-- `-GitRef "v4.29.0"`：覆盖默认目标标签；默认取根 `package.json` 版本对应的 `v<version>`。
+- `-GitRef "v4.30.0"`：覆盖默认目标标签；默认取根 `package.json` 版本对应的 `v<version>`。
 - `-OutputDir "D:\somewhere"`：覆盖输出目录；默认 `dist\installer\v<version>`。
 
 产物位于 `dist\installer\v<version>\`：
@@ -39,7 +39,7 @@ pwsh -NoProfile -File .\installer\build-online.ps1
 | `SHA256SUMS.txt` | 安装器字节数与 SHA-256 清单 |
 | `build-report.json` | 构建元数据：版本、tag、`sourceCommit`、安装器大小/哈希、平台列表、`includesLocalModels=false` 等 |
 
-`v4.29.0` 安装器 SHA-256：`de93c8993440eaf518353b712ef3214be104f09fccb2298ac64b56b01af4d43c`；`install.sh` SHA-256：`3ad6c5f4b242cf7f9587b2db1b7035677eba200c54a47dbe23325c1fedc4bf88`。
+`v4.30.0` 安装器大小与 SHA-256 见 [发布说明](../docs/release/v4.30.0-dev.md)（构建后回填）。
 
 ### 部署内容与默认目录
 
@@ -51,14 +51,14 @@ pwsh -NoProfile -File .\installer\build-online.ps1
 - **快捷方式**：Windows 创建桌面 `视频工具箱.lnk`、开始菜单 `视频工具箱\视频工具箱.lnk` 与 `卸载视频工具箱.lnk`（可在向导中关闭）；POSIX 写入 `start-video-toolbox.sh` 与 `~/.local/share/applications/video-toolbox.desktop`。
 - **用户数据**：运行期收口到 `<安装目录>\userData`；覆盖安装保留，卸载默认保留，只有显式 `/DELETEDATA` 才删除。安装时另写 `HKCU\Software\VideoToolbox\VideoToolbox` 记录安装路径。
 - **安装回执**：`<安装目录>\installer-receipt.txt` 记录部署文件、快捷方式、回执/卸载器与注册表项；再次安装或卸载按回执清理旧文件。
-- **版本核对**：安装器文件属性 FileVersion = `4.29.0.0`；安装目录 `package.json` / `apps/desktop/package.json` 的版本与发布 tag 一致。`build-report.json` 与 `SHA256SUMS.txt` 位于安装器发布目录；安装后的应用目录不生成它们。
+- **版本核对**：安装器文件属性 FileVersion = `4.30.0.0`；安装目录 `package.json` / `apps/desktop/package.json` 的版本与发布 tag 一致。`build-report.json` 与 `SHA256SUMS.txt` 位于安装器发布目录；安装后的应用目录不生成它们。
 
 ### 静默命令行
 
 安装：
 
 ```powershell
-.\视频工具箱TS_Setup_v4.29.0.exe /S /DIR="D:\VideoToolbox TS" /LOG="%TEMP%\vt-install.log"
+.\视频工具箱TS_Setup_v4.30.0.exe /S /DIR="D:\VideoToolbox TS" /LOG="%TEMP%\vt-install.log"
 ```
 
 | 参数 | 作用 |

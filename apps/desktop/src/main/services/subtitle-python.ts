@@ -366,6 +366,8 @@ function calibSnapshot(deps: SubtitleAdapterDeps): CalibConfigSnapshot | null {
     mediaEnabled: asBoolean(advanced.mediaEnabled),
     thinkRounds: asInteger(advanced.thinkRounds),
     clusterEnabled: asBoolean(advanced.clusterEnabled),
+    clusterSubModel: asString(advanced.clusterSubModel),
+    clusterMaxConcurrency: asInteger(advanced.clusterMaxConcurrency),
     clusterMembers: asString(advanced.clusterMembers),
     clusterRounds: asInteger(advanced.clusterRounds),
     customPrompt: asString(subtitle.customPrompt)
@@ -384,6 +386,8 @@ interface CalibConfigSnapshot {
   mediaEnabled: boolean
   thinkRounds: number
   clusterEnabled: boolean
+  clusterSubModel: string
+  clusterMaxConcurrency: number
   clusterMembers: string
   clusterRounds: number
   customPrompt: string
@@ -404,6 +408,8 @@ const CALIB_UNSUPPORTED_REASONS: ReadonlyArray<{ key: string; reason: string }> 
   { key: 'thinkRounds', reason: '思考轮次由引擎内部兜底与设置仓库控制，CLI 不随作业下发' },
   { key: 'clusterEnabled', reason: '旧版单次 CLI 进程不支持多模型协作；Host v3 校准链路已支持集群多成员轮转并发加速' },
   { key: 'clusterMembers', reason: '旧版单次 CLI 进程不读取；Host v3 校准链路已支持读取并轮转分发' },
+  { key: 'clusterSubModel', reason: '旧版单次 CLI 进程不读取；Host v3 校准链路已支持子模型默认配置与成员覆盖' },
+  { key: 'clusterMaxConcurrency', reason: '旧版单次 CLI 进程不读取；Host v3 校准链路已支持按并发上限调度' },
   { key: 'clusterRounds', reason: '旧版单次 CLI 进程不读取；Host v3 校准链路默认按并发加速而非多轮评审执行' },
   { key: 'mediaEnabled', reason: '音画证据需在页面选择证据媒体文件；开关本身不是路径，CLI mediaPath 无法据此取值' }
 ]
@@ -473,6 +479,8 @@ export async function calibrateSubtitle(
       'maxTokens',
       'thinkRounds',
       'clusterEnabled',
+      'clusterSubModel',
+      'clusterMaxConcurrency',
       'clusterMembers',
       'clusterRounds',
       'mediaEnabled'
@@ -608,6 +616,8 @@ export async function calibrateAiSubtitle(
       'maxTokens',
       'thinkRounds',
       'clusterEnabled',
+      'clusterSubModel',
+      'clusterMaxConcurrency',
       'clusterMembers',
       'clusterRounds',
       'mediaEnabled'

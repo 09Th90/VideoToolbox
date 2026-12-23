@@ -21,6 +21,14 @@ export { FeaturePageHost, forgetLazyPage } from './feature-page'
 export { createFeatureEvents } from './feature-events'
 export { useFeatureConfig } from './feature-config'
 export { parseFeatureManifest, parsePluginManifest } from './feature-manifest'
+export {
+  confirmCloseGuard,
+  dismissCloseGuard,
+  getCloseGuardSnapshot,
+  requestCloseGuard,
+  subscribeCloseGuard
+} from './close-guard'
+export type { CloseGuardRequest } from './close-guard'
 
 export type {
   FeatureConfigApi,

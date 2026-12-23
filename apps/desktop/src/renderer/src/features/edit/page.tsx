@@ -8,9 +8,10 @@
  * - 快捷键全集见 hooks/useEditorShortcuts（焦点在输入框时让位）；
  * - 拖拽视频 / 字幕进窗口：路径由壳层 filePathForDroppedFile 注入。
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { DragEvent as ReactDragEvent } from 'react'
 import type { FeaturePageProps } from '../../app/feature-types'
+import { getCloseGuardSnapshot, subscribeCloseGuard } from '../../app/close-guard'
 import { Btn, Modal } from '../../ui/primitives'
 import { useEditorWorkspace } from './hooks/useEditorWorkspace'
 import { usePlayerRect } from './hooks/usePlayerRect'
@@ -41,6 +42,8 @@ export function EditFeaturePage({
   const [composeOpen, setComposeOpen] = useState(false)
   const hostRef = useRef<HTMLDivElement>(null)
   const pageRef = useRef<HTMLElement>(null)
+  // 关窗确认框在壳层渲染；订阅一份以便模态弹出时收起原生播放子窗（否则 mpv 画面压在确认框上）。
+  const closeGuardOpen = useSyncExternalStore(subscribeCloseGuard, getCloseGuardSnapshot, getCloseGuardSnapshot)
   /**
    * 快捷键挂在 section 的 onKeyDown 上，只有页面拿到焦点才会冒泡到这里。
    * 从侧边栏点进来时焦点留在导航按钮上，空格 / ← → / Del 全部沉底——
@@ -59,7 +62,7 @@ export function EditFeaturePage({
     active,
     live: workspace.playerStatus === 'ready',
     // 模态是 DOM 层，压不住原生子窗，只能让子窗暂时消失（见 usePlayerRect 注释）。
-    obscured: Boolean(workspace.exportOpen) || composeOpen || workspace.discardOpen,
+    obscured: Boolean(workspace.exportOpen) || composeOpen || workspace.discardOpen || closeGuardOpen !== null,
     aspect: workspace.aspect
   })
 

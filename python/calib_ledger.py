@@ -479,7 +479,7 @@ class RevisionLedger:
         kind: str = "commit",
     ) -> dict[str, Any]:
         """Commit changes atomically to the ledger with idempotency, stateToken, and protection checks."""
-        if mode not in ("merge", "replaceChunk"):
+        if mode not in ("merge", "replaceChunk", "patch"):
             return {"ok": False, "error": "INVALID_MODE", "message": f"未知提交模式：{mode}"}
         with self._lock:
             # 1. Persistent idempotency check
@@ -527,6 +527,16 @@ class RevisionLedger:
                         new_txt = change_map[idx]
                     else:
                         new_txt = first_before.get(idx, self.base_cues.get(idx, cur_txt))
+                    if new_txt != cur_txt:
+                        before_list.append([idx, cur_txt])
+                        after_list.append([idx, new_txt])
+                        write_set.append(idx)
+            elif mode == "patch":
+                # Targeted repair on an already-committed chunk: only update specified cues,
+                # never reverting untouched cues in the chunk.
+                for idx in sorted(change_map.keys()):
+                    cur_txt = self.current_cue_text(idx)
+                    new_txt = change_map[idx]
                     if new_txt != cur_txt:
                         before_list.append([idx, cur_txt])
                         after_list.append([idx, new_txt])

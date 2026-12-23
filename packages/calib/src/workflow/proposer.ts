@@ -67,6 +67,10 @@ export interface AdjudicateInput {
   maxOverrides?: number
   /** 同一块上一次裁断仍被拒时的纠偏提示（第二次裁断专用）。 */
   previousAttempt?: { decision: 'override' | 'revise'; errors: string[] }
+  /** v1.2：全文前缀包；提供时裁断请求与提议请求共用同一 system + 稳定前缀（享受前缀缓存）。 */
+  fullContext?: FullContextBundle
+  /** 全片一次性专名证据表文本（run 级）；与 fullContext 一同进入共享前缀。 */
+  globalEvidenceText?: string
 }
 
 /** 单次禁工具裁断：override=带证明接受 soft 违规；revise=按更小改动重写。 */
@@ -109,6 +113,10 @@ export interface FullContextBundle {
   knowledgeOfficial?: string
   overviewText: string
   prefixHash: string
+  /** 稳定前缀各层合计 token（字幕 + 总纲 + 全局证据表）；缺省时由 runner 兜底估算。 */
+  prefixTokens?: number
+  /** 并入稳定前缀的全局专名证据表（run 级）；各块逐字节一致，进入前缀缓存。 */
+  evidenceText?: string
 }
 
 export interface PreviousChangeText {
@@ -116,6 +124,25 @@ export interface PreviousChangeText {
   cueIndex: number
   text: string
   textHash: string
+}
+
+/** 音画证据单次调用审计（不记录证据正文，避免报告膨胀）。 */
+export interface MediaCallRecord {
+  tool: 'extract_audio' | 'extract_frames' | string
+  startSeconds?: number
+  durationSeconds?: number
+  times?: number[]
+  available?: boolean
+  ms: number
+  error?: string
+}
+
+export interface MediaUsageSummary {
+  calls: number
+  available: number
+  unavailable: number
+  byTool: Record<string, { calls: number; available: number; unavailable: number; ms: number }>
+  lastError?: string
 }
 
 /** 单次 propose 的阶段耗时与用量，用于定位瓶颈。 */
@@ -143,6 +170,26 @@ export interface ProposeProfile {
   verifyAttempts?: number
   cacheHitRate?: number
   reasoningTokens?: number
+  /** 本次 propose 注入的 digest 估算 token 数（观测动态后缀占比）。 */
+  digestTokens?: number
+  /** 单发（single-shot）本身耗时与失败原因；失败回退工具循环时用于定位（截断/超时/网络）。 */
+  singleShotMs?: number
+  singleShotError?: string
+  singleShotMaxTokens?: number
+  /** 单发尝试次数（含截断后提额重试）。 */
+  singleShotAttempts?: number
+  /** 本块模型实际发起过的音画证据调用（审计用，不含证据正文）。 */
+  mediaCalls?: MediaCallRecord[]
+}
+
+/** 前缀缓存预热探针结果（由 runner 记入 plan.cache 事件）。 */
+export interface WarmPrefixResult {
+  ok: boolean
+  ms: number
+  promptTokens?: number
+  cachedTokens?: number
+  cacheObservable?: boolean
+  error?: string
 }
 
 export interface CalibProposer {
@@ -155,6 +202,12 @@ export interface CalibProposer {
   evidenceStats?(): { candidates: number; kbHits: number; webHits: number; unresolved: number } | null
   /** 最近一次 propose 的耗时/请求画像（并发时必须每个 worker 一个实例）。 */
   lastProfile?(): ProposeProfile | null
+  /** v1.2：发送极短预热请求，把同一 system + 稳定前缀写入端点缓存（只写缓存，不参与正文生成）。 */
+  warmPrefix?(input: {
+    fullContext: FullContextBundle
+    globalEvidenceText?: string
+    signal?: AbortSignal
+  }): Promise<WarmPrefixResult>
 }
 
 export interface ProposerUsage {
@@ -169,6 +222,22 @@ export interface ProposerUsage {
       cacheObservable?: boolean
       errors: number
       retries: number
+      completedRequests?: number
+      timeouts?: number
+      unaccountedTimeouts?: number
+      servedModels?: Record<string, number>
+      byModel?: Record<
+        string,
+        {
+          requests: number
+          completedRequests: number
+          promptTokens: number
+          completionTokens: number
+          cachedPromptTokens: number
+          timeouts: number
+          unaccountedTimeouts: number
+        }
+      >
     }
   >
   context: {
@@ -179,16 +248,25 @@ export interface ProposerUsage {
     spilled: number
   }
   toolCalls: number
+  /** 音画证据调用汇总（仅 AgentProposer 有媒体工具时出现）。 */
+  media?: MediaUsageSummary
 }
 
 const CJK = /[\u3400-\u9fff\uf900-\ufaff]/
 const HANGUL = /[\uac00-\ud7af\u1100-\u11ff\u3130-\u318f]/
 const LATIN = /[A-Za-z]/g
 const ALPHA = /\p{L}/gu
+/**
+ * 中文/全角标点（。、《》「」？！，：；（）等）。
+ * 纯拉丁中文行没有汉字，但带这些标点仍是中文行（如「Wooling。」「Exorder。」），
+ * 不能被当成英文参考行——与权威引擎 calib_core.text._split_cue_text 的中文标点
+ * 兜底口径一致。排除 U+3000 全角空格及全角字母/数字/半角片假名，避免误伤英文参考行。
+ */
+const CJK_PUNCT = /[\u3001-\u303f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65]/
 
 export function isEnglishLine(line: string): boolean {
   const text = line.trim()
-  if (!text || CJK.test(text)) return false
+  if (!text || CJK.test(text) || CJK_PUNCT.test(text)) return false
   const latin = text.match(LATIN)?.length ?? 0
   const alpha = text.match(ALPHA)?.length ?? 0
   return latin > 0 && alpha > 0 && latin / alpha >= 0.8

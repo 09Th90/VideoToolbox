@@ -5,7 +5,7 @@
  * 运行：npx tsx src/renderer/src/features/settings/verify/schema-smoke.mts
  *
  * 覆盖：
- *   1. 六个真实分片能解析并合并成 6 组 / 36 个字段，且没有校验问题；
+ *   1. 六个真实分片能解析并合并成 6 组 / 41 个字段，且没有校验问题；
  *   2. 只往分片 + feature.json 的 settings 里加一条声明式设置项，模型里立刻多一条
  *      （渲染层是按模型循环的，不需要改 page.tsx / SchemaField.tsx）；
  *   3. secret 字段默认掩码、日志脱敏函数把密钥换成 ***；
@@ -65,7 +65,7 @@ if (model.issues.length > 0) {
   throw new Error(`真实分片合并后仍有问题：${model.issues.map((issue) => issue.message).join('；')}`)
 }
 if (model.groups.length !== 6) throw new Error(`期望 6 组，实际 ${model.groups.length}`)
-if (model.keys.length !== 36) throw new Error(`期望 36 个字段，实际 ${model.keys.length}`)
+if (model.keys.length !== 41) throw new Error(`期望 41 个字段，实际 ${model.keys.length}`)
 
 const groupIds = model.groups.map((group) => group.id).join(',')
 console.log(`[1] 真实分片：groups=${groupIds} fields=${model.keys.length}`)
@@ -312,11 +312,18 @@ if (calibSection.reasoningEffort !== 'xhigh') throw new Error('calib.reasoningEf
 if ('blockSize' in calibSection || 'deeplKey' in calibSection) {
   throw new Error('calib 补丁不应带旧键或密钥字段')
 }
-// calibAdvanced 字段（maxTokens / thinkRounds / mediaEnabled / clusterEnabled）属于 TS config 路由：
+// calibAdvanced 字段（maxTokens / thinkRounds / mediaEnabled / clusterEnabled / clusterSubModel / clusterMaxConcurrency）属于 TS config 路由：
 // 仅改 Python 字段时 config 补丁必须为 null；改 calibAdvanced 字段时才进 config 补丁。
 const calibConfigPatch = buildConfigPatch(calibGroup.fields, calibDraft, calibBase)
 if (calibConfigPatch !== null) throw new Error('仅改 calib Python 字段时不应生成 config 补丁')
-const advancedDraft = { ...calibBase, 'calibAdvanced.maxTokens': 16384, 'calibAdvanced.clusterEnabled': true }
+const advancedDraft = {
+  ...calibBase,
+  'calibAdvanced.maxTokens': 16384,
+  'calibAdvanced.clusterEnabled': true,
+  'calibAdvanced.clusterSubModel': 'deepseek-v4.1-flash-1214$high',
+  'calibAdvanced.clusterMaxConcurrency': 6,
+  'calibAdvanced.customReasoningEffort': 'ultra'
+}
 const advancedConfigPatch = buildConfigPatch(calibGroup.fields, advancedDraft, calibBase) as unknown as {
   calibAdvanced?: Record<string, unknown>
 } | null
@@ -325,6 +332,15 @@ if (advancedConfigPatch?.calibAdvanced?.maxTokens !== 16384) {
 }
 if (advancedConfigPatch?.calibAdvanced?.clusterEnabled !== true) {
   throw new Error('calibAdvanced.clusterEnabled 改动应进入 config 补丁')
+}
+if (advancedConfigPatch?.calibAdvanced?.clusterSubModel !== 'deepseek-v4.1-flash-1214$high') {
+  throw new Error('calibAdvanced.clusterSubModel 改动应进入 config 补丁')
+}
+if (advancedConfigPatch?.calibAdvanced?.clusterMaxConcurrency !== 6) {
+  throw new Error('calibAdvanced.clusterMaxConcurrency 改动应进入 config 补丁')
+}
+if (advancedConfigPatch?.calibAdvanced?.customReasoningEffort !== 'ultra') {
+  throw new Error('calibAdvanced.customReasoningEffort 改动应进入 config 补丁')
 }
 if (buildSettingsPatch(calibGroup.fields, advancedDraft, calibBase) !== null) {
   throw new Error('仅改 calibAdvanced 字段时不应生成 settings 补丁')
@@ -388,7 +404,7 @@ for (const groupId of ['ai', 'asr']) {
   const group = model.groups.find((item) => item.id === groupId)
   if (!group?.test?.target) throw new Error(`${groupId} 组缺少真实 test.target`)
 }
-if (calibGroup.fields.length !== 11) throw new Error(`calib 应有 11 个字段（7 个 Python + 4 个 calibAdvanced），实际 ${calibGroup.fields.length}`)
+if (calibGroup.fields.length !== 16) throw new Error(`calib 应有 16 个字段（7 个 Python + 9 个 calibAdvanced），实际 ${calibGroup.fields.length}`)
 if (calibGroup.test) throw new Error('calib 组不应有测试按钮')
 const dataRoot = dirsGroup.fields.find((field) => field.key === 'dirs.dataRoot')
 if (!dataRoot?.confirm) throw new Error('dirs.dataRoot 缺少迁移确认文案')
@@ -412,7 +428,7 @@ const rootMigrated = buildSettingsPatch(
 )
 if (rootMigrated?.dataRoot?.migrate !== true) throw new Error('勾选后 migrate 必须为 true')
 console.log(
-  '[9] 测试目标：ai / asr 均已声明；calib 无测试按钮且固定 11 字段（7 Python + 4 calibAdvanced）；数据根目录确认与迁移开关默认均不勾选，migrate 默认 false'
+  '[9] 测试目标：ai / asr 均已声明；calib 无测试按钮且固定 16 字段（7 Python + 9 calibAdvanced）；数据根目录确认与迁移开关默认均不勾选，migrate 默认 false'
 )
 
 // ---- 10. 翻译组：number 原样写回，联合类型枚举按 options 收窄 ----

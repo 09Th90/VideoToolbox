@@ -73,10 +73,16 @@ export interface CalibAdvancedSection {
   /** 0 = 不限（内部另有 32 轮兜底）。 */
   thinkRounds: number
   clusterEnabled: boolean
+  /** 子模型默认配置：成员 model 为空时使用；支持 `模型$low|medium|high|xhigh|max`；留空继承全局文本模型。 */
+  clusterSubModel: string
+  /** 集群并发上限：0 = 自动；手动 1–8。 */
+  clusterMaxConcurrency: number
   /** 每行 `角色|名称|base_url|api_key|模型`。 */
   clusterMembers: string
   /** 评审-整改协作轮数：1–5。 */
   clusterRounds: number
+  /** 自定义思考强度值：非空时原样作为 reasoning_effort 下发，优先级高于下拉与文档映射。 */
+  customReasoningEffort: string
 }
 
 export interface UpdateSection {
@@ -94,7 +100,9 @@ export const CALIB_TOKEN_RANGE = { min: 512, max: 1048576 } as const
 export const CALIB_CONTEXT_MIN = 32768
 export const CONCURRENCY_RANGE = { min: 1, max: 6 } as const
 export const THINK_ROUNDS_RANGE = { min: 0, max: 64 } as const
-export const CLUSTER_ROUNDS_RANGE = { min: 1, max: 5 } as const
+export const CLUSTER_ROUNDS_RANGE = { min: 0, max: 5 } as const
+/** 集群并发上限：0 = 自动，手动 1–8（与 runner 硬上限一致）。 */
+export const CLUSTER_CONCURRENCY_RANGE = { min: 0, max: 8 } as const
 
 const clampInt = (value: unknown, min: number, max: number, fallback: number): number => {
   const n = typeof value === 'number' ? value : Number(value)
@@ -180,8 +188,11 @@ const DECLARED: Record<string, readonly string[]> = {
     'mediaEnabled',
     'thinkRounds',
     'clusterEnabled',
+    'clusterSubModel',
+    'clusterMaxConcurrency',
     'clusterMembers',
-    'clusterRounds'
+    'clusterRounds',
+    'customReasoningEffort'
   ],
   update: ['checkAtStartup', 'mica', 'autoSync', 'engineWorkdir']
 }
@@ -225,7 +236,7 @@ export function validateV2Patch(patch: Record<string, unknown>): FieldIssue[] {
         })
       }
     }
-    const stringKeys = ['baseUrl', 'cookieFile', 'clusterMembers', 'secret', 'engineWorkdir']
+    const stringKeys = ['baseUrl', 'cookieFile', 'clusterSubModel', 'clusterMembers', 'customReasoningEffort', 'secret', 'engineWorkdir']
     for (const key of stringKeys) {
       if (key in value && typeof value[key] !== 'string') {
         issues.push({
@@ -235,7 +246,14 @@ export function validateV2Patch(patch: Record<string, unknown>): FieldIssue[] {
         })
       }
     }
-    const numberKeys = ['maxConcurrent', 'contextTokens', 'maxTokens', 'thinkRounds', 'clusterRounds']
+    const numberKeys = [
+      'maxConcurrent',
+      'contextTokens',
+      'maxTokens',
+      'thinkRounds',
+      'clusterMaxConcurrency',
+      'clusterRounds'
+    ]
     for (const key of numberKeys) {
       if (key in value && !Number.isFinite(Number(value[key]))) {
         issues.push({
@@ -316,6 +334,20 @@ export function normalizeV2Patch<T extends Record<string, unknown>>(
         CLUSTER_ROUNDS_RANGE.min,
         CLUSTER_ROUNDS_RANGE.max,
         base.calibAdvanced.clusterRounds
+      ),
+      clusterSubModel:
+        typeof advanced.clusterSubModel === 'string'
+          ? advanced.clusterSubModel.trim()
+          : base.calibAdvanced.clusterSubModel,
+      customReasoningEffort:
+        typeof advanced.customReasoningEffort === 'string'
+          ? advanced.customReasoningEffort.trim()
+          : base.calibAdvanced.customReasoningEffort,
+      clusterMaxConcurrency: clampInt(
+        advanced.clusterMaxConcurrency ?? base.calibAdvanced.clusterMaxConcurrency,
+        CLUSTER_CONCURRENCY_RANGE.min,
+        CLUSTER_CONCURRENCY_RANGE.max,
+        base.calibAdvanced.clusterMaxConcurrency
       )
     }
   }

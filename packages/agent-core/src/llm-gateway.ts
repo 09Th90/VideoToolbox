@@ -3,6 +3,7 @@ import {
   LlmGatewayError,
   OpenAiCompatibleProvider,
   type LlmProvider,
+  type LlmReasoningEffort,
   type LlmRequest,
   type LlmResponse,
   type LlmStreamChunk,
@@ -16,8 +17,12 @@ export interface LlmCapabilities {
   parallelToolCalls: boolean
   jsonSchema: boolean
   stream: boolean
-  /** 端点是否接受 enable_thinking / reasoning_effort 参数（400 探测降级为 false）。 */
+  /** 端点是否接受思考相关参数（总闸；400 探测到明确字段时再细分下面两项）。 */
   thinking: boolean
+  /** 端点是否接受 enable_thinking；false 时只省略该字段，不丢 reasoning_effort。 */
+  enableThinking: boolean
+  /** 端点是否接受 reasoning_effort；false 时只省略该字段，不关闭思考。 */
+  reasoningEffort: boolean
 }
 
 export const DEFAULT_CAPABILITIES: LlmCapabilities = {
@@ -25,7 +30,9 @@ export const DEFAULT_CAPABILITIES: LlmCapabilities = {
   parallelToolCalls: true,
   jsonSchema: true,
   stream: true,
-  thinking: true
+  thinking: true,
+  enableThinking: true,
+  reasoningEffort: true
 }
 
 export interface LlmRoleConfig {
@@ -38,8 +45,8 @@ export interface LlmRoleConfig {
   timeoutMs?: number
   /** 2026-12-22：按角色默认思考开关；不填=不发 enable_thinking（沿用端点默认）。 */
   thinking?: boolean
-  /** 思考强度档位（仅 thinking===true 时生效）。 */
-  reasoningEffort?: 'low' | 'medium' | 'high'
+  /** 思考强度档位（五档；thinking!==false 时随请求下发）。 */
+  reasoningEffort?: LlmReasoningEffort
   /** 显式能力声明优先于探测（v2 §6.5 口径）。 */
   capabilities?: Partial<LlmCapabilities>
   /** v1.2：通用前缀缓存配置（不按 baseUrl 硬编码判断供应商）。 */
@@ -62,6 +69,26 @@ export interface GatewayUsage {
   reasoningTokens: number
   errors: number
   retries: number
+  /** 已收到并完成计量的请求数（与 requests 对比可发现未回收请求）。 */
+  completedRequests?: number
+  /** 客户端超时次数；unaccountedTimeouts 表示超时且没有 usage 回执、平台可能仍计费的请求。 */
+  timeouts?: number
+  unaccountedTimeouts?: number
+  /** 平台响应实际回报的服务模型分布（请求次数）。 */
+  servedModels?: Record<string, number>
+  /** 按平台实际服务模型汇总的请求与 token 用量。 */
+  byModel?: Record<
+    string,
+    {
+      requests: number
+      completedRequests: number
+      promptTokens: number
+      completionTokens: number
+      cachedPromptTokens: number
+      timeouts: number
+      unaccountedTimeouts: number
+    }
+  >
 }
 
 export interface LlmGatewayOptions {
@@ -99,16 +126,26 @@ function defaultSleep(ms: number, signal?: AbortSignal): Promise<void> {
 /** 端点不支持某能力时的 400 文案探测（启发式；显式声明永远优先）。 */
 function probeCapability(message: string): Partial<LlmCapabilities> | undefined {
   const text = message.toLowerCase()
-  if (/enable_thinking|reasoning_effort/.test(text) && /unsupported|not support|invalid|unknown|unrecognized|does not/.test(text)) {
+  const unsupported = /unsupported|not support|invalid|unknown|unrecognized|does not|not allowed|不支持/.test(text)
+  if (!unsupported) return undefined
+  // 按报错点名字段细分降级：enable_thinking 不支持只去掉开关，reasoning_effort 不支持只去掉强度；
+  // 不能像旧逻辑那样一看到思考参数报错就把整个 thinking 关掉。
+  if (/enable_thinking/.test(text)) {
+    return { enableThinking: false }
+  }
+  if (/reasoning[_\s-]?effort/.test(text)) {
+    return { reasoningEffort: false }
+  }
+  if (/\bthinking\b/.test(text)) {
     return { thinking: false }
   }
-  if (/tool/.test(text) && /unsupported|not support|invalid|unknown|unrecognized|does not/.test(text)) {
+  if (/tool/.test(text)) {
     return { tools: false, parallelToolCalls: false }
   }
-  if (/response_format|json_schema/.test(text) && /unsupported|not support|invalid|unknown|unrecognized|does not/.test(text)) {
+  if (/response_format|json_schema/.test(text)) {
     return { jsonSchema: false }
   }
-  if (/stream/.test(text) && /unsupported|not support|invalid|unknown|unrecognized|does not/.test(text)) {
+  if (/stream/.test(text)) {
     return { stream: false }
   }
   return undefined
@@ -166,7 +203,11 @@ export class LlmGateway {
         cacheObservable: false,
         reasoningTokens: 0,
         errors: 0,
-        retries: 0
+        retries: 0,
+        completedRequests: 0,
+        timeouts: 0,
+        unaccountedTimeouts: 0,
+        servedModels: {}
       })
     }
   }
@@ -223,11 +264,25 @@ export class LlmGateway {
     return result
   }
 
-  private meter(role: string, response?: LlmResponse, error?: boolean): void {
+  private meter(
+    role: string,
+    response?: LlmResponse,
+    error?: boolean,
+    meta?: { timeout?: boolean; unaccountedTimeout?: boolean }
+  ): void {
     const usage = this.usageMap.get(role)
     if (!usage) return
     usage.requests += 1
     if (error) usage.errors += 1
+    else usage.completedRequests = (usage.completedRequests ?? 0) + 1
+    if (meta?.timeout) {
+      usage.timeouts = (usage.timeouts ?? 0) + 1
+      if (meta.unaccountedTimeout) usage.unaccountedTimeouts = (usage.unaccountedTimeouts ?? 0) + 1
+    }
+    if (response?.model) {
+      const models = (usage.servedModels ??= {})
+      models[response.model] = (models[response.model] ?? 0) + 1
+    }
     if (response?.usage) {
       usage.promptTokens += response.usage.promptTokens
       usage.completionTokens += response.usage.completionTokens
@@ -240,13 +295,44 @@ export class LlmGateway {
         usage.reasoningTokens += response.usage.reasoningTokens
       }
     }
+    const modelName = response?.model || this.roles[role]?.model || 'unknown'
+    const byModelMap = (usage.byModel ??= {})
+    const modelUsage = (byModelMap[modelName] ??= {
+      requests: 0,
+      completedRequests: 0,
+      promptTokens: 0,
+      completionTokens: 0,
+      cachedPromptTokens: 0,
+      timeouts: 0,
+      unaccountedTimeouts: 0
+    })
+    modelUsage.requests += 1
+    if (error) modelUsage.completedRequests += 0
+    else modelUsage.completedRequests += 1
+    if (meta?.timeout) {
+      modelUsage.timeouts += 1
+      if (meta.unaccountedTimeout) modelUsage.unaccountedTimeouts += 1
+    }
+    if (response?.usage) {
+      modelUsage.promptTokens += response.usage.promptTokens
+      modelUsage.completionTokens += response.usage.completionTokens
+      if (response.usage.cacheObservable && response.usage.cachedTokens !== undefined) {
+        modelUsage.cachedPromptTokens += response.usage.cachedTokens
+      }
+    }
   }
 
   private adapt(role: string, request: LlmRequest): LlmRequest {
     const config = this.roles[role]
     const caps = this.capabilitiesFor(role)
-    const thinking = request.thinking ?? config?.thinking
-    const reasoningEffort = request.reasoningEffort ?? (thinking === true ? config?.reasoningEffort : undefined)
+    const requestedThinking = request.thinking ?? config?.thinking
+    const thinkingAllowed = caps.thinking && caps.enableThinking !== false
+    const effortAllowed = caps.thinking && caps.reasoningEffort !== false
+    // 角色配置的 reasoningEffort 只在开启思考时生效；调用方显式指定的 effort 可独立于 enable_thinking 下发。
+    const reasoningEffort = effortAllowed
+      ? request.reasoningEffort ?? (requestedThinking === true ? config?.reasoningEffort : undefined)
+      : undefined
+    const thinking = thinkingAllowed ? requestedThinking : undefined
     let adapted: LlmRequest = {
       ...request,
       temperature: request.temperature ?? config?.temperature,
@@ -286,11 +372,21 @@ export class LlmGateway {
         this.meter(role, response)
         return response
       } catch (error) {
-        this.meter(role, undefined, true)
         const gatewayError =
           error instanceof LlmGatewayError
             ? error
             : new LlmGatewayError('http', this.redact((error as Error).message))
+        // 截断等失败响应仍可能已消耗输入/输出 token（例如 single-shot 截断已写入前缀缓存）：
+        // 有真实 usage 时计入计量，避免命中率/成本被低估。
+        this.meter(
+          role,
+          gatewayError.usage ? { content: '', toolCalls: [], usage: gatewayError.usage } : undefined,
+          true,
+          {
+            timeout: gatewayError.kind === 'timeout',
+            unaccountedTimeout: gatewayError.kind === 'timeout' && !gatewayError.usage
+          }
+        )
         gatewayError.message = this.redact(gatewayError.message)
         if (!probed && gatewayError.kind === 'http' && gatewayError.status === 400) {
           const downgrade = probeCapability(gatewayError.message)
@@ -338,7 +434,18 @@ export class LlmGateway {
             ? error
             : new LlmGatewayError('http', this.redact((error as Error).message))
         gatewayError.message = this.redact(gatewayError.message)
-        if (!started) this.meter(role, undefined, true)
+        if (!started) {
+          this.meter(role, undefined, true, {
+            timeout: gatewayError.kind === 'timeout',
+            unaccountedTimeout: gatewayError.kind === 'timeout'
+          })
+        } else if (gatewayError.kind === 'timeout') {
+          const usage = this.usageMap.get(role)
+          if (usage) {
+            usage.timeouts = (usage.timeouts ?? 0) + 1
+            usage.unaccountedTimeouts = (usage.unaccountedTimeouts ?? 0) + 1
+          }
+        }
         if (!started && gatewayError.retryable && attempt < this.retry.maxAttempts) {
           const usage = this.usageMap.get(role)
           if (usage) usage.retries += 1

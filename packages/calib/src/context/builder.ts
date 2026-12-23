@@ -23,6 +23,7 @@ export type PartKind =
   | 'knowledge-glossary'
   | 'knowledge-official'
   | 'overview'
+  | 'global-evidence'
   | 'chunk-cues'
   | 'hot-rules'
   | 'official'
@@ -40,13 +41,17 @@ const ORDER: Record<PartKind, number> = {
   'knowledge-glossary': 2.2,
   'knowledge-official': 2.3,
   overview: 2.4,
-  'chunk-cues': 3,
-  'hot-rules': 4,
+  // 全局专名证据表（run 级、各块逐字节一致）：紧跟总纲，fullContext 下受保护进前缀；
+  // 块级模式也排在热规则/块字幕前，跨块共享前缀。
+  'global-evidence': 2.45,
+  // P0-2：稳定共享层排在动态 chunk-cues 之前，最大化 KV 前缀缓存命中率。
+  'hot-rules': 3,
   // 官方中文是二校的逐句依据，优先于专名证据/剧情记忆。
-  official: 5,
-  'term-evidence': 5.5,
-  digest: 6,
-  'prev-changes': 7,
+  official: 4,
+  'term-evidence': 4.5,
+  digest: 5,
+  'prev-changes': 6,
+  'chunk-cues': 7,
   evidence: 8
 }
 

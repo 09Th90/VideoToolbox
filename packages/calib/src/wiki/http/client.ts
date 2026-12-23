@@ -138,8 +138,18 @@ export class HttpClient {
     let method = options.method ?? 'GET'
     let body = options.body
     let redirects = 0
+    const proxyInfo = await this.proxyInfo()
     for (;;) {
-      const url = await assertUrlAllowed(current, guard)
+      let hostForProxy = ''
+      try {
+        hostForProxy = new URL(current).hostname.toLowerCase()
+      } catch {
+        /* 交给 assertUrlAllowed 报无效 URL */
+      }
+      const viaProxy = Boolean(
+        proxyInfo.url && hostForProxy && !shouldBypassProxy(hostForProxy, proxyInfo.bypass)
+      )
+      const url = await assertUrlAllowed(current, { ...guard, viaProxy })
       await this.throttle(url.hostname)
       let raw = await this.send(url, { ...options, method, body, timeoutMs, maxBytes }, guard)
       let attempt = 0

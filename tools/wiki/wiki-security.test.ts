@@ -2,7 +2,7 @@
 /** 安全单测：SSRF 协议/主机/私网拦截、域白名单、代理解析与 bypass。 */
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { assertUrlAllowed, isPrivateIp } from '../../packages/calib/src/wiki/http/guard'
+import { assertUrlAllowed, firstBlockedAddress, isPrivateIp } from '../../packages/calib/src/wiki/http/guard'
 import { normalizeProxy, shouldBypassProxy } from '../../packages/calib/src/wiki/http/proxy'
 
 test('isPrivateIp：回环/私网/CGNAT/保留/ULA/链路本地', () => {
@@ -17,6 +17,16 @@ test('isPrivateIp：回环/私网/CGNAT/保留/ULA/链路本地', () => {
   assert.equal(isPrivateIp('fe80::1'), true)
   assert.equal(isPrivateIp('::ffff:192.168.1.1'), true)
   assert.equal(isPrivateIp('2606:4700:4700::1111'), false)
+})
+
+test('firstBlockedAddress：仅代理转发时放行 TUN fake-IP，混入真实内网仍拦截', () => {
+  assert.equal(firstBlockedAddress(['198.18.0.142'], { viaProxy: true }), null)
+  assert.equal(firstBlockedAddress(['198.19.1.1'], { viaProxy: true }), null)
+  assert.equal(firstBlockedAddress(['198.18.0.142'], {}), '198.18.0.142')
+  assert.equal(firstBlockedAddress(['198.18.0.142', '10.0.0.1'], { viaProxy: true }), '10.0.0.1')
+  assert.equal(firstBlockedAddress(['10.0.0.1'], { viaProxy: true }), '10.0.0.1')
+  assert.equal(firstBlockedAddress(['8.8.8.8'], { viaProxy: true }), null)
+  assert.equal(firstBlockedAddress(['10.0.0.1'], { allowPrivate: true }), null)
 })
 
 test('assertUrlAllowed：协议/本机/私网/白名单', async () => {

@@ -25,6 +25,7 @@ import { SchemaGroupCard } from './components/SchemaGroupCard'
 import type { SchemaGroupNotice } from './components/SchemaGroupCard'
 import { ModelServiceCard } from './components/ModelServiceCard'
 import { OutputCapRow } from './components/OutputCapRow'
+import { ReasoningEffortRow } from './components/ReasoningEffortRow'
 import { SchemaIssues } from './components/SchemaIssues'
 import { SETTINGS_ENTRIES, SettingsHome } from './components/SettingsHome'
 import type { SettingsEntryId } from './components/SettingsHome'
@@ -45,7 +46,8 @@ import {
 import { secretStateForKey } from './runtime/secret'
 import { partitionOfKey } from './runtime/routes'
 import { SETTINGS_GROUPS, SETTINGS_SCHEMA_ISSUES } from './schema/registry'
-import type { SettingsField, SettingsGroup, SettingsValue } from './schema/types'
+import type { SettingsGroup, SettingsValue } from './schema/types'
+import { normalizeEffortForModel } from '../../../../shared/ai-model-caps'
 import './styles/settings.css'
 
 export type SettingsPageProps = FeaturePageProps
@@ -171,10 +173,30 @@ export function SettingsFeaturePage({
     [config.values, snapshot]
   )
 
+  const activeTextModel = String(draft['ai.textModel'] ?? effective['ai.textModel'] ?? '').trim()
+  const activeBaseUrl = String(draft['ai.baseUrl'] ?? effective['ai.baseUrl'] ?? '').trim()
+  const customReasoningEffort = String(
+    draft['calibAdvanced.customReasoningEffort'] ?? effective['calibAdvanced.customReasoningEffort'] ?? ''
+  )
+
+  // 当前文本模型切换或 Plan 端点变化后，若旧思考档位不在支持集合里，自动收窄/映射到合法档位。
+  useEffect(() => {
+    if (!activeTextModel) return
+    const current = draft['calib.reasoningEffort']
+    const normalized = normalizeEffortForModel(activeTextModel, String(current ?? ''), activeBaseUrl)
+    if (normalized && normalized !== current) {
+      setDraft((previous) => ({ ...previous, 'calib.reasoningEffort': normalized }))
+    }
+  }, [activeTextModel, activeBaseUrl, draft, effective])
+
   const isGroupLocked = (group: SettingsGroup): boolean => {
     const route = routeOfGroup(group)
     const needsPython = route === 'settings' || route === 'mixed'
-    return needsPython && loadState !== 'ready'
+    const needsConfig = route === 'config' || route === 'mixed'
+    if (needsPython && loadState !== 'ready') return true
+    // 配置尚未从主进程读回时，草稿仍是默认值；先锁定避免把默认值写回覆盖已保存设置。
+    if (needsConfig && !config.ready) return true
+    return false
   }
 
   const {
@@ -216,7 +238,8 @@ export function SettingsFeaturePage({
   })
 
   const renderGroupCard = (group: SettingsGroup) => {
-    const route = routeOfGroup(group)
+    const displayGroup = group
+    const route = routeOfGroup(displayGroup)
     const dirty = isGroupDirty(group.fields, draft, effective, clears)
     const partition = group.fields[0] ? partitionOfKey(group.fields[0].key) : ''
     const waitingForService =
@@ -239,7 +262,7 @@ export function SettingsFeaturePage({
     return (
       <SchemaGroupCard
         key={group.id}
-        group={group}
+        group={displayGroup}
         route={route}
         draft={draft}
         dirty={dirty}
@@ -280,11 +303,23 @@ export function SettingsFeaturePage({
         hiddenKeys={
           group.id === 'ai'
             ? ['ai.baseUrl', 'ai.textModel', 'ai.key', 'ai.contextTokens']
-            : undefined
+            : group.id === 'calib'
+              ? ['calibAdvanced.customReasoningEffort']
+              : undefined
         }
         customRows={
           group.id === 'calib'
             ? {
+                'calib.reasoningEffort': (
+                  <ReasoningEffortRow
+                    value={String(draft['calib.reasoningEffort'] ?? 'high')}
+                    model={activeTextModel}
+                    baseUrl={activeBaseUrl}
+                    customValue={customReasoningEffort}
+                    disabled={isGroupLocked(group)}
+                    onFieldChange={changeField}
+                  />
+                ),
                 'calibAdvanced.maxTokens': (
                   <OutputCapRow
                     draft={draft}

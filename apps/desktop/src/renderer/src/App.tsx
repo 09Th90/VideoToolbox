@@ -10,19 +10,23 @@ import {
 } from 'react'
 import type { ComponentProps, MouseEvent as ReactMouseEvent, ReactElement } from 'react'
 import { ConfigProvider } from './store/config'
-import { ToastProvider } from './ui/primitives'
+import { Btn, Modal, ToastProvider } from './ui/primitives'
 import { Icon } from './ui/Icon'
 import {
   FeaturePageHost,
   buildNavigation,
+  confirmCloseGuard,
   createFeatureEvents,
+  dismissCloseGuard,
   findPageDefinition,
+  getCloseGuardSnapshot,
   getInitialPageId,
   getPageDefinitions,
   listPanels,
   listRegisteredPages,
   resolvePageId,
   subscribe,
+  subscribeCloseGuard,
   useFeatureConfig
 } from './app/index'
 import type { FeatureNavItem, FeatureShellContext, PageDefinition } from './app/index'
@@ -58,6 +62,18 @@ const TITLEBAR_DRAG_THRESHOLD = 4
 
 function isTitlebarInteractive(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(TITLEBAR_INTERACTIVE) !== null
+}
+
+// 开发期兜底：编辑页有未保存改动时，beforeunload 会拦下窗口关闭；Vite 改文件触发的
+// 整页刷新同样走 beforeunload——不临时放行，页面就会停在旧代码上（改了 feature.json
+// 却看不到新字段）。放行只持续 1s：若这次重载实际没有发生，关闭守卫照常恢复。
+if (import.meta.hot) {
+  import.meta.hot.on('vite:beforeFullReload', () => {
+    window.__playerCloseBypass = true
+    window.setTimeout(() => {
+      window.__playerCloseBypass = false
+    }, 1000)
+  })
 }
 
 /**
@@ -529,7 +545,34 @@ function Shell() {
           v{APP_VERSION} · 本地模式
         </span>
       </footer>
+
+      <CloseGuardDialog />
     </div>
+  )
+}
+
+/**
+ * 关窗确认框：挂在壳层而不是编辑页里。
+ * 编辑页切走后是 display:none，弹在页内的确认框会看不见，表现为「点 × 关不掉」。
+ */
+function CloseGuardDialog() {
+  const request = useSyncExternalStore(subscribeCloseGuard, getCloseGuardSnapshot, getCloseGuardSnapshot)
+  return (
+    <Modal
+      open={request !== null}
+      title="有未保存的改动"
+      onClose={dismissCloseGuard}
+      footer={
+        <>
+          <Btn onClick={dismissCloseGuard}>取消</Btn>
+          <Btn primary onClick={confirmCloseGuard}>
+            放弃改动
+          </Btn>
+        </>
+      }
+    >
+      <p className="field-note">{request?.label ?? ''}，确定要放弃吗？此操作不可撤销。</p>
+    </Modal>
   )
 }
 

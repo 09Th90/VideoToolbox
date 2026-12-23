@@ -318,6 +318,50 @@ test('AgentRuntime：最后一轮强制禁工具收答，不再把预算花光�
   assert.equal(result.messages.at(-1)?.content, '最终答案')
 })
 
+test('AgentRuntime：cacheStablePrefix 末轮保留同一 tools 清单且不清理历史 tool 输出', async () => {
+  const tools = new ToolRegistry()
+  tools.register(
+    defineTool({
+      name: 'read_blob',
+      description: 'read big blob',
+      parameters: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
+      handler: async (args) => ({ id: (args as { id: string }).id, text: 'A'.repeat(400) })
+    })
+  )
+  const seenToolCounts: number[] = []
+  const seenToolContents: string[][] = []
+  const provider = new MockProvider([
+    { content: '', toolCalls: [{ id: 'c1', name: 'read_blob', arguments: { id: '1' } }] },
+    { content: '', toolCalls: [{ id: 'c2', name: 'read_blob', arguments: { id: '2' } }] },
+    (request) => {
+      seenToolCounts.push(request.tools?.length ?? 0)
+      seenToolContents.push(request.messages.filter((m) => m.role === 'tool').map((m) => m.content))
+      return { content: '完成', toolCalls: [] }
+    }
+  ])
+  const runtime = new AgentRuntime({
+    provider,
+    tools,
+    maxTurns: 3,
+    cacheStablePrefix: true,
+    context: { maxToolOutputChars: 240, compactThresholdChars: 300, keepRecentToolTurns: 1 }
+  })
+  const result = await runtime.run({
+    runId: 'run-cache-stable',
+    messages: [
+      { role: 'system', content: 'SYSTEM_PREFIX' },
+      { role: 'user', content: '读取两段内容' }
+    ]
+  })
+
+  assert.equal(result.status, 'completed')
+  assert.deepEqual(seenToolCounts, [1], '末轮必须保留与前面一致的 tools 清单')
+  assert.equal(result.events.some((e) => e.type === 'context.pruned'), false, '缓存安全模式不得清理历史 tool 输出')
+  assert.ok(seenToolContents[0]?.every((content) => !content.includes('已清理历史工具输出')))
+  assert.ok(seenToolContents[0]?.every((content) => content.includes('"truncated":true')))
+  assert.equal(result.messages[0]?.content, 'SYSTEM_PREFIX')
+})
+
 test('AgentRuntime：PolicyGuard 拒绝（越权/同参重复）以工具错误回给模型，不终止整次运行', async () => {
   const tools = new ToolRegistry()
   let handlerCalls = 0

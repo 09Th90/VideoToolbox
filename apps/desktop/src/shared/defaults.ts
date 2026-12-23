@@ -88,8 +88,11 @@ export const DEFAULT_CONFIG: AppConfig = {
     mediaEnabled: false,
     thinkRounds: 2,
     clusterEnabled: false,
+    clusterSubModel: '',
+    clusterMaxConcurrency: 0,
     clusterMembers: '',
-    clusterRounds: 1
+    clusterRounds: 0,
+    customReasoningEffort: ''
   },
   update: {
     checkAtStartup: true,

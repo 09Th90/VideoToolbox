@@ -324,6 +324,17 @@ ENDFIELD_TERMS = {
     #   概念CG BV1iF411s7vc / 技术测试PV：「说起来，我该怎么称呼你来着？管理员、预言家。
     #   还是干脆叫你博士。」⇒ Oracle 官方中文=**预言家**（非"神谕者"）。
     "神谕者": "预言家", "Oracle": "预言家",
+    # --- 2026-12-22 终末地 1.2「春晓时」/1.4「向渊行」/2.0「基石」二校沉淀 ---
+    #   官方简中依据：1.2/1.4 游戏内文本与官方 PV、2.0 前瞻；下列均为非词/唯一错形，
+    #   普通词与跨 cue 断句仍走逐 cue 侧车。
+    "界石坪": "首墩",                        # Marker Stone 官方简中=首墩（非界石坪/标记石）
+    "天师柱阵": "天师桩阵列",                  # 天师桩阵列（非天师柱阵）
+    "天师柱": "天师桩",
+    "息壤中枢": "枢壤仪",                      # Xiranite Nexus 官方简中=枢壤仪（非息壤中枢）
+    "侵蚀雾": "侵蚀瘴",                        # blight miasma 官方简中=侵蚀瘴
+    "侵蚀暗影": "蚀影", "枯萎暗影": "蚀影",       # blight shades 官方简中=蚀影
+    "光之暗影": "白色蚀影",                     # light shades
+    "再构者": "再旅者", "重构者": "再旅者", "再召集者": "再旅者",  # Reconvener 官方简中=再旅者
 }
 
 
@@ -505,10 +516,10 @@ ENDFIELD_MISSING_CHECK = [
      "源石外壳 / 源石矿"),
     (r"\bForge\s+of\s+the\s+Sky\b", ("天有洪炉",),
      "1.2 设施 天有洪炉"),
-    (r"\bTian\s?Shi\s+Pill", ("天师柱阵",),
-     "1.2 设施 天师柱阵"),
-    (r"\bMarker\s?[Ss]tone\b", ("界石坪",),
-     "1.2 地名 界石坪（Marker Stone）"),
+    (r"\bTian\s?Shi\s+Pill", ("天师桩阵列", "天师桩"),
+     "1.2 设施 天师桩阵列（非天师柱阵）"),
+    (r"\bMarker\s?[Ss]tone\b", ("首墩",),
+     "1.2 地名 首墩（Marker Stone；非界石坪/标记石）"),
     (r"\bQingbo\b", ("清波寨",),
      "1.2 地名 清波寨"),
     (r"\bJungu\s+(?:Vale|Valley)\b|\bJung\s+u\s+Vale\b", ("景玉谷",),
@@ -539,6 +550,24 @@ ENDFIELD_MISSING_CHECK = [
      "AIC 设施 装配单元"),
     (r"\bSeed\s+Machine\b", ("播种机",),
      "AIC 设施 播种机"),
+    # --- 2026-12-22 终末地 1.2/1.4/2.0 二校漏译体检 ---
+    (r"\b(?:Xiranite|Shironite|Shirite|Sonite|Shiranite)\s+Nexus\b|\bShironite\s+Max\b|\b(?:Sheer|Sher|Shear)\s+Knight(?:\s+Nexus)?\b",
+     ("枢壤仪",),
+     "1.4 装置 枢壤仪（Xiranite Nexus；非息壤中枢）"),
+    (r"\b(?:very\s+large|extremely\s+large|large)\s+rift\b", ("甚大裂隙",),
+     "1.4 武陵北部禁区 甚大裂隙"),
+    (r"\b(?:blight\s+)?(?:miasma|myasma)\b", ("侵蚀瘴",),
+     "1.4 武陵北部禁区 侵蚀瘴（blight miasma；非侵蚀雾/瘴气）"),
+    (r"\bblight\s+(?:shades?|sheets?)\b", ("蚀影",),
+     "1.4 敌人 蚀影（blight shades）"),
+    (r"\blight\s+shades?\b", ("白色蚀影",),
+     "1.4 敌人 白色蚀影（light shades）"),
+    (r"\bReconvener\b|\bRecon\s+vener\b", ("再旅者",),
+     "再旅者（Reconvener；非再构者/重构者/重新召集者）"),
+    (r"\bFoundation\b", ("基石",),
+     "2.0 阵营/组织 基石（Foundation；非基金会）"),
+    (r"\bWarfaren\b", ("华法琳",),
+     "华法琳（Warfarin 的 ASR 错形）"),
 ]
 
 
@@ -901,8 +930,9 @@ ENDFIELD_BI_TERMS = {
     "电极堆栈": "电磁附着", "电极堆叠": "电磁附着",
     # ⚠ 2026-10-20 第四轮撤除裸键 "灵魂"->"墨魂"：「灵魂」是极通用中文词，本片
     #   "Thank goodness a kind soul"(3283)、"Dark Souls"(6954) 都被咬成「墨魂」，
-    #   属硬契约第 4 条明令禁止的误伤。机制正解：官方 Ink Spirit=墨魂，只在英文行
-    #   确有 spirit(s) 时锚定回改（见 ENDFIELD_BI_CONTEXT 的 ink spirit / spirit 组）。
+    #   属硬契约第 4 条明令禁止的误伤。2026-12-22 二校订正：官方 Ink Spirit=墨魉
+    #   （PRTS「墨魉果酱果酒」），只在英文行确有 ink spirit(s) 时锚定回改（见
+    #   ENDFIELD_BI_CONTEXT 的 ink spirit 组）；「墨魂」是祀的机制名 Ink Soul，不混用。
     "Heat": "灼热",
     # 中文行内夹的英文缩写 AOE 归一为「范围」（英文参考行不动；长键 AOE伤害 先于裸 AOE）
     "AOE伤害": "范围伤害", "AoE伤害": "范围伤害", "AOE": "范围",
@@ -1018,7 +1048,7 @@ ENDFIELD_BI_TERMS = {
     "林诺": "林",                             # Lin（干员林，ASR Lino）
     "泰·丰": "提弗洛斯",                     # Typhon 连读，本片终末地语境=提弗洛斯
     "苏、思": "祀", "苏是代理": "代抽祀",     # Si（1.6 六星祀；新版 ASR Su/Si/Suie 较旧版 Xu Xi 更清晰）
-    "Recon vener": "Reconvener",             # 华法琳终末地头衔（保留英文）
+    "Recon vener": "再旅者", "Reconvener": "再旅者",   # 华法琳终末地头衔 Reconvener（官方简中=再旅者，不再保留英文）
     # —— 地名 / 组织 ——
     "La Fant oma": "菈梵朵玛",
     "谷地4区": "四号谷地",
@@ -1510,8 +1540,8 @@ ENDFIELD_BI_TERMS = {
     "Originium crust": "源石外壳", "Originium Crust": "源石外壳", "Originium shell": "源石外壳",
     "Originium ore": "源石矿", "Originium Ore": "源石矿",
     "Forge of the Sky": "天有洪炉", "Forge of the sky": "天有洪炉", "forge of the sky": "天有洪炉",
-    "Tian Shi Pillar Array": "天师柱阵", "Tian Shi Pill ar Array": "天师柱阵",
-    "Tian Shi Pillar": "天师柱阵", "Tianqi Pillars": "天师柱阵",
+    "Tian Shi Pillar Array": "天师桩阵列", "Tian Shi Pill ar Array": "天师桩阵列",
+    "Tian Shi Pillar": "天师桩", "Tianqi Pillars": "天师桩",
     "Shear Night Dam": "息壤大坝", "Shirenite Dam": "息壤大坝", "Shearenite Dam": "息壤大坝",
     "Project Shironite": "息壤计划", "Project Chironite": "息壤计划", "Project Xiranite": "息壤计划",
     "Precipitation Acid": "沉积酸", "precipitation acid": "沉积酸",
@@ -1528,7 +1558,7 @@ ENDFIELD_BI_TERMS = {
     "Fengxing Avenue": "方兴衢", "Feng xing Avenue": "方兴衢", "Fengxing Ave": "方兴衢",
     "Qingbo Village": "清波寨", "Qingbo village": "清波寨", "Qingbo": "清波寨",
     "Jungu Vale": "景玉谷", "Jung u Vale": "景玉谷", "Jungu Valley": "景玉谷",
-    "Marker Stone": "界石坪", "Marker stone": "界石坪", "marker stone": "界石坪",
+    "Marker Stone": "首墩", "Marker stone": "首墩", "marker stone": "首墩",
     "Yinglong Pass": "应龙关", "Yinglong Special Task Force": "应龙特勤队",
     "Hongshan Academy of Sciences": "宏山科学院", "Hongshan Academy": "宏山科学院",
     "Hongshan": "宏山", "Hong Shan": "宏山",
@@ -1543,6 +1573,26 @@ ENDFIELD_BI_TERMS = {
     "Ruan Yi": "阮一", "Ruan yi": "阮一",
     "Da Pan": "大潘",
     "Kay": "小刻",
+    # --- 2026-12-22 终末地 1.2/1.4/2.0 二校回灌（官方简中：游戏内文本/官方 PV/2.0 前瞻）---
+    # —— 1.4 枢壤仪 / 甚大裂隙 / 侵蚀系列 ——
+    "Xiranite Nexus": "枢壤仪", "Shironite Nexus": "枢壤仪",
+    "Shirenite Nexus": "枢壤仪", "Shiranite Nexus": "枢壤仪",
+    "Shironite Max": "枢壤仪", "Shirite Nexus": "枢壤仪", "Sonite Nexus": "枢壤仪",
+    "Sheer Knight Nexus": "枢壤仪", "Sher Knight Nexus": "枢壤仪", "Shear Night Nexus": "枢壤仪",
+    "Sheer Knight": "枢壤仪", "Sher Knight": "枢壤仪", "Sonite": "枢壤仪",
+    "Very Large Rift": "甚大裂隙", "very large rift": "甚大裂隙",
+    "Extremely Large Rift": "甚大裂隙", "extremely large rift": "甚大裂隙",
+    "Blight Miasma": "侵蚀瘴", "blight miasma": "侵蚀瘴",
+    "Blight Myasma": "侵蚀瘴", "blight myasma": "侵蚀瘴", "myasma": "侵蚀瘴",
+    "Blight Shades": "蚀影", "blight shades": "蚀影", "blight sheets": "蚀影",
+    "Light Shades": "白色蚀影", "light shades": "白色蚀影",
+    # —— 1.4 其他 ASR 形态 ——
+    "Wooling": "武陵", "Woolings": "武陵", "Woolinger": "武陵人", "Woolingers": "武陵人",
+    "Yingloom Pass": "应龙关", "Yinlong Pass": "应龙关", "Yingong Pass": "应龙关",
+    "Yingloom": "应龙关",
+    "Warfaren": "华法琳",
+    # —— 2.0 基石（Foundation，机器人阵营/组织）——
+    "Foundation": "基石",
 }
 
 
@@ -1567,6 +1617,21 @@ ENDFIELD_BI_CONTEXT = [
     #   "strike at the" 等语音残句不再被误改（#28 成品为「斩向那」，留逐 cue）。
     (r"\bcrush(?:ed|es|ing)?\b", "罢工", "猛击"),
     # —— 侵蚀 (Blight)：「枯萎」是通用词（鸣潮 Withering 也译枯萎），须英文行佐证 ——
+    #    2026-12-22 1.4 细分：blight miasma=侵蚀瘴、blight shades=蚀影、light shades=白色蚀影。
+    #    长短语先于裸 blight，避免「枯萎」先被改成「侵蚀」后原错形失配。
+    (r"\bblight\s+(?:miasma|myasma)\b|\bmyasma\b", "枯萎病", "侵蚀瘴"),
+    (r"\bblight\s+(?:miasma|myasma)\b|\bmyasma\b", "枯萎瘴气", "侵蚀瘴"),
+    (r"\bblight\s+(?:miasma|myasma)\b|\bmyasma\b", "疫病", "侵蚀瘴"),
+    (r"\bblight\s+(?:miasma|myasma)\b|\bmyasma\b", "瘴气", "侵蚀瘴"),
+    (r"\bblight\s+(?:miasma|myasma)\b|\bmyasma\b", "毒雾", "侵蚀瘴"),
+    (r"\bblight\s+(?:miasma|myasma)\b|\bmyasma\b", "侵蚀雾", "侵蚀瘴"),
+    (r"\bblight\s+(?:shades?|sheets?)\b", "枯萎暗影", "蚀影"),
+    (r"\bblight\s+(?:shades?|sheets?)\b", "枯萎的暗影", "蚀影"),
+    (r"\bblight\s+(?:shades?|sheets?)\b", "侵蚀暗影", "蚀影"),
+    (r"\bblight\s+(?:shades?|sheets?)\b", "侵蚀的暗影", "蚀影"),
+    (r"\blight\s+shades?\b", "光之暗影", "白色蚀影"),
+    (r"\blight\s+shades?\b", "光蚀影", "白色蚀影"),
+    (r"\blight\s+shades?\b", "光暗影", "白色蚀影"),
     (r"\b(?:the\s+)?blight\b", "枯萎", "侵蚀"),
     # —— 超域 (Æther)：「以太」是物理/化学/加密货币通用词 ——
     (r"\b(?:æ|e)ther\b", "以太", "超域"),
@@ -1696,14 +1761,16 @@ ENDFIELD_BI_CONTEXT = [
     # —— 战争回响 (常驻玩法 Echoes of War)：直译「战争回声/战争的回声」 ——
     # —— 协议核心 (PAC)：PAC 被展开成现实政治词「政治行动委员会」 ——
     (r"\bPAC\b", "政治行动委员会", "协议核心"),
-    # —— 墨魂 (祀的 Ink Spirit 机制)：散译 墨精灵/墨水精灵/墨灵；
-    #    ⚠ 与 SP=技力 不是一回事，见下条；错形含「墨」较生僻但仍走锚定。 ——
-    (r"ink\s?spirit", "墨水精灵", "墨魂"),
-    (r"ink\s?spirit", "墨精灵", "墨魂"),
-    (r"ink\s?spirit", "墨灵", "墨魂"),
+    # —— 墨魉 (祀/岁线 Ink Spirit；2026-12-22 二校订正：官方简中 Ink Spirit=墨魉，
+    #    如 PRTS「墨魉果酱果酒」；此前误作「墨魂」——「墨魂」是祀的机制名 Ink Soul）。
+    #    散译 墨精灵/墨水精灵/墨灵；⚠ 与 SP=技力 不是一回事，见下条。 ——
+    (r"ink\s?spirit", "墨水精灵", "墨魉"),
+    (r"ink\s?spirit", "墨精灵", "墨魉"),
+    (r"ink\s?spirit", "墨灵", "墨魉"),
+    (r"ink\s?spirit", "墨魂", "墨魉"),
     # 承接上面撤掉的裸键：只在英文行确有 spirit(s) 时才把「灵魂」收回机制名墨魂；
     # 英文写 soul 的（"kind soul"、"Dark Souls"）保持「灵魂」不动 —— 这正是裸键做不到的。
-    (r"\bspirits?\b", "灵魂", "墨魂"),
+    (r"ink\s?spirits?\b", "灵魂", "墨魉"),
     # —— 技力 (Skill Points/SP)：上一轮把 SP 误登记成「墨魂」——只在该 cue 英文
     #    行确实是 SP 时才回改，不能动真正的 ink spirit 语境。 ——
     # —— 超域 (Ætherside)：化学词乙醚 / 意译「虚空」——「以太」条目上方已有 ——
@@ -2238,10 +2305,11 @@ ENDFIELD_BI_CONTEXT = [
     (r"\bFang\s?yi\b", "方宜", "庄方宜"),
     (r"\bTong\s?Tong\b", "通通", "汤汤"),
     (r"\bTong\s?Tong\b", "唐唐", "汤汤"),
-    #   —— 地名：Fengxing Avenue = 方兴衢（不是「凤星大道」）；Marker Stone = 界石坪 ——
+    #   —— 地名：Fengxing Avenue = 方兴衢（不是「凤星大道」）；Marker Stone = 首墩 ——
     (r"\bFeng\s?xing\s+Avenue\b", "凤星大道", "方兴衢"),
-    (r"\bMarker\s?[Ss]tone\b", "墓碑", "界石坪"),
-    (r"\bMarker\s?[Ss]tone\b", "标记石", "界石坪"),
+    (r"\bMarker\s?[Ss]tone\b", "墓碑", "首墩"),
+    (r"\bMarker\s?[Ss]tone\b", "标记石", "首墩"),
+    (r"\bMarker\s?[Ss]tone\b", "界石坪", "首墩"),
     (r"\bHongshan\b", "洪山", "宏山"),
     #   —— HGS = 宏山科学院（剧情旁白里的机构缩写）——
     (r"\bHGS\b", "HGS", "宏山科学院"),
@@ -2252,6 +2320,47 @@ ENDFIELD_BI_CONTEXT = [
     #   —— Arknights 本体的「陈」≠ 终末地「陈千语」：英文锚点点明 Arc Knights / 星熊同场时回滚 ——
     (r"Arc\s?Knights\s+Chen\b", "陈千语", "陈"),
     (r"Hosh\s?ig\s?uma\s+and\s+Chen\b", "陈千语", "陈"),
+    # =============================================================
+    # 2026-12-22 终末地 1.2「春晓时」/1.4「向渊行」/2.0「基石」二校回灌（--endobi）
+    #   官方简中依据：游戏内文本、官方 PV、2.0 前瞻。锚点一律匹配原文真实英文/ASR 形态；
+    #   普通词（中枢/暗影/基金会/基石的单字义）只经英文参考行锚定。
+    # =============================================================
+    # —— 1.2/1.4 天师桩阵列 / 首墩（非天师柱阵/界石坪）——
+    (r"\bTian\s?Shi\s+Pill\w*\b", "天师柱阵", "天师桩阵列"),
+    (r"\bTian\s?Shi\s+Pill\w*\b", "天师柱", "天师桩"),
+    # —— 1.4 枢壤仪 (Xiranite Nexus)：错形 息壤中枢/中枢装置 ——
+    (r"xiranite|shironite|shirenite|shiranite|shirite|sonite|sheer\s+knight|sher\s+knight|shear\s+night|serinite",
+     "息壤中枢", "枢壤仪"),
+    (r"xiranite|shironite|shirenite|shiranite|shirite|sonite|sheer\s+knight|sher\s+knight|shear\s+night|serinite",
+     "侵蚀中枢", "枢壤仪"),
+    (r"xiranite\s+nexus|shironite\s+nexus|shirite\s+nexus|sonite\s+nexus",
+     "中枢装置", "枢壤仪"),
+    # —— 1.4 甚大裂隙 (very large rift) ——
+    (r"\b(?:very\s+large|extremely\s+large|large)\s+rift\b", "超大裂缝", "甚大裂隙"),
+    (r"\b(?:very\s+large|extremely\s+large|large)\s+rift\b", "巨大裂缝", "甚大裂隙"),
+    (r"\b(?:very\s+large|extremely\s+large|large)\s+rift\b", "超大型裂隙", "甚大裂隙"),
+    (r"\b(?:very\s+large|extremely\s+large|large)\s+rift\b", "巨大的裂隙", "甚大裂隙"),
+    (r"\b(?:very\s+large|extremely\s+large|large)\s+rift\b", "大裂隙", "甚大裂隙"),
+    # —— 1.4 侵蚀瘴/蚀影/白色蚀影（上面 blight 段已处理主要错形，这里补裸 miasma）——
+    (r"\bmiasma\b|\bmyasma\b", "侵蚀雾", "侵蚀瘴"),
+    (r"\bmiasma\b|\bmyasma\b", "瘴气", "侵蚀瘴"),
+    (r"\bblight\s+(?:shades?|sheets?)\b", "暗影", "蚀影"),
+    (r"\bblight\s+(?:shades?|sheets?)\b", "阴影", "蚀影"),
+    # —— 再旅者 (Reconvener)：错形 再构者/重构者/重新召集者/再召集者 ——
+    (r"\breconvener\b|\brecon\s+vener\b", "再构者", "再旅者"),
+    (r"\breconvener\b|\brecon\s+vener\b", "重构者", "再旅者"),
+    (r"\breconvener\b|\brecon\s+vener\b", "重新召集者", "再旅者"),
+    (r"\breconvener\b|\brecon\s+vener\b", "再召集者", "再旅者"),
+    (r"\breconvener\b|\brecon\s+vener\b", "重新召集人", "再旅者"),
+    # —— 2.0 基石 (Foundation)：错形 基金会/基础组织 ——
+    (r"\bFoundation\b", "基金会", "基石"),
+    (r"\bFoundation\b", "《Foundation》", "《基石》"),
+    (r"\bFoundation\b", "Foundation", "基石"),
+    # —— 华法琳 ASR 错形 Warfaren ——
+    (r"\bWarfaren\b", "Warfaren", "华法琳"),
+    # —— 武陵人 (Woolinger) ——
+    (r"\bWoolingers?\b|\bWoolings?\b", "Wooling", "武陵"),
+    (r"\bWoolingers?\b", "Woolinger", "武陵人"),
 ]
 
 

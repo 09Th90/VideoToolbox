@@ -109,6 +109,40 @@ class TestCalibLedger(unittest.TestCase):
         self.assertFalse(c3["ok"])
         self.assertEqual(c3["error"], "CHUNK_ALREADY_COMMITTED")
 
+    def test_patch_mode_updates_only_targeted_cues(self) -> None:
+        opened, _ = self._open_and_plan(max_cues=2)
+        sid = opened["sessionId"]
+        ctx, _ = _call("calib_chunk_context", {"sessionId": sid, "chunkId": "chunk-001"})
+        c1, is_err = _call("calib_commit_chunk", {
+            "sessionId": sid,
+            "chunkId": "chunk-001",
+            "validationToken": ctx["validationToken"],
+            "changes": [
+                {"cueIndex": 1, "text": "译文1"},
+                {"cueIndex": 2, "text": "译文2"},
+            ],
+            "idempotencyKey": "p1",
+        })
+        self.assertFalse(is_err, c1)
+        self.assertEqual(c1["committed"], 2)
+
+        # mode=patch must update cue 2 without reverting cue 1 (unlike replaceChunk).
+        p2, is_err = _call("calib_commit_chunk", {
+            "sessionId": sid,
+            "chunkId": "chunk-001",
+            "validationToken": ctx["validationToken"],
+            "changes": [{"cueIndex": 2, "text": "一致性修补2"}],
+            "idempotencyKey": "p2",
+            "mode": "patch",
+            "reason": "consistency-repair",
+        })
+        self.assertFalse(is_err, p2)
+        self.assertTrue(p2["ok"])
+        self.assertEqual(p2["committed"], 1)
+        mat, _ = _call("calib_materialize", {"sessionId": sid})
+        self.assertIn("译文1", mat["text"])
+        self.assertIn("一致性修补2", mat["text"])
+
     def test_stale_context_on_mismatched_state_token(self) -> None:
         opened, _ = self._open_and_plan(max_cues=2)
         sid = opened["sessionId"]

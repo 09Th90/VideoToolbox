@@ -302,7 +302,15 @@ test('流式降级：capabilities.stream=false 走 complete 合成 chunks', asyn
   for await (const chunk of gateway.stream('proposer', { messages: [] })) chunks.push(chunk)
   assert.equal(chunks[chunks.length - 1].type, 'done')
   assert.equal(gateway.capabilitiesFor('proposer').stream, false)
-  assert.deepEqual(DEFAULT_CAPABILITIES, { tools: true, parallelToolCalls: true, jsonSchema: true, stream: true, thinking: true })
+  assert.deepEqual(DEFAULT_CAPABILITIES, {
+    tools: true,
+    parallelToolCalls: true,
+    jsonSchema: true,
+    stream: true,
+    thinking: true,
+    enableThinking: true,
+    reasoningEffort: true
+  })
 })
 
 test('thinking 按角色下发：false 发 enable_thinking:false；true 发 enable_thinking:true + reasoning_effort 且省略 temperature', async () => {
@@ -325,7 +333,7 @@ test('thinking 按角色下发：false 发 enable_thinking:false；true 发 enab
   assert.equal(calls[1].body.temperature, undefined, '开启思考时省略 temperature（部分端点要求 temperature=1）')
 })
 
-test('thinking 能力探测：400 报 enable_thinking 不支持 → 自动剥离并重试成功，记住能力', async () => {
+test('thinking 能力探测：400 报 enable_thinking 不支持 → 只剥离开关，保留 reasoning_effort', async () => {
   const { impl, calls } = mockFetch((_call, index) =>
     index === 0
       ? jsonResponse({ error: { message: 'enable_thinking is not supported by this model' } }, 400)
@@ -340,8 +348,9 @@ test('thinking 能力探测：400 报 enable_thinking 不支持 → 自动剥离
   assert.equal(calls.length, 2)
   assert.equal(calls[0].body.enable_thinking, true)
   assert.equal(calls[1].body.enable_thinking, undefined)
-  assert.equal(calls[1].body.reasoning_effort, undefined)
-  assert.equal(gateway.capabilitiesFor('proposer').thinking, false)
+  assert.equal(calls[1].body.reasoning_effort, 'medium')
+  assert.equal(gateway.capabilitiesFor('proposer').thinking, true)
+  assert.equal(gateway.capabilitiesFor('proposer').enableThinking, false)
 })
 
 test('usage 归一化：completion_tokens_details.reasoning_tokens → reasoningTokens 并累计到网关计量', async () => {
@@ -352,4 +361,136 @@ test('usage 归一化：completion_tokens_details.reasoning_tokens → reasoning
   const response = await gateway.complete('proposer', { messages: [{ role: 'user', content: 'hi' }] })
   assert.equal(response.usage?.reasoningTokens, 30)
   assert.equal(gateway.usage().proposer?.reasoningTokens, 30)
+})
+
+test('网络错误（fetch failed）现在可重试：自动重试成功并计入 retries', async () => {
+  const { impl, calls } = mockFetch((_call, index) => {
+    if (index === 0) throw new TypeError('fetch failed')
+    return okResponse('recovered')
+  })
+  const gateway = new LlmGateway({
+    roles: { proposer: ROLE },
+    fetchImpl: impl,
+    retry: { maxAttempts: 3, baseDelayMs: 1, maxDelayMs: 5 },
+    sleep: async () => {},
+    random: () => 0
+  })
+  const response = await gateway.complete('proposer', { messages: [{ role: 'user', content: 'hi' }] })
+  assert.equal(response.content, 'recovered')
+  assert.equal(calls.length, 2)
+  assert.equal(gateway.usage().proposer?.retries, 1)
+  assert.equal(gateway.usage().proposer?.errors, 1)
+  assert.equal(gateway.usage().proposer?.requests, 2)
+})
+
+test('截断错误携带真实 usage：网关计量输入/输出 token，不丢缓存写入成本', async () => {
+  const { impl } = mockFetch(() =>
+    jsonResponse({
+      choices: [{ message: { content: '' }, finish_reason: 'length' }],
+      usage: { prompt_tokens: 14000, completion_tokens: 16000, prompt_tokens_details: { cached_tokens: 0 } }
+    })
+  )
+  const gateway = new LlmGateway({ roles: { proposer: ROLE }, fetchImpl: impl })
+  await assert.rejects(
+    () => gateway.complete('proposer', { messages: [{ role: 'user', content: 'hi' }] }),
+    (error: unknown) => error instanceof LlmGatewayError && error.kind === 'truncated'
+  )
+  const usage = gateway.usage().proposer
+  assert.equal(usage?.promptTokens, 14000)
+  assert.equal(usage?.completionTokens, 16000)
+  assert.equal(usage?.errors, 1)
+})
+
+test('用量计量：记录平台实际服务模型与按模型 token；超时无 usage 单列为未回收请求', async () => {
+  const { impl } = mockFetch((_call, index) => {
+    if (index === 0) {
+      return jsonResponse({
+        model: 'served-model-b',
+        choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }],
+        usage: { prompt_tokens: 100, completion_tokens: 20, prompt_tokens_details: { cached_tokens: 80 } }
+      })
+    }
+    throw new DOMException('The operation was aborted due to timeout', 'TimeoutError')
+  })
+  const gateway = new LlmGateway({ roles: { proposer: ROLE }, fetchImpl: impl, retry: { maxAttempts: 1 } })
+  const response = await gateway.complete('proposer', { messages: [{ role: 'user', content: 'hi' }] })
+  assert.equal(response.model, 'served-model-b')
+  await assert.rejects(
+    () => gateway.complete('proposer', { messages: [{ role: 'user', content: 'again' }] }),
+    (error: unknown) => error instanceof LlmGatewayError && error.kind === 'timeout'
+  )
+  const usage = gateway.usage().proposer
+  assert.equal(usage?.requests, 2)
+  assert.equal(usage?.completedRequests, 1)
+  assert.equal(usage?.timeouts, 1)
+  assert.equal(usage?.unaccountedTimeouts, 1)
+  assert.deepEqual(usage?.servedModels, { 'served-model-b': 1 })
+  assert.equal(usage?.byModel?.['served-model-b']?.requests, 1)
+  assert.equal(usage?.byModel?.['served-model-b']?.promptTokens, 100)
+  assert.equal(usage?.byModel?.['served-model-b']?.cachedPromptTokens, 80)
+  assert.equal(usage?.byModel?.['model-a']?.timeouts, 1)
+  assert.equal(usage?.byModel?.['model-a']?.unaccountedTimeouts, 1)
+})
+
+test('思考强度：xhigh/max 原样下发，不压成 high；thinking=false 时不发 effort', async () => {
+  const { impl, calls } = mockFetch(() => okResponse())
+  const gateway = new LlmGateway({
+    roles: {
+      maxRole: { ...ROLE, thinking: true, reasoningEffort: 'max' },
+      xhighRole: { ...ROLE, thinking: true, reasoningEffort: 'xhigh' },
+      offRole: { ...ROLE, thinking: false, reasoningEffort: 'max' },
+      effortOnly: { ...ROLE }
+    },
+    fetchImpl: impl
+  })
+  await gateway.complete('maxRole', { messages: [] })
+  assert.equal(calls[0].body.enable_thinking, true)
+  assert.equal(calls[0].body.reasoning_effort, 'max')
+  await gateway.complete('xhighRole', { messages: [] })
+  assert.equal(calls[1].body.reasoning_effort, 'xhigh')
+  await gateway.complete('offRole', { messages: [] })
+  assert.equal(calls[2].body.enable_thinking, false)
+  assert.equal(calls[2].body.reasoning_effort, undefined)
+  await gateway.complete('effortOnly', { messages: [], reasoningEffort: 'max' })
+  assert.equal(calls[3].body.reasoning_effort, 'max')
+  assert.equal(calls[3].body.enable_thinking, undefined)
+})
+
+test('思考能力探测：reasoning_effort 不支持只去掉 effort，保留 enable_thinking', async () => {
+  const { impl, calls } = mockFetch((_call, index) =>
+    index === 0
+      ? jsonResponse({ error: { message: 'reasoning_effort is not supported by this model' } }, 400)
+      : okResponse()
+  )
+  const gateway = new LlmGateway({
+    roles: { proposer: { ...ROLE, thinking: true, reasoningEffort: 'max' } },
+    fetchImpl: impl
+  })
+  const response = await gateway.complete('proposer', { messages: [] })
+  assert.equal(response.content, 'ok')
+  assert.equal(calls.length, 2)
+  assert.equal(calls[0].body.reasoning_effort, 'max')
+  assert.equal(calls[1].body.reasoning_effort, undefined)
+  assert.equal(calls[1].body.enable_thinking, true)
+  assert.equal(gateway.capabilitiesFor('proposer').thinking, true)
+  assert.equal(gateway.capabilitiesFor('proposer').reasoningEffort, false)
+})
+
+test('思考能力探测：enable_thinking 不支持只去掉开关，保留 reasoning_effort', async () => {
+  const { impl, calls } = mockFetch((_call, index) =>
+    index === 0
+      ? jsonResponse({ error: { message: 'enable_thinking is not supported by this model' } }, 400)
+      : okResponse()
+  )
+  const gateway = new LlmGateway({
+    roles: { proposer: { ...ROLE, thinking: true, reasoningEffort: 'xhigh' } },
+    fetchImpl: impl
+  })
+  const response = await gateway.complete('proposer', { messages: [] })
+  assert.equal(response.content, 'ok')
+  assert.equal(calls.length, 2)
+  assert.equal(calls[1].body.enable_thinking, undefined)
+  assert.equal(calls[1].body.reasoning_effort, 'xhigh')
+  assert.equal(gateway.capabilitiesFor('proposer').thinking, true)
+  assert.equal(gateway.capabilitiesFor('proposer').enableThinking, false)
 })

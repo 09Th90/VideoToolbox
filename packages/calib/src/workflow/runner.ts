@@ -7,6 +7,7 @@ import {
   CalibRunMemory,
   ReviewGate,
   estimateTokens,
+  slimDigestForPropose,
   stableSubtitleId,
   textHash as memoryTextHash,
   type CalibArbiter,
@@ -15,7 +16,7 @@ import {
   type PreviousChange,
   updateDigest
 } from '../memory/index.js'
-import { mergeCandidates, sedimentTerms } from '../learning/index.js'
+import { isValidSedimentCandidate, mergeCandidates, sedimentTerms } from '../learning/index.js'
 import { WorkflowEventLog, type WorkflowEvent } from './events.js'
 import { isDeterministicallyCleanCues } from './fast-path.js'
 import {
@@ -32,6 +33,7 @@ import type {
   CalibProposer,
   ChunkContext,
   FullContextBundle,
+  MediaUsageSummary,
   PreviousChangeText,
   ProposedChange,
   ProposeInput,
@@ -113,9 +115,22 @@ export interface WorkflowOptions {
   planChunks?: (cues: CalibCue[]) => Promise<PlanChunk[] | null>
   /**
    * 全片一次性专名证据文本（宿主用 extractor 角色构建）；提供后各块跳过 per-chunk 抽词。
-   * 返回 null/空串时静默回退到 per-chunk 预检；VT_CALIB_GLOBAL_EVIDENCE=0 可整体关闭。
+   * 可返回字符串或带批级诊断的结果；失败/空结果会在事件与报告中留痕，不再静默；VT_CALIB_GLOBAL_EVIDENCE=0 可整体关闭。
    */
-  buildGlobalEvidence?: (cues: CalibCue[], ctx: { sessionId: string }) => Promise<string | null>
+  buildGlobalEvidence?: (
+    cues: CalibCue[],
+    ctx: { sessionId: string }
+  ) => Promise<
+    | string
+    | null
+    | {
+        text: string
+        batches?: { total: number; ok: number; failed: number }
+        errors?: string[]
+      }
+  >
+  /** 全文前缀缓存总预算（token）；默认读 VT_CALIB_PREFIX_BUDGET_TOKENS 或 200_000。 */
+  prefixBudgetTokens?: number
 }
 
 export interface WorkflowReport {
@@ -156,7 +171,19 @@ export interface WorkflowReport {
     prefetchFallbacks: number
     prefetchDisabled: boolean
   }
-  /** v3 W6：每 run 用量分解报表（提议器提供；noop/marker 无 LLM 计量）。 */
+  /** 全文前缀缓存观测：探针 + 块级命中 + 请求级总量（usage.llm 里含 cachedPromptTokens/promptTokens）。 */
+  prefixCache?: {
+    prefixHash: string
+    prefixTokens: number
+    probe: import('./proposer.js').WarmPrefixResult | null
+    /** 冷预热后的命中确认探针（plan 4.5.4：确认前缀确实命中再放开并发）。 */
+    confirm?: import('./proposer.js').WarmPrefixResult | null
+    blockHits: number
+    blockTotal: number
+    /** 命中块 / 真实调用块；无块样本时为 null。 */
+    blockHitRate: number | null
+  }
+  /** 全文前缀包稳定层字节长度与分层 token（观测动态后缀占比）。 */
   usage?: import('./proposer.js').ProposerUsage
   /** 轮末跨 cue 一致性终检与修补结果（preset.consistency 开启时）。 */
   consistency?: {
@@ -168,6 +195,18 @@ export interface WorkflowReport {
   }
   /** 一校证据预检汇总（候选专名 / 库命中 / 联网命中 / 未查证）。 */
   evidence?: TermEvidenceStats
+  /** 全片证据构建/缓存/失败诊断（成功、部分失败、静默空结果都必须可核验）。 */
+  evidenceGlobal?: {
+    ok: boolean
+    chars: number
+    ms: number
+    cacheHit?: boolean
+    batches?: { total: number; ok: number; failed: number }
+    failedBatches?: number
+    errors?: string[]
+    empty?: boolean
+    error?: string
+  }
   /** 官方中文参考使用情况（未提供时为 undefined）。 */
   official?: { path: string; total: number; matched: number; warning?: string }
   /** R2 确定性残留审计结果（terms/omission）。 */
@@ -386,18 +425,26 @@ export class CalibWorkflow {
   private readonly contextCache = new Map<string, ChunkContext>()
   /** run 级全片专名证据表文本（注入各块动态尾部；空串=走 per-chunk 预检）。 */
   private globalEvidenceText = ''
+  /** 全片证据状态（写入 workflow-report.json，供真机核验）。 */
+  private globalEvidenceStatus?: WorkflowReport['evidenceGlobal']
   /** 全文前缀包（PLAN 后构建、逐字节稳定；护栏触发后 fullContextDisabled=true 回退块级上下文）。 */
   private fullContextValue?: FullContextBundle
   private fullContextDisabled = false
   private readonly prefixTracker = new PrefixCacheTracker()
   /** 真实发起过 LLM 的块数（前缀护栏判定用）。 */
   private prefixObservations = 0
+  /** 最近一次预热/续期探针结果（写入报告 prefixCache.probe / confirm）。 */
+  private prefixProbe: import('./proposer.js').WarmPrefixResult | null = null
+  private prefixConfirm: import('./proposer.js').WarmPrefixResult | null = null
+  /** 块级前缀缓存命中统计（cachedTokens ≥ hitFloor 记命中；含单发回退块，如实计总）。 */
+  private prefixBlockStats = { total: 0, hits: 0 }
+  private readonly prefixBlockSeen = new Set<string>()
 
   constructor(private readonly options: WorkflowOptions) {
     this.runId = options.runId ?? randomUUID()
     const configuredConcurrency = options.chunkConcurrency ?? 1
     const requestedConcurrency = Number.isFinite(configuredConcurrency)
-      ? Math.max(1, Math.min(6, Math.floor(configuredConcurrency)))
+      ? Math.max(1, Math.min(8, Math.floor(configuredConcurrency)))
       : 1
     // 没有 proposer 工厂时不能把同一个实例并发使用（lastEvidence/usage 会串块）。
     this.chunkConcurrency = requestedConcurrency > 1 && !options.createProposer ? 1 : requestedConcurrency
@@ -467,6 +514,12 @@ export class CalibWorkflow {
       cues: cues.map((cue) => ({ cueIndex: cue.cueIndex, text: cue.lines.join('\n'), timing: cue.timing }))
     })
     return { textHash, cueKeys: binding.cueKeys, ...(binding.cueAnchors ? { cueAnchors: binding.cueAnchors } : {}) }
+  }
+
+  /** P1-1：propose 注入的 digest 视图（剔除仅 SUMMARY 用的 chapterCandidates，控制动态后缀体积）。 */
+  private proposeDigest() {
+    const digest = this.runMemory?.semanticDigest()
+    return digest ? slimDigestForPropose(digest) : undefined
   }
 
   /**
@@ -576,14 +629,165 @@ export class CalibWorkflow {
   }
 
   /**
+   * 汇总全片各块引擎规则为一份确定性全局规则包（错形 → 官方名）：
+   * 放进 fullContext.knowledgeGlossary 稳定前缀层后，所有块/裁断/修补共享同一份
+   * 全局术语规则，不再把每块各自的 rulesText 塞在动态尾部（那是上次动态后缀 ~2.5k tokens 的主因）。
+   */
+  private collectGlobalRulesText(chunks: readonly PlanChunk[], maxTokens: number): string {
+    if (maxTokens <= 0) return ''
+    const seen = new Set<string>()
+    const lines: string[] = []
+    for (const chunk of chunks) {
+      const rules = (this.contextCache.get(chunk.chunkId)?.rulesText ?? '').trim()
+      if (!rules) continue
+      for (const raw of rules.split(/\r?\n/)) {
+        const line = raw.trim()
+        if (!line) continue
+        // 兜底提示与本块无关，全局包不保留；若只命中兜底清单则保留下面的官方名清单行。
+        if (/^（本块/.test(line)) continue
+        if (seen.has(line)) continue
+        seen.add(line)
+        lines.push(line)
+      }
+    }
+    if (!lines.length) return ''
+    const header = '【全片校准库命中规则（只读，必须遵守；错形 → 官方名）】'
+    let used = estimateTokens(header)
+    const picked: string[] = []
+    for (const line of lines) {
+      const cost = estimateTokens(line) + 1
+      if (used + cost > maxTokens) continue
+      picked.push(line)
+      used += cost
+    }
+    return picked.length ? `${header}\n${picked.join('\n')}` : ''
+  }
+
+  /**
+   * 前缀缓存预热/续期探针：发一个与 single-shot propose 完全同 system + 同稳定前缀的极短请求，
+   * 先写入端点 KV 缓存，让所有块/裁断/修补从第一个业务请求起就并发命中；探针自身用量也计入
+   * proposer gateway 的 usage（如实计量，不刷指标）。
+   */
+  private async warmPrefixCacheIfNeeded(): Promise<void> {
+    if (!this.fullContextValue || this.fullContextDisabled) return
+    const warm = this.options.proposer.warmPrefix
+    if (!warm) return
+    const action = this.prefixTracker.nextAction()
+    if (action === 'none') return
+    this.throwIfAborted()
+    const result = await warm.call(this.options.proposer, {
+      fullContext: this.fullContextValue,
+      ...(this.globalEvidenceText ? { globalEvidenceText: this.globalEvidenceText } : {}),
+      ...(this.options.signal ? { signal: this.options.signal } : {})
+    })
+    this.prefixProbe = result
+    if (result.ok) {
+      const prefixTokensEst =
+        this.fullContextValue.prefixTokens ??
+        estimateTokens(this.fullContextValue.subtitleText) + estimateTokens(this.fullContextValue.overviewText)
+      const hitFloor = Math.max(4096, Math.floor(prefixTokensEst * 0.5))
+      let confirm: import('./proposer.js').WarmPrefixResult | null = null
+      let confirmed = true
+      // plan 4.5.4：冷预热写缓存后立刻再发一个极短确认探针，确认命中才放开并发；
+      // 确认探针本身也命中缓存（约 99.8% cached），是真实缓存健康检查，不是刷指标。
+      if (action === 'warm' && result.cacheObservable === true) {
+        confirm = await warm.call(this.options.proposer, {
+          fullContext: this.fullContextValue,
+          ...(this.globalEvidenceText ? { globalEvidenceText: this.globalEvidenceText } : {}),
+          ...(this.options.signal ? { signal: this.options.signal } : {})
+        })
+        if (confirm.ok && confirm.cacheObservable === true && (confirm.cachedTokens ?? 0) < hitFloor) {
+          await new Promise((resolve) => setTimeout(resolve, 300))
+          confirm = await warm.call(this.options.proposer, {
+            fullContext: this.fullContextValue,
+            ...(this.globalEvidenceText ? { globalEvidenceText: this.globalEvidenceText } : {}),
+            ...(this.options.signal ? { signal: this.options.signal } : {})
+          })
+        }
+        confirmed =
+          confirm.ok && (confirm.cacheObservable !== true || (confirm.cachedTokens ?? 0) >= hitFloor)
+      }
+      if (confirm) {
+        this.prefixConfirm = confirm
+        this.append({
+          type: 'plan.cache',
+          data: {
+            action: 'confirm',
+            role: 'probe',
+            prefixHash: this.fullContextValue.prefixHash,
+            ms: confirm.ms,
+            promptTokens: confirm.promptTokens ?? null,
+            cachedTokens: confirm.cachedTokens ?? null,
+            cacheObservable: confirm.cacheObservable ?? false,
+            hitFloor,
+            confirmed
+          }
+        })
+      }
+      if (!confirmed) {
+        // 确认未命中：不放开并发门闩，仍由首块单飞领跑（避免 N 路同时冷 prefill）。
+        this.append({
+          type: 'prefix.fallback',
+          data: { reason: 'warm_confirm_miss', cachedTokens: confirm?.cachedTokens ?? null, hitFloor }
+        })
+        return
+      }
+      this.prefixTracker.markWarmed()
+      const delay = Number(process.env.VT_CALIB_PREFIX_WARMUP_DELAY_MS ?? 0)
+      if (Number.isFinite(delay) && delay > 0) {
+        await new Promise((resolve) => setTimeout(resolve, Math.min(delay, 5000)))
+      }
+      this.append({
+        type: 'plan.cache',
+        data: {
+          action,
+          role: 'probe',
+          prefixHash: this.fullContextValue.prefixHash,
+          prefixTokens: this.fullContextValue.prefixTokens ?? null,
+          ms: result.ms,
+          promptTokens: result.promptTokens ?? null,
+          cachedTokens: result.cachedTokens ?? null,
+          cacheObservable: result.cacheObservable ?? false
+        }
+      })
+    } else {
+      this.append({
+        type: 'plan.cache',
+        data: {
+          action: 'warm_failed',
+          role: 'probe',
+          prefixHash: this.fullContextValue.prefixHash,
+          ms: result.ms,
+          error: result.error ?? 'unknown'
+        }
+      })
+    }
+  }
+
+  /**
    * 全文前缀缓存观测闭环（护栏）：
-   * - 可观测且 cachedTokens>0 → 续期（WARM）；
-   * - 可观测但连续 2 块 0 命中 → 判定前缀失效，关闭全文前缀，后续块回退块级上下文；
+   * - 只采样「纯单发」块（path=single-shot 且仅 1 次 LLM 调用）：只有它们与全文前缀共享同一提示结构，
+   *   多轮回退（SYSTEM_PROMPT+tools）或块内多轮自读对话的命中不能代表全文前缀是否生效；
+   * - 命中门槛 hitFloor = max(4096, prefixTokens/2)：system-only 的 ~512 token 小命中不算数；
+   * - 可观测且 cachedTokens >= hitFloor → 续期（WARM）；
+   * - 可观测但冷启动连续 3 次 / WARM 后连续 2 次低于门槛 → 判定前缀失效，关闭全文前缀，后续块回退块级上下文；
    * - 端点不可观测 cached_tokens → 无法确认缓存是否生效，首块后即回退（VT_CALIB_PREFIX_UNOBSERVED=1 可强制保留）。
    */
-  private observePrefixCache(profile: ProposeProfile | null): void {
+  private observePrefixCache(profile: ProposeProfile | null, chunkId?: string): void {
     if (!this.fullContextValue || this.fullContextDisabled) return
     if (!profile || profile.llmCalls <= 0) return
+    const prefixTokens =
+      this.fullContextValue.prefixTokens ??
+      estimateTokens(this.fullContextValue.subtitleText) + estimateTokens(this.fullContextValue.overviewText)
+    const hitFloor = Math.max(4096, Math.floor(prefixTokens * 0.5))
+    const cachedTokens = profile.cachedTokens ?? 0
+    // 块级命中统计：每块只记一次（失败重试仍算同一块，不重复计分母），命中口径=cachedTokens≥hitFloor。
+    if (!chunkId || !this.prefixBlockSeen.has(chunkId)) {
+      if (chunkId) this.prefixBlockSeen.add(chunkId)
+      this.prefixBlockStats.total += 1
+      if (profile.cacheObservable === true && cachedTokens >= hitFloor) this.prefixBlockStats.hits += 1
+    }
+    if (profile.path !== 'single-shot' || profile.llmCalls !== 1) return
     this.prefixObservations += 1
     if (profile.cacheObservable !== true) {
       if (process.env.VT_CALIB_PREFIX_UNOBSERVED !== '1') {
@@ -597,13 +801,14 @@ export class CalibWorkflow {
     }
     const invalidated = this.prefixTracker.recordObservation({
       observable: true,
-      cachedTokens: profile.cachedTokens ?? 0
+      cachedTokens,
+      minHitTokens: hitFloor
     })
     if (invalidated) {
       this.fullContextDisabled = true
       this.append({
         type: 'prefix.fallback',
-        data: { reason: 'zero_hit', observations: this.prefixObservations }
+        data: { reason: 'zero_hit', observations: this.prefixObservations, cachedTokens, hitFloor, prefixTokens }
       })
     }
   }
@@ -719,33 +924,140 @@ export class CalibWorkflow {
       if (this.options.buildGlobalEvidence && process.env.VT_CALIB_GLOBAL_EVIDENCE !== '0') {
         const allCues = this.allPlanCues(plan.chunks)
         if (allCues.length) {
-          const startedAt = Date.now()
+          const evidenceKey = sha256(
+            JSON.stringify({
+              mode: this.options.mode,
+              lineageId: this.options.lineageId ?? subtitleId,
+              sourceName: this.options.sourcePath ? path.basename(this.options.sourcePath) : '',
+              cues: allCues.map((c) => [c.cueIndex, c.lines])
+            })
+          ).slice(0, 24)
+          const evidenceCachePath = path.join(path.resolve(this.options.workDir), 'global-evidence-cache.json')
+          let cachedText: string | null = null
           try {
-            const text = await this.options.buildGlobalEvidence(allCues, { sessionId: session.sessionId })
-            if (text && text.trim()) {
-              this.globalEvidenceText = text
-              this.append({
-                type: 'evidence.global',
-                data: { cues: allCues.length, chars: text.length, ms: Date.now() - startedAt }
-              })
+            if (fs.existsSync(evidenceCachePath)) {
+              const parsed = JSON.parse(fs.readFileSync(evidenceCachePath, 'utf8')) as { entries?: Record<string, string> }
+              if (parsed.entries && typeof parsed.entries[evidenceKey] === 'string' && parsed.entries[evidenceKey].trim()) {
+                cachedText = parsed.entries[evidenceKey]
+              }
             }
-          } catch (error) {
+          } catch {
+            cachedText = null
+          }
+          if (cachedText) {
+            this.globalEvidenceText = cachedText
+            this.globalEvidenceStatus = {
+              ok: true,
+              chars: cachedText.length,
+              ms: 0,
+              cacheHit: true
+            }
             this.append({
               type: 'evidence.global',
-              data: { failed: error instanceof Error ? error.message : String(error) }
+              data: { cues: allCues.length, chars: cachedText.length, ms: 0, cacheHit: true, key: evidenceKey }
             })
+          } else {
+            const startedAt = Date.now()
+            try {
+              const built = await this.options.buildGlobalEvidence(allCues, { sessionId: session.sessionId })
+              const text = typeof built === 'string' ? built : (built?.text ?? '')
+              const batches = typeof built === 'object' && built ? built.batches : undefined
+              const errors = typeof built === 'object' && built ? (built.errors ?? []) : []
+              const ms = Date.now() - startedAt
+              const diagnostics = {
+                ...(batches ? { batches } : {}),
+                ...(errors.length ? { errors } : {})
+              }
+              if (text.trim()) {
+                this.globalEvidenceText = text
+                try {
+                  let existing: { entries: Record<string, string> } = { entries: {} }
+                  if (fs.existsSync(evidenceCachePath)) {
+                    const parsed = JSON.parse(fs.readFileSync(evidenceCachePath, 'utf8')) as { entries?: Record<string, string> }
+                    if (parsed.entries && typeof parsed.entries === 'object') existing = { entries: parsed.entries }
+                  }
+                  existing.entries[evidenceKey] = text
+                  fs.writeFileSync(evidenceCachePath, JSON.stringify(existing, null, 2), 'utf8')
+                } catch {
+                  /* 缓存写入失败不阻塞主流程 */
+                }
+                const partial = errors.length > 0
+                this.globalEvidenceStatus = {
+                  ok: true,
+                  chars: text.length,
+                  ms,
+                  cacheHit: false,
+                  ...diagnostics,
+                  ...(partial ? { failedBatches: batches?.failed ?? errors.length } : {})
+                }
+                this.append({
+                  type: 'evidence.global',
+                  data: {
+                    cues: allCues.length,
+                    chars: text.length,
+                    ms,
+                    cacheHit: false,
+                    key: evidenceKey,
+                    ...diagnostics,
+                    ...(partial ? { partial: true } : {})
+                  }
+                })
+              } else {
+                const errorText = errors.length ? errors.join('；') : undefined
+                this.globalEvidenceStatus = {
+                  ok: false,
+                  chars: 0,
+                  ms,
+                  cacheHit: false,
+                  ...diagnostics,
+                  ...(errorText ? { error: errorText } : { empty: true })
+                }
+                this.append({
+                  type: 'evidence.global',
+                  data: {
+                    cues: allCues.length,
+                    chars: 0,
+                    ms,
+                    cacheHit: false,
+                    key: evidenceKey,
+                    ...diagnostics,
+                    ...(errorText ? { failed: errorText } : { empty: true })
+                  }
+                })
+              }
+            } catch (error) {
+              const message = error instanceof Error ? error.message : String(error)
+              const ms = Date.now() - startedAt
+              this.globalEvidenceStatus = {
+                ok: false,
+                chars: 0,
+                ms,
+                cacheHit: false,
+                error: message
+              }
+              this.append({
+                type: 'evidence.global',
+                data: { cues: allCues.length, ms, failed: message }
+              })
+            }
           }
         }
       }
 
-      // 2026-12-22：全文前缀最小接线（L3 全片字幕 + L6 分块总纲）——只放得进上下文预算才启用；
-      // 前缀逐字节稳定（原始源文按计划块顺序 + 确定性总纲，无动态字段），各块共享 KV 前缀缓存。
+      // 2026-12-22：全文前缀（L3 全片字幕 + L6 分块总纲 + 全局专名证据表）——只放得进上下文预算才启用；
+      // 前缀逐字节稳定（原始源文按计划块顺序 + 确定性总纲 + run 级证据表，无动态字段），各块共享 KV 前缀缓存。
       // 注意：必须在 ledger 过滤 plan.chunks 之前用完整计划构建。
       if (process.env.VT_CALIB_FULL_CONTEXT !== '0') {
         const allCues = this.allPlanCues(plan.chunks)
         if (allCues.length) {
           const subtitleText = renderFullSubtitle(allCues)
-          const overviewText = renderOverview(
+          const roundNo = this.options.roundNo ?? 1
+          // 轮次口径/风格对所有块完全一致：并入总纲层（稳定前缀），不再在每个块的动态尾部重复 ~150 tokens。
+          const roundScopeText =
+            roundNo >= 2
+              ? `【本轮口径】二校（第 ${roundNo} 轮）：输入为一校产物（${this.options.resumeFrom ?? '一校稿'}），需全片逐句二次校准，重点查名词漏校与漏译；一校已正确的不得为「更好听」重写，已确认改动不得回退。`
+              : '【本轮口径】一校（第 1 轮）：逐句核查——专名逐个查证、漏译必补、错译重译、按上下文优化中文；时间轴与英文行零改动。'
+          const overviewText = `${renderOverview(
             {},
             plan.chunks.map((chunk) => ({
               chunkId: chunk.chunkId,
@@ -753,18 +1065,53 @@ export class CalibWorkflow {
               endIndex: chunk.endIndex,
               cueCount: chunk.cueCount ?? Math.max(0, chunk.endIndex - chunk.startIndex + 1)
             }))
+          )}\n${roundScopeText}`
+          // P0-2：run 级证据表各块逐字节一致，并入稳定前缀层（不再每块重发动态 token）。
+          const evidenceText = (this.globalEvidenceText ?? '').trim()
+          const subtitleLayerTokens = estimateTokens(subtitleText)
+          const overviewLayerTokens = estimateTokens(overviewText)
+          const evidenceLayerTokens = evidenceText ? estimateTokens(evidenceText) : 0
+          const dynamicReserve = 6000
+          // P0-1：预算优先级 env 覆盖 > service 按窗口推导 > 默认 200k。
+          const envRaw = Number(process.env.VT_CALIB_PREFIX_BUDGET_TOKENS)
+          const optionBudget =
+            typeof this.options.prefixBudgetTokens === 'number' &&
+            Number.isFinite(this.options.prefixBudgetTokens) &&
+            this.options.prefixBudgetTokens > 0
+              ? Math.floor(this.options.prefixBudgetTokens)
+              : undefined
+          const budgetSource: 'env' | 'window' | 'default' =
+            Number.isFinite(envRaw) && envRaw > 0 ? 'env' : optionBudget !== undefined ? 'window' : 'default'
+          const budgetTokens = budgetSource === 'env' ? Math.floor(envRaw) : (optionBudget ?? 200_000)
+          // 全局规则包：把各块 rulesText 去重合并进稳定前缀（上限 60k tokens，且不超过前缀预算剩余空间）。
+          const rulesBudget = Math.min(
+            60_000,
+            Math.max(0, budgetTokens - dynamicReserve - subtitleLayerTokens - overviewLayerTokens - evidenceLayerTokens)
           )
-          const prefixTokens = estimateTokens(subtitleText) + estimateTokens(overviewText)
-          const dynamicReserve = 6000 + (this.globalEvidenceText ? estimateTokens(this.globalEvidenceText) : 0)
-          const budgetTokens = 76_800
+          const globalRulesText = this.collectGlobalRulesText(plan.chunks, rulesBudget)
+          const rulesLayerTokens = globalRulesText ? estimateTokens(globalRulesText) : 0
+          const prefixTokens = subtitleLayerTokens + overviewLayerTokens + evidenceLayerTokens + rulesLayerTokens
           if (prefixTokens + dynamicReserve <= budgetTokens) {
+            const stableBytes = [
+              subtitleText,
+              ...(globalRulesText ? [globalRulesText] : []),
+              overviewText,
+              ...(evidenceText ? [evidenceText] : [])
+            ].join('\n')
             const prefixHash = computePrefixHash({
               endpointId: 'run',
               model: process.env.VT_CALIB_MODEL_LABEL ?? '',
               params: {},
-              prefixBytes: `${subtitleText}\n${overviewText}`
+              prefixBytes: stableBytes
             })
-            this.fullContextValue = { subtitleText, overviewText, prefixHash }
+            this.fullContextValue = {
+              subtitleText,
+              ...(globalRulesText ? { knowledgeGlossary: globalRulesText } : {}),
+              overviewText,
+              prefixHash,
+              prefixTokens,
+              ...(evidenceText ? { evidenceText } : {})
+            }
             this.append({
               type: 'plan.cache',
               data: {
@@ -772,6 +1119,14 @@ export class CalibWorkflow {
                 prefixHash,
                 prefixTokens,
                 dynamicReserve,
+                budgetTokens,
+                budgetSource,
+                layerTokens: {
+                  subtitle: subtitleLayerTokens,
+                  rules: rulesLayerTokens,
+                  overview: overviewLayerTokens,
+                  evidence: evidenceLayerTokens
+                },
                 cues: allCues.length,
                 chunks: plan.chunks.length
               }
@@ -779,7 +1134,7 @@ export class CalibWorkflow {
           } else {
             this.append({
               type: 'prefix.disabled',
-              data: { reason: 'too_large', prefixTokens, dynamicReserve, budgetTokens }
+              data: { reason: 'too_large', prefixTokens, dynamicReserve, budgetTokens, budgetSource }
             })
           }
         }
@@ -827,98 +1182,102 @@ export class CalibWorkflow {
       } else {
         if (priorCommits.length > plan.chunks.length) throw new WorkflowInvariantError('检查点 chunk 数大于当前计划')
 
-        // 检查点按 chunkId 对齐而不是按下标：被跳过的块没有 commit，按下标回放会整体错位。
+        // P0-1：全量扫描 plan.chunks，不再在遇到 skipped/retrySkipped 或单块 revalidate 失败时 break，
+        // 避免其后已提交块被 live 循环全部重跑覆盖。
         const commitByChunk = new Map(priorCommits.map((event) => [String(event.chunkId), event]))
         const skipByChunk = new Map(
           existing.filter((event) => event.type === 'chunk.skipped').map((event) => [String(event.chunkId), event])
         )
-        for (; resumeIndex < plan.chunks.length; resumeIndex += 1) {
-        const chunk = plan.chunks[resumeIndex]
-        const event = commitByChunk.get(chunk.chunkId)
-        if (!event) {
-          const skipped = skipByChunk.get(chunk.chunkId)
-          if (skipped) {
-            if (this.options.retrySkipped) {
-              // 用户明确重试：不沿用旧的降级跳过，从这一块开始重新跑。
-              // 当前流水线重试的典型场景是末块被跳过；前面的 commit 已经重放，
-              // live 循环会从这里继续，不会把已提交块再跑一遍。
-              break
+        const liveTodo: PlanChunk[] = []
+        for (let index = 0; index < plan.chunks.length; index += 1) {
+          const chunk = plan.chunks[index]
+          const event = commitByChunk.get(chunk.chunkId)
+          if (!event) {
+            const skipped = skipByChunk.get(chunk.chunkId)
+            if (skipped) {
+              if (this.options.retrySkipped) {
+                // 用户明确重试：只把该 skipped 块加入 liveTodo，不打断后续已提交块的回放。
+                liveTodo.push(chunk)
+                continue
+              }
+              this.skippedChunks.push({ chunkId: chunk.chunkId, reason: String(skipped.data?.reason ?? '上次运行跳过') })
+              continue
             }
-            this.skippedChunks.push({ chunkId: chunk.chunkId, reason: String(skipped.data?.reason ?? '上次运行跳过') })
+            liveTodo.push(chunk)
             continue
           }
-          break
-        }
-        const changes = (event.data?.changes ?? []) as ProposedChange[]
-        // 重放时必须带回当时的 adjudication 放行记录（acceptedOverrides）：
-        // 否则曾被放行的 soft 违规（如 cue 6 的 'Carry' latin_added）在重放校验
-        // 里会再次被引擎拒绝，导致该块及其后所有已提交块全部作废、从头 live。
-        const acceptedOverrides = (event.data?.acceptedOverrides ?? []) as AcceptedOverride[]
-        const context = await this.fetchChunkContext(port, session.sessionId, chunk.chunkId)
-        const chunkInfo = this.recordChunkContext(chunk, context)
-        const validation = await this.call<ValidateResult>(port, 'calib_validate_change', {
-          sessionId: session.sessionId,
-          chunkId: chunk.chunkId,
-          validationToken: context.validationToken,
-          changes,
-          ...(acceptedOverrides.length ? { acceptedOverrides } : {})
-        })
-        if (!validation.ok) {
-          // 2026-12-09：旧检查点可能含当时放行、如今被引擎拒绝的改动
-          // （如新增原文没有的拉丁词）。重放校验失败不应整单判死——否则
-          // 一旦存在「坏」检查点就永远无法续跑（实测 cue 96 'Atheric'）。
-          // 改为从该块起放弃重放，交给 live 重新校准；前面已重放的块保留。
+          const changes = (event.data?.changes ?? []) as ProposedChange[]
+          // 重放时必须带回当时的 adjudication 放行记录（acceptedOverrides）：
+          // 否则曾被放行的 soft 违规（如 cue 6 的 'Carry' latin_added）在重放校验
+          // 里会再次被引擎拒绝，导致该块作废。
+          const acceptedOverrides = (event.data?.acceptedOverrides ?? []) as AcceptedOverride[]
+          const context = await this.fetchChunkContext(port, session.sessionId, chunk.chunkId)
+          const chunkInfo = this.recordChunkContext(chunk, context)
+          const validation = await this.call<ValidateResult>(port, 'calib_validate_change', {
+            sessionId: session.sessionId,
+            chunkId: chunk.chunkId,
+            validationToken: context.validationToken,
+            changes,
+            ...(acceptedOverrides.length ? { acceptedOverrides } : {})
+          })
+          if (!validation.ok) {
+            // 单块旧检查点 revalidate 失败：仅将该块放回 liveTodo，保留后续已提交块继续回放。
+            this.append({
+              type: 'resume.replay',
+              chunkId: chunk.chunkId,
+              data: {
+                changes: 0, subtitleId, runId: this.runId, textHash: chunkInfo?.textHash,
+                revalidateFailed: true, errors: validation.errors
+              }
+            })
+            liveTodo.push(chunk)
+            continue
+          }
+          const overridesHash = acceptedOverrides.length ? sha256(JSON.stringify(acceptedOverrides)).slice(0, 16) : 'none'
+          await this.call<CommitResult>(port, 'calib_commit_chunk', {
+            sessionId: session.sessionId,
+            chunkId: chunk.chunkId,
+            validationToken: context.validationToken,
+            changes,
+            idempotencyKey: String(
+              event.data?.idempotencyKey ?? `${this.runId}:${chunk.chunkId}:${changesHash(changes)}:${overridesHash}`
+            ),
+            ...(acceptedOverrides.length ? { acceptedOverrides } : {})
+          })
+          this.recordCommit(chunk, chunkInfo?.textHash, changes)
+          this.updateRunDigest(chunk, context, chunkInfo, changes, [])
           this.append({
             type: 'resume.replay',
             chunkId: chunk.chunkId,
             data: {
-              changes: 0, subtitleId, runId: this.runId, textHash: chunkInfo?.textHash,
-              revalidateFailed: true, errors: validation.errors
+              changes: changes.length,
+              ...(acceptedOverrides.length ? { overrides: acceptedOverrides.length } : {}),
+              subtitleId,
+              runId: this.runId,
+              textHash: chunkInfo?.textHash
             }
           })
-          break
         }
-        const overridesHash = acceptedOverrides.length ? sha256(JSON.stringify(acceptedOverrides)).slice(0, 16) : 'none'
-        await this.call<CommitResult>(port, 'calib_commit_chunk', {
-          sessionId: session.sessionId,
-          chunkId: chunk.chunkId,
-          validationToken: context.validationToken,
-          changes,
-          idempotencyKey: String(
-            event.data?.idempotencyKey ?? `${this.runId}:${chunk.chunkId}:${changesHash(changes)}:${overridesHash}`
-          ),
-          ...(acceptedOverrides.length ? { acceptedOverrides } : {})
-        })
-        this.recordCommit(chunk, chunkInfo?.textHash, changes)
-        this.updateRunDigest(chunk, context, chunkInfo, changes, [])
-        this.append({
-          type: 'resume.replay',
-          chunkId: chunk.chunkId,
-          data: {
-            changes: changes.length,
-            ...(acceptedOverrides.length ? { overrides: acceptedOverrides.length } : {}),
-            subtitleId,
-            runId: this.runId,
-            textHash: chunkInfo?.textHash
-          }
-        })
-      }
-
-      if (priorCommits.length) await this.writeSnapshot(port, session.sessionId)
+        pendingChunks = liveTodo
+        resumeIndex = 0
+        if (priorCommits.length) await this.writeSnapshot(port, session.sessionId)
       }
 
       // 2026-12-09：预取并发对一校/二校通用（calibRound 透传给 proposer，
       // prepareWindow/proposeWindow 与轮次无关）。原先仅限 R1 使二校 31 块
       // 串行约 2 小时；开放后二校同样 4 路并行预取。安全兜底不变：连续两窗
       // 全失败自动降级串行（prefetchDisabled）。
+      const liveChunks = pendingChunks
+      // 前缀预热：先发极短探针把同一 system+稳定前缀写入端点缓存，再放开全部块并发（替代旧的首块单飞门闩等待）。
+      await this.warmPrefixCacheIfNeeded()
       const canPrefetch = this.chunkConcurrency > 1
       if (!canPrefetch) {
-        for (let index = resumeIndex; index < plan.chunks.length; index += 1) {
+        for (let index = resumeIndex; index < liveChunks.length; index += 1) {
           if (this.budgetExhausted()) {
-            for (let rest = index; rest < plan.chunks.length; rest += 1) this.noteBudgetSkipped(plan.chunks[rest])
+            for (let rest = index; rest < liveChunks.length; rest += 1) this.noteBudgetSkipped(liveChunks[rest])
             break
           }
-          await this.runChunk(port, session.sessionId, plan.chunks[index], index)
+          await this.runChunk(port, session.sessionId, liveChunks[index], index)
         }
       } else {
         const configuredWindow = this.options.prefetchWindow
@@ -926,23 +1285,25 @@ export class CalibWorkflow {
           1,
           Math.min(12, configuredWindow && configuredWindow > 0 ? configuredWindow : this.chunkConcurrency * 3)
         )
-        for (let start = resumeIndex; start < plan.chunks.length; start += this.windowSize) {
+        for (let start = resumeIndex; start < liveChunks.length; start += this.windowSize) {
           this.throwIfAborted()
           if (this.budgetExhausted()) {
-            for (let rest = start; rest < plan.chunks.length; rest += 1) this.noteBudgetSkipped(plan.chunks[rest])
+            for (let rest = start; rest < liveChunks.length; rest += 1) this.noteBudgetSkipped(liveChunks[rest])
             break
           }
           if (this.prefetchDisabled) {
-            for (let index = start; index < plan.chunks.length; index += 1) {
+            for (let index = start; index < liveChunks.length; index += 1) {
               if (this.budgetExhausted()) {
-                for (let rest = index; rest < plan.chunks.length; rest += 1) this.noteBudgetSkipped(plan.chunks[rest])
+                for (let rest = index; rest < liveChunks.length; rest += 1) this.noteBudgetSkipped(liveChunks[rest])
                 break
               }
-              await this.runChunk(port, session.sessionId, plan.chunks[index], index)
+              await this.runChunk(port, session.sessionId, liveChunks[index], index)
             }
             break
           }
-          const window = plan.chunks.slice(start, start + this.windowSize)
+          const window = liveChunks.slice(start, start + this.windowSize)
+          // 长作业跨过缓存 TTL 提前量时，在新窗口前自动续期/重写前缀（短作业 nextAction()==='none' 直接跳过）。
+          await this.warmPrefixCacheIfNeeded()
           this.enter('PREPARE')
           const prepared = await this.prepareWindow(port, session.sessionId, window)
           await this.proposeWindow(prepared, { start, size: window.length })
@@ -1013,7 +1374,7 @@ export class CalibWorkflow {
           )
           mcpOk = true
           mcpCandidates = produced.candidates
-            .filter((candidate) => candidate.cue > cursor)
+            .filter((candidate) => candidate.cue > cursor && isValidSedimentCandidate(candidate.term, candidate.official))
             .map((candidate) => ({
               term: candidate.term,
               official: candidate.official,
@@ -1076,8 +1437,22 @@ export class CalibWorkflow {
           prefetchFallbacks: this.prefetchFallbacks,
           prefetchDisabled: this.prefetchDisabled
         },
+        ...(this.fullContextValue && !this.fullContextDisabled
+          ? {
+              prefixCache: {
+                prefixHash: this.fullContextValue.prefixHash,
+                prefixTokens: this.fullContextValue.prefixTokens ?? 0,
+                probe: this.prefixProbe,
+                ...(this.prefixConfirm ? { confirm: this.prefixConfirm } : {}),
+                blockHits: this.prefixBlockStats.hits,
+                blockTotal: this.prefixBlockStats.total,
+                blockHitRate: this.prefixBlockStats.total > 0 ? this.prefixBlockStats.hits / this.prefixBlockStats.total : null
+              }
+            }
+          : {}),
         ...(this.proposers.some((proposer) => proposer.usage) ? { usage: aggregateUsage(this.proposers) } : {}),
         ...(evidence ? { evidence } : {}),
+        ...(this.globalEvidenceStatus ? { evidenceGlobal: this.globalEvidenceStatus } : {}),
         ...(this.official
           ? {
               official: {
@@ -1177,7 +1552,7 @@ export class CalibWorkflow {
     window: { start: number; size: number }
   ): Promise<void> {
     if (prepared.length === 0) return
-    const digest = this.runMemory?.semanticDigest()
+    const digest = this.proposeDigest()
     let next = 0
     const workerCount = Math.max(1, Math.min(this.proposers.length, prepared.length))
     // 单飞预热门闩：全文前缀冷缓存（或续期）时，第一个真正发起 LLM 的 worker 当领跑者先跑完，
@@ -1278,7 +1653,7 @@ export class CalibWorkflow {
             item.changes = changes
             item.evidence = proposer.evidenceStats?.() ?? null
             item.profile = proposer.lastProfile?.() ?? null
-            this.observePrefixCache(item.profile ?? null)
+            this.observePrefixCache(item.profile ?? null, chunkId)
             this.append({
               type: 'chunk.propose.finished',
               chunkId,
@@ -1295,7 +1670,7 @@ export class CalibWorkflow {
             item.error = error instanceof Error ? error.message : String(error)
             item.evidence = proposer.evidenceStats?.() ?? null
             item.profile = proposer.lastProfile?.() ?? null
-            this.observePrefixCache(item.profile ?? null)
+            this.observePrefixCache(item.profile ?? null, chunkId)
             this.append({
               type: 'chunk.propose.finished',
               chunkId,
@@ -1395,6 +1770,7 @@ export class CalibWorkflow {
         }
       } else {
         if (prepared && round === 0) this.prefetchFallbacks += 1
+        const digestView = this.proposeDigest()
         const input: ProposeInput = {
           mode: this.options.mode,
           chunk: context,
@@ -1404,7 +1780,7 @@ export class CalibWorkflow {
           ...(official.length ? { official } : {}),
           feedback,
           previousChanges,
-          ...(this.runMemory ? { digest: this.runMemory.semanticDigest() } : {}),
+          ...(digestView ? { digest: digestView } : {}),
           ...(this.globalEvidenceText ? { globalEvidenceText: this.globalEvidenceText } : {}),
           ...(this.fullContextValue && !this.fullContextDisabled ? { fullContext: this.fullContextValue } : {}),
           sourceName: this.options.sourcePath ? path.basename(this.options.sourcePath) : undefined,
@@ -1425,11 +1801,14 @@ export class CalibWorkflow {
           } else {
             proposed = await this.proposeWithRetry(input)
           }
+          // P0-3：串行/反馈轮路径也纳入前缀健康观测（预取路径已在 proposeWindow 统计）。
+          this.observePrefixCache(this.options.proposer.lastProfile?.() ?? null, chunk.chunkId)
         } catch (error) {
           if (this.options.signal?.aborted) throw error
           // 单块提不出改动（max-turns / 空终答 / 接口抖动）→ 跳过该块保持原文，
           // 继续后面的块；跳过比例超阈值才判定为系统性故障整单失败。
           const reason = error instanceof Error ? error.message : String(error)
+          this.observePrefixCache(this.options.proposer.lastProfile?.() ?? null, chunk.chunkId)
           this.skipChunk(chunk, reason)
           this.finish('PROPOSE', {
             chunkId: chunk.chunkId,
@@ -1542,7 +1921,7 @@ export class CalibWorkflow {
         const violations = validation.violations ?? []
         adjudicationCalls += 1
         try {
-          const decision = await adjudicate.call(this.options.proposer, {
+          const callAdjudicate = () => adjudicate.call(this.options.proposer, {
             mode: this.options.mode,
             chunk: context,
             calibRound: this.options.roundNo ?? 1,
@@ -1552,9 +1931,22 @@ export class CalibWorkflow {
             ...(lastAdjudication ? { previousAttempt: lastAdjudication } : {}),
             ...(official.length ? { official } : {}),
             sourceName: this.options.sourcePath ? path.basename(this.options.sourcePath) : undefined,
+            // 与 propose 共用同一 system + 稳定前缀（裁断也命中前缀缓存，且能看到全片语境）。
+            ...(this.fullContextValue && !this.fullContextDisabled ? { fullContext: this.fullContextValue } : {}),
+            ...(this.globalEvidenceText ? { globalEvidenceText: this.globalEvidenceText } : {}),
             maxOverrides: maxOverrides - acceptedOverrides.length,
             ...(this.options.signal ? { signal: this.options.signal } : {})
           })
+          let decision: Awaited<ReturnType<typeof callAdjudicate>>
+          try {
+            decision = await callAdjudicate()
+          } catch (firstError) {
+            const msg = firstError instanceof Error ? firstError.message : String(firstError)
+            if (this.options.signal?.aborted || !/(length|截断|fetch failed|timeout|ECONNRESET|429|5\d\d)/i.test(msg)) {
+              throw firstError
+            }
+            decision = await callAdjudicate()
+          }
           if (decision.decision === 'override' && decision.accepted?.length) {
             const accepted = decision.accepted
               .map((item) => ({
@@ -1675,13 +2067,7 @@ export class CalibWorkflow {
         this.proposeCache?.delete(round0CacheKey)
         round0CacheHit = false
       }
-      if (round >= maxRounds) {
-        // 连续多轮都被权威引擎拒绝：本块保持原文跳过，别让一块校验死锁毁掉整份。
-        this.skipChunk(chunk, `连续 ${round + 1} 轮校验未通过：${validation.errors.join('；')}`)
-        return
-      }
-      digestRejected.push(...changes.map((change) => ({ cueIndex: change.cueIndex, reason: validation.errors.join('；') })))
-      // 逐 cue 局部修复：保留本轮未违规的改动，仅让模型修复点名的违规 cue，避免整块作废重跑。
+      // 提取违规 cue 列表（供重试局部修复及耗尽时单 cue 剔除降级使用）。
       const badCues = new Set<number>()
       for (const item of validation.violations ?? []) {
         if (Number.isInteger(item.cueIndex)) badCues.add(item.cueIndex!)
@@ -1692,14 +2078,46 @@ export class CalibWorkflow {
           if (match) badCues.add(Number(match[1]))
         }
       }
+      if (round >= maxRounds) {
+        // P1-1：重试耗尽前，若仅部分 cue 违规，剔除违规 cue（回退原字幕）并重验其余改动，避免整块跳过。
+        if (badCues.size > 0 && badCues.size < changes.length) {
+          const kept = changes.filter((item) => !badCues.has(item.cueIndex))
+          const recheck = await this.call<ValidateResult>(port, 'calib_validate_change', {
+            sessionId,
+            chunkId: chunk.chunkId,
+            validationToken: context.validationToken,
+            changes: kept,
+            ...(acceptedOverrides.length ? { acceptedOverrides } : {})
+          })
+          if (recheck.ok) {
+            this.append({
+              type: 'chunk.partial_drop',
+              chunkId: chunk.chunkId,
+              data: {
+                droppedCues: [...badCues].sort((a, b) => a - b),
+                keptCount: kept.length,
+                errors: validation.errors
+              }
+            })
+            changes = kept
+            validation = recheck
+            break
+          }
+        }
+        // 连续多轮都被权威引擎拒绝：本块保持原文跳过，别让一块校验死锁毁掉整份。
+        this.skipChunk(chunk, `连续 ${round + 1} 轮校验未通过：${validation.errors.join('；')}`)
+        return
+      }
+      digestRejected.push(...changes.map((change) => ({ cueIndex: change.cueIndex, reason: validation.errors.join('；') })))
       if (badCues.size > 0 && badCues.size < changes.length) {
         carriedChanges = new Map(changes.filter((item) => !badCues.has(item.cueIndex)).map((item) => [item.cueIndex, item]))
-      } else if (badCues.size > 0) {
-        carriedChanges = new Map()
       } else {
         carriedChanges = new Map()
       }
       const nextFeedback = [...validation.errors]
+      if (validation.errors.some((err) => err.includes('行数变化'))) {
+        nextFeedback.push('双行字幕必须严格保持行数与换行符一致，不得合并两行为一行或丢弃空行/参考行。')
+      }
       if (carriedChanges.size > 0 && badCues.size > 0) {
         const badList = [...badCues].sort((a, b) => a - b).join(', ')
         nextFeedback.push(`仅需修复以下违规 cue：[${badList}]；其余 ${carriedChanges.size} 条已通过校验的改动会自动保留，不要重复输出未点名的 cue。`)
@@ -1963,6 +2381,7 @@ export class CalibWorkflow {
       const official = officialForChunk(this.official, context.cues)
       for (const item of official) this.officialMatchedCues.add(item.cueIndex)
       let proposed: ProposedChange[]
+      const digestView = this.proposeDigest()
       try {
         proposed = await this.proposeWithRetry({
           mode: this.options.mode,
@@ -1973,7 +2392,10 @@ export class CalibWorkflow {
           ...(official.length ? { official } : {}),
           feedback,
           previousChanges,
-          ...(this.runMemory ? { digest: this.runMemory.semanticDigest() } : {}),
+          // 一致性修补也必须复用全片稳定前缀与 slim digest（否则每块都冷启一遍数万 token 且看不到全片语境）。
+          ...(digestView ? { digest: digestView } : {}),
+          ...(this.globalEvidenceText ? { globalEvidenceText: this.globalEvidenceText } : {}),
+          ...(this.fullContextValue && !this.fullContextDisabled ? { fullContext: this.fullContextValue } : {}),
           sourceName: this.options.sourcePath ? path.basename(this.options.sourcePath) : undefined,
           signal: this.options.signal
         })
@@ -2015,10 +2437,21 @@ export class CalibWorkflow {
         chunkId: target.chunk.chunkId,
         validationToken: context.validationToken,
         changes: scoped,
+        mode: 'patch',
+        reason: 'consistency-repair',
         idempotencyKey: `consistency:${this.runId}:${target.chunk.chunkId}:${changesHash(scoped)}`
       })
       if (!commit.ok) {
-        feedback = [...feedback, ...(commit.errors ?? []), '只修这几条一致性问题。']
+        const errs = commit.errors ?? []
+        this.finish('CONSISTENCY', {
+          chunkId: target.chunk.chunkId,
+          phase: 'commit-error',
+          errors: errs
+        })
+        if (errs.some((e) => /CHUNK_ALREADY_COMMITTED|STALE_CONTEXT|已提交/.test(e))) {
+          return 0
+        }
+        feedback = [...feedback, ...errs, '只修这几条一致性问题。']
         continue
       }
       this.recordCommit(target.chunk, target.chunk.textHash, scoped)
@@ -2068,6 +2501,7 @@ function aggregateUsage(proposers: CalibProposer[]): ProposerUsage {
     spilled: 0
   }
   let toolCalls = 0
+  const media: MediaUsageSummary = { calls: 0, available: 0, unavailable: 0, byTool: {} }
   for (const proposer of proposers) {
     const usage = proposer.usage?.()
     if (!usage) continue
@@ -2088,6 +2522,35 @@ function aggregateUsage(proposers: CalibProposer[]): ProposerUsage {
       current.cacheObservable = Boolean(current.cacheObservable) || Boolean(item.cacheObservable)
       current.errors += item.errors
       current.retries += item.retries
+      for (const key of ['completedRequests', 'timeouts', 'unaccountedTimeouts'] as const) {
+        const value = item[key]
+        if (typeof value === 'number') {
+          current[key] = (current[key] ?? 0) + value
+        }
+      }
+      for (const [model, count] of Object.entries(item.servedModels ?? {})) {
+        const models = (current.servedModels ??= {})
+        models[model] = (models[model] ?? 0) + count
+      }
+      for (const [model, stat] of Object.entries(item.byModel ?? {})) {
+        const models = (current.byModel ??= {})
+        const target = (models[model] ??= {
+          requests: 0,
+          completedRequests: 0,
+          promptTokens: 0,
+          completionTokens: 0,
+          cachedPromptTokens: 0,
+          timeouts: 0,
+          unaccountedTimeouts: 0
+        })
+        target.requests += stat.requests
+        target.completedRequests += stat.completedRequests
+        target.promptTokens += stat.promptTokens
+        target.completionTokens += stat.completionTokens
+        target.cachedPromptTokens += stat.cachedPromptTokens
+        target.timeouts += stat.timeouts
+        target.unaccountedTimeouts += stat.unaccountedTimeouts
+      }
     }
     context.chunks += usage.context.chunks
     context.tokens += usage.context.tokens
@@ -2095,11 +2558,26 @@ function aggregateUsage(proposers: CalibProposer[]): ProposerUsage {
     context.trimmed.push(...usage.context.trimmed)
     context.spilled += usage.context.spilled
     toolCalls += usage.toolCalls
+    if (usage.media) {
+      const item = usage.media
+      media.calls += item.calls
+      media.available += item.available
+      media.unavailable += item.unavailable
+      if (item.lastError) media.lastError = item.lastError
+      for (const [tool, stat] of Object.entries(item.byTool ?? {})) {
+        const target = (media.byTool[tool] ??= { calls: 0, available: 0, unavailable: 0, ms: 0 })
+        target.calls += stat.calls
+        target.available += stat.available
+        target.unavailable += stat.unavailable
+        target.ms += stat.ms
+      }
+    }
   }
   context.trimmed = [...new Set(context.trimmed)]
   return {
     ...(Object.keys(llm).length ? { llm } : {}),
     context,
-    toolCalls
+    toolCalls,
+    ...(media.calls > 0 ? { media } : {})
   }
 }

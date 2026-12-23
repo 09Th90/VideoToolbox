@@ -1,7 +1,7 @@
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import type { LlmGateway } from '@vt/agent-core'
+import { LlmGatewayError, type LlmGateway } from '@vt/agent-core'
 import {
   collectGlobalTermEvidence,
   collectTermEvidence,
@@ -159,7 +159,7 @@ test('证据预检：抽取与 KB 命中按 key 缓存，第二次不重复请�
   clearTermEvidenceCache()
 })
 
-test('证据预检：连续 5 次联网 0 命中后熔断，第 6 次不再 web_search', async () => {
+test('证据预检：连续 5 个词联网 0 命中后熔断，第 6 个词不再 web_search', async () => {
   clearTermEvidenceCache()
   const calls: Array<{ name: string; args: Record<string, unknown> }> = []
   const responses = Array.from({ length: 6 }, (_, index) => `["测试词${index + 1}"]`)
@@ -185,10 +185,12 @@ test('证据预检：连续 5 次联网 0 命中后熔断，第 6 次不再 web_
 
   for (let cueIndex = 1; cueIndex <= 5; cueIndex += 1) await run(cueIndex)
   assert.equal(circuit.disabled, true)
-  assert.equal(calls.filter((call) => call.name === 'web_search').length, 5)
+  const afterFiveTerms = calls.filter((call) => call.name === 'web_search').length
+  // 每个词 2 条 query（官方名 + 英文参考）；5 个词全部 0 命中后熔断。
+  assert.equal(afterFiveTerms, 10)
   const sixth = await run(6)
   assert.equal(sixth.stats.unresolved, 1)
-  assert.equal(calls.filter((call) => call.name === 'web_search').length, 5, '熔断后不得再联网')
+  assert.equal(calls.filter((call) => call.name === 'web_search').length, afterFiveTerms, '熔断后不得再联网')
   clearTermEvidenceCache()
 })
 
@@ -233,5 +235,79 @@ test('全片证据：分批抽词（不截断全片）+ 全局去重 + kb/web �
   assert.match(text, /漂泊者 → 未查证（禁止改动该专名）/)
   const webItem = report.items.find((item) => item.term === '今州')
   assert.ok((webItem?.snippet?.length ?? 0) <= 120, '全局摘录按 maxSnippetChars 截断')
+  clearTermEvidenceCache()
+})
+
+test('证据预检：抽词显式关思考，截断时提额到 8192 重试一次', async () => {
+  clearTermEvidenceCache()
+  const calls: Array<{ name: string; args: Record<string, unknown> }> = []
+  const requests: Array<{ maxTokens?: number; thinking?: boolean }> = []
+  const gateway = {
+    async complete(_role: string, request: { maxTokens?: number; thinking?: boolean }) {
+      requests.push({ maxTokens: request.maxTokens, thinking: request.thinking })
+      if (requests.length === 1) throw new LlmGatewayError('truncated', 'LLM 输出被截断（finish_reason=length）')
+      return { content: '["漂泊者"]' }
+    }
+  } as unknown as LlmGateway
+  const report = await collectTermEvidence({
+    gateway,
+    port: fakePort(calls, { 漂泊者: [{ wrong: '漂泊者', right: '漂泊者', status: 'confirmed' }] }, {}),
+    sessionId: 's1',
+    mode: 'retry-test',
+    cues: [{ cueIndex: 1, timing: '00:00:01,000 --> 00:00:02,000', lines: ['漂泊者'] }],
+    sourceName: '重试测试'
+  })
+  assert.equal(requests.length, 2)
+  assert.equal(requests[0]?.thinking, false, '专名枚举显式关思考，避免 reasoning 吃光额度')
+  assert.equal(requests[0]?.maxTokens, 4096)
+  assert.equal(requests[1]?.maxTokens, 8192)
+  assert.equal(report.stats.kbHits, 1)
+  clearTermEvidenceCache()
+})
+
+test('全片证据：部分批失败保留部分结果与批级诊断，全部失败不伪装成无专名', async () => {
+  clearTermEvidenceCache()
+  const calls: Array<{ name: string; args: Record<string, unknown> }> = []
+  const globalCues: CalibCue[] = [
+    { cueIndex: 1, timing: '00:00:01,000 --> 00:00:02,000', lines: [`卡提希娅${'啊'.repeat(260)}`] },
+    { cueIndex: 2, timing: '00:00:02,000 --> 00:00:03,000', lines: [`漂泊者${'嗯'.repeat(260)}`] }
+  ]
+  const partialGateway = {
+    async complete(_role: string, request: { messages: Array<{ content: string }> }) {
+      if ((request.messages[1]?.content ?? '').includes('漂泊者')) throw new Error('batch boom')
+      return { content: '["卡提希娅"]' }
+    }
+  } as unknown as LlmGateway
+  const partial = await collectGlobalTermEvidence({
+    gateway: partialGateway,
+    port: fakePort(calls, { 卡提希娅: [{ wrong: '卡提西亚', right: '卡提希娅', status: 'confirmed' }] }, {}),
+    sessionId: 's1',
+    mode: 'global-partial',
+    cues: globalCues,
+    batchChars: 200
+  })
+  assert.deepEqual(partial.batches, { total: 2, ok: 1, failed: 1 })
+  assert.equal(partial.errors?.length, 1)
+  assert.match(partial.errors?.[0] ?? '', /batch boom/)
+  assert.equal(partial.stats.kbHits, 1)
+
+  clearTermEvidenceCache()
+  const allFailGateway = {
+    async complete() {
+      throw new LlmGatewayError('truncated', 'LLM 输出被截断（finish_reason=length）')
+    }
+  } as unknown as LlmGateway
+  const failed = await collectGlobalTermEvidence({
+    gateway: allFailGateway,
+    port: fakePort(calls, {}, {}),
+    sessionId: 's1',
+    mode: 'global-fail',
+    cues: globalCues,
+    batchChars: 200
+  })
+  assert.equal(failed.items.length, 0)
+  assert.deepEqual(failed.batches, { total: 2, ok: 0, failed: 2 })
+  assert.equal(failed.errors?.length, 2)
+  assert.match(failed.errors?.[0] ?? '', /truncated/)
   clearTermEvidenceCache()
 })

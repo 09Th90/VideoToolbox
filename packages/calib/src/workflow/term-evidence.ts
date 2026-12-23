@@ -1,6 +1,6 @@
 
 import { createHash } from 'node:crypto'
-import type { LlmGateway } from '@vt/agent-core'
+import { LlmGatewayError, type LlmGateway } from '@vt/agent-core'
 import type { CalibToolPort } from './mcp-client.js'
 import type { CalibCue } from './proposer.js'
 
@@ -36,9 +36,19 @@ export interface TermEvidenceStats {
   unresolved: number
 }
 
+export interface TermEvidenceBatchStats {
+  total: number
+  ok: number
+  failed: number
+}
+
 export interface TermEvidenceReport {
   items: TermEvidenceItem[]
   stats: TermEvidenceStats
+  /** 抽取批次诊断（全片按批抽取时记录；失败不再伪装成“没有专名”）。 */
+  batches?: TermEvidenceBatchStats
+  /** 批级失败原因（已脱敏、截断）；有值时调用方应保留并上报，不能静默丢弃。 */
+  errors?: string[]
 }
 
 export interface TermEvidenceOptions {
@@ -107,18 +117,74 @@ const CANDIDATE_SYSTEM = `你是字幕术语抽取器。只从给定字幕块里
 
 const CJK = /[\u3400-\u9fff\uf900-\ufaff]/
 
-function parseStringArray(raw: string): string[] {
+/** 严格版本：返回 null 表示输出不是合法 JSON 数组（含空响应/被截断的片段）。 */
+function parseStringArrayDetailed(raw: string): { ok: boolean; terms?: string[] } {
   const text = raw.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim()
+  if (!text) return { ok: false }
   const start = text.indexOf('[')
   const end = text.lastIndexOf(']')
-  if (start < 0 || end <= start) return []
+  if (start < 0 || end <= start) return { ok: false }
   try {
     const value = JSON.parse(text.slice(start, end + 1)) as unknown
-    if (!Array.isArray(value)) return []
-    return value.filter((item): item is string => typeof item === 'string')
+    if (!Array.isArray(value)) return { ok: false }
+    return { ok: true, terms: value.filter((item): item is string => typeof item === 'string') }
   } catch {
-    return []
+    return { ok: false }
   }
+}
+
+const EXTRACTION_MAX_TOKENS_FIRST = 4096
+const EXTRACTION_MAX_TOKENS_RETRY = 8192
+
+function extractionErrorText(error: unknown): string {
+  if (error instanceof LlmGatewayError) {
+    const status = error.status !== undefined ? ` [HTTP ${error.status}]` : ''
+    return `${error.kind}${status}: ${error.message}`.slice(0, 300)
+  }
+  return (error instanceof Error ? error.message : String(error)).slice(0, 300)
+}
+
+function isRecoverableExtractionError(error: unknown): boolean {
+  if (error instanceof LlmGatewayError) {
+    return error.kind === 'truncated' || error.kind === 'invalid_json' || error.kind === 'invalid_response'
+  }
+  return false
+}
+
+/**
+ * 专名候选抽取（纯枚举任务，不需要思考）。
+ * 实测思考模型在 maxTokens=1200 时会把额度全部烧在 reasoning_tokens 上导致 finish_reason=length；
+ * 这里显式关思考 + 4096 上限，若仍截断/返回空或非法 JSON，再提额到 8192 重试一次。
+ */
+async function extractCandidateTerms(
+  gateway: LlmGateway,
+  role: string,
+  messages: Array<{ role: 'system' | 'user'; content: string }>,
+  signal?: AbortSignal
+): Promise<string[]> {
+  let lastError: unknown = new Error('抽取模型返回空输出或非法 JSON')
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const maxTokens = attempt === 0 ? EXTRACTION_MAX_TOKENS_FIRST : EXTRACTION_MAX_TOKENS_RETRY
+    try {
+      const response = await gateway.complete(role, {
+        messages,
+        temperature: 0,
+        maxTokens,
+        thinking: false,
+        ...(signal ? { signal } : {})
+      })
+      const parsed = parseStringArrayDetailed(response.content)
+      if (parsed.ok && parsed.terms) return parsed.terms
+      lastError = new Error('抽取模型返回空输出或非法 JSON')
+      if (attempt === 0) continue
+      throw lastError
+    } catch (error) {
+      lastError = error
+      if (attempt === 0 && isRecoverableExtractionError(error)) continue
+      throw error
+    }
+  }
+  throw lastError
 }
 
 function normalizeCandidate(term: string): string | null {
@@ -255,7 +321,7 @@ async function lookupKbItem(
   }
 }
 
-/** 单个未查证专名的联网查证（带模块级 TTL 缓存）。 */
+/** 单个未查证专名的联网查证（带模块级 TTL 缓存；空结果放宽查询重试一次，瞬时错误退避重试一次）。 */
 async function lookupWebItem(
   port: CalibToolPort,
   sessionId: string,
@@ -266,22 +332,31 @@ async function lookupWebItem(
   const key = `web:${mode}:${hint}:${item.term}`
   try {
     const resolved = await cached(webCache, key, async () => {
-      try {
-        const result = await port.callTool('web_search', {
-          sessionId,
-          query: `${hint} ${item.term} 官方 中文名 维基`.trim()
-        })
-        const found = snippetOf(result)
-        if (found.snippet) {
-          return {
-            ...item,
-            source: 'web' as const,
-            confidence: 'medium' as const,
-            snippet: found.snippet,
-            ...(found.url ? { url: found.url } : {})
+      const queries = [
+        `${hint} ${item.term} 官方 中文名 维基`.trim(),
+        `${item.term} 中文 Official Wiki`.trim()
+      ]
+      let sawError = false
+      for (let i = 0; i < queries.length; i += 1) {
+        const query = queries[i]
+        try {
+          const result = await port.callTool('web_search', { sessionId, query })
+          const found = snippetOf(result)
+          if (found.snippet) {
+            return {
+              ...item,
+              source: 'web' as const,
+              confidence: 'medium' as const,
+              snippet: found.snippet,
+              ...(found.url ? { url: found.url } : {})
+            }
           }
+        } catch {
+          sawError = true
+          // 瞬时失败短暂退避后尝试备用查询。
         }
-      } catch {
+      }
+      if (sawError) {
         /* 联网失败保持 unverified；不要把失败写进负缓存 */
         throw new Error('web search failed')
       }
@@ -309,22 +384,25 @@ export async function collectTermEvidence(options: TermEvidenceOptions): Promise
     .digest('hex')
   let candidates: string[] = []
   try {
-    const extracted = await cached(extractionCache, `extract:${extractionKey}`, async () => {
-      const response = await options.gateway.complete(options.role ?? 'proposer', {
-        messages: [
+    const extracted = await cached(extractionCache, `extract:${extractionKey}`, async () =>
+      extractCandidateTerms(
+        options.gateway,
+        options.role ?? 'proposer',
+        [
           { role: 'system', content: CANDIDATE_SYSTEM },
           { role: 'user', content: `片名线索：${hint || '未知'}\n\n${lines}` }
         ],
-        temperature: 0,
-        maxTokens: 1200,
-        ...(options.signal ? { signal: options.signal } : {})
-      })
-      return parseStringArray(response.content)
-    })
+        options.signal
+      )
+    )
     candidates = [...extracted]
-  } catch {
-    // 抽取失败不阻塞校准：退化为只用本块术语表（glossary 仍会进提示词）。
-    return empty
+  } catch (error) {
+    // 抽取失败不阻塞校准：退化为只用本块术语表（glossary 仍会进提示词），但必须把失败原因带回调用方。
+    return {
+      ...empty,
+      batches: { total: 1, ok: 0, failed: 1 },
+      errors: [`单块抽取失败：${extractionErrorText(error)}`]
+    }
   }
   const terms = [...new Set(candidates.map(normalizeCandidate).filter((term): term is string => Boolean(term)))].slice(
     0,
@@ -389,8 +467,7 @@ export async function collectGlobalTermEvidence(options: GlobalTermEvidenceOptio
   const maxWebLookups = options.maxWebLookups ?? 12
   const batchChars = Math.max(200, options.batchChars ?? 8000)
   const maxSnippetChars = Math.max(120, options.maxSnippetChars ?? 600)
-  const empty: TermEvidenceReport = { items: [], stats: { candidates: 0, kbHits: 0, webHits: 0, unresolved: 0 } }
-  if (!options.cues.length) return empty
+  if (!options.cues.length) return { items: [], stats: { candidates: 0, kbHits: 0, webHits: 0, unresolved: 0 } }
   const hint = termHint(options.sourceName)
 
   const batches: string[] = []
@@ -408,30 +485,49 @@ export async function collectGlobalTermEvidence(options: GlobalTermEvidenceOptio
   }
   if (current.length) batches.push(current.join('\n'))
 
-  const extractedBatches = await mapLimit(batches, 2, async (lines): Promise<string[]> => {
-    try {
-      const extractionKey = createHash('sha256')
-        .update(JSON.stringify({ hint, mode: options.mode, lines }))
-        .digest('hex')
-      return await cached(extractionCache, `extract-global:${extractionKey}`, async () => {
-        const response = await options.gateway.complete(options.role ?? 'proposer', {
-          messages: [
-            { role: 'system', content: CANDIDATE_SYSTEM },
-            { role: 'user', content: `片名线索：${hint || '未知'}\n\n${lines}` }
-          ],
-          temperature: 0,
-          maxTokens: 1200,
-          ...(options.signal ? { signal: options.signal } : {})
-        })
-        return parseStringArray(response.content)
-      })
-    } catch {
-      return []
+  const batchResults = await mapLimit(
+    batches,
+    2,
+    async (lines, index): Promise<{ ok: boolean; terms: string[]; error?: string }> => {
+      try {
+        const extractionKey = createHash('sha256')
+          .update(JSON.stringify({ hint, mode: options.mode, lines }))
+          .digest('hex')
+        const terms = await cached(extractionCache, `extract-global:${extractionKey}`, async () =>
+          extractCandidateTerms(
+            options.gateway,
+            options.role ?? 'proposer',
+            [
+              { role: 'system', content: CANDIDATE_SYSTEM },
+              { role: 'user', content: `片名线索：${hint || '未知'}\n\n${lines}` }
+            ],
+            options.signal
+          )
+        )
+        return { ok: true, terms }
+      } catch (error) {
+        return {
+          ok: false,
+          terms: [],
+          error: `第 ${index + 1}/${batches.length} 批：${extractionErrorText(error)}`
+        }
+      }
     }
-  })
-
+  )
+  const errors = batchResults.filter((item) => !item.ok).map((item) => item.error ?? '未知错误')
+  const batchStats: TermEvidenceBatchStats = {
+    total: batches.length,
+    ok: batchResults.filter((item) => item.ok).length,
+    failed: batchResults.filter((item) => !item.ok).length
+  }
+  const empty: TermEvidenceReport = {
+    items: [],
+    stats: { candidates: 0, kbHits: 0, webHits: 0, unresolved: 0 },
+    batches: batchStats,
+    ...(errors.length ? { errors } : {})
+  }
   const terms = [
-    ...new Set(extractedBatches.flat().map(normalizeCandidate).filter((term): term is string => Boolean(term)))
+    ...new Set(batchResults.flatMap((item) => item.terms).map(normalizeCandidate).filter((term): term is string => Boolean(term)))
   ].slice(0, maxCandidates)
   if (!terms.length) return empty
 
@@ -463,7 +559,12 @@ export async function collectGlobalTermEvidence(options: GlobalTermEvidenceOptio
       options.webCircuit.misses = 0
     }
   }
-  return { items, stats }
+  return {
+    items,
+    stats,
+    batches: batchStats,
+    ...(errors.length ? { errors } : {})
+  }
 }
 
 /** 证据表渲染成上下文块；official 为空但有摘录的，只能逐字采用摘录里的写法。 */

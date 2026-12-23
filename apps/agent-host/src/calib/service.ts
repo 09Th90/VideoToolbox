@@ -3,7 +3,7 @@ import path from 'node:path'
 import os from 'node:os'
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
-import { LlmGateway } from '@vt/agent-core'
+import { LlmGateway, type GatewayUsage } from '@vt/agent-core'
 import { CalibRegistry } from '@vt/calib/registry'
 import {
   RoundDriver,
@@ -32,7 +32,7 @@ import {
 } from '@vt/calib/rounds'
 import { CalibMemoryStore, CalibRunMemory, emptyDigest, type SemanticDigest } from '@vt/calib/memory'
 import { WikiToolPort } from '@vt/calib/wiki'
-import { ContextBuilder, SpillStore } from '@vt/calib/context'
+import { ContextBuilder, SpillStore, blockBudget } from '@vt/calib/context'
 import {
   acquireDreamLock,
   confidenceScore,
@@ -54,6 +54,7 @@ import {
   preferredResumeArtifact,
   readCalibrationChain,
   renderTermEvidence,
+  resolveFullContextBudget,
   type CalibCue,
   type CalibProposer,
   type CalibToolPort,
@@ -67,6 +68,13 @@ import type {
   CalibHostLineageStatus,
   CalibHostStartParams
 } from '@vt/shared'
+import {
+  clampCalibClusterConcurrency,
+  normalizeModelEffortValue,
+  parseCalibClusterModelSpec,
+  resolveCalibClusterModel,
+  resolveEffortForModel
+} from '@vt/shared'
 import { resolveBudgetMs } from './budget'
 
 interface HostJobRecord {
@@ -74,6 +82,231 @@ interface HostJobRecord {
   controller: AbortController
   params: CalibHostStartParams
   port?: StdioCalibToolPort
+}
+
+interface ClusterBindingInfo {
+  worker: number
+  role: string
+  member: string
+  model: string
+  /** 模型来源：成员行覆盖 / 子模型默认 / 继承全局文本模型。 */
+  modelSource: 'member' | 'subModel' | 'global'
+  /** 空字段继承全局 proposer 的配置项（不记录密钥值）。 */
+  inherited: string[]
+  /** 平台实际服务模型分布（来自响应 model 字段）；与配置 model 不同即别名/落点偏差。 */
+  servedModels?: Record<string, number>
+  observedModels?: string[]
+  requests?: number
+  completedRequests?: number
+  promptTokens?: number
+  completionTokens?: number
+  cachedPromptTokens?: number
+  timeouts?: number
+  unaccountedTimeouts?: number
+}
+
+interface ClusterRuntimeInfo {
+  enabled: boolean
+  configuredMembers: number
+  activeMembers: number
+  reviewMembers: number
+  fallbackToGlobal: boolean
+  /** 子模型默认配置（配置值，已剥离 $ 思考档位）。 */
+  subModel: string
+  /** 请求的并发上限：0 = 自动。 */
+  maxConcurrency: number
+  bindings: ClusterBindingInfo[]
+}
+
+interface MediaRuntimeInfo {
+  enabled: boolean
+  resolved: boolean
+  path?: string
+  /** 模型可见的媒体工具名；未生效时为空数组。 */
+  tools: string[]
+  reason?: string
+  /** 作业结束后回填的音画工具真实调用审计（来自 proposer usage）。 */
+  toolCalls?: {
+    calls: number
+    available: number
+    unavailable: number
+    byTool: Record<string, { calls: number; available: number; unavailable: number; ms: number }>
+    lastError?: string
+  }
+}
+
+/** 从 URL 提取主机名；非法 URL 返回空串。 */
+function hostOfUrl(url?: string): string {
+  try {
+    return url ? new URL(url).hostname : ''
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * 把桌面设置里的音画后端配置映射为 Python MCP 子进程环境变量。
+ * 仅内存传递密钥，不写入事件/报告；同源 ASR 密钥在未显式配置时沿用全局 proposer 密钥（保持旧行为）。
+ */
+function buildMediaEnv(
+  media: MediaRuntimeInfo,
+  params: CalibHostStartParams,
+  globalProposer?: { apiKey?: string; baseUrl?: string }
+): Record<string, string> {
+  const env: Record<string, string> = {}
+  if (!media.resolved) return env
+  const set = (key: string, value?: string): void => {
+    const text = typeof value === 'string' ? value.trim() : ''
+    if (text) env[key] = text
+  }
+  const mediaConfig = params.mediaConfig
+  const asr = mediaConfig?.asr
+  const vision = mediaConfig?.vision
+  if (asr) {
+    set('VT_CALIB_MEDIA_ASR_MODE', asr.mode)
+    set('VT_CALIB_MEDIA_ASR_PROTOCOL', asr.protocol)
+    set('VT_CALIB_MEDIA_ASR_BASE_URL', asr.baseUrl)
+    set('VT_CALIB_MEDIA_ASR_MODEL', asr.model)
+    set('VT_CALIB_MEDIA_ASR_LANGUAGE', asr.language)
+    set('VT_CALIB_MEDIA_ASR_PROMPT', asr.prompt)
+    set('VT_CALIB_MEDIA_ASR_LOCAL_MODEL', asr.localModel)
+    set('VT_CALIB_MEDIA_ASR_LOCAL_MODEL_DIR', asr.localModelDir)
+  }
+  if (asr?.secret?.trim()) {
+    env.VT_CALIB_MEDIA_ASR_KEY = asr.secret.trim()
+    const host = hostOfUrl(asr.baseUrl) || hostOfUrl(globalProposer?.baseUrl)
+    if (host) env.VT_CALIB_MEDIA_ASR_KEY_HOST = host
+  } else if (globalProposer?.apiKey && globalProposer.baseUrl) {
+    const host = hostOfUrl(globalProposer.baseUrl)
+    if (host) {
+      env.VT_CALIB_MEDIA_ASR_KEY = globalProposer.apiKey
+      env.VT_CALIB_MEDIA_ASR_KEY_HOST = host
+    }
+  }
+  if (vision) {
+    set('VT_CALIB_MEDIA_VISION_BASE_URL', vision.baseUrl)
+    set('VT_CALIB_MEDIA_VISION_MODEL', vision.model)
+    set('VT_CALIB_MEDIA_VISION_FALLBACK_MODEL', vision.fallbackModel)
+    set('VT_CALIB_MEDIA_VISION_KEY', vision.secret)
+  }
+  return env
+}
+
+const MEDIA_TOOL_NAMES = ['extract_audio', 'extract_frames'] as const
+
+/** 校验音画证据开关与源媒体：只有开关打开且文件真实存在时才暴露媒体工具，否则给出明确降级原因。 */
+function resolveMediaState(params: CalibHostStartParams): MediaRuntimeInfo {
+  if (params.mediaEnabled !== true) {
+    return { enabled: false, resolved: false, tools: [], reason: 'disabled' }
+  }
+  const declared = String(params.mediaPath ?? '').trim()
+  if (!declared) {
+    return { enabled: true, resolved: false, tools: [], reason: '未找到同名字幕对应的音视频文件' }
+  }
+  const resolvedPath = path.resolve(declared)
+  try {
+    if (!fs.existsSync(resolvedPath) || !fs.statSync(resolvedPath).isFile()) {
+      return { enabled: true, resolved: false, tools: [], reason: `源媒体不存在：${resolvedPath}` }
+    }
+  } catch {
+    return { enabled: true, resolved: false, tools: [], reason: `源媒体不可读：${resolvedPath}` }
+  }
+  return { enabled: true, resolved: true, path: resolvedPath, tools: [...MEDIA_TOOL_NAMES] }
+}
+
+/** 把独立证据网关用量并入报告 usage，并生成跨网关总账与按模型统计（对齐平台计费口径）。 */
+function mergeAllGatewayUsage(
+  base: unknown,
+  evidenceUsage: Record<string, GatewayUsage>
+): Record<string, unknown> {
+  const baseRecord = base && typeof base === 'object' ? (base as Record<string, unknown>) : {}
+  const llm: Record<string, Record<string, unknown>> = {
+    ...((baseRecord.llm as Record<string, Record<string, unknown>> | undefined) ?? {})
+  }
+  for (const [role, usage] of Object.entries(evidenceUsage)) {
+    if (!usage.requests && !usage.errors && !usage.promptTokens && !usage.completionTokens) continue
+    llm[`evidence:${role}`] = { ...(usage as unknown as Record<string, unknown>) }
+  }
+  const totals = {
+    requests: 0,
+    completedRequests: 0,
+    promptTokens: 0,
+    completionTokens: 0,
+    cachedPromptTokens: 0,
+    errors: 0,
+    retries: 0,
+    timeouts: 0,
+    unaccountedTimeouts: 0,
+    cacheObservable: false
+  }
+  const servedModels: Record<string, number> = {}
+  const byModel: Record<
+    string,
+    {
+      requests: number
+      completedRequests: number
+      promptTokens: number
+      completionTokens: number
+      cachedPromptTokens: number
+      timeouts: number
+      unaccountedTimeouts: number
+    }
+  > = {}
+  for (const item of Object.values(llm)) {
+    const num = (key: string): number => (typeof item[key] === 'number' ? (item[key] as number) : 0)
+    totals.requests += num('requests')
+    totals.completedRequests += num('completedRequests')
+    totals.promptTokens += num('promptTokens')
+    totals.completionTokens += num('completionTokens')
+    totals.cachedPromptTokens += num('cachedPromptTokens')
+    totals.errors += num('errors')
+    totals.retries += num('retries')
+    totals.timeouts += num('timeouts')
+    totals.unaccountedTimeouts += num('unaccountedTimeouts')
+    if (item.cacheObservable === true) totals.cacheObservable = true
+    for (const [model, count] of Object.entries((item.servedModels as Record<string, number> | undefined) ?? {})) {
+      servedModels[model] = (servedModels[model] ?? 0) + count
+    }
+    for (const [model, stat] of Object.entries(
+      (item.byModel as Record<string, typeof byModel[string]> | undefined) ?? {}
+    )) {
+      const target = (byModel[model] ??= {
+        requests: 0,
+        completedRequests: 0,
+        promptTokens: 0,
+        completionTokens: 0,
+        cachedPromptTokens: 0,
+        timeouts: 0,
+        unaccountedTimeouts: 0
+      })
+      target.requests += stat.requests ?? 0
+      target.completedRequests += stat.completedRequests ?? 0
+      target.promptTokens += stat.promptTokens ?? 0
+      target.completionTokens += stat.completionTokens ?? 0
+      target.cachedPromptTokens += stat.cachedPromptTokens ?? 0
+      target.timeouts += stat.timeouts ?? 0
+      target.unaccountedTimeouts += stat.unaccountedTimeouts ?? 0
+    }
+  }
+  const cacheHitRate =
+    totals.cacheObservable && totals.promptTokens > 0 ? totals.cachedPromptTokens / totals.promptTokens : null
+  return {
+    ...baseRecord,
+    llm,
+    requests: totals.requests,
+    completedRequests: totals.completedRequests,
+    promptTokens: totals.promptTokens,
+    completionTokens: totals.completionTokens,
+    cachedPromptTokens: totals.cachedPromptTokens,
+    cacheObservable: totals.cacheObservable,
+    cacheHitRate,
+    errors: totals.errors,
+    retries: totals.retries,
+    timeouts: totals.timeouts,
+    unaccountedTimeouts: totals.unaccountedTimeouts,
+    servedModels,
+    byModel
+  }
 }
 
 export interface CalibHostServiceOptions {
@@ -829,52 +1062,193 @@ export class CalibHostService {
     preset: ReturnType<typeof presetFor>
   ): {
     create: () => CalibProposer
-    /** run 级全片专名证据表（PLAN 后调一次）；noop/marker 或异常时缺省/返回 null。 */
-    buildGlobalEvidence?: (cues: CalibCue[], ctx: { sessionId: string }) => Promise<string | null>
+    /** run 级全片专名证据表（PLAN 后调一次）；失败时抛错让 runner 记录事件，不再静默吞错。 */
+    buildGlobalEvidence?: (
+      cues: CalibCue[],
+      ctx: { sessionId: string }
+    ) => Promise<{
+      text: string
+      batches?: { total: number; ok: number; failed: number }
+      errors?: string[]
+    }>
+    /** 集群运行时成员绑定信息（写报告/事件，用于确认真正使用了不同成员）。 */
+    cluster?: () => ClusterRuntimeInfo
+    /** 音画证据解析结论（开关/路径/可用工具）。 */
+    media?: () => MediaRuntimeInfo
+    /** 独立全片证据网关的用量（单独计账，合并进报告总账）。 */
+    globalEvidenceUsage?: () => Record<string, GatewayUsage>
   } {
     const config = record.params.proposer
     if (!config || config.kind === 'noop') return { create: () => new NoopProposer() }
     if (config.kind === 'marker') return { create: () => new MarkerProposer(config.marker ?? '（校准）') }
     if (config.configError) throw new Error(config.configError)
+    const mediaState = resolveMediaState(record.params)
+    const mediaActive = mediaState.resolved && Boolean(mediaState.path)
     const roles = config.ai?.roles
     if (!roles || !Object.keys(roles).length) {
       throw new Error('agent proposer 需要 ai.roles 配置（Main 服务端注入）')
     }
-    const clusterConfig = (
-      record.params as unknown as {
-        cluster?: {
-          enabled?: boolean
-          members?: Array<{ role?: string; baseUrl?: string; apiKey?: string; model?: string }>
-        }
-      }
-    ).cluster
-    const clusterMembers = clusterConfig?.enabled
-      ? (clusterConfig.members ?? []).filter(
-          (m) => (!m.role || m.role === 'calibrate') && (m.baseUrl || m.apiKey || m.model)
-        )
-      : []
+    const clusterConfig = record.params.cluster
+    const rawClusterMembers = clusterConfig?.enabled ? (clusterConfig.members ?? []) : []
+    const reviewMembers = rawClusterMembers.filter((m) => m.role === 'review').length
+    const clusterMembers = rawClusterMembers.filter(
+      (m) =>
+        (!m.role || m.role === 'calibrate') &&
+        Boolean(m.name?.trim() || m.baseUrl?.trim() || m.apiKey?.trim() || m.model?.trim())
+    )
+    const subModelSpec = parseCalibClusterModelSpec(clusterConfig?.subModel)
+    const configuredMaxConcurrency = clampCalibClusterConcurrency(clusterConfig?.maxConcurrency)
     // 每个 worker 独立 gateway，保证 per-propose 计量不串账；集群模式下按成员轮转端点/Key/模型实现真正并发加速。
     const spill = new SpillStore(record.status.workDir ?? path.join(this.workRoot, record.status.jobId))
     const webCircuit = { misses: 0, disabled: false }
     let memberCursor = 0
+    let workerSeq = 0
+    const bindings: ClusterBindingInfo[] = []
+    const workerGateways: Array<{ worker: number; gateway: LlmGateway }> = []
+    const globalEvidenceUsage: Record<string, GatewayUsage> = {}
+    const enrichBindings = (): ClusterBindingInfo[] =>
+      bindings.map((binding) => {
+        const entry = workerGateways.find((item) => item.worker === binding.worker)
+        if (!entry) return { ...binding }
+        const usages = Object.values(entry.gateway.usage())
+        const servedModels: Record<string, number> = {}
+        let requests = 0
+        let completedRequests = 0
+        let promptTokens = 0
+        let completionTokens = 0
+        let cachedPromptTokens = 0
+        let timeouts = 0
+        let unaccountedTimeouts = 0
+        for (const usage of usages) {
+          requests += usage.requests
+          completedRequests += usage.completedRequests ?? 0
+          promptTokens += usage.promptTokens
+          completionTokens += usage.completionTokens
+          cachedPromptTokens += usage.cachedPromptTokens
+          timeouts += usage.timeouts ?? 0
+          unaccountedTimeouts += usage.unaccountedTimeouts ?? 0
+          for (const [model, count] of Object.entries(usage.servedModels ?? {})) {
+            servedModels[model] = (servedModels[model] ?? 0) + count
+          }
+        }
+        return {
+          ...binding,
+          servedModels,
+          observedModels: Object.keys(servedModels),
+          requests,
+          completedRequests,
+          promptTokens,
+          completionTokens,
+          cachedPromptTokens,
+          timeouts,
+          unaccountedTimeouts
+        }
+      })
+    const clusterInfo = (): ClusterRuntimeInfo => ({
+      enabled: Boolean(clusterConfig?.enabled),
+      configuredMembers: rawClusterMembers.length,
+      activeMembers: clusterMembers.length,
+      reviewMembers,
+      fallbackToGlobal:
+        Boolean(clusterConfig?.enabled) && clusterMembers.length === 0 && !subModelSpec.model,
+      subModel: subModelSpec.model,
+      maxConcurrency: configuredMaxConcurrency,
+      bindings: enrichBindings()
+    })
     const create = () => {
       const workerRoles = { ...roles }
-      if (clusterMembers.length > 0 && workerRoles.proposer) {
-        const member = clusterMembers[memberCursor % clusterMembers.length]
-        memberCursor += 1
-        workerRoles.proposer = {
-          ...workerRoles.proposer,
-          ...(member.baseUrl?.trim() ? { baseUrl: member.baseUrl.trim() } : {}),
-          ...(member.apiKey?.trim() ? { apiKey: member.apiKey.trim() } : {}),
-          ...(member.model?.trim() ? { model: member.model.trim() } : {})
+      const workerNumber = workerSeq + 1
+      workerSeq += 1
+      if (clusterConfig?.enabled && workerRoles.proposer) {
+        let memberLabel = subModelSpec.model ? 'sub-model' : 'global'
+        let memberRole = 'calibrate'
+        let modelSource: ClusterBindingInfo['modelSource'] = 'global'
+        let inherited: string[] = []
+        const globalModel = String(workerRoles.proposer.model ?? '')
+        const memberIndex = clusterMembers.length > 0 ? memberCursor % clusterMembers.length : -1
+        const selectedMember = memberIndex >= 0 ? clusterMembers[memberIndex] : undefined
+        if (selectedMember) memberCursor += 1
+        const modelSpec = resolveCalibClusterModel(
+          selectedMember?.model,
+          clusterConfig?.subModel,
+          globalModel
+        )
+        if (selectedMember) {
+          memberLabel = selectedMember.name?.trim() || `member-${memberIndex + 1}`
+          memberRole = selectedMember.role?.trim() || 'calibrate'
+          // 空字段默认继承全局 proposer；只覆盖显式填写的字段，绝不把空串写进角色导致请求失效。
+          if (!selectedMember.baseUrl?.trim()) inherited.push('baseUrl')
+          if (!selectedMember.apiKey?.trim()) inherited.push('apiKey')
+          workerRoles.proposer = {
+            ...workerRoles.proposer,
+            ...(selectedMember.baseUrl?.trim() ? { baseUrl: selectedMember.baseUrl.trim() } : {}),
+            ...(selectedMember.apiKey?.trim() ? { apiKey: selectedMember.apiKey.trim() } : {})
+          }
+          if (modelSpec.source === 'global') inherited.push('model')
+        } else if (modelSpec.source === 'subModel') {
+          // 只配了子模型、没有成员行：仍按子模型运行，端点与密钥继承全局。
+          inherited = ['baseUrl', 'apiKey']
+        } else {
+          inherited = ['baseUrl', 'apiKey', 'model']
         }
+        if (modelSpec.source !== 'global') {
+          // 集群成员换成别的模型后，按该模型与成员端点的官方文档重新映射思考档位；
+          // 成员显式 `$档位` 优先；未写时若设置页填了自定义思考强度值则原样下发，否则继承全局设置值再映射。
+          const customEffort = String(config.customReasoningEffort ?? '').trim()
+          const requestedEffort = modelSpec.reasoningEffort ?? workerRoles.proposer.reasoningEffort
+          const mappedEffort = modelSpec.reasoningEffort
+            ? normalizeModelEffortValue(
+                resolveEffortForModel(
+                  modelSpec.model,
+                  modelSpec.reasoningEffort,
+                  workerRoles.proposer.baseUrl
+                )
+              )
+            : customEffort ||
+              normalizeModelEffortValue(
+                resolveEffortForModel(
+                  modelSpec.model,
+                  requestedEffort,
+                  workerRoles.proposer.baseUrl
+                )
+              )
+          workerRoles.proposer = {
+            ...workerRoles.proposer,
+            model: modelSpec.model,
+            reasoningEffort: mappedEffort
+          }
+        }
+        modelSource = modelSpec.source
+        bindings.push({
+          worker: workerNumber,
+          role: memberRole,
+          member: memberLabel,
+          model: String(workerRoles.proposer.model ?? ''),
+          modelSource,
+          inherited
+        })
       }
+      const baseEvidenceTools = config.evidenceTools ?? [...preset.toolAllowlist]
+      const evidenceTools = mediaActive
+        ? [...new Set([...baseEvidenceTools, ...MEDIA_TOOL_NAMES])]
+        : baseEvidenceTools
+      const workerGateway = new LlmGateway({ roles: workerRoles })
+      if (clusterConfig?.enabled) workerGateways.push({ worker: workerNumber, gateway: workerGateway })
       return new AgentProposer({
-        gateway: new LlmGateway({ roles: workerRoles }),
+        gateway: workerGateway,
         port,
         style: preset.validationPolicy.style,
-        evidenceTools: config.evidenceTools ?? [...preset.toolAllowlist],
+        evidenceTools,
         evidencePreflight: true,
+        ...(mediaActive && mediaState.path ? { mediaPath: mediaState.path } : {}),
+        onMediaCall: (chunkId, call) => {
+          this.emit(record, {
+            type: 'media.tool.called',
+            at: new Date().toISOString(),
+            chunkId,
+            data: call as unknown as Record<string, unknown>
+          })
+        },
         maxTurns: preset.budget.maxTurns ?? config.maxTurns,
         maxToolCalls: preset.budget.maxToolCalls ?? config.maxToolCalls,
         ...(Number.isFinite(Number(config.maxTokensPerChunk ?? process.env.VT_CALIB_MAX_TOKENS_PER_CHUNK ?? NaN)) &&
@@ -887,6 +1261,10 @@ export class CalibHostService {
           : {}),
         budgetMs: resolveBudgetMs(preset.budget.budgetMs, config.budgetMs),
         singleShot: config.singleShot ?? process.env.VT_CALIB_SINGLE_SHOT !== '0',
+        // 单发输出上限：尊重角色 maxTokens（模型能力上限），再按块规模自适应（80 cue≈32k，160+ cue≈64k）。
+        ...(Number.isFinite(Number(workerRoles.proposer?.maxTokens)) && Number(workerRoles.proposer?.maxTokens) > 0
+          ? { singleShotMaxTokens: Math.min(65536, Math.max(16000, Math.floor(Number(workerRoles.proposer?.maxTokens)))) }
+          : {}),
         maxStalledTurns: 2,
         verifyJsonPatch: true,
         maxVerifyRetries: 2,
@@ -897,10 +1275,18 @@ export class CalibHostService {
         contextBuilder: new ContextBuilder({ windowTokens: config?.contextTokens ?? 128_000, spill })
       })
     }
-    const buildGlobalEvidence = async (cues: CalibCue[], ctx: { sessionId: string }): Promise<string | null> => {
+    const buildGlobalEvidence = async (
+      cues: CalibCue[],
+      ctx: { sessionId: string }
+    ): Promise<{
+      text: string
+      batches?: { total: number; ok: number; failed: number }
+      errors?: string[]
+    }> => {
+      const gateway = new LlmGateway({ roles: { ...roles } })
+      let report: Awaited<ReturnType<typeof collectGlobalTermEvidence>>
       try {
-        const gateway = new LlmGateway({ roles: { ...roles } })
-        const report = await collectGlobalTermEvidence({
+        report = await collectGlobalTermEvidence({
           gateway,
           role: roles.extractor ? 'extractor' : 'proposer',
           port,
@@ -911,50 +1297,99 @@ export class CalibHostService {
           webCircuit,
           ...(record.controller.signal ? { signal: record.controller.signal } : {})
         })
-        return renderTermEvidence(report)
-      } catch {
-        // 全片证据构建失败静默回退 per-chunk 预检，不阻断作业。
-        return null
+      } finally {
+        // 独立网关用量与 worker 网关分开记账；即使失败也保留已发生的调用。
+        for (const [role, usage] of Object.entries(gateway.usage())) {
+          globalEvidenceUsage[role] = usage
+        }
+      }
+      const text = renderTermEvidence(report)
+      const batches = report.batches
+      const errors = report.errors ?? []
+      // 全批失败/无候选且有错误：向上抛错，让 runner 写 evidence.global failed 与报告，禁止静默空转。
+      if (!text.trim() && errors.length) {
+        const failed = batches ? `${batches.failed}/${batches.total} 批失败` : '抽取失败'
+        throw new Error(`全片证据构建失败（${failed}）：${errors.join('；')}`)
+      }
+      return {
+        text,
+        ...(batches ? { batches } : {}),
+        ...(errors.length ? { errors } : {})
       }
     }
-    return { create, buildGlobalEvidence }
+    return {
+      create,
+      buildGlobalEvidence,
+      ...(clusterConfig?.enabled ? { cluster: clusterInfo } : {}),
+      media: () => mediaState,
+      globalEvidenceUsage: () => ({ ...globalEvidenceUsage })
+    }
   }
 
   private async execute(record: HostJobRecord): Promise<void> {
     record.status.state = 'running'
     record.status.updatedAt = now()
     const params = record.params
+    const mediaRuntime = resolveMediaState(params)
+    this.emit(record, {
+      type: 'media.status',
+      at: new Date().toISOString(),
+      data: { ...mediaRuntime }
+    })
     const preset = presetFor(params.roundNo === 2 ? 'R2' : params.roundNo === 3 ? 'SUMMARY' : 'R1')
+    const globalProposer =
+      params.proposer?.kind === 'agent' ? params.proposer.ai?.roles?.proposer : undefined
+    const mediaEnv = buildMediaEnv(mediaRuntime, params, globalProposer)
     const enginePort = new StdioCalibToolPort({
       command: params.python.exe,
       args: [...(params.python.argsPrefix ?? []), params.python.serverPath],
       cwd: params.python.cwd ?? process.cwd(),
-      env: { ...process.env, ...(params.python.env ?? {}) },
+      env: {
+        ...process.env,
+        ...(params.python.env ?? {}),
+        ...(mediaRuntime.resolved && mediaRuntime.path ? { VT_CALIB_MEDIA_PATH: mediaRuntime.path } : {}),
+        ...mediaEnv
+      },
       timeoutMs: 60000
     })
     record.port = enginePort
     // 原生 TS wiki 能力优先；异常/0 命中回落 Python 引擎（VT_WIKI_NATIVE=0 可整体关闭）。
     const port = new WikiToolPort(enginePort, { timeoutMs: 15000 })
     const proposerRuntime = this.buildProposerRuntime(record, port, preset)
-    const clusterCfg = (
-      params as unknown as {
-        cluster?: { enabled?: boolean; members?: Array<{ role?: string }> }
-      }
-    ).cluster
+    const clusterCfg = params.cluster
     const clusterCalCount = clusterCfg?.enabled
-      ? (clusterCfg.members ?? []).filter((m) => !m.role || m.role === 'calibrate').length
+      ? (clusterCfg.members ?? []).filter(
+          (m) =>
+            (!m.role || m.role === 'calibrate') &&
+            Boolean(m.name?.trim() || m.baseUrl?.trim() || m.apiKey?.trim() || m.model?.trim())
+        ).length
       : 0
-    const defaultConcurrency = clusterCfg?.enabled ? Math.min(6, Math.max(3, clusterCalCount * 2)) : 3
+    // 2026-12-22：默认并发 3→4（上限 6→8）；4 块短片一次全并发，配合前缀预热探针全部块首调即命中缓存。
+    const defaultConcurrency = clusterCfg?.enabled ? Math.min(8, Math.max(4, clusterCalCount * 2)) : 4
+    const explicitClusterConcurrency = clusterCfg?.enabled
+      ? clampCalibClusterConcurrency(clusterCfg.maxConcurrency)
+      : 0
     const envConcurrency = Number(process.env.VT_CALIB_CHUNK_CONCURRENCY ?? NaN)
+    // 设置页手动并发上限 > 调用参数 > 环境变量 > 自动默认（成员数×2，至少4，最多8）。
     const requestedConcurrency =
-      params.chunkConcurrency ?? (Number.isFinite(envConcurrency) ? envConcurrency : defaultConcurrency)
+      (explicitClusterConcurrency > 0 ? explicitClusterConcurrency : undefined) ??
+      params.chunkConcurrency ??
+      (Number.isFinite(envConcurrency) ? envConcurrency : defaultConcurrency)
     const chunkConcurrency = Number.isFinite(requestedConcurrency)
-      ? Math.max(1, Math.min(6, Math.floor(requestedConcurrency)))
+      ? Math.max(1, Math.min(8, Math.floor(requestedConcurrency)))
       : defaultConcurrency
     const envWindow = Number(process.env.VT_CALIB_PREFETCH_WINDOW ?? NaN)
     const prefetchWindow =
       params.prefetchWindow ?? (Number.isFinite(envWindow) && envWindow > 0 ? Math.floor(envWindow) : undefined)
     try {
+      // P0-1：前缀缓存预算按模型上下文窗口推导（env VT_CALIB_PREFIX_BUDGET_TOKENS 覆盖仍优先，见 runner）：
+      //   512K → min(360,000, blockBudget 307,200 − max(8,192, 24,576)) = 282,624
+      //   128K → min(70,000,  blockBudget 76,800  − max(8,192, 6,144))  = 68,608
+      const contextWindowTokens = params.proposer?.contextTokens ?? 128_000
+      const blockTokens = blockBudget({ windowTokens: contextWindowTokens })
+      const fullContextBudget = resolveFullContextBudget(contextWindowTokens)
+      const prefixDynamicReserve = Math.max(8192, Math.round(blockTokens * 0.08))
+      const prefixBudgetTokens = Math.max(0, Math.min(fullContextBudget.prefixCap, blockTokens - prefixDynamicReserve))
       const workflow = new CalibWorkflow({
         runId: record.status.runId,
         sourcePath: record.status.sourcePath,
@@ -987,6 +1422,7 @@ export class CalibHostService {
         retrySkipped: params.retrySkipped === true,
         proposer: proposerRuntime.create(),
         createProposer: proposerRuntime.create,
+        prefixBudgetTokens,
         ...(proposerRuntime.buildGlobalEvidence ? { buildGlobalEvidence: proposerRuntime.buildGlobalEvidence } : {}),
         chunkConcurrency,
         ...(prefetchWindow ? { prefetchWindow } : {}),
@@ -996,13 +1432,45 @@ export class CalibHostService {
         onEvent: (event) => this.onWorkflowEvent(record, event)
       })
       const report = await workflow.run()
+      const clusterRuntime = proposerRuntime.cluster?.()
+      const mediaUsage = report.usage?.media
+      const mediaReport: MediaRuntimeInfo = {
+        ...(proposerRuntime.media?.() ?? mediaRuntime),
+        toolCalls: mediaUsage
+          ? {
+              calls: mediaUsage.calls,
+              available: mediaUsage.available,
+              unavailable: mediaUsage.unavailable,
+              byTool: mediaUsage.byTool,
+              ...(mediaUsage.lastError ? { lastError: mediaUsage.lastError } : {})
+            }
+          : { calls: 0, available: 0, unavailable: 0, byTool: {} }
+      }
+      const baseUsage = (report as { usage?: unknown }).usage
+      const evidenceGatewayUsage = proposerRuntime.globalEvidenceUsage?.() ?? {}
+      const mergedUsage = mergeAllGatewayUsage(baseUsage, evidenceGatewayUsage)
+      const reportExtras: Record<string, unknown> = {
+        media: mediaReport,
+        ...(baseUsage || Object.keys(evidenceGatewayUsage).length ? { usage: mergedUsage } : {}),
+        ...(clusterRuntime ? { cluster: clusterRuntime } : {})
+      }
+      const reportOut = { ...report, ...reportExtras }
+      try {
+        const reportPath = path.join(record.status.workDir, 'workflow-report.json')
+        if (fs.existsSync(reportPath)) {
+          const current = JSON.parse(fs.readFileSync(reportPath, 'utf8')) as Record<string, unknown>
+          fs.writeFileSync(reportPath, JSON.stringify({ ...current, ...reportExtras }, null, 2), 'utf8')
+        }
+      } catch {
+        /* 报告补充集群/媒体运行信息失败不影响作业结果（事件里仍带） */
+      }
       record.status.state = 'done'
-      record.status.report = report
+      record.status.report = reportOut
       record.status.outputPath = report.outputPath
       record.status.commits = report.committedChunks
       record.status.chunks = report.chunkCount
       record.status.updatedAt = now()
-      this.emit(record, { type: 'job.done', at: new Date().toISOString(), data: { report } })
+      this.emit(record, { type: 'job.done', at: new Date().toISOString(), data: { report: reportOut } })
     } catch (error) {
       if (error instanceof WorkflowCancelledError || record.controller.signal.aborted) {
         record.status.state = 'cancelled'

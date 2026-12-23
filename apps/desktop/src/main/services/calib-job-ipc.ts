@@ -3,8 +3,9 @@ import { app } from 'electron'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import type { CalibHostProposerParams } from '@vt/shared'
+import type { CalibHostMediaConfig, CalibHostProposerParams } from '@vt/shared'
 import { MarkerProposer, NoopProposer } from '@vt/calib/workflow'
+import { resolveRequestedEffort } from '@vt/shared'
 import { IPC_EVENTS } from '../../shared/ipc-contract'
 import type {
   CalibAgentCommand,
@@ -16,8 +17,19 @@ import { emitToRenderer } from '../ipc/runtime'
 import { configureAgentHost, onAgentHostEvent } from '../agent'
 import { CalibJobService } from '../services/calib-job'
 import { CalibHostClient } from '../services/calib-host-client'
-import { readCalibAiRoles, readCalibContextTokens, resolveCalibMaxOutputTokens } from '../services/calib-ai-config'
+import {
+  readCalibAiRoles,
+  readCalibContextTokens,
+  readCustomReasoningEffort,
+  resolveCalibMaxOutputTokens
+} from '../services/calib-ai-config'
+import {
+  clampCalibClusterConcurrency,
+  findCompanionMediaPath,
+  parseCalibClusterMembers
+} from '../services/calib-cluster-config'
 import { getSettings } from '../services/settings'
+import { readSettingsStore } from '../services/settings-store'
 import { getConfig } from '../services/config'
 import { createCalibProposer, resolveCalibLlmSettings, setCalibReasoningSink } from './calib-llm'
 import { resolveCalibRuntime, verifyCalibRuntime } from './calib-runtime'
@@ -109,11 +121,22 @@ function calibLlmEnv(): NodeJS.ProcessEnv {
     // 配置读不到时用兜底默认值，不伪造用户设置
   }
   const prefs = readCalibThinkingPrefs()
+  let effort = prefs.effort
+  try {
+    const ai = readSettingsStore().ai
+    // 按当前文本模型官方文档（或自定义规则）映射成 API 真正接受的 reasoning_effort，避免旧 Python 链路丢档位或被端点拒绝。
+    effort = resolveRequestedEffort(ai.textModel, prefs.effort, ai.baseUrl, readCustomReasoningEffort()) ?? ''
+  } catch {
+    // 读不到模型配置时沿用原始设置值，由 Python 侧按支持集合决定是否下发
+  }
   return {
     ...process.env,
     VT_CALIB_LLM_MAX_TOKENS: String(maxTokens),
+    // 旧名保留兼容，同时写入 readCalibAiRoles 读取的新名，避免桌面设置“写了不生效”。
     VT_CALIB_LLM_THINKING: prefs.thinking ? '1' : '0',
-    VT_CALIB_LLM_EFFORT: prefs.effort
+    VT_CALIB_LLM_EFFORT: effort,
+    VT_CALIB_THINKING: prefs.thinking ? '1' : '0',
+    VT_CALIB_REASONING_EFFORT: effort
   }
 }
 
@@ -170,34 +193,90 @@ function readCalibChunkDefaults(): { chunkCues: number; maxChars: number } {
   return { chunkCues: 80, maxChars: 12000 }
 }
 
-/** 解析设置页 `calibAdvanced.clusterMembers`（每行：`角色|名称|base_url|api_key|模型`）。 */
-function readCalibClusterConfig(): {
+export { findCompanionMediaPath, parseCalibClusterMembers }
+
+export function readCalibClusterConfig(): {
   enabled: boolean
   rounds: number
+  subModel: string
+  maxConcurrency: number
   members: Array<{ role: string; name: string; baseUrl: string; apiKey: string; model: string }>
 } {
   try {
     const advanced = getConfig().calibAdvanced
     const enabled = Boolean(advanced?.clusterEnabled)
-    const rounds = Math.max(1, Math.min(5, Number(advanced?.clusterRounds) || 1))
-    const rawText = String(advanced?.clusterMembers ?? '')
-    const members: Array<{ role: string; name: string; baseUrl: string; apiKey: string; model: string }> = []
-    for (const line of rawText.split(/\r?\n/)) {
-      const trimmed = line.trim()
-      if (!trimmed || trimmed.startsWith('#')) continue
-      const parts = trimmed.split('|').map((p) => p.trim())
-      while (parts.length < 5) parts.push('')
-      const first = parts[0].toLowerCase()
-      const role = first === 'calibrate' || first === 'review' ? first : 'calibrate'
-      if (role === first) {
-        members.push({ role, name: parts[1], baseUrl: parts[2], apiKey: parts[3], model: parts[4] })
-      } else {
-        members.push({ role: 'calibrate', name: '', baseUrl: parts[0], apiKey: parts[1], model: parts[2] })
-      }
+    const rounds = Math.max(0, Math.min(5, Number(advanced?.clusterRounds) || 0))
+    const subModel = String(advanced?.clusterSubModel ?? '').trim()
+    const maxConcurrency = clampCalibClusterConcurrency(advanced?.clusterMaxConcurrency)
+    return {
+      enabled,
+      rounds,
+      subModel,
+      maxConcurrency,
+      members: parseCalibClusterMembers(String(advanced?.clusterMembers ?? ''))
     }
-    return { enabled, rounds, members }
   } catch {
-    return { enabled: false, rounds: 1, members: [] }
+    return { enabled: false, rounds: 0, subModel: '', maxConcurrency: 0, members: [] }
+  }
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname
+  } catch {
+    return ''
+  }
+}
+
+/** 读取设置页当前 ASR/视觉后端（含密钥，仅内存传给 Host，由 Host 注入 Python env，不落报告）。 */
+export function readHostMediaBackendConfig(): CalibHostMediaConfig | undefined {
+  try {
+    const file = path.join(app.getPath('userData'), 'settings.json')
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8')) as {
+      ai?: Record<string, unknown>
+      asr?: Record<string, unknown>
+    }
+    const ai = raw.ai ?? {}
+    const asr = raw.asr ?? {}
+    const config: CalibHostMediaConfig = {}
+    const asrConfig: NonNullable<CalibHostMediaConfig['asr']> = {}
+    for (const key of ['mode', 'baseUrl', 'model', 'protocol', 'language', 'prompt', 'localModel', 'localModelDir'] as const) {
+      const value = typeof asr[key] === 'string' ? asr[key].trim() : ''
+      if (value) asrConfig[key] = value
+    }
+    const asrSecret = typeof asr.secret === 'string' ? asr.secret.trim() : ''
+    const aiSecret = typeof ai.secret === 'string' ? ai.secret.trim() : ''
+    const asrBase = typeof asr.baseUrl === 'string' ? asr.baseUrl.trim() : ''
+    const aiBase = typeof ai.baseUrl === 'string' ? ai.baseUrl.trim() : ''
+    if (asrSecret) asrConfig.secret = asrSecret
+    else if (aiSecret && (!asrBase || hostOf(asrBase) === hostOf(aiBase))) asrConfig.secret = aiSecret
+    if (Object.keys(asrConfig).length) config.asr = asrConfig
+    const visionConfig: NonNullable<CalibHostMediaConfig['vision']> = {}
+    const aiBaseUrl = aiBase
+    const visionModel = typeof ai.visionModel === 'string' ? ai.visionModel.trim() : ''
+    if (aiBaseUrl) visionConfig.baseUrl = aiBaseUrl
+    if (visionModel) visionConfig.model = visionModel
+    if (aiSecret) visionConfig.secret = aiSecret
+    if (Object.keys(visionConfig).length) config.vision = visionConfig
+    return Object.keys(config).length ? config : undefined
+  } catch {
+    return undefined
+  }
+}
+
+export function readCalibMediaConfig(sourcePath: string): {
+  mediaEnabled: boolean
+  mediaPath?: string
+  mediaConfig?: CalibHostMediaConfig
+} {
+  try {
+    const enabled = Boolean(getConfig().calibAdvanced?.mediaEnabled)
+    if (!enabled) return { mediaEnabled: false }
+    const mediaPath = findCompanionMediaPath(sourcePath)
+    const mediaConfig = readHostMediaBackendConfig()
+    return { mediaEnabled: true, ...(mediaPath ? { mediaPath } : {}), ...(mediaConfig ? { mediaConfig } : {}) }
+  } catch {
+    return { mediaEnabled: false }
   }
 }
 
@@ -218,6 +297,7 @@ function buildHostProposer(): CalibHostProposerParams {
     kind: 'agent',
     style: settings.style,
     ai: { roles },
+    customReasoningEffort: readCustomReasoningEffort(),
     contextTokens: readCalibContextTokens({ env: process.env }),
     singleShot: process.env.VT_CALIB_SINGLE_SHOT !== '0',
     ...(error ? { configError: error } : {})
@@ -307,6 +387,11 @@ export function getCalibJobService(): CalibJobService {
     ...(pythonRoot ? { dataDir: path.join(pythonRoot, 'data'), pythonRoot } : {}),
     host: forceLocal ? undefined : (ensureHostClient() ?? undefined),
     hostProposer: buildHostProposer,
+    hostCluster: () => {
+      const cluster = readCalibClusterConfig()
+      return cluster.enabled ? cluster : undefined
+    },
+    hostMedia: (sourcePath) => readCalibMediaConfig(sourcePath),
     // 只有真实 AI 提议才强制 Host；noop/marker 门禁与 VT_CALIB_FORCE_LOCAL_LLM=1 不强制。
     requireHost:
       (process.env.VT_CALIB_PROPOSER_KIND ?? 'agent').trim().toLowerCase() === 'agent' &&
@@ -384,6 +469,7 @@ async function handleLineageCommand(command: CalibAgentCommand): Promise<CalibAg
     case 'forceRerun': {
       const paths = runtime()
       const clusterCfg = readCalibClusterConfig()
+      const mediaCfg = readCalibMediaConfig(command.sourcePath)
       const chunkDefaults = readCalibChunkDefaults()
       const lineageParams: Record<string, unknown> = {
         sourcePath: command.sourcePath,
@@ -394,6 +480,7 @@ async function handleLineageCommand(command: CalibAgentCommand): Promise<CalibAg
         maxCues: envPositiveInt('VT_CALIB_MAX_CUES', chunkDefaults.chunkCues),
         maxChars: envPositiveInt('VT_CALIB_MAX_CHARS', chunkDefaults.maxChars),
         ...(clusterCfg.enabled ? { cluster: clusterCfg } : {}),
+        ...mediaCfg,
         ...(command.action === 'forceRerun' ? { forced: true, round: command.round } : {}),
         ...(command.action === 'lineage'
           ? { forced: command.forced, round: command.round, resume: command.resume, stopAfter: command.stopAfter }

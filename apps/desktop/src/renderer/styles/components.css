@@ -206,6 +206,20 @@ textarea.input { height: auto; padding: 8px 10px; line-height: 1.5; resize: vert
   content: ''; position: absolute; right: 10px; width: 5px; height: 9px;
   border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
+.combo-divider { height: 1px; margin: 4px 2px; background: var(--menu-border); opacity: .7; }
+.combo-custom { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 2px 6px 2px 10px; }
+.combo-custom-label {
+  flex: 0 0 auto; border: 0; background: transparent; padding: 0;
+  color: var(--text-dim); font-size: 12px; cursor: text;
+}
+.combo-custom.is-active .combo-custom-label { color: var(--accent); font-weight: 600; }
+.combo-custom-input {
+  flex: 1 1 auto; min-width: 0; height: 24px; padding: 0 6px;
+  background: var(--input-bg); border: 1px solid var(--border); border-radius: 4px;
+  color: var(--text); font-size: 12px; outline: none;
+}
+.combo-custom-input:focus { border-color: var(--accent); }
+.combo-custom-input::placeholder { color: var(--text-faint); }
 
 /* ---------------- 数字框 SpinBox ---------------- */
 .spin {

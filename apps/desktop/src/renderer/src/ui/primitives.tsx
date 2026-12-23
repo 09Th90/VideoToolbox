@@ -118,13 +118,23 @@ export interface ComboOption {
   label: string
 }
 
+/** 下拉底部的「自定义」可填写项：值非空时优先于普通选项展示与选中。 */
+export interface ComboCustomOption {
+  label: string
+  value: string
+  placeholder?: string
+  disabled?: boolean
+  onChange: (value: string) => void
+}
+
 export function Combo({
   value,
   options,
   onChange,
   className = '',
   title,
-  displayText
+  displayText,
+  customOption
 }: {
   value: string
   options: ComboOption[]
@@ -133,12 +143,20 @@ export function Combo({
   title?: string
   /** 触发器文案覆盖：当前值不在选项里时用它显示（菜单里不因此多出一条重复项）。 */
   displayText?: string
+  /** 在选项列表底部追加一个可直接填写的自定义项；非空时视为当前选中值。 */
+  customOption?: ComboCustomOption
 }) {
   const [open, setOpen] = useState(false)
+  const customInputRef = useRef<HTMLInputElement | null>(null)
+  const customText = String(customOption?.value ?? '').trim()
+  const customActive = Boolean(customOption && customText !== '')
   // 当前值不在选项里时如实显示当前值（如 ASS 里的「微软雅黑」），不能回落成
   // 第一项——否则触发器显示 A 实际样式是 B，改色校字时会被误导。
   const matched = options.find((option) => option.value === value)
   const selected = matched || (value ? { value, label: value } : options[0])
+  const triggerText = displayText ?? (customActive
+    ? `${customOption?.label ?? '自定义'}：${customText}`
+    : selected?.label ?? '')
 
   useEffect(() => {
     if (!open) return
@@ -148,7 +166,10 @@ export function Combo({
   }, [open])
 
   return (
-    <div className={`combo${open ? ' open' : ''} ${className}`} title={title}>
+    <div
+      className={`combo${open ? ' open' : ''}${customActive ? ' has-custom' : ''} ${className}`}
+      title={title}
+    >
       <button
         type="button"
         className="combo-trigger"
@@ -159,16 +180,16 @@ export function Combo({
           setOpen((previous) => !previous)
         }}
       >
-        <span className="combo-text">{displayText ?? selected?.label ?? ''}</span>
+        <span className="combo-text">{triggerText}</span>
         <Icon name="chevronDown" size={14} />
       </button>
       <div className="combo-menu" role="listbox">
         {options.map((option) => (
           <div
             key={option.value}
-            className={`combo-item${option.value === value ? ' selected' : ''}`}
+            className={`combo-item${!customActive && option.value === value ? ' selected' : ''}`}
             role="option"
-            aria-selected={option.value === value}
+            aria-selected={!customActive && option.value === value}
             onClick={(event) => {
               event.stopPropagation()
               onChange(option.value)
@@ -178,6 +199,40 @@ export function Combo({
             {option.label}
           </div>
         ))}
+        {customOption ? (
+          <>
+            {options.length > 0 ? <div className="combo-divider" role="separator" /> : null}
+            <div className={`combo-custom${customActive ? ' is-active' : ''}`}>
+              <button
+                type="button"
+                className="combo-custom-label"
+                tabIndex={-1}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  customInputRef.current?.focus()
+                }}
+              >
+                {customOption.label}
+              </button>
+              <input
+                ref={customInputRef}
+                className="combo-custom-input"
+                value={customOption.value}
+                placeholder={customOption.placeholder ?? '输入自定义值'}
+                disabled={customOption.disabled}
+                spellCheck={false}
+                onClick={(event) => event.stopPropagation()}
+                onChange={(event) => customOption.onChange(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === 'Escape') {
+                    event.stopPropagation()
+                    setOpen(false)
+                  }
+                }}
+              />
+            </div>
+          </>
+        ) : null}
       </div>
     </div>
   )

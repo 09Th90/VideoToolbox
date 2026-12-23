@@ -7,7 +7,7 @@ import type {
 } from '../../shared/contracts/calib'
 import fs from 'node:fs'
 import path from 'node:path'
-import type { CalibHostProposerParams, CalibHostStartParams } from '@vt/shared'
+import type { CalibHostClusterParams, CalibHostProposerParams, CalibHostStartParams } from '@vt/shared'
 import type { WorkflowEvent, WorkflowReport } from '@vt/calib/workflow'
 import { presetFor } from '@vt/calib/rounds'
 import { WikiToolPort } from '@vt/calib/wiki'
@@ -59,6 +59,10 @@ export interface CalibJobServiceOptions {
   /** v3 W3：配置后作业委托 Host 执行（flag 开启时由 calib-job-ipc 注入）。 */
   host?: CalibHostClient
   hostProposer?: () => CalibHostProposerParams
+  /** 真实集群配置（来自 settings/config 的 calibAdvanced.cluster*）；只有启用时返回。 */
+  hostCluster?: () => CalibHostClusterParams | undefined
+  /** 音画证据开关与源媒体发现（来自 calibAdvanced.mediaEnabled + 字幕同目录源视频/音频）。 */
+  hostMedia?: (sourcePath: string) => { mediaEnabled?: boolean; mediaPath?: string; mediaConfig?: CalibHostStartParams['mediaConfig'] } | undefined
   /** 正确率优先：AI 校准必须有证据工具，Host 缺失时直接失败而不是静默降级成单发 LLM。 */
   requireHost?: boolean
 }
@@ -176,7 +180,12 @@ export class CalibJobService {
           // 证据工具在 Host 子进程里跑：KB 路径必须一起带过去，否则 kb_lookup 恒 0 命中。
           env: this.pythonEnv()
         },
-        proposer: this.options.hostProposer?.() ?? { kind: 'noop' }
+        proposer: this.options.hostProposer?.() ?? { kind: 'noop' },
+        ...(this.options.hostCluster ? (() => {
+          const cluster = this.options.hostCluster?.()
+          return cluster ? { cluster } : {}
+        })() : {}),
+        ...(this.options.hostMedia ? (this.options.hostMedia(input.sourcePath) ?? {}) : {})
       }
       void this.options.host
         .start(params)

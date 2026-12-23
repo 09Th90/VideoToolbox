@@ -1,6 +1,6 @@
 {
   "name": "@vt/shared",
-  "version": "4.29.0",
+  "version": "4.30.0",
   "private": true,
   "description": "跨进程共享的 RPC / 事件契约（无运行时依赖）",
   "type": "module",

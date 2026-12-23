@@ -1,6 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { LlmProposerError, extractJsonPayload, normalizePatchPayload, type ProposeInput } from '../../packages/calib/src/workflow/index'
+import {
+  LlmProposerError,
+  extractJsonPayload,
+  isEnglishLine,
+  normalizePatchPayload,
+  type ProposeInput
+} from '../../packages/calib/src/workflow/index'
 
 /** 极简 Diff 协议：{"checked":n,"changes":[[cueIndex,"改后的中文行"]]} 的解析与本地无损拼装。 */
 
@@ -108,4 +114,41 @@ test('extractJsonPayload 能取对象也能取数组，忽略前后说明', () =
   assert.deepEqual(extractJsonPayload('好的：\n{"checked":1,"changes":[]}\n完成'), { checked: 1, changes: [] })
   assert.deepEqual(extractJsonPayload('说明\n[1, "x"]'), [1, 'x'])
   assert.throws(() => extractJsonPayload('{"checked":1'), /未闭合/)
+})
+
+test('纯拉丁中文行（专名 + 中文标点）不算英文参考行：只回中文行也能按原行数回填', () => {
+  // 实测 chunk-131：源行 ['Wooling.', 'Wooling。'] 被误判成两行英文参考，模型只回中文行时
+  // preserveEnglishLines 找不到中文行位置 → 1 行 → MCP 硬拒「行数变化 2 → 1」。
+  assert.equal(isEnglishLine('Wooling.'), true)
+  assert.equal(isEnglishLine('Wooling。'), false)
+  assert.equal(isEnglishLine('Endman？'), false)
+  assert.equal(isEnglishLine('>> Ascend。'), false)
+  assert.equal(isEnglishLine('Light》。'), false)
+  assert.equal(isEnglishLine('>> Vicky，'), false)
+  assert.equal(isEnglishLine('Hello there. How are you?'), true)
+
+  const woolingInput: ProposeInput = {
+    ...input(),
+    chunk: {
+      ...input().chunk,
+      cues: [
+        { cueIndex: 5112, timing: '05:00:34,718 --> 05:00:36,400', lines: ['Wooling.', 'Wooling。'] },
+        { cueIndex: 5117, timing: '05:00:57,440 --> 05:01:00,600', lines: ['of Wing.', 'Wing。'] }
+      ]
+    }
+  }
+  const result = normalizePatchPayload(
+    woolingInput,
+    JSON.stringify({
+      checked: 2,
+      changes: [
+        [5112, 'Wooling 的一部分。'],
+        [5117, 'Wing 缺失的那一半。']
+      ]
+    })
+  )
+  assert.deepEqual(result.changes, [
+    { cueIndex: 5112, text: 'Wooling.\nWooling 的一部分。' },
+    { cueIndex: 5117, text: 'of Wing.\nWing 缺失的那一半。' }
+  ])
 })

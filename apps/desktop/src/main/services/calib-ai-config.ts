@@ -1,5 +1,5 @@
 
-import type { CalibHostAiRole } from '@vt/shared'
+import { resolveRequestedEffort, type CalibHostAiRole } from '@vt/shared'
 import {
   CALIB_OUTPUT_MAX,
   endpointOutputCapOf,
@@ -21,6 +21,18 @@ export interface CalibAiConfigOptions {
   env?: NodeJS.ProcessEnv
   /** 仅测试注入：覆盖 config.json 里 calibAdvanced.maxTokens 的手动值（0=自动）。 */
   manualMaxTokens?: number
+  /** 仅测试注入：覆盖 config.json 里 calibAdvanced.customReasoningEffort。 */
+  customReasoningEffort?: string
+}
+
+/** 读取设置页「自定义思考强度值」（TS config calibAdvanced.customReasoningEffort）。 */
+export function readCustomReasoningEffort(): string {
+  try {
+    const raw = getConfig().calibAdvanced?.customReasoningEffort
+    return typeof raw === 'string' ? raw.trim() : ''
+  } catch {
+    return ''
+  }
 }
 
 export interface CalibAiRolesResult {
@@ -54,20 +66,23 @@ export function readCalibAiRoles(options: CalibAiConfigOptions = {}): CalibAiRol
   baseUrl = baseUrl.replace(/\/+$/, '').replace(/\/chat\/completions$/i, '')
   const temperature = Math.max(0, Math.min(1, Number(env.VT_CALIB_LLM_TEMPERATURE ?? 0.2) || 0))
   // 2026-12-22：按角色下发隐式思考开关（VT_CALIB_THINKING=0/1；缺省不发，沿用端点默认）。
-  const thinkingRaw = text(env.VT_CALIB_THINKING).toLowerCase()
+  // 兼容旧环境名 VT_CALIB_LLM_THINKING / VT_CALIB_LLM_EFFORT（此前 calibLlmEnv 写的是旧名，导致桌面设置不生效）。
+  const thinkingRaw = (text(env.VT_CALIB_THINKING) || text(env.VT_CALIB_LLM_THINKING)).toLowerCase()
   const thinking = thinkingRaw === '0' || thinkingRaw === 'false' ? false : thinkingRaw === '1' || thinkingRaw === 'true' ? true : undefined
-  const effortRaw = text(env.VT_CALIB_REASONING_EFFORT).toLowerCase()
-  const reasoningEffort =
-    effortRaw === 'low' || effortRaw === 'medium' || effortRaw === 'high'
-      ? (effortRaw as 'low' | 'medium' | 'high')
-      : undefined
+  const effortRaw = (text(env.VT_CALIB_REASONING_EFFORT) || text(env.VT_CALIB_LLM_EFFORT)).toLowerCase()
+  const customReasoningEffort = options.customReasoningEffort ?? readCustomReasoningEffort()
+  // 自定义值非空时原样下发；否则按当前模型与平台 Plan 端点的官方档位表映射。
+  const effortForModel = (targetModel: string): CalibHostAiRole['reasoningEffort'] =>
+    resolveRequestedEffort(targetModel, effortRaw, baseUrl, customReasoningEffort)
+  const reasoningEffort = effortForModel(model)
   const role: CalibHostAiRole = {
     baseUrl,
     apiKey,
     model,
     temperature,
     maxTokens: resolveCalibMaxOutputTokens(options),
-    timeoutMs: clampInt(env.VT_CALIB_LLM_TIMEOUT_MS, 180000, 30000, 300000),
+    // 思考模型单块输出可达 20k+、并发时排队更久：默认 300s，上限 600s（网关另有 3 次网络/超时重试）。
+    timeoutMs: clampInt(env.VT_CALIB_LLM_TIMEOUT_MS, 300000, 30000, 600000),
     ...(thinking === undefined ? {} : { thinking }),
     ...(reasoningEffort === undefined ? {} : { reasoningEffort })
   }
@@ -87,11 +102,13 @@ export function readCalibAiRoles(options: CalibAiConfigOptions = {}): CalibAiRol
     }
   }
   if (adjudicatorModel) {
+    const adjudicatorEffort = effortForModel(adjudicatorModel)
     roles.adjudicator = {
       ...role,
       model: adjudicatorModel,
       temperature: 0,
-      maxTokens: Math.min(role.maxTokens ?? CALIB_OUTPUT_MAX, 4096)
+      maxTokens: Math.min(role.maxTokens ?? CALIB_OUTPUT_MAX, 4096),
+      ...(adjudicatorEffort === undefined ? { reasoningEffort: undefined } : { reasoningEffort: adjudicatorEffort })
     }
   }
   return { roles }

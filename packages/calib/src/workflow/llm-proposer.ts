@@ -244,10 +244,15 @@ export function preserveSpeakerPrefix(source: readonly string[], proposed: reado
   return source
     .map((line, index) => {
       const match = line.match(/^(\s*>>\s*)/)
-      if (!match) return proposed[index]
       const current = proposed[index]
+      if (!match) {
+        // P2-1：源行无说话人标记时，剥离模型/ASR 幻觉出的连续 3+ 个 `>` 脏前缀（如 `>>>>>>欢迎`）。
+        return current.replace(/^\s*>{3,}\s*/, '')
+      }
       if (/^\s*>>(?:\s|$)/.test(current)) return current
-      return match[1] + current.replace(/^\s+/, '')
+      // 源行有 `>>` 但提案输出了 `>>>>` / `>>>>>>` 脏前缀：折叠为源行原本的 `>>` 标记。
+      const stripped = current.replace(/^\s*>+\s*/, '')
+      return match[1] + stripped
     })
     .join('\n')
 }

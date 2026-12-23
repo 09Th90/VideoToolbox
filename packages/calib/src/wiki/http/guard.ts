@@ -45,6 +45,26 @@ function ipv4Private(ip: string): boolean {
   return false
 }
 
+function isFakeIp(ip: string): boolean {
+  if (net.isIP(ip) !== 4) return false
+  const parts = ip.split('.').map((part) => Number.parseInt(part, 10))
+  return parts.length === 4 && parts[0] === 198 && (parts[1] === 18 || parts[1] === 19)
+}
+
+/** 返回首个应拦截的解析地址；全部经代理命中 fake-IP 段时放行。 */
+export function firstBlockedAddress(addresses: string[], options: GuardOptions = {}): string | null {
+  if (options.allowPrivate) return null
+  const privateAddresses = addresses.filter(isPrivateIp)
+  if (privateAddresses.length === 0) return null
+  // 仅当经 HTTP 代理转发、且全部解析结果都是 fake-IP 段时放行；
+  // 混入真实内网地址或直连场景仍按 SSRF 拦截。
+  const fakeIpViaProxy =
+    Boolean(options.viaProxy) &&
+    privateAddresses.length === addresses.length &&
+    privateAddresses.every(isFakeIp)
+  return fakeIpViaProxy ? null : (privateAddresses.find((address) => !isFakeIp(address)) ?? privateAddresses[0])
+}
+
 /** 私网/回环/链路本地/保留地址判定（IPv4 + IPv6）。 */
 export function isPrivateIp(ip: string): boolean {
   const value = ip.trim().toLowerCase()
@@ -80,6 +100,11 @@ export interface GuardOptions {
   /** 仅测试用：放行本机/内网（生产路径绝不开启）。 */
   allowPrivate?: boolean
   allowlist?: string[]
+  /**
+   * 当前请求经 HTTP 代理转发：域名由代理侧解析，允许本机 TUN/Clash 等
+   * fake-IP 代理返回的 198.18.0.0/15 地址（仍拒绝其它私网地址与 IP 字面量）。
+   */
+  viaProxy?: boolean
 }
 
 /** 校验 URL（协议、主机、白名单、解析后的私网地址）；返回解析后的 URL 对象。 */
@@ -109,11 +134,11 @@ export async function assertUrlAllowed(rawUrl: string, options: GuardOptions = {
   }
   const addresses = await lookupPublic(host)
   if (!options.allowPrivate) {
-    for (const item of addresses) {
-      if (isPrivateIp(item.address)) {
-        throw new BlockedUrlError(`禁止访问内网地址：${item.address}`)
-      }
-    }
+    const blocked = firstBlockedAddress(
+      addresses.map((item) => item.address),
+      options
+    )
+    if (blocked) throw new BlockedUrlError(`禁止访问内网地址：${blocked}`)
   }
   return url
 }

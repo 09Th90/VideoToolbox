@@ -615,7 +615,8 @@ export const TEST_ENTRIES = Object.freeze([
       "tools/editor/editor-service.test.ts",
       "tools/editor/player-daemon.test.ts",
       "tools/editor/overlay-model.test.ts",
-      "tools/editor/export-modal.test.ts"
+      "tools/editor/export-modal.test.ts",
+      "tools/editor/close-guard.test.ts"
     ]
   },
   {
@@ -1251,6 +1252,17 @@ export const TEST_ENTRIES = Object.freeze([
     "timeoutMs": 120000,
     "files": [
       "tools/calib-workflow/optimization.test.ts"
+    ]
+  },
+  {
+    "id": "test:calib:prefix",
+    "suite": "unit",
+    "domain": "calib",
+    "kind": "tsx-test",
+    "cwd": ".",
+    "timeoutMs": 120000,
+    "files": [
+      "tools/calib-workflow/full-context-prefix.test.ts"
     ]
   },
   {
