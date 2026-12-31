@@ -5,28 +5,38 @@ import type { CalibToolPort } from './mcp-client.js'
 import type { CalibCue } from './proposer.js'
 
 /**
- * 一校的「术语证据预检」。
+ * 字幕校准的「术语证据预检」。
  *
- * 为什么要有这一层：模型不会自觉逐个查专名——不强制，它就用记忆里的译名直接改，
- * 改错还自称官方。这里在正式提议前做一次确定性检索，把「专名 → 官方名 / 来源摘录」
- * 变成上下文里的硬证据表：
- *   1) 一次轻量 LLM 调用抽出本块专名候选；
- *   2) 逐个 kb_lookup（本地校准库，已确认条目优先）；
- *   3) 库里没有的，web_search 官方/WIKI（MCP 侧走权威引擎 calib_web_agent）；
- *   4) 仍无结果的标 unverified——提示词规定「未查证专名不得改」。
+ * 设计目标：
+ *   1) 先做零 LLM 的参考行确定性实体预扫（权威实体 en/拉丁别名 → canonical）；
+ *   2) 轻量 LLM 只抽「源词 → 中文表层」配对，中文直译错形只作为表层线索，绝不单独锁定；
+ *   3) 本地 KB 精确匹配（canonical/en/ja/ko/aliases/variants 归一相等，禁止子串）；
+ *   4) 仅对未命中源词联网，查询只用「作品短名 + 源词」，且只采纳 official/wiki 且标题相关的摘录；
+ *   5) 未查证源词在中文行回退保留源文 S；未查证的纯中文错形不进入证据表（防止被当成受保护专名）。
  *
  * 只读、幂等：不改字幕、不写库；结果只作为证据注入本轮提议。
  */
 
+export const TERM_EVIDENCE_LOGIC_VERSION = 'v4'
+
 export interface TermEvidenceItem {
   term: string
-  /** 校准库里已有官方名（就一定是「错形 → 官方名」里的官方名）。 */
+  /** 源语言写法（用于未查证时回退保留源文 S；纯中文候选缺省等于 term）。 */
+  sourceTerm?: string
+  /** 中文表层错形（只作配对线索，绝不渲染为受保护专名）。 */
+  zhSurface?: string
+  surfaceForms?: string[]
+  /** 校准库里已有官方名（或权威实体 canonical）。 */
   official?: string
   source: 'kb' | 'web' | 'unverified'
   url?: string
   /** wiki/官方检索摘录：模型只能采用摘录里逐字出现的写法。 */
   snippet?: string
   confidence: 'high' | 'medium' | 'low'
+  /** 指定保留拉丁原名（如 Corey）：不得中译，也不能当普通官中中文名。 */
+  keepLatin?: boolean
+  tier?: 'official' | 'wiki' | 'encyclopedia' | 'community' | 'other'
+  exact?: boolean
 }
 
 export interface TermEvidenceStats {
@@ -42,6 +52,22 @@ export interface TermEvidenceBatchStats {
   failed: number
 }
 
+export interface TermEvidenceDiagnostics {
+  prescanHits?: number
+  omittedUnverifiedZh?: number
+  /** 联网查证：发起查证的未命中源词数。 */
+  webAttempted?: number
+  /** 联网查证：实际发出的 web_search 调用次数（缓存命中不重复计）。 */
+  webQueries?: number
+  /** 联网查证：返回了结果但因准入门槛（tier/URL/摘要/相关性）全部被拒的查询数。 */
+  webRejected?: number
+  /** 联网查证：返回 0 条结果的查询数。 */
+  webEmpty?: number
+  /** 联网查证：从片名识别出的作品短名（空串=未识别，用来发现外文片名漏识别）。 */
+  webWork?: string
+  prescanError?: string
+}
+
 export interface TermEvidenceReport {
   items: TermEvidenceItem[]
   stats: TermEvidenceStats
@@ -49,6 +75,8 @@ export interface TermEvidenceReport {
   batches?: TermEvidenceBatchStats
   /** 批级失败原因（已脱敏、截断）；有值时调用方应保留并上报，不能静默丢弃。 */
   errors?: string[]
+  /** 仅观测用诊断（不进入 TermEvidenceStats 四键契约）。 */
+  diagnostics?: TermEvidenceDiagnostics
 }
 
 export interface TermEvidenceOptions {
@@ -58,13 +86,15 @@ export interface TermEvidenceOptions {
   sessionId: string
   mode: string
   cues: readonly CalibCue[]
-  /** 片名/游戏名线索，拼进检索词，避免「PGR」这种缩写搜错游戏。 */
+  /** 片名/游戏名线索（仅用于抽词提示，不直接拼进联网 query）。 */
   sourceName?: string
   maxCandidates?: number
   maxWebLookups?: number
   signal?: AbortSignal
   /** 作业级联网熔断状态；由 Host 创建并在所有 worker 间共享。 */
   webCircuit?: WebCircuit
+  /** 参考行确定性实体预扫（默认开）。 */
+  deterministicPrescan?: boolean
 }
 
 export interface WebCircuit {
@@ -78,9 +108,10 @@ interface CacheEntry<T> {
 }
 
 const CACHE_TTL_MS = 2 * 60 * 60 * 1000
-const extractionCache = new Map<string, CacheEntry<string[]>>()
+const extractionCache = new Map<string, CacheEntry<CandidatePair[]>>()
 const kbCache = new Map<string, CacheEntry<TermEvidenceItem>>()
 const webCache = new Map<string, CacheEntry<TermEvidenceItem>>()
+const prescanCache = new Map<string, CacheEntry<PrescanMatch[]>>()
 const inFlight = new Map<string, Promise<unknown>>()
 
 /** 测试用：清空模块级证据缓存，避免用例互相污染。 */
@@ -88,13 +119,15 @@ export function clearTermEvidenceCache(): void {
   extractionCache.clear()
   kbCache.clear()
   webCache.clear()
+  prescanCache.clear()
   inFlight.clear()
 }
 
 async function cached<T>(
   cache: Map<string, CacheEntry<T>>,
   key: string,
-  load: () => Promise<T>
+  load: () => Promise<T>,
+  shouldCache?: (value: T) => boolean
 ): Promise<T> {
   const hit = cache.get(key)
   if (hit && hit.expires > Date.now()) return hit.value
@@ -102,7 +135,9 @@ async function cached<T>(
   if (pending) return pending as Promise<T>
   const promise = load()
     .then((value) => {
-      cache.set(key, { value, expires: Date.now() + CACHE_TTL_MS })
+      if (!shouldCache || shouldCache(value)) {
+        cache.set(key, { value, expires: Date.now() + CACHE_TTL_MS })
+      }
       return value
     })
     .finally(() => {
@@ -112,25 +147,106 @@ async function cached<T>(
   return promise
 }
 
-const CANDIDATE_SYSTEM = `你是字幕术语抽取器。只从给定字幕块里抽取专有名词：角色名、技能名、武器名、地名、组织/阵营名、活动名、版本名、称号。不要普通名词、不要整句、不要语气词、不要数字。中英文并列时各自列出。
-只输出 JSON 字符串数组，例如 ["卡提希娅","PGR","终末地"]；不要解释，不要代码围栏。最多 40 个。`
-
 const CJK = /[\u3400-\u9fff\uf900-\ufaff]/
+const LATIN = /[A-Za-z]/
 
-/** 严格版本：返回 null 表示输出不是合法 JSON 数组（含空响应/被截断的片段）。 */
-function parseStringArrayDetailed(raw: string): { ok: boolean; terms?: string[] } {
+const CANDIDATE_SYSTEM = `你是字幕术语抽取助手。请从给定双语字幕块里整理可能涉及的专有名词：角色名、技能名、武器名、地名、组织/阵营名、活动名、版本名、称号、作品名。
+输出 JSON 数组，每项形如 {"sourceTerm":"Wuthering Waves","zhSurface":"咆哮波浪","surfaceForms":["咆哮波浪"]}：
+- sourceTerm 可填该 cue 英文/参考行里出现的原文专名；中文译法可放在 zhSurface/surfaceForms 中作为辅助信息；
+- 中文直译、音译或 ASR 错听可放入 zhSurface/surfaceForms，方便后续查找官方中文名；参考行没有对应外文原文的纯中文词可不单独列出；
+- 普通名词、整句、语气词、数字、网址/域名不必列入；最多 40 项；只输出 JSON，不要解释，不要代码围栏。`
+
+interface CandidatePair {
+  query: string
+  sourceTerm?: string
+  zhSurface?: string
+  surfaceForms: string[]
+  rawLegacy?: boolean
+}
+
+interface PrescanMatch {
+  canonical: string
+  en: string
+  ja?: string
+  ko?: string
+  aliases: string[]
+  variants: string[]
+  modes: string[]
+  matchedForms: string[]
+  cueIndexes: number[]
+  hitCount: number
+}
+
+/** 严格版本：返回 ok=false 表示输出不是合法 JSON 数组/对象（含空响应/被截断的片段）。 */
+function parseCandidatePayload(raw: string): { ok: boolean; pairs?: CandidatePair[] } {
   const text = raw.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim()
   if (!text) return { ok: false }
   const start = text.indexOf('[')
   const end = text.lastIndexOf(']')
-  if (start < 0 || end <= start) return { ok: false }
-  try {
-    const value = JSON.parse(text.slice(start, end + 1)) as unknown
-    if (!Array.isArray(value)) return { ok: false }
-    return { ok: true, terms: value.filter((item): item is string => typeof item === 'string') }
-  } catch {
-    return { ok: false }
+  let value: unknown
+  if (start >= 0 && end > start) {
+    try {
+      value = JSON.parse(text.slice(start, end + 1))
+    } catch {
+      return { ok: false }
+    }
+  } else {
+    try {
+      value = JSON.parse(text)
+    } catch {
+      return { ok: false }
+    }
   }
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    const wrapped = value as { terms?: unknown; items?: unknown }
+    value = Array.isArray(wrapped.terms) ? wrapped.terms : Array.isArray(wrapped.items) ? wrapped.items : null
+  }
+  if (!Array.isArray(value)) return { ok: false }
+  const pairs: CandidatePair[] = []
+  for (const item of value) {
+    if (typeof item === 'string') {
+      const normalized = normalizeCandidate(item)
+      if (!normalized) continue
+      const isLatin = LATIN.test(normalized) && !CJK.test(normalized)
+      const isCjk = CJK.test(normalized)
+      pairs.push({
+        query: normalized,
+        ...(isLatin ? { sourceTerm: normalized } : {}),
+        ...(isCjk ? { zhSurface: normalized } : {}),
+        surfaceForms: [normalized],
+        rawLegacy: true
+      })
+      continue
+    }
+    if (!item || typeof item !== 'object') continue
+    const row = item as { sourceTerm?: unknown; zhSurface?: unknown; surfaceForms?: unknown; term?: unknown }
+    const sourceTerm = normalizeCandidate(row.sourceTerm) ?? undefined
+    const zhSurface = normalizeCandidate(row.zhSurface) ?? undefined
+    const surfaces = new Set<string>()
+    if (Array.isArray(row.surfaceForms)) {
+      for (const value of row.surfaceForms) {
+        const normalized = normalizeCandidate(value)
+        if (normalized) surfaces.add(normalized)
+      }
+    }
+    if (zhSurface) surfaces.add(zhSurface)
+    if (sourceTerm) {
+      const isLatin = LATIN.test(sourceTerm) && !CJK.test(sourceTerm)
+      pairs.push({
+        query: sourceTerm,
+        sourceTerm,
+        ...(zhSurface ? { zhSurface } : {}),
+        surfaceForms: [...surfaces],
+        ...(isLatin ? {} : { rawLegacy: true })
+      })
+    } else if (zhSurface) {
+      pairs.push({ query: zhSurface, zhSurface, surfaceForms: [...surfaces], rawLegacy: true })
+    } else if (typeof row.term === 'string') {
+      const normalized = normalizeCandidate(row.term)
+      if (normalized) pairs.push({ query: normalized, surfaceForms: [normalized], rawLegacy: true })
+    }
+  }
+  return { ok: true, pairs }
 }
 
 const EXTRACTION_MAX_TOKENS_FIRST = 4096
@@ -156,12 +272,12 @@ function isRecoverableExtractionError(error: unknown): boolean {
  * 实测思考模型在 maxTokens=1200 时会把额度全部烧在 reasoning_tokens 上导致 finish_reason=length；
  * 这里显式关思考 + 4096 上限，若仍截断/返回空或非法 JSON，再提额到 8192 重试一次。
  */
-async function extractCandidateTerms(
+async function extractCandidatePairs(
   gateway: LlmGateway,
   role: string,
   messages: Array<{ role: 'system' | 'user'; content: string }>,
   signal?: AbortSignal
-): Promise<string[]> {
+): Promise<CandidatePair[]> {
   let lastError: unknown = new Error('抽取模型返回空输出或非法 JSON')
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const maxTokens = attempt === 0 ? EXTRACTION_MAX_TOKENS_FIRST : EXTRACTION_MAX_TOKENS_RETRY
@@ -173,8 +289,8 @@ async function extractCandidateTerms(
         thinking: false,
         ...(signal ? { signal } : {})
       })
-      const parsed = parseStringArrayDetailed(response.content)
-      if (parsed.ok && parsed.terms) return parsed.terms
+      const parsed = parseCandidatePayload(response.content)
+      if (parsed.ok && parsed.pairs) return parsed.pairs
       lastError = new Error('抽取模型返回空输出或非法 JSON')
       if (attempt === 0) continue
       throw lastError
@@ -187,23 +303,244 @@ async function extractCandidateTerms(
   throw lastError
 }
 
-function normalizeCandidate(term: string): string | null {
-  const text = term.trim().replace(/^["'「《]+|["'」》]+$/g, '').trim()
+function normalizeCandidate(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const text = value.trim().replace(/^["'「『《]+|["'」』》]+$/g, '').trim()
   if (text.length < 2 || text.length > 40) return null
-  if (/^[\d\s.,:;!?%-]+$/.test(text)) return null
-  if (!CJK.test(text) && !/[A-Za-z]/.test(text)) return null
+  if (/[\r\n\t]/.test(text)) return null
+  if (/^[\d\s.,:;!?%+\-]+$/.test(text)) return null
+  if (text.includes('://') || /^(?:www\.)?[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/.test(text)) return null
+  if (!CJK.test(text) && !LATIN.test(text)) return null
   return text
 }
 
-function termHint(sourceName: string | undefined): string {
-  const name = (sourceName ?? '').trim()
-  return name
-    .replace(/\.(en|zh|ja|ko|srt|ass|vtt)$/gi, '')
-    .replace(/\.[a-z]{2}\.[a-z]{2}$/i, '')
-    .slice(0, 80)
+function cleanSourceName(sourceName: string | undefined): string {
+  let name = (sourceName ?? '').trim().split(/[\\/]/).pop() ?? ''
+  for (let i = 0; i < 6; i += 1) {
+    const next = name.replace(/\.(srt|ass|vtt|zh|en|ja|ko|bi)$/i, '')
+    if (next === name) break
+    name = next
+  }
+  return name.replace(/[._\s]+$/g, '').trim()
 }
 
-async function mapLimit<T, R>(items: readonly T[], limit: number, worker: (item: T, index: number) => Promise<R>): Promise<R[]> {
+/** 抽词提示用的片名线索（去扩展名/语言后缀，最多 80 字符）。 */
+function termHint(sourceName: string | undefined): string {
+  return cleanSourceName(sourceName).slice(0, 80)
+}
+
+const WORK_ALIAS_RULES: Array<[RegExp, string]> = [
+  [/终末地|endfield|종말지/i, '终末地'],
+  [/明日方舟|arknights|명일방주/i, '明日方舟'],
+  // 鸣潮的外文片名：日文「鳴潮」、韩文「명조」都要能识别（否则外文片名的联网 query 会丢掉作品锚点）。
+  [/鸣潮|wuthering\s*waves|wuwa|명조|鳴潮/i, '鸣潮'],
+  [/战双|punishing\s*gray\s*raven|\bpgr\b|퍼니싱\s*그레이\s*레이븐/i, '战双'],
+  [/边狱|limbus|림버스/i, '边狱巴士'],
+  [/绝区零|zenless|젠존제/i, '绝区零'],
+  [/崩坏[：:]?\s*星穹铁道|honkai[：:]?\s*star\s*rail|\bhsr\b|붕괴[：:]?\s*스타레일/i, '崩坏：星穹铁道'],
+  [/原神|genshin|원신/i, '原神'],
+  [/重返未来|reverse[：:]?\s*1999|리버스\s*1999/i, '重返未来：1999']
+]
+
+/**
+ * 联网 query 使用的作品短名（如 '鸣潮' / '明日方舟'）；未命中只接受短括号标签去版本号。
+ * 绝不返回整条视频标题（旧 bug：整条标题拼进 query 被搜索引擎切成噪声）。
+ */
+function workHint(sourceName: string | undefined): string {
+  const name = cleanSourceName(sourceName)
+  if (!name) return ''
+  for (const [re, canonical] of WORK_ALIAS_RULES) {
+    if (re.test(name)) return canonical
+  }
+  const bracket = name.match(/[（(]([^（）()]{2,24})[）)]/)
+  if (bracket) {
+    const tag = (bracket[1] ?? '')
+      .replace(/\b(?:v|ver\.?)?\s*\d+(?:\.\d+)*\b/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+    if (tag && tag.length <= 16 && !/[，。！？!?]/.test(tag)) return tag
+  }
+  return ''
+}
+
+const MODE_ALIASES: Record<string, string> = {
+  'wuwa-bi': 'bi',
+  wuwa: 'bi',
+  ww: 'bi',
+  arknights: 'ak',
+  pgren: 'pgr-en',
+  akja: 'ak-ja',
+  endobi: 'endo-bi',
+  endfield: 'endo',
+  jpe: 'endo-ja',
+  endoko: 'endo-ko',
+  akko: 'ak-ko',
+  pgrja: 'pgr-ja',
+  wuwa40ko: 'wuwa-40ko',
+  wuwa40ign: 'wuwa-40ign',
+  wuwa40pv: 'wuwa-40pv',
+  wuwa40reveal: 'wuwa-40reveal',
+  wuwa40anim: 'wuwa-40anim',
+  wuwa40vs: 'wuwa-40vs'
+}
+
+/** 仅用于本地 mode 比较与缓存 key；传给 MCP 的 args.mode 保持原值（Python 侧负责归一）。 */
+function canonicalModeKey(mode: string | undefined): string {
+  let raw = String(mode ?? '').trim()
+  for (let i = 0; i < 4; i += 1) {
+    const prev = raw
+    raw = raw.replace(/^(?:DETECT=|MODE=)+/i, '').trim()
+    if (raw.startsWith('--')) {
+      raw = raw.slice(2).trim()
+      raw = raw.replace(/^mode[\s=]+/i, '').trim()
+    } else {
+      raw = raw.replace(/^mode[\s=]+/i, '').trim()
+    }
+    if (raw === prev) break
+  }
+  if (!raw) return 'bi'
+  const low = raw.toLowerCase()
+  return MODE_ALIASES[low] ?? low
+}
+
+function normLookupKey(value: string): string {
+  return value.trim().replace(/\s+/g, ' ').toLowerCase()
+}
+
+function isSentenceLike(value: string): boolean {
+  return /[。！？!?；;]/.test(value) || value.length > 24
+}
+
+/** 从 KB 命中里挑出官方名（严格归一相等；禁止 includes 子串与整句例句）。 */
+function officialFromKb(
+  matches: unknown,
+  entityMatches: unknown,
+  term: string,
+  mode: string
+): { official?: string; confirmed: boolean; keepLatin?: boolean } {
+  const modeKey = canonicalModeKey(mode)
+  const termKey = normLookupKey(term)
+  if (!termKey) return { confirmed: false }
+  if (Array.isArray(matches)) {
+    for (const entry of matches) {
+      if (!entry || typeof entry !== 'object') continue
+      const row = entry as { wrong?: unknown; from?: unknown; right?: unknown; to?: unknown; status?: unknown; mode?: unknown }
+      const wrong =
+        typeof row.wrong === 'string' ? row.wrong.trim() : typeof row.from === 'string' ? row.from.trim() : ''
+      const right =
+        typeof row.right === 'string' ? row.right.trim() : typeof row.to === 'string' ? row.to.trim() : ''
+      if (!right || isSentenceLike(right)) continue
+      if (row.mode != null) {
+        const rawModes = Array.isArray(row.mode) ? row.mode.map(String) : String(row.mode).split(/[,\s]+/)
+        const modes = rawModes.map((v) => canonicalModeKey(v)).filter(Boolean)
+        if (modes.length && !modes.includes(modeKey)) continue
+      }
+      const exactWrong = Boolean(wrong) && normLookupKey(wrong) === termKey
+      const exactRight = normLookupKey(right) === termKey
+      if (!exactWrong && !exactRight) continue
+      return { official: right, confirmed: row.status === 'confirmed', keepLatin: !CJK.test(right) }
+    }
+  }
+  if (Array.isArray(entityMatches)) {
+    for (const entry of entityMatches) {
+      if (!entry || typeof entry !== 'object') continue
+      const row = entry as {
+        canonical?: unknown
+        en?: unknown
+        ja?: unknown
+        ko?: unknown
+        aliases?: unknown
+        variants?: unknown
+        modes?: unknown
+      }
+      const canonical = typeof row.canonical === 'string' ? row.canonical.trim() : ''
+      if (!canonical || isSentenceLike(canonical)) continue
+      const modes = Array.isArray(row.modes) ? row.modes.map((v) => canonicalModeKey(String(v))).filter(Boolean) : []
+      if (modes.length && !modes.includes(modeKey)) continue
+      const en = typeof row.en === 'string' ? row.en.trim() : ''
+      const enParts = en ? en.split(/[/,;]/).map((p) => p.trim()).filter(Boolean) : []
+      const stringsOf = (value: unknown): string[] =>
+        Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []
+      const fields = [
+        canonical,
+        en,
+        ...enParts,
+        typeof row.ja === 'string' ? row.ja.trim() : '',
+        typeof row.ko === 'string' ? row.ko.trim() : '',
+        ...stringsOf(row.aliases),
+        ...stringsOf(row.variants)
+      ].filter(Boolean)
+      if (!fields.some((field) => normLookupKey(field) === termKey)) continue
+      return { official: canonical, confirmed: true, keepLatin: !CJK.test(canonical) }
+    }
+  }
+  return { confirmed: false }
+}
+
+function latinTermRegex(term: string): RegExp {
+  const words = term.trim().split(/\s+/).filter(Boolean)
+  return new RegExp(
+    `(?<![A-Za-z0-9])${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+')}(?![A-Za-z0-9])`,
+    'i'
+  )
+}
+
+function textContainsTerm(hay: string, term: string): boolean {
+  const t = term.trim()
+  if (!t) return false
+  if (CJK.test(t)) return hay.toLowerCase().includes(t.toLowerCase())
+  return latinTermRegex(t).test(hay)
+}
+
+interface WebPick {
+  snippet: string
+  url: string
+  tier: 'official' | 'wiki'
+  exact: boolean
+}
+
+/** 联网摘录准入门槛：official/wiki + 合法 URL + 标题或摘要含源词（或 exact）+ 摘录长度与相关性。 */
+function pickWebEvidence(result: unknown, term: string): WebPick | null {
+  if (!result || typeof result !== 'object') return null
+  const payload = result as { results?: unknown }
+  if (!Array.isArray(payload.results)) return null
+  const picked: Array<{ title: string; snippet: string; url: string; tier: 'official' | 'wiki'; exact: boolean }> = []
+  for (const row of payload.results) {
+    if (!row || typeof row !== 'object') continue
+    const item = row as { title?: unknown; snippet?: unknown; url?: unknown; tier?: unknown; exact?: unknown }
+    const title = typeof item.title === 'string' ? item.title.trim() : ''
+    const snippet = typeof item.snippet === 'string' ? item.snippet.trim() : ''
+    const url = typeof item.url === 'string' ? item.url.trim() : ''
+    const rawTier = typeof item.tier === 'string' ? item.tier.toLowerCase() : ''
+    if (rawTier !== 'official' && rawTier !== 'wiki') continue
+    if (!/^https?:\/\//i.test(url)) continue
+    if (snippet.length < 10) continue
+    const exact = item.exact === true
+    // 中文 wiki 条目标题（如「角色/洛瑟菈」）不会含英文源词，不能只认标题；
+    // 标题或摘要任一逐词出现源词即可（exact 直接放行），摘要不含源词的通用 wiki 页仍拒收。
+    if (!exact && !textContainsTerm(`${title} ${snippet}`, term)) continue
+    picked.push({ title, snippet, url, tier: rawTier, exact })
+    if (picked.length >= 2) break
+  }
+  if (!picked.length) return null
+  const first = picked[0] as { title: string; snippet: string; url: string; tier: 'official' | 'wiki'; exact: boolean }
+  const snippet = picked
+    .map((row) => `【${row.title || '网页'}】${row.snippet}`)
+    .join('\n')
+    .slice(0, 900)
+  return { snippet, url: first.url, tier: first.tier, exact: picked.some((row) => row.exact) }
+}
+
+function refTextOf(lines: readonly string[]): string {
+  const latinLines = lines.filter((line) => LATIN.test(line) && !CJK.test(line))
+  return (latinLines.length ? latinLines : lines).join('\n').trim()
+}
+
+async function mapLimit<T, R>(
+  items: readonly T[],
+  limit: number,
+  worker: (item: T, index: number) => Promise<R>
+): Promise<R[]> {
   const results: R[] = new Array(items.length)
   let cursor = 0
   const run = async (): Promise<void> => {
@@ -218,154 +555,417 @@ async function mapLimit<T, R>(items: readonly T[], limit: number, worker: (item:
   return results
 }
 
-/** 从 KB 命中里挑出「错形 → 官方名」的官方名；命中句子不算。 */
-function officialFromKb(
-  matches: unknown,
-  entityMatches: unknown,
+function kbCacheKey(mode: string, term: string): string {
+  return `kb:${TERM_EVIDENCE_LOGIC_VERSION}:${canonicalModeKey(mode)}:${normLookupKey(term)}`
+}
+
+function webCacheKey(mode: string, work: string, term: string): string {
+  return `web:${TERM_EVIDENCE_LOGIC_VERSION}:${canonicalModeKey(mode)}:${work}:${normLookupKey(term)}`
+}
+
+function itemFromKbResponse(
+  response: unknown,
   term: string,
-  mode: string
-): { official?: string; confirmed: boolean } {
-  if (Array.isArray(matches)) {
-    for (const entry of matches) {
-      if (!entry || typeof entry !== 'object') continue
-      const row = entry as { wrong?: unknown; right?: unknown; status?: unknown }
-      const wrong = typeof row.wrong === 'string' ? row.wrong.trim() : ''
-      const right = typeof row.right === 'string' ? row.right.trim() : ''
-      if (!right || right.length > 24) continue
-      // 只接受「这个词本身的官方写法」，不接受整句例句。
-      if (/[。！？!?；;]/.test(right)) continue
-      // 查的就是官方名本身：直接确认，不要因为 wrong 字段是另一种写法而漏掉。
-      if (right === term) return { official: right, confirmed: row.status === 'confirmed' }
-      if (wrong && !wrong.includes(term) && term !== wrong) continue
-      if (!wrong && !right.includes(term)) continue
-      return { official: right, confirmed: row.status === 'confirmed' }
-    }
+  mode: string,
+  pair?: Pick<CandidatePair, 'sourceTerm' | 'zhSurface' | 'surfaceForms'>
+): TermEvidenceItem {
+  const payload = (response && typeof response === 'object' ? response : {}) as { matches?: unknown; entityMatches?: unknown }
+  const picked = officialFromKb(payload.matches, payload.entityMatches, term, mode)
+  const base: TermEvidenceItem = {
+    term,
+    ...(pair?.sourceTerm ? { sourceTerm: pair.sourceTerm } : {}),
+    ...(pair?.zhSurface ? { zhSurface: pair.zhSurface } : {}),
+    ...(pair?.surfaceForms?.length ? { surfaceForms: [...pair.surfaceForms] } : {}),
+    source: 'unverified',
+    confidence: 'low'
   }
-  // 权威实体库（kb_lookup 的 entityMatches）：canonical + variants，比扁平错形表更全。
-  if (Array.isArray(entityMatches)) {
-    for (const entry of entityMatches) {
-      if (!entry || typeof entry !== 'object') continue
-      const row = entry as { canonical?: unknown; variants?: unknown; modes?: unknown }
-      const canonical = typeof row.canonical === 'string' ? row.canonical.trim() : ''
-      if (!canonical || canonical.length > 24 || /[。！？!?；;]/.test(canonical)) continue
-      const variants = Array.isArray(row.variants)
-        ? row.variants.filter((value): value is string => typeof value === 'string')
-        : []
-      const hit = canonical === term || variants.some((variant) => variant === term || variant.includes(term))
-      if (!hit) continue
-      const modes = Array.isArray(row.modes) ? row.modes.filter((value): value is string => typeof value === 'string') : []
-      const exact = canonical === term || variants.includes(term)
-      return { official: canonical, confirmed: exact || modes.includes(mode) }
-    }
+  if (!picked.official) return base
+  return {
+    ...base,
+    official: picked.official,
+    source: 'kb',
+    confidence: picked.confirmed ? 'high' : 'medium',
+    ...(picked.keepLatin ? { keepLatin: true } : {})
   }
-  return { confirmed: false }
 }
 
-function snippetOf(result: unknown): { snippet?: string; url?: string } {
-  if (!result || typeof result !== 'object') return {}
-  const payload = result as { results?: unknown; url?: unknown; text?: unknown }
-  if (typeof payload.url === 'string' && typeof payload.text === 'string') {
-    return { url: payload.url, snippet: payload.text.slice(0, 1200) }
-  }
-  if (!Array.isArray(payload.results)) return {}
-  const rows = payload.results.slice(0, 3).map((row) => {
-    if (!row || typeof row !== 'object') return ''
-    const item = row as { title?: unknown; snippet?: unknown; url?: unknown }
-    const title = typeof item.title === 'string' ? item.title : ''
-    const snippet = typeof item.snippet === 'string' ? item.snippet : ''
-    const url = typeof item.url === 'string' ? item.url : ''
-    return [title, snippet, url].filter(Boolean).join(' | ')
-  })
-  const text = rows.filter(Boolean).join('\n')
-  const url = payload.results
-    .map((row) => (row && typeof row === 'object' ? (row as { url?: unknown }).url : ''))
-    .find((value): value is string => typeof value === 'string' && value.startsWith('http'))
-  return { ...(text ? { snippet: text.slice(0, 1200) } : {}), ...(url ? { url } : {}) }
+function rememberKbHit(mode: string, term: string, item: TermEvidenceItem): void {
+  if (item.source !== 'kb') return
+  kbCache.set(kbCacheKey(mode, term), { value: item, expires: Date.now() + CACHE_TTL_MS })
 }
 
-/** 单个专名的本地校准库查证（带模块级 TTL 缓存，逐块预检与全片预检共享）。 */
+/** 单个专名的本地校准库查证（正命中才写缓存；异常/未命中不写负缓存）。 */
 async function lookupKbItem(
   port: CalibToolPort,
   sessionId: string,
   mode: string,
-  term: string
+  term: string,
+  pair?: Pick<CandidatePair, 'sourceTerm' | 'zhSurface' | 'surfaceForms'>
 ): Promise<TermEvidenceItem> {
-  const key = `kb:${mode}:${term}`
+  const key = kbCacheKey(mode, term)
   try {
-    const cachedItem = await cached(kbCache, key, async () => {
-      try {
-        const kb = await port.callTool('kb_lookup', {
-          sessionId,
-          query: term,
-          mode,
-          limit: 5
-        })
-        const payload = kb as { matches?: unknown; entityMatches?: unknown }
-        const picked = officialFromKb(payload.matches, payload.entityMatches, term, mode)
-        if (picked.official) {
-          return {
-            term,
-            official: picked.official,
-            source: 'kb' as const,
-            confidence: picked.confirmed ? ('high' as const) : ('medium' as const)
-          }
+    return await cached(
+      kbCache,
+      key,
+      async () => {
+        try {
+          const kb = await port.callTool('kb_lookup', { sessionId, query: term, mode, limit: 5 })
+          return itemFromKbResponse(kb, term, mode, pair)
+        } catch {
+          /* KB 不可用不阻塞：不写缓存，后面走联网/保留 */
+          return itemFromKbResponse(null, term, mode, pair)
         }
-      } catch {
-        /* KB 不可用不阻塞：缓存未命中，后面还要走联网 */
-      }
-      return { term, source: 'unverified' as const, confidence: 'low' as const }
-    })
-    return { ...cachedItem }
+      },
+      (value) => value.source === 'kb'
+    )
   } catch {
-    return { term, source: 'unverified', confidence: 'low' }
+    return itemFromKbResponse(null, term, mode, pair)
   }
 }
 
-/** 单个未查证专名的联网查证（带模块级 TTL 缓存；空结果放宽查询重试一次，瞬时错误退避重试一次）。 */
+/** 联网查证遥测（仅统计本次真实发出的调用，缓存命中不重复计）。 */
+interface WebTelemetry {
+  queries: number
+  empty: number
+  rejected: number
+}
+
+function webResultRowCount(result: unknown): number {
+  if (!result || typeof result !== 'object') return 0
+  const rows = (result as { results?: unknown }).results
+  return Array.isArray(rows) ? rows.length : 0
+}
+
+/** 单个未查证源词的联网查证（仅采纳 official/wiki 且标题或摘要含源词的摘录；未命中不写缓存）。 */
 async function lookupWebItem(
   port: CalibToolPort,
   sessionId: string,
   mode: string,
-  hint: string,
-  item: TermEvidenceItem
-): Promise<void> {
-  const key = `web:${mode}:${hint}:${item.term}`
+  work: string,
+  item: TermEvidenceItem,
+  telemetry?: WebTelemetry
+): Promise<TermEvidenceItem> {
+  const searchTerm = item.sourceTerm || item.term
+  const key = webCacheKey(mode, work, searchTerm)
   try {
-    const resolved = await cached(webCache, key, async () => {
-      const queries = [
-        `${hint} ${item.term} 官方 中文名 维基`.trim(),
-        `${item.term} 中文 Official Wiki`.trim()
-      ]
-      let sawError = false
-      for (let i = 0; i < queries.length; i += 1) {
-        const query = queries[i]
-        try {
-          const result = await port.callTool('web_search', { sessionId, query })
-          const found = snippetOf(result)
-          if (found.snippet) {
-            return {
-              ...item,
-              source: 'web' as const,
-              confidence: 'medium' as const,
-              snippet: found.snippet,
-              ...(found.url ? { url: found.url } : {})
+    return await cached(
+      webCache,
+      key,
+      async () => {
+        const queries = [
+          `${work ? `${work} ` : ''}${searchTerm} 官方中文`.trim(),
+          `${work ? `${work} ` : ''}${searchTerm}`.trim()
+        ]
+        const uniqueQueries = [...new Set(queries.filter(Boolean))]
+        for (const query of uniqueQueries) {
+          try {
+            const result = await port.callTool('web_search', { sessionId, query, limit: 5 })
+            const rows = webResultRowCount(result)
+            if (telemetry) {
+              telemetry.queries += 1
+              if (rows === 0) telemetry.empty += 1
             }
+            const picked = pickWebEvidence(result, searchTerm)
+            if (picked) {
+              return {
+                ...item,
+                source: 'web' as const,
+                confidence: 'medium' as const,
+                snippet: picked.snippet,
+                url: picked.url,
+                tier: picked.tier,
+                exact: picked.exact
+              }
+            }
+            if (telemetry && rows > 0) telemetry.rejected += rows
+          } catch {
+            /* 瞬时失败继续尝试备用 query；不写负缓存 */
           }
-        } catch {
-          sawError = true
-          // 瞬时失败短暂退避后尝试备用查询。
+        }
+        return { ...item }
+      },
+      (value) => value.source === 'web'
+    )
+  } catch {
+    return { ...item }
+  }
+}
+
+function isLatinSourceItem(item: TermEvidenceItem): boolean {
+  const term = item.sourceTerm || item.term
+  return LATIN.test(term) && !CJK.test(term)
+}
+
+function computeStats(items: readonly TermEvidenceItem[]): TermEvidenceStats {
+  return {
+    candidates: items.length,
+    kbHits: items.filter((item) => item.source === 'kb').length,
+    webHits: items.filter((item) => item.source === 'web').length,
+    unresolved: items.filter((item) => item.source === 'unverified').length
+  }
+}
+
+interface ResolveCoreOptions {
+  port: CalibToolPort
+  sessionId: string
+  mode: string
+  work: string
+  pairs: CandidatePair[]
+  refs: Array<{ cueIndex: number; ref: string }>
+  maxCandidates: number
+  maxWebLookups: number
+  deterministicPrescan: boolean
+  webCircuit?: WebCircuit
+}
+
+interface ResolveCoreResult {
+  items: TermEvidenceItem[]
+  stats: TermEvidenceStats
+  diagnostics: TermEvidenceDiagnostics
+}
+
+/**
+ * 核心查证流水线（单块/全片共用）：
+ *   参考行确定性预扫 + 候选批量查库（一次合并调用，兼容旧单查 fakePort）
+ *   → 联网（仅未命中源词，作品短名 + 源词，准入门槛）
+ *   → 纯中文未查证项不进入证据表（防锁定中文错形）。
+ */
+async function resolveEvidenceCore(options: ResolveCoreOptions): Promise<ResolveCoreResult> {
+  const { port, sessionId, mode, work, refs, maxCandidates, maxWebLookups } = options
+  const modeKey = canonicalModeKey(mode)
+  const diagnostics: TermEvidenceDiagnostics = { webWork: work }
+  const pairs = [...options.pairs]
+
+  // 1) 参考行确定性预扫（结果按 refs 哈希缓存；旧服务不支持时缓存 [] 避免重复探测）
+  const prescanKey = `prescan:${TERM_EVIDENCE_LOGIC_VERSION}:${modeKey}:${createHash('sha256').update(JSON.stringify(refs)).digest('hex')}`
+  let prescanMatches: PrescanMatch[] = []
+  let prescanNeeded = options.deterministicPrescan && refs.length > 0
+  if (prescanNeeded) {
+    const cachedPrescan = prescanCache.get(prescanKey)
+    if (cachedPrescan && cachedPrescan.expires > Date.now()) {
+      prescanMatches = cachedPrescan.value
+      prescanNeeded = false
+    }
+  }
+
+  // 2) 候选去重 & 分区：正缓存命中 / 待查
+  const pairByKey = new Map<string, CandidatePair>()
+  for (const pair of pairs) {
+    const key = normLookupKey(pair.query)
+    if (!key) continue
+    const existing = pairByKey.get(key)
+    if (!existing) {
+      pairByKey.set(key, { ...pair, surfaceForms: [...pair.surfaceForms] })
+    } else {
+      if (!existing.sourceTerm && pair.sourceTerm) existing.sourceTerm = pair.sourceTerm
+      if (!existing.zhSurface && pair.zhSurface) existing.zhSurface = pair.zhSurface
+      const forms = new Set([...existing.surfaceForms, ...pair.surfaceForms])
+      existing.surfaceForms = [...forms]
+    }
+  }
+  const uniquePairs = [...pairByKey.values()]
+  const cachedKb = new Map<string, TermEvidenceItem>()
+  const pendingPairs: CandidatePair[] = []
+  for (const pair of uniquePairs) {
+    const hit = kbCache.get(kbCacheKey(mode, pair.query))
+    if (hit && hit.expires > Date.now() && hit.value.source === 'kb') {
+      cachedKb.set(normLookupKey(pair.query), hit.value)
+    } else {
+      pendingPairs.push(pair)
+    }
+  }
+
+  // 3) 一次合并 MCP 调用：批量 KB 查询 + 参考行预扫；旧服务/旧 fakePort 自动降级单查
+  const resolvedByKey = new Map<string, TermEvidenceItem>()
+  if (pendingPairs.length > 0 || prescanNeeded) {
+    const primary = pendingPairs[0]?.query ?? uniquePairs[0]?.query ?? ''
+    const args: Record<string, unknown> = {
+      sessionId,
+      query: primary,
+      mode,
+      limit: 5
+    }
+    if (pendingPairs.length > 0) args.queries = pendingPairs.map((pair) => pair.query)
+    if (prescanNeeded) {
+      args.refs = refs
+      args.prescanLimit = 80
+    }
+    let combined: Record<string, unknown> | null = null
+    let callFailed = false
+    try {
+      const raw = await port.callTool('kb_lookup', args)
+      combined = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
+    } catch {
+      callFailed = true
+    }
+
+    // 3a) 预扫结果解析
+    if (prescanNeeded) {
+      if (combined && Array.isArray(combined.prescanMatches)) {
+        prescanMatches = parsePrescanMatches(combined.prescanMatches)
+        prescanCache.set(prescanKey, { value: prescanMatches, expires: Date.now() + CACHE_TTL_MS })
+      } else if (combined && !callFailed) {
+        // 服务不支持 prescanMatches（旧版/旧 fakePort）：记为 0 命中，避免每次重复探测
+        prescanMatches = []
+        prescanCache.set(prescanKey, { value: [], expires: Date.now() + CACHE_TTL_MS })
+      }
+    }
+    diagnostics.prescanHits = prescanMatches.length
+
+    // 3b) 批量 KB 结果解析
+    if (pendingPairs.length > 0) {
+      const batchRows = combined && Array.isArray(combined.batchResults) ? combined.batchResults : null
+      if (batchRows) {
+        const rowByQuery = new Map<string, Record<string, unknown>>()
+        for (const row of batchRows) {
+          if (row && typeof row === 'object') {
+            const record = row as { query?: unknown; matches?: unknown; entityMatches?: unknown }
+            if (typeof record.query === 'string') rowByQuery.set(normLookupKey(record.query), record as Record<string, unknown>)
+          }
+        }
+        for (const pair of pendingPairs) {
+          const row = rowByQuery.get(normLookupKey(pair.query))
+          if (!row) continue
+          const item = itemFromKbResponse(row, pair.query, mode, pair)
+          resolvedByKey.set(normLookupKey(pair.query), item)
+          rememberKbHit(mode, pair.query, item)
+        }
+        const missing = pendingPairs.filter((pair) => !resolvedByKey.has(normLookupKey(pair.query)))
+        if (missing.length) {
+          const extra = await mapLimit(missing, 4, (pair) => lookupKbItem(port, sessionId, mode, pair.query, pair))
+          for (const item of extra) resolvedByKey.set(normLookupKey(item.term), item)
+        }
+      } else {
+        // 旧服务/fakePort：combined 只是 primaryQuery 的单查响应；其余逐个补查
+        const firstPair = pendingPairs[0] as CandidatePair
+        const firstItem = itemFromKbResponse(combined, firstPair.query, mode, firstPair)
+        resolvedByKey.set(normLookupKey(firstPair.query), firstItem)
+        rememberKbHit(mode, firstPair.query, firstItem)
+        const rest = pendingPairs.slice(1)
+        if (rest.length) {
+          const extra = await mapLimit(rest, 4, (pair) => lookupKbItem(port, sessionId, mode, pair.query, pair))
+          for (const item of extra) resolvedByKey.set(normLookupKey(item.term), item)
         }
       }
-      if (sawError) {
-        /* 联网失败保持 unverified；不要把失败写进负缓存 */
-        throw new Error('web search failed')
-      }
-      return { ...item }
-    })
-    Object.assign(item, resolved)
-  } catch {
-    /* 保持 unverified */
+    }
+  } else if (prescanMatches.length) {
+    diagnostics.prescanHits = prescanMatches.length
   }
+
+  // 4) 组装条目：预扫 KB 项优先，其次 LLM 配对项（去重后统一截断 maxCandidates）
+  const entries: Array<{ item: TermEvidenceItem; pair?: CandidatePair }> = []
+  const seenKeys = new Set<string>()
+  for (const match of prescanMatches) {
+    const canonical = normalizeCandidate(match.canonical)
+    if (!canonical) continue
+    const anchor = normalizeCandidate(match.matchedForms[0] ?? match.en ?? canonical) ?? canonical
+    const key = normLookupKey(anchor)
+    if (seenKeys.has(key)) continue
+    seenKeys.add(key)
+    entries.push({
+      item: {
+        term: anchor,
+        sourceTerm: anchor,
+        official: canonical,
+        source: 'kb',
+        confidence: 'high',
+        ...(!CJK.test(canonical) ? { keepLatin: true } : {})
+      }
+    })
+  }
+  for (const pair of uniquePairs) {
+    const key = normLookupKey(pair.query)
+    if (seenKeys.has(key)) continue
+    seenKeys.add(key)
+    const resolved = resolvedByKey.get(key) ?? cachedKb.get(key)
+    const item: TermEvidenceItem =
+      resolved ??
+      {
+        term: pair.query,
+        ...(pair.sourceTerm ? { sourceTerm: pair.sourceTerm } : {}),
+        ...(pair.zhSurface ? { zhSurface: pair.zhSurface } : {}),
+        ...(pair.surfaceForms.length ? { surfaceForms: [...pair.surfaceForms] } : {}),
+        source: 'unverified',
+        confidence: 'low'
+      }
+    // 保留配对上下文（缓存命中时也补上中文表层，仅内部使用，不渲染进 unverified 行）
+    if (pair.zhSurface && !item.zhSurface) item.zhSurface = pair.zhSurface
+    if (pair.sourceTerm && !item.sourceTerm) item.sourceTerm = pair.sourceTerm
+    if (pair.surfaceForms.length && !item.surfaceForms?.length) item.surfaceForms = [...pair.surfaceForms]
+    entries.push({ item, pair })
+  }
+  const cappedEntries = entries.slice(0, maxCandidates)
+
+  // 5) 联网查证（仅未命中源词；熔断后不发起）
+  const unresolvedIdx = cappedEntries
+    .map((entry, index) => ({ entry, index }))
+    .filter(({ entry }) => entry.item.source === 'unverified')
+  const webLimit = options.webCircuit?.disabled ? 0 : maxWebLookups
+  const webTargets = unresolvedIdx.slice(0, webLimit)
+  let webAttempted = 0
+  const webTelemetry: WebTelemetry = { queries: 0, empty: 0, rejected: 0 }
+  if (webTargets.length) {
+    await mapLimit(webTargets, 3, async ({ entry, index }) => {
+      webAttempted += 1
+      const updated = await lookupWebItem(port, sessionId, mode, work, entry.item, webTelemetry)
+      cappedEntries[index] = { ...entry, item: updated }
+    })
+  }
+  diagnostics.webAttempted = webAttempted
+  diagnostics.webQueries = webTelemetry.queries
+  diagnostics.webRejected = webTelemetry.rejected
+  diagnostics.webEmpty = webTelemetry.empty
+
+  // 6) 纯中文未查证项不进入证据表（未查证中文错形绝不能成为受保护专名）
+  const finalItems: TermEvidenceItem[] = []
+  let omittedUnverifiedZh = 0
+  for (const { item } of cappedEntries) {
+    if (item.source === 'unverified' && !isLatinSourceItem(item)) {
+      omittedUnverifiedZh += 1
+      continue
+    }
+    finalItems.push(item)
+  }
+  if (omittedUnverifiedZh > 0) diagnostics.omittedUnverifiedZh = omittedUnverifiedZh
+
+  // 7) 统计与熔断（按真实联网尝试次数计数，垃圾结果不计 webHits、不重置熔断）
+  const stats = computeStats(finalItems)
+  if (options.webCircuit && !options.webCircuit.disabled) {
+    if (webAttempted > 0 && stats.webHits === 0) {
+      options.webCircuit.misses += 1
+      if (options.webCircuit.misses >= 5) options.webCircuit.disabled = true
+    } else if (stats.webHits > 0) {
+      options.webCircuit.misses = 0
+    }
+  }
+  return { items: finalItems, stats, diagnostics }
+}
+
+function parsePrescanMatches(rows: unknown[]): PrescanMatch[] {
+  const result: PrescanMatch[] = []
+  for (const row of rows) {
+    if (!row || typeof row !== 'object') continue
+    const item = row as Record<string, unknown>
+    const canonical = typeof item.canonical === 'string' ? item.canonical.trim() : ''
+    if (!canonical) continue
+    const stringsOf = (value: unknown): string[] =>
+      Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string' && v.trim().length > 0) : []
+    const numbersOf = (value: unknown): number[] =>
+      Array.isArray(value) ? value.filter((v): v is number => Number.isInteger(v)) : []
+    result.push({
+      canonical,
+      en: typeof item.en === 'string' ? item.en.trim() : '',
+      ja: typeof item.ja === 'string' ? item.ja.trim() : '',
+      ko: typeof item.ko === 'string' ? item.ko.trim() : '',
+      aliases: stringsOf(item.aliases),
+      variants: stringsOf(item.variants),
+      modes: stringsOf(item.modes),
+      matchedForms: stringsOf(item.matchedForms),
+      cueIndexes: numbersOf(item.cueIndexes),
+      hitCount: typeof item.hitCount === 'number' && Number.isFinite(item.hitCount) ? item.hitCount : 0
+    })
+  }
+  return result
 }
 
 export async function collectTermEvidence(options: TermEvidenceOptions): Promise<TermEvidenceReport> {
@@ -379,23 +979,27 @@ export async function collectTermEvidence(options: TermEvidenceOptions): Promise
     .join('\n')
     .slice(0, 8000)
   const hint = termHint(options.sourceName)
+  const work = workHint(options.sourceName)
+  const modeKey = canonicalModeKey(options.mode)
   const extractionKey = createHash('sha256')
-    .update(JSON.stringify({ hint, mode: options.mode, lines }))
+    .update(JSON.stringify({ v: TERM_EVIDENCE_LOGIC_VERSION, hint, mode: modeKey, lines }))
     .digest('hex')
-  let candidates: string[] = []
+  let pairs: CandidatePair[] = []
   try {
-    const extracted = await cached(extractionCache, `extract:${extractionKey}`, async () =>
-      extractCandidateTerms(
-        options.gateway,
-        options.role ?? 'proposer',
-        [
-          { role: 'system', content: CANDIDATE_SYSTEM },
-          { role: 'user', content: `片名线索：${hint || '未知'}\n\n${lines}` }
-        ],
-        options.signal
-      )
+    pairs = await cached(
+      extractionCache,
+      `extract:${TERM_EVIDENCE_LOGIC_VERSION}:${extractionKey}`,
+      async () =>
+        extractCandidatePairs(
+          options.gateway,
+          options.role ?? 'proposer',
+          [
+            { role: 'system', content: CANDIDATE_SYSTEM },
+            { role: 'user', content: `片名线索：${hint || '未知'}\n\n${lines}` }
+          ],
+          options.signal
+        )
     )
-    candidates = [...extracted]
   } catch (error) {
     // 抽取失败不阻塞校准：退化为只用本块术语表（glossary 仍会进提示词），但必须把失败原因带回调用方。
     return {
@@ -404,38 +1008,30 @@ export async function collectTermEvidence(options: TermEvidenceOptions): Promise
       errors: [`单块抽取失败：${extractionErrorText(error)}`]
     }
   }
-  const terms = [...new Set(candidates.map(normalizeCandidate).filter((term): term is string => Boolean(term)))].slice(
-    0,
-    maxCandidates
-  )
-  if (!terms.length) return empty
 
-  const items = await mapLimit(terms, 4, (term): Promise<TermEvidenceItem> =>
-    lookupKbItem(options.port, options.sessionId, options.mode, term)
-  )
+  const refs = options.cues
+    .map((cue) => ({ cueIndex: cue.cueIndex, ref: refTextOf(cue.lines) }))
+    .filter((item) => item.ref.length > 0)
+  const deterministicPrescan = options.deterministicPrescan !== false
+  if (!pairs.length && !(deterministicPrescan && refs.length)) return empty
 
-  // 只对「库里没有」的词联网查证；熔断后 maxWebLookups=0。
-  const unresolved = items.filter((item) => item.source === 'unverified')
-  const webLimit = options.webCircuit?.disabled ? 0 : maxWebLookups
-  await mapLimit(unresolved.slice(0, webLimit), 3, (item) =>
-    lookupWebItem(options.port, options.sessionId, options.mode, hint, item)
-  )
-
-  const stats: TermEvidenceStats = {
-    candidates: terms.length,
-    kbHits: items.filter((item) => item.source === 'kb').length,
-    webHits: items.filter((item) => item.source === 'web').length,
-    unresolved: items.filter((item) => item.source === 'unverified').length
+  const core = await resolveEvidenceCore({
+    port: options.port,
+    sessionId: options.sessionId,
+    mode: options.mode,
+    work,
+    pairs,
+    refs,
+    maxCandidates,
+    maxWebLookups,
+    deterministicPrescan,
+    ...(options.webCircuit ? { webCircuit: options.webCircuit } : {})
+  })
+  return {
+    items: core.items,
+    stats: core.stats,
+    ...(Object.keys(core.diagnostics).length ? { diagnostics: core.diagnostics } : {})
   }
-  if (options.webCircuit && !options.webCircuit.disabled) {
-    if (stats.unresolved > 0 && stats.webHits === 0) {
-      options.webCircuit.misses += 1
-      if (options.webCircuit.misses >= 5) options.webCircuit.disabled = true
-    } else {
-      options.webCircuit.misses = 0
-    }
-  }
-  return { items, stats }
 }
 
 export interface GlobalTermEvidenceOptions {
@@ -456,6 +1052,8 @@ export interface GlobalTermEvidenceOptions {
   maxWebLookups?: number
   /** 单条联网摘录截断长度（默认 600 字符，防止全局证据表把每块尾部撑爆）。 */
   maxSnippetChars?: number
+  /** 参考行确定性实体预扫（默认开）。 */
+  deterministicPrescan?: boolean
 }
 
 /**
@@ -469,6 +1067,8 @@ export async function collectGlobalTermEvidence(options: GlobalTermEvidenceOptio
   const maxSnippetChars = Math.max(120, options.maxSnippetChars ?? 600)
   if (!options.cues.length) return { items: [], stats: { candidates: 0, kbHits: 0, webHits: 0, unresolved: 0 } }
   const hint = termHint(options.sourceName)
+  const work = workHint(options.sourceName)
+  const modeKey = canonicalModeKey(options.mode)
 
   const batches: string[] = []
   let current: string[] = []
@@ -488,27 +1088,30 @@ export async function collectGlobalTermEvidence(options: GlobalTermEvidenceOptio
   const batchResults = await mapLimit(
     batches,
     2,
-    async (lines, index): Promise<{ ok: boolean; terms: string[]; error?: string }> => {
+    async (lines, index): Promise<{ ok: boolean; pairs: CandidatePair[]; error?: string }> => {
       try {
         const extractionKey = createHash('sha256')
-          .update(JSON.stringify({ hint, mode: options.mode, lines }))
+          .update(JSON.stringify({ v: TERM_EVIDENCE_LOGIC_VERSION, hint, mode: modeKey, lines }))
           .digest('hex')
-        const terms = await cached(extractionCache, `extract-global:${extractionKey}`, async () =>
-          extractCandidateTerms(
-            options.gateway,
-            options.role ?? 'proposer',
-            [
-              { role: 'system', content: CANDIDATE_SYSTEM },
-              { role: 'user', content: `片名线索：${hint || '未知'}\n\n${lines}` }
-            ],
-            options.signal
-          )
+        const pairs = await cached(
+          extractionCache,
+          `extract-global:${TERM_EVIDENCE_LOGIC_VERSION}:${extractionKey}`,
+          async () =>
+            extractCandidatePairs(
+              options.gateway,
+              options.role ?? 'proposer',
+              [
+                { role: 'system', content: CANDIDATE_SYSTEM },
+                { role: 'user', content: `片名线索：${hint || '未知'}\n\n${lines}` }
+              ],
+              options.signal
+            )
         )
-        return { ok: true, terms }
+        return { ok: true, pairs }
       } catch (error) {
         return {
           ok: false,
-          terms: [],
+          pairs: [],
           error: `第 ${index + 1}/${batches.length} 批：${extractionErrorText(error)}`
         }
       }
@@ -526,65 +1129,86 @@ export async function collectGlobalTermEvidence(options: GlobalTermEvidenceOptio
     batches: batchStats,
     ...(errors.length ? { errors } : {})
   }
-  const terms = [
-    ...new Set(batchResults.flatMap((item) => item.terms).map(normalizeCandidate).filter((term): term is string => Boolean(term)))
-  ].slice(0, maxCandidates)
-  if (!terms.length) return empty
+  if (batchStats.ok === 0 && batchStats.failed > 0) return empty
 
-  const items = await mapLimit(terms, 4, (term): Promise<TermEvidenceItem> =>
-    lookupKbItem(options.port, options.sessionId, options.mode, term)
-  )
-  const unresolved = items.filter((item) => item.source === 'unverified')
-  const webLimit = options.webCircuit?.disabled ? 0 : maxWebLookups
-  await mapLimit(unresolved.slice(0, webLimit), 3, (item) =>
-    lookupWebItem(options.port, options.sessionId, options.mode, hint, item)
-  )
-  for (const item of items) {
+  const pairs = batchResults.flatMap((item) => item.pairs)
+  const refs = options.cues
+    .map((cue) => ({ cueIndex: cue.cueIndex, ref: refTextOf(cue.lines) }))
+    .filter((item) => item.ref.length > 0)
+  const deterministicPrescan = options.deterministicPrescan !== false
+  if (!pairs.length && !(deterministicPrescan && refs.length)) return empty
+
+  const core = await resolveEvidenceCore({
+    port: options.port,
+    sessionId: options.sessionId,
+    mode: options.mode,
+    work,
+    pairs,
+    refs,
+    maxCandidates,
+    maxWebLookups,
+    deterministicPrescan,
+    ...(options.webCircuit ? { webCircuit: options.webCircuit } : {})
+  })
+  for (const item of core.items) {
     if (item.source === 'web' && item.snippet && item.snippet.length > maxSnippetChars) {
       item.snippet = item.snippet.slice(0, maxSnippetChars)
     }
   }
-
-  const stats: TermEvidenceStats = {
-    candidates: terms.length,
-    kbHits: items.filter((item) => item.source === 'kb').length,
-    webHits: items.filter((item) => item.source === 'web').length,
-    unresolved: items.filter((item) => item.source === 'unverified').length
-  }
-  if (options.webCircuit && !options.webCircuit.disabled) {
-    if (stats.unresolved > 0 && stats.webHits === 0) {
-      options.webCircuit.misses += 1
-      if (options.webCircuit.misses >= 5) options.webCircuit.disabled = true
-    } else {
-      options.webCircuit.misses = 0
-    }
-  }
   return {
-    items,
-    stats,
+    items: core.items,
+    stats: core.stats,
     batches: batchStats,
-    ...(errors.length ? { errors } : {})
+    ...(errors.length ? { errors } : {}),
+    ...(Object.keys(core.diagnostics).length ? { diagnostics: core.diagnostics } : {})
   }
 }
 
-/** 证据表渲染成上下文块；official 为空但有摘录的，只能逐字采用摘录里的写法。 */
+/**
+ * 把专名参考资料渲染成上下文块（已确认官中 / 保留拉丁原名 / 网页候选 / 暂未查到）。
+ * 纯函数、顺序确定；未查证行不回显中文错形，避免错误暗示；所有内容都只是参考建议。
+ */
 export function renderTermEvidence(report: TermEvidenceReport): string {
   if (!report.items.length) return ''
   const rows = report.items.map((item) => {
+    const term = item.sourceTerm || item.term
     if (item.source === 'kb' && item.official) {
-      return `- ${item.term} → ${item.official}（校准库${item.confidence === 'high' ? '·已确认' : '·候选'}）`
+      const tag = item.confidence === 'high' ? '校准库·已确认' : '校准库·候选'
+      if (item.keepLatin) {
+        return `- ${term}：${tag}建议保留拉丁原名「${item.official}」（供参考，最终写法由你决定）`
+      }
+      return `- ${term}：${tag}官方中文为「${item.official}」（供参考）`
     }
     if (item.source === 'web') {
-      return `- ${item.term} → 未定（下方摘录里逐字出现的官方名才可用）${item.url ? `｜${item.url}` : ''}`
+      const tierTag = item.tier ? `｜来源：${item.tier}` : ''
+      return `- ${term}：未定（网页候选，可结合下方摘录自行判断是否采用；如无把握也可保留原名${tierTag}）`
     }
-    return `- ${item.term} → 未查证（禁止改动该专名）`
+    return `- ${term}：暂未查到权威中文名（供参考；可结合上下文自行决定译法，或保留原名）`
   })
-  const snippets = report.items
-    .filter((item) => item.source === 'web' && item.snippet)
-    .map((item) => `【${item.term}】${item.snippet}`)
-  return [
-    '专名证据表（系统预查，优先级高于模型记忆）',
+  const snippetParts: string[] = []
+  const snippetBudget = 24_000
+  let used = 0
+  let omitted = 0
+  for (const item of report.items) {
+    if (item.source !== 'web' || !item.snippet) continue
+    const term = item.sourceTerm || item.term
+    const block = `【${term}】${item.snippet}`
+    if (used + block.length > snippetBudget) {
+      omitted += 1
+      continue
+    }
+    snippetParts.push(block)
+    used += block.length + 1
+  }
+  const lines = [
+    '专名参考资料（系统预查，仅供建议；最终译法由你根据上下文决定）',
     ...rows,
-    ...(snippets.length ? ['', '检索摘录（只能采用其中逐字出现的官方写法，不得自行音译）', ...snippets] : [])
-  ].join('\n')
+    '',
+    '使用建议：以上内容只作参考，不限制你的最终译法；官方中文、网页摘录与校准库均可自行取舍。若没有查到权威中文名，可保留原名、音译或按上下文自行处理；整句按英文参考行语义翻译即可，不必把整句替换成英文。'
+  ]
+  if (snippetParts.length) {
+    lines.push('', '候选检索摘录（供核对，可自行判断是否采用）', ...snippetParts)
+    if (omitted > 0) lines.push(`（其余 ${omitted} 条摘录因篇幅省略）`)
+  }
+  return lines.join('\n')
 }

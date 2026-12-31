@@ -118,7 +118,7 @@ class ConflictProposer implements CalibProposer {
   }
 }
 
-test('二校改写一校已采纳 cue：只丢弃冲突项，不整块失败', async () => {
+test('二校改写一校已采纳 cue：允许自由改写，不再按冲突丢弃', async () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-g5-conflict-'))
   try {
     const store = new CalibMemoryStore()
@@ -151,15 +151,16 @@ test('二校改写一校已采纳 cue：只丢弃冲突项，不整块失败', a
     })
     const report2 = await second.run()
     assert.equal(report2.verify.ok, true)
-    assert.equal(report2.changedCues, 0)
+    assert.ok(report2.changedCues > 0, '二校改写一校定稿应被正常接受')
+    const output2 = fs.readFileSync(report2.outputPath, 'utf8')
+    assert.match(output2, /二校试图改写/, '模型的新译法应真实写入输出')
     const events = fs
       .readFileSync(path.join(temp, 'run2', 'run.events.jsonl'), 'utf8')
       .trim()
       .split(/\r?\n/)
       .map((line) => JSON.parse(line))
     const conflicts = events.filter((event) => event.type === 'chunk.prev_conflict')
-    assert.ok(conflicts.length > 0, '应记录被丢弃的上一轮已采纳文本冲突项')
-    assert.equal(conflicts.some((event) => event.chunkId === 'chunk-001' && event.data.dropped >= 1), true)
+    assert.equal(conflicts.length, 0, '不再记录或丢弃上一轮已采纳文本冲突项')
   } finally {
     fs.rmSync(temp, { recursive: true, force: true })
   }

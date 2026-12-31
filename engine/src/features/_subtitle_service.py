@@ -594,6 +594,20 @@ def _check_src(src, label="字幕"):
 
 
 def _has_cue(path):
+    """源文件是否至少有 1 条 cue。
+
+    SRT / VTT 时间行含 ``-->``，沿用字节嗅探；ASS / SSA 走 ``Dialogue:`` 行、
+    JSON（含 YouTube ``.live_chat.json``）整段没有箭头，必须和翻译命令同口径走
+    ``ASRData.from_subtitle_file`` 解析，不能把这类合法字幕误判成「没有任何 cue」。
+    """
+    ext = os.path.splitext(path)[1].lower()
+    if ext in (".ass", ".ssa", ".json"):
+        try:
+            from engine_asr_data import ASRData  # noqa: PLC0415
+            data = ASRData.from_subtitle_file(path)
+            return bool(getattr(data, "segments", None))
+        except Exception:  # noqa: BLE001
+            return False
     try:
         with open(path, "rb") as f:
             head = f.read(min(1024 * 1024, os.path.getsize(path)))

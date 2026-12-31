@@ -61,8 +61,10 @@ export interface AgentProposerOptions {
   spill?: SpillStore
   /** 作业级联网熔断：所有 worker 共享，连续 5 次 0 命中后停用 web_search。 */
   webCircuit?: import('./term-evidence.js').WebCircuit
-  /** Phase 3：预检 unresolved=0 时先走一次无工具 single-shot；失败回退 agent。 */
+  /** Phase 3：未查证数不超过阈值时先走一次无工具 single-shot；失败回退 agent。 */
   singleShot?: boolean
+  /** single-shot 允许的最大未查证专名数（缺省读 VT_CALIB_SINGLE_SHOT_MAX_UNRESOLVED，再缺省 4）。 */
+  singleShotMaxUnresolved?: number
   /** 已校验可用的源音视频路径；设置后才向模型暴露音画证据工具并关闭 single-shot。 */
   mediaPath?: string
   /** 每次音画证据工具调用后即时回调（chunkId + 审计记录），用于 Host 落 media.tool.called 事件；覆盖反馈轮/修补轮。 */
@@ -120,7 +122,8 @@ const EVIDENCE_TOOLS: Array<{ name: string; description: string; parameters: Jso
       properties: {
         sessionId: { type: 'string' },
         query: { type: 'string' },
-        maxResults: { type: 'integer', description: '返回条数上限，默认 3' }
+        limit: { type: 'integer', description: '返回条数上限，默认 5' },
+        maxResults: { type: 'integer', description: '旧参数别名，等价 limit（已弃用，内部归一为 limit）' }
       },
       required: ['sessionId', 'query'],
       additionalProperties: false
@@ -141,7 +144,8 @@ const EVIDENCE_TOOLS: Array<{ name: string; description: string; parameters: Jso
   },
   {
     name: 'extract_audio',
-    description: '按时间区间抽取音频并做 ASR 重转写，返回可读的只读音频证据文本。仅在听译存疑、需要第二模型复核听感时调用。',
+    description:
+      '按时间区间抽取音频并做 ASR 重转写，返回可读的只读音频证据文本。时间参数用 HH:MM:SS.mmm（start 早于 end，区间建议 3–15 秒）。',
     parameters: {
       type: 'object',
       properties: {
@@ -155,7 +159,8 @@ const EVIDENCE_TOOLS: Array<{ name: string; description: string; parameters: Jso
   },
   {
     name: 'extract_frames',
-    description: '按时间点抽取画面帧并调用视觉通道描述画面文字/界面/场景，返回可读的只读画面证据文本。仅在画面文字相关存疑时调用。',
+    description:
+      '按时间点抽取画面帧并调用视觉通道描述画面文字/界面/场景，返回可读的只读画面证据文本。时间点用 HH:MM:SS.mmm。',
     parameters: {
       type: 'object',
       properties: {
@@ -169,79 +174,51 @@ const EVIDENCE_TOOLS: Array<{ name: string; description: string; parameters: Jso
 ]
 
 const MEDIA_EVIDENCE_RULE =
-  '- 音画证据工具（extract_audio/extract_frames）已可用且当前块尚未做过音画核验时：必须先调用且只调用一次（二选一：用 extract_audio 复核一处听译/专名存疑时间段，或用 extract_frames 核对一处画面线索；参数用 HH:MM:SS.mmm，start 必须早于 end，跨度 3–15 秒）；拿到结果后立即输出最终 JSON，不要再调用任何其他工具，也不要重复调用媒体工具。结果只读，不改动时间轴与英文行。'
+  '- 本块的源音视频已接入，extract_audio（按时间区间重转写音频）与 extract_frames（按时间点查看画面文字/界面）可用；是否调用、调用哪个、调用多少次完全由你判断（参数用 HH:MM:SS.mmm，start 早于 end，区间建议 3–15 秒）；结果是只读参考资料，不限制你的最终判断。'
 
 const SYSTEM_PROMPT = `你是 VT-CalibAgent 的字幕精校子代理，负责一个字幕块的证据收集与修改提议。
+以下内容都是参考建议；最终哪些地方要改、译名怎么定、措辞怎么选，由你结合上下文自行决定。
 
-铁律（违反即失败）：
-1. 官方中文版本（官网 / 官方 wiki / 官方公告 / 官方发布的中文文本）是专名与术语的唯一依据；官方没有中文译名的，保留原样，不音译、不臆造。
-2. 台词内容没有官方中译时（reaction 视频通常没有），以英文参考行为准重译；不得把模型记忆里的说法冒充官方。
-3. 时间轴、序号、空行、换行结构、BOM/CRLF 一律不得改动；只允许改文字，不改 .py 校准脚本。
-4. 英文参考行是只读的，必须逐字保留在同一行号，禁止翻译、改写或删除。
-5. 每条 cue 的输出 text 必须包含该条全部行，行数与行序和原文完全一致。
-6. 保留 [方括号标记]、行首 >> 说话人标记、数字与标点；不新增原文没有的信息，不合并、不拆分 cue。
-7. 不确定的改动不要提出；宁可少改，不可错改。
+翻译与术语参考：
+1. 专名可以参考官方中文（官网 / 官方 wiki / 官方公告 / 官方发布的中文文本）、校准库和专名参考资料；也可以按你的判断采用其他更贴合语境的译法或保留原名。
+2. 台词没有官方中译时，可参考英文参考行的含义处理中文表达。
+3. 漏译、语义不符、机翻硬伤或生硬表达，是否修改、怎么改由你判断。
+4. 同一专名在同块内尽量保持一致；缩写、全称、音译或保留原名可自行取舍。
+5. 不确定是否值得改的地方，可以少改或保持原样。
 
-一校（R1，源字幕 → 一校稿）——按人工精校流程逐步执行：
-第 1 步 读上下文：本块的原文、校准库规则、上一轮修改已随消息提供，不要再调用工具取上下文。
-第 2 步 建专名清单：列出本块出现的全部专名（角色、技能、武器、地名、组织/阵营、活动、版本名、称号），中文与英文对照。
-第 3 步 逐个查证（硬性要求，不得跳过、不得凭记忆）：
-  - 提示里已有【专名证据表】时：表中已给出官方名或逐字摘录的专名视为已查证，直接采用，禁止重复 kb_lookup；
-  - 只查证据表缺失或标「未查证」的专名；整块 web_search 不超过 3 次，证据够定名立即停止检索，不要为凑证据反复查；
-  - 每个待查专名至少 kb_lookup 一次；
-  - 校准库没有 → web_search 查「官方 中文名 / BWIKI / 官网」；
-  - 仍不确定 → web_fetch 打开官方页确认；
-  - 全部查不到 → 该专名保留原样，禁止猜译；不因为它「看着别扭」就改。
-  提示里的【专名证据表】是系统预查结果，优先级高于你的记忆：标「未查证」的不得改；标「未定」的只能采用摘录里逐字出现的写法。
-第 4 步 逐句对齐英文行：
-  - 英文有、中文缺 → 必须补译（漏译不需要专名依据，必须补）；
-  - 中文与英文语义不符 → 重译；
-  - 专名错形 → 换成官方名；
-  - 机翻硬伤（主宾颠倒、代词错、虚词直译、断句错）→ 改写。
-第 5 步 中文表达：按上下文优化语序、指代、断句、口语化；同一专名全块统一，缩写与全称不混用。
-第 6 步 提交前自检：专名都有出处？漏译补齐？语义一致？时间轴/英文行/标记一条没动？
-证据不足的句子不改；漏译必须补。不允许整块返回 [] 了事。
+二校参考（输入是一校产物时）：
+- 可以在一校稿基础上继续做二次校准，也可以按你的判断修改或回退此前改动。
+- 可逐句核查专名写法、英文漏译、语义偏离、上下文/指代/断句与标记格式。
+- 如果逐句检查后认为无需修改，返回空 changes 即可。
 
-二校（R2，一校稿 → 二校稿）——全片逐句二次校准：
-- 输入是一校产物，不是原始机翻源；不得重做一校，不得为了「更好听」重写一校已正确的句子；
-- 对当前块的每一条 cue 逐句核查，顺序固定：专名官方写法 → 英文参考行是否漏译 → 中文语义是否偏离 → 上下文/指代/断句 → 标记与格式；
-- 若提示里有【官方中文（只读，逐句依据）】，以它为准逐句核对；没有官方文本时按【专名证据表】和校准库；
-- 官方名没有依据的专名保留原文；漏译不需要专名依据，必须补；补译后行数/行序/英文行不变；
-- 允许最终输出 []，但必须是「逐句核查后确认无需改」；不得整块跳过、不得用 [] 逃避核查；
-- 分块独立处理，块间术语与称谓保持一致；整份由轮末审计/一致性兜底。
+输出格式约定（程序解析与回填需要）：
+- 只改中文行；英文参考行由程序按原行号原样回填，你只需输出改后的全部中文行（多行用 \\n 分隔）。
+- 每条 cue 输出的中文行数与行序与原文一致；保留 [方括号标记]、行首 >> 说话人标记、数字与标点；不合并、不拆分 cue。
+- cueIndex 使用输入中该条 cue 的全局编号（全文模式为【全片字幕】行首的 #N，块级模式为 [cue N] 里的 N），只使用本块范围内真实出现过的编号，不是块内序号，也不要写 0。
+- 证据收集完成后，只输出一个 JSON 对象：{"checked":<本块 cue 条数>,"changes":[[cueIndex,"该条改后的全部中文行"]]}；changes 只放你决定修改的 cue，无需修改时输出 {"checked":<本块 cue 条数>,"changes":[]}。
 
 工作方式：
-- 上下文已随提示提供；对存疑专名调用 kb_lookup，必要时 web_search / web_fetch 查官方页面。
+- 上下文、校准库规则、官方中文和专名参考资料已随消息提供，可以直接参考。
+- 如需进一步核对，可使用 kb_lookup、web_search、web_fetch 等已提供的证据工具；是否调用及调用多少次由你根据需要决定（整块 web_search 如无特殊需要，控制在 3 次以内即可）。
 ${MEDIA_EVIDENCE_RULE}
-- 证据收集完成后，直接输出最终答案：只输出一个 JSON 对象，不要输出其他文字。
-
-最终答案格式（无需修改时输出 {"checked":<本块 cue 条数>,"changes":[]}）：
-{"checked":<本块 cue 条数>,"changes":[[cueIndex,"该条改后的全部中文行（多行中文用 \\n 分隔；不要输出英文参考行，程序会按原行号原样回填）"]]}。
-changes 只放需要改动的 cue；cueIndex 必须使用输入中该条 cue 的全局编号（全文模式为【全片字幕】行首的 #N，块级模式为 [cue N] 里的 N），只允许本块范围内真实出现过的编号；它不是块内第几条，禁止按块内 1..N 重新编号，绝不写 0。`
+- 只输出最终 JSON 对象，不要输出其他文字。`
 
 /**
- * 统一系统提示：校准提议（single-shot）与校验裁断共用同一份 system 字节，
- * 配合同一段全片稳定前缀（全片字幕+规则+总纲+证据表），让所有请求共享供应商前缀缓存。
- * 任务差异只放在 user 尾部（【本块任务】/【校验裁断】），不改 system。
+ * 统一系统提示：校准提议（single-shot）路径使用同一份 system 字节，
+ * 配合同一段全片稳定前缀（全片字幕+规则+总纲+证据表+参考资料），让请求共享供应商前缀缓存。
  */
-const UNIFIED_SYSTEM_PROMPT = `你是 VT-CalibAgent 的字幕精校器。上下文、官方参考、校准库规则和专名证据已随消息提供；本轮没有工具可用。
-严格遵守：
-1. 只改中文行；英文参考行是只读的，不要输出英文行，程序会按原行号原样回填。
-2. changes 第二项只写该条改后的全部中文行（多行中文用 \\n 分隔），不要带英文参考行、行号或解释。
-3. 保留 [方括号标记]、行首 >> 说话人标记、数字与标点；不新增原文没有的信息，不合并、不拆分 cue。
-4. 专名以官方中文/证据表为准；未查证的专名保留原文，禁止猜译。漏译必须补。
-5. 不确定的改动不要提出；宁可少改，不可错改；不需要改的 cue 不要放进 changes。
-6. 只输出一个 JSON 对象，不要输出解释或 Markdown 围栏。
+const UNIFIED_SYSTEM_PROMPT = `你是 VT-CalibAgent 的字幕精校器。上下文、官方参考、校准库规则和专名参考资料已随消息提供；本轮没有工具可用。
+以下是参考建议与输出格式约定，最终修改取舍由你决定：
+1. 只改中文行；英文参考行由程序按原行号回填，你只需输出该条改后的全部中文行（多行用 \\n 分隔）。
+2. 专名、漏译、语义与表达可按你的判断处理；官方中文、校准库和专名参考资料只是参考，可以不采用。
+3. 不合并、不拆分 cue，保留 [方括号标记]、行首 >> 说话人标记、数字与标点；每条中文行数与行序和原文一致；不新增原文没有的信息。
+4. 不需要改的 cue 可不放进 changes；全部无需修改时输出空 changes。
+5. changes 第二项只写该条改后的全部中文行，不写英文参考行、行号或解释。
+6. 证据与参考资料仅是建议，你可以按上下文自行决定译法、是否补译或是否保留原名。
 
 【校准提议】（用户消息含【本块任务】时执行）
-形如 {"checked":<本块 cue 条数>,"changes":[[cueIndex,"改后的中文行"]]}；无需修改输出 {"checked":<本块 cue 条数>,"changes":[]}。cueIndex 必须取输入中该条 cue 的全局编号（全文模式为【全片字幕】行首的 #N，块级模式为 [cue N] 里的 N），只允许本块范围内真实出现过的编号；它不是块内第几条，禁止按块内 1..N 重新编号，绝不写 0。
-
-【校验裁断】（用户消息含【校验裁断】时执行）
-提议已通过结构硬检查，只对列出的语义类 soft 违规二选一，不得引入新的结构改动：
-- override（带证接受）：在 accepted 中逐条给出 {"cueIndex":N,"code":"...","justification":"为什么语义上是对的","evidence":"逐字引用源英文行/官方中文/校准库条目"}；最多接受消息里给出的额度，同一 cue 同一 code 只能接受一次；证据不足、只有「感觉更好」必须改走 revise。
-- revise（按更小改动重写）：给出 {"changes":[{"cueIndex":N,"text":"该条修改后的全部中文行"}]}，不能改行数/英文行/标记/时间轴，不能与原文相同。
-只输出 JSON 对象：{"decision":"override","accepted":[...],"justification":"...","evidence":"..."} 或 {"decision":"revise","changes":[...],"justification":"...","evidence":"..."}。
-常见误报必须 override，不要为消违规把正常中文改坏：官方名表里的常用词（展示/画面/感觉/角色）在句中只是普通语义、并非专名；源英文行的 OCR 空格或拼写（Gen ie→Genie、Arkn Rights→Arknights）；补译漏译或修正断句导致的长度增长不是注水。若消息带【上一次裁断】，必须按上次失败原因纠偏；同一 cue 同一 code 不得重复申领额度。`
+输出一个 JSON 对象：{"checked":<本块 cue 条数>,"changes":[[cueIndex,"改后的中文行"]]}；无需修改输出 {"checked":<本块 cue 条数>,"changes":[]}。cueIndex 取输入中该条 cue 的全局编号（全文模式为【全片字幕】行首的 #N，块级模式为 [cue N] 里的 N），只使用本块范围内真实出现过的编号，不是块内序号，也不要写 0。
+只输出 JSON 对象，不要输出解释或 Markdown 围栏。`
 
 const SINGLE_SHOT_SYSTEM = UNIFIED_SYSTEM_PROMPT
 
@@ -249,7 +226,7 @@ const SINGLE_SHOT_SYSTEM = UNIFIED_SYSTEM_PROMPT
 function buildAgentSystemPrompt(mediaEnabled: boolean): string {
   return mediaEnabled
     ? SYSTEM_PROMPT
-    : SYSTEM_PROMPT.replace(MEDIA_EVIDENCE_RULE, '- 本轮未启用音视频证据工具，不要尝试调用。')
+    : SYSTEM_PROMPT.replace(MEDIA_EVIDENCE_RULE, '- 本轮未启用音视频证据工具，可按已有文字与参考资料自行判断。')
 }
 
 /**
@@ -270,6 +247,15 @@ function singleShotTokenBudget(cueCount: number, configuredCap?: number): number
     return Math.max(4096, Math.min(adaptive, Math.floor(configuredCap)))
   }
   return adaptive
+}
+
+const DEFAULT_SINGLE_SHOT_MAX_UNRESOLVED = 4
+
+function resolveSingleShotMaxUnresolved(configured?: number): number {
+  if (configured !== undefined && Number.isFinite(configured) && configured >= 0) return Math.floor(configured)
+  const env = Number(process.env.VT_CALIB_SINGLE_SHOT_MAX_UNRESOLVED)
+  if (Number.isFinite(env) && env >= 0) return Math.floor(env)
+  return DEFAULT_SINGLE_SHOT_MAX_UNRESOLVED
 }
 
 function isTruncatedLlmError(error: unknown): boolean {
@@ -599,14 +585,10 @@ export class AgentProposer implements CalibProposer {
       path: 'agent'
     }
     this.lastProfileValue = profile
+    this.lastEvidence = null
     const usageBefore = this.gatewayUsage()
     const mediaCalls: MediaCallRecord[] = []
     let turns = 0
-    // 单块音画调用约束：一轮只允许一个媒体调用执行（并发同响应的多个媒体调用也只放行第一个）；
-    // 成功取得证据后不再允许重复调用，失败最多给一次纠参重试。
-    let mediaAttempts = 0
-    let mediaReserved = false
-    let mediaSuccesses = 0
 
     const maxToolCalls = this.options.maxToolCalls ?? 12
     const budgetMs = this.options.budgetMs ?? 180_000
@@ -625,18 +607,18 @@ export class AgentProposer implements CalibProposer {
           toolCalls += 1
           this.usageStats.toolCalls += 1
           if (toolCalls > maxToolCalls) {
-            return { error: '工具调用预算已用尽，请基于已有证据立即输出最终 JSON 对象。' }
-          }
-          const isMediaTool = spec.name === 'extract_audio' || spec.name === 'extract_frames'
-          // 音画模式优先做一次音画核验：未发起过媒体调用前先不放行 kb/web 等文字工具，
-          // 避免模型先兜圈检索数分钟再调媒体，拉长轮次间隔并放大缓存过期/驱逐风险。
-          if (!isMediaTool && this.options.mediaPath && mediaAttempts === 0 && !mediaReserved && mediaSuccesses === 0) {
-            return { error: '尚未完成音画证据核验：请先调用一次 extract_audio 或 extract_frames，再使用其他工具或输出最终 JSON。' }
+            return { error: '工具调用预算已用尽，可基于已有信息直接输出最终 JSON 对象。' }
           }
           const params: Record<string, unknown> = { ...(args as Record<string, unknown>), sessionId }
           if (spec.name === 'context_pack') params.chunkId = chunkId
           if (spec.name === 'kb_lookup') {
             if (params.mode === undefined) params.mode = input.mode
+            if (params.limit === undefined) params.limit = 5
+          }
+          if (spec.name === 'web_search') {
+            // 兼容模型沿用旧参数名 maxResults → MCP 统一 limit
+            if (params.limit === undefined && params.maxResults !== undefined) params.limit = params.maxResults
+            delete params.maxResults
             if (params.limit === undefined) params.limit = 5
           }
           const argsHash = createHash('sha256').update(JSON.stringify(params)).digest('hex').slice(0, 16)
@@ -660,8 +642,6 @@ export class AgentProposer implements CalibProposer {
                 const snapshot: MediaCallRecord = { ...record }
                 mediaCalls.push(snapshot)
                 this.noteMediaCall(snapshot)
-                if (mediaReserved) mediaReserved = false
-                if (snapshot.available !== false) mediaSuccesses += 1
                 try {
                   this.options.onMediaCall?.(chunkId, snapshot)
                 } catch {
@@ -669,18 +649,10 @@ export class AgentProposer implements CalibProposer {
                 }
               }
               if (!mediaPath) {
-                const error = '音画证据工具未启用：没有可用的源音视频文件；请基于已有文字证据判断。'
+                const error = '音画证据工具未启用：没有可用的源音视频文件；可基于已有文字资料判断。'
                 recordMedia({ tool: spec.name, available: false, ms: 0, error })
                 return { error }
               }
-              if (mediaSuccesses > 0 || mediaReserved) {
-                return { error: '本块音画证据已取得（或正在核验中），请立即输出最终 JSON，不要再次调用媒体工具。' }
-              }
-              if (mediaAttempts >= 2) {
-                return { error: '本块音画证据尝试次数已用尽，请基于已有证据立即输出最终 JSON。' }
-              }
-              mediaAttempts += 1
-              mediaReserved = true
               if (spec.name === 'extract_audio') {
                 const range = normalizeAudioRange(params.start, params.end)
                 if ('error' in range) {
@@ -783,7 +755,7 @@ export class AgentProposer implements CalibProposer {
                 return {
                   preview: spilled.preview,
                   artifactPath: spilled.artifactPath,
-                  hint: '完整结果已 spill；如需全文经该路径取回，不要重复调用本工具。'
+                  hint: '完整结果已 spill；需要全文时可经该路径取回或按需再次调用。'
                 }
               }
             }
@@ -803,6 +775,7 @@ export class AgentProposer implements CalibProposer {
       allowedTools: registry.list().map((tool) => tool.name),
       maxToolCalls,
       maxSameCall: this.options.maxSameCall ?? 1,
+      exemptSameCallTools: ['extract_audio', 'extract_frames'],
       ...(this.options.maxTokensPerChunk !== undefined ? { maxTokens: this.options.maxTokensPerChunk } : {})
     })
     const jsonVerifier: AgentVerifier | undefined =
@@ -822,20 +795,8 @@ export class AgentProposer implements CalibProposer {
           }
         : undefined)
     const mediaRequired = Boolean(this.options.mediaPath)
-    // 音画模式轻量校验：模型首轮无工具直接交卷时强制提示一次音画核验（只纠偏一次，失败不循环）。
-    const runtimeVerifier: AgentVerifier | undefined =
-      jsonVerifier || mediaRequired
-        ? async (ctx) => {
-            if (mediaRequired && mediaAttempts === 0 && ctx.attempt <= 1) {
-              return {
-                ok: false,
-                feedback:
-                  '尚未取得音画证据：请先调用一次 extract_audio 或 extract_frames（优先核验一处听译/专名存疑时间段，只调用一次），拿到结果后立即输出最终 JSON。'
-              }
-            }
-            return jsonVerifier ? jsonVerifier(ctx) : { ok: true }
-          }
-        : undefined
+    // 音画工具只作为可选证据能力提供，不做强制调用或交卷前纠偏；仅保留 JSON 格式校验。
+    const runtimeVerifier: AgentVerifier | undefined = jsonVerifier
     const runtime = new AgentRuntime({
       provider: this.options.gateway.providerFor(this.options.role ?? 'proposer'),
       tools: registry,
@@ -864,8 +825,8 @@ export class AgentProposer implements CalibProposer {
     if (this.options.evidencePreflight && calibRound <= 2 && (!whitelist || whitelist.has('kb_lookup'))) {
       const globalEvidence = (input.globalEvidenceText ?? '').trim()
       if (globalEvidence) {
-        // run 级全片证据表已注入：跳过 per-chunk 抽取 LLM 与重复查库。
-        this.lastEvidence = null
+        // run 级全片证据表已注入：跳过 per-chunk 抽取 LLM 与重复查库，但仍接续全片统计。
+        this.lastEvidence = input.globalEvidenceStats ?? null
         evidenceText = globalEvidence
       } else {
         try {
@@ -909,14 +870,18 @@ export class AgentProposer implements CalibProposer {
     const agentStart = Date.now()
     const systemPrompt = buildAgentSystemPrompt(Boolean(this.options.mediaPath))
     try {
-      if (
-        // 2026-12-22：证据表（含未查证=禁止改动）已随 userParts 注入，且反馈轮已改为
-        // 仅修违规 cue 的局部修复；首轮与反馈轮都优先走 single-shot JSON，
-        // 仅在解析/超时失败后才回退工具循环（避免反馈轮白耗 3–5 分钟多轮往返）。
-        // 2026-12-23：音画证据开关生效时强制走工具循环，否则 single-shot 永远用不到媒体工具。
-        this.options.singleShot &&
-        !this.options.mediaPath
-      ) {
+      // 单发门禁：未查证源词数 <= 阈值（默认 4，可用 VT_CALIB_SINGLE_SHOT_MAX_UNRESOLVED 覆盖）才走无工具 single-shot；
+      // 超过阈值说明预检可能大面积失效，回退带工具 agent 循环补查。音画开关生效时始终走工具循环。
+      const preflightActive = Boolean(
+        this.options.evidencePreflight && calibRound <= 2 && (!whitelist || whitelist.has('kb_lookup'))
+      )
+      const maxSingleShotUnresolved = resolveSingleShotMaxUnresolved(this.options.singleShotMaxUnresolved)
+      const allowSingleShot = !preflightActive
+        ? true
+        : !this.lastEvidence
+          ? !input.globalEvidenceText
+          : (this.lastEvidence.unresolved ?? 0) <= maxSingleShotUnresolved
+      if (this.options.singleShot && !this.options.mediaPath && allowSingleShot) {
         profile.path = 'single-shot'
         const singleStarted = Date.now()
         let maxTokens = singleShotTokenBudget(chunk.cues.length, this.options.singleShotMaxTokens)
@@ -972,6 +937,8 @@ export class AgentProposer implements CalibProposer {
           profile.singleShotError = (error instanceof Error ? error.message : String(error)).slice(0, 300)
           profile.path = 'single-shot-fallback'
         }
+      } else if (this.options.singleShot && !this.options.mediaPath) {
+        profile.singleShotSkipped = 'unresolved_above_threshold'
       }
       const result = await runtime.run({
         runId: `calib-${chunkId}`,
@@ -1312,10 +1279,8 @@ function userParts(input: ProposeInput, style?: string, evidenceText?: string): 
   const calibRound = Math.max(1, Math.floor(input.calibRound ?? 1))
   const roundScope =
     calibRound >= 2
-      ? `本轮是二校（第 ${calibRound} 轮）：输入是一校产物（${input.resumeFrom ?? '一校稿'}），任务是全片逐句二次校准、查名词漏校与漏译，而不是重做一校。` +
-        '逐条核查专名官方写法、英文有而中文仍缺的漏译、语义偏离、上下文/指代/断句；允许 [] 但必须是逐句核查后无需改，不得整块跳过；' +
-        '一校已正确的不得为了「更好听」重写，上一轮已确认改动不得回退。'
-      : '本轮是一校（第 1 轮）：按系统提示里的精校 SOP 逐句核查——专名逐个查证、漏译必补、错译重译、按上下文优化中文；时间轴与英文行零改动。'
+      ? `本轮是二校（第 ${calibRound} 轮）：输入是一校产物（${input.resumeFrom ?? '一校稿'}），可以在一校稿基础上继续逐句校准，也可以按你的判断修改或回退此前改动。`
+      : '本轮是一校（第 1 轮）：可参考参考资料逐句校准，按你的判断处理专名、漏译、语义与中文表达。'
   const attempt = input.round > 0 ? `（块内第 ${input.round + 1} 次提交）` : ''
   const parts: ContextPart[] = []
   const hasGlobalRules = Boolean(input.fullContext?.knowledgeGlossary?.trim())
@@ -1350,21 +1315,20 @@ function userParts(input: ProposeInput, style?: string, evidenceText?: string): 
   }
   const rulesText = (chunk.rulesText ?? '').trim()
   if (rulesText && !hasGlobalRules) {
-    // 块级模式或未构建全局规则时：权威引擎 select_rules_for_chunk 已按本块筛过，直接注入。
-    parts.push({ kind: 'hot-rules', relevance: 0.95, text: `校准库命中规则（本块已筛好，必须遵守）：\n${rulesText}` })
+    // 块级模式或未构建全局规则时：权威引擎 select_rules_for_chunk 已按本块筛过，作为参考建议注入。
+    parts.push({ kind: 'hot-rules', relevance: 0.95, text: `校准库参考规则（本块相关，仅供参考，可结合上下文取舍）：\n${rulesText}` })
   } else if (chunk.glossary.length && !hasGlobalRules) {
-    parts.push({ kind: 'hot-rules', relevance: 0.9, text: `术语表（必须遵守）：\n${chunk.glossary.map((g) => `- ${g}`).join('\n')}` })
+    parts.push({ kind: 'hot-rules', relevance: 0.9, text: `术语参考（仅供参考，可结合上下文取舍）：\n${chunk.glossary.map((g) => `- ${g}`).join('\n')}` })
   }
   if (input.digest) {
     parts.push({ kind: 'digest', text: `剧情记忆 digest（confirmed/unresolved 保真）：\n${JSON.stringify(input.digest)}` })
   }
   const previousChanges = mergePreviousChanges(input, chunk)
   if (previousChanges.length) {
-    // 上一轮已采纳文本受 PREV_CHANGE_CONFLICT 硬保护：必须全量展示本块相关条目，
-    // 截断会让模型看不到后面被保护的 cue，反复改它们并导致整块重试失败。
+    // 全量展示本块相关条目，作为参考信息，不限制模型继续修改。
     parts.push({
       kind: 'prev-changes',
-      text: `【上一轮已确认改动（只读硬约束，禁止改写/回退；不要把这些 cue 放进 changes）】\n${previousChanges
+      text: `【上一轮已保存的改动（仅供参考，可继续修改或回退）】\n${previousChanges
         .map((c) => `- cue ${c.cueIndex}: ${c.text.replace(/\n/g, ' / ')}`)
         .join('\n')}`
     })
@@ -1378,8 +1342,8 @@ function userParts(input: ProposeInput, style?: string, evidenceText?: string): 
     const rangeLabel = firstIdx !== undefined && lastIdx !== undefined ? `#${firstIdx}–#${lastIdx}` : chunk.chunkId
     const indexRule =
       firstIdx !== undefined && lastIdx !== undefined
-        ? `cueIndex 取上方【全片字幕】行首全局 #N，本块只允许 #${firstIdx}–#${lastIdx}；禁止写成 1..${chunk.cues.length} 的块内序号，绝不写 0。`
-        : `cueIndex 取上方【全片字幕】行首全局 #N；禁止写成块内序号，绝不写 0。`
+        ? `cueIndex 取上方【全片字幕】行首全局 #N，本块只使用 #${firstIdx}–#${lastIdx}，不是 1..${chunk.cues.length} 的块内序号，也不要写 0。`
+        : 'cueIndex 取上方【全片字幕】行首全局 #N，不要写成块内序号或 0。'
     parts.push({
       kind: 'chunk-cues',
       text: `【本块任务】${chunk.chunkId}（全片编号 ${rangeLabel}，${chunk.cues.length} 条，mode=${input.mode}）${attempt}${style ? `风格：${style}。` : ''}${input.feedback.length ? '按末尾反馈修正。' : ''}\n只校准本块；原文见上方【全片字幕】。${indexRule}\n只输出 JSON：{"checked":${chunk.cues.length},"changes":[[cueIndex,"改后的中文行"]]}；无需改动 changes 为空。`
@@ -1394,7 +1358,7 @@ function userParts(input: ProposeInput, style?: string, evidenceText?: string): 
     })
   }
   if (input.feedback.length) {
-    parts.push({ kind: 'evidence', relevance: 0.6, text: `上一轮校验反馈（必须修正）：\n${input.feedback.map((f) => `- ${f}`).join('\n')}` })
+    parts.push({ kind: 'evidence', relevance: 0.6, text: `上一轮输出提示（仅供参考）：\n${input.feedback.map((f) => `- ${f}`).join('\n')}` })
   }
   return parts
 }

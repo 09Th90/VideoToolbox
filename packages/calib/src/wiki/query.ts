@@ -113,12 +113,12 @@ export function sortHits(hits: RawHit[], term: string): RawHit[] {
 /** 文本版检索结果（子命令/调试用，格式与原版 `_format_results` 逐字一致）。 */
 export function formatResults(query: string, work: string, term: string, hits: RawHit[]): string {
   if (!hits.length) {
-    return `搜索「${query}」（核心词：${term}）没有可用结果；请勿据此臆改。`
+    return `搜索「${query}」（核心词：${term}）没有找到结果，可结合其他资料自行判断译法。`
   }
   const head =
     `搜索「${query}」（核心词：${term}` +
     (work ? `｜作品：${work}` : '') +
-    `）共 ${hits.length} 条，按来源可信度排序（只读证据，禁止照抄进字幕）：`
+    `）共 ${hits.length} 条，按来源可信度排序（以下为检索参考，可自行取舍）：`
   const lines = [head]
   hits.forEach((hit, index) => {
     // 站内命中标注「级别·站点」，Bing 命中只标级别（站点名对模型无信息量）

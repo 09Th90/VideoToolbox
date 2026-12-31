@@ -22,10 +22,15 @@ import type {
 import type { FeatureEventsApi } from '../../../app/feature-types'
 import type { LogEntry } from '../../../ui/primitives'
 import { nowClock } from '../../../lib/format'
+import { loadPersistedDir, savePersistedDir } from '../../../lib/persisted-dir'
 import { useToast } from '../../../ui/primitives'
 import { buildManualPairs, previewMerge, runMerge, subtitleTypeOf } from '../api'
 
 const LOG_LIMIT = 600
+/** 目录固定键：选过一次后重开应用 / 面板重新挂载都沿用同一目录。 */
+const INPUT_DIR_KEY = 'merge.inputDir'
+const OUT_DIR_KEY = 'merge.outDir'
+const MANUAL_OUT_DIR_KEY = 'merge.manualOutDir'
 
 /** ASS 字幕处理三档（ADR §5.4 冻结枚举）。 */
 export type AssModeValue = 'burn' | 'mkv' | 'ignore'
@@ -81,8 +86,16 @@ export function useMergeWorkspace({
   const toast = useToast()
 
   const [mode, setMode] = useState<MergeMode>('auto')
-  const [inputDir, setInputDir] = useState('')
-  const [outDir, setOutDir] = useState('')
+  const [inputDir, setInputDirValue] = useState<string>(() => loadPersistedDir(INPUT_DIR_KEY))
+  const [outDir, setOutDirValue] = useState<string>(() => loadPersistedDir(OUT_DIR_KEY))
+  const setInputDir = useCallback((value: string): void => {
+    setInputDirValue(value)
+    savePersistedDir(INPUT_DIR_KEY, value)
+  }, [])
+  const setOutDir = useCallback((value: string): void => {
+    setOutDirValue(value)
+    savePersistedDir(OUT_DIR_KEY, value)
+  }, [])
   const [assMode, setAssMode] = useState<AssModeValue>('burn')
   const [force, setForce] = useState(false)
 
@@ -90,7 +103,11 @@ export function useMergeWorkspace({
   const [audio, setAudio] = useState('')
   const [subtitle, setSubtitle] = useState('')
   const [manualAssMode, setManualAssMode] = useState<AssModeValue>('burn')
-  const [manualOutDir, setManualOutDir] = useState('')
+  const [manualOutDir, setManualOutDirValue] = useState<string>(() => loadPersistedDir(MANUAL_OUT_DIR_KEY))
+  const setManualOutDir = useCallback((value: string): void => {
+    setManualOutDirValue(value)
+    savePersistedDir(MANUAL_OUT_DIR_KEY, value)
+  }, [])
 
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState({ pct: 0, label: '' })

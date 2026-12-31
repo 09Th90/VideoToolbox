@@ -242,13 +242,13 @@ export function slimDigestForPropose(digest: SemanticDigest, maxTokens = 6000): 
   return { ...slim, unresolved: slim.unresolved.slice(-80) }
 }
 
-/** 压缩后重注入的铁律提醒（防长 run 遗忘）。 */
+/** 压缩后重注入的参考提醒。 */
 export function digestReminders(): string[] {
   return [
-    '只改中文行；时间轴、序号、空行、换行、BOM/CRLF 零改动。',
-    '非 fix-en 模式英文参考行 0 改动。',
-    '术语一律使用知识库官方名完整形式；无据可查的条目不要输出。',
-    '不得回退上一轮已采纳文本。'
+    '输出时请保持中文行以外内容不变（时间轴、序号、空行、BOM/CRLF）。',
+    '非 fix-en 模式下英文参考行由程序保持原样。',
+    '术语可参考知识库与参考资料，最终用法由你结合上下文判断。',
+    '上一轮已保存的改动可继续修改或回退。'
   ]
 }
 

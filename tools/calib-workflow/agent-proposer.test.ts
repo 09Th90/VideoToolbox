@@ -183,7 +183,7 @@ test('AgentProposer：块上下文规则与上一轮改动直接注入，不强�
   const system = body.messages.find((message) => message.role === 'system')?.content ?? ''
   const user = body.messages.find((message) => message.role === 'user')?.content ?? ''
   assert.doesNotMatch(system, /先调用 context_pack/)
-  assert.match(user, /校准库命中规则/)
+  assert.match(user, /校准库参考规则/)
   assert.match(user, /漂泊者踏上了旅途（已校）/)
 })
 
@@ -245,9 +245,9 @@ test('AgentProposer：全量投喂提示词声明全片全局编号，局部序�
   const body = bodies[0] as { messages?: Array<{ role: string; content: string }> }
   const system = body.messages?.find((message) => message.role === 'system')?.content ?? ''
   const user = body.messages?.find((message) => message.role === 'user')?.content ?? ''
-  assert.match(system, /禁止按块内 1\.\.N 重新编号/)
+  assert.match(system, /cueIndex 取输入中该条 cue 的全局编号/)
   assert.match(user, /全片编号 #200–#201/)
-  assert.match(user, /禁止写成 1\.\.2 的块内序号/)
+  assert.match(user, /不是 1\.\.2 的块内序号/)
 })
 
 test('AgentProposer：全局证据表进稳定前缀层——不同块前缀逐字节一致；块级模式也排在块字幕前', async () => {
@@ -319,7 +319,7 @@ test('AgentProposer：全局证据表进稳定前缀层——不同块前缀逐�
   assert.ok(blockUser.indexOf(evidenceText) < blockUser.indexOf('请校准以下字幕块'), '块级模式下证据表也应排在块内容之前')
 })
 
-test('AgentProposer：上一轮已确认改动超过 40 条时全量注入，不截断硬保护的 cue', async () => {
+test('AgentProposer：上一轮改动超过 40 条时全量注入作为参考，不截断也不限制改写', async () => {
   const bodies: Array<Record<string, unknown>> = []
   const gateway = scriptedGateway([finalResponse('{"checked":2,"changes":[]}')], bodies)
   const proposer = new AgentProposer({ gateway, port: fakePort([]), singleShot: true })
@@ -332,7 +332,7 @@ test('AgentProposer：上一轮已确认改动超过 40 条时全量注入，不
   })
   const body = bodies[0] as { messages?: Array<{ role: string; content: string }> }
   const user = body.messages?.find((message) => message.role === 'user')?.content ?? ''
-  assert.match(user, /只读硬约束，禁止改写\/回退/)
+  assert.match(user, /【上一轮已保存的改动（仅供参考，可继续修改或回退）】/)
   assert.match(user, /cue 1: 上一轮第1条确认改动/)
   assert.match(user, /cue 45: 上一轮第45条确认改动/)
 })
@@ -361,10 +361,10 @@ test('AgentProposer：反馈轮（round>0）也优先 single-shot JSON，不进�
   clearTermEvidenceCache()
 })
 
-test('AgentProposer：unresolved>0 时 round 0 仍走 single-shot（未决只记录，工具循环作兜底）', async () => {
+test('AgentProposer：unresolved=1 ≤ 默认阈值 4 时 round 0 仍走 single-shot（未决源词只记录）', async () => {
   clearTermEvidenceCache()
   const bodies: Array<Record<string, unknown>> = []
-  const gateway = scriptedGateway([finalResponse('["漂泊者"]'), finalResponse('{"checked":2,"changes":[]}')], bodies)
+  const gateway = scriptedGateway([finalResponse('["Wanderer"]'), finalResponse('{"checked":2,"changes":[]}')], bodies)
   const port: CalibToolPort = {
     async start() {},
     async callTool(name: string) {
@@ -943,6 +943,8 @@ test('AgentProposer：音画证据开启时强制工具循环，并把模型调�
     .find((message) => message.role === 'system')?.content ?? ''
   assert.match(system, /extract_audio/)
   assert.match(system, /extract_frames/)
+  // 音画规则只说明“可用、是否调用由模型自行判断”，不得加触发条件的强制引导。
+  assert.match(system, /完全由你判断/)
   const mediaProfile = proposer.lastProfile()?.mediaCalls
   assert.equal(mediaProfile?.length, 1)
   assert.deepEqual(
@@ -1115,16 +1117,12 @@ test('AgentProposer：媒体模式预热与正式 agent 请求使用相同 syste
   assert.equal(userOf(bodies[1]).split('\n【本块任务】')[0], stable, '正式请求 user 开头必须与预热稳定前缀逐字节一致')
 })
 
-test('AgentProposer：媒体模式首轮未调用音画工具时验证器强制纠偏一次', async () => {
+test('AgentProposer：媒体模式允许模型不调用音画工具直接结束，不强制纠偏', async () => {
   clearTermEvidenceCache()
   const bodies: Array<Record<string, unknown>> = []
   const mediaCalls: string[] = []
   const gateway = scriptedGateway(
     [
-      finalResponse('{"checked":2,"changes":[]}'),
-      toolCallResponse([
-        { id: 'm1', name: 'extract_audio', args: { sessionId: 's1', start: '00:00:04.000', end: '00:00:09.000' } }
-      ]),
       finalResponse('{"checked":2,"changes":[]}')
     ],
     bodies
@@ -1147,16 +1145,12 @@ test('AgentProposer：媒体模式首轮未调用音画工具时验证器强制�
   })
   const changes = await proposer.propose({ ...makeInput(), round: 0 })
   assert.deepEqual(changes, [])
-  assert.deepEqual(mediaCalls, ['media_audio_evidence'])
-  assert.equal(bodies.length, 3)
-  const secondMessages = (bodies[1] as { messages?: Array<{ role: string; content: string }> }).messages ?? []
-  const last = secondMessages.at(-1)
-  assert.equal(last?.role, 'user')
-  assert.match(last?.content ?? '', /尚未取得音画证据/)
-  assert.equal(proposer.usage().media?.calls, 1)
+  assert.deepEqual(mediaCalls, [], '模型决定不看音画时不强制调用')
+  assert.equal(bodies.length, 1, '模型给出最终结果即结束，不再追加纠偏轮')
+  assert.equal(proposer.usage().media?.calls ?? 0, 0)
 })
 
-test('AgentProposer：媒体模式未核验音画前先拦截 kb/web 等非媒体工具', async () => {
+test('AgentProposer：媒体模式不拦截 kb/web 等非媒体工具，模型可自由决定调用顺序', async () => {
   clearTermEvidenceCache()
   const portCalls: string[] = []
   const gateway = scriptedGateway(
@@ -1187,11 +1181,11 @@ test('AgentProposer：媒体模式未核验音画前先拦截 kb/web 等非媒�
   })
   const changes = await proposer.propose({ ...makeInput(), round: 0 })
   assert.deepEqual(changes, [])
-  assert.deepEqual(portCalls, ['media_audio_evidence'])
+  assert.deepEqual(portCalls, ['kb_lookup', 'media_audio_evidence'])
   assert.equal(proposer.usage().media?.calls, 1)
 })
 
-test('AgentProposer：音画证据成功后重复媒体调用被拦截且不重复执行 MCP', async () => {
+test('AgentProposer：音画证据可多次调用，重复媒体调用不被拦截', async () => {
   clearTermEvidenceCache()
   const portCalls: string[] = []
   const auditCalls: string[] = []
@@ -1227,10 +1221,10 @@ test('AgentProposer：音画证据成功后重复媒体调用被拦截且不重�
     }
   })
   await proposer.propose({ ...makeInput(), round: 0 })
-  assert.deepEqual(portCalls, ['media_audio_evidence'])
-  assert.deepEqual(auditCalls, ['extract_audio'])
-  assert.equal(proposer.lastProfile()?.mediaCalls?.length, 1)
-  assert.equal(proposer.usage().media?.calls, 1)
+  assert.deepEqual(portCalls, ['media_audio_evidence', 'media_audio_evidence'])
+  assert.deepEqual(auditCalls, ['extract_audio', 'extract_audio'])
+  assert.equal(proposer.lastProfile()?.mediaCalls?.length, 2)
+  assert.equal(proposer.usage().media?.calls, 2)
 })
 
 test('AgentProposer：extract_frames 时间列表映射为多次画面证据调用', async () => {
@@ -1317,4 +1311,55 @@ test('AgentProposer：音画结果回传前去掉本地源路径与多余元数�
   assert.match(toolMessage, /"truncated":true/)
   assert.match(toolMessage, /"model":"qwen-audio"/)
   assert.ok(toolMessage.length < 2000, `瘦身后工具结果应明显变小，实际 ${toolMessage.length}`)
+})
+
+
+test('AgentProposer：全局证据 stats 接续 + singleShotMaxUnresolved 默认 4 门禁', async () => {
+  // unresolved=3 <= 默认阈值 4：走快速 single-shot，且 evidenceStats() 返回真实 stats
+  const g1 = scriptedGateway([finalResponse('{"checked":2,"changes":[]}')], [])
+  const port: CalibToolPort = { async start() {}, async close() {}, async callTool() { return {} } }
+  const p1 = new AgentProposer({ gateway: g1, port, evidencePreflight: true, singleShot: true })
+  await p1.propose({
+    ...makeInput(), round: 0, calibRound: 2,
+    globalEvidenceText: '专名证据表\n- Foo → 未查证',
+    globalEvidenceStats: { candidates: 10, kbHits: 6, webHits: 1, unresolved: 3 }
+  })
+  assert.equal(p1.lastProfile()?.path, 'single-shot')
+  assert.deepEqual(p1.evidenceStats(), { candidates: 10, kbHits: 6, webHits: 1, unresolved: 3 })
+  assert.equal(p1.lastProfile()?.unresolved, 3)
+
+  // unresolved=5 > 4：不走 single-shot，进入带工具 agent 循环
+  const bodies2: Array<Record<string, unknown>> = []
+  const g2 = scriptedGateway([finalResponse('[]')], bodies2)
+  const p2 = new AgentProposer({ gateway: g2, port, evidencePreflight: true, singleShot: true })
+  await p2.propose({
+    ...makeInput(), round: 0, calibRound: 2,
+    globalEvidenceText: '专名证据表\n- Foo → 未查证',
+    globalEvidenceStats: { candidates: 12, kbHits: 6, webHits: 1, unresolved: 5 }
+  })
+  assert.equal(p2.lastProfile()?.path, 'agent')
+  assert.equal(p2.lastProfile()?.singleShotSkipped, 'unresolved_above_threshold')
+})
+
+test('AgentProposer：工具循环 web_search 的 maxResults 归一为 MCP limit 参数', async () => {
+  const calls: Array<{ name: string; args: Record<string, unknown> }> = []
+  const gateway = scriptedGateway([
+    toolCallResponse([{ id: 'w1', name: 'web_search', args: { sessionId: 's1', query: 'Foo', maxResults: 3 } }]),
+    finalResponse('[]')
+  ])
+  const port: CalibToolPort = {
+    async start() {}, async close() {},
+    async callTool(name: string, args: Record<string, unknown>) {
+      calls.push({ name, args })
+      return { results: [] }
+    }
+  }
+  const proposer = new AgentProposer({
+    gateway, port, evidencePreflight: true, evidenceTools: ['web_search'], singleShot: false, maxTurns: 3
+  })
+  await proposer.propose(makeInput())
+  const webCall = calls.find((c) => c.name === 'web_search')
+  assert.ok(webCall, JSON.stringify(calls))
+  assert.equal(webCall.args.limit, 3)
+  assert.equal('maxResults' in webCall.args, false)
 })

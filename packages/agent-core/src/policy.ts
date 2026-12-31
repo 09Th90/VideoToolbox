@@ -13,6 +13,8 @@ export interface PolicyOptions {
   allowedTools?: string[]
   maxToolCalls?: number
   maxSameCall?: number
+  /** 这些工具不限制同参重复调用（仍受 maxToolCalls 总预算约束）。 */
+  exemptSameCallTools?: string[]
   maxTokens?: number
 }
 
@@ -53,7 +55,8 @@ export class PolicyGuard {
     }
     const key = `${name}:${stable(args)}`
     const maxSame = this.options.maxSameCall ?? 2
-    if ((this.sameCounts.get(key) ?? 0) + 1 > maxSame) {
+    const exempt = this.options.exemptSameCallTools?.includes(name) ?? false
+    if (!exempt && (this.sameCounts.get(key) ?? 0) + 1 > maxSame) {
       throw new PolicyError('duplicate_call', `重复调用超过 ${maxSame} 次：${name}`)
     }
     this.calls += 1

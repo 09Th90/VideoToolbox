@@ -17,6 +17,10 @@ export type WorkflowEventType =
   // 运行级 token 预算耗尽导致的跳过（不写入 chunk.skipped 检查点，续跑可重试）。
   | 'chunk.budget_skipped'
   | 'validation.adjudicated'
+  // 建议制：校验/提交返回的参考意见、轮末扫描的只读建议（不拦截、不自动改写）。
+  | 'validation.advisory'
+  | 'consistency.suggestions'
+  | 'audit.suggestions'
   // 窗口化并发：proposeWindow 里每个 worker 真实提议的起止（带 window/worker）。
   // 与 runChunk 提交阶段的 step.finished PROPOSE 区分——后者是串行归位时刻，
   // 前者才是 LLM 实际在飞区间，用于按块区间时间戳验证并发重叠。

@@ -719,6 +719,47 @@ CALIB2_INSTRUCTION = (
 )
 
 
+_CALIB_MODE_LOCAL_ALIASES = {
+    "wuwa-bi": "bi", "wuwa": "bi", "ww": "bi",
+    "arknights": "ak", "pgren": "pgr-en", "akja": "ak-ja", "endobi": "endo-bi",
+    "jpe": "endo-ja", "endoko": "endo-ko", "akko": "ak-ko", "pgrja": "pgr-ja",
+    "wuwa40ko": "wuwa-40ko", "wuwa40ign": "wuwa-40ign", "wuwa40pv": "wuwa-40pv",
+    "wuwa40reveal": "wuwa-40reveal", "wuwa40anim": "wuwa-40anim", "wuwa40vs": "wuwa-40vs",
+}
+
+
+def _normalize_calib_mode(value):
+    """把 detect-mode/旧状态里的 'DETECT=bi'、'--mode pgr-en' 等归一为干净模式键；空串保持空。"""
+    raw = str(value or "").strip()
+    for _ in range(4):
+        prev = raw
+        raw = re.sub(r"^(?:DETECT=|MODE=)+", "", raw, flags=re.I).strip()
+        if raw.startswith("--"):
+            rest = raw[2:].strip()
+            if rest.lower().startswith(("mode ", "mode=")):
+                rest = re.sub(r"^mode[\s=]+", "", rest, flags=re.I).strip()
+            raw = rest
+        elif raw.lower().startswith(("mode ", "mode=")):
+            raw = re.sub(r"^mode[\s=]+", "", raw, flags=re.I).strip()
+        if raw == prev:
+            break
+    if not raw:
+        return ""
+    low = raw.lower()
+    if low in _CALIB_MODE_LOCAL_ALIASES:
+        return _CALIB_MODE_LOCAL_ALIASES[low]
+    try:
+        from calib_core.data.modes import MODE_REGISTRY, normalize_mode  # noqa: PLC0415
+        if raw in MODE_REGISTRY:
+            return raw
+        if low in MODE_REGISTRY:
+            return low
+        mapped = str(normalize_mode(low) or normalize_mode(raw) or raw)
+        return _CALIB_MODE_LOCAL_ALIASES.get(mapped.lower(), mapped)
+    except Exception:  # noqa: BLE001 - calib_core 不可用时保守保留清洗后的原串
+        return low if low in ("bi", "ak", "endo", "zho", "pgr", "limbus", "pbz", "react", "fix-en", "wwoc") else raw
+
+
 def _detect_calib_mode(src):
     """复用权威脚本的 detect-mode，失败时退回中英双语。"""
     try:
@@ -728,7 +769,13 @@ def _detect_calib_mode(src):
             timeout=30, check=False, stdin=subprocess.DEVNULL)
         lines = [line.strip() for line in (result.stdout or "").splitlines() if line.strip()]
         if result.returncode == 0 and lines:
-            return lines[-1]
+            detect_line = ""
+            for line in lines:
+                if line.upper().startswith("DETECT="):
+                    detect_line = line
+            normalized = _normalize_calib_mode(detect_line or lines[-1])
+            if normalized:
+                return normalized
     except Exception:  # noqa: BLE001
         pass
     return "bi"
@@ -1047,7 +1094,7 @@ def _run_agent_round(job, ctx, src, round_name, out):
     """通过 TS Agent Host 执行一轮校准，等待该轮结算。"""
     host = ctx.pipeline.agent_host()
     paths = resolve_host_paths(engine.APP_DIR)
-    mode = job.calib_mode or _detect_calib_mode(src)
+    mode = _normalize_calib_mode(job.calib_mode) if job.calib_mode else _detect_calib_mode(src)
     job.calib_mode = mode
     retry_skipped = bool(getattr(job, "_retry_skipped", False))
     # 块级并发（2026-12-12）：runner 的窗口化并发预取（prepareWindow +
@@ -1677,7 +1724,7 @@ class Job:
         job.source_path = str(data.get("source_path") or "")
         job.source_root = str(data.get("source_root") or "")
         job.skip_package = bool(data.get("skip_package") or kind in ("audio", "subtitle"))
-        job.calib_mode = str(data.get("calib_mode") or "")
+        job.calib_mode = _normalize_calib_mode(str(data.get("calib_mode") or ""))
         chain = data.get("chain") or _CHAIN_BY_KIND.get(kind, CHAIN_WATCH)
         # 旧版状态迁移：calib→calib1；链接/显式媒体链补齐 transcribe。
         migrated = []

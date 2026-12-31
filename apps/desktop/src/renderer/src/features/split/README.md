@@ -28,6 +28,7 @@
 | 无中止 / 取消按钮 | R5 不支持外部取消 split（ADR §5.5 规则 7） |
 | 无输出文件夹自动打开 | R5 裁剪 6：outDir 展示 + 复制路径按钮 |
 | 输出留空默认目录提示 | Qt 是「视频所在文件夹\切片」；TS 契约（ADR §5.5 规则 2）是数据目录 `agent_out/<stem>_split`，按契约口径提示 |
+| 输出文件夹固定（持久化） | 经 `lib/persisted-dir` 存 localStorage（键 `vt.dir.split.outDir`）；填写 / 选择即写入，清空即取消固定，重开应用或面板重新挂载后回填并沿用，不再回落 `agent_out` |
 | verify 快速 / 完整两档显式暴露 | Qt 页面未暴露 verify（服务参数）；TS 按任务口径加 Combo（quick 默认） |
 
 ## 事件约定

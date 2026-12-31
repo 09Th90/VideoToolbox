@@ -27,7 +27,7 @@ function buildSource(file: string): void {
       const ms = Math.round((s - Math.floor(s)) * 1000)
       return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')},${String(ms).padStart(3, '0')}`
     }
-    const zh = i % 40 === 3 ? '这是终极技能释放瞬间 PGR 名场面' : `第${i}句普通叙述内容`
+    const zh = i % 40 === 3 ? '这是咆哮波浪角色登场瞬间' : `第${i}句普通叙述内容`
     blocks.push(`${i + 1}\r\n${fmt(start)} --> ${fmt(end)}\r\nPGR reference line ${i}\r\n${zh}\r\n`)
   }
   fs.writeFileSync(file, blocks.join('\r\n'), 'utf8')
@@ -43,7 +43,7 @@ test('长 run 门禁：3200 cue 无 OOM、单块≤窗口60%、digest 保真不�
   try {
     const workflow = new CalibWorkflow({
       sourcePath,
-      mode: 'pgr',
+      mode: 'bi',
       workDir,
       memoryPath,
       engine: 'delegate',
@@ -63,7 +63,7 @@ test('长 run 门禁：3200 cue 无 OOM、单块≤窗口60%、digest 保真不�
     const cues = Array.from({ length: 40 }, (_, i) => ({
       cueIndex: i,
       timing: '00:00:01,000 --> 00:00:02,500',
-      lines: [`PGR reference line ${i}`, i % 40 === 3 ? '这是终极技能释放瞬间 PGR 名场面' : `第${i}句普通叙述内容`]
+      lines: [`PGR reference line ${i}`, i % 40 === 3 ? '这是咆哮波浪角色登场瞬间' : `第${i}句普通叙述内容`]
     }))
     for (let slice = 0; slice < CUE_COUNT / 40; slice += 1) {
       const part = cues
@@ -85,7 +85,7 @@ test('长 run 门禁：3200 cue 无 OOM、单块≤窗口60%、digest 保真不�
     assert.ok(latest, '缺少语义 digest 记录')
     assert.equal(latest.payload.stats.chunksDone, report.chunkCount)
     assert.ok(
-      latest.payload.confirmedTerms.some((term) => term.wrong === '终极技能' && term.canonical === '终结技'),
+      latest.payload.confirmedTerms.some((term) => term.wrong === '咆哮波浪' && term.canonical === '鸣潮'),
       'confirmed_terms 丢失接地术语'
     )
     const compacted = microcompact(latest.payload as never, 200)

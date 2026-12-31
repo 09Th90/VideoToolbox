@@ -127,6 +127,7 @@ _SYNC_MODE_CTX_TABLE = {"bi": "CONTEXT_MAP", "wuwa-ja": "JA_CONTEXT",
                         #   CONTEXT_MAP 兜底槽）。
                         "wuwa-40ko": "WW40KO_CONTEXT",
                         "wuwa-40ign": "WW40IGN_CONTEXT",
+                        "wuwa-40main2": "WW40MAIN2_CONTEXT",
                         # 2026-12-12 边狱公司×明日方舟联动解析片
                         "limbus-ak": "LIMBUS_AK_CONTEXT"}
 

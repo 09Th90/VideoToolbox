@@ -45,6 +45,8 @@ import {
 import {
   AgentProposer,
   CalibWorkflow,
+  HermesGatewayClient,
+  HermesProposer,
   MarkerProposer,
   NoopProposer,
   StdioCalibToolPort,
@@ -58,6 +60,8 @@ import {
   type CalibCue,
   type CalibProposer,
   type CalibToolPort,
+  type TermEvidenceDiagnostics,
+  type TermEvidenceStats,
   type WorkflowEvent
 } from '@vt/calib/workflow'
 import type {
@@ -76,6 +80,13 @@ import {
   resolveEffortForModel
 } from '@vt/shared'
 import { resolveBudgetMs } from './budget'
+
+/** 提议器后端选择：环境变量 VT_CALIB_PROPOSER_BACKEND 优先，其次 params.proposer.backend，默认 agent。 */
+function resolveProposerBackend(config: { backend?: string }): 'agent' | 'hermes' {
+  const env = (process.env.VT_CALIB_PROPOSER_BACKEND ?? '').trim().toLowerCase()
+  const chosen = env || String(config.backend ?? '').trim().toLowerCase()
+  return chosen === 'hermes' ? 'hermes' : 'agent'
+}
 
 interface HostJobRecord {
   status: CalibHostJobStatus
@@ -1070,6 +1081,8 @@ export class CalibHostService {
       text: string
       batches?: { total: number; ok: number; failed: number }
       errors?: string[]
+      stats?: TermEvidenceStats
+      diagnostics?: TermEvidenceDiagnostics
     }>
     /** 集群运行时成员绑定信息（写报告/事件，用于确认真正使用了不同成员）。 */
     cluster?: () => ClusterRuntimeInfo
@@ -1077,6 +1090,8 @@ export class CalibHostService {
     media?: () => MediaRuntimeInfo
     /** 独立全片证据网关的用量（单独计账，合并进报告总账）。 */
     globalEvidenceUsage?: () => Record<string, GatewayUsage>
+    /** 作业收尾回收（Hermes 网关客户端与临时 profile 等）；可选。 */
+    dispose?: () => Promise<void>
   } {
     const config = record.params.proposer
     if (!config || config.kind === 'noop') return { create: () => new NoopProposer() }
@@ -1087,6 +1102,74 @@ export class CalibHostService {
     const roles = config.ai?.roles
     if (!roles || !Object.keys(roles).length) {
       throw new Error('agent proposer 需要 ai.roles 配置（Main 服务端注入）')
+    }
+    // 2026-12-31：Hermes 后端（常驻网关 + 预置包）。默认 agent，可用 backend / VT_CALIB_PROPOSER_BACKEND 切换。
+    if (resolveProposerBackend(config) === 'hermes') {
+      const modelRole = roles.proposer ?? roles[Object.keys(roles)[0]]
+      if (!modelRole) throw new Error('hermes proposer 需要 proposer 模型配置（baseUrl / apiKey / model）')
+      const allowTools = config.evidenceTools ?? [...preset.toolAllowlist]
+      // 只暴露无会话状态、可独立运行的只读证据工具（srt_context / calib_check_candidate 依赖宿主 MCP 会话，跨进程不可用）。
+      const exposeTools = ['kb_lookup', 'web_search', 'web_fetch'].filter((name) => allowTools.includes(name))
+      const serverDir = path.dirname(record.params.python.serverPath)
+      const repoRoot = path.basename(serverDir) === 'python' ? path.dirname(serverDir) : process.cwd()
+      const presetDir =
+        config.hermes?.presetDir?.trim() ||
+        process.env.VT_CALIB_HERMES_PRESET?.trim() ||
+        path.join(repoRoot, 'hermes-preset', 'vt-calib')
+      const hermesExe =
+        config.hermes?.hermesExe?.trim() ||
+        process.env.VT_CALIB_HERMES_EXE?.trim() ||
+        process.env.VT_HERMES_EXE?.trim() ||
+        'hermes'
+      const workDir = record.status.workDir ?? path.join(this.workRoot, record.status.jobId)
+      const reasoningEffort =
+        config.hermes?.reasoningEffort?.trim() ||
+        config.customReasoningEffort?.trim() ||
+        modelRole.reasoningEffort ||
+        'medium'
+      const turnTimeoutMs = config.hermes?.turnTimeoutMs
+      const client = new HermesGatewayClient({
+        hermesExe,
+        presetDir,
+        ...(config.hermes?.profileRoot ? { profileRoot: config.hermes.profileRoot } : {}),
+        cwd: workDir,
+        python: {
+          exe: record.params.python.exe,
+          ...(record.params.python.argsPrefix ? { argsPrefix: record.params.python.argsPrefix } : {}),
+          serverPath: record.params.python.serverPath,
+          ...(record.params.python.cwd ? { cwd: record.params.python.cwd } : {}),
+          env: { ...(record.params.python.env ?? {}) }
+        },
+        model: {
+          baseUrl: modelRole.baseUrl,
+          model: modelRole.model,
+          apiKey: modelRole.apiKey,
+          reasoningEffort
+        },
+        exposeTools,
+        ...(config.hermes?.port ? { port: config.hermes.port } : {}),
+        ...(config.hermes?.startupTimeoutMs ? { startupTimeoutMs: config.hermes.startupTimeoutMs } : {}),
+        ...(turnTimeoutMs ? { turnTimeoutMs } : {}),
+        log: (line) => process.stderr.write(`[calib-host] ${line}\n`)
+      })
+      const proposers: HermesProposer[] = []
+      const create = (): CalibProposer => {
+        const proposer = new HermesProposer({
+          client,
+          style: preset.validationPolicy.style,
+          ...(turnTimeoutMs ? { turnTimeoutMs } : {})
+        })
+        proposers.push(proposer)
+        return proposer
+      }
+      return {
+        create,
+        dispose: async () => {
+          await Promise.all(proposers.map((item) => item.close().catch(() => undefined)))
+          await client.shutdown().catch(() => undefined)
+        },
+        media: () => mediaState
+      }
     }
     const clusterConfig = record.params.cluster
     const rawClusterMembers = clusterConfig?.enabled ? (clusterConfig.members ?? []) : []
@@ -1282,6 +1365,8 @@ export class CalibHostService {
       text: string
       batches?: { total: number; ok: number; failed: number }
       errors?: string[]
+      stats?: TermEvidenceStats
+      diagnostics?: TermEvidenceDiagnostics
     }> => {
       const gateway = new LlmGateway({ roles: { ...roles } })
       let report: Awaited<ReturnType<typeof collectGlobalTermEvidence>>
@@ -1314,7 +1399,9 @@ export class CalibHostService {
       return {
         text,
         ...(batches ? { batches } : {}),
-        ...(errors.length ? { errors } : {})
+        ...(errors.length ? { errors } : {}),
+        stats: report.stats,
+        ...(report.diagnostics ? { diagnostics: report.diagnostics } : {})
       }
     }
     return {
@@ -1484,6 +1571,7 @@ export class CalibHostService {
       record.status.updatedAt = now()
       this.emit(record, { type: 'job.failed', at: new Date().toISOString(), data: { error: message } })
     } finally {
+      await proposerRuntime.dispose?.().catch(() => undefined)
       if (record.port === enginePort) record.port = undefined
       await enginePort.close().catch(() => undefined)
     }

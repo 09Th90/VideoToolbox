@@ -18,10 +18,13 @@ import type { FeatureEventsApi } from '../../../app/feature-types'
 import type { LogEntry } from '../../../ui/primitives'
 import { nowClock } from '../../../lib/format'
 import { sendJobCommand, onJobEvent } from '../../../lib/job-controls'
+import { loadPersistedDir, savePersistedDir } from '../../../lib/persisted-dir'
 import { useToast } from '../../../ui/primitives'
 import { classifySpec, runSplit } from '../api'
 
 const LOG_LIMIT = 600
+/** 输出文件夹固定键：选过一次后重开应用 / 面板重新挂载都沿用同一目录。 */
+const OUT_DIR_KEY = 'split.outDir'
 
 export type SplitSpecMode = 'auto' | 'points' | 'durations'
 export type SplitRunMode = 'copy' | 'auto' | 'encode'
@@ -77,7 +80,11 @@ export function useSplitWorkspace({
   const [specText, setSpecText] = useState('')
   const [runMode, setRunMode] = useState<SplitRunMode>('auto')
   const [verify, setVerify] = useState<SplitVerifyMode>('quick')
-  const [outDir, setOutDir] = useState('')
+  const [outDir, setOutDirValue] = useState<string>(() => loadPersistedDir(OUT_DIR_KEY))
+  const setOutDir = useCallback((value: string): void => {
+    setOutDirValue(value)
+    savePersistedDir(OUT_DIR_KEY, value)
+  }, [])
 
   const [busy, setBusy] = useState(false)
   const [canceling, setCanceling] = useState(false)

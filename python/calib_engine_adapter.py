@@ -109,24 +109,67 @@ def engine() -> Any:
     return eng
 
 
+_MODE_WRAPPER_RE = re.compile(r"^(?:DETECT=|MODE=)+", re.I)
+_MODE_SIMPLE_FLAGS = {
+    "ak": "--ak", "endo": "--endo", "zho": "--zho", "pgr": "--pgr",
+    "limbus": "--limbus", "pbz": "--pbz", "wwoc": "--wwoc", "react": "--react",
+    "fix-en": "--fix-en",
+}
+
+
+def clean_mode_text(mode: str) -> str:
+    """剥离壳层包装（DETECT= / MODE= 前缀、--mode、前导 --），不做注册表判定。
+
+    兼容历史 bug 产出的 'DETECT=bi'、'mode wuwa-bi'、'--mode ak-ja' 等字符串。
+    注意：只用于知识库作用域/查询入口；会话身份 session.mode 由调用方保持原值。
+    """
+    raw = str(mode or "").strip()
+    for _ in range(4):
+        prev = raw
+        raw = _MODE_WRAPPER_RE.sub("", raw).strip()
+        if raw.startswith("--"):
+            rest = raw[2:].strip()
+            if rest.lower().startswith(("mode ", "mode=")):
+                rest = re.sub(r"^mode[\s=]+", "", rest, flags=re.I).strip()
+            raw = rest
+        elif raw.lower().startswith(("mode ", "mode=")):
+            raw = re.sub(r"^mode[\s=]+", "", raw, flags=re.I).strip()
+        if raw == prev:
+            break
+    return raw
+
+
+def normalize_kb_mode(mode: str, default: str = "bi") -> str:
+    """把壳模式字符串归一为 MODE_REGISTRY 可用的 KB 模式键（wuwa-bi 等别名归 bi）。"""
+    raw = clean_mode_text(mode)
+    if not raw:
+        return default
+    low = raw.lower()
+    if low in ("wuwa-bi", "wuwa", "ww"):
+        return "bi"
+    engine()  # 确保 engine/src 已加入 sys.path
+    from calib_core.data.modes import MODE_REGISTRY, normalize_mode  # noqa: PLC0415
+
+    if raw in MODE_REGISTRY:
+        return raw
+    if low in MODE_REGISTRY:
+        return low
+    mapped = normalize_mode(low) or normalize_mode(raw)
+    if str(mapped or "").lower() in ("wuwa-bi", "wuwa", "ww"):
+        return "bi"
+    return str(mapped or default)
+
+
 def mode_key_of(mode: str) -> str:
-    """壳模式字符串 → 引擎模式键。'--' 旗标原样；裸键按子键/顶层旗标归一。"""
-    eng = engine()
-    flag = (mode or "").strip()
-    if not flag:
-        return eng._mode_key_of("")
-    if flag.startswith("--"):
-        return eng._mode_key_of(flag)
-    if "-" in flag:
-        return eng._mode_key_of(f"--mode {flag}")
-    return eng._mode_key_of(f"--{flag}")
+    """壳模式字符串 → 干净引擎/KB 模式键（不拼 '--mode'，避免切出 'mode xxx'）。"""
+    return normalize_kb_mode(mode, default="bi")
 
 
 def mode_flag_of(mode: str) -> str:
-    flag = (mode or "").strip()
-    if not flag or flag.startswith("--"):
-        return flag
-    return f"--mode {flag}" if "-" in flag else f"--{flag}"
+    if not clean_mode_text(mode):
+        return ""
+    key = mode_key_of(mode)
+    return _MODE_SIMPLE_FLAGS.get(key, f"--mode {key}")
 
 
 def parse(path: str | Path) -> dict[str, Any]:
@@ -166,32 +209,44 @@ def script_path() -> Path | None:
     return script if script.is_file() else None
 
 
-def entities(mode_key: str) -> list[dict[str, Any]]:
-    """kb-export --json 载入对象级实体（进程内按模式缓存）。脚本缺失时返回 []。"""
-    if mode_key in _ENTITIES_CACHE:
-        return _ENTITIES_CACHE[mode_key]
-    script = script_path()
-    result: list[dict[str, Any]] = []
-    if script is not None:
-        with tempfile.TemporaryDirectory(prefix="vt-kb-") as tmp:
-            out = Path(tmp) / "kb.json"
-            try:
-                completed = subprocess.run(
-                    [sys.executable, str(script), "kb-export", "--json", "--mode", mode_key, "--out", str(out)],
-                    capture_output=True,
-                    text=True,
-                    timeout=60,
-                    check=False,
-                    cwd=str(script.parent),
-                )
-                if completed.returncode == 0 and out.is_file():
-                    payload = json.loads(out.read_text(encoding="utf-8-sig"))
-                    if isinstance(payload, list):
-                        result = [e for e in payload if isinstance(e, dict)]
-            except Exception:  # noqa: BLE001 - KB 载入失败按空实体处理，build_rules 会显式告警
-                result = []
-    _ENTITIES_CACHE[mode_key] = result
+_MODE_ENTITIES_CACHE: dict[str, list[dict[str, Any]]] = {}
+
+
+def mode_entities(mode_key: str) -> list[dict[str, Any]]:
+    """进程内 _mode_export_entities（与 kb-export --json 同源同排序），按归一模式键缓存。
+
+    不走子进程 + 临时目录，也不依赖 script_path()（避免 _ENGINE_ROOT 未初始化把 [] 永久缓存）。
+    """
+    key = normalize_kb_mode(mode_key, default="bi")
+    if key in _MODE_ENTITIES_CACHE:
+        return _MODE_ENTITIES_CACHE[key]
+    engine()
+    from calib_core.kb import _mode_export_entities  # noqa: PLC0415
+
+    try:
+        raw = _mode_export_entities(key)
+        result = sorted(
+            (e for e in raw if isinstance(e, dict)),
+            key=lambda e: (-len(e.get("variants") or []), str(e.get("canonical") or "")),
+        )
+    except Exception:  # noqa: BLE001 - KB 载入失败按空实体处理，调用方显式降级
+        result = []
+    _MODE_ENTITIES_CACHE[key] = result
+    _ENTITIES_CACHE[key] = result
     return result
+
+
+def entities(mode_key: str) -> list[dict[str, Any]]:
+    """载入对象级实体（进程内缓存；与 kb-export 同源同序）。"""
+    return mode_entities(mode_key)
+
+
+def compile_latin_alternation(pairs: list[tuple[str, Any]], boundary: bool = True) -> tuple[Any, dict[str, list[Any]]]:
+    """复用 calib_core.kb._audit_build_alt 构建长键优先的拉丁词边界交替正则（大小写敏感）。"""
+    engine()
+    from calib_core.kb import _audit_build_alt  # noqa: PLC0415
+
+    return _audit_build_alt(pairs, boundary=boundary)
 
 
 def _proper_name(value: Any) -> bool:
@@ -379,11 +434,92 @@ def audit_omission(cues: list[Any], committed: dict[int, str]) -> list[dict[str,
             reason = f"英文 {len(ref.split())} 词而中文仅 {cjk} 个汉字"
         if not reason:
             continue
-        findings.append({
-            "kind": "omission_suspect",
-            "nums": [int(cue.num)],
-            "detail": f"疑似漏译（{reason}）：{zh.strip()[:60] or '（空）'} / EN: {ref[:80]}",
-        })
+            findings.append({
+                "kind": "omission_suspect",
+                "nums": [int(cue.num)],
+                "detail": f"疑似漏译（{reason}）：{zh.strip()[:60] or '（空）'} / EN: {ref[:80]}",
+            })
+    return findings
+
+
+_ANCHOR_GAP_CACHE: dict[str, tuple[Any, dict[str, list[str]]]] = {}
+
+
+def _anchor_gap_table(mode_key: str) -> tuple[Any, dict[str, list[str]]]:
+    """本模式生效实体的完整英文短语锚点表（CJK 官方名专用；不拆 ctx 单词碎片）。"""
+    if mode_key in _ANCHOR_GAP_CACHE:
+        return _ANCHOR_GAP_CACHE[mode_key]
+    from calib_core.kb import _AUDIT_STOP  # noqa: PLC0415
+
+    stop_lower = {str(s).lower() for s in _AUDIT_STOP}
+    pairs: list[tuple[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for e in mode_entities(mode_key):
+        canon = str(e.get("canonical") or "").strip()
+        if not canon or not re.search(r"[\u3400-\u9fff]", canon):
+            # 拉丁官方名（如 Corey / Silent Street 807）在中文行保留拉丁合法，不报缺口
+            continue
+        raw_en = str(e.get("en") or "")
+        for part in re.split(r"[/,;]", raw_en):
+            nm = " ".join(part.strip().split())
+            if not nm or not re.fullmatch(r"[A-Za-z][A-Za-z'\- ]*", nm):
+                continue
+            words = nm.split()
+            if len(words) >= 2:
+                if len(nm) < 5:
+                    continue
+            elif len(nm) < 6 or nm.lower() in stop_lower:
+                continue
+            key = (nm, canon)
+            if key not in seen:
+                seen.add(key)
+                pairs.append(key)
+    rx, idx = compile_latin_alternation(pairs, boundary=True)
+    norm_idx = {k: [str(x) for x in vals] for k, vals in (idx or {}).items()}
+    val = (rx, norm_idx)
+    _ANCHOR_GAP_CACHE[mode_key] = val
+    return val
+
+
+def audit_anchor_gap(cues: list[Any], committed: dict[int, str], mode: str) -> list[dict[str, Any]]:
+    """参考行命中本模式实体完整英文锚点、但中文行未出现对应官方名的漏校候选。
+
+    - 大小写敏感 + 拉丁词边界：'midnight' 不撞 'Midnight'，'Ru' 不撞 'Rustbound'；
+    - 同一锚点关联多个候选官方名时，任一已在中文行出现即放过；
+    - 每 cue 按锚点长度优先最多报 2 项；kind 复用 term_missed 供 runner 现有修补链消费。
+    """
+    mode_key = mode_key_of(mode)
+    try:
+        rx, idx = _anchor_gap_table(mode_key)
+    except Exception:  # noqa: BLE001 - 引擎/calib_core 不可用时降级为空，不阻断终审
+        return []
+    if rx is None:
+        return []
+    findings: list[dict[str, Any]] = []
+    for cue in cues:
+        ref = str(getattr(cue, "ref_line", "") or "")
+        if not ref:
+            continue
+        zh = _cue_zh_text(cue, committed)
+        if not zh.strip():
+            continue
+        hits: dict[str, str] = {}
+        for m in rx.finditer(ref):
+            lit = m.group(0)
+            cans = list(dict.fromkeys(idx.get(lit, [])))
+            if not cans or any(c in zh for c in cans):
+                continue
+            for canon in cans:
+                hits.setdefault(canon, lit)
+        ordered = sorted(hits.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:2]
+        for canon, lit in ordered:
+            findings.append({
+                "kind": "term_missed",
+                "nums": [int(cue.num)],
+                "detail": f"参考行锚点「{lit}」未在中文行出现对应官方名「{canon}」（漏校候选）｜中文：{zh.strip()[:50]}",
+                "anchor": lit,
+                "official": canon,
+            })
     return findings
 
 

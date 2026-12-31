@@ -10,7 +10,7 @@ import shutil
 import sys
 import unicodedata
 from ._doc import USAGE_DOC
-from .data.modes import AK_INFO, AK_KO_INFO, ARCAK_AMIYA_INFO, ARCAK_AMIYA_OVERRIDES_SRC, ENDO_INFO, KO_INFO, MODE_REGISTRY, PGR_INFO, PGR_OVERRIDES_SRC, WWOC_INFO, WW38_INFO, WW38_OVERRIDES_SRC, WW38B_INFO, WW38B_OVERRIDES_SRC, WW38H_INFO, WW38H_OVERRIDES_SRC, WW38_J_INFO, WW38_J_OVERRIDES_SRC, WW40_INFO, WW40_OVERRIDES_SRC, WW40IGN_INFO, WW40IGN_OVERRIDES_SRC, WW40JA_INFO, WW40JA_OVERRIDES_SRC, WW40KO_INFO, WW40KO_OVERRIDES_SRC, WW40REVEAL_INFO, WW40REVEAL_OVERRIDES_SRC, WW40SP_INFO, WW40SP_OVERRIDES_SRC, WW40ANNA_INFO, WW40ANNA_OVERRIDES_SRC, WUSOL_INFO, WUSOL_OVERRIDES_SRC, WUWAALL_INFO, WUWAALL_OVERRIDES_SRC, ZHO_INFO, _MODE_FLAGS, _RERUN, normalize_mode
+from .data.modes import AK_CC5_INFO, AK_CC5_OVERRIDES_SRC, AK_INFO, AK_KO_INFO, AKTHIRTEEN_INFO, AKTHIRTEEN_OVERRIDES_SRC, AK_VTUBER_INFO, AK_VTUBER_OVERRIDES_SRC, AK_VTUBER1_INFO, AK_VTUBER1_OVERRIDES_SRC, ARCAK_AMIYA_INFO, ARCAK_AMIYA_OVERRIDES_SRC, ENDO_INFO, GACHA_SAME_INFO, GACHA_SAME_OVERRIDES_SRC, KO_INFO, MODE_REGISTRY, PGR_INFO, PGR_OVERRIDES_SRC, WWOC_INFO, WW38_INFO, WW38_OVERRIDES_SRC, WW38B_INFO, WW38B_OVERRIDES_SRC, WW38H_INFO, WW38H_OVERRIDES_SRC, WW38_J_INFO, WW38_J_OVERRIDES_SRC, WW40_INFO, WW40_OVERRIDES_SRC, WW40IGN_INFO, WW40IGN_OVERRIDES_SRC, WW40JA_INFO, WW40JA_OVERRIDES_SRC, WW40KO_INFO, WW40KO_OVERRIDES_SRC, WW40MAIN2_INFO, WW40MAIN2_OVERRIDES_SRC, WW40REVEAL_INFO, WW40REVEAL_OVERRIDES_SRC, WW40SP_INFO, WW40SP_OVERRIDES_SRC, WW40ANNA_INFO, WW40ANNA_OVERRIDES_SRC, WW40HEART_INFO, WW40HEART_OVERRIDES_SRC, WW40CHANGES_INFO, WW40CHANGES_OVERRIDES_SRC, WW40HERE_INFO, WW40HERE_OVERRIDES_SRC, WW40YEHAW_INFO, WW40YEHAW_OVERRIDES_SRC, WW40CRIED_INFO, WW40CRIED_OVERRIDES_SRC, WUWAIGN_INFO, WUWAIGN_OVERRIDES_SRC, WUSOL_INFO, WUSOL_OVERRIDES_SRC, WUWAALL_INFO, WUWAALL_OVERRIDES_SRC, ZHO_INFO, _MODE_FLAGS, _RERUN, normalize_mode
 from .engine import _load_override_tsv, process
 from .coldstart import _cmd_coldstart, _cmd_terms_ingest
 from .format import _cmd_flow, _cmd_length, _cmd_rewrap, _cmd_stabilize
@@ -147,6 +147,8 @@ def main_argv(argv=None):
     names = {"bi": "中英双语 (BILINGUAL_TERMS + CONTEXT_MAP + WORD_MAP)" + (
                  " + 《拒绝等待》侧车 {} 条（整行覆盖）".format(len(bi_override) if bi_override else 0) if "akcnw" in rerun_active else
                  " + 莉莉主题曲侧车 {} 条（整行覆盖）".format(len(bi_override) if bi_override else 0) if "lilyep" in rerun_active else
+                 " + 莉莉 EP《Lily Grace》侧车 {} 条（整行覆盖）".format(len(bi_override) if bi_override else 0) if "lilygrace" in rerun_active else
+                 " + 明日方舟《午夜钟敲十三下》反应侧车 {} 条（整行覆盖）".format(len(bi_override) if bi_override else 0) if "akthirteen" in rerun_active else
                  " + 3.8 主题曲侧车 {} 条（整行覆盖）".format(len(bi_override) if bi_override else 0) if "bqt" in rerun_active else
                  " + 公测PV侧车 {} 条（整行覆盖）".format(len(bi_override) if bi_override else 0) if "wuwaftw" in rerun_active else
                  " + BNB 291 侧车 {} 条（整行覆盖）".format(len(bi_override) if bi_override else 0) if "bnb2" in rerun_active else
@@ -169,6 +171,8 @@ def main_argv(argv=None):
                  len(bi_override) if bi_override else 0),
              "wuwa-40pv": "鸣潮-4.0新地区PV (KO_TERMS + WW40PV_CONTEXT + 侧车 {} 条)".format(
                  len(bi_override) if bi_override else 0),
+             "wuwa-40main2": "鸣潮-4.0主线第2部分韩语 (KO_TERMS + WW40MAIN2_CONTEXT + 侧车 {} 条)".format(
+                 len(bi_override) if bi_override else 0),
              "wuwa-40reveal": "鸣潮-4.0新联邦实机 (BILINGUAL_TERMS + CONTEXT_MAP + 侧车 {} 条)".format(
                  len(bi_override) if bi_override else 0),
              "wuwa-40anim": "鸣潮-4.0IGN实机reaction (BILINGUAL_TERMS + CONTEXT_MAP + 侧车 {} 条)".format(
@@ -178,6 +182,18 @@ def main_argv(argv=None):
              "wuwa-40sp": "鸣潮-4.0前瞻通讯 (BILINGUAL_TERMS + CONTEXT_MAP + 侧车 {} 条)".format(
                  len(bi_override) if bi_override else 0),
              "wuwa-40anna": "鸣潮-4.0安娜直播reaction (BILINGUAL_TERMS + CONTEXT_MAP + 侧车 {} 条)".format(
+                 len(bi_override) if bi_override else 0),
+             "wuwa-40heart": "鸣潮-4.0沙多里斯主题曲reaction (BILINGUAL_TERMS + CONTEXT_MAP + 侧车 {} 条)".format(
+                 len(bi_override) if bi_override else 0),
+             "wuwa-ign": "鸣潮-IGN专访reaction (BILINGUAL_TERMS + CONTEXT_MAP + 侧车 {} 条)".format(
+                 len(bi_override) if bi_override else 0),
+             "wuwa-40changes": "鸣潮-4.0ChangesEverything reaction (BILINGUAL_TERMS + CONTEXT_MAP + 侧车 {} 条)".format(
+                 len(bi_override) if bi_override else 0),
+             "wuwa-40here": "鸣潮-4.0HERE WE GO reaction (BILINGUAL_TERMS + CONTEXT_MAP + 侧车 {} 条)".format(
+                 len(bi_override) if bi_override else 0),
+             "wuwa-40yehaw": "鸣潮-4.0YEE-HAW reaction (BILINGUAL_TERMS + CONTEXT_MAP + 侧车 {} 条)".format(
+                 len(bi_override) if bi_override else 0),
+             "wuwa-40cried": "鸣潮-4.0主线第2部分reaction (BILINGUAL_TERMS + CONTEXT_MAP + 侧车 {} 条)".format(
                  len(bi_override) if bi_override else 0),
              "wuwa-showcase": "鸣潮-全角色战斗演示 (BILINGUAL_TERMS ∪ WWSHOWCASE_TERMS + 侧车 {} 条)".format(
                  len(bi_override) if bi_override else 0),
@@ -192,6 +208,18 @@ def main_argv(argv=None):
              "ak": "明日方舟本体 (AK_TERMS + AK_CONTEXT)",
              # 2026-12-18 kukkikaze《The Story of Meeting Lowlight, The Face of Arknights》（525 条终稿侧车）。
              "ak-lowlight": "明日方舟-海猫见面记 (AK_TERMS + AK_CONTEXT + 侧车 {} 条)".format(
+                 len(bi_override) if bi_override else 0),
+             # 2026-12-24 《Vtuber first impressions of Arknights character designs and making a tier list》（2716 条终稿侧车）。
+             "ak-vtuber": "明日方舟-VTuber看设计排梯度 (AK_TERMS + AK_CONTEXT + 侧车 {} 条)".format(
+                 len(bi_override) if bi_override else 0),
+             # 2026-12-26 《Vtuber first impressions…》首期（2559 条终稿侧车）。
+             "ak-vtuber1": "明日方舟-VTuber看设计排梯度(首期) (AK_TERMS + AK_CONTEXT + 侧车 {} 条)".format(
+                 len(bi_override) if bi_override else 0),
+             # 2026-12-26 明日方舟 危机合约 #5「涤墨作战」620分 韩语实况（891 条终稿侧车）。
+             "ak-cc5": "明日方舟-危机合约#5实况 (AK_TERMS + AK_CONTEXT + 侧车 {} 条)".format(
+                 len(bi_override) if bi_override else 0),
+             # 2026-12-26 《I Thought All Gacha Games Were the Same... I Was Wrong》二校（3590 条终稿侧车）。
+             "gachasame": "抽卡游戏都一样？二校 (BILINGUAL_TERMS + CONTEXT_MAP + 侧车 {} 条)".format(
                  len(bi_override) if bi_override else 0),
              "ak-ko": "明日方舟-韩语 (AK_KO_TERMS + AK_KO_CONTEXT)",
              # 2026-12-04 新增：OST 人声曲世界杯 64강 2부（ko_zh 版式 + 逐 cue 侧车整行覆盖）
@@ -211,6 +239,9 @@ def main_argv(argv=None):
                  len(bi_override) if bi_override else 0),
              # 2026-12-08 新增：《More Developers Should Learn From Endfield》英文评述片（296 cue）
              "endo-moredev": "终末地-开发者应向终末地学习 (ENDFIELD_BI_TERMS + ENDFIELD_BI_CONTEXT + 侧车 {} 条)".format(
+                 len(bi_override) if bi_override else 0),
+             # 2026-12-26 新增：终末地 2.0 前瞻问答 reaction《A Bigger, Unfiltered Pre-2.0 Q&A Discussion》（1985 cue）
+             "endo-qa": "终末地-2.0前瞻问答 (ENDFIELD_BI_TERMS + ENDFIELD_BI_CONTEXT + 侧车 {} 条)".format(
                  len(bi_override) if bi_override else 0),
              "endo-ko": "终末地-韩语 (ENDFIELD_KO_TERMS)",
              "pgr": "战双帕弥什 (PGR 侧车整行覆盖, {} 条)".format(len(pgr_override) if pgr_override else 0),

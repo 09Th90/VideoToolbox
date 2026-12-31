@@ -91,7 +91,7 @@ test('一校提示词：标注第 1 轮，不带二校约束', () => {
   assert.doesNotMatch(messages[0].content, /本轮是二校/)
 })
 
-test('二校提示词：标注第 2 轮与起点，全片逐句核查、不得重做一校', () => {
+test('二校提示词：标注第 2 轮与起点，允许在一校基础上继续校准或回退', () => {
   const secondPass: ProposeInput = {
     ...input(),
     calibRound: 2,
@@ -99,17 +99,17 @@ test('二校提示词：标注第 2 轮与起点，全片逐句核查、不得�
     previousChanges: [{ cueKey: 's1:1', cueIndex: 1, text: '你好。', textHash: 'h1' }]
   }
   const messages = buildLlmProposePrompt(secondPass, 'rewrite')
-  assert.match(messages[0].content, /本轮是二校/)
-  assert.match(messages[0].content, /禁止为了「更好听」重写/)
-  assert.match(messages[0].content, /对当前块每一条 cue 逐句核查/)
-  assert.match(messages[0].content, /不得整块跳过/)
+  assert.match(messages[0].content, /二校参考（R2：一校稿 → 二校稿）/)
+  assert.match(messages[0].content, /可以按你的判断修改或回退此前改动/)
+  assert.match(messages[0].content, /可逐句参考专名写法/)
+  assert.doesNotMatch(messages[0].content, /禁止为了「更好听」重写/)
   assert.match(messages[1].content, /【本轮】第 2 轮 · 二校（R2，起点：D:\\原片\\demo\\ep01\.zh\.calib\.srt）/)
-  assert.match(messages[1].content, /【已确认改动（只读硬约束，禁止改写\/回退）】/)
+  assert.match(messages[1].content, /【上一轮已保存的改动（仅供参考，可继续修改或回退）】/)
 })
 
 test('块内校验重试与校准轮次分开表达，不会把重试说成「第 2 轮」', () => {
   const retry: ProposeInput = { ...input(), round: 1 }
   const messages = buildLlmProposePrompt(retry, 'rewrite')
   assert.match(messages[1].content, /【本轮】第 1 轮/)
-  assert.match(messages[1].content, /块内校验尝试】第 2 次/)
+  assert.match(messages[1].content, /【块内尝试】第 2 次/)
 })

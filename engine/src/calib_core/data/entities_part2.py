@@ -2566,14 +2566,18 @@ ENTITIES_PART2 = [
                 "Kekvin 七周年实机视频 #7/#19/#40）。谷翻把 Chaos 直译成「混沌」，"
                 "「混沌」是正常中文词，禁 variants/裸键，只走 PGR_EN_CONTEXT 的 \\bChaos\\b 英文锚定。"),
     Entity("空属性", modes=("pgr-en",), en="Nihil", category="属性/战双帕弥什",
+           variants=("Nihil",),
            note="PGR 角色属性「空」（英文 Nihil）。2026-12-18 七周年实机画面叠字铁证作 "
                 "'A nihil originator'，ASR 把 nihil 误听成 Nier，谷翻/二校误落「一个尼尔」"
                 "「来自《尼尔》的」。勿与正经《尼尔》联动混淆；英文 ASR 规整见 "
-                "EN_ASR_SPLIT_FIXES 的 a Nier→a Nihil，中文纠错走 PGR_EN_CONTEXT。"),
+                "EN_ASR_SPLIT_FIXES 的 a Nier→a Nihil，中文纠错走 PGR_EN_CONTEXT。"
+                "2026-12-26 三校：`PGR Just Raised the Bar for Older Gacha Games` 把 Nihil "
+                "原样留在中文行 4 处（#223/#225/#228/#229）；裸键 Nihil（拉丁词）→空属性，"
+                "锚定规则再把「空属性 起源者」收成「空属性·源质型角色」。"),
     Entity("源质", modes=("pgr-en",), en="Originator", category="角色类型/战双帕弥什",
            note="PGR 角色类型「源质」（英文 Originator，如卡俄斯 S「源质」）。"
                 "'a nihil originator' 官方中文表述＝空属性·源质型角色；"
-                "谷翻/二校把 Originator 误作「创始者」，禁裸键（「创始者」是正常中文词），"
+                "谷翻/二校把 Originator 误作「创始者」「起源者」，禁裸键（两者都是正常中文词），"
                 "只走 PGR_EN_CONTEXT 的 \\boriginator\\b 英文锚定。"),
     Entity("伊什梅尔", modes=("pgr-en",), category="角色/战双帕弥什",
            variants=("以实玛利",),
@@ -3165,5 +3169,160 @@ ENTITIES_PART2 = [
            variants=("The Game Awards", "Game Awards"),
            note="The Game Awards 中文通称 TGA；本片中文行已用 TGA，"
                 "本条只清理未来片源残留英文。"),
+
+    # ============================================================
+    # 2026-12-26 《PGR Just Raised the Bar for Older Gacha Games》三校（Glaivekiyo，397 cue，中上英下）
+    #   官方依据：库洛《战双帕弥什》七周年版本「愿你生于明日」更新公告（biligame 2026-12-17）、
+    #   TapTap 7 周年前瞻速览、库街区/官方微博角色与涂装页、Google Play 官方英文更新条目逐项对齐：
+    #     角色 卡俄斯/露西亚·誓焰(Pyroath)/薇拉·灼惘(Geiravor)/神威·不落日(Aeternion)/
+    #       比安卡·晖暮(Crepuscule)/海伦汀·安魂(Helentine: Lacrimosa)/露西亚·逆冕(Inverse Crown)/
+    #       洁塔薇(Jettavee)/蜜莉恩(Miriam)；旧名对照 Lee=里、Kowloong=九龙、Chrome=库洛姆。
+    #     涂装 众生巡礼(Odyssey of All Beings)/拭剑问尘(The Sword's Reflection)/
+    #       硬核侍礼(Hardcore Service)/泛用式·终 异色涂装(Alternate Coating)；
+    #     玩法 超链协阵(Hyperlink Array)/星间飞驰(Stellar Rush)/绯夜铸色时(Wrought in Crimson)；
+    #     术语 空属性(Nihil)/源质型(Originator)/紊乱效应(Disruption)/湮灭型(Annihilator)/
+    #       独域机体(Uniframe)/法奥斯学院(FOS College)/污染模因(memetic contamination)；
+    #     版本 愿你生于明日(Let There Be Tomorrow)/长路归航(Homecoming Voyage)。
+    #   ⚠ 只挂 pgren（跨作同位词不进公共表）；通用中文词（瓦解/歼灭型/授格者/模因污染/
+    #     替换涂装/薇拉·加内特/瓦伦丁/李）一律走 ark.py PGR_EN_CONTEXT 的英文参考行锚定。
+    # ============================================================
+    Entity("愿你生于明日", modes=("pgr-en",), en="Let There Be Tomorrow",
+           category="作品/版本/战双帕弥什", variants=("愿明日降临",),
+           note="七周年版本官方中文「愿你生于明日」（主线剧情同名；2026-12-17 上线）。"
+                "英文 Let There Be Tomorrow 直译的「愿明日降临」是谷翻/二校错形。本片 #43。"),
+    Entity("众生巡礼", modes=("pgr-en",), en="Odyssey of All Beings",
+           category="涂装/战双帕弥什", variants=("万物奥德赛",),
+           note="卡俄斯伴生特效涂装官方中文「众生巡礼」（七周年版本公告；ASR 常作 "
+                "Odyssey of All Beings/SFX coding）。本片 #276-277 误作「万物奥德赛」。"),
+    Entity("拭剑问尘", modes=("pgr-en",), en="The Sword's Reflection",
+           category="涂装/战双帕弥什", variants=("剑之倒影",),
+           note="露西亚·逆冕全语音剧情特效涂装官方中文「拭剑问尘」（七周年公告；配套主界面场景"
+                "「一剑祇心」）。本片 #284 误作「剑之倒影」。"),
+    Entity("硬核侍礼", modes=("pgr-en",), en="Hardcore Service",
+           category="涂装/战双帕弥什", variants=("硬核服务",),
+           note="海伦汀·安魂特效涂装官方中文「硬核侍礼」（七周年公告；女仆装）。"
+                "本片 #303 误作「硬核服务」。"),
+    Entity("长路归航", modes=("pgr-en",), en="Homecoming Voyage",
+           category="作品/版本/战双帕弥什", variants=("归乡航程",),
+           note="6.5 周年版本官方中文「长路归航」（2026-06-02；露西亚·逆冕登场）。"
+                "本片 #373「白色燕尾服」即该版本剧情；误作「归乡航程」。"),
+    Entity("星间飞驰", modes=("pgr-en",), en="Stellar Rush",
+           category="玩法/战双帕弥什", variants=("Stella Rush", "Stellar Rush"),
+           note="七周年回归玩法官方中文「星间飞驰」（2.0 竞猜：队伍对抗/赛事快报/直播打赏/"
+                "解说/聊天室）。官方英文 Stellar Rush，本片英文 ASR 作 Stella Rush，中文行残留拉丁，"
+                "误校为 2.0 回归。"),
+    Entity("超链协阵", modes=("pgr-en",), en="Hyperlink Array",
+           category="玩法/战双帕弥什", variants=("Hyperlink Array",),
+           note="联机合作战斗玩法官方中文「超链协阵」（七周年公告；新 Boss/可操作角色/角色天赋/"
+                "排位模式）。本片 #329 中文行残留拉丁 Hyperlink Array。"),
+    Entity("绯夜铸色时", modes=("pgr-en",), en="Wrought in Crimson",
+           category="玩法/战双帕弥什", variants=("Route in Crimson", "Wrought in Crimson"),
+           note="卡俄斯主题混色休闲玩法官方中文「绯夜铸色时」（七周年公告；调配色彩/重铸雕塑）。"
+                "官方英文 Wrought in Crimson，本片英文 ASR 作 Route in Crimson，中文行残留拉丁，"
+                "误作以卡俄斯为主题的休闲玩法。"),
+    Entity("洁塔薇", modes=("pgr-en",), en="Jettavee", category="角色/战双帕弥什",
+           variants=("Jettavee", "Jatavi", "贾塔维", "贾塔薇", "加塔维", "杰塔薇"),
+           note="官方中文=洁塔薇（机体「洁塔薇·破晓」；7 周年前瞻公布新机体方向）。"
+                "PGR_EN_TERMS 既有 Jatavi→洁塔薇；本片 #354 中文行残留拉丁 Jettavee。"),
+    Entity("蜜莉恩", modes=("pgr-en",), en="Miriam", category="角色/战双帕弥什",
+           variants=("Miriam", "米里亚姆", "米丽亚姆"),
+           note="7 周年前瞻公布的新角色官方中文=蜜莉恩；本片 #358 误作「米里亚姆」"
+                "（PGR7_TERMS 已有同形映射，本表补 pgren 侧）。"),
+    Entity("神威·不落日", modes=("pgr-en",), en="Kamui: Aeternion", category="机体/战双帕弥什",
+           variants=("Aeternion", "Aeturnion", "艾特尼昂", "神威·艾特尼昂"),
+           note="神威·不落日（S 级火属性，七周年「疾炎研发」卡池主推）。官方英文 Aeternion；"
+                "本片英文 ASR 作 Aeturnion、二校中文作「神威·艾特尼昂」。"
+                "2026-12-26 三校把 PGR_EN_TERMS 的 Aeternion 目标由「不落日」补全为「神威·不落日」，"
+                "并新增 Aeturnion、艾特尼昂、神威·艾特尼昂 变体；二校 #153「主打神威·艾特尼昂」"
+                "由长键整串替换→「主打神威·不落日」，与三校终稿逐字一致。"),
+    Entity("灼惘", modes=("pgr-en",), en="Vera: Geiravor", category="机体/战双帕弥什",
+           variants=("Geiravor",),
+           note="薇拉·灼惘（S 级火属性增幅型，七周年「疾炎手册」免费赠送；官方英文 Vera: Geiravor）。"
+                "本片英文 ASR 把 Geiravor 听成 Vera Garnet，二校误作「薇拉·加内特」——"
+                "「薇拉·加内特」是正常音译串，禁裸键，只走 PGR_EN_CONTEXT 的 \\bVera (Garnet|Geiravor)\\b "
+                "英文锚定（同 cue 命中）。⚠ Vera: Garnet 另有其人=薇拉·绯耀，勿混。"),
+    Entity("晖暮", modes=("pgr-en",), en="Bianca: Crepuscule", category="机体/战双帕弥什",
+           variants=("Crepuscule", "Crespuscule", "克雷斯普斯库尔"),
+           note="比安卡·晖暮（S 级，2025-07「覆海归途」版本；官方英文 Crepuscule）。"
+                "本片英文 ASR 作 Crespuscule，二校按音译误作「克雷斯普斯库尔」；"
+                "7 日登录赠送「泛用式·终 异色涂装」。"),
+    Entity("逆冕", modes=("pgr-en",), en="Lucia: Inverse Crown", category="机体/战双帕弥什",
+           variants=("Inverse Crown", "Invert Crown", "逆冠", "逆转之冠"),
+           note="露西亚·逆冕（S 级，6.5 周年「长路归航」版本；官方英文 Lucia: Inverse Crown）。"
+                "本片英文 ASR 作 Invert Crown（跨 #283/#284 两条），中文行残留拉丁；"
+                "官方中文机体名「露西亚·逆冕」，不取日文汉字「逆冠」。"),
+    Entity("海伦汀", modes=("pgr-en",), en="Helentine: Lacrimosa", category="角色/战双帕弥什",
+           note="海伦汀·安魂（S 级雷属性增幅型，2026-07「孑念空行」；官方英文 Helentine: Lacrimosa，"
+                "PGR_EN_TERMS 既有 Helentine/Galentine 等变体）。本片 #302 英文 ASR 把 Helentine "
+                "听成 Valentine、二校误作「瓦伦丁·安魂」；「瓦伦丁」是正常音译词，禁裸键，"
+                "只走 PGR_EN_CONTEXT 的 Valentine/Helentine + Lacrimosa 同句锚定。"),
+    Entity("法奥斯学院", modes=("pgr-en",), en="FOS College", category="地点/战双帕弥什",
+           variants=("FOS学院", "FOS 学院", "FOS College", "FOS Academy"),
+           note="空中花园军事院校官方中文=法奥斯学院（亦作「法奥斯士官学校 / 法奥斯军事学院」）。"
+                "本片 #282「指挥官在 FOS 学院时穿的制服」残留拉丁 FOS；禁裸键 FOS/学院。"),
+    Entity("污染模因", modes=("pgr-en",), en="memetic contamination", category="设定/战双帕弥什",
+           note="七周年主线核心术语官方中文=「污染模因」（名词前置；剧情：污染模因被亚利乌斯放出）。"
+                "本片 #259 误作「模因污染」；该词是通用科幻词，禁裸键，只走 PGR_EN_CONTEXT 英文锚定。"),
+    Entity("紊乱", modes=("pgr-en",), en="Disruption", category="效应/战双帕弥什",
+           note="卡俄斯的效应官方中文=「紊乱」（公告：S 级 空属性·紊乱效应·源质型）。"
+                "本片 #224 误作「瓦解」；「瓦解」是通用动词，禁裸键，只走英文锚定。"),
+    Entity("湮灭型", modes=("pgr-en",), en="Annihilator", category="职业/战双帕弥什",
+           note="PGR 角色职业官方中文=湮灭型（如终焉）；本片 #227 误作「歼灭型」。"
+                "与另一作品「歼灭」定位无关；禁裸键，只走英文锚定。"),
+    Entity("独域机体", modes=("pgr-en",), en="Uniframe", category="世界观/战双帕弥什",
+           note="官方现称「独域机体」（Uniframe；旧称授格者）；七周年公告「不包含 A、B、独域、联动角色」。"
+                "本片 #194 沿旧称「授格者」；「授格者」是既有官方旧词，保留仅走英文锚定统一为现称。"),
+    Entity("异色涂装", modes=("pgr-en",), en="Alternate Coating", category="涂装/战双帕弥什",
+           note="官方正式名「泛用式·终 异色涂装」（比安卡·晖暮，七周年 7 日登录赠送）。"
+                "本片 #191 按 alternate coding 直译「替换涂装」；「替换涂装」是通用串，"
+                "禁裸键，只走英文锚定。"),
+    Entity("里", modes=("pgr-en",), category="角色/战双帕弥什",
+           note="Lee 官方中文=里（战双角色：里·异火/乱数/超刻等）。本片 #233 误作「李」"
+                "（中文「丽芙或里」对应的英文 or Liv or Lee 落在 #234 行尾，与中文跨 cue 错位）。"
+                "⚠ 不做 en 锚点也不走 ctx：\\bLee\\b 锚点会让 #234（中文行是「她会有专属的」）"
+                "被 scan3 误报缺「里」，\\bLiv\\b 更会误伤丽芙（#368）。"
+                "本片已在三校人工改正；未来重跑请人工确认「李」字。"),
+    Entity("Glaivekiyo", modes=("pgr-en",), category="创作者",
+           variants=("Glaive Keo",),
+           note="本片 YouTube 频道/主播 Glaivekiyo（视频信息.txt：来源 @Glaivekiyo、博主 Glaivekiyo）。"
+                "片尾口播 ASR「Glaive Keo」为拼写变体，中文行保留拉丁正确拼写 Glaivekiyo。"),
+    # --- 2026-12-26 《RANKING IF I COULD SURVIVE PUNISHING GRAY RAVEN ULTIMATES》三校 ---
+    #   官方依据：战双官网角色索引 pns.kurogame.com/role；画面叠字逐帧核对（04:03 / 18:39 / 24:16）。
+    Entity("蚀暗", modes=("pgr-en",), en="Liv: Eclipse", category="机体/战双帕弥什",
+           variants=("Liv Eclipse",),
+           note="丽芙·蚀暗（B 级物理辅助型，官方英文 Liv: Eclipse）。本片 #139 英文 Live physical support "
+                "（画面叠字 Liv: Eclipse (B) Physical Support）被谷翻误作「实时物理支援」；"
+                "「实时/物理支援」是正常中文串，禁裸键，只走 PGR_EN_CONTEXT 英文锚定（终稿「丽芙·蚀暗，物理辅助」）。"
+                "⚠ 不加裸 Liv 变体/锚点：前片曾因 \\bLiv\\b 锚点误伤并漏报，本片沿用短语锚定。"),
+    Entity("雀翎", modes=("pgr-en",), en="Qu: Pavo", category="机体/战双帕弥什",
+           variants=("Qu Pavo",),
+           note="曲·雀翎（S 级物理先锋型，官方英文 Qu: Pavo；官方中文机体名「曲·雀翎」）。"
+                "本片 18:39 画面叠字 Qu: Pavo (S) Physical Vanguard；#364 英文 jade queen 是主播戏称，"
+                "被谷翻直译「玉女王」。「玉女王」禁裸键，只走 PGR_EN_CONTEXT 英文锚定。"),
+    Entity("绯耀", modes=("pgr-en",), en="Vera: Garnet", category="机体/战双帕弥什",
+           variants=("Vera Garnet",),
+           note="薇拉·绯耀（S 级雷属性装甲型，官方英文 Vera: Garnet）；官方中文机体名「薇拉·绯耀」。"
+                "本片 24:16 画面叠字 Vera: Garnet (S) Lightning Tank；#464 中文行残留拉丁「Garnet 之类的」"
+                "（ASR 断作 Garn et），只走 PGR_EN_CONTEXT 英文锚定。⚠ 与上一部片把 Geiravor 误听成 "
+                "Vera Garnet=薇拉·灼惘 的情形不同，勿改 灼惘↔Geiravor 既有规则。"),
+    # --- 2026-12-27 《RANKING IF I COULD SURVIVE PUNISHING GRAY RAVEN ULTIMATES》1784 版一校/二校 ---
+    #   ⚠ 本轮新增错形几乎全是别作的正常专名（娜美/七海/莉芙/泰迪/虎牢/露西娜/丹特/圣剑/石中剑/石榴石/
+    #     混乱/魔法树…），按硬契约禁裸键 ⇒ 以下 Entity 只作 KB 元数据（不带 variants、不带 ctx），
+    #     规则本身写在 ark.py 的 PGR_EN_CONTEXT / PGR_EN_TERMS（2026-12-27 段），免得把别作专名做成无条件裸键。
+    Entity("涅缇娅", modes=("pgr-en",), en="Nirvatia: Dirge", category="机体/战双帕弥什",
+           note="涅缇娅·亡歌（2026-03-17，增幅/空属性，Nirvatia: Dirge）。本片 #1523 ASR 作 Nirvashia、"
+                "机翻作「涅尔瓦希亚」，二校按官中回正「涅缇娅」；紧接的 #1525「Nirvana.」是主播谐音梗，"
+                "保留「涅槃」——故 EXCLUDE_CONTEXT 的「涅槃」条只在「独立成句 Nirvana.」时回滚。"),
+    Entity("布偶熊", modes=("pgr-en",), en="Teddy: Decryptor / Spectre", category="机体/战双帕弥什",
+           note="布偶熊·觅语（2023-12-21，Teddy: Decryptor）与布偶熊·骇影（2025-12-15，Teddy: Spectre）。"
+                "本片 #1132/#1490/#1509 ASR 作 Teddy、机翻作「泰迪」；「泰迪」是常见宠物名，禁裸键，"
+                "只走 PGR_EN_CONTEXT 的 \\bTeddy\\b 英文锚定。"),
+    Entity("蒲牢", modes=("pgr-en",), en="Pulao: Dragontoll", category="机体/战双帕弥什",
+           note="蒲牢·华钟（2021-12-16，独域/物理，Pulao: Dragontoll）。本片 #779 ASR 作 Hulao、"
+                "机翻作「虎牢」（虎牢关是地名），禁裸键，只走 \\bHulao\\b 英文锚定。"),
+    Entity("七实", modes=("pgr-en",), en="Nanami", category="角色/战双帕弥什",
+           note="七实（Nanami：风暴/脉冲/遥星之座/芒星之迹）。本片 ASR 作 Nami（#146/#789）与 Nanami"
+                "（#160/#325/#1246/#1264），机翻落成「娜美」「七海」——两者分别是海贼王角色名与常见日文名，"
+                "禁裸键，只走 \\bNami\\b / \\bNanami\\b 英文锚定。"),
 ]
 

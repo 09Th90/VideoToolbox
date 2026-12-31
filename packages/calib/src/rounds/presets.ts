@@ -8,7 +8,7 @@ import type { PresetSnapshot, RoundKind } from '../registry/index.js'
  * 预设变更 ⇒ PRESET_VERSION 递增；旧 run 按 registry 里记录的快照回放。
  */
 
-export const PRESET_VERSION = '1.3.1'
+export const PRESET_VERSION = '1.4.0'
 
 export interface ChunkPolicy {
   maxCues: number
@@ -21,9 +21,9 @@ export interface ValidationPolicy {
   style: 'term' | 'rewrite' | 'smart'
   /** 收尾跨 cue 一致性终检（R2 必开）。 */
   consistency: boolean
-  /** 已采纳文本回退硬拒（PREV_CHANGE_CONFLICT，cue_anchor 键）。 */
+  /** 兼容字段：不再按 PREV_CHANGE_CONFLICT 拒绝或丢弃模型修订。 */
   prevConflict: boolean
-  /** soft 语义违规是否交由模型带证裁断；结构硬契约永不放权。 */
+  /** 兼容字段：语义建议不再阻断提交，因此不启用裁断循环。 */
   adjudication: 'off' | 'soft'
   /** 单块最多接受的裁断条数（仅 soft 生效，上限 3）。 */
   maxOverridesPerChunk: number
@@ -78,12 +78,12 @@ export const ROUND_PRESETS: Readonly<Record<RoundKind, RoundPreset>> = deepFreez
   R1: {
     round: 'R1',
     presetVersion: PRESET_VERSION,
-    promptVersion: 'calib-r1@2',
+    promptVersion: 'calib-r1@3',
     rulesVersion: 'authoritative-kb@1',
     toolAllowlist: EVIDENCE_TOOLS,
     // 效率与自主性平衡：更大语义块减少 5x 固定开销与工具往返，同时保留完整句边界。
     chunkPolicy: { maxCues: 80, maxChars: 12000, sentenceAware: true },
-    validationPolicy: { style: 'rewrite', consistency: true, prevConflict: false, adjudication: 'soft', maxOverridesPerChunk: 3 },
+    validationPolicy: { style: 'rewrite', consistency: true, prevConflict: false, adjudication: 'off', maxOverridesPerChunk: 0 },
     feedbackPolicy: { maxRounds: 2 },
     budget: { maxTurns: 6, maxToolCalls: 16, budgetMs: 480000 },
     roundNo: 1,
@@ -93,11 +93,11 @@ export const ROUND_PRESETS: Readonly<Record<RoundKind, RoundPreset>> = deepFreez
   R2: {
     round: 'R2',
     presetVersion: PRESET_VERSION,
-    promptVersion: 'calib-r2@2',
+    promptVersion: 'calib-r2@3',
     rulesVersion: 'authoritative-kb@1',
     toolAllowlist: EVIDENCE_TOOLS,
     chunkPolicy: { maxCues: 100, maxChars: 15000, sentenceAware: true },
-    validationPolicy: { style: 'rewrite', consistency: true, prevConflict: true, adjudication: 'soft', maxOverridesPerChunk: 3 },
+    validationPolicy: { style: 'rewrite', consistency: true, prevConflict: false, adjudication: 'off', maxOverridesPerChunk: 0 },
     feedbackPolicy: { maxRounds: 2 },
     budget: { maxTurns: 8, maxToolCalls: 20, budgetMs: 240000 },
     roundNo: 2,

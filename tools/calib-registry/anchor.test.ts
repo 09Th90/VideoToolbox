@@ -53,7 +53,7 @@ test('cueAnchor 跨文本稳定；旧 cueKey 随文本失效（双键语义）',
   assert.notEqual(keyOld, keyNew)
 })
 
-test('跨轮防回退：二校 subtitleId 已变，仍按 cueAnchor 命中一校定稿', () => {
+test('跨轮参考：二校 subtitleId 已变，仍按 cueAnchor 命中一校定稿且不拦截改写', () => {
   const store = new CalibMemoryStore()
   const first = seedRun(store, SOURCE_A, 'run-1', ['原文一', '原文二'])
   first.run.recordCommit({
@@ -83,11 +83,8 @@ test('跨轮防回退：二校 subtitleId 已变，仍按 cueAnchor 命中一校
     { cueAnchor: anchor, text: '一校定稿' },
     { cueAnchor: second.binding.cueAnchors?.[2], text: '二校新改' }
   ])
-  assert.equal(filtered.rejected.length, 1)
-  assert.equal(filtered.rejected[0].reason, 'PREV_CHANGE_CONFLICT')
-  assert.equal(filtered.rejected[0].cueIndex, 1)
-  assert.equal(filtered.rejected[0].expectedText, '一校定稿')
-  assert.equal(filtered.allowed.length, 2)
+  assert.equal(filtered.rejected.length, 0)
+  assert.equal(filtered.allowed.length, 3)
 })
 
 test('旧尝试的记忆文本与当前基线不一致时视为过期，不再触发 PREV_CHANGE_CONFLICT', () => {
@@ -111,8 +108,8 @@ test('旧尝试的记忆文本与当前基线不一致时视为过期，不再�
     [{ cueIndex: 1, cueAnchor: anchor, text: '二校正常修正' }],
     new Map([[1, '一校定稿']])
   )
-  assert.equal(authoritative.rejected.length, 1)
-  assert.equal(authoritative.rejected[0].cueIndex, 1)
+  assert.equal(authoritative.rejected.length, 0)
+  assert.equal(authoritative.allowed.length, 1)
 })
 
 test('无 lineageId 的旧记忆：锚查询为空，旧 cueKey 语义不变；落盘重载兼容', () => {

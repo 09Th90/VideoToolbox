@@ -83,14 +83,15 @@ class FakePort implements CalibToolPort {
       }
       if (this.soft) {
         return {
-          ok: false,
-          errors: ['cue 1 引擎校验拒绝：改坏了官方名（展示）'],
-          violations: [
+          ok: true,
+          errors: [],
+          violations: [],
+          advisories: [
             {
               cueIndex: 1,
               code: 'canonical_lost',
               severity: 'soft',
-              message: 'cue 1 引擎校验拒绝：改坏了官方名（展示）'
+              message: 'cue 1 参考意见：可能改坏了官方名（展示）'
             }
           ]
         } as T
@@ -225,7 +226,7 @@ class ReviseThenOverrideProposer implements CalibProposer {
   }
 }
 
-test('裁断：soft 违规由模型带证接受，重校验后提交并写入报告', async () => {
+test('建议制：soft 校验只返回参考意见，不裁断不拦截，正常提交并写入报告', async () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-adjudicate-soft-'))
   try {
     const port = new FakePort(true)
@@ -243,28 +244,29 @@ test('裁断：soft 违规由模型带证接受，重校验后提交并写入报
     }).run()
 
     assert.equal(report.verify.ok, true)
-    assert.equal(proposer.adjudications, 1)
-    assert.equal(report.adjudications?.length, 1)
-    assert.equal(report.adjudications?.[0]?.decision, 'override')
-    assert.deepEqual(report.adjudications?.[0]?.accepted, [{ cueIndex: 1, code: 'canonical_lost' }])
+    assert.equal(proposer.adjudications, 0, '不再调用模型裁断')
+    assert.equal(report.adjudications, undefined)
+    assert.equal(report.advisories?.length, 1)
+    assert.equal(report.advisories?.[0]?.code, 'canonical_lost')
     assert.equal(report.committedChunks, 1)
 
     const commit = port.calls.find((call) => call.name === 'calib_commit_chunk')
     assert.ok(commit)
-    assert.equal((commit.args.acceptedOverrides as unknown[]).length, 1)
-    assert.match(String(commit.args.idempotencyKey), /:[a-f0-9]{16}$/)
+    assert.equal(commit.args.acceptedOverrides, undefined)
+    assert.match(String(commit.args.idempotencyKey), /:none$/)
     const events = fs
       .readFileSync(path.join(temp, 'run.events.jsonl'), 'utf8')
       .trim()
       .split(/\r?\n/)
       .map((line) => JSON.parse(line))
-    assert.ok(events.some((event) => event.type === 'validation.adjudicated' && event.data?.decision === 'override'))
+    assert.ok(events.some((event) => event.type === 'validation.advisory'))
+    assert.equal(events.some((event) => event.type === 'validation.adjudicated'), false)
   } finally {
     fs.rmSync(temp, { recursive: true, force: true })
   }
 })
 
-test('裁断：revise 回原文 = 撤回该条，空改动通过校验并提交 0 条', async () => {
+test('建议制：soft 参考意见不改写模型决定，模型提交照常生效', async () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-adjudicate-drop-'))
   try {
     const port = new FakePort(true)
@@ -281,18 +283,18 @@ test('裁断：revise 回原文 = 撤回该条，空改动通过校验并提交 
     }).run()
 
     assert.equal(report.verify.ok, true)
-    assert.equal(report.adjudications?.length, 1)
-    assert.equal(report.adjudications?.[0]?.decision, 'revise')
+    assert.equal(report.adjudications, undefined)
+    assert.equal(report.advisories?.length, 1)
     const commit = port.calls.find((call) => call.name === 'calib_commit_chunk')
     assert.ok(commit)
-    assert.deepEqual(commit.args.changes, [])
+    assert.deepEqual(commit.args.changes, [{ cueIndex: 1, text: 'Hello.\n你好呀。' }])
     assert.equal(commit.args.acceptedOverrides, undefined)
   } finally {
     fs.rmSync(temp, { recursive: true, force: true })
   }
 })
 
-test('裁断：revise 后仍被拒 → 第二次裁断带纠偏并 override', async () => {
+test('建议制：soft 参考意见不再触发二次裁断或强制改写', async () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-adjudicate-retry-'))
   try {
     const port = new FakePort(true)
@@ -310,11 +312,13 @@ test('裁断：revise 后仍被拒 → 第二次裁断带纠偏并 override', as
     }).run()
 
     assert.equal(report.verify.ok, true)
-    assert.equal(proposer.calls, 2)
-    assert.deepEqual(report.adjudications?.map((item) => item.decision), ['revise', 'override'])
+    assert.equal(proposer.calls, 0)
+    assert.equal(report.adjudications, undefined)
+    assert.equal(report.advisories?.length, 1)
     const commit = port.calls.find((call) => call.name === 'calib_commit_chunk')
     assert.ok(commit)
-    assert.equal((commit.args.acceptedOverrides as unknown[]).length, 1)
+    assert.equal(commit.args.acceptedOverrides, undefined)
+    assert.equal((commit.args.changes as unknown[]).length, 1)
   } finally {
     fs.rmSync(temp, { recursive: true, force: true })
   }

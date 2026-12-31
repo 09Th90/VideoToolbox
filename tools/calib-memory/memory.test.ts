@@ -84,7 +84,7 @@ test('L0–L4 读写：ContextPackage 可重建，落盘后 digest 不变', () =
   }
 })
 
-test('prev_changes：第二轮不得回退已采纳文本', () => {
+test('prev_changes：第二轮仅作参考，允许模型自由改写或回退', () => {
   const store = new CalibMemoryStore()
   const first = memory(store, SOURCE_A, 'run-1')
   first.begin()
@@ -102,9 +102,8 @@ test('prev_changes：第二轮不得回退已采纳文本', () => {
     { cueKey: key, text: '想回退到原文' },
     { cueKey: key, text: '第一轮定稿' }
   ])
-  assert.equal(filtered.allowed.length, 1)
-  assert.equal(filtered.rejected.length, 1)
-  assert.equal(filtered.rejected[0].reason, 'PREV_CHANGE_CONFLICT')
+  assert.equal(filtered.allowed.length, 2)
+  assert.equal(filtered.rejected.length, 0)
 })
 
 test('prev_changes：全新一轮校准不受历史定稿约束', () => {

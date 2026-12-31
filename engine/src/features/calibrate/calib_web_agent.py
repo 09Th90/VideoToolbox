@@ -157,7 +157,7 @@ WORK_SITES = {
 
 #: 作品别名（用于从 query 识别作品；小写匹配）
 WORK_ALIASES = {
-    "鸣潮": ("鸣潮", "wuthering waves", "wuwa"),
+    "鸣潮": ("鸣潮", "wuthering waves", "wuwa", "鳴潮", "명조"),
     "明日方舟": ("明日方舟", "arknights", "方舟"),
     "终末地": ("终末地", "endfield", "明日方舟终末地"),
     "战双": ("战双", "战双帕弥什", "punishing gray raven", "pgr"),
@@ -185,7 +185,7 @@ _TIER_KEYS = {"官网": "official", "维基": "wiki", "百科": "encyclopedia",
 #: query 里的噪声词（检索前剥掉，否则 Bing/站内搜索会被稀释成单字）
 _NOISE_RE = re.compile(
     r"(官方名称|官方中文|官方译名|官方名|官方|名称|译名|中文名|叫什么|是什么|"
-    r"怎么读|怎么翻|资料|介绍|百科|词条|角色|技能|设定)")
+    r"怎么读|怎么翻|资料|介绍|百科|词条|角色|技能|设定|维基|wiki)", re.I)
 
 #: 可直接从 URL 推导的 MediaWiki 站点（host -> api 模板）
 _MW_HOSTS = {
@@ -457,30 +457,61 @@ def _clean_query(query: str, default_work: str = ""):
     """
     q = str(query or "").strip()
     work = _detect_work(q) or default_work
-    term = q
     # 别名按长度降序替换：先换「战双帕弥什」再换「战双」，否则会留下「帕弥什」。
     aliases_all = sorted(
         (a for aliases in WORK_ALIASES.values() for a in aliases),
         key=len, reverse=True)
+    stripped = q
     for a in aliases_all:
-        term = re.sub(re.escape(a), " ", term, flags=re.I)
-    term = _NOISE_RE.sub(" ", term)
-    term = re.sub(r"[\s　]+", " ", term).strip(" 　-—:：·、")
-    if not term:
-        term = q.strip()
+        stripped = re.sub(re.escape(a), " ", stripped, flags=re.I)
+    stripped = _NOISE_RE.sub(" ", stripped)
+    stripped = re.sub(r"[\s　]+", " ", stripped).strip(" 　-—:：·、")
+    if stripped:
+        term = stripped
+    else:
+        # 待查主体本身就是作品别名（如「Wuthering Waves」）：不剥别名，优先保留查询中
+        # 出现的最长别名原文（Wuthering Waves 优于 鸣潮/wuwa），避免退化成整段标题残片。
+        picked = ""
+        for a in aliases_all:  # 已按长度降序
+            m = re.search(re.escape(a), q, flags=re.I)
+            if m:
+                picked = m.group(0)
+                break
+        if picked:
+            term = picked
+        else:
+            kept = _NOISE_RE.sub(" ", q)
+            term = re.sub(r"[\s　]+", " ", kept).strip(" 　-—:：·、") or q.strip()
     return work, term[:80]
 
 
 def _is_relevant(term: str, title: str, snippet: str) -> bool:
-    """相关性判定：术语整词命中，或 2-gram 覆盖过半。"""
-    term = (term or "").strip().lower()
-    if not term:
+    """相关性判定：拉丁词按词边界整短语（不走 2-gram 防 Ru 撞 Rustbound），CJK 用整词或 2-gram。"""
+    raw = (term or "").strip()
+    if not raw:
         return True
-    hay = ((title or "") + " " + (snippet or "")).lower()
-    if term in hay:
+    hay_raw = f"{title or ''} {snippet or ''}"
+    if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 '\-]*", raw):
+        words = [w for w in raw.split() if w]
+        pattern = r"(?<![A-Za-z0-9])" + r"\s+".join(re.escape(w) for w in words) + r"(?![A-Za-z0-9])"
+        if re.search(pattern, hay_raw, re.I):
+            return True
+        if len(words) < 2:
+            return False
+        keys = [w for w in words if len(w) >= 3]
+        if len(keys) < 2:
+            return False
+        return all(
+            re.search(r"(?<![A-Za-z0-9])" + re.escape(w) + r"(?![A-Za-z0-9])", hay_raw, re.I)
+            for w in keys
+        )
+    t = raw.lower()
+    hay = hay_raw.lower()
+    if t in hay:
         return True
-    if len(term) >= 3:
-        grams = [term[i:i + 2] for i in range(len(term) - 1)]
+    compact = re.sub(r"\s+", "", t)
+    if len(compact) >= 3:
+        grams = [compact[i:i + 2] for i in range(len(compact) - 1)]
         hit = sum(1 for g in grams if g in hay)
         return hit >= max(2, len(grams) // 2)
     return False
@@ -1110,12 +1141,14 @@ def make_tools(proxy=None, log=None, timeout=12, work=""):
             if key in hits_cache:
                 return hits_cache[key]
         hits = []
+        had_error = False
         try:
             hits = _site_hits(cur_work, term, _proxy(), timeout)
             if hits:
                 _say(f"  · 站内检索「{term}」命中 {len(hits)} 条"
                      f"（{cur_work or '通用'}）", "dim")
         except Exception as e:  # noqa: BLE001
+            had_error = True
             _say(f"  · 站内检索失败：{type(e).__name__}", "dim")
         try:
             q = f"{cur_work} {term}".strip() if cur_work else term
@@ -1123,13 +1156,16 @@ def make_tools(proxy=None, log=None, timeout=12, work=""):
             for t, u, s in bing:
                 hits.append((t, u, s, _tier_of(u), "Bing"))
         except Exception as e:  # noqa: BLE001
+            had_error = True
             _say(f"  · Bing 检索失败：{type(e).__name__}", "dim")
         hits = _dedupe(hits)
         hits.sort(key=lambda h: (_TIER_ORDER.get(h[3], 4),
                                  _title_rank(h[0], term)))
         hits = hits[:MAX_TOTAL_HITS]
-        with lock:
-            hits_cache[key] = hits
+        # 只缓存真实命中；异常/空结果不落缓存，恢复后可重试。
+        if not had_error and hits:
+            with lock:
+                hits_cache[key] = hits
         return hits
 
     def search(query):
@@ -1145,8 +1181,9 @@ def make_tools(proxy=None, log=None, timeout=12, work=""):
         text = (_format_results(query, cur_work, term, hits) if hits else
                 f"搜索「{query}」（核心词：{term}）失败"
                 "（网络不通或全部引擎无结果），请勿臆改。")
-        with lock:
-            cache[key] = text
+        if hits:
+            with lock:
+                cache[key] = text
         return text
 
     def search_structured(query):

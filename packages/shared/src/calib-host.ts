@@ -34,6 +34,15 @@ export interface CalibHostAiRole {
 export interface CalibHostProposerParams {
   kind: 'noop' | 'marker' | 'agent'
   marker?: string
+  /**
+   * 提议器后端（默认 'agent'）：
+   * - 'agent'：宿主内 LlmGateway + AgentProposer（原链路）；
+   * - 'hermes'：常驻 Hermes-Agent 网关 + 预置包（HermesProposer），可随时切回 'agent'。
+   * 环境变量 VT_CALIB_PROPOSER_BACKEND 优先于该字段。
+   */
+  backend?: 'agent' | 'hermes'
+  /** Hermes 后端运行参数（仅 backend='hermes' 时使用；缺省按仓库相对路径与环境变量解析）。 */
+  hermes?: CalibHostHermesParams
   style?: 'rewrite' | 'term'
   ai?: { roles: Record<string, CalibHostAiRole> }
   /** Main 读配置失败时的可操作提示；Host 以作业失败呈现，不静默降级。 */
@@ -50,6 +59,24 @@ export interface CalibHostProposerParams {
   budgetMs?: number
   /** Phase 3：unresolved=0 的块走 single-shot；缺省读 VT_CALIB_SINGLE_SHOT（非 0 即开）。 */
   singleShot?: boolean
+}
+
+/** Hermes 提议器后端运行参数（密钥仍只走 proposer.ai.roles，不在 argv / 日志里出现）。 */
+export interface CalibHostHermesParams {
+  /** hermes 可执行文件（venv Scripts/hermes.exe）；缺省环境变量 VT_CALIB_HERMES_EXE / VT_HERMES_EXE 或 PATH 中的 hermes。 */
+  hermesExe?: string
+  /** vt-calib 预置包目录；缺省 <MCP server 仓库根>/hermes-preset/vt-calib。 */
+  presetDir?: string
+  /** 网关监听端口（127.0.0.1）；缺省自动挑选空闲端口。 */
+  port?: number
+  /** 网关启动等待上限（毫秒，默认 60000）。 */
+  startupTimeoutMs?: number
+  /** 单次 propose/裁断响应超时（毫秒，默认 240000）。 */
+  turnTimeoutMs?: number
+  /** 思考强度（low/medium/high/xhigh/max）；缺省取 proposer 角色的 reasoningEffort。 */
+  reasoningEffort?: string
+  /** 临时 profile 父目录；缺省系统临时目录/vt-calib-hermes。 */
+  profileRoot?: string
 }
 
 export interface CalibHostPythonParams {

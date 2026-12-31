@@ -163,6 +163,19 @@ WWOC_TERMS = {
     "赫塞德": "赫赛德",
     "瑟尔基": "鹤城",
     "奈露": "妮露",
+    # --- 2026-12-30 《서브컬처 OST 노래 좋은게 많더라! | 이상형 월드컵》弹幕二校（206 条 JSON）---
+    #   只收机翻实际产出的非词专名错形；普通词/整句误译走 WWOC_CONTEXT 韩语锚定或人工逐句。
+    "Abersoul": "永恒灵魂",
+    "counterside": "异界事务所",
+    "GrimmNotes": "格林笔记",
+    "Grimm Notes": "格林笔记",
+    "须多丽卡": "万象物语",
+    "须陀利卡": "万象物语",
+    "须多利卡": "万象物语",
+    "鲁比安": "Rubia",
+    "鲁比亚": "Rubia",
+    "Chinupio": "Kinyopio",
+    "Bungsam": "崩坏3",
 }
 
 # 综合手游 OST 世界杯·参考行锚定（正则, 错形, 正确形）
@@ -244,6 +257,31 @@ WWOC_CONTEXT = [
     #     （리버스 컴퍼니 判为 림버스 컴퍼니 的 OCR/拼写误形）⇒ 正确产出应是**边狱公司**，脚本按现规则给
     #     重返未来：1999。冲突源是「参考行不含 컴퍼니，无法锚定区分」，属**片源级判断**，
     #     故**不改该条行为**（改了会波及其它 OST 世界杯片），留给逐 cue 复核覆盖。
+    # --- 2026-12-30 《서브컬처 OST 노래 좋은게 많더라! | 이상형 월드컵》弹幕二校（206 条 JSON）---
+    #   全部锚定原韩语弹幕；通用词/正常人名绝不进裸键（Roxy/黑/无限/银宫/永七/风香 等）。
+    (r"메멘토", "《记忆碎片》", "《MementoMori》"),
+    (r"메멘토", "记忆碎片", "《MementoMori》"),
+    (r"No Why", "《不为何》", "《No Why》"),
+    (r"록시", "Roxy", "洛克茜"),
+    (r"록시", "罗克茜", "洛克茜"),
+    (r"시라유키", "白雪雏", "白雪ひな"),
+    (r"후카", "风香", "符华"),
+    (r"후카", "深香", "符华"),
+    (r"화염의 마녀", "火焰女巫", "炎之魔女"),
+    (r"비상식량", "应急口粮", "应急食品"),
+    (r"붕스", "Bungs", "崩铁"),
+    (r"붕스", "崩坏", "崩铁"),
+    (r"붕삼", "Bungsam", "崩坏3"),
+    (r"실버팰리스", "银宫", "《白银之城》"),
+    (r"무한대", "无限", "《无限大》"),
+    (r"영칠", "永七", "《永远的7日之都》"),
+    (r"쿠로", "黑路", "库洛"),
+    (r"쿠로", "黑", "库洛"),
+    (r"가나리", "Ganari", "がなり"),
+    (r"타스", "TASS", "其他主播"),
+    (r"키뇨피오", "Kinopio", "Kinyopio"),
+    (r"아내의 린|린이 나왔|내 안에 린", "Rin", "青云凛"),
+    (r"아내의 린|린이 나왔|내 안에 린", "琳", "青云凛"),
 ]
 
 
@@ -308,7 +346,8 @@ PGR_EN_TERMS = {
     "新班级": "全新职业", "全新的类别": "全新职业",     # new class = 职业（非班级）
     "皮肤": "涂装",                  # skins = 涂装（与 coding->涂装 统一）
     "模拟": "回路演算",              # simulation = 回路演算（新玩法）
-    "超频": "超频演算",              # overclock = 超频演算（新挑战模式）
+    # 2026-12-27 1784 版二校：裸键「超频→超频演算」退役——「超频」是正常中文词（且 overdrive 等通用词也常被
+    #   机翻成「超频」，本片 #1100「这超频模式」即本义）。改走 PGR_EN_CONTEXT 的 overclock 英文锚定。
     # 2026-11-26 PT2 二校新增（官方中文依据见 _doc.py 2026-11-26 条目）
     "逆转之冠": "逆冕",               # Lucia: Inverse Crown 官方「露西亚·逆冕」（既有「逆冠」短形之外补全形）
     "诺克萨斯之刃": "Noxius Blaze",    # 原视频作者 Noxius Blaze；ASR 误作 Noxus Blade
@@ -317,13 +356,23 @@ PGR_EN_TERMS = {
     "Cinnadoll": "收官",             # 口播 sendoff 被 ASR 听成 Cinnadoll（本片 #210 末位角色收尾）
     # 机体名（官方全名核对见 _doc.py 2026-11-26）：英文原名 -> 官方中文机体名
     "Arete": "极锋",                 # Rosetta: Arete 罗塞塔·极锋
-    "Aeternion": "不落日",            # Kamui: Aeternion 神威·不落日
+    "Aeternion": "神威·不落日",       # Kamui: Aeternion 神威·不落日（2026-12-26 三校补全姓氏）
     "Lacrimosa": "安魂",             # Helentine: Lacrimosa 海伦汀·安魂
     "Effulgence": "烬航",            # Karenina: Effulgence 卡列尼娜·烬航
     "Anabasis": "破渊",              # Adelyde: Anabasis 阿德莱德·破渊
     "Dirge": "亡歌",                 # Nirvatia: Dirge 涅缇娅·亡歌
     "Fortunaster": "祈星",           # Leia: Fortunaster 莱亚·祈星
     "Inverse Crown": "逆冕",         # Lucia: Inverse Crown 露西亚·逆冕
+    # 2026-12-26《RANKING IF I COULD SURVIVE PUNISHING GRAY RAVEN ULTIMATES》三校新增
+    "ZZZ": "《绝区零》",              # Zenless Zone Zero 官方简称 ZZZ（本片 #17 中文行残留拉丁）
+    "Karumi Tokisaki": "时崎狂三",    # Kurumi Tokisaki 的 ASR 变体（本片 #787；同表已有 Krumi 簇）
+    "Karumi": "狂三",
+    # 2026-12-27《RANKING IF I COULD SURVIVE PUNISHING GRAY RAVEN ULTIMATES》1784 版一校/二校新增
+    #   ⚠ 本片错形几乎全是**别作的正常专名**（娜美/七海/莉芙/泰迪/虎牢/露西娜/丹特/圣剑/石中剑/石榴石/
+    #     华盛顿特区/混乱/魔法树…），按硬契约禁裸键，全部走 PGR_EN_CONTEXT 英文参考行锚定；
+    #     此处只收纯音译垃圾串（不是任何正常中文词，裸键无歧义）。
+    "涅尔瓦希亚": "涅缇娅", "涅瓦希娅": "涅缇娅",   # Nirvatia 的 ASR/机翻音译（本片 #1523 涅缇娅·亡歌）
+    "瓦塔纳·贝": "渡边",                          # Watana Bay（本片 #1119 渡边·尘铭）
     # 2026-11-04《Jadealy Reacts to A Comet's Afterglow Trailers》（4.9「流光抛诸寰宇」）新增的
     #   莱娅->莱亚、灰乌鸦->战双帕弥什、以实玛利->伊什梅尔、九郎->库洛 **不写在这里**：
     #   按第 6 节约定，新沉淀一律追加为 ENTITIES 里的 Entity(modes=("pgren",))，由
@@ -368,6 +417,84 @@ PGR_EN_CONTEXT = [
     (r"\ba Nihil\b", "一个尼尔", "空属性的"),
     # Originator=源质（官方角色类型，见卡俄斯 S「源质」）；不译「创始者」。
     (r"\boriginator\b", "创始者", "源质"),
+    # --- 2026-12-26 《PGR Just Raised the Bar for Older Gacha Games》三校：七周年官方中文回灌 ---
+    #   官方依据：七周年版本「愿你生于明日」更新公告（biligame 2026-12-17）、TapTap 7 周年前瞻速览、
+    #   库街区/官方微博角色与涂装页、Google Play 官方英文更新条目（英↔中逐项对齐）。
+    #   ⚠ 通用中文词（瓦解/歼灭型/授格者/模因污染/替换涂装/瓦伦丁/李）一律禁裸键，只走英文参考行锚定。
+    #   「空属性 起源者」必须先于「起源者」：TERMS 已把 Nihil→空属性，此条收成完整官方表述
+    #   「空属性·源质型角色」（卡俄斯：S 级 空属性·紊乱效应·源质型）。
+    (r"\bNihil originator\b", "空属性 起源者", "空属性·源质型角色"),
+    (r"\boriginator\b", "起源者", "源质"),
+    # Nihil→空属性（TERMS）后残留的中英混排空格：#225「一名 空属性」#228「被视为 空属性 角色」
+    # #229「转化为 空属性」——只在英文参考行同 cue 有 Nihil 时收空格（三校终稿写法）。
+    (r"\bNihil\b", " 空属性 ", "空属性"),
+    (r"\bNihil\b", " 空属性", "空属性"),
+    (r"\bNihil\b", "空属性 ", "空属性"),
+    (r"\bdisruption\b", "瓦解", "紊乱"),                  # 卡俄斯 效应「紊乱」
+    (r"\bannihilators?\b", "歼灭型", "湮灭型"),             # PGR 职业 湮灭型
+    (r"\buniframes?\b", "授格者", "独域机体"),               # 现官方称「独域机体」
+    (r"\bmemetic contaminations?\b", "模因污染", "污染模因"),  # 七周年主线术语
+    (r"\balternate codings?\b", "替换涂装", "异色涂装"),      # 官方「泛用式·终 异色涂装」
+    (r"\bVera (?:Garnet|Geiravor)\b", "薇拉·加内特", "薇拉·灼惘"),
+    (r"\bValentine Lacrimosa\b|\bHelentine Lacrimosa\b", "瓦伦丁", "海伦汀"),
+    # --- 2026-12-26 《RANKING IF I COULD SURVIVE PUNISHING GRAY RAVEN ULTIMATES》三校 ---
+    #   官方依据：战双官网角色索引 pns.kurogame.com/role（Qu: Pavo=曲·雀翎、Vera: Garnet=薇拉·绯耀、
+    #   Liv: Eclipse=丽芙·蚀暗）；画面叠字逐帧核对：04:03「Liv: Eclipse (B) Physical Support」、
+    #   18:39「Qu: Pavo (S) Physical Vanguard」、24:16「Vera: Garnet (S) Lightning Tank」、
+    #   59:25「Kurumi Tokisaki (S) Dark Attacker」。
+    #   ⚠ 「实时物理支援 / 玉女王 / 之类的 / 靠运气」等均为正常中文串，禁裸键，只走英文参考行锚定。
+    (r"\bLive physical support\b", "实时物理支援", "丽芙·蚀暗，物理辅助"),   # #139 Liv 被 ASR 听成 Live
+    (r"\bjade queen\b", "玉女王", "曲·雀翎"),                              # #364 主播把 Qu: Pavo 戏称 jade queen
+    (r"\bGarn\s*et\b", "Garnet 之类的", "薇拉·绯耀之类的"),                 # #464 中文行残留拉丁 Garnet
+    (r"\bdumb ?luck\b", "靠运气才", "靠 Dumb Luck 才"),                    # #91 频道名 DUMB LUCK，误当“运气”
+    # 以下为英文 ASR 跨 cue 断词导致的残片行（#106/#275/#495/#558/#874）：按原行逐字替换，不跨 cue 合并。
+    (r"\bE ultimate\b", "e ultimate", "系列”，"),                           # #105-107
+    (r"^I\.\s*$", "I.", "我——"),                                           # #275
+    (r"\binc\s*iner\s*ate\b", "inc iner ate", "反复烧成了灰，"),            # #494-498
+    (r"\bBru\s*h\b", "Bru h.", "兄弟。"),                                   # #558
+    (r"\bf into\b", "f into", "投影进"),                                    # #873-875
+    (r"安息吧", "安らかに眠れ。", "安息吧。"),                              # #417 中文位误留日文原句（参考行不动）
+    (r"\bVera\b", "维拉", "薇拉"),                                          # #720 同片人名拼写统一
+    # --- 2026-12-27 《RANKING IF I COULD SURVIVE PUNISHING GRAY RAVEN ULTIMATES》1784 版一校/二校 ---
+    #   片源：…-微软翻译.srt（1784 cue，序号/时间轴/参考行/中文行 4 行块，无 BOM / 全 CRLF）。
+    #   官方依据：战双官网角色索引（pns.kurogame.com/role）、BWiki 机体语音页、客户端 Cv.json/CvText 中文槽、
+    #     七周年公告；跨作品名取各作通行中文名。本片一校逐句精校 1721/1784 条，二校再净改 9 条。
+    #   ⚠ 角色名/作品名错形几乎都是别作的正常专名（娜美=海贼王/七海/莉芙/泰迪/虎牢/露西娜=火焰纹章/丹特/
+    #     圣剑/石中剑/石榴石/华盛顿特区/混乱/魔法树/生命树…），按硬契约禁裸键，一律英文参考行锚定。
+    (r"\bNami\b", "娜美", "七实"),                        # #146/#789 ASR Nami = Nanami 七实
+    (r"\bNanami\b", "七海", "七实"),                       # #160/#325/#1246/#1264
+    (r"\bLiv\b", "莉芙", "丽芙"),                          # #203/#756（丽芙·蚀暗/仰光/极昼/霁梦）
+    (r"\bSelena\b", "塞琳娜", "赛琳娜"),                    # #645/#646/#769/#772（赛琳娜·岚音/幻奏/希声）
+    (r"\bSelena\b", "塞莱娜", "赛琳娜"),                    # 同片另一机翻形（#769/#772）
+    (r"\bHulao\b", "虎牢", "蒲牢"),                         # #779 蒲牢·华钟（Pulao: Dragontoll）
+    (r"\bTeddy\b", "泰迪", "布偶熊"),                       # #1132/#1490/#1509 布偶熊·觅语/骇影
+    (r"\bLucina\b", "露西娜", "露西亚"),                    # #1190/#1205/#1207 ASR Lucina = Lucia
+    (r"\bDante\b", "丹特", "但丁"),                         # #1397 但丁（PGR×鬼泣联动）
+    (r"\bWatana\s*Bay\b", "瓦塔纳·贝", "渡边"),             # #1119 渡边·尘铭
+    (r"\bWuthering Waves\b", "咆哮之波", "鸣潮"),            # #17 谷翻直译 Wuthering Waves
+    (r"\bHonkai(?!\s*Star\s*Rail)\b", "崩坏", "《崩坏3》"),   # #16/#19/#1570/#1767；星穹铁道同行含 Star Rail 不命中
+    (r"\bAutomata\b", "自动纪元", "机械纪元"),               # #598《尼尔：机械纪元》（Nier: Automata）
+    (r"\bBane from DC\b", "华盛顿特区", "DC"),               # #332 DC 漫画，不是华盛顿特区
+    (r"\bZola\b", "左拉", "阿祖拉"),                        # #1107《降世神通》阿祖拉（蓝火）
+    (r"\bHot Wheels\b", "火辣轮车", "风火轮"),               # #1249
+    (r"\bExcaliburs?\b", "石中剑", "誓约胜利之剑"),           # #1042 Excalibur = Fate 誓约胜利之剑
+    (r"\bExcaliburs?\b", "圣剑", "誓约胜利之剑"),             # #877
+    (r"\bCarmina\b", "Carmina", "卡列尼娜"),                # #1623 ASR Carmina = Karenina（卡列尼娜·烬航）
+    (r"\bKaroni\b", "Karoni", "狂三"),                      # #1659 ASR Karoni = Kurumi 时崎狂三
+    (r"\balive collab\b", "《Alive》", "《约会大作战V》"),     # #1664 ASR alive = Date A Live
+    (r"\bTakmoro\b", "《Takmoro》", "《坂本日常》"),          # #1613 ASR Takmoro Days = Sakamoto Days
+    (r"\bMagia Tree\b", "魔法树", "生命树"),                 # #1706 七周年主线「生命树」
+    (r"\bChaos\b", "混乱", "卡俄斯"),                        # #1702 七周年 S 级 卡俄斯（本表另有 混沌→卡俄斯）
+    (r"\bGarnet\b", "石榴石", "绯耀"),                       # #701 薇拉·绯耀（Vera: Garnet）
+    (r"\bmiddle get rising\b", "中间要升起来", "《合金装备：崛起》"),   # #1575 ASR 残句（Metal Gear Rising）
+    (r"\bregular dad\b", "正常的爸爸", "普通的“死亡”"),        # #1201/#1202 ASR regular dad = regular death
+    (r"\bregular dad\b", "普通的爸爸", "普通的“死亡”"),        # #1202 另一机翻形
+    (r"\bLuna\b", "Luna", "露娜"),                          # #563 露娜·银冕
+    (r"黒\s*楽\s*シュー\s*ター", "黑色乐团射手", "黑岩射手"),   # #1063 黒岩シューター（BLACK★ROCK SHOOTER 联动）
+    (r"\bCrow,?\s*Hoyo\b", "Crow，Hoyo要", "库洛要跟米哈游"),   # #1707 Crow = Kuro（库洛游戏）
+    # 2026-12-27 1784 版二校：裸键「超频→超频演算」退役（「超频」是正常中文词，本片 #1100 overdrive mode
+    #   被机翻成「超频模式」属本义），改由 overclock 英文锚定兜住官方玩法「超频演算」。
+    (r"\boverclock(?:ed|ing)?\b|\bover[\s-]?clock\b", "超频", "超频演算"),
 ]
 
 
@@ -485,7 +612,8 @@ PGR_MISSING_CHECK = [
      "尼科拉=指挥中心成员；⚠ 锚 Nicol **天然不匹配 Nicholas**（Nic-h-olas 第4字符 h≠o），"
      "故历史人名 Nicolas Flamel 不会被误报。**严禁放宽到 Nichol**"),
     (r"\bscience council\b", ("科学理事会",), "Science Council 官方中文=科学理事会，不是科学委员会"),
-    (r"\bPyroath\b|\bPyro\b|\bpyroflucia\b", ("誓焰",), "Lucia: Pyroath 官方中文=露西亚·誓焰，不是火焰兵/喷火兵"),
+    (r"\bPyroath\b|\bPyro\b|\bpyroflucia\b|\bPyreus\b|\bPyreths\b|\bPyroth\b", ("誓焰",),
+     "Lucia: Pyroath 官方中文=露西亚·誓焰，不是火焰兵/喷火兵（本片 ASR 作 Pyreus/Pyreths/Pyroth）"),
     (r"\bAtlas\b", ("阿特拉斯",), "Atlas shield=阿特拉斯之盾；⚠ 不是雅典娜(Athena)"),
     (r"\bWatanabe\b|\bWatab\b|\bWatanabi\b", ("渡边",), "Watanabe 官方中文=渡边"),
     (r"\bRoland\b", ("罗兰",), "Roland=升格者阵营角色，官方中文罗兰"),
@@ -514,6 +642,76 @@ PGR_MISSING_CHECK = [
      "a Nihil originator=空属性·源质角色；ASR 常把 nihil 听成 Nier，勿译《尼尔》"),
     (r"\boriginator character\b", ("源质",),
      "Originator=源质（PGR 角色类型，如卡俄斯 S「源质」），不是「创始者」"),
+    # --- 2026-12-26 《PGR Just Raised the Bar for Older Gacha Games》三校：七周年名录漏译体检 ---
+    (r"\bNihil\b", ("空属性",),
+     "Nihil=空属性（七周年卡俄斯属性）；本片误留拉丁 Nihil 4 处"),
+    (r"\boriginator\b", ("源质",),
+     "Originator=源质型（PGR 角色类型），不译起源者/创始者"),
+    (r"\bdisruption\b", ("紊乱",),
+     "Disruption=紊乱（卡俄斯效应；官方公告「紊乱效应」）"),
+    (r"\bannihilators?\b", ("湮灭型",),
+     "Annihilator=湮灭型（PGR 职业），不是歼灭型"),
+    (r"\buniframes?\b", ("独域",),
+     "Uniframe=独域机体（现官方名；旧称授格者）"),
+    (r"\bFOS\b", ("法奥斯",), "FOS College=法奥斯学院"),
+    (r"\bmemetic contamination\b", ("污染模因",),
+     "memetic contamination 官方作「污染模因」，不是模因污染"),
+    (r"\bOdyssey of All Beings\b", ("众生巡礼",),
+     "卡俄斯伴生特效涂装官方中文「众生巡礼」"),
+    (r"\bThe Sword's Reflection\b", ("拭剑问尘",),
+     "露西亚·逆冕特效涂装官方中文「拭剑问尘」"),
+    (r"\bHardcore Service\b", ("硬核侍礼",),
+     "海伦汀·安魂特效涂装官方中文「硬核侍礼」"),
+    (r"\bLet There Be Tomorrow\b", ("愿你生于明日",),
+     "七周年版本官方中文「愿你生于明日」，不是愿明日降临"),
+    (r"\bHomecoming Voyage\b", ("长路归航",),
+     "6.5 周年版本官方中文「长路归航」"),
+    (r"\bStella(?:r)? Rush\b", ("星间飞驰",),
+     "Stellar Rush 官方中文「星间飞驰」（ASR 常作 Stella Rush）"),
+    (r"\bHyperlink Array\b", ("超链协阵",),
+     "Hyperlink Array 官方中文「超链协阵」"),
+    (r"\b(?:Route in Crimson|Wrought in Crimson)\b", ("绯夜铸色时",),
+     "Wrought in Crimson 官方中文「绯夜铸色时」（ASR 常作 Route in Crimson）"),
+    (r"\bJettavee\b|\bJatavi\b", ("洁塔薇",), "Jettavee 官方中文=洁塔薇"),
+    (r"\bMiriam\b", ("蜜莉恩",), "Miriam 官方中文=蜜莉恩"),
+    (r"\bVera\b", ("薇拉",), "Vera 官方中文=薇拉；Geiravor=灼惘（Vera: Garnet=绯耀，勿混）"),
+    (r"\bGeiravor\b|\bGarnet\b", ("灼惘",),
+     "本片 Vera Garnet 是 Vera: Geiravor 的 ASR 误听，官方中文=薇拉·灼惘"),
+    (r"\bBianca\b", ("比安卡",), "Bianca 官方中文=比安卡；Crepuscule/Crespuscule=晖暮"),
+    (r"\bCrespuscule\b|\bCrepuscule\b", ("晖暮",),
+     "Bianca: Crepuscule 官方中文=比安卡·晖暮"),
+    (r"\bInvert Crown\b|\bInverse Crown\b", ("逆冕",),
+     "Lucia: Inverse Crown 官方中文=露西亚·逆冕"),
+    (r"\bHelentine\b|\bValentine\b", ("海伦汀",),
+     "Helentine: Lacrimosa 官方中文=海伦汀·安魂；ASR 常把 Helentine 听成 Valentine"),
+    (r"\bAeturnion\b|\bAeternion\b", ("不落日",),
+     "Kamui: Aeternion 官方中文=神威·不落日"),
+    (r"\bLee\b", ("里",), "Lee 官方中文=里（战双角色，不是李）"),
+    # --- 2026-12-26 《RANKING IF I COULD SURVIVE PUNISHING GRAY RAVEN ULTIMATES》三校：名词漏译体检 ---
+    (r"\bEclipse\b|\bLiv\b|\bLive physical support\b", ("丽芙", "蚀暗"),
+     "Liv: Eclipse 官方中文=丽芙·蚀暗（B 级 物理辅助型）；ASR 常把 Liv 听成 Live"),
+    (r"\bPavo\b", ("雀翎",),
+     "Qu: Pavo 官方中文=曲·雀翎（S 级 物理先锋型）；jade queen 是主播戏称，不是机体名"),
+    (r"(?<!Vera )\bGarn\s*et\b", ("绯耀",),
+     "Vera: Garnet 官方中文=薇拉·绯耀（S 级 雷属性装甲型）；"
+     "⚠ 前片 Vera Garnet 是 Geiravor 的 ASR 误听（=灼惘），故排除 Vera 前缀"),
+    (r"\bKarumi\b", ("狂三",), "Kurumi Tokisaki 官方中文=时崎狂三（PGR×约会大作战V 联动）；ASR 作 Karumi"),
+    (r"\bdumb ?luck\b", ("Dumb Luck",), "Dumb Luck 是展示视频的 YouTube 频道名，不译「运气」"),
+    (r"\bZZZ\b", ("绝区零",), "ZZZ 官方中文=《绝区零》（Zenless Zone Zero）"),
+    (r"\bHonkai Impact\b", ("崩坏3",), "Honkai Impact 3rd 官方中文=《崩坏3》，不是《崩坏》"),
+    # --- 2026-12-27 《RANKING IF I COULD SURVIVE PUNISHING GRAY RAVEN ULTIMATES》1784 版一校/二校：只报不改体检 ---
+    (r"\bNanami\b|\bNami\b", ("七实",), "Nanami 官方中文=七实（风暴/脉冲/遥星之座/芒星之迹）；ASR 常作 Nami"),
+    (r"\bHulao\b", ("蒲牢",), "Pulao: Dragontoll 官方中文=蒲牢·华钟；ASR 作 Hulao"),
+    (r"\bTeddy\b", ("布偶熊",), "Teddy: Decryptor/Spectre 官方中文=布偶熊（觅语/骇影）"),
+    (r"\bLucina\b", ("露西亚",), "Lucina 是 Lucia 的 ASR 误听，官方中文=露西亚"),
+    (r"\bNirvatia\b|\bNirvashia\b", ("涅缇娅",), "Nirvatia: Dirge 官方中文=涅缇娅·亡歌"),
+    (r"\bDante\b", ("但丁",), "Dante 官方中文=但丁（PGR×鬼泣联动）"),
+    (r"\bSelena\b", ("赛琳娜",), "Selena 官方中文=赛琳娜（岚音/幻奏/希声）"),
+    (r"\bWuthering Waves\b", ("鸣潮",), "Wuthering Waves 官方中文=《鸣潮》"),
+    (r"\bAutomata\b", ("尼尔",), "Nier: Automata 官方中文=《尼尔：机械纪元》"),
+    (r"\bExcaliburs?\b", ("誓约胜利之剑",), "Fate Excalibur 官方中文=誓约胜利之剑"),
+    (r"\bGalactus\b", ("行星吞噬者",), "Galactus 通行中文=行星吞噬者（吞星）"),
+    (r"\bDoomsday\b", ("毁灭日",), "DC Doomsday 通行中文=毁灭日"),
 ]
 
 AK_TERMS = {
@@ -975,6 +1173,41 @@ AK_TERMS = {
     "Alchemdiac": "Alchemaniac", "Alchemistic": "Alchemaniac",
     "Scaddyy": "斯卡蒂", "Aketto": "空弦",
     "Shindless Tankelli": "申德勒加油站西餐厅",
+    # --- 2026-12-24 三校沉淀：《Vtuber first impressions of Arknights character designs and making a tier list》 ---
+    #   片源 2716 cue（英文 ASR + 谷翻二校，中上英下）；--akvtuber = AK 规则层 + 2716 条逐 cue 终稿侧车。
+    #   官方依据：PRTS 泰拉词库（炎国/卡西米尔/玻利瓦尔/乌萨斯/切尔诺伯格/萨米/阿撒兹勒/梅兰德基金会）、
+    #     PRTS 干员页（戴菲恩/折光/黑键/隐德来希/送葬人/能天使/艾雅法拉/芬/远牙/食铁兽/守林人/炎客/焰尾/
+    #     燧石/亚叶/芙兰卡/霜华/嘉维尔/远山/歌蕾蒂娅/钩索师/格劳克斯/灵知/澄闪/聆音/小满/格拉尼/格雷伊/
+    #     承曦格雷伊/哈蒂娅/和弦/哈洛德/夜烟/暴雨/海蒂/赫拉格/行铃/芙蓉/炎熔/濯尘芙蓉/赫德雷/蜜莓/号角/
+    #     双月/地灵/年/夕/特蕾西娅/莫斯提马）、《石纪元》《怪化猫》、三丽鸥美乐蒂。
+    #   只收「正常中文不会连写」的专名错形；普通词（黄昏/木槿花/熔岩/神知/金色光辉/恩典使者/绿色花苞/
+    #   大地之灵/火焰使者/火焰尾巴/钩子大师/切尔诺贝利/俄罗斯 等）与拉丁残留一律走 AK_CONTEXT 参考行锚定。
+    "特蕾西亚": "特蕾西娅",          # #65 Theresia（特蕾西娅）
+    "莫斯提玛": "莫斯提马",          # #1324 Mostima（莫斯提马）
+    "哈罗德": "哈洛德",              # #2142 Harold（哈洛德）
+    "弗林特": "燧石",                # #1528/#1562 Flint（燧石）
+    "富利涅茨": "亚叶",              # #1564/#1581/#1583 Folinic（亚叶）
+    "格拉迪娅": "歌蕾蒂娅",          # #1727 Gladiia（歌蕾蒂娅）
+    "博利瓦尔": "玻利瓦尔",          # #1883 Bolivar（玻利瓦尔）
+    "卡齐米日": "卡西米尔",          # #1510 Kazimierz（卡西米尔）
+    "切尔诺博格": "切尔诺伯格",      # #2319 Chernobog（切尔诺伯格；AK_KO_TERMS 既有同键，两表各跑各的）
+    # --- 2026-12-25 三校沉淀：《Music Composer Reacts - Thirteen Strikes at Midnight (Arknights)》 ---
+    #   官方依据：塞壬唱片 EP《午夜钟敲十三下》（Thirteen Strikes at Midnight，2026-12-02，PRTS）；
+    #   新干员 Morpheus 官方简中=莫菲丝（PRTS 干员页）。只收整串唯一错形；曲名/署名等歧义写法走 AK_CONTEXT。
+    "莫菲斯": "莫菲丝",
+    # --- 2026-12-26 二校沉淀：《Vtuber first impressions of Arknights character designs and making a tier list》 ---
+    #   片源 2559 cue（英文自动字幕 rolling 去重 + 机翻，中上英下）；--akvtuber1 = AK 规则层 + 2559 条终稿侧车。
+    #   官方依据：PRTS 干员页（酸糖/安德切尔/空弦/灰毫/深律/风笛/贝洛内/水灯心/协律/魔王/杏仁/谬因/阿兰娜/蚀清）、
+    #     PRTS 行动预备组A4 / 红松骑士团 / 维多利亚皇家近卫学校 / 移动城市（魔王·特蕾西娅履历原文）。只收整串唯一错形。
+    "希尔德加德": "席德佳",            # #593 Cleric Hildegard（空弦本名，PRTS=席德佳）
+    "巴格派普": "风笛",                # #927 Bagpipe（风笛）
+    "克莱门蒂亚": "克莱门莎",          # #2020 Clementia（克莱门莎）
+    "克莱门蒂娅": "克莱门莎",
+    "卡兹德尔": "卡兹戴尔",            # #2002 Kazdel（卡兹戴尔）
+    "贝隆家族": "贝洛内家族",          # #1096 Bellone family（贝洛内家族）
+    "游牧城市": "移动城市",            # #2001 nomadic city（官方=移动城市）
+    "皇家卫队学院": "皇家近卫学校",    # #926 Victorian Royal Guard Academy（风笛：皇家近卫学校）
+    "预备作战小组A4": "行动预备组A4",  # #491 Op Reserve Team A4（行动预备组A4）
 }
 
 # =============================================================
@@ -1391,6 +1624,85 @@ AK_CONTEXT = [
     (r"\bArctics\b", "北极", "明日方舟"),                 # #507 Arctics=Arknights
     (r"\bArctic space\b", "北极空间", "方舟圈"),           # #508
     (r"\bArct\b", "Arct", "明日方舟"),                    # #513 Arct event
+    # --- 2026-12-24 三校沉淀：《Vtuber first impressions of Arknights character designs and making a tier list》 ---
+    #   锚点均为本片英文参考行实测形（含 ASR 误听形）；只收普通词义错位/直译/拉丁残留，按参考行锚定。
+    (r"\bDusk\b", "黄昏", "夕"),                       # #320 Dusk→夕（谷翻字面「黄昏」）
+    (r"\bEarth\s*spirit\b", "大地之灵", "地灵"),       # #393 Earth spirit→地灵
+    (r"\bMononoke\b", "幽灵", "《怪化猫》"),           # #1352 Mononoke→《怪化猫》
+    (r"\bFlamebringer\b", "火焰使者", "炎客"),          # #1464 Flamebringer→炎客
+    (r"\bFlame\s*Tail\b", "火焰尾巴", "焰尾"),          # #1495 Flame Tail→焰尾
+    (r"\bHook\s*Master\b", "钩子大师", "钩索师"),       # #1761 Hook Master→钩索师
+    (r"\bGnosis\b", "神知", "灵知"),                    # #1792 Gnosis→灵知
+    (r"\bGolden\s*Glow\b", "金色光辉", "澄闪"),          # #1821 Golden Glow→澄闪
+    (r"\bGrace\s*Bearer\b", "恩典使者", "聆音"),        # #1861 Grace Bearer→聆音
+    (r"\bGreen\s*buds\b", "绿色花苞", "小满"),          # #1894 Green buds→小满
+    (r"\bHibiscus\b", "木槿花", "芙蓉"),                # #2363 Hibiscus→芙蓉
+    (r"\bHibiscus\b", "木槿", "芙蓉"),                  # #1114 Hibiscus and Lava（AK 语境下「木槿」=芙蓉；AK_JA 既有同形）
+    (r"(?i)cinnamon\s+roll", "肉桂卷", "大耳狗"),      # #838 Sanrio 联动 cinnamon roll=Cinnamoroll 三丽鸥官中「大耳狗」
+    (r"\bLava\b", "熔岩", "炎熔"),                      # #1114/#2382 Lava→炎熔
+    (r"\bHoneyberry\b", "蜂蜜莓", "蜜莓"),              # #2604/#2607 Honeyberry→蜜莓
+    (r"\bHarold\b", "哈罗德", "哈洛德"),                # #2142 Harold→哈洛德
+    (r"\bFlint\b", "弗林特", "燧石"),                   # #1528/#1562 Flint→燧石
+    (r"\bFartooth\b", "法图斯", "远牙"),                # #1155 Fartooth→远牙
+    (r"\bJetanow\b", "捷塔诺夫", "远山"),               # #1708 Jetanow（ASR）→远山
+    (r"\bGladia\b", "格拉迪娅", "歌蕾蒂娅"),            # #1727 Gladia→歌蕾蒂娅
+    (r"\bDelphine\b", "德尔菲娜", "戴菲恩"),            # #41 Delphine→戴菲恩
+    (r"\bEntelichia\b", "恩特利奇亚", "隐德来希"),     # #633 Entelichia→隐德来希
+    (r"\bChernobyl\b", "切尔诺贝利", "切尔诺伯格"),     # #2068 Chernobyl→切尔诺伯格
+    (r"\bnurses\b", "俄式烹饪", "乌萨斯风味烹饪"),      # #2070 nurses style cooking（ASR: Ursus）
+    (r"\bnurses\b", "俄罗斯", "乌萨斯"),                # #2067 nurses youth scout
+    (r"\bYan\b", "来自燕的", "来自炎国的"),             # #354 Painter from Yan
+    (r"\bthe\s+purifier\b", "清洁剂", "濯尘芙蓉"),      # #2392 Hibiscus the Purifier→濯尘芙蓉
+    # 拉丁残留（中文行夹英文名/英文标题 → 官方中文；锚点=参考行确有该英文形才命中）
+    (r"\bDiamante\b", "Diamante", "折光"),              # #95
+    (r"\bEdehl\b", "Edehl", "黑键"),                    # #460（ASR: Edehl = Ebenholz）
+    (r"\bExusia\b", "Exusia", "能天使"),                # #871
+    (r"Asia\s+Fajala", "Asia Fajala", "艾雅法拉"),      # #957
+    (r"(?i)melody\s+like\s+a\s+sheep", "《Melody Like A Sheep》", "美乐蒂"),  # #972
+    (r"\bF\s+Eater\b", "F Eater", "食铁兽"),            # #1237
+    (r"\bDr\.\s*Stone\b", "《Dr. Stone》", "《石纪元》"),  # #1466
+    (r"\bFulinec\b", "Fulinec", "亚叶"),                # #1564
+    (r"\bFranca\b", "Franca", "芙兰卡"),                # #1585
+    (r"\bFrost\b", "Frost", "霜华"),                    # #1605
+    (r"\bGavio\b", "Gavio", "嘉维尔"),                  # #1655
+    (r"\bGlaucus\b", "Glaucus", "格劳克斯"),            # #1768
+    (r"\bGray\b", "Gray", "格雷伊"),                    # #2019
+    (r"(?i)lightning\s+bear", "闪电熊", "承曦格雷伊"),  # #2034
+    (r"\bHarmony\b", "Harmony", "和弦"),                # #2108
+    (r"(?i)heavy\s*rain", "Heavy rain", "暴雨"),        # #2248
+    (r"\bHeidi\b", "Heidi", "海蒂"),                    # #2273
+    (r"\bHerb\s*bells\b", "Herb bells", "行铃"),        # #2339
+    (r"\bHoder\b", "Hoder", "赫德雷"),                  # #2544
+    (r"\bHorn\b", "Horn", "号角"),                      # #2637
+    (r"\bIana\b", "伊安娜", "双月"),                    # #2416
+    (r"\bFang\b", "Fang", "芬"),                        # #1054/#1098
+    (r"\bFire\s*Watch\b", "Fire Watch", "守林人"),      # #1403
+    # --- 2026-12-25 三校沉淀：《Music Composer Reacts - Thirteen Strikes at Midnight (Arknights)》 ---
+    (r"\bArk\s*Knights?(?:'s)?\b", "方舟骑士", "《明日方舟》"),
+    (r"\bMidnight\b|\b(?:13|Thirteen)\b.*\bStrikes?\b", "午夜突击", "《午夜钟敲十三下》"),
+    (r"\boperator\s+Morpheus\b", "莫菲斯", "莫菲丝"),
+    (r"\bNagashima\b", "长岛中", "永岛光（INSPION）"),
+    (r"\bYuchi\b|\bYucchi\b", "尉尉", "ゆっち（牧野由依）"),
+    (r"\bSushu\b|\blyricist\b", "溯心", "そうちょう"),
+    # --- 2026-12-26 二校沉淀：《Vtuber first impressions of Arknights character designs and making a tier list》 ---
+    #   锚点=本片英文参考行实测形（含 ASR 误听形）；只收普通词义错位/直译/人名音译，按参考行锚定。
+    (r"^\s*Oc\b", "Oc", "安德切尔"),                      # #55 ASR: Adnachiel（安德切尔）
+    (r"\brace\b.*\bberry\b", "浆果", "黎博利"),           # #137 race is Liberi（酸糖种族=黎博利）
+    (r"\bHildegard\b", "希尔德加德", "席德佳"),           # #593 （与 AK_TERMS 同口径，锚定兜底）
+    (r"\bLando\b", "兰多", "兰登"),                       # #593 Lando Monastery（兰登修道院）
+    (r"\bnight\s*club\b|\bnightclub\b", "夜总会会员", "红松骑士团成员"),  # #763（灰毫=红松骑士团）
+    (r"\bnight\s*club\b|\bnightclub\b", "夜总会成员", "红松骑士团成员"),
+    (r"\bProtocol\s+officer\b", "礼宾官", "礼仪官"),      # #957 Protocol officer（深律=双塔宫廷礼仪官）
+    (r"\bBellone\b|\bBellin\b", "贝隆", "贝洛内"),        # #1096 Bellone family
+    (r"\bBellone\b|\bBellin\b", "贝林", "贝洛内"),        # #1090 Bellin
+    (r"\bBrigid(?:te)?\b", "布丽吉特", "水灯心"),         # #1417/#1434 Brigitte=水灯心
+    (r"\bBrigid(?:te)?\b", "布里吉德", "水灯心"),         # #1392 Brigid=水灯心
+    (r"\bNomad\b", "诺玛德", "游牧民"),                   # #1434 the Nomad（水灯心=游牧民）
+    (r"\bReserve\s+Op\s+Team\b", "队内替补", "行动预备组"),  # #1648 Reserve Op Team
+    (r"\bCivilight\b|\bEterna\b", "永恒", "魔王"),         # #1995-1996 Civilight Eterna（官方代号=魔王）
+    (r"\bnomadic\b", "游牧民族", "移动城市"),             # #2001 Founder of the nomadic city
+    (r"\bVian\b", "维安·莫尔", "Vian"),                   # #299 ASR 人名（无对应官方中文，保留拉丁）
+    (r"^\s*Click\b", "点击", "卡达"),                     # #2036 Click（卡达）
 ]
 
 # =============================================================
@@ -1454,6 +1766,18 @@ AK_MISSING_CHECK = [
      "Gilberta 官方中文=洁尔佩塔（终末地干员，原型安洁莉娜）"),
     (r"(?i)\bStronghold\s+Protocol\b", ("卫戍协议",),
      "Stronghold Protocol 官方中文=卫戍协议（非保全派驻）"),
+    # 2026-12-26 二校：《Vtuber first impressions of Arknights character designs and making a tier list》专名漏校体检（只报不改）
+    (r"(?i)\bAdnachiel\b", ("安德切尔",), "Adnachiel 官方中文=安德切尔（PRTS；ASR 形 Oc）"),
+    (r"(?i)\bLiberi\b", ("黎博利",), "Liberi 官方中文=黎博利（种族名；酸糖）"),
+    (r"(?i)\bHildegard\b", ("席德佳",), "Hildegard 官方中文=席德佳（空弦本名，非希尔德加德）"),
+    (r"(?i)\bAkkord\b", ("协律",), "Akkord 官方中文=协律（PRTS；本名托妮娅·克朗）"),
+    (r"(?i)\bBrigid(?:te)?\b", ("水灯心",), "Brigid/Brigitte 官方中文=水灯心（本名布莉吉）"),
+    (r"(?i)\bCorroserum\b|\bKuro\s+Serum\b", ("蚀清",), "Corroserum 官方中文=蚀清（ASR 形 Kuro Serum）"),
+    (r"(?i)\bAlmond\b", ("杏仁",), "Almond 官方中文=杏仁（PRTS）"),
+    (r"(?i)\bVictorian\s+Royal\s+Guard\s+(?:School|Academy)\b", ("皇家近卫学校",),
+     "Victorian Royal Guard Academy 官方中文=皇家近卫学校（风笛履历）"),
+    (r"(?i)\bMobile\s+Cit(?:y|ies)\b|\bnomadic\s+cit(?:y|ies)\b", ("移动城市",),
+     "nomadic city / mobile city 官方中文=移动城市"),
 ]
 
 AK_KO_TERMS = {

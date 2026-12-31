@@ -17,7 +17,7 @@ import type { ProposeInput, ProposedChange } from './proposer.js'
  * - 缓存文件损坏/不可写时静默降级为未命中，不影响校准主流程。
  */
 
-export const PROPOSE_CACHE_VERSION = 2
+export const PROPOSE_CACHE_VERSION = 3
 export const DEFAULT_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000
 export const DEFAULT_MAX_CACHE_ENTRIES = 2000
 export const DEFAULT_FLUSH_DELAY_MS = 300

@@ -488,6 +488,21 @@ def process(path, out_path=None, report_path=None, mode="bi",
                         # 单行韩语）——该行含谚文即应用 KO_ASR 层（韩语错形→官方韩语），
                         # 否则整块跳过，防止把术语替换误写到参考/英文行上。
                         only = lines[j + 1]
+                        if ("override_single" in _layers and _ov_slot == "bi"
+                                and _ov and str(num) in _ov):
+                            # 2026-12-26：单文本行 cue 的侧车覆盖（ak-cc5 #876 原行仅「うん。」，
+                            #   终稿补译成中文「嗯。」仍保持三行结构）。仅显式声明
+                            #   override_single 的模式启用，不影响其它模式的单行跳过口径。
+                            new = _ov[str(num)]
+                            if "\n" in new:
+                                new = new.split("\n", 1)[0]
+                            if bi_override_preserve:
+                                new = _restore_override_prefix(only, new)
+                            if new != only:
+                                _row(rows, num, only, new, only, "override:bi")
+                                out[j + 1] = new
+                            i = kk
+                            continue
                         if _layout == "ko_zh" and _KO_HANGUL.search(only):
                             # 2026-12-08：单文本行 cue 的侧车覆盖（3.8 利亚姆段 #199 原缺中文行＝漏译，
                             #   源块只有「序号/时间轴/韩语」三行）。侧车值为终稿全文；含 "\n" 时

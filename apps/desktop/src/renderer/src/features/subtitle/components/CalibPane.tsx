@@ -260,6 +260,11 @@ export function CalibPane({ workspace }: { workspace: SubtitleWorkspace }) {
             取消
           </Btn>
         ) : null}
+        {workspace.canResumeCalib && !busy ? (
+          <Btn icon="history" onClick={() => void workspace.calibResume()}>
+            从检查点继续
+          </Btn>
+        ) : null}
       </div>
 
       {workspace.summaryError ? <p className="field-note">总结失败：{workspace.summaryError}</p> : null}

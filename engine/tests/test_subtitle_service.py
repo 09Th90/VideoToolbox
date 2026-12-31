@@ -408,6 +408,56 @@ class TranslateTest(SchemaCase):
         finally:
             mock_srv.close()
 
+    def test_live_chat_json_translate_passes_cue_preflight(self):
+        """YouTube .live_chat.json 没有 ``-->``，不能被“无 cue”预检误杀。"""
+        mock_srv = DeepLxMock()
+        try:
+            src = os.path.join(self.work, "chat.live_chat.json")
+            entries = [
+                {"replayChatItemAction": {"videoOffsetTimeMsec": "1000", "actions": [
+                    {"addChatItemAction": {"item": {"liveChatTextMessageRenderer": {
+                        "message": {"runs": [{"text": "안녕하세요"}]}}}}}]}},
+                {"replayChatItemAction": {"videoOffsetTimeMsec": "2500", "actions": [
+                    {"addChatItemAction": {"item": {"liveChatPaidMessageRenderer": {
+                        "message": {"runs": [{"text": "고마워요"}]},
+                        "purchaseAmountText": {"simpleText": "$5.00"}}}}}]}},
+            ]
+            with open(src, "w", encoding="utf-8") as f:
+                for entry in entries:
+                    f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+            out = os.path.join(self.work, "chat.live_chat.zh.json")
+            _, response, _ = self.assert_service({
+                "version": "1.0.0", "requestId": "tr-livechat-json",
+                "op": "translate",
+                "params": {"src": src, "engine": "deeplx", "target": "简体中文",
+                           "deeplxEndpoint": mock_srv.endpoint, "out": out,
+                           "outputPolicy": "overwrite", "batch": 2}})
+            self.assertTrue(response["ok"], response.get("error"))
+            self.assertEqual(response["result"]["total"], 2)
+            segs = response["result"]["segments"]
+            self.assertEqual(segs[0]["source"], "안녕하세요")
+            self.assertEqual(segs[0]["translated"], "译:안녕하세요")
+            self.assertEqual(segs[1]["source"], "[$5.00] 고마워요")
+            with open(out, encoding="utf-8") as f:
+                data = json.load(f)
+            self.assertEqual(len(data), 2)
+            self.assertEqual(data["1"]["original_subtitle"], "안녕하세요")
+            self.assertEqual(data["1"]["translated_subtitle"], "译:안녕하세요")
+        finally:
+            mock_srv.close()
+
+    def test_ass_ssa_have_cue_without_arrow(self):
+        src = os.path.join(self.work, "in.ass")
+        with open(src, "w", encoding="utf-8") as f:
+            f.write("[Script Info]\nScriptType: v4.00+\n\n[Events]\n"
+                    "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+                    "Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,你好\n")
+        self.assertTrue(svc._has_cue(src))
+        empty = os.path.join(self.work, "empty.json")
+        with open(empty, "w", encoding="utf-8") as f:
+            f.write("{}")
+        self.assertFalse(svc._has_cue(empty))
+
     def test_deepl_official_form_pro_and_multi_text(self):
         from features.translate.engine_translate import DeepLTranslator
 

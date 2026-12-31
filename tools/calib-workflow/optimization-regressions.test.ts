@@ -38,7 +38,7 @@ test('P0-2: ContextBuilder 将稳定共享层排在动态 chunk-cues 之前', ()
   }
 })
 
-test('P0-1: CONSISTENCY 修复提交必须携带 mode=patch 且不覆盖 commit-error', async () => {
+test('P0-1: CONSISTENCY 只输出参考建议，不自动重提或发起修补提交', async () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-opt-cons-'))
   try {
     const source = path.join(temp, 'src.srt')
@@ -107,10 +107,14 @@ test('P0-1: CONSISTENCY 修复提交必须携带 mode=patch 且不覆盖 commit-
       consistency: true
     })
     const report = await wf.run()
-    assert.deepEqual(report.consistency, { findings: 1, repairedChunks: 1, repairedCues: 1, unresolved: 0 })
+    assert.equal(report.consistency?.findings, 1)
+    assert.equal(report.consistency?.repairedChunks, 0)
+    assert.equal(report.consistency?.repairedCues, 0)
+    assert.equal(report.consistency?.suggestions?.length, 1)
+    assert.equal(consistencyCalls, 1, '只扫描一次，不再自动修补')
     const repairCommit = commitModes.find((m) => m.reason === 'consistency-repair')
-    assert.ok(repairCommit, '应该发起一致性修补提交')
-    assert.equal(repairCommit.mode, 'patch', '一致性修补必须使用 mode=patch 避免 CHUNK_ALREADY_COMMITTED')
+    assert.equal(repairCommit, undefined, '不应发起一致性修补提交')
+    assert.equal(commitModes.length, 1, '只有常规块提交')
   } finally {
     fs.rmSync(temp, { recursive: true, force: true })
   }
@@ -160,7 +164,7 @@ test('P1-1: 重试耗尽时剔除单条违规 cue（行数变化），保留其�
             } as T
           case 'calib_validate_change': {
             const changes = (args.changes as Array<{ cueIndex: number; text: string }>) ?? []
-            const hasBad = changes.some((c) => c.cueIndex === 0 && !c.text.includes('\n'))
+            const hasBad = changes.some((c) => c.cueIndex === 0 && c.text !== 'English line\n中文第一条')
             return (hasBad
               ? { ok: false, errors: ['cue 0 行数变化：2 → 1'] }
               : { ok: true, errors: [] }) as T

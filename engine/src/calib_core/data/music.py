@@ -115,6 +115,11 @@ _MUSIC_WW = [                       # 鸣潮 · 先约电台 EP（角色印象�
     ("悠忽舞于梦中", "Dancing Through Fantasies", "", ""),
     ("誓约之枷，应许之愿", "Chains of Oath, Echoes of Promise", "", ""),
     ("致以无名的抗争者", "Ode to the Nameless Martyr", "", ""),
+    # --- 2026-12-31 鸣潮 2.x 终曲《远光点》reaction 二校补登 ---
+    #   官方依据：黎那汐塔篇 OST Vol.8《梦寐深海》（2025-07-27，QQ音乐/酷我/VGMdb 151518
+    #   曲序 3；人声 VISION SOUND，作词 Shatuo/XuLai）。日/韩无独立官方名，留空勿臆造。
+    #   ASR 常吞掉开头成 "Breeze in the Crimson Beyond"；英文行/参考行保留官方英文曲名。
+    ("酣梦于彼岸深红", "Reveries in the Crimson Beyond", "", ""),
 ]
 
 _MUSIC_WW_BGM = [                   # 鸣潮 · 黎那汐塔 OST（纯音乐 BGM；官方中文名已核实）

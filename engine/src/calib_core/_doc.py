@@ -8,6 +8,435 @@
 # audit 跨游戏误伤不采纳。
 
 USAGE_DOC = '''字幕校准统一脚本（唯一入口，可复用，每次校准任务优先调用本脚本）
+# 2026-12-31 鸣潮 2.x 终曲《远光点》（APHELION [Galbrena's Lullaby]）reaction 二校（Everything Fantasy，216 cue，中上英下）
+#   片源：…\\I Finally Understand Aphelion - Wuthering Waves 2.x Finale_en.zh.srt（216 cue / 1079 行，UTF-8 无 BOM、CRLF、
+#   末尾单 CRLF；中文列=机翻，第 4 行=英文 ASR 原列，一字不动）。成品同名 + _calibrated.srt。
+#   一校：人工逐条重译中文列 172 条；二校：全 216 条分两段（1-108 / 109-216）复读，净改 5 条（#23 Fraidus 勘正为
+#   残星会——原误判芙露德莉斯，按 WUWA_MISSING_CHECK 既有 Fraidus=Fractsidus ASR 误听口径与 2.7 终章残星会被击退蛰伏
+#   的剧情改正；#129/#130 嘉贝莉娜断名合并回 #129；#186/#187「成了那个真正成为…而她自己曾被」去重复续句）。
+#   官方依据：先约电台 EP2.7《远光点（APHELION [Galbrena's Lullaby]）》官方歌词（网易云 2750998233 / QQ音乐）；
+#     黎那汐塔篇 OST Vol.8《梦寐深海》曲目 3《酣梦于彼岸深红》（Reveries in the Crimson Beyond，VGMdb 151518）；
+#     2.6/2.7 官方剧情（奥古斯塔=七丘总督、安吉尔=嘉贝莉娜真名、奇美拉、黑潮、利维亚坦、残星会、D 小调）。
+#   术语校准：Wuthering Waves=《鸣潮》（Winging Wave/Wing Waves 误听）；Aphelion=《远光点》（Aelion 误听，禁音译「艾利昂」）；
+#     Galbrena's Lullaby=嘉贝莉娜的摇篮曲（Bren's lullaby）；Reveries in the Crimson Beyond=《酣梦于彼岸深红》
+#     （Breeze in the，禁直译「深红彼岸」）；Gal Brena=嘉贝莉娜（布雷娜/加尔·布雷娜）；Augusta=奥古斯塔；
+#     Angel=安吉尔（歌词语境 "The angel that consumes" 仍作「天使」）；Leviathan=利维亚坦；Dark Tide=黑潮（禁「黑暗潮汐/暗潮」）；
+#     Chimera=奇美拉（禁「嵌合体」）；Fleurdelys=芙露德莉斯；Fractsidus/Fraidus=残星会；Governor=总督（仅七丘语境）。
+#   结构：216 块 × 4 行 + 空行（1079 行）；序号/时间轴/第 4 行/空行与原片逐字节 0 差异；只改第 3 行中文。
+#   脚本固化：bilingual.py BILINGUAL_TERMS 2026-12-31 鸣潮 2.x 块 +9 键（Winging Wave/Winging Waves/Winging Wave's/
+#   《Crimson Beyond》/Crimson Beyond/Bren's lullaby/Bren's lullabi/Gal Brena/GalBrena）；CONTEXT_MAP +20 条英文锚定
+#   （A(ph)elion→艾利昂/Aelion→《远光点》、Crimson Beyond→《酣梦于彼岸深红》、Breeze in the→微风拂面→《酣梦于、
+#   Galbrena/Gal Brena/Brena→加尔·布雷娜/布雷娜→嘉贝莉娜（长串在前）、Galbrena/Bren's lullab→布伦的摇篮曲→嘉贝莉娜的摇篮曲、
+#   Fraidus/Fractsidus→弗雷迪斯/弗雷杜斯/弗赖杜斯/Fraidus/Fractsidus→残星会、
+#   Dark Tide→黑暗潮汐/黑暗的潮水/暗潮/Dark Tide→黑潮、
+#   Chimera→嵌合体/喀迈拉/Chimera→奇美拉、governor（Augusta/saves us all 锚定）→州长→总督）；
+#   WUWA_MISSING_CHECK +7 条体检（Winging Wave/Aphelion/Crimson Beyond/Galbrena's Lullaby/Dark Tide/Chimera/Leviathan）；
+#   music.py _MUSIC_WW +酣梦于彼岸深红（Reveries in the Crimson Beyond）。
+#   门禁：build_calib_monolith.py --check OK；engine/ 与仓库根 subtitle_calib_merged.py SHA256 相同。
+# 2026-12-31 终末地《The Foundation Theme》作曲人 reaction 二校（Everything Fantasy，156 cue，中上英下）
+#   片源：…\\Music Composer Reacts - The Foundation Theme (Arknights Endfield)_en.zh.srt
+#         （156 cue / 779 行，UTF-8 无 BOM、CRLF、末尾单 CRLF；中文列=谷歌机翻，第 4 行=英文 ASR 原列）。
+#   一校：人工逐块改写中文列 132 条；二校：全 156 条复读，净改 6 条（#2 科里→Cory、#36 拿《明日方舟》来打比方、
+#   #53 夸张化（去「会挺有意思」增补）、#90 按官方特别映像「基石」台词改「新生的文明」、
+#   #129/#130 断句理顺为「《明日方舟：终末地》里 / 主要反派的主题曲」）。
+#   官方依据：终末地官网特别映像「基石」（The Foundation=基石；新生的文明）；
+#         《鸣潮》官微（Fractsidus=残星会）；云豹《英雄传说 黎之轨迹II》官方中文站（Ouroboros=噬身之蛇）；
+#         《最终幻想VII》神罗；《明日方舟》罗德岛；Everything Fantasy 频道名保留拉丁原名。
+#   术语校准：The Foundation=「基石」（非地基/基金会）、Arknights: Endfield=《明日方舟：终末地》、
+#         罗德岛、Wuthering Waves=《鸣潮》、Fractsidus=残星会（Fraudus/Fraidus 误听、骗子/弗雷杜斯/弗赖杜斯错形）、
+#         The Legend of Heroes=《英雄传说》、Ouroboros=噬身之蛇、Final Fantasy VII 神罗（Shinro Final Fantasy）。
+#   结构：156 块 × 4 行 + 空行（779 行）；序号/时间轴/第 4 行/空行与原片逐字节 0 差异；只改第 3 行中文。
+#   脚本固化：endfield.py ENDFIELD_BI_TERMS 2026-12-31 二校块 +18 键（方舟骑士恩菲尔德/方舟骑士的恩菲尔德/
+#   Ark Knight Enfield/Ark Knight's Enfield/翅膀波浪/弗雷杜斯/弗赖杜斯/Fraudus/Fraidus/Ouroboros/Ora Boros/
+#   The Legend of Heroes/《神罗最终幻想》/神罗最终幻想/Shinro Final Fantasy/Shinra Final Fantasy/Shinro/Shinra），
+#   ENDFIELD_BI_CONTEXT +7 条英文锚定（foundation→地基→基石、I'm Cory→科里→Cory、fraudus/Fraidus→骗子/弗雷杜斯/
+#   弗赖杜斯→残星会（3 条）、Wing/Wthering Waves→翅膀波浪→鸣潮、Legend of Heroes→英雄传说→《英雄传说》）。
+#   门禁：build_calib_monolith.py --check OK；engine/ 与仓库根 subtitle_calib_merged.py SHA256 相同。
+# 2026-12-31 终末地 2.0 直播反应片《Arknights: Endfield Massive 2.0 Livestream REACTION》（SmugSlav，2664 cue，中上英下）
+#   片源：…\【字幕】Arknights_ Endfield Massive 2.0 Livestream REACTION-谷歌翻译.srt（2664 cue / 13319 行，UTF-8 无 BOM、CRLF、
+#   末尾单 CRLF；中文列=谷歌翻译，第 4 列=英文 ASR / 官方直播中文 ASR 原列，一字不动）。成品同名 + _calibrated.srt。
+#   一校：人工逐块（11 块）改写中文列 1737 条；二校：全 2664 条按 8 段（333 条/段）复读，净改 52 条。
+#   官方依据：官网「苍白的终结者」研发通讯 news/0415（白垩洲/金枝部族/金枝余尘/唤生航道/四号谷地/武陵/
+#   影拓丰碑/危机合约/前行足迹/缘缘庄/协议核心/集成转化凭证/自主运行/助剂支援箱A型/白垩洲·武陵精锻助剂/
+#   萝卜明信片/热爱图章/宏运连连乐/金绒树之尘）、周年庆赠礼一览（嵌晶玉/折金票/自选常驻6星/佩丽卡「光的回归点」/
+#   庄方宜「梅落满庭芳」+头像「冬时寒香」/兔兔五重奏/帝江号）、英文 DEV Comm（Warfarin/Namtch/Golden Branch Tribe/
+#   Tasselite/Habsite/Talosite/Navway Revival）、TapTap 2.0 内容汇总（远洲加速单元/塔晶集换）。
+#   术语校准：南契（非南奇/南汽/南七/南气/南希）、庄方宜、佩丽卡、陈千语、华法琳、骏卫、余烬、艾尔黛拉、小刻、米米诺、
+#   秋栗、别礼、狼卫、艾维文娜、弧光；白垩洲（白鄂/白幼/白俄/白欧洲/白鹤/白鹅洲→）、金枝部族、金枝余尘、塔卫二、
+#   帝江号、源石弧、源石研究区、衍质源石、嵌晶玉、金绒之光/金绒弹、远洲加速单元、塔晶集换、协议通行证、影拓丰碑、
+#   危机合约、赛希、洁尔佩塔、镌宇留声。
+#   二校修：358-360 华法琳创始人拼行、370/371 2.0 直播句、425/447-450/478 影拓丰碑、505 吉普索西亚人、
+#   606/635/641 南契代词与「给先锋嘛」、1055-1057 滑索拆句、1176-1178 连携技（原「联系机」）、1184/1213 艾维文娜/秋栗、
+#   1422/1437/1451/1456/1481-1483 官方赠礼与周行游记、1540/1548/1576/1588/1591/1594 帝江号/兔兔五重奏/宏运连连乐、
+#   1718 装备模板、1814 镌宇留声、1829-1830 1:7 手办、1850 她、2422 协议通行证、2437 下周一开放、2480 别礼。
+#   结构：2664 块 × 4 行 + 空行（13319 行）；序号/时间轴/第4行/空行与原片逐字节 0 差异；只改第3行中文。
+#   脚本固化：endfield.py ENDFIELD_BI_TERMS 2026-12-31 块 +55 键（白垩洲/金枝部族/金枝余尘/衍质源石/金绒/梅落满庭芳/
+#   冬时寒香/远洲/兔兔五重奏/宏运连连乐/倦与留声/唤生航道/南契/庄方宜/陈千语/骏卫/华法琳/艾维文娜/Talosite/Tasselite/
+#   Habsite/Habbers），并勘正 Namchi/Namtch 南奇→南契。
+#   门禁：build_calib_monolith.py --check OK；engine/ 与仓库根 subtitle_calib_merged.py SHA256 相同。
+# 2026-12-30 《서브컬처 OST 노래 좋은게 많더라! | 이상형 월드컵》弹幕二次校准（206 条 live_chat.json，韩语原弹幕/中文译文）
+#   目标：…\서브컬처 OST 노래 좋은게 많더라! 이상형 월드컵 (2)\서브컬처 OST 노래 좋은게 많더라! ｜ 이상형 월드컵_弹幕.live_chat.zh.json
+#   结构：key "1".."206" 的 {start_time,end_time,original_subtitle,translated_subtitle}，UTF-8 无 BOM、2 空格缩进、CRLF、末尾无换行。
+#   二次校准净改 5 条：61 作画“一部比一部好”→“一部部都这么出色”；62 “只听了第一段…”→“整首歌都太好听了，只听第一段哪够”；
+#   92 Kinopio→Kinyopio（키뇨피오 蟾蜍音梗，来源是 Stellive 三期生青云凛/Aokumo Rin，非乐队 Kinopio）；
+#   105 右直拳→右手直拳；127 Rin/琳→青云凛（린 = Stellive 三期生青雲凛/Aokumo Rin，同社成员梗；不是韩国歌手 LYn）。
+#   只改 translated_subtitle；
+#   key/start_time/end_time/original_subtitle 逐条比对改前 0 差异；JSON 206 条、格式 0 差异。
+#   官方中文口径：《少女前线》《异界事务所》《永恒灵魂》《万象物语》《失落之剑》（韩服/国际服简中官名；港澳台《遗忘之剑》；
+#   不要写成 Sdorica/须多丽卡）《永远的7日之都》《MementoMori》《棕色尘埃》《白夜极光》《鸣潮》《边狱公司》
+#   《扩散性百万亚瑟王》《格林笔记》《崩坏3》《Rubia》（周深）《Be My Star》（《胜利女神：妮姬》）《No Why》
+#   （《少女前线》最终章片尾）《白银之城》《无限大》；人名/称呼：洛克茜、白雪ひな（Stellive；亦有中译“白雪雏”）、
+#   青云凛（青雲凛/Aokumo Rin，Stellive 三期生）、Kinyopio、符华、库洛、妮姬、崩铁、『应急食品』、『炎之魔女』。
+#   脚本固化：ark.py WWOC_TERMS +11（Abersoul/counterside/GrimmNotes/Grimm Notes/须多丽卡/须陀利卡/须多利卡/鲁比安/
+#   鲁比亚/Chinupio/Bungsam）；WWOC_CONTEXT +23 条韩语参考行锚定（메멘토→《MementoMori》、No Why→《No Why》、
+#   록시→洛克茜、시라유키→白雪ひな、후카→符华、화염의 마녀→炎之魔女、비상식량→应急食品、붕스/붕삼→崩铁/崩坏3、
+#   실버팰리스→《白银之城》、무한대→《无限大》、영칠→《永远的7日之都》、쿠로→库洛、가나리→がなり、타스→其他主播、
+#   키뇨피오→Kinyopio、아내의 린(Rin/琳)→青云凛）。
+#   复用 wwoc 综合手游 OST 表，不新增模式；脚本不解析 JSON 弹幕，规则供同类韩语 OST 片源 SRT 复用。
+#   保留原样：#57/#130「め！！」、#104/#189「のだ/ですのだ」、#164/167/172/195/202/204/206 句尾 ~라는 것이다 的“呀/的说”、
+#   #187 表情代码 :medal-yellow-first-red:；#72「록하」无确证按音译「洛哈」。
+#   门禁：build_calib_monolith.py --check OK；engine/ 与仓库根 subtitle_calib_merged.py SHA256 相同。
+# 2026-12-27 战双《RANKING IF I COULD SURVIVE PUNISHING GRAY RAVEN ULTIMATES》一校 + 二校（1784 cue，序号/时间轴/参考行/中文行）
+#   片源：…-微软翻译.srt（1784 cue / 8919 行，每 cue 4 行：序号/时间轴/英文或日文参考行/中文行，UTF-8 无 BOM、CRLF、
+#   末尾单 CRLF；参考行含 NBSP 打码脏话与 >> 引用块）。成品：…-微软翻译_人工精校.srt（一校，1721/1784 条中文行重写）
+#   → …-微软翻译_人工精校_二次校准.srt（二校，净改 9 条，逐块逐行断言结构 0 差异）。
+#   官方依据：战双官网角色索引 pns.kurogame.com/role、BWiki 机体语音页、客户端 Cv.json / CvText 中文槽、
+#     七周年公告与版本名；跨作品名取各作通行中文名（《崩坏3》《崩坏：星穹铁道》《鸣潮》《绝区零》《尼尔：机械纪元》
+#     《鬼泣》《铁拳》《真人快打》《功夫熊猫》《女神异闻录》《JOJO》《坂本日常》《约会大作战V》《合金装备：崛起》
+#     《Fate/Grand Order》《GTA6》《漫威vs卡普空3》《死神》《猎天使魔女》）。
+#   一校要点：角色名统一（露西亚/丽芙/里/七实/薇拉/赛琳娜/蒲牢/布偶熊/布丽姬特/卡列尼娜/维罗妮卡/卡俄斯/时崎狂三/
+#     但丁/维吉尔/尼禄/姬莉叶/贝优妮塔/涅缇娅）；术语（必杀技、世界观平衡 verse equalization、领域展开 domain expansion、
+#     灰飞烟灭 / 死亡 / 重伤 / 小菜一碟 四档、涂装 coding）；官中台词按语音回正（#247/#423 这一箭，就是我对您的怜悯。、
+#     #469/#471 鸦羽，成为我的刀刃吧！、#633/#638 闭上眼睛，安息吧。、#651/#652 现在是咏叹调的时间。、
+#     #662/#668 这一击将开拓胜利的道路！、#727/#730 观众们可都在盯着你呢。、#748/#766/#771/#775 感谢您欣赏华彩乐段。、
+#     #811/#813/#816/#817 高功率作战回路，激活。/锁定。/解析/破坏。、#822 已发现防御薄弱点。、#856/#859 我不想让你痛苦太久。、
+#     #871 此刻，见证终焉之光。、#892 你们的存在违逆了主人！、#906/#935/#941 你已无路可退！/在时间的尽头……湮灭吧！、
+#     #948/#954 画布准备好了！/用这份色彩，重漆未来！、#960/#967/#969 化为利刃……/宿命的/由我斩断！、
+#     #1038/#1039 崩裂大地/让决意的锋芒，、#1197 无所遁形，无处可逃！、#1247/#1248 欢迎光临……统统——拿下！/终极——必杀技——！、
+#     #1275 看来这一次的尝试，也没有改变结局。、#1290/#1291 领域展开。来吧，指挥官阁下。看他们溺死在欲望中吧！、
+#     #1297/#1307/#1310 序曲已了，该进入正篇了。/点缀一些转调。/谢幕的终章、#1391/#1392 头奖！/演出时刻！、
+#     #1404/#1415 太慢了……/去死吧！、#1476 沐浴鲜光吧。以苦厄，澄我心镜。、#1574 深渊、#1654 我的回合）。
+#   二校净改 9 条（1784 条逐句复核，以官方中文/语音为准）：#59 档名统一「小菜一碟」；#274/#275 丽芙·仰光必杀按官中
+#     「光明的结晶啊，请让我们浴光重生。」拆行（原「驱散烈焰」是 ASR 炎を消すよ 的误译）；#280 去「光的光束」叠字；
+#     #817 结束。→破坏。（哈卡玛·隐星 战斗3 官中「锁定，解析——破坏。」）；#1201/#1202 regular dad = regular death
+#     （普通老爸→普通的“死亡”，与 #1507 that's just regular death 同句）；#1523 涅瓦希娅→涅缇娅（Nirvatia: Dirge 官中）；
+#     #1681 海洋公司→海洋，酷（co 不是 company）。
+#   保留未改（脚本复跑误伤点，已补 EXCLUDE 回滚/退役裸键）：#68/#589 皮肤（本义 skin，非涂装）；#1100 超频模式
+#     （overdrive 通用游戏词，非官方玩法「超频演算」——裸键「超频→超频演算」退役，改走 overclock 英文锚定）；
+#     #1525 涅槃。（Nirvatia→Nirvana 谐音梗）；#537 翡翠女王（主播对曲·雀翎的戏称，保留戏称）；
+#     #988 “Feral”（森息）（同音双关）；#754 希望，在灰烬中重生。（丽芙·极昼 必杀2 官中原文）。
+#   脚本固化：bilingual.py EXCLUDE_CONTEXT +2 处（皮肤扩 possessive+skin / extra tough / skin or something 三条锚；
+#     涅槃 + 独立成句 Nirvana.）；ark.py PGR_EN_TERMS 退役裸键「超频→超频演算」、+3 条（涅尔瓦希亚/涅瓦希娅→涅缇娅、
+#     瓦塔纳·贝→渡边）；PGR_EN_CONTEXT +32 条英文参考行锚定（Nami/Nanami→七实、Liv→丽芙、Selena→赛琳娜×2、
+#     Hulao→蒲牢、Teddy→布偶熊、Lucina→露西亚、Dante→但丁、Watana Bay→渡边、Wuthering Waves→鸣潮、
+#     Honkai(?!Star Rail)→《崩坏3》、Automata→机械纪元、Bane from DC→DC、Zola→阿祖拉、Hot Wheels→风火轮、
+#     Excalibur(s)→誓约胜利之剑×2、Carmina→卡列尼娜、Karoni→狂三、alive collab→《约会大作战V》、
+#     Takmoro→《坂本日常》、Magia Tree→生命树、Chaos→卡俄斯、Garnet→绯耀、middle get rising→《合金装备：崛起》、
+#     regular dad→普通的“死亡”×2、Luna→露娜、黒楽シューター→黑岩射手、Crow, Hoyo→库洛要跟米哈游、
+#     overclock→超频演算）；PGR_MISSING_CHECK +12 条只报不改体检；entities_part2.py 追加 Entity 4 条
+#     （涅缇娅/布偶熊/蒲牢/七实，pgr-en，仅作 KB 元数据、不带 variants 与 ctx）。
+#   门禁：1784 cue；序号/时间轴/参考行/空行 0 差异（逐块逐行断言）；CRLF 8919 / 无 BOM / 末尾单 CRLF；
+#     重建 engine/subtitle_calib_merged.py 并同步仓库根同名副本（两份 SHA256 一致）；--mode pgr-en 复跑二次校准成品
+#     0 处改动（逐字节一致）。
+# 2026-12-26 《I Thought All Gacha Games Were the Same... I Was Wrong》二校（3590 cue，英上中下）
+#   片源：上一轮一校 …_calibrated.srt（3590 cue / 17949 行，每 cue 4 行：序号/时间轴/英文/中文，
+#   UTF-8 无 BOM、CRLF，末尾单 CRLF）；按原神 1–491 / 白银之城 492–1298 / 星穹铁道 1299–2020 /
+#   绝区零 2021–2526 / 终末地 2527–3137 / 鸣潮 3138–3590 分段复核，以六款游戏官方简中版本逐句核查
+#   名词漏校、漏译与上下文，净改 64 条中文行；序号/时间轴/英文参考行/空行 0 差异，--gachasame 复跑逐字节一致。
+#   官方依据：原神官方名（西风骑士团/侦察骑士、爆弹玩偶、天理的维系者、神之眼、丘丘人、深渊法师）；
+#     白银之城 BWIKI 角色页（侦探、梭闪、菲斯、阿芙、红蔷薇、厄什栗、蓝舌；城市名白银城；飞艇永恒号）；
+#     星穹铁道官方名（姬子、三月七、丹恒、黑塔、银狼、卡芙卡、末日兽、托帕与账账、镜流、玲可）；
+#     绝区零官方名（哲、铃、法厄同、邦布、音擎、空洞、以骸、独家频段、S级信号、11号、乔普）；
+#     终末地 PRTS/萌娘百科/BWIKI（终末地工业、管理员、佩丽卡、陈千语、狼卫、安德烈、菲奥娜、
+#       协议源石/协议核心、零号委托、监督、危机处理小组、锚点坠落、天使、裂地者、联盟工团 U.W.S.T.、
+#       集成工业系统 AIC、四号谷地/枢纽区）；
+#     鸣潮官方名（漂泊者、今汐、折枝、白芷、华胥研究院、攀花饭馆、今州、令尹、岁主、无音区、残象、
+#       声骸、无冠者、糖珍珠、授任大典、天空海、残响）。
+#   本片关键修正（64 条）：游戏名统一书名号（#64/#121《塞尔达传说》、#473/#760/#894/#1289/#1303/#1322/#1517/#1661/#2004/#2540《原神》、
+#     #491《罗布乐思》、#653/#1518/#1664/#1665《白银之城》、#1526《崩坏：星穹铁道》、#875《侠盗猎车手 V》、
+#     #2587《绝区零》）；#385 爆炸玩偶→爆弹玩偶；#524-525 Vins→文斯家族；#1024 Sylvarum→白银城；
+#     #1273 苏珊→梭闪；#1279 Phase→菲斯；#1478/#1530 Riko→里科；#1498/#1625/#1985 三月→三月七；
+#     #1757 Jing→镜流；#1984 Lux→玲可；#2377 Minverse→明弗斯（音译）；#2427 独家频道→独家频段；#2460 智者→哲；
+#     #2496 Chopi→乔普；#2769/#2984 CEO→首席执行官；#2781/#2792 协议核心→协议源石；#2793 终极进化→终极形态；
+#     #2798-2799 第零号指令→零号委托；#2913 特殊升级员，陈→终末地干员陈千语，前来报到；#2949/#2981 主管→监督；
+#     #2959/#2961 锚落→锚点坠落；#2965 枢纽基地→枢纽区基地；#2971 锚落→天使；#2982 终末地危机小组→危机处理小组；
+#     #3016-3017 塔洛斯二号→塔卫二工人；#3053 枯萎病→侵蚀；#3054/#3056 UWW→联盟工团；#3057 WST→工团的人；
+#     #3099 AIC工厂→集成工业系统工厂；#3171/#3224 以太海→天空海；#3188 任命仪式→授任大典；#3295/#3300 回响→残响。
+#   保留未改：#168 侦察骑士（前句已有西风骑士团，Outrider 官方侦察骑士）；#2141-2142 以太（Aether，跨行正确）；
+#     #2643-2644 Scout/Ace/Outcast/Whitesmith 为《明日方舟》精英干员官方代号（保留拉丁）；#2609/#2656 RC 为专名缩写，保留。
+#   脚本固化：modes.py 新增 GACHA_SAME_INFO/GACHA_SAME_OVERRIDES_SRC、MODE_REGISTRY["gachasame"]
+#     （bilingual + term/ctx/exclude/word_map/override:bi/override_nocjk）、_NO_SIMPLE_FLAG、_RERUN["gachasame"]
+#     及三张映射表；cli.py 导入 GACHA_SAME_* 并登记 --gachasame 模式名；侧车
+#     data/calib_sidecars/gachasame_3590_bi_override.tsv（3590 条：普通单行式中文；12 条英文修正「中文\n英文」；
+#     #463/#1790/#1804/#2060/#2377/#3169 无中文行块「英文\n中文」）。
+#   门禁：3590 cue；序号/时间轴/英文参考行/空行 0 差异；CRLF 无 BOM、末尾单 CRLF；重建 engine/subtitle_calib_merged.py
+#     并同步仓库根同名副本（两份 SHA256 一致）；--gachasame 复跑与 _calibrated_v2.srt 逐字节一致。
+# 2026-12-26 明日方舟《Vtuber first impressions of Arknights character designs and making a tier list》首期 二校/三校（2559 cue，中上英下）
+#   片源：【一校】…srt（2559 cue / 12794 行，每 cue 4 行：序号/时间轴/中文/英文，UTF-8 无 BOM、CRLF；英文为自动字幕 rolling 去重后）；
+#   按 320 cue 分 8 段通读（data/tmp/vt_tierlist2/c2_01..08.txt），以《明日方舟》官方简中版本（PRTS 干员页/干员一览/泰拉词库）逐句复核
+#   名词漏校、漏译与 ASR 误译，净改 21 条中文行；序号/时间轴/英文参考行/空行 0 差异，--akvtuber1 复跑终稿逐字节一致。
+#   官方依据：PRTS 干员页（酸糖=Liberi 黎博利、安德切尔 Adnachiel、空弦本名席德佳/兰登修道院、灰毫=红松骑士团、深律=双塔宫廷礼仪官、
+#     风笛=维多利亚皇家近卫学校、贝洛内家族、水灯心本名布莉吉/游牧民、协律=托妮娅·克朗、魔王 Civilight Eterna=特蕾西娅/卡兹戴尔移动城市的建立者、
+#     杏仁=Almond、谬因、阿兰娜、蚀清=Corroserum）；行动预备组A4。
+#   本片关键修正（21 条）：#55 阿→安德切尔（Oc=Adnachiel ASR）；#137 "Berry"→“黎博利”（race is Liberi）；#34/#42/#44 12F 性别 hers→他的；
+#     #299 微风→Vian（微风=Breeze，无官方对应的 ASR 人名保留拉丁）；#491/#1648 预备干员(A4)小队→行动预备组(A4)；#594 希尔德加德→席德佳；
+#     #763 夜总会成员→红松骑士团成员（nightclub=knights club ASR）；#926 皇家卫队学院→皇家近卫学校；#957 礼宾官→礼仪官；
+#     #1096 教父→家主（贝洛内家族）；#1434-1436 Nomad/流浪部落→游牧民/游牧部族（水灯心 PRTS 原文）；#1995-1996 Civilight Eterna→魔王；
+#     #2001 游牧城市→移动城市；#2/#137 直引号→全角引号；#47 也不太大→也不太。
+#   脚本固化：modes.py 新增 AK_VTUBER1_INFO/AK_VTUBER1_OVERRIDES_SRC、MODE_REGISTRY["ak-vtuber1"]（bilingual + term/ctx/exclude/word_map/
+#     override:bi/override_nocjk）、_NO_SIMPLE_FLAG、_RERUN["akvtuber1"]（zh_first=True）及三张映射表；cli.py 导入 AK_VTUBER1_* 并登记
+#     --akvtuber1 模式名；ark.py AK_TERMS +9（希尔德加德→席德佳、巴格派普→风笛、克莱门蒂亚/克莱门蒂娅→克莱门莎、卡兹德尔→卡兹戴尔、
+#     贝隆家族→贝洛内家族、游牧城市→移动城市、皇家卫队学院→皇家近卫学校、预备作战小组A4→行动预备组A4），AK_CONTEXT +17 条英文锚定
+#     （Oc→安德切尔、berry→黎博利、Hildegard→席德佳、Lando→兰登、nightclub→红松骑士团成员、Protocol officer→礼仪官、Bellone/Bellin→贝洛内、
+#     Brigid/Brigitte→水灯心、Nomad→游牧民、Reserve Op Team→行动预备组、Civilight/Eterna→魔王、nomadic→移动城市、Vian→维安·莫尔→Vian、
+#     Click→卡达），AK_MISSING_CHECK +9 条只报不改体检；侧车 data/calib_sidecars/ak_vtuber_2559_override.tsv（2559 条）。
+#     ⚠ 与既有 ak-vtuber（2716 cue，另一期，目录带「 P」后缀，侧车 ak_vtuber_tier_2716_override.tsv）为两份不同片源，常量/侧车互不复用。
+#   门禁：2559 cue；序号/时间轴/英文参考行/空行 0 差异；CRLF 无 BOM、末尾单 CRLF；重建 engine/subtitle_calib_merged.py 并同步
+#     仓库根同名副本（两份 SHA256 一致）；--akvtuber1 复跑与【二校】终稿逐字节一致。
+# 2026-12-26 战双《RANKING IF I COULD SURVIVE PUNISHING GRAY RAVEN ULTIMATES》三校（885 cue，中上英下）
+#   片源：【二校】…srt（885 cue / 4424 行，每 cue 4 行，UTF-8 无 BOM、CRLF，末尾单 CRLF）。885 cue 全文通读 +
+#   谷歌→一校→二校跨版本对照 + 关键画面抽帧核对官方英文名，以《战双帕弥什》官方中文逐句核查名词漏校与漏译，
+#   净改 16 条中文行；序号/时间轴/英文参考行/空行 0 差异（verify OK），--mode pgr-en 复跑【三校】0 处改动
+#   （逐字节一致）；二校复跑自动改 8 处（#17/#84/#91/#139/#364/#464/#720/#787），其余 8 处
+#   （#106/#275/#417/#495/#558/#865/#866/#874）为纯拉丁残片行/日文行/跨 cue 顺句，引擎不识别为中文行，保留人工终稿。
+#   官方依据：战双官网角色索引 pns.kurogame.com/role（Qu: Pavo=曲·雀翎、Vera: Garnet=薇拉·绯耀、Liv: Eclipse=丽芙·蚀暗）；
+#     画面叠字：#139 04:03「Liv: Eclipse (B) Physical Support」、#364 18:39「Qu: Pavo (S) Physical Vanguard」、
+#     #464 24:16「Vera: Garnet (S) Lightning Tank」、#787 59:25「Kurumi Tokisaki (S) Dark Attacker」；
+#     PGR 官方皮肤叫「涂装」（#84）；ZZZ=《绝区零》（#17）。
+#   本片关键修正（16 条）：#17 ZZZ→《绝区零》；#84 皮肤→涂装；#91 靠运气→靠 Dumb Luck（频道名 DUMB LUCK，
+#     保留拉丁，#811 已正确）；#106 e ultimate→系列”，（#105-107 断行归位）；#139 实时物理支援→丽芙·蚀暗，物理辅助
+#     （Liv 被 ASR 听成 Live）；#275 I.→我——；#364 玉女王→曲·雀翎（jade queen 是主播戏称）；#417 安らかに眠れ。→
+#     安息吧。（中文位误留日文原句，参考行不动）；#464 Garnet 之类的→薇拉·绯耀之类的（残留拉丁）；
+#     #495 inc iner ate→反复烧成了灰，；#558 Bru h.→兄弟。；#720 维拉→薇拉（同片人名统一，前文均作薇拉）；
+#     #787 Karumi→狂三（Kurumi=时崎狂三）；#865/#866 Honkai Impact 3→《崩坏3》（拆行重复「《崩坏》/《崩坏3》」顺句）；
+#     #874 f into→投影进。保留未改：#224 蓝宝石、#383-384 EP/BOSS、#590 王者之剑、#856 BPR、#720 her finance 等。
+#   脚本固化：ark.py PGR_EN_TERMS +3（ZZZ→《绝区零》、Karumi Tokisaki→时崎狂三、Karumi→狂三）；
+#     PGR_EN_CONTEXT +11 条英文参考行锚定（Live physical support→丽芙·蚀暗，物理辅助、jade queen→曲·雀翎、
+#     Garn et→薇拉·绯耀之类的、dumb luck→靠 Dumb Luck、E ultimate→系列”、^I\\.$→我——、inc iner ate→反复烧成了灰，、
+#     Bru h→兄弟。、f into→投影进、安らかに眠れ。→安息吧。（#417 日文行回正）、Vera+维拉→薇拉）；
+#     PGR_MISSING_CHECK +7 条只报不改体检（Liv/Eclipse→丽芙·蚀暗、Pavo→雀翎、(?<!Vera )Garn et→绯耀、
+#     Karumi→狂三、dumb luck→Dumb Luck、ZZZ→绝区零、Honkai Impact→崩坏3）；
+#     entities_part2.py 追加 Entity 3 条（pgr-en：蚀暗/Liv: Eclipse、雀翎/Qu: Pavo、绯耀/Vera: Garnet，含官方依据与
+#     禁裸键说明；不加裸 Liv 锚点以免重演前片误伤）。未新增独立 mode/侧车（沿用 --mode pgr-en 复跑）。
+#   门禁：885 cue；序号/时间轴/英文参考行/空行 0 差异；CRLF 无 BOM、末尾单 CRLF；重建 engine/subtitle_calib_merged.py
+#     并同步仓库根同名副本（两份 SHA256 一致）。
+# 2026-12-26 明日方舟 危机合约 #5「涤墨作战」620分 韩语实况（891 cue，【二校】→【三校】）
+#   片源：【二校】…srt（891 cue，890 双语块 + #876 单行日文 + #891 尾部换行块；UTF-8 无 BOM、CRLF）。
+#   三校以官方简中版本（PRTS 干员语音/危机合约涤墨作战指标与地图页）逐句复核名词漏校、漏译与 ASR 误译，
+#   净改 192 条中文行；序号/时间轴/韩语或日文参考行/空行 0 差异，CRLF/无 BOM 原样。
+#   关键修正：百波/百帕→风笛、赛菈/赛拉→琴柳、斯鲁特→史尔特尔、娜兰蒂亚→娜仁图亚、特拉戈迪亚→酒神、
+#     怪物→Mon3tr、石头→活字印章、国王→望、零式/佩罗斯油罐→零号油罐、丧失合约→缺失指标、
+#     无法放置→不可部署、共享→分享、工程系→工程部、格子→地块；可露希尔/忍冬/斩业星熊/维什戴尔/
+#     圣聆初雪/酒神/黍/阿斯卡纶/风笛/琴柳等官方台词按语音回正；#876 うん。→ 嗯。
+#   固化：AK_CC5_INFO/AK_CC5_OVERRIDES_SRC + MODE_REGISTRY["ak-cc5"]（first_zh，layers 含 override:bi/
+#     override_nocjk/override_single）+ _NO_SIMPLE_FLAG + _RERUN["akcc5"] + 三张映射表 + cli.py 登记
+#     --akcc5 模式名；engine.py 新增 override_single 单文本行侧车覆盖；侧车 ak_cc5_891_override.tsv（891 条）。
+#   门禁：891 cue；timestamp/reference/行数 0 差异；--akcc5 复跑与【三校】逐字节一致。
+# 2026-12-26 鸣潮 4.0 主线第 2 部分 Reaction《I CRIED... REALLY HARD | Wuthering Waves 4.0 Main Story Quest Part 2 REACTION》三校（3751 cue，中上英下）
+#   片源：【二校】…srt（3751 cue / 18754 行，UTF-8 无 BOM、CRLF）。按 250 cue 分 16 段通读再合并，以官方中文逐句核查
+#   名词漏校/漏译/重复译句，净改 81 条中文行；序号/时间轴/英文参考行/空行 0 差异（verify OK），
+#   --wuwa40cried 复跑与本终稿逐字节一致。仅改中文行，结构/编码/换行零改动。
+#   官方依据：4.0「归于暮乡的旧痂」版本内容说明（mc.kurogames.com/main/news/detail/6045：无法地带/大盐瑚泉/穹泉山底/
+#     沙中海渊/沉落海/荒弃平原/锈骨的挽歌/灰岭能源/旧伊甸/水牛岩/淘金客/隧铠「先锋者」）；瑝览类书官方剧情文本
+#     （普罗维亚/普罗梅斯坩埚/嗜血症/鹰派·鸽派/浮士德拍卖行/法尔科/阿德米托炮/瑝珑/捕梦者/梦魇残象/共鸣拷贝）。
+#   本片关键修正（81 条）：#7/#13/#66 法外之地→无法地带；#219/#227/#614/#619/#632/#647 零点→原爆点；
+#     #204/#269/#279/#283/#446/#1145 鹰队→鹰派、#1144/#1465 白鸽→鸽派、#2995 浩克派系→鹰派；
+#     #296 弘公→瑝珑；#342/#348/#421 捕梦人→捕梦者；#494/#528/#546/#2508 嗜血综合征→嗜血症；
+#     #339/#340/#356/#1958/#1967/#1982/#2002/#2082/#2320/#2322/#2341/#2565/#2581 法洛尔/瓦尔科尔→法尔科；
+#     #362/#507/#526/#535/#555/#1878/#1963/#2122/#2465 普罗米厄熔炉→普罗梅斯坩埚（另 #362/#1878/#1963 熔炉→坩埚）；
+#     #512-513/#1536/#1807/#1826/#1830/#1880/#1895/#1900/#1933/#1982/#2171/#2339/#2371 普罗文塔斯→普罗维亚；
+#     #1057/#1847/#1857 FA拍卖行/福斯拍卖行→浮士德拍卖行；#1703/#1710 Nightmare 残象→梦魇残象；
+#     #1730 复印机→共鸣拷贝；#2914 阿德米特大炮→阿德米托炮；#1552 无法无天区→无法地带；
+#     漏译补齐 #502 Books→书、#2091 Astridge Energy and Harmway Medicine→灰岭能源和哈莫威医疗中心、
+#     #2121 Preventis→普罗维亚、#2142 myself→。、#3468/#3469/#3479 Kitty→猫咪；重复译句清理 #1197/#2053/#2374-2376。
+#   脚本固化：modes.py 新增 WW40CRIED_INFO/WW40CRIED_OVERRIDES_SRC、MODE_REGISTRY["wuwa-40cried"]（bi 同版式，
+#     layers 含 override:bi/override_nocjk）、_NO_SIMPLE_FLAG、_RERUN["wuwa40cried"]（zh_first=True）及三张映射表；
+#     cli.py 导入 WW40CRIED_* 并登记 --wuwa40cried 模式名；bilingual.py BILINGUAL_TERMS +7（弘公→瑝珑、捕梦人→捕梦者、
+#     嗜血综合征→嗜血症、法洛尔/瓦尔科尔→法尔科、阿德米特大炮→阿德米托炮、Nightmare 残象→梦魇残象），
+#     CONTEXT_MAP +9 英文锚定（ground zero / lawless zone / hawks / doves / Hulk faction / FA Auction /
+#     Foss·False·Faust / Nightmare TD·Tacit / copier→共鸣拷贝；零点/法外之地/鹰队/白鸽 禁裸键），
+#     WUWA_MISSING_CHECK +12 条 4.0 专名体检（只报不改）；侧车 data/calib_sidecars/ww40_cried_bi_override.tsv（3751 条）。
+#     ⚠ 普罗文塔斯/普罗米厄熔炉 与旧片（4.0 changes/here/main2 等）共识冲突：共享表未改旧词，本片按官方改判，
+#     --wuwa40cried 默认侧车即终稿；后续如需统一全站口径再单独评审。
+# 2026-12-26 鸣潮 4.0《WUTHERING WAVES 4.0 IS HERE! YEE-HAW!!》reaction 三校（3244 cue，中上英下）
+#   片源：【二校】…srt（3244 cue / 16220 行，UTF-8 无 BOM、CRLF）。按分段逐句复核再合并，
+#   对照官方中文核查名词漏校与漏译，净改 100 条中文行；序号/时间轴/英文参考行/空行 0 差异（verify OK），
+#   --wuwa40yehaw 复跑与本终稿逐字节一致。仅改中文行，结构/编码/换行零改动。
+#   官方依据：4.0「归于暮乡的旧痂」版本内容说明（mc.kurogames.com/main/news/detail/6045，英文页 6037）；
+#     3.1 官方页 news/detail/4211（罗伊冰原·冰原运输港）。
+#   本片关键修正（100 条）：#222/#508/#517/#522/#567/#1087/#1855/#2230/#3124 普雷万蒂斯/普雷万提斯→普罗文塔斯；
+#     #1087/#1763/#2974/#3002/#3037/#3043/#3056 逆黑石/反相黑石→逆相黑石；#1754/#1820/#1831 黑石→逆相黑石（tantalum/Tacitite 裸译漏校）；#1152-1153 等全片 拉拉贝尔/劳拉·贝尔→拉比卢；
+#     #584 科林奇→柯林奇；#2136 科林联合→柯林奇联合；#2137 哈纳威→哈莫威；#2138 制药→医疗中心；
+#     #825 萨托里乌斯→沙多里斯；#1984/#2475/#2487/#2521/#2615 无法无天区→无法地带（含 #2551-2552 断行）；
+#     #3107/#3109/#3114/#3125 洛什密斯→洛施密特；#2151 壳币→贝币；#2154 芒州→梦州；#1291 拱泉水道→穹泉水道；
+#     #1492 侍从菲比→见习教士菲比；#3110 联邦诸城→联邦城；#2954 安娜斯塔→安娜；
+#     #906/#907/#922 MuMu 灼热潘趣→哞哞灼热潘趣酒；#11-12 霜地/转运站→冰原/运输港（冰原运输港）；
+#     #1378 歼灭模式→爆裂模式（Annihilation Mode）；#698 Puls→抽卡好运；#241/#1656/#2967 漏译补齐；
+#     #553/#554/#1325/#1628/#2404 波线→飞讯（Waveline/Raiseline）。
+#   脚本固化：modes.py 新增 WW40YEHAW_INFO/WW40YEHAW_OVERRIDES_SRC、MODE_REGISTRY["wuwa-40yehaw"]（bi 同版式，
+#     layers 含 override:bi/override_nocjk）、_NO_SIMPLE_FLAG、_RERUN["wuwa40yehaw"]（zh_first=True）及三张映射表；
+#     cli.py 导入 WW40YEHAW_* 并登记 --wuwa40yehaw 模式说明；bilingual.py BILINGUAL_TERMS +14 条整串唯一错形
+#     （普雷万蒂斯/普雷万提斯→普罗文塔斯、拉拉贝尔→拉比卢、科林奇/科林联合→柯林奇（联合）、哈纳威→哈莫威、
+#     萨托里乌斯→沙多里斯、无法无天区→无法地带、洛什密斯→洛施密特、拱泉水道→穹泉水道、侍从菲比→见习教士菲比、
+#     逆黑石/反相黑石→逆相黑石、MuMu 灼热潘趣→哞哞灼热潘趣酒），
+#     CONTEXT_MAP +8 条英文锚定（Anasta→安娜、shell credits→贝币、Mangzhou→梦州、federated cities→联邦城、
+#     Lara/Lora/Laura Bell→劳拉·贝尔→拉比卢、MuMu→哞哞、Waveline/Raiseline→波线→飞讯、tantalum/tacitite→黑石→逆相黑石），
+#     WUWA_MISSING_CHECK +16 条 4.0 专名体检（只报不改）；侧车 data/calib_sidecars/ww40_yehaw_bi_override.tsv（3244 条）。
+# 2026-12-26 终末地 2.0 前瞻问答 reaction《A Bigger, Unfiltered Pre-2.0 Q&A Discussion | Arknights: Endfield》三校（1985 cue，中上英下）
+#   片源：【二校】…srt（1985 cue，CRLF 无 BOM，每 cue 4 行）。按 150 cue 分 14 段通读再合并，以官方中文逐句核查
+#   名词漏校与漏译，净改 237 条中文行；序号/时间轴/英文参考行/空行 0 差异，--endoqa 复跑与终稿逐字节一致。
+#   官方依据：终末地干员名录（骏卫/黎风/别礼/艾尔黛拉/余烬/小刻/洛茜/诀/汤汤/梨诺/明河/祀/提弗洛斯/华法琳/梅斯/南奇/
+#     米米诺/弭弗/卡契尔/秋栗/狼卫/M3）、影拓丰碑/战争回响/破碎协议/暗影协议/密境行者/地理寻图/四号谷地/武陵/罗德岛、
+#     《明日方舟》卫戍协议/集成战略/生息演算/危机合约/《无限大》/《崩坏：星穹铁道》。
+#   本片关键修正（237 条）：名词漏校 Pugranishnake/Pogranishnake/Pugardishnake→骏卫、Leang→黎风、Last→别礼、
+#     Adelia/阿黛莉亚→艾尔黛拉、K/Kay/Kie/Kylie/Karie/Kari's→小刻、Lo→梨诺、Rossy→洛茜、Tiff/Tifas→提弗洛斯、
+#     Arjent Flow→明河、S→祀、Wolf Guard→狼卫、Arcane→诀、Tang→汤汤、Warfraine/Warren/Warin/沃伦/沃弗雷恩→华法琳、
+#     Namchi/Namtch→南奇、Maze/梅兹→梅斯、Mimino/米莫→米米诺、Mi Fu/米芙→弭弗、Aurori→秋栗、Catcher→卡契尔、
+#     Widi→温蒂、Aken/阿肯→陈、卡米尔→卡缪、罗登→罗丹、奈法尔→聂菲斯、Ooling→武陵、第四谷/Valor→四号谷地、
+#     ANO→《无限大》、HSR→《崩坏：星穹铁道》、重聚者→再旅者、Umbra Monument/Umbreel→影拓丰碑、
+#     Triglous/Trigos/Triglo→三位一体、GeoGesser→地理寻图、AK 里的要塞→《明日方舟》里的卫戍协议；
+#     重复/错位块重排去重（中文行数结构不变）：#679-688 镀层奖章/影拓丰碑、#829-890 AIC 回答（剔除重复错位段）、
+#     #1785-1824 再办活动/科隆游戏展（整段超前 2-3 cue 且 #1819-1820 与 #1821-1822 重复）；#1059-1060 跨行断词
+#     Arjent/Flow 归并；#13 CC→内容创作者、#615 QL→QoL；保留未改：Shield/Kill/TM/Mexophone/bug/Ash K/K/M 直播/CF。
+#   脚本固化：modes.py 新增 ENDO_QA_INFO/ENDO_QA_OVERRIDES_SRC、MODE_REGISTRY["endo-qa"]（first_zh，layers 含
+#     term/ctx/override:bi/override_nocjk）、_RERUN["endoqa"]（--endoqa 一键重跑）及 _MODE_TERM_TABLE/_MODE_CTX_TABLE/
+#     _MODE_NAMES 三视图；cli.py 登记 --mode 说明；endfield.py ENDFIELD_BI_TERMS 回灌 2.0 已确认错形/别名 +50 条
+#     （含更正旧表「密境行者→秘境行者」反写 bug：官方名＝密境行者，现为 秘境行者→密境行者）、
+#     ENDFIELD_BI_CONTEXT 增 12 条英文锚定（Stronghold→卫戍协议、AK 里的→《明日方舟》里的、Warren/Warin/Warfraine/
+#     Warframe→华法琳、Aken/Ch'en→陈、Valor/Valley 4→四号谷地、Last→别礼、Leang→黎风、Tang→汤汤）；
+#     裸键冲突闸门拦截 Leang/Tang（切碎 Leangu/Tanging），故二者只走英文锚定；单字母短词 K/S/Lo 只走逐 cue 侧车。
+#     侧车 data/calib_sidecars/endo_qa_1985_override.tsv（1985 条，单行式中文终稿）。
+# 2026-12-26 鸣潮 4.0《HERE WE GO! WUTHERING WAVES 4.0 IS HERE》reaction 三校（1645 cue，中上英下）
+#   片源：【二校】…srt（1645 cue / 8225 行，UTF-8 无 BOM、CRLF）。按 150 cue 分 11 段逐句复核再合并，
+#   对照官方中文核查名词漏校与漏译，净改 49 条中文行；序号/时间轴/英文参考行/空行 0 差异（verify OK），
+#   --wuwa40here 复跑与本终稿逐字节一致。仅改中文行，结构/编码/换行零改动。
+#   官方依据：4.0「归于暮乡的旧痂」版本内容说明（mc.kurogames.com/main/news/detail/6045，英文页 6037）；
+#     3.1「赠予雪中的你」官方页 news/detail/4211（罗伊冰原·冰原运输港）；4.0 活动「铠影跃升」。
+#   本片关键修正（49 条）：#142/#248/#265/#267 内鬼→骗子（larer=liar，回退二校回归）；
+#     #186 旅程日志→漂泊行迹（Journey Log）；#200 尘埃之外的喧嚣→风沙尽处的喧嚣；#240 霜地中转港→冰原运输港；
+#     #313 谢谢突袭→谢谢你送我（thank you for the ride）；#349 灰岭动力→灰岭-普罗梅斯动力（Ashridge-Promith Dynamics）；
+#     #444-449 断行归位（拒绝向新联邦政府和企业屈服的人来到布法罗山脉，追寻自由和机会的呼唤）；
+#     #498 拉区→无法地带（La Zone）；#650/#710/#711/#718/#1047 机甲/隧者→隧铠（Strider）；
+#     #747/#768/#772/#775/#776/#797/#803 克罗莫斯/应许→普罗米厄（熔炉）（Promeus/Chromos/Promth/Prom Crucible）；
+#     #857/#1359 Weline→飞讯；#862/#1133 洛瑟菈→露希尔（Lucilla 4.0，非 3.x 洛瑟菈）；#881 Kynch→柯林奇；
+#     #940/#1089/#1090/#1221/#1560 歼灭模式→爆裂模式（Annihilation Mode）；#1009 机甲战衣 Prime→「铠影跃升」；
+#     #1017/#1019 心月狐→格洛尔（gloer 音译，无官中）；#1069 Airphere→空泡工具、#1071 空气囊→空泡；
+#     #1109/#1116/#1143 隧者脱离→隧铠已解除；#1149 小古鲁斯→小沧龙（Guorus）；#1252 补译「一部 iPhone 18。」；
+#     #1517 wa→哇。保留未改：Chase/Kadian/Binhard/Kai Kitan/BUMP OF CHICKEN 无可靠官中；#315、#1428 为 ASR 残片。
+#   脚本固化：modes.py 新增 WW40HERE_INFO/WW40HERE_OVERRIDES_SRC、MODE_REGISTRY["wuwa-40here"]（bi 同版式，
+#     layers 含 override:bi/override_nocjk）、_NO_SIMPLE_FLAG、_RERUN["wuwa40here"]（zh_first=True）及三张映射表；
+#     cli.py 导入 WW40HERE_* 并登记 --wuwa40here 模式说明；bilingual.py BILINGUAL_TERMS +11 条整串唯一错形
+#     （克罗莫斯/克罗默斯→普罗米厄、应许熔炉→普罗米厄熔炉、歼灭模式→爆裂模式、Airphere→空泡、小古鲁斯→小沧龙、
+#     霜地中转港→冰原运输港、机甲战衣 Prime→「铠影跃升」、Weline→飞讯、Kynch→柯林奇、谢谢突袭→谢谢你送我）、
+#     CONTEXT_MAP +17 条英文锚定（Journey Log→漂泊行迹、La Zone→无法地带、Annihilation Mode→爆裂模式、
+#     air pocket→空泡、Mechsuit Prime→「铠影跃升」、mech suit/Strider→隧铠、隧者脱离→隧铠已解除、equip strid→隧铠、
+#     Promeus/Chromos→普罗米厄、Promise/Promth→普罗米厄、Prom Crucible→普罗米厄熔炉、Astridge Dynamics→灰岭-普罗梅斯动力、
+#     Frostlands Transit Port→冰原运输港、include/pick Lucilla→露希尔、larer→骗子、gloer→格洛尔）、
+#     WUWA_MISSING_CHECK +12 条 4.0 专名体检（只报不改）；侧车 data/calib_sidecars/ww40_here_bi_override.tsv（1645 条）。
+# 2026-12-26 《PGR Just Raised the Bar for Older Gacha Games》三校（Glaivekiyo，397 cue，中上英下）
+#   片源：【二校】…srt（397 cue / 1984 行，CRLF 无 BOM，末尾单 CRLF）。按 1-100/101-200/201-300/301-397
+#   分 4 段处理再合并，逐句对照官方中文复核后净改 37 条中文行；序号/时间轴/英文参考行/空行 0 差异（verify OK）。
+#   官方依据：库洛《战双帕弥什》七周年版本「愿你生于明日」更新公告（biligame，2026-12-17；七周年 LIVE
+#     2026-11-22）、TapTap 7 周年前瞻速览、库街区/官方微博角色页、Google Play 官方英文更新条目逐项对齐。
+#   本片关键修正（37 条）：#43 愿明日降临→《愿你生于明日》；#117-119 漏译/存疑整句重译；
+#     #146 薇拉·加内特→薇拉·灼惘（Vera: Geiravor，英文 ASR 误听 Vera Garnet）；#153 艾特尼昂→神威·不落日
+#     （Aeturnion→Aeternion）；#188-191 七周年奖励整段（主界面场景/头像/记忆与收藏品/比安卡·晖暮 泛用式·终 异色涂装）；
+#     #194 授格者→独域机体（uniframe）；#196 动态→动态的；#223-229 卡俄斯 空属性·源质型·紊乱 机制整段
+#     （Nihil 裸拉丁 / 起源者→空属性·源质型角色 / 瓦解→紊乱 / 歼灭型→湮灭型 / 空属性「角色」）；#233 李→里（Lee）；
+#     #259 模因污染→污染模因；#276-277 万物奥德赛→《众生巡礼》（Odyssey of All Beings）；
+#     #282-284 FOS 学院→法奥斯学院、露西亚·逆冕、剑之倒影→《拭剑问尘》；
+#     #302-303 瓦伦丁·安魂→海伦汀·安魂、硬核服务→《硬核侍礼》；#317-324 超链协阵/星间飞驰（Stella→Stellar Rush）/
+#     绯夜铸色时（Route→Wrought in Crimson）；#354 Jettavee→洁塔薇；#358 米里亚姆→蜜莉恩；
+#     #373 归乡航程→《长路归航》；#396 Glaive Keo→Glaivekiyo。PGR/Glaivekiyo 拉丁等 16 处保留（audit 扫1 白名单）。
+#   脚本固化：entities_part2 末尾新增 23 条 pgren Entity（愿你生于明日/众生巡礼/拭剑问尘/硬核侍礼/长路归航/
+#     星间飞驰/超链协阵/绯夜铸色时/洁塔薇/蜜莉恩/不落日/灼惘/晖暮/逆冕/海伦汀/法奥斯学院/污染模因/紊乱/
+#     湮灭型/独域机体/异色涂装/里/Glaivekiyo），空属性 Entity 加 variants=("Nihil",)；ark.py
+#     PGR_EN_CONTEXT 追加七周年英文锚定（Nihil originator→空属性·源质型角色 必须先于 originator→源质，
+#     其后 3 条收 Nihil→空属性遗留的中英混排空格；disruption→瓦解→紊乱 / annihilator(s)→歼灭型→湮灭型 /
+#     uniframe(s)→授格者→独域机体 / memetic contamination→模因污染→污染模因 /
+#     alternate coding→替换涂装→异色涂装 / Vera (Garnet|Geiravor)→薇拉·加内特→薇拉·灼惘 /
+#     Valentine|Helentine Lacrimosa→瓦伦丁→海伦汀）；PGR_EN_TERMS 的 Aeternion 目标由「不落日」补全为
+#     「神威·不落日」，配套变体 Aeturnion/艾特尼昂/神威·艾特尼昂；
+#     #191「替换涂装」、#194「授格者」、#283-284 Invert Crown、#336-337 Route in Crimson 的英文锚点
+#     在邻条（跨 cue 断行），脚本不自动改、保留人工；另有 #117-119/#188-189/#196/#276/#317-318 属漏译顺句；
+#     #233「李→里」的英文 or Liv or Lee 跨 cue 落在 #234，不做锚点（会误报丽芙），里 Entity 只登记不设 en；
+#     PGR_MISSING_CHECK 的 Pyroath 规则补 Pyreus/Pyreths/Pyroth 变体，
+#     并新增 25 条七周年名录体检（Nihil/originator/disruption/annihilator/uniframe/FOS/污染模因/
+#     四涂装/三玩法/两版本/九角色）。通用中文词一律禁裸键（只英文锚定），跨作同位词只挂 pgren。
+# 2026-12-25 《Music Composer Reacts - Thirteen Strikes at Midnight (Arknights)》三校（197 cue，中上英下）
+#   片源：【二校】…srt（197 cue，CRLF 无 BOM）。逐句复核净改 146 条中文行；序号/时间轴/英文参考行/空行 0 差异。
+#   官方依据：塞壬唱片 EP《午夜钟敲十三下》（Thirteen Strikes at Midnight，2026-12-02，PRTS）；
+#     制作人员：歌手 ゆっち（牧野由依）、作词 そうちょう、作曲/编曲 永岛光（INSPION）、监制/制作人/母带 MSR Studio；
+#     干员 Morpheus 官方简中=莫菲丝；Arknights=《明日方舟》；Everything Fantasy / Corey 保留拉丁原名；
+#     歌词以 PRTS 官方英文歌词为底本回正（曲名官方中译《午夜钟敲十三下》）。
+#   本片关键修正：#1-2/#140 方舟骑士→《明日方舟》；#7 午夜突击→《午夜钟敲十三下》、莫菲丝 EP；
+#     #154-156 长岛中/尉尉/溯心→永岛光（INSPION）/ゆっち（牧野由依）/そうちょう；#168 莫菲斯→莫菲丝；
+#     #170/#173 服务器口径→国服/国际服；#159-160 重复行修复；歌词段 #30-35/#79-82/#111-114/
+#     #117-119/#124-133/#143-146 按官方英文歌词回正；#36-77/#84-107 混音/编曲术语与口播顺句。
+#   固化：BILINGUAL_TERMS +1（方舟骑士→《明日方舟》）+ CONTEXT_MAP +8（Arknights/曲名/莫菲斯/署名三人/服务器口径，
+#     均英文参考行锚定）+ AK_TERMS +1（莫菲斯→莫菲丝）+ AK_CONTEXT +6 + AKTHIRTEEN_INFO/AKTHIRTEEN_OVERRIDES_SRC
+#     + _RERUN["akthirteen"]（--akthirteen 一键重跑，zh_first 固定首文本行为中文行）+ 197 条终稿侧车
+#     data/calib_sidecars/ak_thirteen_strikes_197_override.tsv（单行式，只覆盖中文行，英文参考行零改动）。
+#   门禁：197 cue；timestamp 0、reference 0、marker 0、逐 cue 行数 0 差异；CRLF/BOM 原样；
+#     --akthirteen 复跑与【三校】人工终稿逐字节一致（SHA256 见回执）。
+# 2026-12-24 《Vtuber first impressions of Arknights character designs and making a tier list》三校（2716 cue，中上英下）
+#   片源：D:\\原片\\Vtuber first impressions of Arknights character designs and making a tier list P\\【二校】…srt（2716 cue，CRLF 无 BOM）。
+#   分 14 段（每 200 cue）逐句复核后合并，净改 203 条中文行；序号/时间轴/英文参考行/空行 0 差异，CRLF/BOM 原样。
+#   官方依据：PRTS 泰拉词库（炎国/卡西米尔/玻利瓦尔/乌萨斯/切尔诺伯格/萨米/阿撒兹勒/梅兰德基金会/行动预备组A1）；
+#     PRTS 干员页官方中文名：戴菲恩/折光/黑键/隐德来希/送葬人/能天使/艾雅法拉/芬/远牙/食铁兽/守林人/炎客/焰尾/
+#     燧石/亚叶/芙兰卡/霜华/嘉维尔/远山/歌蕾蒂娅/钩索师/格劳克斯/灵知/澄闪/聆音/小满/格拉尼/格雷伊/承曦格雷伊/
+#     哈蒂娅/和弦/哈洛德/夜烟/暴雨/海蒂/赫拉格/行铃/芙蓉/炎熔/濯尘芙蓉/赫德雷/蜜莓/号角/双月/地灵/年/夕/
+#     特蕾西娅/莫斯提马；《石纪元》《怪化猫》、三丽鸥美乐蒂；Doctor＝博士（玩家代号，非「医生」）。
+#   本片关键修正：#41 戴菲恩、#95 折光、#320 夕、#469 莱塔尼亚、#460 黑键、#633 隐德来希、#822 送葬人、
+#     #838 大耳狗、#871 能天使、#957 艾雅法拉、#972 美乐蒂、#1054 芬、#1237 食铁兽、#1352 《怪化猫》、#1403 守林人、
+#     #1464 炎客、#1466 《石纪元》、#1495 焰尾、#1528 燧石、#1564 亚叶、#1585 芙兰卡、#1605 霜华、#1655 嘉维尔、
+#     #1708 远山、#1717 萨米、#1727 歌蕾蒂娅、#1761 钩索师、#1792 灵知、#1821 澄闪、#1861 聆音、#1894 小满、
+#     #1930 格拉尼、#2019 格雷伊、#2034 承曦格雷伊、#2067 乌萨斯、#2068 切尔诺伯格、#2108 和弦、#2142 哈洛德、
+#     #2224→2232 夜烟等整段错位重写（#2195-2232 去重补译）、#2248 暴雨、#2273 海蒂、#2308 赫拉格、#2339 行铃、
+#     #2363 芙蓉、#2382 炎熔、#2392 濯尘芙蓉、#2416 双月、#2544 赫德雷、#2604 蜜莓、#2637 号角；#1036/#1167/
+#     #2347/#2599 日文/繁体行回正；#1259-1295 食铁兽段整段重写。
+#   固化：AK_TERMS +9（特蕾西亚→特蕾西娅、莫斯提玛→莫斯提马、哈罗德→哈洛德、弗林特→燧石、富利涅茨→亚叶、
+#     格拉迪娅→歌蕾蒂娅、博利瓦尔→玻利瓦尔、卡齐米日→卡西米尔、切尔诺博格→切尔诺伯格）+ AK_CONTEXT +50
+#     （黄昏→夕、木槿花→芙蓉、熔岩→炎熔、神知→灵知、金色光辉→澄闪、恩典使者→聆音、绿色花苞→小满、
+#     大地之灵→地灵、火焰使者→炎客、火焰尾巴→焰尾、钩子大师→钩索师、切尔诺贝利→切尔诺伯格、俄罗斯→乌萨斯、
+#     《Dr. Stone》→《石纪元》、《Melody Like A Sheep》→美乐蒂、cinnamon roll→大耳狗、F Eater→食铁兽 等，均英文参考行锚定）
+#     + 模式 ak-vtuber（AK_TERMS + AK_CONTEXT，bilingual 版式）+ _RERUN["akvtuber"]（--akvtuber 一键重跑）
+#     + 2716 条终稿侧车 data/calib_sidecars/ak_vtuber_tier_2716_override.tsv + AK_VTUBER_INFO/AK_VTUBER_OVERRIDES_SRC。
+#   门禁：2716 cue；timestamp 0、reference 0、marker 0、逐 cue 行数 0 差异；CRLF 无 BOM；
+#     --akvtuber 复跑与【三校】人工终稿逐字节一致（SHA256 见回执）。
+# 2026-12-24 《Music Composer Reacts - Grace | Lily (Wuthering Waves)》三校（145 cue，中上英下）
+#   片源：【二校】…srt（145 cue，CRLF 无 BOM）。逐句复核净改 52 条中文行；序号/时间轴/英文参考行/空行 0 差异。
+#   官方依据：《鸣潮》3.8 莉莉角色 EP《Lily Grace》（鸣潮先约电台，作词 Oil Li、演唱 Aurora Sky）网易云音乐官方中英歌词；
+#     Wuthering Waves＝《鸣潮》、Lily＝莉莉（全名莉莉·格蕾丝）、Honkai: Star Rail＝《崩坏：星穹铁道》；
+#     曲名官方保留拉丁原名《Lily Grace》（不音译「格蕾丝」）、Everything Fantasy / Corey 保留拉丁原名。
+#   本片关键修正：#2 格蕾丝→《Lily Grace》；#7-9 咆哮之浪→《鸣潮》；歌词 ASR 误听按官中回正：
+#     #40-46 distorted and lost / illusive home → 可我们已变得扭曲而迷惘 / 找到我们吧，让我们重归于家；
+#     #50-52 Calm repose → 宁谧的安息，请你降临于此 / 拥抱所有疲惫的魂灵；
+#     #53-57 → 在温暖的烛光海里 / 我们会漂流着穿过长夜 / 涤荡哀痛 / 弥合于一场馥郁的梦中；
+#     #78-89 Foul, hurt … tender silhouettes → 污秽、疼痛 / 支离破碎的捕梦网 / 仍盼能捉住往日温柔剪影的遗存；
+#     #97/#99 'Cause they said → 缘于有人曾如是言说：；#107-108 Now sleeps the child now the lily → 孩童睡熟了，百合也坠入梦乡；
+#   其余：#34-36 标点归位、#47-48 语序、#63-64 更像这样、#66 另一件事、#69 补「嗯，」、#70-71 加一大堆混响、#74-77 空灵/一场梦、#124 变化。
+#   固化：CONTEXT_MAP +3（咆哮之浪/咆哮之波→鸣潮、格蕾丝→《Lily Grace》，均英文参考行锚定）+ LILYGRACE_INFO
+#     + LILYGRACE_OVERRIDES_SRC + _RERUN["lilygrace"]（--lilygrace 一键重跑）+ 145 条终稿侧车
+#     data/calib_sidecars/ww_lily_grace_145_override.tsv（单行式，只覆盖中文行，英文参考行零改动）。
+# 2026-12-24 《I Watched, Inside Wuthering Waves: How The Game Keeps Evolving》IGN 专访 reaction（227 cue，中上英下）三校
+#   片源：D:\\原片\\I Watched, Inside Wuthering Waves How The Game Keeps Evolving.. [Reaction Highli\\【二校】…srt（227 cue，CRLF 无 BOM）。
+#   分 #1-113 / #114-227 两段逐句复核后合并，净改 39 条中文行；序号/时间轴/参考行/空行 0 差异，CRLF/BOM 原样。
+#   官方依据：库洛游戏《战场双马尾》（Twin Tails Battleground）；CEO 李松伦（Solon Lee）；黎那汐塔/隐海修会/莫塔里家族；
+#     清宵（御剑/浮空/剑身）、溢彩画册（Overflowing Palette）；《赛博朋克：边缘行者》；TGA 玩家之声。
+#   固化：BILINGUAL_TERMS +7（双尾战场→《战场双马尾》、李索安/Sol on Lee→李松伦、尼纳西塔→黎那汐塔、异彩化→溢彩画册、
+#     T GA玩家之声→TGA玩家之声、3 D空间→3D空间）+ CONTEXT_MAP +7（GOAT 史上最佳 / 动作风格 / 浮空 / 剑身 / 隐海修会 /
+#     充满诗意 / 而是→而不是）+ EXCLUDE 丹尼尔回滚补 hello 问候 + 模式 wuwa-ign + --wuwaign 一键重跑
+#     + 227 条终稿侧车 data/calib_sidecars/wuwa_ign_inside_bi_override.tsv。
+# 2026-12-24 《Music Composer Reacts - A Silent Heartbeat for You (Wuthering Waves 4.0)》三校（214 cue，中上英下）
+#   片源：【二校】…srt（214 cue，CRLF 无 BOM）。逐句复核净改 82 条中文行；序号/时间轴/英文参考行/空行 0 差异。
+#   官方依据：4.0 沙多里斯主题曲《予你无言的心跳》（A Silent Heartbeat for You，鸣潮先约电台/网易云官方歌词）；
+#     新联邦篇 OST Vol.1《锈烬循路，旧邦以西》（Rustbound Trail, Westbound）；Wuthering Waves＝《鸣潮》；
+#     Lily＝莉莉、Rover＝漂泊者；Wye Oak＝美国乐队原名（无官方中文译名，中文行保留拉丁原名）。
+#   固化：BILINGUAL_TERMS +10（《咆哮波浪》→《鸣潮》、My Bring Waves→《鸣潮》、《Silent Heartbeat》→《予你无言的心跳》、
+#     Rustbound→锈烬、怀·奥克→Wye Oak 等）+ CONTEXT_MAP +6（cold, hard bacon / if boys slip away / Blaze, words just do not come out right
+#     等 ASR 误译歌词纠正）+ WUWA_MISSING_CHECK +3（予你无言的心跳 / 锈烬 / Wye Oak）+ 模式 wuwa-40heart
+#     + --wuwa40heart 一键重跑 + 214 条终稿侧车 data/calib_sidecars/ww40_heart_bi_override.tsv。
 # 2026-12-22 《FINISHING 1.2 AND STARTING 1.4 (For Real this time)》1.2/1.4/2.0 reaction（5608 cue，中上英下）二次校准
 #   片源：D:\\原片\\FINISHING 1.2 AND STARTING 1.4 (For Real this time)\\【一校】…srt（5608 cue，CRLF 无 BOM）。
 #   分 15 段逐句人工复核，净改 717 条中文行；序号/时间轴/英文参考行/空行 0 差异，CRLF/BOM 原样。

@@ -97,7 +97,7 @@ export function SplitForm({
 
       <div className="card">
         <div className="card-title">输出</div>
-        <div className="card-caption">留空则输出到数据目录下自动创建的「源文件名_split」文件夹</div>
+        <div className="card-caption">留空则输出到数据目录下自动创建的「源文件名_split」文件夹；填写或选择后会记住，下次自动沿用</div>
         <DirField
           api={api}
           label="输出文件夹"

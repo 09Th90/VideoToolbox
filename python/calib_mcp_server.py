@@ -274,22 +274,24 @@ _ENGINE_REASON_MAP = (
 
 
 def _violation(code: str, message: str, severity: str = "hard", cue_index: int | None = None) -> dict[str, Any]:
+    blocking = severity == "hard"
     return {
         "cueIndex": cue_index,
         "code": code,
         "severity": severity,
+        "blocking": blocking,
         "message": message,
         "overridden": False,
     }
 
 
 def classify_engine_reason(reason: str) -> tuple[str, str]:
-    """引擎拒绝原因 → (code, severity)。未知原因按 hard，绝不默认放行。"""
+    """引擎参考意见 → (code, severity)。所有引擎语义意见均为非阻断建议（soft）。"""
     text = (reason or "").strip()
-    for prefix, code, severity in _ENGINE_REASON_MAP:
+    for prefix, code, _severity in _ENGINE_REASON_MAP:
         if text.startswith(prefix):
-            return code, severity
-    return "engine_rejected", "hard"
+            return code, "soft"
+    return "engine_suggestion", "soft"
 
 
 def _normalize_overrides(
@@ -333,12 +335,12 @@ def validate_changes(
     changes: list[dict[str, Any]],
     accepted_overrides: list[dict[str, Any]] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """返回 (结构化改动, 检查项)。只有结构性/文件完整性检查会 blocking；语义检查仅作建议。"""
+    _ = accepted_overrides  # 兼容旧调用参数；不再需要模型为语义建议申领 override
     violations: list[dict[str, Any]] = []
     normalized: list[dict[str, Any]] = []
     by_index = {cue.index: cue for cue in session.cues}
     allowed = {cue.index for cue in session.cues if chunk["startIndex"] <= cue.index <= chunk["endIndex"]}
-    overrides, override_problems = _normalize_overrides(accepted_overrides)
-    violations.extend(override_problems)
     seen: set[int] = set()
     for change in changes:
         try:
@@ -381,7 +383,7 @@ def validate_changes(
                 violations.append(
                     _violation(
                         "english_line_changed",
-                        f"cue {index} 第 {line_index + 1} 行为英文参考行，禁止改动",
+                        f"cue {index} 第 {line_index + 1} 行为英文参考行，参考行需保持不变",
                         "hard",
                         index,
                     )
@@ -391,19 +393,6 @@ def validate_changes(
                 violations.append(_violation(code, message, severity, index))
         normalized.append({"cueIndex": index, "text": text})
 
-    matched: set[tuple[int, str]] = set()
-    for item in violations:
-        if item["severity"] != "soft":
-            continue
-        key = (item.get("cueIndex"), item["code"])
-        proof = overrides.get(key)
-        if proof:
-            item["overridden"] = True
-            item["justification"] = proof["justification"]
-            item["evidence"] = proof["evidence"]
-            matched.add(key)
-    # 历史裁断豁免在模型已把违规改合规后可能不再命中当前 soft 违规：
-    # 静默忽略陈旧豁免，不再把它判为 hard 违规（否则会触发整块作废重跑/3 轮跳过）。
     return normalized, violations
 
 
@@ -439,18 +428,19 @@ def zh_text_of(engine_cue: Any, full_text: str) -> str:
 
 
 def delegate_validate(session: Session, cue: Cue, text: str) -> list[tuple[str, str, str]]:
-    """引擎证据校验（term→validate_change / rewrite→validate_rewrite）+ 布局约定。
+    """引擎参考检查（term→validate_change / rewrite→validate_rewrite）+ 布局约定。
 
     smart（权威引擎 calibrate 语义）：本 cue 中文行命中错形 ⇒ term；
     hot==0 且双语带参考行 ⇒ 改派 rewrite；否则 term。
-    返回 (code, severity, message)：soft 才允许模型裁断，hard 永不放开。
+    返回 (code, severity, message)：引擎语义意见统一为 soft 建议，不阻断模型选择；
+    布局缺失/无中文行属于文件结构边界，仍为 hard。
     """
     adapter = require_adapter()
     e_cue = engine_cue_of(session, cue.index)
     if e_cue is None:
         return [("engine_layout_missing", "hard", f"cue {cue.index} 引擎布局缺失")]
     if not e_cue.zh_indices:
-        return [("engine_no_chinese", "hard", f"cue {cue.index} 无中文行（单行/纯参考），引擎约定不覆盖")]
+        return [("engine_no_chinese", "hard", f"cue {cue.index} 无中文行（单行/纯参考），不覆盖")]
     state = session.rules_state
     old_zh = "\n".join(e_cue.zh_lines or [])
     new_zh = zh_text_of(e_cue, text)
@@ -459,8 +449,7 @@ def delegate_validate(session: Session, cue: Cue, text: str) -> list[tuple[str, 
         hits = [w for w, c in state.get("rules", []) if w in old_zh and w != c]
         style = "term" if hits else ("rewrite" if (e_cue.ref_line or "") else "term")
     if style == "rewrite":
-        # 知识库里「错形 → 官方名」的右侧就是有据可查的官方写法；
-        # rewrite 校验必须带上，否则 Noxius Blaze 这类官方英文名会被当成「私自塞英文」拒绝。
+        # 知识库里「错形 → 参考写法」的右侧作为参考证据传入，减少误报。
         evidence = [{"right": c} for _, c in state.get("rules", []) if c]
         # 源字幕英文参考行里本来就有的拉丁词，不算「新增」。
         if e_cue.ref_line:
@@ -476,7 +465,7 @@ def delegate_validate(session: Session, cue: Cue, text: str) -> list[tuple[str, 
         )
     if not verdict["ok"]:
         code, severity = classify_engine_reason(str(verdict.get("reason") or ""))
-        return [(code, severity, f"cue {cue.index} 引擎校验拒绝：{verdict['reason']}")]
+        return [(code, severity, f"cue {cue.index} 参考建议：{verdict['reason']}")]
     return []
 
 
@@ -628,6 +617,252 @@ def _kb_entries(path: Path) -> list[dict[str, Any]]:
     return entries
 
 
+def _clean_mode_local(mode: str) -> str:
+    raw = str(mode or "").strip()
+    for _ in range(4):
+        prev = raw
+        raw = re.sub(r"^(?:DETECT=|MODE=)+", "", raw, flags=re.I).strip()
+        if raw.startswith("--"):
+            rest = raw[2:].strip()
+            if rest.lower().startswith(("mode ", "mode=")):
+                rest = re.sub(r"^mode[\s=]+", "", rest, flags=re.I).strip()
+            raw = rest
+        elif raw.lower().startswith(("mode ", "mode=")):
+            raw = re.sub(r"^mode[\s=]+", "", raw, flags=re.I).strip()
+        if raw == prev:
+            break
+    return raw
+
+
+def _norm_mode_key(mode: str) -> str:
+    """仅用于 KB 作用域匹配：把 'DETECT=bi' 等归一为 MODE_REGISTRY 键；不改会话身份字段。"""
+    raw = _clean_mode_local(mode)
+    if not raw:
+        return ""
+    if engine_adapter is not None and engine_adapter.available():
+        try:
+            return str(engine_adapter.mode_key_of(raw))
+        except Exception:  # noqa: BLE001
+            pass
+    low = raw.lower()
+    return {
+        "wuwa-bi": "bi", "wuwa": "bi", "ww": "bi", "arknights": "ak",
+        "pgren": "pgr-en", "akja": "ak-ja", "endobi": "endo-bi",
+    }.get(low, low)
+
+
+def _entry_mode_set(entry_modes: Any) -> set[str]:
+    if entry_modes is None:
+        return set()
+    values: list[str] = []
+    if isinstance(entry_modes, str):
+        text = entry_modes.strip()
+        if not text:
+            return set()
+        if text.startswith("["):
+            try:
+                parsed = json.loads(text)
+                if isinstance(parsed, list):
+                    values = [str(v) for v in parsed]
+            except json.JSONDecodeError:
+                pass
+        if not values:
+            values = re.findall(r"[A-Za-z0-9_-]+", text)
+    elif isinstance(entry_modes, (list, tuple, set)):
+        values = [str(v) for v in entry_modes]
+    return {key for key in (_norm_mode_key(v) for v in values) if key}
+
+
+def _learned_match_score(q: str, wrong: str, right: str) -> int:
+    """2=精确, 1=次层词/子串, 0=不命中。只搜 wrong/right 字段，绝不对整条 JSON 元数据搜。"""
+    q = str(q or "").strip()
+    ql = q.casefold()
+    if not ql:
+        return 0
+    wl, rl = wrong.strip().casefold(), right.strip().casefold()
+    if ql in (wl, rl):
+        return 2
+    if len(q) < 2:
+        return 0
+    if re.search(r"[\u3400-\u9fff]", q):
+        return 1 if any(ql in f.casefold() for f in (wrong, right) if f) else 0
+    rx = re.compile(r"(?<![A-Za-z0-9])" + re.escape(q) + r"(?![A-Za-z0-9])", re.I)
+    return 1 if any(rx.search(f) for f in (wrong, right) if f) else 0
+
+
+def _search_learned_entries(q: str, mode_key: str, limit: int) -> tuple[list[dict[str, Any]], list[Path]]:
+    paths = _kb_files()
+    picked: dict[tuple[str, str], tuple[tuple[int, int, int], dict[str, Any]]] = {}
+    for path in paths:
+        for entry in _kb_entries(path):
+            if not isinstance(entry, dict):
+                continue
+            wrong = str(entry.get("wrong") or entry.get("from") or "").strip()
+            right = str(entry.get("right") or entry.get("to") or entry.get("canonical") or "").strip()
+            if not wrong and not right:
+                continue
+            status = str(entry.get("status") or "confirmed").lower()
+            if status in ("pending", "rejected"):
+                continue
+            modes = _entry_mode_set(entry.get("mode"))
+            if modes and mode_key and mode_key not in modes:
+                continue
+            score = _learned_match_score(q, wrong, right)
+            if score <= 0:
+                continue
+            rank = (score, 1 if status == "candidate" else 0, int(entry.get("count") or 0))
+            dedupe_key = (wrong, right)
+            prev = picked.get(dedupe_key)
+            if prev is None or rank > prev[0]:
+                picked[dedupe_key] = (rank, entry)
+    ranked = sorted(picked.values(), key=lambda item: (-item[0][0], -item[0][1], -item[0][2]))
+    return [entry for _rank, entry in ranked[:limit]], paths
+
+
+def _entity_match_fields(entity: dict[str, Any]) -> dict[str, Any]:
+    canonical = str(entity.get("canonical") or "").strip()
+    en_raw = str(entity.get("en") or "").strip()
+    en_parts = [p.strip() for p in re.split(r"[/,;]", en_raw) if p.strip()]
+    return {
+        "canonical": canonical,
+        "en": en_raw,
+        "en_parts": en_parts,
+        "ja": str(entity.get("ja") or "").strip(),
+        "ko": str(entity.get("ko") or "").strip(),
+        "aliases": [str(v).strip() for v in (entity.get("aliases") or []) if str(v).strip()],
+        "variants": [str(v).strip() for v in (entity.get("variants") or []) if str(v).strip()],
+    }
+
+
+def _entity_matches(query: str, limit: int, ents: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """权威实体精确匹配（canonical/en/ja/ko/aliases/variants 归一相等），禁用子串（Ru 不撞 Rustbound）。"""
+    q = str(query or "").strip()
+    ql = q.casefold()
+    if not ql or not ents:
+        return []
+    hits: list[tuple[tuple[int, str], dict[str, Any]]] = []
+    for entity in ents:
+        if not isinstance(entity, dict):
+            continue
+        fields = _entity_match_fields(entity)
+        exact_values = [
+            fields["canonical"], fields["en"], fields["ja"], fields["ko"],
+            *fields["en_parts"], *fields["aliases"], *fields["variants"],
+        ]
+        if not any(v and v.casefold() == ql for v in exact_values):
+            continue
+        canonical = fields["canonical"]
+        item = {
+            "canonical": canonical,
+            "en": fields["en"],
+            "ja": fields["ja"],
+            "ko": fields["ko"],
+            "aliases": fields["aliases"],
+            "category": entity.get("category") or "",
+            "parent": entity.get("parent") or "",
+            "variants": fields["variants"],
+            "modes": entity.get("modes") or [],
+            "note": entity.get("note") or "",
+            "source": "authoritative-kb",
+            "matchKind": "exact",
+        }
+        hits.append(((0 if canonical.casefold() == ql else 1, canonical), item))
+    hits.sort(key=lambda pair: pair[0])
+    return [item for _rank, item in hits[: max(1, int(limit or 10))]]
+
+
+_PRESCAN_ALT_CACHE: dict[str, tuple[Any, dict[str, list[str]]]] = {}
+_PRESCAN_STOP = {"the", "and", "for", "you", "your", "with", "this", "that", "from", "into", "have", "will", "game", "music"}
+
+
+def _prescan_alt_table(mode_key: str, ents: list[dict[str, Any]]) -> tuple[Any, dict[str, list[str]]]:
+    if mode_key in _PRESCAN_ALT_CACHE:
+        return _PRESCAN_ALT_CACHE[mode_key]
+    pairs: list[tuple[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for entity in ents:
+        if not isinstance(entity, dict):
+            continue
+        canon = str(entity.get("canonical") or "").strip()
+        if not canon:
+            continue
+        fields = _entity_match_fields(entity)
+        candidates: list[str] = []
+        if fields["en"]:
+            candidates.append(fields["en"])
+        candidates.extend(fields["en_parts"])
+        candidates.extend(v for v in fields["aliases"] if re.fullmatch(r"[A-Za-z][A-Za-z'\- ]*", v))
+        candidates.extend(v for v in fields["variants"] if re.fullmatch(r"[A-Za-z][A-Za-z'\- ]*", v))
+        for raw_nm in candidates:
+            nm = " ".join(raw_nm.split())
+            if not nm or not re.fullmatch(r"[A-Za-z][A-Za-z'\- ]*", nm):
+                continue
+            words = nm.split()
+            if len(words) >= 2:
+                if len(nm) < 4:
+                    continue
+            elif len(nm) < 5 or nm.lower() in _PRESCAN_STOP:
+                continue
+            key = (nm, canon)
+            if key not in seen:
+                seen.add(key)
+                pairs.append(key)
+    rx, idx = engine_adapter.compile_latin_alternation(pairs, boundary=True)
+    val = (rx, {k: [str(x) for x in vals] for k, vals in (idx or {}).items()})
+    _PRESCAN_ALT_CACHE[mode_key] = val
+    return val
+
+
+def _prescan_refs(refs: list[dict[str, Any]], mode_key: str, limit: int, ents: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """参考行确定性实体预扫：完整英文短语/拉丁别名命中 → canonical（大小写敏感 + 拉丁词边界）。"""
+    rx, idx = _prescan_alt_table(mode_key, ents)
+    if rx is None:
+        return []
+    by_canon = {str(e.get("canonical") or "").strip(): e for e in ents if isinstance(e, dict)}
+    agg: dict[str, dict[str, Any]] = {}
+    for row in refs:
+        if not isinstance(row, dict):
+            continue
+        ref = str(row.get("ref") or "")
+        if not ref:
+            continue
+        try:
+            cue_index = int(row.get("cueIndex")) if row.get("cueIndex") is not None else None
+        except (TypeError, ValueError):
+            cue_index = None
+        for m in rx.finditer(ref):
+            for canon in dict.fromkeys(idx.get(m.group(0), [])):
+                entry = agg.get(canon)
+                if entry is None:
+                    base = by_canon.get(canon, {})
+                    fields = _entity_match_fields(base)
+                    entry = {
+                        "canonical": canon,
+                        "en": fields["en"],
+                        "ja": fields["ja"],
+                        "ko": fields["ko"],
+                        "aliases": fields["aliases"],
+                        "variants": fields["variants"],
+                        "modes": base.get("modes") or [],
+                        "category": base.get("category") or "",
+                        "matchedForms": [],
+                        "cueIndexes": [],
+                        "hitCount": 0,
+                        "source": "authoritative-kb",
+                    }
+                    agg[canon] = entry
+                if m.group(0) not in entry["matchedForms"]:
+                    entry["matchedForms"].append(m.group(0))
+                if cue_index is not None and cue_index not in entry["cueIndexes"]:
+                    entry["cueIndexes"].append(cue_index)
+                entry["hitCount"] += 1
+    ordered = sorted(
+        agg.values(),
+        key=lambda e: (-int(e["hitCount"]), min(e["cueIndexes"]) if e["cueIndexes"] else 10**9, str(e["canonical"])),
+    )
+    return ordered[: max(1, min(int(limit or 80), 200))]
+
+
 def kb_glossary(lines: list[str], mode: str, limit: int = 40) -> dict[str, Any]:
     """把校准库里命中的「错形 → 官方名」热规则挑给块上下文（legacy 会话也生效）。"""
     hay = "\n".join(lines)
@@ -636,6 +871,7 @@ def kb_glossary(lines: list[str], mode: str, limit: int = 40) -> dict[str, Any]:
     picked: dict[str, dict[str, Any]] = {}
     source: str | None = None
     total = 0
+    mode_key = _norm_mode_key(mode) if mode else ""
     for path in _kb_files():
         entries = _kb_entries(path)
         if entries:
@@ -655,8 +891,8 @@ def kb_glossary(lines: list[str], mode: str, limit: int = 40) -> dict[str, Any]:
             status = str(entry.get("status") or "confirmed").lower()
             if status in ("pending", "rejected", "candidate"):
                 continue
-            entry_modes = entry.get("mode")
-            if entry_modes and mode and mode not in str(entry_modes):
+            entry_modes = _entry_mode_set(entry.get("mode"))
+            if entry_modes and mode_key and mode_key not in entry_modes:
                 continue
             if wrong not in hay:
                 continue
@@ -734,37 +970,26 @@ def lyrics_lookup(query: str, limit: int = 8, max_lines: int = 160) -> dict[str,
     return {"matches": matched, "total": len(matched), "source": payload.get("source")}
 
 
-def kb_lookup(query: str, mode: str, limit: int) -> dict[str, Any]:
-    candidates = []
-    for env_name in ("VT_CALIB_KB", "VT_LEARNED_KB"):
-        value = os.environ.get(env_name)
-        if value and Path(value).exists():
-            candidates.append(Path(value))
-    root = os.environ.get("VT_PYTHON_ROOT")
-    if root:
-        candidates.append(Path(root) / "subtitle_learned_kb.json")
-    for path in candidates:
-        payload = _kb_payload(path)
-        if payload is None:
-            continue
-        entries = payload.get("entries") if isinstance(payload, dict) else payload
-        matches = []
-        if isinstance(entries, list):
-            for entry in entries:
-                text = json.dumps(entry, ensure_ascii=False)
-                if query.lower() in text.lower() or (mode and mode in text):
-                    matches.append(entry)
-        elif isinstance(payload, dict) and isinstance(payload.get("candidates"), dict):
-            # 学习库正文：{"candidates": {"mode|错形": {wrong,right,status,count}}}
-            for key, entry in payload["candidates"].items():
-                if not isinstance(entry, dict):
-                    continue
-                text = json.dumps(entry, ensure_ascii=False)
-                if query.lower() in text.lower() or query.lower() in str(key).lower():
-                    matches.append(entry)
-        if matches:
-            return {"source": str(path), "query": query, "mode": mode, "matches": matches[:limit]}
-    return {"source": None, "query": query, "mode": mode, "matches": [], "note": "未找到知识库文件"}
+def kb_lookup(query: str, mode: str, limit: int, queries: list[str] | None = None) -> dict[str, Any]:
+    """本地学习库精确查词（只搜 wrong/right 字段，跨全部 KB 文件汇总去重，不提前 return）。"""
+    mode_key = _norm_mode_key(mode)
+    lim = max(1, min(int(limit or 10), 50))
+    matches, paths = _search_learned_entries(str(query or ""), mode_key, lim)
+    payload: dict[str, Any] = {
+        "source": str(paths[0]) if paths else None,
+        "query": query,
+        "mode": mode,
+        "matches": matches,
+    }
+    if not paths:
+        payload["note"] = "未找到知识库文件"
+    batch_queries = [str(q).strip() for q in (queries or []) if str(q).strip()][:120]
+    if batch_queries:
+        payload["batchResults"] = [
+            {"query": q, "matches": _search_learned_entries(q, mode_key, lim)[0]}
+            for q in batch_queries
+        ]
+    return payload
 
 
 def _media_data_dir() -> Path:
@@ -1395,7 +1620,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "calib_validate_change",
-        "description": "校验块级改动：范围、行数、英文行不变、token。",
+        "description": "检查块级改动的结构完整性（范围、行数、英文行、CR 等）并返回语义/术语参考建议（advisories）；语义建议不阻断模型决策。",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1405,7 +1630,7 @@ TOOLS: list[dict[str, Any]] = [
                 "changes": {"type": "array"},
                 "acceptedOverrides": {
                     "type": "array",
-                    "description": "模型裁断：仅 soft 违规可接受，需 cueIndex/code/justification/evidence，单块最多 3 条。",
+                    "description": "兼容字段，可省略：语义检查只返回 advisories 建议，不再需要裁断豁免。",
                     "items": {
                         "type": "object",
                         "properties": {
@@ -1425,7 +1650,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "calib_validate_rewrite",
-        "description": "校验单条改写：行数与英文参考行不变。",
+        "description": "检查单条改写的结构完整性（行数与英文参考行不变），语义意见仅作 advisories 参考。",
         "inputSchema": {
             "type": "object",
             "properties": {"original": {"type": "string"}, "rewritten": {"type": "string"}},
@@ -1435,7 +1660,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "calib_commit_chunk",
-        "description": "提交块改动；text_hash 与 idempotencyKey 保证串行与幂等。",
+        "description": "提交块改动；仅拦截结构完整性错误，语义/术语意见作为 advisories 返回，不阻断模型决策。text_hash 与 idempotencyKey 保证串行与幂等。",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1451,7 +1676,7 @@ TOOLS: list[dict[str, Any]] = [
                 "runId": {"type": "string"},
                 "acceptedOverrides": {
                     "type": "array",
-                    "description": "模型裁断：仅 soft 违规可接受，需 cueIndex/code/justification/evidence，单块最多 3 条。",
+                    "description": "兼容字段，可省略：语义检查只返回 advisories 建议，不再需要裁断豁免。",
                     "items": {
                         "type": "object",
                         "properties": {
@@ -1551,10 +1776,25 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "kb_lookup",
-        "description": "查询本地知识库；未配置时返回空结果，不伪造。",
+        "description": "查询本地知识库（含权威实体 en/aliases 与参考行确定性预扫）；未配置时返回空结果，不伪造。",
         "inputSchema": {
             "type": "object",
-            "properties": {"query": {"type": "string"}, "mode": {"type": "string"}, "limit": {"type": "integer"}},
+            "properties": {
+                "query": {"type": "string"},
+                "mode": {"type": "string"},
+                "limit": {"type": "integer"},
+                "queries": {"type": "array", "items": {"type": "string"}, "maxItems": 120},
+                "refs": {
+                    "type": "array",
+                    "maxItems": 2000,
+                    "items": {
+                        "type": "object",
+                        "properties": {"cueIndex": {"type": "integer"}, "ref": {"type": "string"}},
+                        "required": ["ref"],
+                    },
+                },
+                "prescanLimit": {"type": "integer"},
+            },
             "required": ["query"],
             "additionalProperties": False,
         },
@@ -1564,7 +1804,7 @@ TOOLS: list[dict[str, Any]] = [
         "description": "联网搜索（需 VT_WEB_SEARCH_URL）；未配置时明确返回 not_configured。",
         "inputSchema": {
             "type": "object",
-            "properties": {"query": {"type": "string"}, "limit": {"type": "integer"}},
+            "properties": {"query": {"type": "string"}, "limit": {"type": "integer"}, "maxResults": {"type": "integer"}},
             "required": ["query"],
             "additionalProperties": False,
         },
@@ -1615,12 +1855,12 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "calib_audit",
-        "description": "二校全片残留审计：terms=仍含已知错形且未出现官方名的 cue；omission=疑似漏译（空/无中文/与英文相同/英文长中文过短/ERROR 标记）。只报告，不改产物。需 delegate 会话。",
+        "description": "二校全片残留审计：terms=仍含已知错形且未出现官方名的 cue；omission=疑似漏译（空/无中文/与英文相同/英文长中文过短/ERROR 标记）；anchor_gap=参考行命中本模式实体完整英文锚点而中文行缺对应官方名。只报告，不改产物。需 delegate 会话。",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "sessionId": {"type": "string"},
-                "checks": {"type": "array", "items": {"type": "string", "enum": ["terms", "omission"]}},
+                "checks": {"type": "array", "items": {"type": "string", "enum": ["terms", "omission", "anchor_gap"]}},
                 "limit": {"type": "integer"},
             },
             "required": ["sessionId"],
@@ -1680,7 +1920,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "calib_check_candidate",
-        "description": "干跑证据校验：检查一条候选改动能否通过权威引擎闸门（不提交、不改会话）。需 delegate 会话。",
+        "description": "只读检查一条候选改动：返回结构错误与改进建议（advisories），不拦截模型决策、不提交不改会话。需 delegate 会话。",
         "inputSchema": {
             "type": "object",
             "properties": {"sessionId": {"type": "string"}, "cueIndex": {"type": "integer"}, "text": {"type": "string"}},
@@ -1962,12 +2202,18 @@ def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             changes = arguments.get("changes") or []
             if not isinstance(changes, list):
                 raise ValueError("changes 必须是数组")
-            accepted = arguments.get("acceptedOverrides") or []
-            if not isinstance(accepted, list):
-                raise ValueError("acceptedOverrides 必须是数组")
-            normalized, violations = validate_changes(session, chunk, changes, accepted)
-            errors = [item["message"] for item in violations if not item["overridden"]]
-            return tool_result({"ok": not errors, "errors": errors, "violations": violations, "changes": normalized})
+            normalized, violations = validate_changes(session, chunk, changes)
+            blocking = [item for item in violations if item.get("blocking", item.get("severity") == "hard")]
+            errors = [item["message"] for item in blocking]
+            advisories = [item for item in violations if item not in blocking]
+            return tool_result({
+                "ok": not errors,
+                "errors": errors,
+                "violations": violations,
+                "advisories": advisories,
+                "suggestions": advisories,
+                "changes": normalized,
+            })
 
         if name == "calib_validate_rewrite":
             original = str(arguments.get("original") or "")
@@ -1975,11 +2221,12 @@ def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             source_lines = original.split("\n")
             new_lines = rewritten.split("\n")
             errors = []
+            advisories = []
             if len(source_lines) != len(new_lines):
                 errors.append(f"行数变化：{len(source_lines)} → {len(new_lines)}")
             for index, (source_line, new_line) in enumerate(zip(source_lines, new_lines)):
                 if is_english_line(source_line) and source_line.strip() != new_line.strip():
-                    errors.append(f"第 {index + 1} 行为英文参考行，禁止改动")
+                    errors.append(f"第 {index + 1} 行为英文参考行，参考行需保持不变")
             session_id = str(arguments.get("sessionId") or "")
             if session_id and session_id in SESSIONS:
                 session = SESSIONS[session_id]
@@ -1992,8 +2239,8 @@ def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                         evidence=[{"right": c} for _, c in state.get("rules", []) if c]
                     )
                     if not verdict["ok"]:
-                        errors.append(f"引擎校验拒绝：{verdict['reason']}")
-            return tool_result({"ok": not errors, "errors": errors})
+                        advisories.append(f"参考建议：{verdict['reason']}")
+            return tool_result({"ok": not errors, "errors": errors, "advisories": advisories, "suggestions": advisories})
 
         if name == "calib_commit_chunk":
             session = require_session(arguments)
@@ -2007,13 +2254,12 @@ def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             if token != validation_token(session, chunk):
                 return tool_result({"ok": False, "errors": ["STALE_CONTEXT"]}, "STALE_CONTEXT", False)
             changes = arguments.get("changes") or []
-            accepted = arguments.get("acceptedOverrides") or []
-            if not isinstance(accepted, list):
-                raise ValueError("acceptedOverrides 必须是数组")
-            normalized, violations = validate_changes(session, chunk, changes, accepted)
-            errors = [item["message"] for item in violations if not item["overridden"]]
+            normalized, violations = validate_changes(session, chunk, changes)
+            blocking = [item for item in violations if item.get("blocking", item.get("severity") == "hard")]
+            errors = [item["message"] for item in blocking]
+            advisories = [item for item in violations if item not in blocking]
             if errors:
-                return tool_result({"ok": False, "errors": errors, "violations": violations}, "；".join(errors), True)
+                return tool_result({"ok": False, "errors": errors, "violations": violations, "advisories": advisories}, "；".join(errors), True)
             commit_mode = str(arguments.get("mode") or "merge")
             expected_state_token = arguments.get("expectedStateToken")
             reason = arguments.get("reason")
@@ -2026,7 +2272,7 @@ def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                     idempotency_key=idem,
                     mode=commit_mode,
                     expected_state_token=str(expected_state_token) if expected_state_token else None,
-                    accepted_overrides=accepted,
+                    accepted_overrides=[],
                     reason=str(reason) if reason is not None else None,
                     run_id=run_id,
                 )
@@ -2038,7 +2284,9 @@ def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                 payload = {
                     **res,
                     "sessionId": session.session_id,
-                    "overridden": sum(1 for item in violations if item["overridden"]),
+                    "overridden": 0,
+                    "advisories": advisories,
+                    "suggestions": advisories,
                 }
                 session.idempotency[idem] = payload
                 return tool_result(payload)
@@ -2051,7 +2299,9 @@ def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                 "chunkId": chunk["chunkId"],
                 "committed": len(normalized),
                 "revision": session.revision,
-                "overridden": sum(1 for item in violations if item["overridden"]),
+                "overridden": 0,
+                "advisories": advisories,
+                "suggestions": advisories,
             }
             session.idempotency[idem] = payload
             return tool_result(payload)
@@ -2171,46 +2421,43 @@ def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             return tool_result({"ok": not errors, "errors": errors, "outputPath": str(out), "sha256": sha256_text(out_text)})
 
         if name == "kb_lookup":
-            payload = kb_lookup(str(arguments["query"]), str(arguments.get("mode") or ""), int(arguments.get("limit") or 10))
-            # v3 W4：权威引擎对象级实体补充检索（canonical/variants 命中），与学习库并集。
+            query_arg = str(arguments["query"])
+            mode_arg = str(arguments.get("mode") or "")
+            limit_arg = max(1, min(int(arguments.get("limit") or 10), 50))
+            queries_raw = arguments.get("queries")
+            queries_list = (
+                [str(q).strip() for q in queries_raw if str(q).strip()][:120]
+                if isinstance(queries_raw, list)
+                else []
+            )
+            payload = kb_lookup(query_arg, mode_arg, limit_arg, queries=queries_list or None)
+            # 权威引擎对象级实体（进程内 _mode_export_entities）精确检索 + 参考行确定性预扫。
             if engine_adapter is not None and engine_adapter.available():
                 try:
-                    query = str(arguments["query"]).lower()
-                    mode_key = engine_adapter.mode_key_of(str(arguments.get("mode") or ""))
-                    hits = []
-                    for entity in engine_adapter.entities(mode_key):
-                        canonical = str(entity.get("canonical") or "")
-                        variants = [str(v) for v in (entity.get("variants") or [])]
-                        aliases = [str(v) for v in (entity.get("aliases") or [])]
-                        en = str(entity.get("en") or "")
-                        ja = str(entity.get("ja") or "")
-                        ko = str(entity.get("ko") or "")
-                        haystack = [canonical, en, ja, ko, *variants, *aliases]
-                        if query and any(query in value.lower() for value in haystack if value):
-                            hits.append({
-                                "canonical": canonical,
-                                "en": en,
-                                "ja": ja,
-                                "ko": ko,
-                                "aliases": aliases[:12],
-                                "category": entity.get("category") or "",
-                                "parent": entity.get("parent") or "",
-                                "variants": variants[:8],
-                                "modes": entity.get("modes") or [],
-                                "note": entity.get("note") or "",
-                                "source": "authoritative-kb",
-                            })
+                    mode_key = engine_adapter.mode_key_of(mode_arg)
+                    ents = engine_adapter.mode_entities(mode_key)
+                    hits = _entity_matches(query_arg, limit_arg, ents)
                     if hits:
-                        payload["entityMatches"] = hits[: int(arguments.get("limit") or 10)]
+                        payload["entityMatches"] = hits
+                    if queries_list:
+                        for row in payload.get("batchResults") or []:
+                            if isinstance(row, dict):
+                                row["entityMatches"] = _entity_matches(str(row.get("query") or ""), limit_arg, ents)
+                    refs_raw = arguments.get("refs")
+                    if isinstance(refs_raw, list):
+                        refs_list = [r for r in refs_raw if isinstance(r, dict)][:2000]
+                        prescan_limit = max(1, min(int(arguments.get("prescanLimit") or 80), 200))
+                        payload["prescanMatches"] = _prescan_refs(refs_list, mode_key, prescan_limit, ents)
                 except Exception as exc:  # noqa: BLE001 - 实体检索失败不影响学习库结果
                     payload["entityError"] = str(exc)[:200]
-            payload["lyrics"] = lyrics_lookup(str(arguments["query"]), int(arguments.get("limit") or 8))
+            payload["lyrics"] = lyrics_lookup(query_arg, int(arguments.get("limit") or 8))
             return tool_result(payload)
 
         if name == "web_search":
             endpoint = os.environ.get("VT_WEB_SEARCH_URL")
+            lim = max(1, min(int(arguments.get("limit") or arguments.get("maxResults") or 5), 20))
             if endpoint:
-                url = f"{endpoint}?q={urllib.parse.quote(str(arguments['query']))}&limit={int(arguments.get('limit') or 5)}"
+                url = f"{endpoint}?q={urllib.parse.quote(str(arguments['query']))}&limit={lim}"
                 payload = web_fetch(url)
                 return tool_result({"query": arguments["query"], "raw": payload["text"][:20000], "configured": True})
             # v3 W4：委托权威引擎 calib_web_agent（BWIKI/官方站检索链，免配置）。
@@ -2218,7 +2465,7 @@ def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                 tools = engine_adapter.web_tools()
                 if tools is not None:
                     structured = tools["search_structured"](str(arguments["query"]))
-                    results = structured[: int(arguments.get("limit") or 5)]
+                    results = structured[:lim]
                     return tool_result({"query": arguments["query"], "results": results, "configured": True, "source": "calib_web_agent"})
             return tool_result({"query": arguments["query"], "results": [], "configured": False, "note": "VT_WEB_SEARCH_URL 未配置且权威引擎检索不可用"})
 
@@ -2245,13 +2492,15 @@ def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             if session.engine_mode != "delegate":
                 return tool_error("calib_audit 需要 delegate 会话（engine='delegate'）")
             adapter = require_adapter()
-            checks = arguments.get("checks") or ["terms", "omission"]
+            checks = arguments.get("checks") or ["terms", "omission", "anchor_gap"]
             limit = max(1, min(int(arguments.get("limit") or 200), 500))
             findings: list[dict[str, Any]] = []
             if "terms" in checks:
                 findings.extend(adapter.audit_terms(session.e_cues, session.committed, session.rules_state))
             if "omission" in checks:
                 findings.extend(adapter.audit_omission(session.e_cues, session.committed))
+            if "anchor_gap" in checks:
+                findings.extend(adapter.audit_anchor_gap(session.e_cues, session.committed, session.mode))
             return tool_result({
                 "sessionId": session.session_id,
                 "findings": findings[:limit],
@@ -2334,15 +2583,27 @@ def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             source_lines = "\n".join(cue.text_lines).split("\n")
             new_lines = text.split("\n")
             errors: list[str] = []
+            advisories: list[str] = []
             if len(source_lines) != len(new_lines):
                 errors.append(f"行数变化：{len(source_lines)} → {len(new_lines)}")
             for line_index, (source_line, new_line) in enumerate(zip(source_lines, new_lines)):
                 if is_english_line(source_line) and source_line.strip() != new_line.strip():
-                    errors.append(f"第 {line_index + 1} 行为英文参考行，禁止改动")
+                    errors.append(f"第 {line_index + 1} 行为英文参考行，参考行需保持不变")
             if not errors:
-                for _code, _severity, message in delegate_validate(session, cue, text):
-                    errors.append(message)
-            return tool_result({"sessionId": session.session_id, "cueIndex": index, "ok": not errors, "errors": errors, "dryRun": True})
+                for _code, severity, message in delegate_validate(session, cue, text):
+                    if severity == "hard":
+                        errors.append(message)
+                    else:
+                        advisories.append(message)
+            return tool_result({
+                "sessionId": session.session_id,
+                "cueIndex": index,
+                "ok": not errors,
+                "errors": errors,
+                "advisories": advisories,
+                "suggestions": advisories,
+                "dryRun": True,
+            })
 
         return tool_error(f"未知工具：{name}")
     except KeyError as exc:

@@ -1,7 +1,7 @@
 
 /**
  * 翻译产物排布：Python `translate` 命令固定「原文在上」，TS 壳按 config.subtitle.layout 重排。
- * 守住：译文在上 / 仅译文 / 仅原文 / 原文在上（不重写）/ 非 .srt（跳过）。
+ * 守住：译文在上 / 仅译文 / 仅原文 / 原文在上（不重写）/ JSON（分字段存放，不适用）/ 非 .srt（跳过）。
  */
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -53,6 +53,13 @@ test('原文在上：与引擎原稿一致，不重写文件', () => {
   fs.writeFileSync(file, 'ENGINE RAW', 'utf8')
   assert.equal(applySubtitleLayoutToOutput(file, CUES, '原文在上'), null)
   assert.equal(fs.readFileSync(file, 'utf8'), 'ENGINE RAW')
+})
+
+test('JSON 输出：原文/译文分字段存放，排布不适用，不报原因', () => {
+  const file = path.join(tmp, 'probe.json')
+  fs.writeFileSync(file, '{"1": {}}', 'utf8')
+  assert.equal(applySubtitleLayoutToOutput(file, CUES, '译文在上'), null)
+  assert.equal(fs.readFileSync(file, 'utf8'), '{"1": {}}')
 })
 
 test('非 .srt 输出：跳过并给出原因', () => {

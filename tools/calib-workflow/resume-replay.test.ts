@@ -13,9 +13,8 @@ import {
 } from '../../packages/calib/src/workflow/index'
 
 /**
- * 续跑回放回归：历史 COMMIT 事件里 adjudication 放行过的 acceptedOverrides
- * （如 cue 6 的 'Carry' latin_added）必须在 resume.replay 重新校验与提交时带回，
- * 否则 chunk-001 重放被拒，已提交块全部作废、从 chunk-001 重新 live。
+ * 续跑回放回归：历史 COMMIT 事件里携带的旧版 acceptedOverrides/adjudication 字段
+ * 不影响新建议制重放；chunk-001 校验仅返回参考建议，不作废、不重新提议。
  */
 
 const CUES: Record<string, Array<{ cueIndex: number; timing: string; lines: string[] }>> = {
@@ -63,33 +62,25 @@ class ReplayPort implements CalibToolPort {
     }
     if (name === 'calib_validate_change') {
       const chunkId = String(args.chunkId)
-      const overrides = (args.acceptedOverrides as Array<{ cueIndex?: number; code?: string }> | undefined) ?? []
-      if (chunkId === 'chunk-001') {
-        const passed = overrides.some((item) => item.cueIndex === 1 && item.code === 'latin_added')
-        if (!passed) {
-          const message = "cue 1 引擎校验拒绝：新增了原文没有的拉丁词 'Carry'"
-          return {
-            ok: false,
-            errors: [message],
-            violations: [{ cueIndex: 1, code: 'latin_added', severity: 'soft', message }]
-          } as T
-        }
+      if (chunkId === 'chunk-001' && !args.acceptedOverrides) {
+        return {
+          ok: true,
+          errors: [],
+          violations: [],
+          advisories: [{ cueIndex: 1, code: 'latin_added', severity: 'soft', message: '新增了原文没有的拉丁词 Carry' }]
+        } as T
       }
-      return { ok: true, errors: [], violations: [] } as T
+      return { ok: true, errors: [], violations: [], advisories: [] } as T
     }
     if (name === 'calib_commit_chunk') {
       const chunkId = String(args.chunkId)
-      const overrides = (args.acceptedOverrides as Array<{ cueIndex?: number; code?: string }> | undefined) ?? []
-      if (chunkId === 'chunk-001' && !overrides.some((item) => item.cueIndex === 1 && item.code === 'latin_added')) {
-        return { ok: false, errors: ["cue 1 引擎校验拒绝：新增了原文没有的拉丁词 'Carry'"] } as T
-      }
       return {
         ok: true,
         sessionId: 's1',
         chunkId,
         committed: (args.changes as unknown[] | undefined)?.length ?? 0,
         revision: 1,
-        overridden: overrides.length
+        overridden: 0
       } as T
     }
     if (name === 'calib_finalize') {
@@ -115,7 +106,7 @@ class CountingProposer implements CalibProposer {
   }
 }
 
-test('续跑回放：带 acceptedOverrides 重新校验/提交，chunk-001 不再作废，live 从 chunk-002 继续', async () => {
+test('续跑回放：旧日志 acceptedOverrides 无损重放，chunk-001 不再作废，live 从 chunk-002 继续', async () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-resume-replay-'))
   try {
     const sourcePath = path.join(temp, 'source.srt')
@@ -177,8 +168,8 @@ test('续跑回放：带 acceptedOverrides 重新校验/提交，chunk-001 不�
     const replayCommit = commitCalls.find((call) => call.args.chunkId === 'chunk-001')
     assert.ok(replayValidate, '应重放校验 chunk-001')
     assert.ok(replayCommit, '应重放提交 chunk-001')
-    assert.deepEqual(replayValidate.args.acceptedOverrides, [OVERRIDE])
-    assert.deepEqual(replayCommit.args.acceptedOverrides, [OVERRIDE])
+    assert.equal(replayValidate.args.acceptedOverrides, undefined)
+    assert.equal(replayCommit.args.acceptedOverrides, undefined)
     assert.equal(replayCommit.args.idempotencyKey, `${oldRunId}:chunk-001:seedkey:abc`)
 
     const liveValidate = validateCalls.find((call) => call.args.chunkId === 'chunk-002')
@@ -194,7 +185,6 @@ test('续跑回放：带 acceptedOverrides 重新校验/提交，chunk-001 不�
     const replay = events.find((event) => event.type === 'resume.replay' && event.chunkId === 'chunk-001')
     assert.ok(replay, '应有 chunk-001 的 resume.replay 事件')
     assert.equal(replay?.data?.changes, 1)
-    assert.equal(replay?.data?.overrides, 1)
   } finally {
     fs.rmSync(temp, { recursive: true, force: true })
   }

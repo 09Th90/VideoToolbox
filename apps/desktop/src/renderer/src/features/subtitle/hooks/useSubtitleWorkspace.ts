@@ -827,27 +827,40 @@ export function useSubtitleWorkspace({
         const active = result.jobs
           .filter((job) => job.state === 'queued' || job.state === 'running' || job.state === 'cancelling')
           .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0]
-        if (!active) return
-        calibJobRef.current = active.jobId
+        // 失败作业也接管：保留 jobId，面板才能显示“从检查点继续”并从同一作业续跑。
+        const failed = active
+          ? undefined
+          : result.jobs
+              .filter((job) => job.state === 'failed')
+              .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0]
+        const picked = active ?? failed
+        if (!picked) return
+        calibJobRef.current = picked.jobId
         calibInputRef.current = {
-          src: active.sourcePath || '',
-          out: active.outputPath || '',
-          roundNo: active.roundNo
+          src: picked.sourcePath || '',
+          out: picked.outputPath || '',
+          roundNo: picked.roundNo
         }
         setCalibAgentMode(true)
-        setCalibJobId(active.jobId)
-        setCalibJobState(active.state)
-        setCalibStage(active.stage || '后台校准进行中')
+        setCalibJobId(picked.jobId)
+        setCalibJobState(picked.state)
+        setCalibStage(picked.stage || (active ? '后台校准进行中' : '上次校准失败，可从检查点继续'))
         const pct =
-          active.chunks > 0
-            ? Math.min(95, Math.max(10, Math.round((active.commits / active.chunks) * 95)))
+          picked.chunks > 0
+            ? Math.min(95, Math.max(10, Math.round((picked.commits / picked.chunks) * 95)))
             : 10
         setCalibProgress(pct)
-        if (active.sourcePath) setCalibSrc((current) => current || active.sourcePath)
-        if (active.outputPath) setCalibOut((current) => current || active.outputPath || '')
-        if (active.mode) setCalibMode((current) => current || active.mode)
-        setBusy((previous) => ({ ...previous, calib: true }))
-        pushLog('calib', `[恢复] 已接管后台进行中的校准任务：${active.jobId}`, 'info')
+        if (picked.sourcePath) setCalibSrc((current) => current || picked.sourcePath)
+        if (picked.outputPath) setCalibOut((current) => current || picked.outputPath || '')
+        if (picked.mode) setCalibMode((current) => current || picked.mode)
+        setBusy((previous) => ({ ...previous, calib: Boolean(active) }))
+        pushLog(
+          'calib',
+          active
+            ? `[恢复] 已接管后台进行中的校准任务：${active.jobId}`
+            : `[恢复] 已接管上次失败的校准任务：${picked.jobId}（可从检查点继续）`,
+          'info'
+        )
       })
       .catch(() => {
         // 静默忽略恢复查询失败，不影响手动发起新任务。

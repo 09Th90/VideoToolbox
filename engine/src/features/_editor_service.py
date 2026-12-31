@@ -491,7 +491,7 @@ def _danmaku_cues(path):
         raise ServiceError("load-failed", "解析弹幕文件失败：%s" % kit._brief(str(e)))
     if not rows:
         raise ServiceError("load-failed",
-                           "未在 JSON 中找到弹幕条目（支持 YouTube live_chat 与标准化 JSONL）。")
+                           "未在 JSON 中找到弹幕条目（支持 YouTube live_chat、翻译产物 *.live_chat.zh.json 与标准化 JSONL）。")
     cues = []
     skipped = 0
     for row in rows:

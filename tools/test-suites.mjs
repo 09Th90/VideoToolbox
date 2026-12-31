@@ -1114,7 +1114,10 @@ export const TEST_ENTRIES = Object.freeze([
     "cwd": ".",
     "timeoutMs": 120000,
     "files": [
-      "tools/calib-workflow/agent-proposer.test.ts"
+      "tools/calib-workflow/agent-proposer.test.ts",
+      "tools/calib-workflow/term-evidence.test.ts",
+      "tools/calib-workflow/audit-anchor-repair.test.ts",
+      "tools/calib-workflow/hermes-proposer.test.ts"
     ]
   },
   {

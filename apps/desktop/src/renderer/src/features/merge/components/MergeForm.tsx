@@ -59,7 +59,7 @@ function AutoMergeForm({ workspace, api }: { workspace: MergeWorkspace; api: Sub
     <>
       <div className="card">
         <div className="card-title">输入 / 输出文件夹</div>
-        <div className="card-caption">输出留空则默认写入「输入文件夹\合成结果」</div>
+        <div className="card-caption">输出留空则默认写入「输入文件夹\合成结果」；目录填写或选择后会记住，下次自动沿用</div>
         <FieldRow label="输入文件夹">
           <DirField
             api={api}
@@ -174,7 +174,7 @@ function ManualMergeForm({
             onChange={(value) => workspace.setManualAssMode(value as AssModeValue)}
           />
         </FieldRow>
-        <FieldRow label="输出文件夹" note="留空则输出到视频所在文件夹">
+        <FieldRow label="输出文件夹" note="留空则输出到视频所在文件夹；填写后会记住">
           <DirField
             api={api}
             label="输出文件夹"

@@ -713,8 +713,11 @@ export function applySubtitleLayoutToOutput(
 ): string | null {
   // 引擎原稿就是「原文在上」，与目标一致时不重写，避免无意义地改动文件。
   if (layout === '原文在上') return null
-  if (path.extname(out).toLowerCase() !== '.srt') {
-    return `输出不是 .srt（${path.extname(out) || '无扩展名'}），排布「${layout}」未重排`
+  const ext = path.extname(out).toLowerCase()
+  // JSON 每条自带 original_subtitle / translated_subtitle 两个字段，排布不适用，不算问题。
+  if (ext === '.json') return null
+  if (ext !== '.srt') {
+    return `输出不是 .srt（${ext || '无扩展名'}），排布「${layout}」未重排`
   }
   if (cues.length === 0) return '没有可重排的 cue，保留引擎原稿'
   try {

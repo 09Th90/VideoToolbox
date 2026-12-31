@@ -101,7 +101,7 @@ function fakePort(options: { consistencyCalls: number[]; auditCalls?: number[] }
   }
 }
 
-test('一致性：跨块 finding → 只修点名 cue → 复核清空，且不伪造 COMMIT 事件', async () => {
+test('一致性：跨块 finding 只写入参考建议，不自动重提、不修改字幕', async () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-consistency-'))
   try {
     const source = path.join(temp, 'src.srt')
@@ -124,9 +124,15 @@ test('一致性：跨块 finding → 只修点名 cue → 复核清空，且不�
     })
     const report = await workflow.run()
 
-    assert.deepEqual(report.consistency, { findings: 1, repairedChunks: 2, repairedCues: 2, unresolved: 0 })
-    assert.equal(calls.length, 2, '修补后必须再跑一次一致性复核')
-    // 只有两块常规提交；修补走 CONSISTENCY，不写 COMMIT 事件。
+    assert.equal(report.consistency?.findings, 1)
+    assert.equal(report.consistency?.repairedChunks, 0)
+    assert.equal(report.consistency?.repairedCues, 0)
+    assert.equal(report.consistency?.unresolved, 1)
+    assert.equal(report.consistency?.suggestions?.length, 1)
+    assert.equal(calls.length, 1, '只扫描一次，不再自动重提修补或复核')
+    assert.equal(proposer.seen.length, 2, '只有两块常规提议，轮末不会再次调用模型修改')
+    assert.ok(report.advisories?.some((item) => item.chunkId === 'consistency-scan' && item.code === 'book_split'))
+    // 只有两块常规提交；一致性问题只报告建议。
     const events = fs
       .readFileSync(path.join(temp, 'work', 'run.events.jsonl'), 'utf8')
       .trim()
@@ -135,13 +141,14 @@ test('一致性：跨块 finding → 只修点名 cue → 复核清空，且不�
     const commits = events.filter((event) => event.type === 'step.finished' && event.state === 'COMMIT')
     assert.equal(commits.length, 2)
     assert.ok(events.some((event) => event.type === 'state.entered' && event.state === 'CONSISTENCY'))
+    assert.ok(events.some((event) => event.type === 'consistency.suggestions'))
     assert.equal(events.at(-1)?.type, 'run.finished')
   } finally {
     fs.rmSync(temp, { recursive: true, force: true })
   }
 })
 
-test('R2 审计：名词残留 finding → 只修点名 cue → 复核清空，report 带 audit', async () => {
+test('R2 审计：名词残留 finding 只写入参考建议，不自动重提或修改字幕', async () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-audit-'))
   try {
     const source = path.join(temp, 'src.srt')
@@ -164,14 +171,14 @@ test('R2 审计：名词残留 finding → 只修点名 cue → 复核清空，r
       roundNo: 2
     })
     const report = await workflow.run()
-    assert.deepEqual(report.audit, {
-      termsFindings: 1,
-      omissionFindings: 0,
-      repairedChunks: 1,
-      repairedCues: 1,
-      unresolved: 0
-    })
-    assert.equal(auditCalls.length, 2, '修补后必须再跑一次审计复核')
+    assert.equal(report.audit?.termsFindings, 1)
+    assert.equal(report.audit?.omissionFindings, 0)
+    assert.equal(report.audit?.repairedChunks, 0)
+    assert.equal(report.audit?.repairedCues, 0)
+    assert.equal(report.audit?.unresolved, 1)
+    assert.equal(report.audit?.suggestions?.length, 1)
+    assert.equal(auditCalls.length, 1, '只扫描一次，不再自动修补或复核')
+    assert.ok(report.advisories?.some((item) => item.chunkId === 'audit-scan' && item.code === 'term_missed'))
     assert.equal(report.coverage?.checkedChunks, 2)
     assert.equal(report.coverage?.checkedCues, 4)
     assert.equal(report.verify.ok, true)

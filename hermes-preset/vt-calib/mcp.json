@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "vt_calib": {
+      "type": "stdio",
+      "command": "./vt-calib-mcp.cmd",
+      "args": [],
+      "env": {},
+      "cwd": "${PLUGIN_ROOT}"
+    }
+  }
+}

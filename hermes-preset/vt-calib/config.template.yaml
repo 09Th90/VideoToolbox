@@ -1,0 +1,31 @@
+# 运行期由 HermesProposer 按本机环境渲染；尖括号占位符不会原样保留。
+model:
+  default: "<模型名>"
+  provider: "custom"
+  base_url: "<OpenAI 兼容 baseUrl>"
+  key_env: "CUSTOM_API_KEY"   # 密钥只经网关子进程环境变量传入
+
+agent:
+  reasoning_effort: "<low|medium|high|xhigh|max>"
+
+mcp_servers:
+  vt_calib:
+    command: "<python 可执行文件>"
+    args:
+      - "<仓库>/python/calib_mcp_server.py"
+    env:
+      VT_PYTHON_ROOT: "<校准引擎根目录>"
+      VT_CALIB_DATA_DIR: "<数据根目录>"
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: "utf-8"
+    enabled: true
+    timeout: 300
+    connect_timeout: 60
+    # 只暴露宿主可直调之外的只读证据工具（≤5）
+    tools:
+      resources: false
+      prompts: false
+      include:
+        - kb_lookup
+        - web_search
+        - web_fetch

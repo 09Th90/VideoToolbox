@@ -1,4 +1,6 @@
 
+import type { TermEvidenceStats } from './term-evidence.js'
+
 export interface CalibCue {
   cueIndex: number
   timing: string
@@ -105,6 +107,8 @@ export interface ProposeInput {
   fullContext?: FullContextBundle
   /** 全片一次性专名证据表文本（run 级预检）；提供时本块跳过 per-chunk 抽词。 */
   globalEvidenceText?: string
+  /** 全片证据预检统计（与 globalEvidenceText 成对传递，供 single-shot 门禁与报告使用）。 */
+  globalEvidenceStats?: TermEvidenceStats
 }
 
 export interface FullContextBundle {
@@ -178,6 +182,8 @@ export interface ProposeProfile {
   singleShotMaxTokens?: number
   /** 单发尝试次数（含截断后提额重试）。 */
   singleShotAttempts?: number
+  /** 单发被跳过的原因（如未查证数超过阈值，回退带工具 agent 循环）。 */
+  singleShotSkipped?: 'unresolved_above_threshold'
   /** 本块模型实际发起过的音画证据调用（审计用，不含证据正文）。 */
   mediaCalls?: MediaCallRecord[]
 }

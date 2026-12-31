@@ -97,6 +97,24 @@ ENDO_MOREDEV_INFO = {
 ENDO_MOREDEV_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\endfield_moredev_296_override.tsv"
 
 
+# 2026-12-26 kukkikaze《A Bigger, Unfiltered Pre-2.0 Q&A Discussion | Arknights: Endfield》
+#   终末地 2.0 前瞻问答英文 reaction（1985 cue，中上英下；二校→三校净改 237 条中文行）
+# 用法：python subtitle_calib_merged.py --endoqa
+#   版式 first_zh；规则层 ENDFIELD_BI_TERMS + ENDFIELD_BI_CONTEXT；
+#   侧车 1985 条逐 cue 中文终稿整行覆盖（单行式，只覆盖中文行），复跑与终稿逐字节一致。
+#   官方依据：终末地干员 1.7 官方名录（骏卫/黎风/别礼/艾尔黛拉/余烬/小刻/洛茜/诀/汤汤/梨诺/
+#     明河/祀/提弗洛斯/华法琳/梅斯/南奇/米米诺/弭弗/卡契尔/秋栗/狼卫/M3）、
+#     影拓丰碑/战争回响/破碎协议/暗影协议/密境行者/地理寻图/四号谷地/武陵/罗德岛；
+#     《明日方舟》卫戍协议/集成战略/生息演算/危机合约/《无限大》。
+#   本片关键修正：#679-687/#829-890/#1785-1824 重复与错位重排去重；#120-126 等 20+ 处
+#     ASR 残名回正；#94/#101 重聚者→再旅者；#252/#272/#274/#277 要塞→卫戍协议。
+ENDO_QA_INFO = {
+    "src": r"D:\原片\A Bigger, Unfiltered Pre-2.0 Q&A Discussion Arknights Endfield\【二校】A Bigger, Unfiltered Pre-2.0 Q&A Discussion _ Arknights_ Endfield.srt",
+    "dst": r"D:\原片\A Bigger, Unfiltered Pre-2.0 Q&A Discussion Arknights Endfield\【三校】A Bigger, Unfiltered Pre-2.0 Q&A Discussion _ Arknights_ Endfield.srt",
+}
+ENDO_QA_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\endo_qa_1985_override.tsv"
+
+
 # 2026-12-06 终末地 1.7「穿越甚大蘑境与你相逢」《菌权永铸》OST reaction（66 cue，Roguenjosh Plays）
 # 用法：python subtitle_calib_merged.py --endo17
 #   版式 bilingual「英上中下」——--mode endo-bi 是 first_zh（中上英下），本片顺序相反，
@@ -128,6 +146,40 @@ LILYEP_INFO = {
     "dst": r"D:\原片\Music Composer Reacts - A Future Woven from Bouquets Lily (Wuthering Waves)\Music Composer Reacts - A Future Woven from Bouquets ｜ Lily (Wuthering Waves)_en.zh_calibrated_v2.srt",
 }
 LILYEP_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ww_lily_future_bouquets_192_override.tsv"
+
+# 2026-12-24 鸣潮 3.8 莉莉角色 EP《Lily Grace》作曲家 reaction（145 cue，Everything Fantasy / Corey，中上英下）
+#   三校以官方中文版本逐句复核：净改 52 条中文行（专名漏校 + 歌词按官方中译回正 + 机翻病句/漏译补齐）。
+#   用法：python subtitle_calib_merged.py --lilygrace
+#   与 --lilyep 同构：bi 规则层 + 145 条逐 cue 中文终稿侧车整行覆盖（命中即不叠加术语表）。
+#   官方依据：《鸣潮》3.8 莉莉角色 EP《Lily Grace》（鸣潮先约电台，作词 Oil Li、演唱 Aurora Sky）
+#     网易云音乐官方中英歌词；Wuthering Waves＝《鸣潮》、Lily＝莉莉（全名莉莉·格蕾丝）、Honkai: Star Rail＝《崩坏：星穹铁道》、
+#     Everything Fantasy＝频道原名（保留拉丁）、Corey＝主播名（保留拉丁）；曲名官方保留拉丁原名《Lily Grace》。
+#   本片关键修正：#2 格蕾丝→《Lily Grace》；#7-9 咆哮之浪→《鸣潮》；#40-46/#50-57/#78-89/#97/#99/#107-108
+#     歌词按官方中译逐句回正；#34-36 标点归位、#47-48 语序、#63-64 更像这样、#66 另一件事、#69 补「嗯，」、
+#     #70-71 加一大堆混响、#74-77 空灵/一场梦、#124 变化。
+LILYGRACE_INFO = {
+    "src": r"D:\原片\Music Composer Reacts - Grace Lily (Wuthering Waves)\【二校】Music Composer Reacts - Grace _ Lily (Wuthering Waves).srt",
+    "dst": r"D:\原片\Music Composer Reacts - Grace Lily (Wuthering Waves)\【三校】Music Composer Reacts - Grace _ Lily (Wuthering Waves).srt",
+}
+LILYGRACE_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ww_lily_grace_145_override.tsv"
+
+# 2026-12-25 明日方舟 EP《午夜钟敲十三下》作曲家 reaction（197 cue，Everything Fantasy / Corey，中上英下）
+#   三校以官方中文版本逐句复核：净改 146 条中文行（专名漏校 + 歌词 ASR 误听按官方英文歌词回正 +
+#   机翻病句/漏译补齐 + #159/#160 重复行修复）。
+#   用法：python subtitle_calib_merged.py --akthirteen
+#   与 --lilygrace 同构：bi 规则层 + 197 条逐 cue 中文终稿侧车整行覆盖（命中即不叠加术语表）。
+#   官方依据：塞壬唱片 EP《午夜钟敲十三下》（Thirteen Strikes at Midnight，2026-12-02，PRTS）；
+#     歌手 ゆっち（牧野由依）、作词 そうちょう、作曲/编曲 永岛光（INSPION）、监制/制作人/母带 MSR Studio；
+#     干员 Morpheus 官方简中=莫菲丝；Arknights=《明日方舟》；Everything Fantasy / Corey 保留拉丁原名。
+#   本片关键修正：#1-2/#140 方舟骑士→《明日方舟》；#7 午夜突击→《午夜钟敲十三下》、莫菲丝 EP；
+#     #154-156 长岛中/尉尉/溯心→永岛光（INSPION）/ゆっち（牧野由依）/そうちょう；#168 莫菲斯→莫菲丝；
+#     #170/#173 服务器口径→国服/国际服；#159-160 重复行修复；歌词段 #30-35/#79-82/#111-114/
+#     #117-119/#124-133/#143-146 按官方英文歌词回正；#36-77/#84-107 混音/编曲术语与口播顺句。
+AKTHIRTEEN_INFO = {
+    "src": r"D:\原片\Music Composer Reacts - Thirteen Strikes at Midnight (Arknights)\【二校】Music Composer Reacts - Thirteen Strikes at Midnight (Arknights).srt",
+    "dst": r"D:\原片\Music Composer Reacts - Thirteen Strikes at Midnight (Arknights)\【三校】Music Composer Reacts - Thirteen Strikes at Midnight (Arknights).srt",
+}
+AKTHIRTEEN_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ak_thirteen_strikes_197_override.tsv"
 
 # 2026-12-16 《실버 팰리스》 1장「잿더미 신데렐라」1편 韩语双语反应片（10,056 cue）
 #   用法：python subtitle_calib_merged.py --silverpalace
@@ -499,6 +551,29 @@ WW40PV_INFO = {
 }
 WW40PV_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww40pv_newfed_pv_ko_zh.tsv"
 
+# 2026-12-26 鸣潮 4.0 主线第 2 部分（第五章序幕「风沙尽处的喧嚣」＋第一幕《锈骨的挽歌》＋《未尽之曲》结尾）
+#   韩语直播二校终稿（1128 cue，韩语 ASR + 机翻双语，中文在上/韩语在下，UTF-8 无 BOM、CRLF）
+#   用法：python subtitle_calib_merged.py --wuwa40main2
+#   与 --wuwa40ko/--wuwa40ign/--wuwa40pv 同构：KO_TERMS + WW40MAIN2_CONTEXT + 1128 条逐 cue 侧车整行覆盖
+#   （命中即整行覆盖、不叠加术语表；>> 前缀、序号/时间轴/韩语原行零改动）。
+#   一校净改 1009 条中文行；二校分 8 段（每段 150 条以内）逐句复核净改 33 条：
+#     4.0 官方战斗术语回正（#94/#95 共鸣模态·增益效果、#99 偏谐值累积效率、#101/#103/#104/#109 震谐/恒谐/黯月轮舞）、
+#     角色与专名（#114/#115/#116 锁暝、#117 心月狐、#162 波莱莫斯、#227 隧者、#320/#321 普罗米厄、
+#     #539 隧铠模式、#782 满共鸣、#1023/#1031 拔枪对决）、
+#     《未尽之曲》官方对白回正（#1002 她们、#1039/#1040/#1041/#1042 老爹教我的歌）、
+#     漏译/误译补齐（#338 主菜、#419 世界观、#463 支线任务、#554-555 记忆令人痛苦、
+#     #585 信念、#607 陈酒、#656 别看我、#1067 提前铺垫好、#1107 制造出来吧）。
+#   官方依据：4.0 版本内容说明 https://mc.kurogames.com/main/news/detail/6045（共鸣模态·恒谐/共鸣模态·震谐/
+#     偏谐值累积效率/谐度破坏/普攻·黯月轮舞/恒谐·偏移/震谐·偏移/探索模式/爆裂模式/飞行模式）、官方术语库
+#     （조화 파동=震谐、조화 유지 피해=恒谐伤害、전자=电磁、엑소스트라이더=隧者、스트라이더 메카슈트=隧铠、
+#     폴레모스=波莱莫斯）、瑝览类书 4.0 剧情与《未尽之曲》官方对白（老爹/斯凯勒/娅米/卡瓦莎/拉比卢阿姨）。
+WW40MAIN2_INFO = {
+    "src": r"D:\原片\[26.12.22.] 명조 4.0 메인 스토리 조수 임무 5장 서막부터「노을빛에 다시 타오르는 지난날」- 매드라이프 다시보기 (3)\[26.12.22.] 명조 4.0 메인 스토리 ｜ 조수 임무 5장 서막부터「노을빛에 다시 타오르는 지난날」- 매드라이프 다시보기-_ko_auto.zh_第2部分.srt",
+    "dst": r"D:\原片\[26.12.22.] 명조 4.0 메인 스토리 조수 임무 5장 서막부터「노을빛에 다시 타오르는 지난날」- 매드라이프 다시보기 (3)\【二校】[26.12.22.] 명조 4.0 메인 스토리 ｜ 조수 임무 5장 서막부터「노을빛에 다시 타오르는 지난날」- 매드라이프 다시보기-_ko_auto.zh_第2部分.srt",
+}
+WW40MAIN2_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ww40main_ko_part2_zh.tsv"
+
+
 # 2026-11-24 鸣潮 4.0「永明的烬焰」新联邦实机 英语 reaction 片（251 cue）二次校准 + 逐 cue 侧车整行覆盖
 #   用法：python subtitle_calib_merged.py --wuwa40reveal
 #   片源为英语 ASR + 微软翻译双语（中文在上/英文参考行在下），UTF-8 无 BOM、CRLF、末尾单 CRLF。
@@ -564,6 +639,115 @@ WW40ANNA_INFO = {
     "dst": r"D:\原片\4.0 WUWA PATCH - Anna Viewer Pulls, New Federation, and More! Wuthering Waves\【二校】4.0 WUWA PATCH - Anna Viewer Pulls, New Federation, and More! _ Wuthering Waves.srt",
 }
 WW40ANNA_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ww40_anna_bi_override.tsv"
+
+# 2026-12-24 鸣潮 4.0 沙多里斯主题曲《予你无言的心跳》作曲家 reaction（Everything Fantasy / Corey）
+#   （214 cue，英语 ASR + 二校双语，中文在上/英文参考在下，UTF-8 无 BOM、CRLF）
+#   三校以官方中文版本逐句复核：净改 82 条中文行（专名漏校/ASR 误译歌词/机翻病句/漏译补齐）。
+#   用法：python subtitle_calib_merged.py --wuwa40heart
+#   与 --wuwa40anna 同构：bi 规则层 + 214 条逐 cue 终稿侧车整行覆盖（命中即不叠加术语表）。
+#   官方依据：4.0 沙多里斯主题曲《予你无言的心跳》（A Silent Heartbeat for You，
+#     鸣潮先约电台/网易云官方歌词，词曲 jixwang / Sophia Gripari / Matt Elliott）；
+#     新联邦篇 OST Vol.1《锈烬循路，旧邦以西》（Rustbound Trail, Westbound）；4.0「归于暮乡的旧痂」；
+#     Wuthering Waves＝《鸣潮》、Rover＝漂泊者、Lily＝莉莉、Wye Oak＝美国乐队原名（无官中，保拉丁原名）。
+#   本片关键修正：#2/#19 咆哮波浪→鸣潮；#5 《Silent Heartbeat》→《予你无言的心跳》；
+#     #42-47/#64-77/#95-117 歌词按官方中译逐句回正（sweet as sin / cold, hard bacon /
+#     if boys slip away / Blaze, words just don't / my eyes will always 等）；#53 怀·奥克→Wye Oak；
+#     #138-139 Rustbound→锈烬；#151-152 漂泊者……相当危险的人；#163-164 编曲；#210 My Bring Waves→《鸣潮》。
+WW40HEART_INFO = {
+    "src": r"D:\原片\Music Composer Reacts - A Silent Heartbeat for You (Wuthering Waves 4.0)\【二校】Music Composer Reacts - A Silent Heartbeat for You (Wuthering Waves 4.0).srt",
+    "dst": r"D:\原片\Music Composer Reacts - A Silent Heartbeat for You (Wuthering Waves 4.0)\【三校】Music Composer Reacts - A Silent Heartbeat for You (Wuthering Waves 4.0).srt",
+}
+WW40HEART_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ww40_heart_bi_override.tsv"
+
+# 2026-12-24 鸣潮 IGN 专访 reaction《I Watched, Inside Wuthering Waves: How The Game Keeps Evolving》（227 cue，中上英下）三校
+#   片源：【二校】…srt（227 cue，CRLF 无 BOM）；三校以官方中文逐句复核，净改 39 条中文行。
+#   用法：python subtitle_calib_merged.py --wuwaign
+#   与 --wuwa40anna 同构：bi 规则层 + 227 条逐 cue 终稿侧车整行覆盖（命中即不叠加术语表）。
+#   官方依据：《战场双马尾》（Twin Tails Battleground）；库洛游戏 CEO 李松伦（Solon Lee）；黎那汐塔/隐海修会/莫塔里家族；
+#     清宵（御剑/浮空/剑身）、溢彩画册（Overflowing Palette）；《赛博朋克：边缘行者》；TGA 玩家之声。
+#   本片关键修正：#22 双尾战场→《战场双马尾》；#32 Eir Forgotten→他们被遗忘的；#35 EVED Global→取得全球；
+#     #38 补「登顶」漏译；#43/#45 李索安/Sol on Lee→李松伦、那只山羊→史上最佳；#46 达妮娅→丹尼尔；
+#     #65 动销风格→动作风格；#68 浮情→浮空、健身→剑身；#92-94 尼纳西塔→黎那汐塔、landmark 补译、教会→隐海修会；
+#     #96-97 场景化→场景原画、3 D→3D；#108 充满视野→充满诗意；#116-118 K ara→库洛；#123 异彩化→溢彩画册；
+#     #127 like satisfying puzzles 补译；#140 技能循环叠词；#150 而是→而不是；#185 边缘行者→《赛博朋克：边缘行者》；
+#     #196/#211-214 3./2. 拆字归一、2.0→2.x；#221/#225 叠词清理；#223 T GA→TGA。
+WUWAIGN_INFO = {
+    "src": r"D:\原片\I Watched, Inside Wuthering Waves How The Game Keeps Evolving.. [Reaction Highli\【二校】I Watched, Inside Wuthering Waves_ How The Game Keeps Evolving.. [Reaction Highl.srt",
+    "dst": r"D:\原片\I Watched, Inside Wuthering Waves How The Game Keeps Evolving.. [Reaction Highli\【三校】I Watched, Inside Wuthering Waves_ How The Game Keeps Evolving.. [Reaction Highl.srt",
+}
+WUWAIGN_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\wuwa_ign_inside_bi_override.tsv"
+
+# 2026-12-25 鸣潮 4.0《Wuthering Waves 4.0 Changes EVERYTHING》reaction（8287 cue，中上英下）三校
+#   片源：【二校】…srt（8287 cue，UTF-8 无 BOM、CRLF）；三校以官方中文逐句复核，净改 813 条中文行。
+#   用法：python subtitle_calib_merged.py --wuwa40changes
+#   与 --wuwa40anna 同构：bi 规则层 + 8287 条逐 cue 终稿侧车整行覆盖（命中即不叠加术语表）。
+#   三校修正：大面积错位块重排（937-985、1328-1395、1619-1636、3653-3682、8123-8144 等）/
+#     专名漏校（沙多里斯、洛施密特、波莱莫斯、普罗文塔斯、灰岭能源、哈莫威医疗中心、柯林奇、
+#     拉比卢、淘金客、小莫比、卡提希娅、《碧蓝之海》《小丑牌》《决战犹马镇》《黑衣人》等）/
+#     漏译与机翻病句补齐、片尾主播发言回正；只改中文行，序号/时间轴/英文参考行零改动。
+#   官方依据：4.0「归于暮乡的旧痂」/「永明的烬焰」；4.0 版本内容说明
+#     https://mc.kurogames.com/main/news/detail/6045
+WW40CHANGES_INFO = {
+    "src": r"D:\原片\Wuthering Waves 4.0 Changes EVERYTHING\【二校】Wuthering Waves 4.0 Changes EVERYTHING.srt",
+    "dst": r"D:\原片\Wuthering Waves 4.0 Changes EVERYTHING\【三校】Wuthering Waves 4.0 Changes EVERYTHING.srt",
+}
+WW40CHANGES_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ww40_changes_bi_override.tsv"
+
+# 2026-12-26 鸣潮 4.0《HERE WE GO! WUTHERING WAVES 4.0 IS HERE》reaction（1645 cue，中上英下）三校
+#   片源：【二校】…srt（1645 cue，UTF-8 无 BOM、CRLF）；三校以官方中文逐句复核，净改 49 条中文行。
+#   用法：python subtitle_calib_merged.py --wuwa40here
+#   与 --wuwa40changes 同构：bi 规则层 + 1645 条逐 cue 终稿侧车整行覆盖（命中即不叠加术语表）。
+#   官方依据：4.0「归于暮乡的旧痂」版本内容说明（mc.kurogames.com/main/news/detail/6045；
+#     英文页 wutheringwaves.kurogames.com/en/main/news/detail/6037）；3.1 官方页 news/detail/4211
+#     （罗伊冰原·冰原运输港）。
+#   本片关键修正：#142/#248/#265/#267 内鬼→骗子（larer=liar）；#186 旅程日志→漂泊行迹（Journey Log）；
+#     #200 尘埃之外的喧嚣→风沙尽处的喧嚣；#240 霜地中转港→冰原运输港；#313 谢谢突袭→谢谢你送我；
+#     #349 灰岭动力→灰岭-普罗梅斯动力；#444-449 断行归位；#498 拉区→无法地带；
+#     #650/#710/#711/#718/#1047 机甲/隧者→隧铠；#747/#768/#772/#775/#776/#797/#803 克罗莫斯/应许→普罗米厄（熔炉）；
+#     #857/#1359 Weline→飞讯；#862/#1133 洛瑟菈→露希尔；#881 Kynch→柯林奇；
+#     #940/#1089/#1090/#1221/#1560 歼灭模式→爆裂模式；#1009 机甲战衣 Prime→「铠影跃升」；
+#     #1017/#1019 心月狐→格洛尔（gloer）；#1069 Airphere→空泡、#1071 空气囊→空泡；
+#     #1109/#1116/#1143 隧者脱离→隧铠已解除；#1149 小古鲁斯→小沧龙；#1252 补译「一部 iPhone 18」；#1517 wa→哇。
+#   保留未改：Chase/Kadian/Binhard/Kai Kitan/BUMP OF CHICKEN（无可靠官中）；#315、#1428 为 ASR 残片未定改。
+WW40HERE_INFO = {
+    "src": r"D:\原片\HERE WE GO! WUTHERING WAVES 4.0 IS HERE\【二校】HERE WE GO! WUTHERING WAVES 4.0 IS HERE.srt",
+    "dst": r"D:\原片\HERE WE GO! WUTHERING WAVES 4.0 IS HERE\【三校】HERE WE GO! WUTHERING WAVES 4.0 IS HERE.srt",
+}
+WW40HERE_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ww40_here_bi_override.tsv"
+
+# 2026-12-26 鸣潮 4.0《WUTHERING WAVES 4.0 IS HERE! YEE-HAW!!》reaction（3244 cue，中上英下）三校
+#   片源：【二校】…srt（3244 cue / 16220 行，UTF-8 无 BOM、CRLF）；按分段逐句复核再合并，
+#   对照官方中文核查名词漏校与漏译，净改 100 条中文行。
+#   用法：python subtitle_calib_merged.py --wuwa40yehaw
+#   与 --wuwa40here 同构：bi 规则层 + 3244 条逐 cue 终稿侧车整行覆盖（命中即不叠加术语表）。
+#   官方依据：4.0「归于暮乡的旧痂」版本内容说明（mc.kurogames.com/main/news/detail/6045；
+#     英文页 wutheringwaves.kurogames.com/en/main/news/detail/6037）；3.1 官方页 news/detail/4211
+#     （罗伊冰原·冰原运输港）；4.0 活动「铠影跃升」。
+#   本片关键修正：#222/#508/#517/#522/#567/#1087/#1855/#2230/#3124 普雷万蒂斯/提斯→普罗文塔斯；
+#     #1087/#1763/#2974/#3002/#3037/#3043/#3056 逆黑石/反相黑石→逆相黑石；
+#     #1152-1153 及全片 拉拉贝尔/劳拉·贝尔→拉比卢；#584 科林奇→柯林奇；#2136 科林联合→柯林奇联合；
+#     #2137 哈纳威→哈莫威；#825 萨托里乌斯→沙多里斯；#1984/#2475/#2487/#2521/#2615/#2551-2552 无法无天区→无法地带；
+#     #3107/#3109/#3114/#3125 洛什密斯→洛施密特；#2151 壳币→贝币；#2154 芒州→梦州；#1291 拱泉水道→穹泉水道；
+#     #1492 侍从菲比→见习教士菲比；#3110 联邦诸城→联邦城；#2954 安娜斯塔→安娜；
+#     #906/#907/#922 MuMu 灼热潘趣→哞哞灼热潘趣酒；#11-12 霜地/转运站→冰原/运输港（冰原运输港）；
+#     #1378 歼灭模式→爆裂模式（Annihilation Mode）；#698 Puls→抽卡好运；#241/#1656/#2967 漏译补齐；
+#     #553/#554/#1325/#1628/#2404 波线→飞讯（Waveline/Raiseline）；#1754/#1820/#1831 黑石→逆相黑石（tantalum/Tacitite）。
+WW40YEHAW_INFO = {
+    "src": r"D:\原片\WUTHERING WAVES 4.0 IS HERE! YEE-HAW!! 【Wuthering Waves 4.0】\【二校】WUTHERING WAVES 4.0 IS HERE! YEE-HAW!! 【Wuthering Waves 4.0】.srt",
+    "dst": r"D:\原片\WUTHERING WAVES 4.0 IS HERE! YEE-HAW!! 【Wuthering Waves 4.0】\【三校】WUTHERING WAVES 4.0 IS HERE! YEE-HAW!! 【Wuthering Waves 4.0】.srt",
+}
+WW40YEHAW_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ww40_yehaw_bi_override.tsv"
+
+# 2026-12-26 鸣潮 4.0 主线第 2 部分 Reaction《I CRIED... REALLY HARD | Wuthering Waves 4.0 Main Story Quest Part 2 REACTION》三校（3751 cue，中上英下）
+#   二校逐段通读、以官方中文逐句复核；净改 81 条中文行（术语漏校/漏译/重复译句）；
+#   侧车 3751 条整行覆盖＝终稿；用法：python subtitle_calib_merged.py --wuwa40cried
+#   官方依据：4.0「归于暮乡的旧痂」版本内容说明（mc.kurogames.com/main/news/detail/6045）与瑝览类书剧情文本。
+WW40CRIED_INFO = {
+    "src": r"D:\原片\I CRIED... REALLY HARD Wuthering Waves 4.0 Main Story Quest Part 2 REACTION\【二校】I CRIED... REALLY HARD _ Wuthering Waves 4.0 Main Story Quest Part 2 REACTION.srt",
+    "dst": r"D:\原片\I CRIED... REALLY HARD Wuthering Waves 4.0 Main Story Quest Part 2 REACTION\【三校】I CRIED... REALLY HARD _ Wuthering Waves 4.0 Main Story Quest Part 2 REACTION.srt",
+}
+WW40CRIED_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ww40_cried_bi_override.tsv"
+
 
 # 3.8 鸣潮「第二索拉：未名之梦」Reaction 片 —— 双语逐 cue 侧车整行覆盖
 # 用法：python subtitle_calib_merged.py --wuwasol
@@ -708,6 +892,78 @@ AK_LOWLIGHT_INFO = {
 }
 AK_LOWLIGHT_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ak_lowlight_525_override.tsv"
 
+# =============================================================
+# 2026-12-24 《Vtuber first impressions of Arknights character designs and making a tier list》
+#   （2716 cue，中上英下，UTF-8 无 BOM、CRLF；#2716 为 3 文本行含空行）三校
+#   片源：【二校】…srt；三校以《明日方舟》官方简中文版本（PRTS 泰拉词库 / 干员页）逐句复核
+#   名词漏校与漏译、优化中文上下文，净改 203 条中文行（如 #41 戴菲恩、#320 夕、#469 莱塔尼亚、
+#   #460 黑键、#838 大耳狗、#1352 《怪化猫》、#1717 萨米、#1883 玻利瓦尔、#2195-2232 整段错位重写）。
+#   版式 bilingual；规则层 AK_TERMS + AK_CONTEXT + 2716 条逐 cue 终稿侧车（override:bi，命中即整行覆盖）。
+#   用法：python subtitle_calib_merged.py --akvtuber（dst=【三校】…srt，复跑逐字节一致）。
+# =============================================================
+AK_VTUBER_INFO = {
+    "src": r"D:\原片\Vtuber first impressions of Arknights character designs and making a tier list P\【二校】Vtuber first impressions of Arknights character designs and making a tier list P.srt",
+    "dst": r"D:\原片\Vtuber first impressions of Arknights character designs and making a tier list P\【三校】Vtuber first impressions of Arknights character designs and making a tier list P.srt",
+}
+AK_VTUBER_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ak_vtuber_tier_2716_override.tsv"
+
+# =============================================================
+# 2026-12-26 《Vtuber first impressions of Arknights character designs and making a tier list》首期
+#   （2559 cue，中上英下，UTF-8 无 BOM、CRLF；英文自动字幕 rolling 去重后）
+#   二校片源：【一校】…srt；以《明日方舟》官方简中文版本（PRTS 干员页/干员一览/泰拉词库）逐句复核
+#   名词漏校、漏译与 ASR 误译，净改 21 条中文行（如 #55 安德切尔、#137 黎博利、#594 席德佳、
+#   #763 红松骑士团成员、#926 皇家近卫学校、#957 礼仪官、#1434-1436 游牧民、#1995-1996 魔王、
+#   #2001 移动城市）。
+#   版式 bilingual；规则层 AK_TERMS + AK_CONTEXT + 2559 条逐 cue 终稿侧车（override:bi，命中即整行覆盖）。
+#   用法：python subtitle_calib_merged.py --akvtuber1（dst=【二校】…srt，复跑逐字节一致）。
+#   ⚠ 与上文 ak-vtuber（2716 cue，另一期、目录带「 P」后缀）是两份不同片源，侧车/常量互不复用。
+# =============================================================
+AK_VTUBER1_INFO = {
+    "src": r"D:\原片\Vtuber first impressions of Arknights character designs and making a tier list\【一校】Vtuber first impressions of Arknights character designs and making a tier list.srt",
+    "dst": r"D:\原片\Vtuber first impressions of Arknights character designs and making a tier list\【二校】Vtuber first impressions of Arknights character designs and making a tier list.srt",
+}
+AK_VTUBER1_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ak_vtuber_2559_override.tsv"
+
+# =============================================================
+# 2026-12-26 明日方舟 危机合约 #5「涤墨作战」620分 韩语实况（891 cue）
+#   片源：【二校】…srt（UTF-8 无 BOM、CRLF；890 条双语块 + #876 单行日文 + #891 尾部换行块）。
+#   三校以官方简中版本（PRTS 干员语音/危机合约涤墨作战指标与地图页）逐句复核名词漏校、
+#   漏译与 ASR 误译，净改 192 条中文行（如 百波/百帕→风笛、赛菈/赛拉→琴柳、斯鲁特→史尔特尔、
+#   娜兰蒂亚→娜仁图亚、特拉戈迪亚→酒神、怪物→Mon3tr、石头→活字印章、国王→望、
+#   零式/佩罗斯油罐→零号油罐、丧失合约→缺失指标、无法放置→不可部署、共享→分享、
+#   工程系→工程部、格子→地块；可露希尔/忍冬/斩业星熊/维什戴尔/圣聆初雪/酒神/黍/
+#   阿斯卡纶/风笛/琴柳等台词按官方语音回正；#876 うん。→嗯。）。
+#   版式 first_zh（自动识别中/日/韩参考行，倒置块只改第 3 行中文）；规则层 AK_TERMS +
+#   AK_CONTEXT；891 条逐 cue 终稿侧车（override:bi，含 override_nocjk 处理 #39/#681 无中文行、
+#   override_single 处理 #876 单文本行），命中即整行覆盖。
+#   用法：python subtitle_calib_merged.py --akcc5（dst=【三校】…srt，复跑逐字节一致）。
+# =============================================================
+AK_CC5_INFO = {
+    "src": r"D:\原片\[26.12.19.-20.] 명일방주 위기 협약 #5 '적묵 작전' 620점 코팅 - 매드라이프 다시보기\【二校】[26.12.19.-20.] 명일방주 위기 협약 #5  '적묵 작전'  620점 코팅 - 매드라이프 다시보기.srt",
+    "dst": r"D:\原片\[26.12.19.-20.] 명일방주 위기 협약 #5 '적묵 작전' 620점 코팅 - 매드라이프 다시보기\【三校】[26.12.19.-20.] 명일방주 위기 협약 #5  '적묵 작전'  620점 코팅 - 매드라이프 다시보기.srt",
+}
+AK_CC5_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ak_cc5_891_override.tsv"
+
+# =============================================================
+# 2026-12-26 《I Thought All Gacha Games Were the Same... I Was Wrong》二校（3590 cue，英上中下）
+#   片源：微软翻译双语 SRT（3590 cue / 17949 行，每 cue 4 行：序号/时间轴/英文/中文，
+#   UTF-8 无 BOM、CRLF，末尾单 CRLF）；上一轮一校已改 3116 条中文 + 12 条英文 ASR 参考行。
+#   本轮以《原神》《白银之城》《崩坏：星穹铁道》《绝区零》《明日方舟：终末地》《鸣潮》
+#   各官方简中版本逐句复核名词漏校、漏译与上下文，净改 64 条中文行（含游戏名统一书名号、
+#   白银之城 梭闪/菲斯、绝区零 哲/乔普/独家频段、《绝区零》、
+#   终末地 协议源石/零号委托/陈千语/监督/锚点坠落/天使/联盟工团/U.W.S.T./集成工业系统、
+#   鸣潮 天空海/授任大典/残响）。
+#   版式 bilingual；规则层 BILINGUAL_TERMS + CONTEXT_MAP；3590 条逐 cue 终稿侧车
+#   （override:bi + override_nocjk；#463/#1790/#1804/#2060/#2377/#3169 无中文行块用「英文\n中文」两行式，
+#   12 条英文参考行修正用「中文\n英文」两行式，其余单行式只覆盖中文行）。
+#   用法：python subtitle_calib_merged.py --gachasame（dst=…_calibrated_v2.srt，复跑逐字节一致）。
+# =============================================================
+GACHA_SAME_INFO = {
+    "src": r"D:\原片\I Thought All Gacha Games Were the Same...I Was Wrong\【字幕】I Thought All Gacha Games Were the Same...I Was Wrong-微软翻译.srt",
+    "dst": r"D:\原片\I Thought All Gacha Games Were the Same...I Was Wrong\【字幕】I Thought All Gacha Games Were the Same...I Was Wrong-微软翻译_calibrated_v2.srt",
+}
+GACHA_SAME_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\gachasame_3590_bi_override.tsv"
+
 # 用法：python subtitle_calib_merged.py --zho <input.srt> --out out.srt
 #   --zho 与 --endo/--ak/--ko 互斥；同属"仅改首中文行"，但只套用 ZH_ONLY_TERMS 这一张表。
 ZHO_INFO = {
@@ -807,7 +1063,7 @@ LAYOUTS = ("first_zh", "ref_first", "bilingual", "ko_zh", "ak_zh", "endo_zh", "s
 #: 图层 token 取值（P2-1）。引擎只认这些 token，未知 token 直接构建失败。
 LAYER_TOKENS = frozenset({"term", "ctx", "exclude", "word_map",
                           "override:bi", "override:ko", "override:pgr",
-                          "override_nocjk", "auto_terms", "fix_en"})
+                          "override_nocjk", "override_single", "auto_terms", "fix_en"})
 
 # 2026-12-07 《You're not crazy, there are TOO MANY Gacha Games Now》英文评述片
 #   用法：python subtitle_calib_merged.py --too-many-gacha
@@ -876,6 +1132,42 @@ MODE_REGISTRY = {
                     "layers": ("term", "ctx", "exclude", "override:bi"),
                     "markers": (),
                     "sidecar": AK_LOWLIGHT_OVERRIDES_SRC},
+    # 2026-12-24 《Vtuber first impressions of Arknights character designs and making a tier list》
+    #   （2716 cue）AK 规则层 + 2716 条逐 cue 终稿侧车（override:bi，命中即整行覆盖）。
+    "ak-vtuber": {"terms": "AK_TERMS", "ctx": "AK_CONTEXT",
+                  "project_terms": "AK_TERMS", "project_ctx": "AK_CONTEXT",
+                  "name": "明日方舟-VTuber看设计排梯度", "parent": "ak",
+                  "layout": "bilingual",
+                  "layers": ("term", "ctx", "exclude", "word_map",
+                             "override:bi", "override_nocjk"),
+                  "markers": (), "sidecar": AK_VTUBER_OVERRIDES_SRC},
+    # 2026-12-26 《Vtuber first impressions…》首期（2559 cue）AK 规则层 + 2559 条逐 cue 终稿侧车（中上英下）。
+    "ak-vtuber1": {"terms": "AK_TERMS", "ctx": "AK_CONTEXT",
+                   "project_terms": "AK_TERMS", "project_ctx": "AK_CONTEXT",
+                   "name": "明日方舟-VTuber看设计排梯度(首期)", "parent": "ak",
+                   "layout": "bilingual",
+                   "layers": ("term", "ctx", "exclude", "word_map",
+                              "override:bi", "override_nocjk"),
+                   "markers": (), "sidecar": AK_VTUBER1_OVERRIDES_SRC},
+    # 2026-12-26 明日方舟 危机合约 #5「涤墨作战」620分 韩语实况（891 cue）
+    #   first_zh 自动识别中文行（正常块第 2 行 / 倒置块第 3 行），891 条终稿侧车整行覆盖；
+    #   override_nocjk 处理无中文行块 #39/#681，override_single 处理单文本行 #876。
+    "ak-cc5": {"terms": "AK_TERMS", "ctx": "AK_CONTEXT",
+               "project_terms": "AK_TERMS", "project_ctx": "AK_CONTEXT",
+               "name": "明日方舟-危机合约#5实况", "parent": "ak",
+               "layout": "first_zh",
+               "layers": ("term", "ctx", "exclude", "override:bi",
+                          "override_nocjk", "override_single"),
+               "markers": (), "sidecar": AK_CC5_OVERRIDES_SRC},
+    # 2026-12-26 《I Thought All Gacha Games Were the Same... I Was Wrong》二校（3590 cue，英上中下）
+    #   BILINGUAL_TERMS + CONTEXT_MAP + 3590 条逐 cue 终稿侧车（override:bi + override_nocjk）。
+    "gachasame": {"terms": "BILINGUAL_TERMS", "ctx": "CONTEXT_MAP",
+                  "project_terms": "BILINGUAL_TERMS", "project_ctx": "CONTEXT_MAP",
+                  "name": "抽卡游戏都一样？二校", "parent": None,
+                  "layout": "bilingual",
+                  "layers": ("term", "ctx", "exclude", "word_map",
+                             "override:bi", "override_nocjk"),
+                  "markers": (), "sidecar": GACHA_SAME_OVERRIDES_SRC},
     # 2026-11-03 明日方舟日语原声（奈渡ナオト 首播）：引擎 AK_TERMS∪AK_JA_TERMS，投影只登记增量表
     # 2026-11-22 降级子键：akja → ak-ja（parent=ak）
     "ak-ja": {"terms": "__AKJA_MERGE__", "ctx": "AK_JA_CONTEXT",
@@ -976,6 +1268,15 @@ MODE_REGISTRY = {
                      "layers": ("term", "ctx", "override:bi", "override_nocjk"),
                      "markers": ("More Developers Should Learn",),
                      "sidecar": ENDO_MOREDEV_OVERRIDES_SRC},
+    # 2026-12-26 终末地 2.0 前瞻问答 reaction《A Bigger, Unfiltered Pre-2.0 Q&A Discussion》（1985 cue）
+    #   endoQa 规则层 + 1985 条终稿侧车；--endoqa 一键重跑。
+    "endo-qa": {"terms": "ENDFIELD_BI_TERMS", "ctx": "ENDFIELD_BI_CONTEXT",
+                "project_terms": "ENDFIELD_BI_TERMS", "project_ctx": "ENDFIELD_BI_CONTEXT",
+                "name": "终末地-2.0前瞻问答", "parent": "endo",
+                "layout": "first_zh",
+                "layers": ("term", "ctx", "override:bi", "override_nocjk"),
+                "markers": ("A Bigger, Unfiltered Pre-2.0",),
+                "sidecar": ENDO_QA_OVERRIDES_SRC},
     # 2026-11-22 降级子键：endoko → endo-ko（parent=endo）
     "endo-ko": {"terms": "ENDFIELD_KO_TERMS", "ctx": "ENDFIELD_KO_CONTEXT",
                 "project_terms": "ENDFIELD_KO_TERMS", "project_ctx": "ENDFIELD_KO_CONTEXT",
@@ -1156,6 +1457,13 @@ MODE_REGISTRY = {
                   "layout": "ko_zh",
                   "layers": ("term", "ctx", "exclude", "override:ko", "override_nocjk"),
                   "markers": (), "sidecar": WW40PV_OVERRIDES_SRC},
+    # 2026-12-26 鸣潮 4.0 主线第 2 部分 韩语直播（1128 cue，二校终稿）
+    "wuwa-40main2": {"terms": "KO_TERMS", "ctx": "WW40MAIN2_CONTEXT",
+                     "project_terms": "KO_TERMS", "project_ctx": "WW40MAIN2_CONTEXT",
+                     "name": "鸣潮-4.0主线第2部分韩语", "parent": "wuwa",
+                     "layout": "ko_zh",
+                     "layers": ("term", "ctx", "exclude", "override:ko", "override_nocjk"),
+                     "markers": (), "sidecar": WW40MAIN2_OVERRIDES_SRC},
     # 2026-11-24 鸣潮 4.0 新联邦实机 英语 reaction 片（251 cue）
     #   P2-1：与 bi 同表同版式 → 图层完全对齐（侧车 251 条全覆盖，对齐后零漂移）
     "wuwa-40reveal": {"terms": "BILINGUAL_TERMS", "ctx": "CONTEXT_MAP",
@@ -1201,6 +1509,59 @@ MODE_REGISTRY = {
                     "layers": ("term", "ctx", "exclude", "word_map",
                                "override:bi", "override_nocjk"),
                     "markers": (), "sidecar": WW40ANNA_OVERRIDES_SRC},
+    # 2026-12-24 鸣潮 4.0 沙多里斯主题曲《予你无言的心跳》作曲家 reaction（214 cue）
+    #   bi 同版式；214 条终稿侧车整行覆盖，命中即不叠加术语表。
+    "wuwa-40heart": {"terms": "BILINGUAL_TERMS", "ctx": "CONTEXT_MAP",
+                     "project_terms": "BILINGUAL_TERMS", "project_ctx": "CONTEXT_MAP",
+                     "name": "鸣潮-4.0沙多里斯主题曲reaction", "parent": "wuwa",
+                     "layout": "bilingual",
+                     "layers": ("term", "ctx", "exclude", "word_map",
+                                "override:bi", "override_nocjk"),
+                     "markers": (), "sidecar": WW40HEART_OVERRIDES_SRC},
+    # 2026-12-24 鸣潮 IGN 专访 reaction《I Watched, Inside Wuthering Waves》（227 cue）
+    #   bi 同版式；227 条终稿侧车整行覆盖，命中即不叠加术语表。
+    "wuwa-ign": {"terms": "BILINGUAL_TERMS", "ctx": "CONTEXT_MAP",
+                 "project_terms": "BILINGUAL_TERMS", "project_ctx": "CONTEXT_MAP",
+                 "name": "鸣潮-IGN专访reaction", "parent": "wuwa",
+                 "layout": "bilingual",
+                 "layers": ("term", "ctx", "exclude", "word_map",
+                            "override:bi", "override_nocjk"),
+                 "markers": (), "sidecar": WUWAIGN_OVERRIDES_SRC},
+    # 2026-12-25 鸣潮 4.0《Wuthering Waves 4.0 Changes EVERYTHING》reaction（8287 cue）
+    #   bi 同版式；8287 条终稿侧车整行覆盖，命中即不叠加术语表。
+    "wuwa-40changes": {"terms": "BILINGUAL_TERMS", "ctx": "CONTEXT_MAP",
+                       "project_terms": "BILINGUAL_TERMS", "project_ctx": "CONTEXT_MAP",
+                       "name": "鸣潮-4.0ChangesEverything reaction", "parent": "wuwa",
+                       "layout": "bilingual",
+                       "layers": ("term", "ctx", "exclude", "word_map",
+                                  "override:bi", "override_nocjk"),
+                       "markers": (), "sidecar": WW40CHANGES_OVERRIDES_SRC},
+    # 2026-12-26 鸣潮 4.0《HERE WE GO! WUTHERING WAVES 4.0 IS HERE》reaction（1645 cue）
+    #   bi 同版式；1645 条终稿侧车整行覆盖，命中即不叠加术语表。
+    "wuwa-40here": {"terms": "BILINGUAL_TERMS", "ctx": "CONTEXT_MAP",
+                    "project_terms": "BILINGUAL_TERMS", "project_ctx": "CONTEXT_MAP",
+                    "name": "鸣潮-4.0HERE WE GO reaction", "parent": "wuwa",
+                    "layout": "bilingual",
+                    "layers": ("term", "ctx", "exclude", "word_map",
+                               "override:bi", "override_nocjk"),
+                    "markers": (), "sidecar": WW40HERE_OVERRIDES_SRC},
+    # 2026-12-26 鸣潮 4.0《WUTHERING WAVES 4.0 IS HERE! YEE-HAW!!》reaction（3244 cue）
+    #   bi 同版式；3244 条终稿侧车整行覆盖，命中即不叠加术语表。
+    "wuwa-40yehaw": {"terms": "BILINGUAL_TERMS", "ctx": "CONTEXT_MAP",
+                     "project_terms": "BILINGUAL_TERMS", "project_ctx": "CONTEXT_MAP",
+                     "name": "鸣潮-4.0YEE-HAW reaction", "parent": "wuwa",
+                     "layout": "bilingual",
+                     "layers": ("term", "ctx", "exclude", "word_map",
+                                "override:bi", "override_nocjk"),
+                     "markers": (), "sidecar": WW40YEHAW_OVERRIDES_SRC},
+    # 2026-12-26 鸣潮 4.0 主线第 2 部分 Reaction（3751 cue）：bi 同版式 + 3751 条侧车整行覆盖
+    "wuwa-40cried": {"terms": "BILINGUAL_TERMS", "ctx": "CONTEXT_MAP",
+                     "project_terms": "BILINGUAL_TERMS", "project_ctx": "CONTEXT_MAP",
+                     "name": "鸣潮-4.0主线第2部分reaction", "parent": "wuwa",
+                     "layout": "bilingual",
+                     "layers": ("term", "ctx", "exclude", "word_map",
+                                "override:bi", "override_nocjk"),
+                     "markers": (), "sidecar": WW40CRIED_OVERRIDES_SRC},
     # 2026-11-29 鸣潮全角色战斗演示 reaction（1259 cue）：bi 同版式 + 增量术语表 + 1259 条侧车
     #   一校人工重写 1155 条、补译 28 条；二校逐句复核净改 16 条。侧车命中即终稿，零漂移。
     "wuwa-showcase": {"terms": "__WWSHOWCASE_MERGE__", "ctx": "CONTEXT_MAP",
@@ -1299,10 +1660,12 @@ MODE_REGISTRY = {
 #   其中 wuwa-40ko/wuwa-40ign 另走一键重跑链，需 info+侧车装配）、
 #   wwm（原 cli 无 --wwm 简单旗标，仅经 --mode wwm 别名进入；擅自补旗标会让 --wwm 从「忽略落 bi」漂移成 wwm）。
 _NO_SIMPLE_FLAG = {"bi", "fix-en", "wwm",
-                   "ak-ja", "ak-ko", "ak-arcaea", "ak-lowlight",
+                   "ak-ja", "ak-ko", "ak-arcaea", "ak-lowlight", "ak-vtuber", "ak-vtuber1", "ak-cc5",
+                   "gachasame",
                    "endo-bi", "endo-si", "endo-ko", "endo-ja",
                    "wuwa-ja", "wuwa-ko", "wuwa-40ko", "wuwa-40ign", "wuwa-40pv", "wuwa-40reveal",
                    "wuwa-40anim", "wuwa-40vs", "wuwa-40sp", "wuwa-showcase",
+                   "wuwa-40changes", "wuwa-40here", "wuwa-40yehaw", "wuwa-40main2", "wuwa-40cried",
                    "pgr-en", "pgr-ja", "bnb-ja", "bnb-ja2", "wuwa-38ly"}
 _MODE_FLAGS = {"--" + m: m for m in MODE_REGISTRY if m not in _NO_SIMPLE_FLAG}
 
@@ -1349,6 +1712,7 @@ _MODE_ALIASES = {
     "jpe": "endo-ja", "endobi": "endo-bi", "endoko": "endo-ko",
     "akko": "ak-ko", "pgren": "pgr-en", "pgrja": "pgr-ja",
     "wuwa40ko": "wuwa-40ko", "wuwa40ign": "wuwa-40ign", "wuwa40pv": "wuwa-40pv",
+    "wuwa40main2": "wuwa-40main2",
     "wuwa40reveal": "wuwa-40reveal",
     "wuwa40anim": "wuwa-40anim",
     "wuwa40vs": "wuwa-40vs",
@@ -1413,6 +1777,11 @@ _RERUN = {
     "wuwa40ko": {"mode": "wuwa-40ko", "info": WW40KO_INFO, "overrides": WW40KO_OVERRIDES_SRC, "ko": True},
     "wuwa40ign": {"mode": "wuwa-40ign", "info": WW40IGN_INFO, "overrides": WW40IGN_OVERRIDES_SRC, "ko": True},
     "wuwa40pv": {"mode": "wuwa-40pv", "info": WW40PV_INFO, "overrides": WW40PV_OVERRIDES_SRC, "ko": True},
+    # 2026-12-26 鸣潮 4.0 主线第 2 部分 韩语直播（1128 cue，二校终稿净改 33 条）
+    #   zh_first=True：本片为「中文在上/韩语参考行在下」，但部分 cue 的上行是纯拉丁/纯数字/韩文残片
+    #   （#72 50. / #81 >> 뜬 / #237 Ddu / #290 >> every），按字符集判不出中文行；固定首文本行=中文，
+    #   1128 条终稿侧车只覆盖首文本行，时间轴/序号/次行参考零改动，复跑与终稿逐字节一致。
+    "wuwa40main2": {"mode": "wuwa-40main2", "info": WW40MAIN2_INFO, "overrides": WW40MAIN2_OVERRIDES_SRC, "ko": True, "zh_first": True},
     "wuwa40reveal": {"mode": "wuwa-40reveal", "info": WW40REVEAL_INFO, "overrides": WW40REVEAL_OVERRIDES_SRC},
     "wuwa40anim": {"mode": "wuwa-40anim", "info": WW40ANIM_INFO, "overrides": WW40ANIM_OVERRIDES_SRC},
     "wuwa40vs": {"mode": "wuwa-40vs", "info": WW40VS_INFO, "overrides": WW40VS_OVERRIDES_SRC},
@@ -1422,6 +1791,28 @@ _RERUN = {
     #   语言探测会把两行颠倒；强制首文本行=中文后走 bilingual 两行式侧车，零漂移。
     "wuwa40anna": {"mode": "wuwa-40anna", "info": WW40ANNA_INFO,
                    "overrides": WW40ANNA_OVERRIDES_SRC, "zh_first": True},
+    # 2026-12-24 鸣潮 4.0 沙多里斯主题曲《予你无言的心跳》作曲家 reaction（214 cue，二校→三校净改 82 行）
+    #   zh_first=True：固定中文在上/英文参考行在下，214 条终稿侧车只覆盖中文行，英文参考行零改动。
+    "wuwa40heart": {"mode": "wuwa-40heart", "info": WW40HEART_INFO,
+                    "overrides": WW40HEART_OVERRIDES_SRC, "zh_first": True},
+    # 2026-12-24 鸣潮 IGN 专访 reaction（227 cue，二校→三校净改 39 行）
+    #   zh_first=True：固定中文在上/参考行在下，227 条终稿侧车只覆盖中文行，参考行零改动。
+    "wuwaign": {"mode": "wuwa-ign", "info": WUWAIGN_INFO,
+                "overrides": WUWAIGN_OVERRIDES_SRC, "zh_first": True},
+    # 2026-12-25 鸣潮 4.0《Wuthering Waves 4.0 Changes EVERYTHING》reaction（8287 cue，二校→三校净改 813 行）
+    #   zh_first=True：固定中文在上/英文参考行在下，8287 条终稿侧车只覆盖中文行，英文参考行零改动。
+    "wuwa40changes": {"mode": "wuwa-40changes", "info": WW40CHANGES_INFO,
+                      "overrides": WW40CHANGES_OVERRIDES_SRC, "zh_first": True},
+    # 2026-12-26 鸣潮 4.0《HERE WE GO! WUTHERING WAVES 4.0 IS HERE》reaction（1645 cue，二校→三校净改 49 行）
+    #   zh_first=True：固定中文在上/英文参考行在下，1645 条终稿侧车只覆盖中文行，英文参考行零改动。
+    "wuwa40here": {"mode": "wuwa-40here", "info": WW40HERE_INFO,
+                   "overrides": WW40HERE_OVERRIDES_SRC, "zh_first": True},
+    # 2026-12-26 鸣潮 4.0《WUTHERING WAVES 4.0 IS HERE! YEE-HAW!!》reaction（3244 cue，二校→三校净改 92 行）
+    #   zh_first=True：固定中文在上/英文参考行在下，3244 条终稿侧车只覆盖中文行，英文参考行零改动。
+    "wuwa40yehaw": {"mode": "wuwa-40yehaw", "info": WW40YEHAW_INFO,
+                    "overrides": WW40YEHAW_OVERRIDES_SRC, "zh_first": True},
+    "wuwa40cried": {"mode": "wuwa-40cried", "info": WW40CRIED_INFO,
+                    "overrides": WW40CRIED_OVERRIDES_SRC, "zh_first": True},
     "wuwa40ja": {"mode": "wuwa-ja", "info": WW40JA_INFO, "overrides": WW40JA_OVERRIDES_SRC},
     "wuwasol": {"mode": "bi", "info": WUSOL_INFO, "overrides": WUSOL_OVERRIDES_SRC},
     "wuwaall": {"mode": "bi", "info": WUWAALL_INFO, "overrides": WUWAALL_OVERRIDES_SRC, "zh_first": True},
@@ -1439,6 +1830,9 @@ _RERUN = {
     #   endo-moredev 规则层 + 296 条终稿侧车；--endo-moredev 一键重跑。
     "endo-moredev": {"mode": "endo-moredev", "info": ENDO_MOREDEV_INFO,
                      "overrides": ENDO_MOREDEV_OVERRIDES_SRC},
+    # 2026-12-26 终末地 2.0 前瞻问答（1985 cue，二校→三校净改 237 条中文行）
+    #   endo-qa 规则层 + 1985 条中文终稿侧车（单行式，只覆盖中文行）；--endoqa 一键重跑。
+    "endoqa": {"mode": "endo-qa", "info": ENDO_QA_INFO, "overrides": ENDO_QA_OVERRIDES_SRC},
     # 2026-12-06 明日方舟《Why Does Wlfmster Sound Incredible? (Arknights)》OST reaction
     #   （178 cue，英上中下双语）：bi 版式 + 178 条终稿侧车（中文\n英文双行式）
     "wlfmster": {"mode": "bi", "info": WLFMSTER_INFO, "overrides": WLFMSTER_OVERRIDES_SRC},
@@ -1472,6 +1866,14 @@ _RERUN = {
     # 2026-12-16 鸣潮 3.8 莉莉角色主题曲《予以明日的花束》作曲家 reaction（192 cue，中上英下）
     #   bi 规则层 + 192 条终稿侧车（中文\n英文双行式）；--lilyep 一键重跑（dst=_en.zh_calibrated_v2.srt，复跑逐字节一致）。
     "lilyep": {"mode": "bi", "info": LILYEP_INFO, "overrides": LILYEP_OVERRIDES_SRC},
+    # 2026-12-24 鸣潮 3.8 莉莉角色 EP《Lily Grace》作曲家 reaction（145 cue，二校→三校净改 52 行）
+    #   bi 规则层 + 145 条中文终稿侧车（单行式，只覆盖中文行）；--lilygrace 一键重跑（dst=【三校】…，复跑逐字节一致）。
+    "lilygrace": {"mode": "bi", "info": LILYGRACE_INFO, "overrides": LILYGRACE_OVERRIDES_SRC},
+    # 2026-12-25 明日方舟 EP《午夜钟敲十三下》作曲家 reaction（197 cue，二校→三校净改 146 行）
+    #   bi 规则层 + 197 条中文终稿侧车（单行式，只覆盖中文行）；zh_first 固定首文本行为中文行；
+    #   --akthirteen 一键重跑（dst=【三校】…，复跑逐字节一致）。
+    "akthirteen": {"mode": "bi", "info": AKTHIRTEEN_INFO, "overrides": AKTHIRTEEN_OVERRIDES_SRC,
+                   "zh_first": True},
     # 2026-12-16 《白银之城》第一章「焚尽灰姑娘」1편 韩中双语 reaction（10,056 cue）
     #   silver-palace-ko 规则层 + 10,056 条逐 cue 终稿侧车；--silverpalace 一键重跑。
     "silverpalace": {"mode": "silver-palace-ko", "info": SILVER_PALACE_KO_INFO,
@@ -1485,6 +1887,22 @@ _RERUN = {
     #   ak-lowlight 规则层 + 525 条终稿侧车；--lowlight 一键重跑（dst=_en.zh_calibrated.srt）。
     "lowlight": {"mode": "ak-lowlight", "info": AK_LOWLIGHT_INFO,
                  "overrides": AK_LOWLIGHT_OVERRIDES_SRC},
+    # 2026-12-24 《Vtuber first impressions of Arknights character designs and making a tier list》
+    #   ak-vtuber 规则层 + 2716 条终稿侧车；zh_first 固定首文本行为中文行；--akvtuber 一键重跑。
+    "ak-vtuber": {"mode": "ak-vtuber", "info": AK_VTUBER_INFO,
+                 "overrides": AK_VTUBER_OVERRIDES_SRC, "zh_first": True},
+    # 2026-12-26 《Vtuber first impressions…》首期（2559 cue，二校净改 21 行）
+    #   ak-vtuber1 规则层 + 2559 条终稿侧车；zh_first 固定首文本行为中文行；--akvtuber1 一键重跑。
+    "akvtuber1": {"mode": "ak-vtuber1", "info": AK_VTUBER1_INFO,
+                  "overrides": AK_VTUBER1_OVERRIDES_SRC, "zh_first": True},
+    # 2026-12-26 明日方舟 危机合约 #5「涤墨作战」620分 韩语实况（891 cue，二校→三校净改 192 行）
+    #   ak-cc5 规则层 + 891 条中文终稿侧车（单行式，只覆盖中文行）；--akcc5 一键重跑（复跑逐字节一致）。
+    "akcc5": {"mode": "ak-cc5", "info": AK_CC5_INFO,
+              "overrides": AK_CC5_OVERRIDES_SRC},
+    # 2026-12-26 《I Thought All Gacha Games Were the Same... I Was Wrong》二校（3590 cue，英上中下）
+    #   gachasame 规则层 + 3590 条终稿侧车；--gachasame 一键重跑（复跑逐字节一致）。
+    "gachasame": {"mode": "gachasame", "info": GACHA_SAME_INFO,
+                  "overrides": GACHA_SAME_OVERRIDES_SRC},
 }
 
 # 模式 -> 无条件变体表 / 条件变体表（实体注册时的投影目标）
@@ -1492,17 +1910,27 @@ _RERUN = {
 #   不可改为字母序推导；与 MODE_REGISTRY 的 project_terms 由文件末守卫强制一致。
 _MODE_TERM_TABLE = {
     "bi": "BILINGUAL_TERMS", "morimens": "MORIMENS_TERMS", "wuwa-ja": "JA_TERMS", "endo-ja": "JA_ENDFIELD_TERMS",
-    "wuwa-ko": "KO_TERMS", "wuwa-40ko": "KO_TERMS", "wuwa-40ign": "KO_TERMS", "wuwa-40pv": "KO_TERMS", "wwoc": "WWOC_TERMS", "endo": "ENDFIELD_TERMS", "wuwa-38ly": "KO_TERMS",
+    "wuwa-ko": "KO_TERMS", "wuwa-40ko": "KO_TERMS", "wuwa-40ign": "KO_TERMS", "wuwa-40pv": "KO_TERMS", "wuwa-40main2": "KO_TERMS", "wwoc": "WWOC_TERMS", "endo": "ENDFIELD_TERMS", "wuwa-38ly": "KO_TERMS",
     "wuwa-40reveal": "BILINGUAL_TERMS",
     "wuwa-40anim": "BILINGUAL_TERMS",
     "wuwa-40vs": "BILINGUAL_TERMS",
     "wuwa-40sp": "BILINGUAL_TERMS",
     "wuwa-40anna": "BILINGUAL_TERMS",
+    "wuwa-40heart": "BILINGUAL_TERMS",
+    "wuwa-ign": "BILINGUAL_TERMS",
+    "wuwa-40changes": "BILINGUAL_TERMS",
+    "wuwa-40here": "BILINGUAL_TERMS",
+    "wuwa-40yehaw": "BILINGUAL_TERMS",
+    "wuwa-40cried": "BILINGUAL_TERMS",
     "wuwa-showcase": "WWSHOWCASE_TERMS",
     "ak": "AK_TERMS", "ak-ko": "AK_KO_TERMS", "ak-ko-zh": "AK_KO_TERMS", "zho": "ZH_ONLY_TERMS",
     "ak-lowlight": "AK_TERMS",
+    "ak-vtuber": "AK_TERMS",
+    "ak-vtuber1": "AK_TERMS",
+    "ak-cc5": "AK_TERMS",
+    "gachasame": "BILINGUAL_TERMS",
     "pgr-en": "PGR_EN_TERMS", "react": "REACT_TERMS",
-    "endo-bi": "ENDFIELD_BI_TERMS", "endo-bi-en": "ENDFIELD_BI_TERMS", "endo-si": "ENDFIELD_BI_TERMS", "endo-moredev": "ENDFIELD_BI_TERMS", "endo-ko": "ENDFIELD_KO_TERMS",
+    "endo-bi": "ENDFIELD_BI_TERMS", "endo-bi-en": "ENDFIELD_BI_TERMS", "endo-si": "ENDFIELD_BI_TERMS", "endo-moredev": "ENDFIELD_BI_TERMS", "endo-qa": "ENDFIELD_BI_TERMS", "endo-ko": "ENDFIELD_KO_TERMS",
     "pkm": "POKEMON_TERMS",
     "limbus": "LIMBUS_TERMS",
     "limbus-ak": "LIMBUS_AK_TERMS",
@@ -1533,8 +1961,14 @@ _MODE_CTX_TABLE = {
     "wuwa-40vs": "CONTEXT_MAP",
     "wuwa-40sp": "CONTEXT_MAP",
     "wuwa-40anna": "CONTEXT_MAP",
+    "wuwa-40heart": "CONTEXT_MAP",
+    "wuwa-ign": "CONTEXT_MAP",
+    "wuwa-40changes": "CONTEXT_MAP",
+    "wuwa-40here": "CONTEXT_MAP",
+    "wuwa-40yehaw": "CONTEXT_MAP",
+    "wuwa-40cried": "CONTEXT_MAP",
     "wuwa-showcase": "CONTEXT_MAP",
-    "ak-ko": "AK_KO_CONTEXT", "ak-ko-zh": "AK_KO_CONTEXT", "wuwa-ko": "KO_CONTEXT", "wuwa-40ko": "WW40KO_CONTEXT", "wuwa-40ign": "WW40IGN_CONTEXT", "wuwa-40pv": "WW40PV_CONTEXT", "ak": "AK_CONTEXT", "ak-lowlight": "AK_CONTEXT", "wuwa-38ly": "WUWA38LY_CONTEXT",
+    "ak-ko": "AK_KO_CONTEXT", "ak-ko-zh": "AK_KO_CONTEXT", "wuwa-ko": "KO_CONTEXT", "wuwa-40ko": "WW40KO_CONTEXT", "wuwa-40ign": "WW40IGN_CONTEXT", "wuwa-40pv": "WW40PV_CONTEXT", "wuwa-40main2": "WW40MAIN2_CONTEXT", "ak": "AK_CONTEXT", "ak-lowlight": "AK_CONTEXT", "ak-vtuber": "AK_CONTEXT", "ak-vtuber1": "AK_CONTEXT", "ak-cc5": "AK_CONTEXT", "gachasame": "CONTEXT_MAP", "wuwa-38ly": "WUWA38LY_CONTEXT",
     "endo-ko": "ENDFIELD_KO_CONTEXT", "pkm": "POKEMON_CONTEXT",
     "wwoc": "WWOC_CONTEXT",
     # endo 不建槽：单语片源每 cue 仅一行，ref 即该中文行本身，英文锚定永不命中
@@ -1542,6 +1976,7 @@ _MODE_CTX_TABLE = {
     "endo-bi-en": "ENDFIELD_BI_CONTEXT",
     "endo-si": "ENDFIELD_BI_CONTEXT",
     "endo-moredev": "ENDFIELD_BI_CONTEXT",
+    "endo-qa": "ENDFIELD_BI_CONTEXT",
     "limbus": "LIMBUS_CONTEXT",
     "limbus-ak": "LIMBUS_AK_CONTEXT",
     "ffrs": "FFRS_CONTEXT",
@@ -1565,19 +2000,30 @@ _MODE_CTX_TABLE = {
 
 _MODE_NAMES = {
     "bi": "中英双语", "wuwa-ja": "鸣潮-日语", "endo-ja": "终末地-日语",
-    "wuwa-ko": "鸣潮-韩语", "wuwa-40ko": "鸣潮-4.0韩语", "wuwa-40ign": "鸣潮-4.0IGN", "wuwa-40pv": "鸣潮-4.0新地区PV", "wwoc": "综合手游OST", "endo": "终末地", "wuwa-38ly": "鸣潮-3.8利亚姆韩语",
+    "wuwa-ko": "鸣潮-韩语", "wuwa-40ko": "鸣潮-4.0韩语", "wuwa-40ign": "鸣潮-4.0IGN", "wuwa-40pv": "鸣潮-4.0新地区PV", "wuwa-40main2": "鸣潮-4.0主线第2部分韩语", "wwoc": "综合手游OST", "endo": "终末地", "wuwa-38ly": "鸣潮-3.8利亚姆韩语",
     "wuwa-40reveal": "鸣潮-4.0新联邦实机",
     "wuwa-40anim": "鸣潮-4.0IGN实机reaction",
     "wuwa-40vs": "鸣潮-4.0对原神论战",
     "wuwa-40sp": "鸣潮-4.0前瞻通讯",
     "wuwa-40anna": "鸣潮-4.0安娜直播reaction",
+    "wuwa-40heart": "鸣潮-4.0沙多里斯主题曲reaction",
+    "wuwa-ign": "鸣潮-IGN专访reaction",
+    "wuwa-40changes": "鸣潮-4.0ChangesEverything reaction",
+    "wuwa-40here": "鸣潮-4.0HERE WE GO reaction",
+    "wuwa-40yehaw": "鸣潮-4.0YEE-HAW reaction",
+    "wuwa-40cried": "鸣潮-4.0主线第2部分reaction",
     "wuwa-showcase": "鸣潮-全角色战斗演示",
     "ak": "明日方舟", "ak-ko": "明日方舟-韩语", "ak-ko-zh": "明日方舟-韩语歌词", "zho": "中文行专属",
     "ak-lowlight": "明日方舟-海猫见面记",
+    "ak-vtuber": "明日方舟-VTuber看设计排梯度",
+    "ak-vtuber1": "明日方舟-VTuber看设计排梯度(首期)",
+    "ak-cc5": "明日方舟-危机合约#5实况",
+    "gachasame": "抽卡游戏都一样？二校",
     "pgr-en": "战双-英文", "react": "音乐点评", "endo-bi": "终末地-双语", "fix-en": "英文参考行修正",
     "endo-bi-en": "终末地-英上双语",
     "endo-si": "终末地-祀与阿莱克琉斯",
     "endo-moredev": "终末地-开发者应向终末地学习",
+    "endo-qa": "终末地-2.0前瞻问答",
     "endo-ko": "终末地-韩语", "pkm": "宝可梦城镇主题",
     "limbus": "边狱巴士",
     "limbus-ak": "边狱公司×明日方舟联动",
@@ -1638,6 +2084,8 @@ def _check_registry_layers():
             raise SystemExit(f"MODE_REGISTRY[{m!r}] layout=sidecar 必须声明 override 槽")
         if "override_nocjk" in layers and not ov:
             raise SystemExit(f"MODE_REGISTRY[{m!r}] override_nocjk 需配合 override:*")
+        if "override_single" in layers and not ov:
+            raise SystemExit(f"MODE_REGISTRY[{m!r}] override_single 需配合 override:*")
         if "word_map" in layers and e["layout"] != "bilingual":
             raise SystemExit(f"MODE_REGISTRY[{m!r}] word_map 仅 bilingual 版式可用")
         if not isinstance(e["markers"], (tuple, list)):
