@@ -90,11 +90,41 @@ export interface CalibSettingsView {
   thinking: boolean
   webEnabled: boolean
   reasoningEffort: CalibEffort
-  /** v3 W7：v3 Agent 链路开关（缺省关；关闭时 v2 行为逐字不变）。 */
+  /** v3 W7：v3 Agent 链路开关（旧字段保留兼容；CL-6 新页面不再展示）。 */
   agentV3?: boolean
+  /** 校准页上次选择的片源模式 key（重启后恢复）。 */
+  modeKey: string
+  /** 音画证据（原版字幕转录 + 同源视觉模型）开关，默认关闭。 */
+  mediaEnabled: boolean
+  /** 集群模式（Hermes MoA 多模型参考）开关，默认关闭。 */
+  clusterEnabled: boolean
+  /** 集群成员模型名（复用当前 AI 接口/密钥，聚合模型为当前文本模型）。 */
+  clusterModels: string[]
 }
 
-export type CalibSettingsPatch = Partial<CalibSettingsView>
+export interface CalibSettingsPatch {
+  chunkCues?: number
+  maxChars?: number
+  style?: CalibSettingsStyle
+  thinking?: boolean
+  webEnabled?: boolean
+  reasoningEffort?: CalibEffort
+  agentV3?: boolean
+  modeKey?: string
+  mediaEnabled?: boolean
+  clusterEnabled?: boolean
+  clusterModels?: string[]
+}
+
+/** 内置 Hermes-Agent 内核设置。 */
+export interface HermesSettingsView {
+  /** 内核总开关：关闭后预检直接拒绝启动。 */
+  enabled: boolean
+  /** 回合结束后原版 background_review 技能/知识复盘开关。 */
+  backgroundReview: boolean
+}
+
+export type HermesSettingsPatch = Partial<HermesSettingsView>
 
 /**
  * 界面偏好：主题 / 主题色 / 缩放。
@@ -282,8 +312,10 @@ export interface SettingsSnapshot {
   dirs: DirsSettingsView
   ai: AiSettingsView
   asr: AsrSettingsView
-  /** AI 校准六字段；Python 设置服务未提供时缺省（旧宿主兼容）。 */
+  /** AI 校准设置；Python 设置服务未提供时缺省（旧宿主兼容）。 */
   calib?: CalibSettingsView
+  /** 内置 Hermes 内核设置。 */
+  hermes?: HermesSettingsView
   /** Python 数据根的完整状态；旧宿主可能没有。 */
   dataRoot?: DataRootSettingsView
   service?: SettingsServiceInfo
@@ -322,8 +354,10 @@ export interface SettingsPatch {
   asr?: AsrSettingsPatch
   dirs?: Partial<DirConfig>
   dataRoot?: DataRootPatch
-  /** AI 校准六字段；不再经 config:set 写回。 */
+  /** AI 校准字段；不再经 config:set 写回。 */
   calib?: CalibSettingsPatch
+  /** 内置 Hermes 内核设置。 */
+  hermes?: HermesSettingsPatch
 }
 
 export type SettingsSecretAction = 'kept' | 'updated' | 'cleared'

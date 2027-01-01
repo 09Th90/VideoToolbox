@@ -73,8 +73,17 @@ export interface StoredCalib {
   thinking: boolean
   webEnabled: boolean
   reasoningEffort: string
-  /** v3 W7：v3 Agent 链路开关（缺省关）。 */
+  /** 旧 v3 谱系面板开关（保留字段兼容旧盘，不再影响 Hermes 校准）。 */
   agentV3: boolean
+  modeKey: string
+  mediaEnabled: boolean
+  clusterEnabled: boolean
+  clusterModels: string[]
+}
+
+export interface StoredHermes {
+  enabled: boolean
+  backgroundReview: boolean
 }
 
 export interface StoredSettings {
@@ -82,7 +91,27 @@ export interface StoredSettings {
   ai: StoredAi
   asr: StoredAsr
   calib: StoredCalib
+  hermes: StoredHermes
   dirs: { download: string; dataRoot: string }
+}
+
+export const MAX_CLUSTER_MODELS = 8
+
+/** 集群成员模型归一：支持数组或逗号/换行/分号分隔字符串，去空去重并限制最多 8 个。 */
+export function normalizeClusterModels(value: unknown): string[] {
+  let raw: string[] = []
+  if (Array.isArray(value)) raw = value.map((item) => String(item ?? ''))
+  else if (typeof value === 'string') raw = value.split(/[\n,，;；]+/)
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const item of raw) {
+    const name = item.trim()
+    if (!name || seen.has(name)) continue
+    seen.add(name)
+    out.push(name)
+    if (out.length >= MAX_CLUSTER_MODELS) break
+  }
+  return out
 }
 
 const CALIB_DEFAULTS = {
@@ -92,7 +121,15 @@ const CALIB_DEFAULTS = {
   thinking: true,
   webEnabled: true,
   reasoningEffort: 'high',
-  agentV3: false
+  agentV3: false,
+  modeKey: 'bi',
+  mediaEnabled: false,
+  clusterEnabled: false
+} as const
+
+const HERMES_DEFAULTS = {
+  enabled: true,
+  backgroundReview: true
 } as const
 
 function defaults(): StoredSettings {
@@ -121,7 +158,20 @@ function defaults(): StoredSettings {
       localModelDir: asr.localModelDir,
       secret: ''
     },
-    calib: { ...CALIB_DEFAULTS },
+    calib: {
+      chunkCues: CALIB_DEFAULTS.chunkCues,
+      maxChars: CALIB_DEFAULTS.maxChars,
+      style: CALIB_DEFAULTS.style,
+      thinking: CALIB_DEFAULTS.thinking,
+      webEnabled: CALIB_DEFAULTS.webEnabled,
+      reasoningEffort: CALIB_DEFAULTS.reasoningEffort,
+      agentV3: CALIB_DEFAULTS.agentV3,
+      modeKey: CALIB_DEFAULTS.modeKey,
+      mediaEnabled: CALIB_DEFAULTS.mediaEnabled,
+      clusterEnabled: CALIB_DEFAULTS.clusterEnabled,
+      clusterModels: []
+    },
+    hermes: { ...HERMES_DEFAULTS },
     dirs: { download: dirs.download, dataRoot: dirs.dataRoot }
   }
 }
@@ -179,6 +229,7 @@ function merge(base: StoredSettings, saved: unknown): StoredSettings {
   const ai = (raw.ai ?? {}) as Record<string, unknown>
   const asr = (raw.asr ?? {}) as Record<string, unknown>
   const calib = (raw.calib ?? {}) as Record<string, unknown>
+  const hermes = (raw.hermes ?? {}) as Record<string, unknown>
   const dirs = (raw.dirs ?? {}) as Record<string, unknown>
   // 旧盘密钥别名 key 只在读取迁移时接受；新写入只认 secret。
   const legacyAiSecret = typeof ai.key === 'string' ? ai.key : ''
@@ -186,6 +237,7 @@ function merge(base: StoredSettings, saved: unknown): StoredSettings {
   const protocol = migrateAsrProtocol(asr.protocol) ?? migrateAsrProtocol(base.asr.protocol) ?? 'auto'
   const style = migrateCalibStyle(calib.style) ?? base.calib.style
   const effort = migrateCalibEffort(calib.reasoningEffort) ?? base.calib.reasoningEffort
+  const modeKey = str(calib.modeKey, base.calib.modeKey).trim() || base.calib.modeKey
   return {
     version: 1,
     ai: {
@@ -217,7 +269,15 @@ function merge(base: StoredSettings, saved: unknown): StoredSettings {
       thinking: bool(calib.thinking, base.calib.thinking),
       webEnabled: bool(calib.webEnabled, base.calib.webEnabled),
       reasoningEffort: effort,
-      agentV3: bool(calib.agentV3, base.calib.agentV3)
+      agentV3: bool(calib.agentV3, base.calib.agentV3),
+      modeKey,
+      mediaEnabled: bool(calib.mediaEnabled, base.calib.mediaEnabled),
+      clusterEnabled: bool(calib.clusterEnabled, base.calib.clusterEnabled),
+      clusterModels: 'clusterModels' in calib ? normalizeClusterModels(calib.clusterModels) : [...base.calib.clusterModels]
+    },
+    hermes: {
+      enabled: bool(hermes.enabled, base.hermes.enabled),
+      backgroundReview: bool(hermes.backgroundReview, base.hermes.backgroundReview)
     },
     dirs: {
       download: str(dirs.download, base.dirs.download),
@@ -337,7 +397,8 @@ export function settingsStorePayload(): {
       configured: stored.asr.secret.length > 0,
       ready: stored.asr.secret.length > 0 && stored.asr.baseUrl.length > 0
     },
-    calib: { ...stored.calib },
+    calib: { ...stored.calib, clusterModels: [...stored.calib.clusterModels] },
+    hermes: { ...stored.hermes },
     dirs: {
       download,
       downloadConfigured: stored.dirs.download.length > 0,
@@ -448,13 +509,28 @@ export function applySettingsRequest(request: Record<string, unknown>): ApplyRes
       'thinking',
       'webEnabled',
       'reasoningEffort',
-      'agentV3'
+      'agentV3',
+      'modeKey',
+      'mediaEnabled',
+      'clusterEnabled',
+      'clusterModels'
     ] as const) {
       if (!(field in calib)) continue
       const value = calib[field]
       if (value === undefined) continue
       ;(next.calib as unknown as Record<string, unknown>)[field] = value
       changed.push('calib.' + field)
+    }
+  }
+
+  const hermes = request.hermes as Record<string, unknown> | undefined
+  if (hermes) {
+    for (const field of ['enabled', 'backgroundReview'] as const) {
+      if (!(field in hermes)) continue
+      const value = hermes[field]
+      if (value === undefined) continue
+      ;(next.hermes as unknown as Record<string, unknown>)[field] = value
+      changed.push('hermes.' + field)
     }
   }
 

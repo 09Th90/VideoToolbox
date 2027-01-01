@@ -9,7 +9,20 @@
 import type { SubtitleApi } from '../../../../shared/contracts/ipc-api'
 import type { PickMediaResult } from '../../../../shared/contracts/media'
 import type {
+  CalibAgentCommandResult,
+  CalibAgentEvent,
+  CalibAgentStartOptions,
+  CalibEventKind,
+  CalibJobDoneInfo,
+  CalibLogTone,
+  CalibProbeResult
+} from '../../../../shared/contracts/calib'
+import type {
   AppConfig,
+  CalibSettingsView,
+  SettingsGetResult,
+  SettingsPatch,
+  SettingsPatchResult,
   TranslateConfig
 } from '../../../../shared/contracts/settings'
 import type {
@@ -546,5 +559,217 @@ export async function voiceprintDelete(api: SubtitleApi, name: string): Promise<
     return await api.voiceprintCall({ action: 'delete', name })
   } catch (error) {
     return voiceprintFallback(error)
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * 字幕校准工作台（Hermes 内置内核）：
+ * 组件与 hook 不直接碰 window.vt；所有校准 IPC 都从这里走。
+ * ------------------------------------------------------------------ */
+
+/** 校准工作台事件（已归一到新 kind 字段，旧事件兼容兜底）。 */
+export interface CalibWorkbenchEvent {
+  jobId: string
+  kind: CalibEventKind
+  time?: string
+  text?: string
+  tone?: CalibLogTone
+  meta?: string
+  key?: string
+  stage?: string
+  progress?: number
+  info?: CalibJobDoneInfo
+}
+
+export interface CalibStartRequest {
+  sourcePath: string
+  outPath?: string
+  modeKey: string
+  pass?: 1 | 2
+  fixEn?: boolean
+  report?: boolean
+  statsOnly?: boolean
+  mediaEnabled?: boolean
+  clusterEnabled?: boolean
+  mediaPath?: string
+}
+
+export interface CalibStartOutcome {
+  ok: boolean
+  jobId: string
+  outPath?: string
+}
+
+function calibBridge(): Window['vt']['calibAgent'] | undefined {
+  if (typeof window === 'undefined') return undefined
+  return window.vt?.calibAgent
+}
+
+function normalizeCalibEvent(raw: CalibAgentEvent): CalibWorkbenchEvent {
+  let kind: CalibEventKind = raw.kind ?? 'log'
+  if (!raw.kind) {
+    if (raw.type === 'stage' || raw.type === 'media.status') kind = 'stage'
+    else if (raw.type === 'job.done' || raw.type === 'job.failed' || raw.type === 'job.cancelled') kind = 'done'
+    else if (raw.type === 'reasoning') kind = 'text'
+    else kind = 'log'
+  }
+  const data = raw.data ?? {}
+  let info: CalibJobDoneInfo | undefined = raw.info
+  if (!info && kind === 'done') {
+    const status: CalibJobDoneInfo['status'] =
+      raw.type === 'job.failed'
+        ? 'failed'
+        : raw.type === 'job.cancelled'
+          ? 'cancelled'
+          : 'done'
+    info = {
+      status,
+      message: typeof data.message === 'string' ? data.message : undefined,
+      outPath: typeof data.outPath === 'string' ? data.outPath : undefined,
+      reportPath: typeof data.reportPath === 'string' ? data.reportPath : undefined,
+      statsOnly: typeof data.statsOnly === 'boolean' ? data.statsOnly : undefined,
+      mediaPath: typeof data.mediaPath === 'string' ? data.mediaPath : undefined
+    }
+  }
+  return {
+    jobId: raw.jobId,
+    kind,
+    time: raw.time ?? (kind === 'log' ? raw.at?.slice(11, 19) : undefined),
+    text: raw.text ?? (typeof data.message === 'string' ? data.message : undefined),
+    tone: raw.tone ?? (raw.type === 'reasoning' ? 'think' : undefined),
+    meta: raw.meta,
+    key: raw.key,
+    stage: raw.stage ?? (typeof data.stage === 'string' ? data.stage : undefined),
+    progress: raw.progress ?? (typeof data.progress === 'number' ? data.progress : undefined),
+    info
+  }
+}
+
+/** 预检内置 Hermes 内核；桥缺失或命令失败返回可读失败，绝不伪造 ok。 */
+export async function calibProbe(options?: { warmup?: boolean }): Promise<CalibProbeResult> {
+  const client = calibBridge()
+  if (!client || typeof client.probe !== 'function') {
+    return { ok: false, reason: '宿主未提供字幕校准预检接口（calibAgent.probe）' }
+  }
+  try {
+    const result: CalibAgentCommandResult = await client.probe(options)
+    if (result.probe) return result.probe
+    return {
+      ok: result.ok === true,
+      reason: result.ok ? undefined : result.error || '预检未返回结果'
+    }
+  } catch (error) {
+    return { ok: false, reason: errorText(error) }
+  }
+}
+
+/** 启动一轮校准作业；失败抛出可读错误（不返回假 jobId）。 */
+export async function calibStart(request: CalibStartRequest): Promise<CalibStartOutcome> {
+  const client = calibBridge()
+  if (!client || typeof client.start !== 'function') {
+    throw new Error('宿主未提供字幕校准启动接口（calibAgent.start）')
+  }
+  const options: CalibAgentStartOptions = {
+    sourcePath: request.sourcePath,
+    outPath: request.outPath,
+    modeKey: request.modeKey,
+    pass: request.pass ?? 1,
+    fixEn: request.fixEn,
+    report: request.report,
+    statsOnly: request.statsOnly,
+    mediaEnabled: request.mediaEnabled,
+    clusterEnabled: request.clusterEnabled,
+    mediaPath: request.mediaPath
+  }
+  const result = await client.start(options)
+  if (!result.ok) throw new Error(result.error || '校准作业启动失败')
+  const jobId = result.jobId ?? result.job?.jobId
+  if (!jobId) throw new Error(result.error || '校准作业启动未返回作业号')
+  return {
+    ok: true,
+    jobId,
+    outPath: result.outPath ?? result.job?.outputPath
+  }
+}
+
+export async function calibCancel(jobId: string): Promise<{ ok: boolean; cancelled?: boolean }> {
+  const client = calibBridge()
+  if (!client || typeof client.cancel !== 'function') {
+    throw new Error('宿主未提供字幕校准取消接口（calibAgent.cancel）')
+  }
+  const result = await client.cancel(jobId)
+  if (!result.ok) throw new Error(result.error || '取消失败')
+  return { ok: true, cancelled: result.cancelled }
+}
+
+export function calibOnEvent(cb: (event: CalibWorkbenchEvent) => void): () => void {
+  const client = calibBridge()
+  if (!client || typeof client.onEvent !== 'function') return () => undefined
+  return client.onEvent((raw) => cb(normalizeCalibEvent(raw)))
+}
+
+/** 读取校准设置快照（含 modeKey / mediaEnabled / clusterEnabled / clusterModels）。 */
+export async function calibReadSettings(api: SubtitleApi): Promise<CalibSettingsView | null> {
+  if (typeof api.settingsGet !== 'function') return null
+  try {
+    const result: SettingsGetResult = await api.settingsGet()
+    return result.ok && result.snapshot?.calib ? result.snapshot.calib : null
+  } catch {
+    return null
+  }
+}
+
+/** 写回校准设置（设置页与校准页共用同一 settings.json 真源）。 */
+export async function calibSaveSettings(
+  api: SubtitleApi,
+  calib: NonNullable<SettingsPatch['calib']>
+): Promise<{ ok: boolean; error?: string }> {
+  if (typeof api.settingsPatch !== 'function') {
+    return { ok: false, error: '宿主未提供设置写入接口（settings:patch）' }
+  }
+  try {
+    const result: SettingsPatchResult = await api.settingsPatch({ calib })
+    if (!result.ok) return { ok: false, error: result.error || '校准设置保存失败' }
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, error: '校准设置保存失败：' + errorText(error) }
+  }
+}
+
+/** 源字幕选择：取消返回 null，失败抛出可读错误。 */
+export async function calibPickSource(api: SubtitleApi): Promise<string | null> {
+  if (typeof api.pickSrt !== 'function') throw new Error('宿主未提供字幕文件选择接口')
+  const result: PickSrtResult = await api.pickSrt({ title: '选择源字幕文件' })
+  if (!result.ok) throw new Error(result.error || '无法读取所选字幕')
+  if (result.canceled) return null
+  return result.path ?? null
+}
+
+/** 输出字幕另存为：取消返回 null，失败抛出可读错误。 */
+export async function calibPickOutput(api: SubtitleApi, suggestedName?: string): Promise<string | null> {
+  if (typeof api.pickSaveFile !== 'function') throw new Error('宿主未提供另存为对话框')
+  const result = await api.pickSaveFile({
+    title: '输出字幕保存为',
+    defaultPath: suggestedName,
+    filters: [{ name: 'SRT 字幕', extensions: ['srt'] }]
+  })
+  if (!result.ok) throw new Error(result.error || '无法打开另存为对话框')
+  if (result.canceled) return null
+  return result.path ?? null
+}
+
+/** 在资源管理器中定位文件或目录；成功返回空串，失败返回可读错误。 */
+export async function calibReveal(api: SubtitleApi, target: string): Promise<string> {
+  if (!target) return ''
+  const bridge = api as unknown as {
+    shellOpen?: (request: { path: string; reveal: boolean }) => Promise<{ ok?: boolean; error?: string }>
+  }
+  if (typeof bridge.shellOpen !== 'function') return '宿主未提供打开文件位置接口'
+  try {
+    const result = await bridge.shellOpen({ path: target, reveal: true })
+    if (result && result.ok === false) return result.error || '打开输出目录失败'
+    return ''
+  } catch (error) {
+    return '打开输出目录失败：' + errorText(error)
   }
 }

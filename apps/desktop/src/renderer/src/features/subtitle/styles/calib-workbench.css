@@ -1,0 +1,1108 @@
+/* 字幕校准工作台（Hermes 内置内核）样式。
+ * 迁自 hermes-calib-test 的三面板工作台并统一收进 .calib-wb 作用域；
+ * 基础按钮 / 开关 / 下拉 / 日志等仍复用主仓 ui/primitives 与全局令牌。 */
+
+#page-subtitle.is-drop .calib-wb .calib-input-row {
+  border-radius: var(--radius-ctl);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.calib-wb .combo.open-up .combo-menu {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+.calib-wb .combo-menu {
+  max-height: 320px;
+  overflow-y: auto;
+}
+.calib-wb .log-line-think {
+  padding: 1px 0;
+}
+.calib-wb .log-think-body {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 10px;
+  line-height: 1.65;
+  color: var(--text-dim);
+}
+.calib-wb .calib-progress-wrap {
+  display: block;
+}
+
+/* ============================================================
+ * 字幕校准（calib）工作台：hero + 两栏（配置 / 运行控制台）
+ * ============================================================ */
+.calib-wb .calib-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 100%;
+  padding: 2px 0 8px;
+}
+/* ---------------- Hero ---------------- */
+.calib-wb .calib-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 15px 11px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--card-border));
+  border-radius: 12px;
+  background:
+    radial-gradient(110% 180% at 0% 0%, color-mix(in srgb, var(--accent) 13%, transparent) 0%, transparent 56%),
+    var(--card);
+}
+.calib-wb .calib-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--text) 4%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--text) 4%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 20%, #000 70%, #000 100%);
+  mask-image: linear-gradient(90deg, transparent 20%, #000 70%, #000 100%);
+  opacity: 0.55;
+}
+.calib-wb .calib-hero-main {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.calib-wb .calib-hero-mark {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  color: #06140b;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--accent) 90%, white 10%),
+    color-mix(in srgb, var(--accent) 74%, black 26%)
+  );
+  box-shadow:
+    0 5px 16px color-mix(in srgb, var(--accent) 24%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.calib-wb .calib-hero-copy {min-width: 0;}
+.calib-wb .calib-hero-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  line-height: 1.2;
+  color: color-mix(in srgb, var(--accent) 68%, var(--text));
+  white-space: nowrap;
+}
+.calib-wb .calib-hero-title {
+  margin: 2px 0 2px;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+  color: var(--text);
+}
+.calib-wb .calib-hero-desc {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.calib-wb .calib-hero-side {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  max-width: 48%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.calib-wb .calib-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  padding: 0 11px;
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card-hover) 65%, transparent);
+  color: var(--text-dim);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.calib-wb .calib-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--state-wait);
+  flex: 0 0 auto;
+}
+.calib-wb .calib-status.is-run {
+  color: color-mix(in srgb, var(--accent) 76%, var(--text));
+  background: var(--accent-soft);
+  border-color: var(--accent-ring);
+}
+.calib-wb .calib-status.is-run .calib-status-dot {
+  background: var(--accent);
+  animation: calib-wb-pulse 1.6s ease-out infinite;
+}
+.calib-wb .calib-status.is-ok {
+  color: color-mix(in srgb, var(--state-ok) 70%, var(--text));
+  background: color-mix(in srgb, var(--state-ok) 12%, transparent);
+  border-color: color-mix(in srgb, var(--state-ok) 36%, transparent);
+}
+.calib-wb .calib-status.is-ok .calib-status-dot {background: var(--state-ok);}
+.calib-wb .calib-status.is-err {
+  color: color-mix(in srgb, var(--state-err) 72%, var(--text));
+  background: color-mix(in srgb, var(--state-err) 11%, transparent);
+  border-color: color-mix(in srgb, var(--state-err) 38%, transparent);
+}
+.calib-wb .calib-status.is-err .calib-status-dot {background: var(--state-err);}
+.calib-wb .calib-status.is-warn {
+  color: color-mix(in srgb, #e0a03a 72%, var(--text));
+  background: color-mix(in srgb, #e0a03a 12%, transparent);
+  border-color: color-mix(in srgb, #e0a03a 36%, transparent);
+}
+.calib-wb .calib-status.is-warn .calib-status-dot {background: #e0a03a;}
+.calib-wb .calib-kernel-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+.calib-wb .calib-kernel-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: var(--state-wait);
+}
+.calib-wb .calib-kernel-dot.is-ok {background: var(--state-ok);}
+.calib-wb .calib-kernel-dot.is-err {background: var(--state-err);}
+.calib-wb .calib-kernel-sep {color: var(--text-faint); opacity: 0.6;}
+/* ---------------- 栅格与面板 ---------------- */
+.calib-wb .calib-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(340px, 0.96fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.calib-wb .calib-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.calib-wb .calib-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-width: 0;
+  padding: 13px 15px 14px;
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
+}
+.calib-wb .calib-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 22px;
+}
+.calib-wb .calib-panel-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.calib-wb .calib-step-no {
+  flex: 0 0 auto;
+  padding: 2px 5px;
+  border: 1px solid var(--accent-ring);
+  border-radius: 5px;
+  background: var(--accent-soft);
+  color: color-mix(in srgb, var(--accent) 78%, var(--text));
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.25;
+}
+.calib-wb .calib-panel-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+  color: var(--text);
+}
+.calib-wb .calib-panel-tag {
+  flex: 0 1 auto;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 6px;
+  border: 1px solid var(--card-border);
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  line-height: 1.35;
+  color: var(--text-faint);
+}
+/* ---------------- 文件区 ---------------- */
+.calib-wb .calib-filebox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 11px 12px 12px;
+  border: 1px solid var(--card-border);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--window-bg) 55%, var(--card));
+}
+.calib-wb .calib-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.calib-wb .calib-field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.calib-wb .calib-field-label {
+  flex: 0 0 auto;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+}
+.calib-wb .calib-field-hint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--text-faint);
+}
+.calib-wb .calib-field-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.calib-wb .calib-path-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+}
+.calib-wb .calib-path-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-faint);
+  pointer-events: none;
+}
+.calib-wb .calib-path-input {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px 0 30px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: -0.01em;
+}
+.calib-wb .calib-path-input[readonly] {
+  background: var(--input-bg);
+  color: var(--text);
+}
+.calib-wb .calib-path-input[readonly]:hover {border-color: var(--border-hover);}
+.calib-wb .calib-field-control .btn {
+  flex: 0 0 auto;
+  height: 34px;
+  min-width: 78px;
+  padding: 0 11px;
+}
+.calib-wb .calib-field-foot {
+  margin: -1px 0 0;
+  font-size: 10px;
+  line-height: 1.55;
+  color: var(--text-faint);
+}
+/* ---------------- 片源模式与选项 ---------------- */
+.calib-wb .calib-mode-field .combo {width: 100%;}
+.calib-wb .calib-mode-field .combo-trigger {
+  height: 34px;
+  padding: 0 10px 0 11px;
+  font-size: 12px;
+}
+.calib-wb .calib-options-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.calib-wb .calib-options-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.calib-wb .calib-opt {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 50px;
+  padding: 8px 9px 8px 11px;
+  border: 1px solid var(--card-border);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--window-bg) 32%, var(--card));
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.calib-wb .calib-opt:hover {
+  border-color: var(--card-border-hover);
+  background: var(--card-hover);
+}
+.calib-wb .calib-opt.is-on {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--card-border));
+  background: color-mix(in srgb, var(--accent) 6%, var(--card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.calib-wb .calib-opt.is-on:hover {
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--card-border));
+  background: color-mix(in srgb, var(--accent) 9%, var(--card));
+}
+.calib-wb .calib-opt.is-disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+.calib-wb .calib-opt.is-disabled:hover {
+  border-color: var(--card-border);
+  background: color-mix(in srgb, var(--window-bg) 32%, var(--card));
+}
+.calib-wb .calib-opt.is-on.is-disabled:hover {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--card-border));
+  background: color-mix(in srgb, var(--accent) 6%, var(--card));
+}
+.calib-wb .calib-opt-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.calib-wb .calib-opt-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.calib-wb .calib-opt-desc {
+  font-size: 9.5px;
+  line-height: 1.35;
+  color: var(--text-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.calib-wb .calib-opt .switch {flex: 0 0 auto;}
+.calib-wb .calib-options-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 1px 0 0;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+.calib-wb .calib-options-note svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+/* ---------------- 提示条 ---------------- */
+.calib-wb .calib-inline-note,
+.calib-wb .calib-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.calib-wb .calib-inline-note svg,
+.calib-wb .calib-alert svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+.calib-wb .calib-inline-note--warn {
+  border-color: color-mix(in srgb, #e0a03a 34%, transparent);
+  background: color-mix(in srgb, #e0a03a 8%, transparent);
+  color: color-mix(in srgb, #e0a03a 50%, var(--text));
+}
+.calib-wb .calib-inline-note--warn svg {color: #e0a03a;}
+.calib-wb .calib-alert--err {
+  border-color: color-mix(in srgb, var(--state-err) 34%, transparent);
+  background: color-mix(in srgb, var(--state-err) 8%, transparent);
+  color: color-mix(in srgb, var(--state-err) 55%, var(--text));
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.calib-wb .calib-alert--err svg {color: var(--state-err);}
+/* ---------------- 运行控制台：流程条 ---------------- */
+.calib-wb .calib-run-panel {gap: 10px;}
+.calib-wb .calib-flow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 2px 0 0;
+}
+.calib-wb .calib-flow-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  text-align: center;
+}
+.calib-wb .calib-flow-step::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  left: calc(-50% + 10px);
+  right: calc(50% + 10px);
+  height: 1px;
+  background: var(--card-border);
+  transition: background 0.2s ease;
+}
+.calib-wb .calib-flow-step:first-child::before {display: none;}
+.calib-wb .calib-flow-step.is-done::before,
+.calib-wb .calib-flow-step.is-current::before {background: color-mix(in srgb, var(--accent) 48%, var(--card-border));}
+.calib-wb .calib-flow-node {
+  position: relative;
+  z-index: 1;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+.calib-wb .calib-flow-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--text-faint);
+}
+.calib-wb .calib-flow-step.is-done .calib-flow-node {
+  border-color: var(--accent-ring);
+  background: var(--accent-soft);
+  color: color-mix(in srgb, var(--accent) 74%, var(--text));
+}
+.calib-wb .calib-flow-step.is-done .calib-flow-label {color: var(--text-dim);}
+.calib-wb .calib-flow-step.is-current .calib-flow-node {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #06140b;
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.calib-wb .calib-flow-step.is-current .calib-flow-label {
+  color: var(--text);
+  font-weight: 600;
+}
+.calib-wb .calib-flow-step.is-err .calib-flow-node {
+  border-color: color-mix(in srgb, var(--state-err) 60%, var(--card-border));
+  background: color-mix(in srgb, var(--state-err) 13%, var(--card));
+  color: var(--state-err);
+}
+.calib-wb .calib-flow-step.is-err .calib-flow-label {color: var(--state-err);}
+.calib-wb .calib-flow-step.is-warn .calib-flow-node {
+  border-color: color-mix(in srgb, #e0a03a 60%, var(--card-border));
+  background: color-mix(in srgb, #e0a03a 13%, var(--card));
+  color: color-mix(in srgb, #e0a03a 72%, var(--text));
+}
+.calib-wb .calib-flow-step.is-warn .calib-flow-label {color: color-mix(in srgb, #e0a03a 68%, var(--text));}
+/* ---------------- 运行控制台：进度 ---------------- */
+.calib-wb .calib-progress-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 11px 10px;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--window-bg) 55%, var(--card));
+}
+.calib-wb .calib-progress-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.calib-wb .calib-stage-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--text);
+}
+.calib-wb .calib-progress-pct {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+}
+.calib-wb .calib-progress-block .progress {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--track-bg);
+}
+.calib-wb .calib-progress-block .progress > .chunk {border-radius: 999px;}
+/* ---------------- 运行控制台：参数摘要 ---------------- */
+.calib-wb .calib-facts {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: 7px;
+}
+.calib-wb .calib-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 9px 7px;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--window-bg) 30%, var(--card));
+}
+.calib-wb .calib-fact-label {
+  font-size: 9px;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+  color: var(--text-faint);
+}
+.calib-wb .calib-fact-value {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* ---------------- 运行控制台：动作 ---------------- */
+.calib-wb .calib-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.calib-wb .calib-actions .btn {
+  flex: 0 0 auto;
+  height: 34px;
+  padding: 0 12px;
+}
+.calib-wb .calib-actions .calib-start-btn {
+  flex: 1 1 auto;
+  height: 36px;
+  padding: 0 16px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #06140b;
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  box-shadow:
+    0 5px 16px color-mix(in srgb, var(--accent) 20%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.calib-wb .calib-actions .calib-start-btn:hover:not(:disabled) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+.calib-wb .calib-actions .calib-start-btn:active:not(:disabled) {background: var(--accent-pressed);}
+.calib-wb .calib-actions .calib-start-btn:disabled {
+  border-color: var(--card-border);
+  background: color-mix(in srgb, var(--accent) 15%, var(--card));
+  color: color-mix(in srgb, var(--text-dim) 84%, transparent);
+  box-shadow: none;
+  opacity: 1;
+}
+.calib-wb .calib-actions .calib-start-btn svg {width: 16px; height: 16px;}
+.calib-wb .calib-cancel-btn {
+  color: color-mix(in srgb, var(--state-err) 72%, var(--text));
+  border-color: color-mix(in srgb, var(--state-err) 38%, var(--card-border));
+}
+.calib-wb .calib-cancel-btn:hover {
+  border-color: color-mix(in srgb, var(--state-err) 58%, var(--card-border));
+  background: color-mix(in srgb, var(--state-err) 10%, var(--card));
+}
+.calib-wb .calib-followups {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 22px;
+}
+.calib-wb .calib-followups-label {
+  font-size: 9.5px;
+  color: var(--text-faint);
+  margin-right: 1px;
+}
+.calib-wb .calib-followups .btn {
+  height: 24px;
+  padding: 0 8px;
+  gap: 4px;
+  border-style: dashed;
+  border-color: var(--card-border);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 10px;
+}
+.calib-wb .calib-followups .btn svg {width: 12px; height: 12px;}
+.calib-wb .calib-followups .btn:disabled {
+  opacity: 0.78;
+  color: var(--text-faint);
+  background: transparent;
+}
+.calib-wb .calib-followups-note {
+  margin-left: auto;
+  font-size: 9px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+/* ---------------- 结果卡 ---------------- */
+.calib-wb .calib-result {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 10px 11px 11px;
+  border: 1px solid color-mix(in srgb, var(--state-ok) 30%, var(--card-border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--state-ok) 5%, var(--card-pressed));
+}
+.calib-wb .calib-result.is-warn {
+  border-color: color-mix(in srgb, #e0a03a 34%, var(--card-border));
+  background: color-mix(in srgb, #e0a03a 5%, var(--card-pressed));
+}
+.calib-wb .calib-result.is-err {
+  border-color: color-mix(in srgb, var(--state-err) 36%, var(--card-border));
+  background: color-mix(in srgb, var(--state-err) 5%, var(--card-pressed));
+}
+.calib-wb .calib-result-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.calib-wb .calib-result-ico {
+  flex: 0 0 auto;
+  width: 29px;
+  height: 29px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+}
+.calib-wb .calib-result.is-ok .calib-result-ico {
+  color: var(--state-ok);
+  background: color-mix(in srgb, var(--state-ok) 13%, transparent);
+  border-color: color-mix(in srgb, var(--state-ok) 30%, transparent);
+}
+.calib-wb .calib-result.is-warn .calib-result-ico {
+  color: color-mix(in srgb, #e0a03a 74%, var(--text));
+  background: color-mix(in srgb, #e0a03a 13%, transparent);
+  border-color: color-mix(in srgb, #e0a03a 32%, transparent);
+}
+.calib-wb .calib-result.is-err .calib-result-ico {
+  color: var(--state-err);
+  background: color-mix(in srgb, var(--state-err) 12%, transparent);
+  border-color: color-mix(in srgb, var(--state-err) 32%, transparent);
+}
+.calib-wb .calib-result-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.calib-wb .calib-result-title {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--text);
+}
+.calib-wb .calib-result-sub {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 9.5px;
+  line-height: 1.4;
+  color: var(--text-faint);
+}
+.calib-wb .calib-result-tag {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+.calib-wb .calib-result-tag.is-ok {
+  color: color-mix(in srgb, var(--state-ok) 70%, var(--text));
+  background: color-mix(in srgb, var(--state-ok) 10%, transparent);
+  border-color: color-mix(in srgb, var(--state-ok) 30%, transparent);
+}
+.calib-wb .calib-result-tag.is-warn {
+  color: color-mix(in srgb, #e0a03a 70%, var(--text));
+  background: color-mix(in srgb, #e0a03a 10%, transparent);
+  border-color: color-mix(in srgb, #e0a03a 30%, transparent);
+}
+.calib-wb .calib-result-tag.is-err {
+  color: color-mix(in srgb, var(--state-err) 72%, var(--text));
+  background: color-mix(in srgb, var(--state-err) 10%, transparent);
+  border-color: color-mix(in srgb, var(--state-err) 32%, transparent);
+}
+.calib-wb .calib-result-msg {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: var(--text-dim);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.calib-wb .calib-result-msg.is-err {color: var(--state-err);}
+.calib-wb .calib-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.calib-wb .calib-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 7px 8px 8px;
+  border: 1px solid color-mix(in srgb, var(--card-border) 75%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+}
+.calib-wb .calib-kpi-label {
+  font-size: 9px;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+  color: var(--text-faint);
+}
+.calib-wb .calib-kpi-value {
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.calib-wb .calib-kpi-value small {
+  margin-left: 1px;
+  font-size: 9.5px;
+  font-weight: 400;
+  color: var(--text-faint);
+}
+.calib-wb .calib-kpi-value.is-ok {color: color-mix(in srgb, var(--state-ok) 72%, var(--text));}
+.calib-wb .calib-kpi-value.is-err {color: var(--state-err);}
+.calib-wb .calib-kpi-hint {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  line-height: 1.3;
+  color: var(--text-faint);
+}
+.calib-wb .calib-result-paths {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.calib-wb .calib-path-line {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+.calib-wb .calib-path-line > span {
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+.calib-wb .calib-path-line code {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--text-dim);
+  user-select: text;
+}
+.calib-wb .calib-tokens,
+.calib-wb .calib-summary-block {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 8px;
+  border-top: 1px dashed color-mix(in srgb, var(--card-border) 80%, transparent);
+}
+.calib-wb .calib-block-label {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  line-height: 1.4;
+  color: var(--text-faint);
+  text-transform: uppercase;
+}
+.calib-wb .calib-token-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px 8px;
+}
+.calib-wb .calib-token-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.calib-wb .calib-token-grid span {
+  font-size: 9px;
+  line-height: 1.4;
+  color: var(--text-faint);
+}
+.calib-wb .calib-token-grid b {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.calib-wb .calib-summary-block .calib-summary-text {
+  max-height: 132px;
+  overflow-y: auto;
+  padding-right: 4px;
+  font-size: 10.5px;
+  line-height: 1.65;
+  color: var(--text-dim);
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+}
+.calib-wb .calib-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.calib-wb .calib-result-actions .btn {
+  height: 27px;
+  padding: 0 9px;
+  font-size: 10.5px;
+}
+.calib-wb .calib-result-actions .btn svg {width: 13px; height: 13px;}
+/* ---------------- 运行日志 ---------------- */
+.calib-wb .calib-console {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+  padding-top: 11px;
+  border-top: 1px solid var(--card-border);
+}
+.calib-wb .calib-log-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+}
+.calib-wb .calib-log-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.calib-wb .calib-log-glyph {
+  flex: 0 0 auto;
+  padding: 3px 5px;
+  border: 1px solid var(--accent-ring);
+  border-radius: 5px;
+  background: var(--accent-soft);
+  color: color-mix(in srgb, var(--accent) 76%, var(--text));
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.calib-wb .calib-log-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.25;
+  color: var(--text);
+}
+.calib-wb .calib-log-sub {
+  margin-top: 2px;
+  max-width: 290px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 9px;
+  line-height: 1.35;
+  color: var(--text-faint);
+}
+.calib-wb .calib-log-sub code {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-dim);
+}
+.calib-wb .calib-log-head .btn {
+  flex: 0 0 auto;
+  height: 26px;
+  padding: 0 9px;
+  font-size: 10px;
+}
+.calib-wb .calib-log-head .btn svg {width: 13px; height: 13px;}
+.calib-wb .calib-log-frame .log-body {
+  height: 190px;
+  padding: 9px 10px;
+  border: 1px solid color-mix(in srgb, var(--card-border) 80%, transparent);
+  border-radius: 8px;
+  background: var(--log-bg);
+  font-size: 10px;
+  line-height: 1.65;
+}
+.calib-wb .calib-log-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 134px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px dashed var(--card-border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--window-bg) 40%, var(--card));
+  text-align: center;
+}
+.calib-wb .calib-log-empty-glyph {
+  margin-bottom: 3px;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  opacity: 0.65;
+}
+.calib-wb .calib-log-empty-title {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+.calib-wb .calib-log-empty-sub {
+  max-width: 280px;
+  font-size: 9.5px;
+  line-height: 1.55;
+  color: var(--text-faint);
+}
+/* ---------------- 底部说明 ---------------- */
+.calib-wb .calib-advanced-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 0 2px;
+  font-size: 9.5px;
+  line-height: 1.55;
+  color: var(--text-faint);
+}
+.calib-wb .calib-advanced-note svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  opacity: 0.8;
+}
+/* ---------------- 动效与窄窗兜底 ---------------- */
+@keyframes calib-wb-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+  70% { box-shadow: 0 0 0 5px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+.calib-wb .calib-status.is-run .calib-status-dot {animation: none;}
+.calib-wb .calib-flow-node,
+.calib-wb .calib-opt {transition: none;}
+}
+@media (max-width: 960px) {
+.calib-wb .calib-grid {grid-template-columns: minmax(0, 1fr);}
+.calib-wb .calib-hero {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+.calib-wb .calib-hero-side {
+    align-items: flex-start;
+    max-width: 100%;
+  }
+.calib-wb .calib-kernel-line {justify-content: flex-start; white-space: normal;}
+.calib-wb .calib-hero-desc {white-space: normal;}
+}

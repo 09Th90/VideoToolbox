@@ -125,26 +125,6 @@
           "note": "允许 AI 复校时联网核对术语；关闭后只用本地术语表与模型知识。"
         },
         {
-          "key": "calibAdvanced.mediaEnabled",
-          "label": "音画证据",
-          "type": "boolean",
-          "default": false,
-          "options": [],
-          "apply": "hot",
-          "group": "calib",
-          "note": "允许校准参考音频/画面证据；任一通道缺失会自动降级，不打断校准。"
-        },
-        {
-          "key": "calibAdvanced.clusterEnabled",
-          "label": "集群模式",
-          "type": "boolean",
-          "default": false,
-          "options": [],
-          "apply": "hot",
-          "group": "calib",
-          "note": "开启后允许校准任务使用多智能体集群协作；关闭时与单智能体行为一致。"
-        },
-        {
           "key": "calibAdvanced.clusterSubModel",
           "label": "子模型配置",
           "type": "string",
@@ -176,17 +156,6 @@
           ]
         },
         {
-          "key": "calibAdvanced.clusterMembers",
-          "label": "集群成员",
-          "type": "string",
-          "default": "",
-          "options": [],
-          "apply": "hot",
-          "group": "calib",
-          "placeholder": "calibrate|成员A|||模型A; calibrate|成员B|||模型B（角色|名称|base_url|api_key|模型，空字段继承全局）",
-          "note": "多个成员用分号或换行分隔；空 base_url / api_key / model 默认继承全局 AI 配置，只填需要覆盖的字段；api_key 只写不读。"
-        },
-        {
           "key": "calibAdvanced.clusterRounds",
           "label": "协作轮数",
           "type": "number",
@@ -214,7 +183,45 @@
           "options": [],
           "apply": "hot",
           "group": "calib",
-          "note": "控制一校/二校/总结三轮谱系面板与内联总结卡是否显示；AI 校准作业默认已走 Host，关闭仅隐藏面板，不影响作业执行。"
+          "note": "旧谱系面板开关（兼容保留；Hermes 校准页不再使用）。"
+        },
+        {
+          "key": "calib.modeKey",
+          "label": "片源模式",
+          "type": "string",
+          "default": "bi",
+          "options": [],
+          "apply": "hot",
+          "group": "calib",
+          "placeholder": "如 bi / endo-bi / wuwa-ko"
+        },
+        {
+          "key": "calib.mediaEnabled",
+          "label": "音画证据",
+          "type": "boolean",
+          "default": false,
+          "options": [],
+          "apply": "hot",
+          "group": "calib"
+        },
+        {
+          "key": "calib.clusterEnabled",
+          "label": "集群模式",
+          "type": "boolean",
+          "default": false,
+          "options": [],
+          "apply": "hot",
+          "group": "calib"
+        },
+        {
+          "key": "calib.clusterModels",
+          "label": "集群成员模型",
+          "type": "string",
+          "default": "",
+          "options": [],
+          "apply": "hot",
+          "group": "calib",
+          "placeholder": "model-a, model-b"
         }
       ]
     }

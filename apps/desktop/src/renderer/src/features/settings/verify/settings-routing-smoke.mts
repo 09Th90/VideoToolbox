@@ -31,6 +31,7 @@ import dirsFragmentJson from '../groups/dirs.json'
 import aiFragmentJson from '../groups/ai.json'
 import asrFragmentJson from '../groups/asr.json'
 import calibFragmentJson from '../groups/calib.json'
+import hermesFragmentJson from '../groups/hermes.json'
 import translateFragmentJson from '../groups/translate.json'
 import uiFragmentJson from '../groups/ui.json'
 
@@ -40,6 +41,7 @@ const fragmentSources = [
   [aiFragmentJson, '../groups/ai.json'],
   [asrFragmentJson, '../groups/asr.json'],
   [calibFragmentJson, '../groups/calib.json'],
+  [hermesFragmentJson, '../groups/hermes.json'],
   [translateFragmentJson, '../groups/translate.json'],
   [uiFragmentJson, '../groups/ui.json']
 ] as const

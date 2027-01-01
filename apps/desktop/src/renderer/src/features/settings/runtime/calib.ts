@@ -16,7 +16,7 @@
 import type { SettingsSnapshot } from '../../../../../shared/contracts/settings'
 import type { SettingsValue } from '../schema/types'
 
-/** Python 契约里的七个字段；与 AppConfig 旧六键不是同一组路径。 */
+/** Python 契约里的校准字段；与 AppConfig 旧六键不是同一组路径。 */
 export const CALIB_KEYS = [
   'calib.chunkCues',
   'calib.maxChars',
@@ -24,15 +24,41 @@ export const CALIB_KEYS = [
   'calib.thinking',
   'calib.webEnabled',
   'calib.reasoningEffort',
-  'calib.agentV3'
+  'calib.agentV3',
+  'calib.modeKey',
+  'calib.mediaEnabled',
+  'calib.clusterEnabled',
+  'calib.clusterModels'
 ] as const
 
 /** 布尔型 calib 字段：不需要数值转换，草稿与补丁都原样透传。 */
 const CALIB_BOOLEAN_KEYS: ReadonlySet<string> = new Set([
   'calib.thinking',
   'calib.webEnabled',
-  'calib.agentV3'
+  'calib.agentV3',
+  'calib.mediaEnabled',
+  'calib.clusterEnabled'
 ])
+
+export const HERMES_KEYS = ['hermes.enabled', 'hermes.backgroundReview'] as const
+export type HermesKey = (typeof HERMES_KEYS)[number]
+const HERMES_KEY_SET: ReadonlySet<string> = new Set(HERMES_KEYS)
+
+export function isHermesKey(key: string): key is HermesKey {
+  return HERMES_KEY_SET.has(key)
+}
+
+export function readHermesSnapshotValue(
+  snapshot: SettingsSnapshot | null,
+  field: string
+): SettingsValue | undefined {
+  if (!snapshot) return undefined
+  const hermes = (snapshot as unknown as { hermes?: unknown }).hermes
+  if (!hermes || typeof hermes !== 'object' || Array.isArray(hermes)) return undefined
+  const name = field.startsWith('hermes.') ? field.slice('hermes.'.length) : field
+  const value = (hermes as Record<string, unknown>)[name]
+  return typeof value === 'boolean' ? value : undefined
+}
 
 export type CalibKey = (typeof CALIB_KEYS)[number]
 
@@ -94,6 +120,14 @@ export function toCalibDraftValue(key: string, raw: unknown): SettingsValue | un
     if (typeof raw !== 'string') return undefined
     return EFFORT_DRAFT[raw] ?? raw
   }
+  if (key === 'calib.clusterModels') {
+    if (Array.isArray(raw)) return raw.filter((item): item is string => typeof item === 'string').join(', ')
+    if (typeof raw === 'string') return raw
+    return undefined
+  }
+  if (key === 'calib.modeKey') {
+    return typeof raw === 'string' ? raw : undefined
+  }
   if (CALIB_BOOLEAN_KEYS.has(key)) {
     return typeof raw === 'boolean' ? raw : undefined
   }
@@ -102,11 +136,11 @@ export function toCalibDraftValue(key: string, raw: unknown): SettingsValue | un
   return undefined
 }
 
-/** 界面草稿值 → settings:patch 的 calib 值；数字字段必须是整数。key 必须是完整路径。 */
+/** 界面草稿值 → settings:patch 的字段值；数字字段必须是整数，集群成员转成去重数组。 */
 export function toCalibPatchValue(
   key: string,
   value: SettingsValue
-): string | boolean | number | undefined {
+): string | boolean | number | string[] | undefined {
   if (!isCalibKey(key)) return undefined
   if (key === 'calib.style') {
     if (typeof value !== 'string') return undefined
@@ -114,6 +148,22 @@ export function toCalibPatchValue(
   }
   if (key === 'calib.reasoningEffort') {
     return typeof value === 'string' ? value : undefined
+  }
+  if (key === 'calib.modeKey') {
+    return typeof value === 'string' && value.trim() ? value.trim() : undefined
+  }
+  if (key === 'calib.clusterModels') {
+    if (typeof value !== 'string') return undefined
+    const seen = new Set<string>()
+    const out: string[] = []
+    for (const item of value.split(/[\n,，;；]+/)) {
+      const name = item.trim()
+      if (!name || seen.has(name)) continue
+      seen.add(name)
+      out.push(name)
+      if (out.length >= 8) break
+    }
+    return out
   }
   if (CALIB_BOOLEAN_KEYS.has(key)) {
     return typeof value === 'boolean' ? value : undefined
@@ -149,6 +199,23 @@ export function validateCalibValue(key: string, value: SettingsValue): string | 
     if (typeof value !== 'string' || !EFFORT_VALUES.has(value)) {
       return '只能选择 low / medium / high / xhigh / max'
     }
+    return null
+  }
+
+  if (key === 'calib.modeKey') {
+    if (typeof value !== 'string' || !value.trim()) return '请选择或填写片源模式'
+    if (value.trim().length > 64) return '片源模式 key 最长 64 个字符'
+    return null
+  }
+
+  if (key === 'calib.clusterModels') {
+    if (typeof value !== 'string') return '必须是文本（多个模型用逗号分隔）'
+    const models = value
+      .split(/[\n,，;；]+/)
+      .map((item) => item.trim())
+      .filter(Boolean)
+    if (models.length > 8) return '集群成员模型最多 8 个'
+    if (models.some((item) => item.length > 128)) return '单个模型名最长 128 个字符'
     return null
   }
 

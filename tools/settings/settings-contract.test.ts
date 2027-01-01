@@ -259,9 +259,10 @@ test('设置 schema：真实分片 6 组 / 29 字段，无解析或归属问题'
 test('设置 schema：每个 key 都在默认配置里，且 settings/feature.json 无遗漏 / 无多余', () => {
   const { model, settingsManifest } = loadModel()
   for (const key of model.keys) {
-    // calib 六键由 Python 设置服务持有，不在 TS 旧 AppConfig 里；白名单只放行精确拼写。
+    // calib / hermes 字段由 Python 设置服务持有，不在 TS 旧 AppConfig 里；白名单只放行精确拼写。
     if (SETTINGS_PYTHON_ONLY_KEYS.has(key)) {
-      assert.equal(key.split('.')[0], 'calib', `Python 独占键只允许 calib：${key}`)
+      const section = key.split('.')[0]
+      assert.ok(section === 'calib' || section === 'hermes', `Python 独占键只允许 calib / hermes：${key}`)
       continue
     }
     const [section, field] = key.split('.')

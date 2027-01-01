@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState
@@ -147,6 +148,11 @@ export function Combo({
   customOption?: ComboCustomOption
 }) {
   const [open, setOpen] = useState(false)
+  const [placement, setPlacement] = useState<'down' | 'up'>('down')
+  const [maxHeight, setMaxHeight] = useState<number | null>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
   const customInputRef = useRef<HTMLInputElement | null>(null)
   const customText = String(customOption?.value ?? '').trim()
   const customActive = Boolean(customOption && customText !== '')
@@ -158,19 +164,87 @@ export function Combo({
     ? `${customOption?.label ?? '自定义'}：${customText}`
     : selected?.label ?? '')
 
+  // 空间不足时向上展开（片源模式等长列表在窄窗/底部不裁切）。
+  const measurePlacement = (): void => {
+    const trigger = triggerRef.current
+    const menu = menuRef.current
+    if (!trigger || !menu) return
+    const triggerRect = trigger.getBoundingClientRect()
+    let clipTop = 0
+    let clipBottom = window.innerHeight
+    for (let el = rootRef.current?.parentElement ?? null; el; el = el.parentElement) {
+      const overflowY = getComputedStyle(el).overflowY
+      if (!/(auto|scroll|hidden|clip)/.test(overflowY)) continue
+      const rect = el.getBoundingClientRect()
+      clipTop = Math.max(clipTop, rect.top)
+      clipBottom = Math.min(clipBottom, rect.bottom)
+    }
+    const GAP = 4
+    const EDGE = 6
+    const MIN_HEIGHT = 120
+    const MAX_HEIGHT = 320
+    const below = Math.max(0, Math.floor(clipBottom - triggerRect.bottom - GAP - EDGE))
+    const above = Math.max(0, Math.floor(triggerRect.top - clipTop - GAP - EDGE))
+    const fullHeight = Math.min(MAX_HEIGHT, menu.scrollHeight)
+    const nextPlacement = below >= fullHeight || below >= above ? 'down' : 'up'
+    const available = nextPlacement === 'down' ? below : above
+    setPlacement(nextPlacement)
+    setMaxHeight(Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, available)))
+  }
+
+  useLayoutEffect(() => {
+    if (open) measurePlacement()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, options.length])
+
+  useEffect(() => {
+    if (!open) return
+    const onResize = (): void => measurePlacement()
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, options.length])
+
+  // 打开时把当前选中项滚进菜单视野（居中优先，不跳动外层页面滚动）。
+  useLayoutEffect(() => {
+    if (!open) return
+    const menu = menuRef.current
+    if (!menu) return
+    const selectedEl = menu.querySelector<HTMLElement>('.combo-item.selected')
+    if (!selectedEl) {
+      menu.scrollTop = 0
+      return
+    }
+    const menuRect = menu.getBoundingClientRect()
+    const itemRect = selectedEl.getBoundingClientRect()
+    const itemTop = itemRect.top - menuRect.top + menu.scrollTop
+    const target = itemTop - (menu.clientHeight - itemRect.height) / 2
+    const maxScroll = Math.max(0, menu.scrollHeight - menu.clientHeight)
+    menu.scrollTop = Math.max(0, Math.min(maxScroll, target))
+  }, [open, placement, maxHeight, value, options.length])
+
   useEffect(() => {
     if (!open) return
     const close = (): void => setOpen(false)
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setOpen(false)
+    }
     document.addEventListener('click', close)
-    return () => document.removeEventListener('click', close)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('click', close)
+      document.removeEventListener('keydown', onKey)
+    }
   }, [open])
 
   return (
     <div
-      className={`combo${open ? ' open' : ''}${customActive ? ' has-custom' : ''} ${className}`}
+      ref={rootRef}
+      className={`combo${open ? ' open' : ''}${placement === 'up' ? ' open-up' : ''}${customActive ? ' has-custom' : ''} ${className}`}
       title={title}
     >
       <button
+        ref={triggerRef}
         type="button"
         className="combo-trigger"
         aria-haspopup="listbox"
@@ -183,7 +257,12 @@ export function Combo({
         <span className="combo-text">{triggerText}</span>
         <Icon name="chevronDown" size={14} />
       </button>
-      <div className="combo-menu" role="listbox">
+      <div
+        ref={menuRef}
+        className="combo-menu"
+        role="listbox"
+        style={maxHeight != null ? { maxHeight } : undefined}
+      >
         {options.map((option) => (
           <div
             key={option.value}
@@ -499,6 +578,8 @@ export interface LogEntry {
   time?: string
   text: string
   tone?: LogTone
+  meta?: string
+  key?: string
 }
 
 export function LogView({
@@ -519,12 +600,18 @@ export function LogView({
 
   return (
     <div className={`log-body ${className}`} ref={boxRef} style={height ? { height } : undefined}>
-      {entries.map((entry, index) => (
-        <div className={`log-line${entry.time ? '' : ' log-' + (entry.tone || 'dim')}`} key={index}>
-          {entry.time ? <span className="t">[{entry.time}]</span> : null}
-          {entry.time ? <span className={`log-${entry.tone || 'dim'}`}> {entry.text}</span> : entry.text}
-        </div>
-      ))}
+      {entries.map((entry, index) =>
+        entry.tone === 'think' ? (
+          <div className="log-line log-line-think" key={entry.key ?? index}>
+            <div className="log-think-body">{entry.text}</div>
+          </div>
+        ) : (
+          <div className={`log-line${entry.time ? '' : ' log-' + (entry.tone || 'dim')}`} key={entry.key ?? index}>
+            {entry.time ? <span className="t">[{entry.time}]</span> : null}
+            {entry.time ? <span className={`log-${entry.tone || 'dim'}`}> {entry.text}</span> : entry.text}
+          </div>
+        )
+      )}
     </div>
   )
 }

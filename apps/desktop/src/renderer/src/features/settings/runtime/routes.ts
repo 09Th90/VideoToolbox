@@ -20,7 +20,8 @@ export const SETTINGS_PARTITION_ROUTES: Readonly<Record<string, SettingsRoute>> 
   dirs: 'settings',
   ai: 'settings',
   asr: 'settings',
-  calib: 'settings'
+  calib: 'settings',
+  hermes: 'settings'
 }
 
 /**
@@ -34,7 +35,13 @@ export const SETTINGS_PYTHON_ONLY_KEYS: ReadonlySet<string> = new Set([
   'calib.thinking',
   'calib.webEnabled',
   'calib.reasoningEffort',
-  'calib.agentV3'
+  'calib.agentV3',
+  'calib.modeKey',
+  'calib.mediaEnabled',
+  'calib.clusterEnabled',
+  'calib.clusterModels',
+  'hermes.enabled',
+  'hermes.backgroundReview'
 ])
 
 /** 未在表中登记的分区一律回退到 TS 配置，保持未迁组行为不变。 */

@@ -1,342 +1,826 @@
 
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { SubtitleApi } from '../../../../../shared/contracts/ipc-api'
+import type {
+  CalibJobDoneInfo,
+  CalibJobState,
+  CalibLogTone,
+  CalibProbeResult
+} from '../../../../../shared/contracts/calib'
+import type { LogEntry } from '../../../ui/primitives'
 import { Btn, Combo, LogView, Progress, Switch } from '../../../ui/primitives'
+import { Icon } from '../../../ui/Icon'
+import {
+  calibCancel,
+  calibOnEvent,
+  calibPickOutput,
+  calibPickSource,
+  calibProbe,
+  calibReadSettings,
+  calibReveal,
+  calibSaveSettings,
+  calibStart
+} from '../api'
 import type { SubtitleWorkspace } from '../hooks/useSubtitleWorkspace'
+import '../styles/calib-workbench.css'
+
+const STATUS_LABEL: Record<CalibJobState | 'idle', string> = {
+  idle: '未开始',
+  queued: '排队中',
+  running: '运行中',
+  cancelling: '取消中',
+  done: '已完成',
+  failed: '失败',
+  cancelled: '已取消'
+}
+
+const FLOW_STEPS = ['会话分块', '逐块校对', '定稿写出', '结构校验'] as const
+
+type Tone = 'idle' | 'run' | 'ok' | 'warn' | 'err'
+
+function stripIpcError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err)
+  return raw.replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/, '')
+}
+
+function baseName(full: string): string {
+  return full.split(/[\\/]/).pop() ?? full
+}
+
+function stem(full: string): string {
+  return baseName(full).replace(/\.[^.]+$/, '')
+}
+
+function fmtCount(value?: number): string {
+  return typeof value === 'number' ? value.toLocaleString('zh-CN') : '—'
+}
+
+/** 选项磁贴：整块可点切换，点开关本身时交给 Switch 处理，避免触发两次。 */
+function OptionTile({
+  title,
+  checked,
+  disabled,
+  onChange
+}: {
+  title: string
+  checked: boolean
+  disabled?: boolean
+  onChange: (next: boolean) => void
+}) {
+  const tone = checked ? ' is-on' : ''
+  const lock = disabled ? ' is-disabled' : ''
+  return (
+    <div
+      className={`calib-opt${tone}${lock}`}
+      onClick={(event) => {
+        if (disabled) return
+        if ((event.target as HTMLElement).closest('.switch')) return
+        onChange(!checked)
+      }}
+    >
+      <div className="calib-opt-copy">
+        <span className="calib-opt-title">{title}</span>
+      </div>
+      <Switch checked={checked} onChange={onChange} disabled={disabled} />
+    </div>
+  )
+}
 
 /**
- * 字幕校准：对齐原版 calib 工作台（输入 / 输出 / 片源模式与选项 / 作业控制）。
- *
- * - 机械校准走 `calibRun`（subtitle:calib/run）；AI Agent 模式走 `calibAgent` 托管工作流；
- * - 高级项（思考 / 联网 / 强度 / 分块 / token 预算 / 集群）由引擎设置仓库持有，
- *   单次作业不随参数覆盖；页面只提示口径，不伪造对应开关。
+ * 字幕校准页：三块工作台（文件 / 选项 / 运行控制台）。
+ * 页面只负责收集参数、展示事件流与日志；所有进程与工具面调度在主进程（hermes-runner）。
+ * 与旧壳层的边界：文件名与输出路径沿用 workspace（拖入 .srt 会直接填入源字幕），
+ * 所有 IPC 调用统一经 features/subtitle/api.ts，本组件不直接触碰 window.vt。
  */
-export function CalibPane({ workspace }: { workspace: SubtitleWorkspace }) {
-  const modes = workspace.modes.map((mode) => ({ value: mode.key, label: mode.label }))
-  const busy = workspace.busy.calib
-  const lineage = workspace.calibLineage
-  const summary = workspace.calibSummary
-  const stateLabels: Record<string, string> = {
-    NEW: '未校准',
-    R1_DONE: '一校完成',
-    R2_DONE: '二校完成',
-    COMPLETE: '已完成（含总结）'
+export function CalibPane({
+  workspace,
+  api
+}: {
+  workspace: SubtitleWorkspace
+  api: SubtitleApi
+}) {
+  const modes = workspace.modes
+  const src = workspace.calibSrc
+  const out = workspace.calibOut
+  const setSrc = workspace.setCalibSrc
+  const setOut = workspace.setCalibOut
+
+  const [modeKey, setModeKey] = useState(() => workspace.calibMode || 'bi')
+  const [fixEn, setFixEn] = useState(false)
+  const [report, setReport] = useState(true)
+  const [statsOnly, setStatsOnly] = useState(false)
+  const [mediaEnabled, setMediaEnabled] = useState(false)
+  const [clusterEnabled, setClusterEnabled] = useState(false)
+  const [clusterModels, setClusterModels] = useState<string[]>([])
+
+  const [probe, setProbe] = useState<CalibProbeResult | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [jobId, setJobId] = useState<string | null>(null)
+  const [jobStatus, setJobStatus] = useState<CalibJobState | 'idle'>('idle')
+  const [logs, setLogs] = useState<LogEntry[]>([])
+  const [progress, setProgress] = useState(0)
+  const [stage, setStage] = useState('')
+  const [error, setError] = useState('')
+  const [doneInfo, setDoneInfo] = useState<CalibJobDoneInfo | null>(null)
+
+  const jobIdRef = useRef<string | null>(null)
+
+  const refreshProbe = useCallback(async (): Promise<void> => {
+    const result = await calibProbe()
+    setProbe(result)
+  }, [])
+
+  useEffect(() => {
+    void refreshProbe()
+  }, [refreshProbe])
+
+  useEffect(() => {
+    let alive = true
+    void (async () => {
+      const calib = await calibReadSettings(api)
+      if (!alive || !calib) return
+      setMediaEnabled(Boolean(calib.mediaEnabled))
+      setClusterEnabled(Boolean(calib.clusterEnabled))
+      setClusterModels(Array.isArray(calib.clusterModels) ? calib.clusterModels : [])
+      const saved = calib.modeKey
+      if (saved && (modes.length === 0 || modes.some((mode) => mode.key === saved))) {
+        setModeKey(saved)
+        workspace.setCalibMode(saved)
+      }
+    })()
+    return () => {
+      alive = false
+    }
+    // modes 由 workspace 首次加载后保持稳定；这里只按挂载与设置版本读取。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api])
+
+  const changeMode = (next: string): void => {
+    setModeKey(next)
+    workspace.setCalibMode(next)
+    setError('')
+    void calibSaveSettings(api, { modeKey: next }).then((result) => {
+      if (!result.ok) setError(result.error ?? '片源模式保存失败')
+    })
   }
-  const latestDone = lineage ? [...lineage.rounds].reverse().find((round) => round.status === 'done') : undefined
-  const activeRound = lineage?.rounds.find((round) => round.status === 'running')
-  const primaryLabel =
-    lineage?.state === 'NEW'
-      ? '开始一校'
-      : lineage?.state === 'R1_DONE'
-        ? '继续二校'
-        : lineage?.state === 'R2_DONE'
-          ? '生成总结'
-          : '重跑总结'
-  const primaryAction = () => {
-    if (lineage?.state === 'COMPLETE') return workspace.forceRerunCalib('SUMMARY')
-    return workspace.startCalibLineage()
+
+  const changeMediaEnabled = (next: boolean): void => {
+    setMediaEnabled(next)
+    void calibSaveSettings(api, { mediaEnabled: next }).then((result) => {
+      if (!result.ok) setError(result.error ?? '音画证据开关保存失败')
+    })
   }
-  const baseName = (full: string) => full.split(/[\\/]/).pop() ?? full
+
+  const changeClusterEnabled = (next: boolean): void => {
+    setClusterEnabled(next)
+    void calibSaveSettings(api, { clusterEnabled: next }).then((result) => {
+      if (!result.ok) setError(result.error ?? '集群模式开关保存失败')
+    })
+  }
+
+  useEffect(() => {
+    const off = calibOnEvent((ev) => {
+      // 只消费当前作业的事件；若早到事件先于 start() 的返回值，直接认领 jobId
+      if (jobIdRef.current === null) {
+        jobIdRef.current = ev.jobId
+        setJobId(ev.jobId)
+      }
+      if (ev.jobId !== jobIdRef.current) return
+
+      if (ev.kind === 'log') {
+        const text = ev.text ?? ''
+        const time = ev.time
+        const tone: CalibLogTone | undefined = ev.tone
+        const entry: LogEntry = {
+          time,
+          text,
+          tone: tone as LogEntry['tone'],
+          ...(ev.meta ? { meta: ev.meta } : {}),
+          ...(ev.key ? { key: ev.key } : {})
+        }
+        setLogs((prev) => {
+          if (ev.key) {
+            const index = prev.findIndex((item) => item.key === ev.key)
+            if (index >= 0) {
+              const next = prev.slice()
+              next[index] = entry
+              return next
+            }
+          }
+          return [...prev, entry]
+        })
+      } else if (ev.kind === 'stage') {
+        if (typeof ev.stage === 'string') setStage(ev.stage)
+        if (typeof ev.progress === 'number') setProgress(ev.progress)
+      } else if (ev.kind === 'done' && ev.info) {
+        setBusy(false)
+        setJobStatus(ev.info.status)
+        setDoneInfo(ev.info)
+        if (ev.info.status === 'done') {
+          setProgress(100)
+          setStage((prev) => (prev && !prev.startsWith('准备中') ? prev : '校准完成'))
+        } else if (ev.info.status === 'failed') {
+          setStage('校准失败')
+        } else {
+          setStage('已取消')
+        }
+      }
+    })
+    return off
+  }, [])
+
+  const pickIn = async (): Promise<void> => {
+    try {
+      const picked = await calibPickSource(api)
+      if (picked) setSrc(picked)
+    } catch (err) {
+      setError(stripIpcError(err))
+    }
+  }
+
+  const pickOut = async (): Promise<void> => {
+    try {
+      const suggested = src ? `${stem(src)}.calib.srt` : undefined
+      const picked = await calibPickOutput(api, suggested)
+      if (picked) setOut(picked)
+    } catch (err) {
+      setError(stripIpcError(err))
+    }
+  }
+
+  const startJob = async (input: { src: string; out?: string; pass: 1 | 2; mediaPath?: string }): Promise<void> => {
+    if (busy) return
+    setError('')
+    setDoneInfo(null)
+    setLogs([])
+    setProgress(0)
+    setStage('准备中…')
+    jobIdRef.current = null
+    setJobId(null)
+    try {
+      const res = await calibStart({
+        sourcePath: input.src,
+        outPath: input.out,
+        modeKey,
+        fixEn,
+        report,
+        statsOnly,
+        pass: input.pass,
+        mediaEnabled,
+        clusterEnabled,
+        mediaPath: input.mediaPath
+      })
+      jobIdRef.current = res.jobId
+      setJobId(res.jobId)
+      setJobStatus('running')
+      setBusy(true)
+    } catch (err) {
+      setBusy(false)
+      setJobStatus('idle')
+      setError(stripIpcError(err))
+    }
+  }
+
+  const start = async (): Promise<void> => {
+    await startJob({ src, out: out.trim() || undefined, pass: 1 })
+  }
+
+  const startSecondPass = async (): Promise<void> => {
+    const prevOut = doneInfo?.outPath
+    if (!prevOut || doneInfo?.statsOnly) return
+    setSrc(prevOut)
+    setOut('')
+    await startJob({ src: prevOut, out: undefined, pass: 2, mediaPath: doneInfo?.mediaPath })
+  }
+
+  const cancel = async (): Promise<void> => {
+    if (!jobIdRef.current) return
+    try {
+      await calibCancel(jobIdRef.current)
+    } catch (err) {
+      setError(stripIpcError(err))
+    }
+  }
+
+  const refresh = async (): Promise<void> => {
+    if (busy) return
+    setError('')
+    setDoneInfo(null)
+    setJobStatus('idle')
+    setProgress(0)
+    setStage('')
+    await refreshProbe()
+  }
+
+  const reveal = async (target: string): Promise<void> => {
+    const msg = await calibReveal(api, target)
+    if (msg) setError(msg)
+  }
+
+  const modeOptions = modes.map((mode) => ({ value: mode.key, label: mode.label }))
+  const selectedMode = modes.find((mode) => mode.key === modeKey)
+  const modeLabel = selectedMode?.label ?? modeKey
+  const outputShown = doneInfo?.outPath ?? ''
+
+  const running = busy || jobStatus === 'running'
+  const progressActive = running || progress > 0
+  const statusKey: Tone =
+    jobStatus === 'done'
+      ? doneInfo?.verified === false
+        ? 'warn'
+        : 'ok'
+      : jobStatus === 'failed'
+        ? 'err'
+        : jobStatus === 'cancelled'
+          ? 'warn'
+          : busy
+            ? 'run'
+            : 'idle'
+  const statusLabel = busy ? '运行中' : STATUS_LABEL[jobStatus]
+
+  const probeState = probe == null ? 'wait' : probe.ok ? 'ok' : 'err'
+  const kernelText =
+    probe == null ? '正在检测内核…' : probe.ok ? 'Hermes 内核就绪' : 'Hermes 内核不可用'
+
+  // 阶段条：按主进程推送的 progress 阈值映射四个节点
+  const flowIndex = progress >= 97 ? 3 : progress >= 90 ? 2 : progress >= 15 ? 1 : 0
+  const flowIdle = !busy && progress <= 0
+  const flowState = (index: number): 'idle' | 'current' | 'done' | 'warn' | 'err' => {
+    if (jobStatus === 'done') return 'done'
+    if (flowIdle) return jobStatus === 'failed' && index === 0 ? 'err' : 'idle'
+    if (index < flowIndex) return 'done'
+    if (index > flowIndex) return 'idle'
+    if (busy) return 'current'
+    if (jobStatus === 'failed') return 'err'
+    if (jobStatus === 'cancelled') return 'warn'
+    return 'done'
+  }
+
+  const stageText = stage
+    ? stage
+    : busy
+      ? '运行中…'
+      : jobStatus === 'done'
+        ? '已完成'
+        : jobStatus === 'failed'
+          ? '已失败'
+          : jobStatus === 'cancelled'
+            ? '已取消'
+            : '等待开始'
+
+  const resultTone: Tone = !doneInfo
+    ? 'idle'
+    : doneInfo.status === 'done'
+      ? doneInfo.verified === false
+        ? 'warn'
+        : 'ok'
+      : doneInfo.status === 'failed'
+        ? 'err'
+        : 'warn'
+  const resultIcon = resultTone === 'err' ? 'warning' : resultTone === 'warn' ? 'info' : 'success'
+  const resultTitle = !doneInfo
+    ? ''
+    : doneInfo.status === 'done'
+      ? '校准完成'
+      : doneInfo.status === 'failed'
+        ? '校准失败'
+        : '已取消'
+  const verifiedTone = doneInfo?.verified === true ? 'ok' : doneInfo?.verified === false ? 'err' : 'none'
+
+  const clusterReady = !clusterEnabled || clusterModels.length > 0
+
+  const canSecondPass =
+    !busy && jobStatus === 'done' && Boolean(doneInfo?.outPath) && !doneInfo?.statsOnly && clusterReady && !(probe && !probe.ok)
+  const secondPassTitle = canSecondPass
+    ? '以上一次输出字幕为输入，再执行一轮二校'
+    : doneInfo?.statsOnly
+      ? '仅统计模式未产出 .srt，无法二校'
+      : '一校完成后可用'
+
+  const startBlockedReason = !src
+    ? '请先选择 .srt 字幕文件'
+    : !clusterReady
+      ? '集群模式已开启，请先在设置页填写集群成员模型'
+      : probe && !probe.ok
+        ? `内置 Hermes 内核不可用：${probe.reason ?? ''}`
+        : '开始校准'
 
   return (
-    <>
-      <p className="tab-caption">
-        调用 calib_core 校准引擎做名词级术语校准（根目录单文件为生成物/同步载体）；序号 / 时间轴 / 空行 / 换行 / BOM 一字不动
-      </p>
-
-      <h3 className="calib-section">字幕文件（.srt）</h3>
-
-      <div className="calib-row">
-        <input
-          className="input grow"
-          readOnly
-          value={workspace.calibSrc}
-          placeholder="选择 .srt 字幕文件"
-        />
-        <Btn icon="folder" onClick={() => void workspace.calibPickIn()}>
-          浏览…
-        </Btn>
-      </div>
-
-      <div className="calib-row">
-        <input
-          className="input grow"
-          readOnly
-          value={workspace.calibOut}
-          placeholder="留空自动：一校 原名.calib.srt / 二校 原名.calib2.srt（重名自动加序号）"
-        />
-        <Btn icon="save" onClick={() => void workspace.calibPickOut()}>
-          浏览…
-        </Btn>
-      </div>
-
-      <h3 className="calib-section">片源模式与选项</h3>
-
-      <div className="calib-mode-row">
-        <span className="field-label">片源模式</span>
-        <Combo value={workspace.calibMode} options={modes} onChange={workspace.setCalibMode} />
-      </div>
-
-      <label className="calib-switch-row">
-        <span className="calib-switch-text">修正英文/参考行（--fix-en，仅双语模式生效）</span>
-        <Switch
-          checked={workspace.calibFixEn}
-          onChange={workspace.setCalibFixEn}
-          disabled={busy}
-        />
-        <span className="calib-switch-state">{workspace.calibFixEn ? 'On' : 'Off'}</span>
-      </label>
-
-      <label className="calib-switch-row">
-        <span className="calib-switch-text">生成改动对照报告（同名 .md）</span>
-        <Switch
-          checked={workspace.calibReport}
-          onChange={workspace.setCalibReport}
-          disabled={busy}
-        />
-        <span className="calib-switch-state">{workspace.calibReport ? 'On' : 'Off'}</span>
-      </label>
-
-      <label className="calib-switch-row">
-        <span className="calib-switch-text">仅统计术语命中，不写输出文件</span>
-        <Switch
-          checked={workspace.calibStatsOnly}
-          onChange={workspace.setCalibStatsOnly}
-          disabled={busy}
-        />
-        <span className="calib-switch-state">{workspace.calibStatsOnly ? 'On' : 'Off'}</span>
-      </label>
-
-      <label className="calib-switch-row">
-        <span className="calib-switch-text">AI 校准（Agent 级，接入你自己的 AI 辅助校准）</span>
-        <Switch
-          checked={workspace.calibAgentMode}
-          onChange={workspace.setCalibAgentMode}
-          disabled={busy}
-        />
-        <span className="calib-switch-state">{workspace.calibAgentMode ? 'On' : 'Off'}</span>
-      </label>
-
-      <p className="calib-agent-hint">
-        开启后 = 让 AI 基于校准脚本逐块复校：只改文字，不动时间轴与格式
-      </p>
-
-      {lineage ? (
-        <section className="calib-v3" aria-label="v3 谱系与总结">
-          <div className="calib-row">
-            <span className="field-label">谱系</span>
-            <span className="dim nowrap" style={{ fontSize: 12 }} id="calibLineageBadge">
-              {stateLabels[lineage.state] ?? lineage.state} · rev {lineage.revision} ·{' '}
-              {latestDone?.outPath ? `产物：${baseName(latestDone.outPath)}` : '产物：源文件'}
-            </span>
+    <div className="calib-wb calib-page">
+      <header className="calib-hero">
+        <div className="calib-hero-main">
+          <span className="calib-hero-mark" aria-hidden="true">
+            <Icon name="document" size={21} />
+          </span>
+          <div className="calib-hero-copy">
+            <div className="calib-hero-eyebrow">CALIBRATION WORKSPACE · HERMES AGENT</div>
+            <h2 className="calib-hero-title">字幕校准</h2>
           </div>
-
-          <div className="calib-actions">
-            {lineage.driving ? (
-              <Btn icon="close" onClick={() => void workspace.cancelCalibLineage()}>
-                取消本轮
-              </Btn>
-            ) : (
-              <Btn primary icon="play" onClick={() => void primaryAction()}>
-                {primaryLabel}
-              </Btn>
-            )}
-            {lineage.recoverable.length > 0 ? (
-              <Btn icon="history" onClick={() => void workspace.resumeCalibLineage()}>
-                继续上次
-              </Btn>
+        </div>
+        <div className="calib-hero-side">
+          <span className={`calib-status is-${statusKey}`} aria-live="polite">
+            <i className="calib-status-dot" />
+            {statusLabel}
+          </span>
+          <div className="calib-kernel-line" id="calibAiNote" title={probe?.version || undefined}>
+            <i className={`calib-kernel-dot is-${probeState}`} />
+            <span>{kernelText}</span>
+            {probe?.ok && typeof probe.kbConfirmed === 'number' ? (
+              <>
+                <span className="calib-kernel-sep">·</span>
+                <span>校准库 {fmtCount(probe.kbConfirmed)} 条</span>
+              </>
             ) : null}
-            <Btn icon="sync" onClick={() => void workspace.forceRerunCalib('R1')}>
-              强制重校…
-            </Btn>
+            {probe?.ok && typeof probe.wikiPages === 'number' ? (
+              <>
+                <span className="calib-kernel-sep">·</span>
+                <span>知识库 {probe.wikiPages} 篇</span>
+              </>
+            ) : null}
           </div>
+        </div>
+      </header>
 
-          {workspace.calibV3Error ? <p className="field-note">{workspace.calibV3Error}</p> : null}
-
-          <div className="calib-style-row">
-            <span>轮次：{activeRound ? activeRound.round : lineage.driving ? '…' : '—'}</span>
-            <span>块：{lineage.digest ? `${lineage.digest.chunksDone}/${lineage.digest.chunksTotal}` : '—'}</span>
-            <span>
-              digest：{lineage.digest ? `确认 ${lineage.digest.confirmed} · 未决 ${lineage.digest.unresolved}` : '—'}
-            </span>
-          </div>
-
-          {summary ? (
-            <div className="calib-summary-card" id="calibSummaryCard">
-              <h3 className="calib-section">{summary.title}</h3>
-              <p className="field-note" id="calibSummaryTags">
-                {summary.tags.join(' / ')}
-              </p>
-              <p className="dim" style={{ fontSize: 12 }}>
-                {summary.synopsis}
-              </p>
-              <details className="calib-fold">
-                <summary>章节（{summary.chapters.length}）</summary>
-                <ul>
-                  {summary.chapters.map((chapter, index) => (
-                    <li key={index}>
-                      {chapter.chapter_title}：{chapter.chapter_digest}
-                      {chapter.degraded ? '（降级）' : ''}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-              <details className="calib-fold" open>
-                <summary>10 分段</summary>
-                <ol>
-                  {summary.segments10.map((segment, index) => (
-                    <li key={index}>
-                      {segment.label}（cue {segment.startCue + 1}–{segment.endCue}）
-                    </li>
-                  ))}
-                </ol>
-              </details>
-              {summary.termSuggestions.length > 0 ? (
-                <details className="calib-fold">
-                  <summary>术语建议（{summary.termSuggestions.length}）</summary>
-                  <ul>
-                    {summary.termSuggestions.map((term, index) => (
-                      <li key={index}>
-                        {term.wrong} → {term.canonical}（{term.tier}）
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              ) : null}
-              {summary.blockers.length > 0 ? <p className="field-note">阻塞：{summary.blockers.join('；')}</p> : null}
-              <div className="calib-actions">
-                <Btn icon="copy" onClick={() => void workspace.copyCalibSummary()}>
-                  一键复制
-                </Btn>
-                <Btn icon="folder" onClick={() => void workspace.openCalibSummaryFile()}>
-                  {baseName(summary.path)}
-                </Btn>
+      <div className="calib-grid">
+        <div className="calib-col">
+          <section className="calib-panel" aria-labelledby="calib-sec-files">
+            <header className="calib-panel-head">
+              <div className="calib-panel-heading">
+                <span className="calib-step-no">01</span>
+                <h3 className="calib-panel-title" id="calib-sec-files">
+                  字幕文件
+                </h3>
               </div>
+            </header>
+
+            <div className="calib-filebox">
+              <div className="calib-field">
+                <div className="calib-field-head">
+                  <span className="calib-field-label">源字幕</span>
+                </div>
+                <div className="calib-field-control">
+                  <div className="calib-path-wrap">
+                    <Icon name="document" size={14} className="calib-path-icon" />
+                    <input
+                      className="input calib-path-input calib-input-row"
+                      readOnly
+                      value={src}
+                      placeholder="选择 .srt 字幕文件"
+                      title={src || '选择 .srt 字幕文件'}
+                      spellCheck={false}
+                      aria-label="源字幕文件"
+                      onChange={(event) => setSrc(event.target.value)}
+                    />
+                  </div>
+                  <Btn icon="folder" disabled={busy} onClick={() => void pickIn()}>
+                    浏览…
+                  </Btn>
+                </div>
+              </div>
+
+              <div className="calib-field">
+                <div className="calib-field-head">
+                  <span className="calib-field-label">输出路径</span>
+                </div>
+                <div className="calib-field-control">
+                  <div className="calib-path-wrap">
+                    <Icon name="save" size={14} className="calib-path-icon" />
+                    <input
+                      className="input calib-path-input calib-input-row"
+                      readOnly
+                      value={out}
+                      placeholder="源文件名.calib.srt"
+                      title={out || '留空自动生成：源文件名.calib.srt'}
+                      spellCheck={false}
+                      aria-label="输出字幕路径"
+                      onChange={(event) => setOut(event.target.value)}
+                    />
+                  </div>
+                  <Btn icon="save" disabled={busy} onClick={() => void pickOut()}>
+                    浏览…
+                  </Btn>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="calib-panel" aria-labelledby="calib-sec-options">
+            <header className="calib-panel-head">
+              <div className="calib-panel-heading">
+                <span className="calib-step-no">02</span>
+                <h3 className="calib-panel-title" id="calib-sec-options">
+                  片源与选项
+                </h3>
+              </div>
+            </header>
+
+            <div className="calib-field calib-mode-field">
+              <div className="calib-field-head">
+                <span className="calib-field-label">片源模式</span>
+              </div>
+              <Combo
+                value={modeKey}
+                options={modeOptions.length > 0 ? modeOptions : [{ value: modeKey, label: modeKey }]}
+                onChange={changeMode}
+              />
+            </div>
+
+            <div className="calib-options-block">
+              <div className="calib-field-head">
+                <span className="calib-field-label">校准选项</span>
+              </div>
+              <div className="calib-options-grid">
+                <OptionTile
+                  title="修正英文参考行"
+                  checked={fixEn}
+                  disabled={busy}
+                  onChange={setFixEn}
+                />
+                <OptionTile
+                  title="生成改动对照报告"
+                  checked={report}
+                  disabled={busy}
+                  onChange={setReport}
+                />
+                <OptionTile
+                  title="仅统计术语命中"
+                  checked={statsOnly}
+                  disabled={busy}
+                  onChange={setStatsOnly}
+                />
+                <OptionTile
+                  title="音画证据"
+                  checked={mediaEnabled}
+                  disabled={busy}
+                  onChange={changeMediaEnabled}
+                />
+                <OptionTile
+                  title="集群模式"
+                  checked={clusterEnabled}
+                  disabled={busy}
+                  onChange={changeClusterEnabled}
+                />
+              </div>
+            </div>
+
+            {!clusterReady ? (
+              <div className="calib-inline-note calib-inline-note--warn" role="status">
+                <Icon name="info" size={14} />
+                <span>集群模式已开启，请先在设置页填写集群成员模型。</span>
+              </div>
+            ) : null}
+          </section>
+        </div>
+
+        <section className="calib-panel calib-run-panel" aria-labelledby="calib-sec-run">
+          <header className="calib-panel-head">
+            <div className="calib-panel-heading">
+              <span className="calib-step-no">03</span>
+              <h3 className="calib-panel-title" id="calib-sec-run">
+                运行控制台
+              </h3>
+            </div>
+          </header>
+
+          <div className="calib-flow" aria-label="校准流程">
+            {FLOW_STEPS.map((label, index) => {
+              const state = flowState(index)
+              return (
+                <div key={label} className={`calib-flow-step is-${state}`}>
+                  <span className="calib-flow-node">{state === 'done' ? '✓' : index + 1}</span>
+                  <span className="calib-flow-label">{label}</span>
+                </div>
+              )
+            })}
+          </div>
+
+          <div className="calib-progress-block">
+            <div className="calib-progress-info">
+              <span className="calib-stage-text" id="calibStage" aria-live="polite">
+                {stageText}
+              </span>
+              <span className="calib-progress-pct">
+                {progressActive ? `${Math.round(progress)}%` : '—'}
+              </span>
+            </div>
+            <div id="calibProgress" className="calib-progress-wrap">
+              <Progress value={progressActive ? progress : 0} />
+            </div>
+          </div>
+
+          <div className="calib-facts">
+            <div className="calib-fact" title={modeLabel}>
+              <span className="calib-fact-label">片源模式</span>
+              <span className="calib-fact-value">{modeLabel}</span>
+            </div>
+            <div className="calib-fact">
+              <span className="calib-fact-label">对照报告</span>
+              <span className="calib-fact-value">{report ? '生成 .md' : '不生成'}</span>
+            </div>
+            <div className="calib-fact">
+              <span className="calib-fact-label">输出</span>
+              <span className="calib-fact-value">{statsOnly ? '仅统计命中' : '写入 .srt'}</span>
+            </div>
+          </div>
+
+          {probe && !probe.ok ? (
+            <div className="calib-alert calib-alert--err" role="alert">
+              <Icon name="warning" size={15} />
+              <span>内置 Hermes 内核不可用：{probe.reason ?? '未知原因'}</span>
             </div>
           ) : null}
 
-          <details className="calib-fold">
-            <summary>轮次历史（{lineage.rounds.length}）</summary>
-            <ul>
-              {lineage.rounds.map((round) => (
-                <li key={round.runId}>
-                  {round.round} · {round.status}
-                  {round.forced ? ' · 强制' : ''}
-                  {round.blockerCode ? ` · ${round.blockerCode}` : ''}
-                </li>
-              ))}
-            </ul>
-          </details>
-        </section>
-      ) : null}
-
-      <div className="calib-actions">
-        <Btn icon="history" onClick={workspace.refreshCalib}>
-          刷新
-        </Btn>
-        <Btn
-          icon="sync"
-          disabled={busy || !workspace.hasCalibOutput}
-          onClick={() => void workspace.calibAgain()}
-        >
-          再次校准（二校）
-        </Btn>
-        <Btn
-          primary
-          icon="play"
-          disabled={busy}
-          onClick={() => void workspace.runCalib()}
-        >
-          开始校准
-        </Btn>
-        <Btn
-          icon="document"
-          className="btn-summary"
-          disabled={busy || workspace.summaryBusy}
-          onClick={() => void workspace.runSummary()}
-        >
-          {workspace.summaryBusy ? '总结中…' : '总结'}
-        </Btn>
-        {busy ? (
-          <Btn icon="close" onClick={() => void workspace.calibCancel()}>
-            取消
-          </Btn>
-        ) : null}
-        {workspace.canResumeCalib && !busy ? (
-          <Btn icon="history" onClick={() => void workspace.calibResume()}>
-            从检查点继续
-          </Btn>
-        ) : null}
-      </div>
-
-      {workspace.summaryError ? <p className="field-note">总结失败：{workspace.summaryError}</p> : null}
-
-      {workspace.summary ? (
-        <section className="calib-summary-card" aria-label="发布总结">
-          <h3 className="calib-section">发布总结 · 时间轴 / 标签 / 标题</h3>
-          <p className="field-note">{workspace.summary.title}</p>
-          <p className="dim" style={{ fontSize: 12 }}>
-            标签：{workspace.summary.tags.join(' / ')}
-          </p>
-          <ol className="calib-summary-timeline">
-            {workspace.summary.chapters.map((chapter) => (
-              <li key={chapter.start + chapter.label}>
-                <span className="t">{chapter.start}</span>
-                {chapter.label}
-              </li>
-            ))}
-          </ol>
-          {workspace.summary.warnings.length ? (
-            <p className="field-note">规则提示：{workspace.summary.warnings.join('；')}</p>
-          ) : null}
           <div className="calib-actions">
-            <Btn icon="copy" onClick={() => void workspace.copySummary()}>
-              一键复制
+            <Btn
+              primary
+              icon="play"
+              className="calib-start-btn"
+              disabled={busy || !src || !clusterReady || Boolean(probe && !probe.ok)}
+              title={startBlockedReason}
+              onClick={() => void start()}
+            >
+              开始校准
             </Btn>
-            <Btn icon="folder" onClick={() => void workspace.openSummaryFile()}>
-              打开总结文件
+            <Btn icon="history" disabled={busy} title="刷新内核探测状态" onClick={() => void refresh()}>
+              刷新
+            </Btn>
+            {busy ? (
+              <Btn icon="close" className="calib-cancel-btn" onClick={() => void cancel()}>
+                取消
+              </Btn>
+            ) : null}
+          </div>
+
+          {error ? (
+            <div className="calib-alert calib-alert--err" role="alert">
+              <Icon name="warning" size={15} />
+              <span>{error}</span>
+            </div>
+          ) : null}
+
+          <div className="calib-followups">
+            <span className="calib-followups-label">后续环节</span>
+            <Btn small icon="sync" disabled={!canSecondPass} title={secondPassTitle} onClick={() => void startSecondPass()}>
+              再次校准（二校）
             </Btn>
           </div>
+
+          {doneInfo ? (
+            <section className={`calib-result calib-summary-card is-${resultTone}`} aria-label="校准结果">
+              <div className="calib-result-head">
+                <span className="calib-result-ico" aria-hidden="true">
+                  <Icon name={resultIcon} size={16} />
+                </span>
+                <div className="calib-result-heading">
+                  <h4 className="calib-result-title">{resultTitle}</h4>
+                </div>
+                <span className={`calib-result-tag is-${resultTone}`}>
+                  {STATUS_LABEL[doneInfo.status]}
+                </span>
+              </div>
+
+              {doneInfo.message ? (
+                <p className={`calib-result-msg${doneInfo.status === 'failed' ? ' is-err' : ''}`}>
+                  {doneInfo.message}
+                </p>
+              ) : null}
+
+              <div className="calib-kpis">
+                <div className="calib-kpi">
+                  <span className="calib-kpi-label">改动 cue</span>
+                  <span className="calib-kpi-value">
+                    {typeof doneInfo.changedCues === 'number' ? (
+                      <>
+                        {fmtCount(doneInfo.changedCues)}
+                        <small> / {fmtCount(doneInfo.totalCues)} 条</small>
+                      </>
+                    ) : (
+                      '—'
+                    )}
+                  </span>
+                </div>
+                <div className="calib-kpi">
+                  <span className="calib-kpi-label">结构校验</span>
+                  <span className={`calib-kpi-value is-${verifiedTone}`}>
+                    {doneInfo.verified === true ? '通过' : doneInfo.verified === false ? '未通过' : '—'}
+                  </span>
+                </div>
+                <div className="calib-kpi">
+                  <span className="calib-kpi-label">耗时</span>
+                  <span className="calib-kpi-value">
+                    {doneInfo.durationMs !== undefined ? (doneInfo.durationMs / 1000).toFixed(1) : '—'}
+                    {doneInfo.durationMs !== undefined ? <small> s</small> : null}
+                  </span>
+                </div>
+              </div>
+
+              {doneInfo.status === 'done' || outputShown || doneInfo.reportPath ? (
+                <div className="calib-result-paths">
+                  <div className="calib-path-line">
+                    <span>输出文件</span>
+                    <code title={outputShown}>
+                      {doneInfo.statsOnly
+                        ? '（仅统计模式：未保留输出文件）'
+                        : outputShown || '—'}
+                    </code>
+                  </div>
+                  {doneInfo.reportPath ? (
+                    <div className="calib-path-line">
+                      <span>对照报告</span>
+                      <code title={doneInfo.reportPath}>{doneInfo.reportPath}</code>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {doneInfo.tokens ? (
+                <div className="calib-tokens">
+                  <div className="calib-block-label">Token 用量</div>
+                  <div className="calib-token-grid">
+                    <div>
+                      <span>输入</span>
+                      <b>{fmtCount(doneInfo.tokens.input)}</b>
+                    </div>
+                    <div>
+                      <span>输出</span>
+                      <b>{fmtCount(doneInfo.tokens.output)}</b>
+                    </div>
+                    <div>
+                      <span>缓存读</span>
+                      <b>{fmtCount(doneInfo.tokens.cacheRead)}</b>
+                    </div>
+                    <div>
+                      <span>缓存写</span>
+                      <b>{fmtCount(doneInfo.tokens.cacheWrite)}</b>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+
+              {doneInfo.summary ? (
+                <div className="calib-summary-block">
+                  <div className="calib-block-label">Hermes 摘要</div>
+                  <div className="calib-summary-text">{doneInfo.summary}</div>
+                </div>
+              ) : null}
+
+              {doneInfo.outPath || doneInfo.reportPath ? (
+                <div className="calib-result-actions">
+                  {doneInfo.outPath ? (
+                    <Btn icon="folder" onClick={() => void reveal(doneInfo.outPath ?? '')}>
+                      打开输出目录
+                    </Btn>
+                  ) : null}
+                  {doneInfo.reportPath ? (
+                    <Btn icon="document" onClick={() => void reveal(doneInfo.reportPath ?? '')}>
+                      打开对照报告
+                    </Btn>
+                  ) : null}
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
+          <div className="calib-console">
+            <div className="calib-log-head">
+              <div className="calib-log-heading">
+                <span className="calib-log-glyph" aria-hidden="true">
+                  ›_
+                </span>
+                <div>
+                  <h4 className="calib-log-title">运行日志</h4>
+                  {jobId ? (
+                    <div className="calib-log-sub">
+                      作业 <code>{jobId}</code> · {statusLabel}
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+              <Btn
+                icon="folder"
+                disabled={!doneInfo?.outPath && !doneInfo?.reportPath && !out && !src}
+                title="打开输出目录"
+                onClick={() => void reveal(doneInfo?.outPath || doneInfo?.reportPath || out || src)}
+              >
+                打开输出目录
+              </Btn>
+            </div>
+
+            {logs.length > 0 ? (
+              <div className="calib-log-frame">
+                <LogView entries={logs} height={190} />
+              </div>
+            ) : (
+              <div className="calib-log-empty">
+                <span className="calib-log-empty-glyph" aria-hidden="true">
+                  ›_
+                </span>
+                <span className="calib-log-empty-title">暂无日志</span>
+              </div>
+            )}
+          </div>
         </section>
-      ) : null}
-
-      <div className="calib-style-row">
-        <span>本轮风格：—</span>
-        <span>不动点：—</span>
       </div>
-
-      {busy || workspace.calibProgress > 0 ? (
-        <div className="calib-progress-row">
-          <Progress value={workspace.calibProgress} className="grow" />
-          <span className="dim nowrap" style={{ fontSize: 12 }} id="calibStage">
-            {workspace.calibStage}
-          </span>
-        </div>
-      ) : null}
-
-      {workspace.calibJobId ? (
-        <div className="field-note">
-          作业：{workspace.calibJobId} · 状态：{workspace.calibJobState}
-        </div>
-      ) : null}
-
-      <div className="calib-log-head">
-        <h3 className="calib-log-title">校准日志</h3>
-        <Btn
-          icon="folder"
-          disabled={!workspace.hasCalibOutput && !workspace.calibOut && !workspace.calibSrc}
-          onClick={() => void workspace.openCalibOutputDir()}
-        >
-          打开输出目录
-        </Btn>
-      </div>
-      {workspace.logs.calib.length ? (
-        <LogView entries={workspace.logs.calib} height={170} />
-      ) : (
-        <p className="calib-log-empty">暂无日志 · 开始校准后在这里显示运行记录</p>
-      )}
-
-      <p className="calib-advanced-note">
-        思考 / 联网 / 强度 / 分块 / 输出上限等由设置仓库统一持有，单次作业不覆盖；模型服务见「设置 → 全局 AI」，校准与谱系面板见「设置 → 字幕引擎与校准」。
-      </p>
-    </>
+    </div>
   )
 }

@@ -43,6 +43,7 @@ import type {
   DataRootOperation,
   DataRootSettingsView,
   DirsSettingsView,
+  HermesSettingsView,
   SettingsCapabilities,
   SettingsErrorCode,
   SettingsGetResult,
@@ -60,6 +61,8 @@ import { syncAsrToEngine } from './asr-engine-sync'
 import {
   applySettingsRequest,
   currentSecrets,
+  normalizeClusterModels,
+  MAX_CLUSTER_MODELS,
   readSettingsStore,
   sanitizeAiDiscovered,
   settingsStorePayload
@@ -103,9 +106,14 @@ const CALIB_PATCH_FIELDS = [
   'thinking',
   'webEnabled',
   'reasoningEffort',
-  'agentV3'
+  'agentV3',
+  'modeKey',
+  'mediaEnabled',
+  'clusterEnabled',
+  'clusterModels'
 ] as const
-const TOP_PATCH_FIELDS = ['ai', 'asr', 'dirs', 'calib', 'dataRoot'] as const
+const HERMES_PATCH_FIELDS = ['enabled', 'backgroundReview'] as const
+const TOP_PATCH_FIELDS = ['ai', 'asr', 'dirs', 'calib', 'hermes', 'dataRoot'] as const
 
 /** 可注入依赖：`timeoutMs` 控制原生连通测试的超时。 */
 export interface SettingsServiceDeps {
@@ -501,12 +509,45 @@ function normalizeCalibSection(value: unknown): {
     keys.push('calib.style')
   }
 
-  for (const field of ['thinking', 'webEnabled', 'agentV3'] as const) {
+  for (const field of ['thinking', 'webEnabled', 'agentV3', 'mediaEnabled', 'clusterEnabled'] as const) {
     const item = readBoolean(raw, field, 'calib')
     if (item !== undefined) {
       patch[field] = item
       keys.push('calib.' + field)
     }
+  }
+
+  if ('modeKey' in raw) {
+    const modeKey = readString(raw, 'modeKey', 'calib')
+    const trimmed = (modeKey ?? '').trim()
+    if (!trimmed || trimmed.length > 64) {
+      throw new SettingsRequestError('invalid-patch', 'calib.modeKey 必须是非空字符串（最长 64 字符）。', {
+        issue: 'invalid-value',
+        field: 'calib.modeKey'
+      })
+    }
+    patch.modeKey = trimmed
+    keys.push('calib.modeKey')
+  }
+
+  if ('clusterModels' in raw) {
+    const rawModels = raw.clusterModels
+    if (!Array.isArray(rawModels) || rawModels.some((item) => typeof item !== 'string')) {
+      throw new SettingsRequestError('invalid-patch', 'calib.clusterModels 必须是字符串数组。', {
+        issue: 'invalid-value',
+        field: 'calib.clusterModels'
+      })
+    }
+    const nonEmpty = rawModels.map((item) => item.trim()).filter(Boolean)
+    if (nonEmpty.length > MAX_CLUSTER_MODELS) {
+      throw new SettingsRequestError(
+        'invalid-patch',
+        `calib.clusterModels 最多 ${MAX_CLUSTER_MODELS} 个成员模型。`,
+        { issue: 'invalid-value', field: 'calib.clusterModels' }
+      )
+    }
+    patch.clusterModels = normalizeClusterModels(rawModels)
+    keys.push('calib.clusterModels')
   }
 
   if ('reasoningEffort' in raw) {
@@ -526,6 +567,26 @@ function normalizeCalibSection(value: unknown): {
   return { patch, keys }
 }
 
+function normalizeHermesSection(value: unknown): {
+  patch: Record<string, unknown>
+  keys: string[]
+} | null {
+  const raw = sectionObject(value, 'hermes')
+  if (!raw) return null
+  rejectUnknownFields(raw, 'hermes', HERMES_PATCH_FIELDS)
+  const patch: Record<string, unknown> = {}
+  const keys: string[] = []
+  for (const field of HERMES_PATCH_FIELDS) {
+    const item = readBoolean(raw, field, 'hermes')
+    if (item !== undefined) {
+      patch[field] = item
+      keys.push('hermes.' + field)
+    }
+  }
+  if (!keys.length) return null
+  return { patch, keys }
+}
+
 /** 校验并规范化补丁；未知分区 / 未知字段 / 类型错误都直接拒绝。 */
 function normalizePatch(input: unknown): NormalizedPatch {
   if (!isRecord(input)) {
@@ -536,7 +597,7 @@ function normalizePatch(input: unknown): NormalizedPatch {
     if (!(TOP_PATCH_FIELDS as readonly string[]).includes(section)) {
       throw new SettingsRequestError(
         'invalid-patch',
-        `设置补丁不支持分区：${section}（只允许 ai / asr / dirs / calib / dataRoot）。`,
+        `设置补丁不支持分区：${section}（只允许 ai / asr / dirs / calib / hermes / dataRoot）。`,
         { issue: 'unknown-field', field: section }
       )
     }
@@ -573,6 +634,12 @@ function normalizePatch(input: unknown): NormalizedPatch {
   if (calib) {
     request.calib = calib.patch
     keys.push(...calib.keys)
+  }
+
+  const hermes = normalizeHermesSection(input.hermes)
+  if (hermes) {
+    request.hermes = hermes.patch
+    keys.push(...hermes.keys)
   }
 
   const dataRoot = normalizeDataRootSection(input.dataRoot)
@@ -641,7 +708,16 @@ const CALIB_DEFAULTS: CalibSettingsView = {
   thinking: true,
   webEnabled: true,
   reasoningEffort: 'high',
-  agentV3: false
+  agentV3: false,
+  modeKey: 'bi',
+  mediaEnabled: false,
+  clusterEnabled: false,
+  clusterModels: []
+}
+
+const HERMES_DEFAULTS: HermesSettingsView = {
+  enabled: true,
+  backgroundReview: true
 }
 
 function viewInteger(
@@ -661,6 +737,7 @@ function normalizeCalibView(raw: unknown): CalibSettingsView | undefined {
   if (!isRecord(raw)) return undefined
   const style = migrateCalibStyle(raw.style)
   const effort = migrateCalibEffort(raw.reasoningEffort)
+  const modeKey = stringField(raw, 'modeKey', CALIB_DEFAULTS.modeKey).trim() || CALIB_DEFAULTS.modeKey
   return {
     chunkCues: viewInteger(raw, 'chunkCues', CALIB_DEFAULTS.chunkCues, 20, 1000),
     maxChars: viewInteger(raw, 'maxChars', CALIB_DEFAULTS.maxChars, 1000, 200000),
@@ -668,7 +745,19 @@ function normalizeCalibView(raw: unknown): CalibSettingsView | undefined {
     thinking: booleanField(raw, 'thinking', CALIB_DEFAULTS.thinking),
     webEnabled: booleanField(raw, 'webEnabled', CALIB_DEFAULTS.webEnabled),
     reasoningEffort: effort ?? CALIB_DEFAULTS.reasoningEffort,
-    agentV3: booleanField(raw, 'agentV3', false)
+    agentV3: booleanField(raw, 'agentV3', false),
+    modeKey,
+    mediaEnabled: booleanField(raw, 'mediaEnabled', CALIB_DEFAULTS.mediaEnabled),
+    clusterEnabled: booleanField(raw, 'clusterEnabled', CALIB_DEFAULTS.clusterEnabled),
+    clusterModels: normalizeClusterModels(raw.clusterModels)
+  }
+}
+
+function normalizeHermesView(raw: unknown): HermesSettingsView | undefined {
+  if (!isRecord(raw)) return undefined
+  return {
+    enabled: booleanField(raw, 'enabled', HERMES_DEFAULTS.enabled),
+    backgroundReview: booleanField(raw, 'backgroundReview', HERMES_DEFAULTS.backgroundReview)
   }
 }
 
@@ -789,6 +878,8 @@ function normalizeSnapshot(raw: unknown): SettingsSnapshot | null {
   }
   const calib = normalizeCalibView(raw.calib)
   if (calib) snapshot.calib = calib
+  const hermes = normalizeHermesView(raw.hermes)
+  if (hermes) snapshot.hermes = hermes
   if (dataRoot) snapshot.dataRoot = dataRoot
   return snapshot
 }

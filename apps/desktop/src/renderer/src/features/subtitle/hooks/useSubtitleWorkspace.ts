@@ -10,24 +10,13 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
-import type {
-  CalibAgentEvent,
-  CalibJobState,
-  CalibLineageView,
-  CalibSummaryView
-} from '../../../../../shared/contracts/calib'
-import type {
-  LogLevel,
-  LogScope
-} from '../../../../../shared/contracts/common'
+import type { LogLevel, LogScope } from '../../../../../shared/contracts/common'
 import type { SubtitleApi } from '../../../../../shared/contracts/ipc-api'
 import type {
-  CalibMode,
   CalibModeInfo,
   CueDto,
   FileMeta,
   PickSrtResult,
-  SubtitleSummaryView,
   TranscribeRunResult
 } from '../../../../../shared/contracts/subtitle'
 import type { FeatureConfigApi, FeatureEventsApi, FeatureShellContext } from '../../../app/feature-types'
@@ -50,9 +39,7 @@ import {
   saveTranslatePreferences,
   composeInputIssue as composeIssue,
   checkFfmpeg,
-  loadCalibModes,
-  runCalib as runCalibRequest,
-  runSubtitleSummary as runSummaryRequest,
+  loadCalibModes
   } from '../api'
 import { useSubtitleVoiceprint } from './useSubtitleVoiceprint'
 import type { ComposeInputs, ComposeStatus, SubtitlePaneId, TranslateDraft } from '../types'
@@ -146,8 +133,6 @@ export interface SubtitleWorkspace {
   setTlOptions: Dispatch<SetStateAction<TranslateDraft>>
   trProgress: ProgressState
   tlProgress: ProgressState
-  calibStage: string
-  setCalibStage: Dispatch<SetStateAction<string>>
   logs: Record<LogScope, LogEntry[]>
   busy: Record<'transcribe' | 'translate' | 'calib' | 'compose', boolean>
   modes: CalibModeInfo[]
@@ -157,39 +142,6 @@ export interface SubtitleWorkspace {
   setCalibOut: Dispatch<SetStateAction<string>>
   calibMode: string
   setCalibMode: Dispatch<SetStateAction<string>>
-  calibJobId: string
-  calibJobState: CalibJobState | 'idle'
-  calibProgress: number
-  canResumeCalib: boolean
-  hasCalibOutput: boolean
-  /** 机械校准开关组：fixEn / 报告 / 仅统计 / AI Agent 模式。 */
-  calibFixEn: boolean
-  setCalibFixEn: Dispatch<SetStateAction<boolean>>
-  calibReport: boolean
-  setCalibReport: Dispatch<SetStateAction<boolean>>
-  calibStatsOnly: boolean
-  setCalibStatsOnly: Dispatch<SetStateAction<boolean>>
-  calibAgentMode: boolean
-  setCalibAgentMode: Dispatch<SetStateAction<boolean>>
-  /** 在资源管理器中定位校准输出目录（复用既有 shell:open 通道）。 */
-  openCalibOutputDir: () => Promise<void>
-  /** v3 W7：谱系徽章 / 轮次动作 / 内联总结卡（flag 关或 Host 不可达时为 null，v2 UI 不变）。 */
-  calibLineage: CalibLineageView | null
-  calibSummary: CalibSummaryView | null
-  calibV3Error: string
-  startCalibLineage: (opts?: { forced?: boolean; round?: 'R1' | 'R2' | 'SUMMARY'; resume?: boolean }) => Promise<void>
-  resumeCalibLineage: () => Promise<void>
-  cancelCalibLineage: () => Promise<void>
-  forceRerunCalib: (round: 'R1' | 'R2' | 'SUMMARY') => Promise<void>
-  copyCalibSummary: () => Promise<void>
-  openCalibSummaryFile: () => Promise<void>
-  /** 发布总结（时间轴 / 标签 / 标题）：不依赖校准谱系，直接对源字幕生成。 */
-  summary: SubtitleSummaryView | null
-  summaryBusy: boolean
-  summaryError: string
-  runSummary: () => Promise<void>
-  copySummary: () => Promise<void>
-  openSummaryFile: () => Promise<void>
   composeInputs: ComposeInputs
   setComposeInputs: Dispatch<SetStateAction<ComposeInputs>>
   composeStatus: ComposeStatus
@@ -222,13 +174,6 @@ export interface SubtitleWorkspace {
   customPrompt: string
   saveCustomPrompt: (text: string) => Promise<void>
   runTranslate: () => Promise<void>
-  calibPickIn: () => Promise<void>
-  calibPickOut: () => Promise<void>
-  runCalib: (overrides?: { src?: string; out?: string }) => Promise<void>
-  calibAgain: () => Promise<void>
-  calibCancel: () => Promise<void>
-  calibResume: () => Promise<void>
-  refreshCalib: () => void
   composePick: (kind: 'video' | 'sub' | 'audio') => Promise<void>
   clearComposeAudio: () => void
   runCompose: () => Promise<void>
@@ -283,7 +228,6 @@ export function useSubtitleWorkspace({
   const [customPrompt, setCustomPromptState] = useState(config.values.subtitle?.customPrompt ?? '')
   const [trProgress, setTrProgress] = useState<ProgressState>({ pct: 0, label: '' })
   const [tlProgress, setTlProgress] = useState<ProgressState>({ pct: 0, label: '' })
-  const [calibStage, setCalibStage] = useState('等待校准')
 
   const [logs, setLogs] = useState<Record<LogScope, LogEntry[]>>({
     transcribe: [],
@@ -319,184 +263,7 @@ export function useSubtitleWorkspace({
   const [modes, setModes] = useState<CalibModeInfo[]>([...CALIB_MODES])
   const [calibSrc, setCalibSrc] = useState('')
   const [calibOut, setCalibOut] = useState('')
-  const [calibPrefs] = useState(() => {
-    try {
-      const raw = window.localStorage.getItem('vt.calib.options.v1')
-      if (!raw) return null
-      const parsed = JSON.parse(raw) as Record<string, unknown>
-      return parsed && typeof parsed === 'object' ? parsed : null
-    } catch {
-      return null
-    }
-  })
-  const [calibMode, setCalibMode] = useState(() => (typeof calibPrefs?.mode === 'string' && calibPrefs.mode ? calibPrefs.mode : 'bi'))
-  const [calibFixEn, setCalibFixEn] = useState(() => typeof calibPrefs?.fixEn === 'boolean' ? calibPrefs.fixEn : false)
-  const [calibReport, setCalibReport] = useState(() => typeof calibPrefs?.report === 'boolean' ? calibPrefs.report : true)
-  const [calibStatsOnly, setCalibStatsOnly] = useState(() => typeof calibPrefs?.statsOnly === 'boolean' ? calibPrefs.statsOnly : false)
-  const [calibAgentMode, setCalibAgentMode] = useState(() => typeof calibPrefs?.agentMode === 'boolean' ? calibPrefs.agentMode : false)
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(
-        'vt.calib.options.v1',
-        JSON.stringify({
-          mode: calibMode,
-          fixEn: calibFixEn,
-          report: calibReport,
-          statsOnly: calibStatsOnly,
-          agentMode: calibAgentMode
-        })
-      )
-    } catch {
-      /* 忽略 storage 不可用 */
-    }
-  }, [calibMode, calibFixEn, calibReport, calibStatsOnly, calibAgentMode])
-  const [calibJobId, setCalibJobId] = useState('')
-  const [calibJobState, setCalibJobState] = useState<CalibJobState | 'idle'>('idle')
-  const [calibProgress, setCalibProgress] = useState(0)
-  const [lastCalib, setLastCalib] = useState<{ src: string; out: string } | null>(null)
-  const calibJobRef = useRef<string | null>(null)
-  const calibInputRef = useRef<{ src: string; out: string; roundNo?: number } | null>(null)
-
-  // ---------- v3 W7：谱系徽章 / 轮次动作 / 内联总结 ----------
-  const [calibLineage, setCalibLineage] = useState<CalibLineageView | null>(null)
-  const [calibSummary, setCalibSummary] = useState<CalibSummaryView | null>(null)
-  const [calibV3Error, setCalibV3Error] = useState('')
-  const calibLineageIdRef = useRef<string | null>(null)
-
-  const loadCalibSummary = useCallback(async (lineageId: string) => {
-    const client = window.vt?.calibAgent
-    if (!client) return
-    const result = await client.summary(lineageId)
-    if (result.ok && result.summary) setCalibSummary(result.summary)
-  }, [])
-
-  const refreshCalibLineage = useCallback(async () => {
-    const client = window.vt?.calibAgent
-    if (!client || !calibSrc) {
-      setCalibLineage(null)
-      setCalibSummary(null)
-      return
-    }
-    const result = await client.resolve(calibSrc, calibMode)
-    if (!result.ok || !result.lineage) {
-      // flag 刚补丁生效时 Main 侧 TTL 自刷新可能尚未完成：重试一次再判定回退。
-      await new Promise((resolve) => setTimeout(resolve, 700))
-      const retry = await client.resolve(calibSrc, calibMode)
-      if (!retry.ok || !retry.lineage) {
-        setCalibLineage(null)
-        setCalibSummary(null)
-        setCalibV3Error(retry.error ?? '')
-        return
-      }
-      setCalibV3Error('')
-      setCalibLineage(retry.lineage)
-      calibLineageIdRef.current = retry.lineage.lineageId
-      return
-    }
-    setCalibV3Error('')
-    setCalibLineage(result.lineage)
-    calibLineageIdRef.current = result.lineage.lineageId
-    if (result.lineage.rounds.some((round) => round.round === 'SUMMARY' && round.status === 'done')) {
-      await loadCalibSummary(result.lineage.lineageId)
-    }
-  }, [calibSrc, calibMode, loadCalibSummary])
-
-  useEffect(() => {
-    void refreshCalibLineage()
-  }, [refreshCalibLineage])
-
-  useEffect(() => {
-    if (!calibLineage?.driving) return
-    const lineageId = calibLineage.lineageId
-    const timer = setInterval(() => {
-      void (async () => {
-        const client = window.vt?.calibAgent
-        if (!client) return
-        const result = await client.lineageStatus(lineageId)
-        if (!result.ok || !result.lineage) return
-        setCalibLineage(result.lineage)
-        if (!result.lineage.driving && result.lineage.rounds.some((round) => round.round === 'SUMMARY' && round.status === 'done')) {
-          await loadCalibSummary(lineageId)
-        }
-      })()
-    }, 1500)
-    return () => clearInterval(timer)
-  }, [calibLineage?.driving, calibLineage?.lineageId, loadCalibSummary])
-
-  // v3 W8.4：空闲期 5s 复核谱系——灰度 flag 热切换（设置补丁 / env 撤除）后无需重启，
-  // 面板即回退 v2 或恢复 v3；resolve 失败时 refreshCalibLineage 内部清空 v3 状态。
-  useEffect(() => {
-    if (!calibSrc || calibLineage?.driving) return
-    const timer = setInterval(() => {
-      void refreshCalibLineage()
-    }, 5000)
-    return () => clearInterval(timer)
-  }, [calibSrc, calibLineage?.driving, refreshCalibLineage])
-
-  const startCalibLineage = useCallback(
-    async (opts?: { forced?: boolean; round?: 'R1' | 'R2' | 'SUMMARY'; resume?: boolean }) => {
-      const client = window.vt?.calibAgent
-      if (!client || !calibSrc) return
-      const result = await client.lineage({ sourcePath: calibSrc, mode: calibMode, ...opts })
-      if (result.ok && result.lineage) {
-        setCalibV3Error('')
-        setCalibLineage(result.lineage)
-        calibLineageIdRef.current = result.lineage.lineageId
-      } else {
-        setCalibV3Error(result.error ?? '谱系启动失败')
-      }
-    },
-    [calibSrc, calibMode]
-  )
-
-  const resumeCalibLineage = useCallback(async () => {
-    const client = window.vt?.calibAgent
-    const lineageId = calibLineageIdRef.current
-    if (!client || !lineageId) return
-    const result = await client.lineageResume(lineageId)
-    if (result.ok && result.lineage) setCalibLineage(result.lineage)
-    else setCalibV3Error(result.error ?? '续跑失败')
-  }, [])
-
-  const cancelCalibLineage = useCallback(async () => {
-    const client = window.vt?.calibAgent
-    const lineageId = calibLineageIdRef.current
-    if (!client || !lineageId) return
-    const result = await client.lineageCancel(lineageId)
-    if (result.ok && result.lineage) setCalibLineage(result.lineage)
-  }, [])
-
-  const forceRerunCalib = useCallback(
-    async (round: 'R1' | 'R2' | 'SUMMARY') => {
-      if (!window.confirm(`强制重校 ${round} 将开新版本 run（旧产物保留）。继续？`)) return
-      await startCalibLineage({ forced: true, round })
-    },
-    [startCalibLineage]
-  )
-
-  const copyCalibSummary = useCallback(async () => {
-    if (!calibSummary) return
-    const text = [
-      calibSummary.title,
-      `标签：${calibSummary.tags.join(' / ')}`,
-      `简介：${calibSummary.synopsis}`,
-      '章节：',
-      ...calibSummary.chapters.map((chapter) => `- ${chapter.chapter_title}：${chapter.chapter_digest}`),
-      '分段：',
-      ...calibSummary.segments10.map((segment) => `- ${segment.label}（cue ${segment.startCue + 1}–${segment.endCue}）`)
-    ].join('\n')
-    try {
-      await navigator.clipboard.writeText(text)
-    } catch {
-      setCalibV3Error('复制失败：窗口未聚焦或剪贴板不可用')
-    }
-  }, [calibSummary])
-
-  const openCalibSummaryFile = useCallback(async () => {
-    if (!calibSummary) return
-    const shellClient = (window as unknown as { api?: { shellOpen?: (request: { path: string; reveal: boolean }) => Promise<unknown> } }).api
-    await shellClient?.shellOpen?.({ path: calibSummary.path, reveal: true })
-  }, [calibSummary])
+  const [calibMode, setCalibMode] = useState('bi')
 
   const composeSupported = typeof api.composeRun === 'function'
   const [composeInputs, setComposeInputs] = useState<ComposeInputs>({
@@ -519,7 +286,6 @@ export function useSubtitleWorkspace({
     }))
   }, [])
 
-  // ---------- 发布总结：10 段时间轴 / 10 个标签 / 中文标题 ----------
   /* ---------------- 声纹子域（useSubtitleVoiceprint） ---------------- */
   const {
     voiceprintAutoFilter,
@@ -551,69 +317,6 @@ export function useSubtitleWorkspace({
     pushLog,
     initialAutoFilter: config.values.transcribe?.voiceprintAutoFilter === true
   })
-
-  const [summary, setSummary] = useState<SubtitleSummaryView | null>(null)
-  const [summaryBusy, setSummaryBusy] = useState(false)
-  const [summaryError, setSummaryError] = useState('')
-
-  const runSummary = useCallback(async () => {
-    const src = calibSrc.trim()
-    if (!src) {
-      setSummaryError('请先选择 .srt 字幕文件')
-      pushLog('calib', '总结：请先选择 .srt 字幕文件', 'warn')
-      return
-    }
-    setSummaryBusy(true)
-    setSummaryError('')
-    const name = src.split(/[\\/]/).pop() || src
-    pushLog('calib', `===== 开始生成发布总结：${name} =====`, 'info')
-    const result = await runSummaryRequest(api, src)
-    setSummaryBusy(false)
-    if (!result.ok || !result.summary) {
-      const message = result.error ?? '生成总结失败'
-      setSummaryError(message)
-      pushLog('calib', '[总结失败] ' + message, 'err')
-      return
-    }
-    setSummary(result.summary)
-    pushLog('calib', `[总结] 已生成：${result.summary.path}`, 'ok')
-    if (result.summary.warnings.length) {
-      pushLog('calib', '[总结提示] ' + result.summary.warnings.join('；'), 'warn')
-    }
-  }, [api, calibSrc, pushLog])
-
-  const copySummary = useCallback(async () => {
-    if (!summary) return
-    const text = [
-      `标题：${summary.title}`,
-      `标签：${summary.tags.join(' / ')}`,
-      '时间轴：',
-      ...summary.chapters.map((chapter) => `${chapter.start}  ${chapter.label}`)
-    ].join('\n')
-    try {
-      await navigator.clipboard.writeText(text)
-      pushLog('calib', '[总结] 已复制到剪贴板', 'ok')
-    } catch {
-      pushLog('calib', '[总结] 复制失败：窗口未聚焦或剪贴板不可用', 'warn')
-    }
-  }, [pushLog, summary])
-
-  const openSummaryFile = useCallback(async () => {
-    if (!summary) return
-    try {
-      // 与校准总结卡同口径：shell:open 归 library 平面，SubtitleApi 类型里没有，走壳层注入。
-      const shellClient = (window as unknown as { api?: { shellOpen?: (request: { path: string; reveal: boolean }) => Promise<unknown> } }).api
-      await shellClient?.shellOpen?.({ path: summary.path, reveal: true })
-    } catch (error) {
-      pushLog('calib', '[总结] 打开文件失败：' + (error as Error).message, 'err')
-    }
-  }, [pushLog, summary])
-
-  // 换源字幕即作废旧总结：旧时间轴贴到新片子上就是错物料。
-  useEffect(() => {
-    setSummary(null)
-    setSummaryError('')
-  }, [calibSrc])
 
   /**
    * 初值对齐：设置页「转录模型来源 / 识别语言」与字幕页命令栏是同一份真值
@@ -792,8 +495,6 @@ export function useSubtitleWorkspace({
           pct: payload.pct,
           label: payload.label
         }))
-      } else {
-        setCalibStage(payload.label)
       }
     })
     return () => {
@@ -801,297 +502,6 @@ export function useSubtitleWorkspace({
       offProgress()
     }
   }, [events, pushLog])
-
-  // CalibAgent 事件：只接受当前作业，完成/失败/取消时收口 busy。
-  // 渲染进程崩溃重载后，先向主进程查询进行中的校准作业并恢复界面状态。
-  useEffect(() => {
-    const client = window.vt?.calibAgent
-    if (!client) return
-    let alive = true
-    const nonTerminalEvents = new Set([
-      'job.started',
-      'stage',
-      'step',
-      'propose',
-      'reasoning',
-      'commit',
-      'validation',
-      'consistency',
-      'resumed'
-    ])
-    void client
-      .status()
-      .then((result) => {
-        if (!alive || !result.ok || !Array.isArray(result.jobs)) return
-        if (calibJobRef.current) return
-        const active = result.jobs
-          .filter((job) => job.state === 'queued' || job.state === 'running' || job.state === 'cancelling')
-          .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0]
-        // 失败作业也接管：保留 jobId，面板才能显示“从检查点继续”并从同一作业续跑。
-        const failed = active
-          ? undefined
-          : result.jobs
-              .filter((job) => job.state === 'failed')
-              .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0]
-        const picked = active ?? failed
-        if (!picked) return
-        calibJobRef.current = picked.jobId
-        calibInputRef.current = {
-          src: picked.sourcePath || '',
-          out: picked.outputPath || '',
-          roundNo: picked.roundNo
-        }
-        setCalibAgentMode(true)
-        setCalibJobId(picked.jobId)
-        setCalibJobState(picked.state)
-        setCalibStage(picked.stage || (active ? '后台校准进行中' : '上次校准失败，可从检查点继续'))
-        const pct =
-          picked.chunks > 0
-            ? Math.min(95, Math.max(10, Math.round((picked.commits / picked.chunks) * 95)))
-            : 10
-        setCalibProgress(pct)
-        if (picked.sourcePath) setCalibSrc((current) => current || picked.sourcePath)
-        if (picked.outputPath) setCalibOut((current) => current || picked.outputPath || '')
-        if (picked.mode) setCalibMode((current) => current || picked.mode)
-        setBusy((previous) => ({ ...previous, calib: Boolean(active) }))
-        pushLog(
-          'calib',
-          active
-            ? `[恢复] 已接管后台进行中的校准任务：${active.jobId}`
-            : `[恢复] 已接管上次失败的校准任务：${picked.jobId}（可从检查点继续）`,
-          'info'
-        )
-      })
-      .catch(() => {
-        // 静默忽略恢复查询失败，不影响手动发起新任务。
-      })
-    const offEvent = client.onEvent((event: CalibAgentEvent) => {
-      if (!calibJobRef.current && event.jobId && nonTerminalEvents.has(event.type)) {
-        calibJobRef.current = event.jobId
-        setCalibAgentMode(true)
-        setCalibJobId(event.jobId)
-        setCalibJobState('running')
-        setBusy((previous) => ({ ...previous, calib: true }))
-        pushLog('calib', `[恢复] 已从事件流接管后台校准任务：${event.jobId}`, 'info')
-      }
-      if (event.jobId !== calibJobRef.current) return
-      if (event.type === 'stage') {
-        const stage = event.state || '处理中'
-        const data = (event.data ?? {}) as { phase?: string; ok?: boolean; added?: number; skipped?: number; conflicts?: number; error?: string }
-        if (stage === 'SCRIPT_SYNC' && data.phase === 'scriptSyncDone') {
-          pushLog(
-            'calib',
-            data.ok
-              ? `[脚本回灌] 新增 ${data.added ?? 0} 条 · 跳过 ${data.skipped ?? 0} 条 · 冲突 ${data.conflicts ?? 0} 条`
-              : `[脚本回灌] 失败：${data.error ?? '未知错误'}`,
-            data.ok ? 'info' : 'warn'
-          )
-          return
-        }
-        setCalibStage(stage)
-        pushLog('calib', `[阶段] ${stage}`, 'dim')
-        return
-      }
-      if (event.type === 'reasoning') {
-        const data = (event.data ?? {}) as { text?: string; thinking?: boolean; fallback?: boolean }
-        if (data.fallback) {
-          pushLog('calib', '[思考] 端点不接受思考参数（enable_thinking），本次已退回普通调用', 'warn')
-          return
-        }
-        const text = String(data.text || '').trim()
-        if (!text) return
-        // 思考链可能很长：日志按行压缩，最多 6 行 / 600 字，避免刷掉阶段日志。
-        const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
-        const preview = lines.slice(0, 6).join(' / ').slice(0, 600)
-        const more = lines.length > 6 || text.length > 600 ? ' …' : ''
-        pushLog('calib', `[思考] ${preview}${more}`, 'dim')
-        return
-      }
-      if (event.type === 'step') {
-        const step = event.state || ''
-        if (step === 'plan.cache') {
-          const data = (event.data ?? {}) as {
-            action?: string
-            prefixTokens?: number
-            dynamicReserve?: number
-            cues?: number
-            chunks?: number
-          }
-          const tokens = typeof data.prefixTokens === 'number' ? `前缀 ${data.prefixTokens} tokens` : ''
-          const reserve = typeof data.dynamicReserve === 'number' ? ` · 预留 ${data.dynamicReserve}` : ''
-          const scope =
-            typeof data.cues === 'number' || typeof data.chunks === 'number'
-              ? ` · ${data.cues ?? 0} 条 / ${data.chunks ?? 0} 块`
-              : ''
-          const detail = [tokens, reserve, scope].join('')
-          pushLog('calib', `[缓存] ${data.action || 'init'}${detail ? ` · ${detail.replace(/^ · /, '')}` : ''}`, 'dim')
-          return
-        }
-        if (step === 'chunk.propose.started') {
-          const data = (event.data ?? {}) as { window?: { start?: number; size?: number }; worker?: number }
-          const worker = typeof data.worker === 'number' ? `worker ${data.worker}` : ''
-          const win =
-            data.window && typeof data.window.start === 'number' && typeof data.window.size === 'number'
-              ? `窗口 ${data.window.start + 1}–${data.window.start + data.window.size}`
-              : ''
-          const meta = [worker, win].filter(Boolean).join('，')
-          pushLog('calib', `[提议] ${event.chunkId || ''} 开始${meta ? `（${meta}）` : ''}`, 'dim')
-          return
-        }
-        if (step === 'chunk.propose.finished') {
-          const data = (event.data ?? {}) as {
-            ok?: boolean
-            changes?: number
-            error?: string
-            cacheHit?: boolean
-            fastPath?: boolean
-            budgetSkipped?: boolean
-          }
-          if (data.fastPath) {
-            pushLog('calib', `[提议] ${event.chunkId || ''} 快路径跳过（0 改动）`, 'dim')
-            return
-          }
-          if (data.budgetSkipped) {
-            pushLog('calib', `[提议] ${event.chunkId || ''} 预算耗尽跳过`, 'warn')
-            return
-          }
-          if (data.ok) {
-            const hit = data.cacheHit ? ' · 命中缓存' : ''
-            pushLog('calib', `[提议] ${event.chunkId || ''} 完成（改动 ${data.changes ?? 0} 条${hit}）`, 'info')
-            return
-          }
-          pushLog('calib', `[提议] ${event.chunkId || ''} 失败：${data.error ?? '未知错误'}`, 'warn')
-          return
-        }
-        return
-      }
-      if (event.type === 'propose') {
-        const data = (event.data ?? {}) as {
-          proposed?: number
-          model?: string
-          termHits?: number
-          evidence?: { candidates?: number; kbHits?: number; webHits?: number; unresolved?: number } | null
-        }
-        const model = data.model ? `模型 ${data.model}` : '模型调用'
-        const kb = data.termHits ? `术语库命中 ${data.termHits} 条` : '术语库 0 命中'
-        const ev = data.evidence
-          ? ` · 证据 ${data.evidence.candidates ?? 0} 词（库 ${data.evidence.kbHits ?? 0}/网 ${data.evidence.webHits ?? 0}/悬空 ${data.evidence.unresolved ?? 0}）`
-          : ''
-        pushLog('calib', `[提议] ${event.chunkId || ''} · ${model} · ${kb}${ev} · 改动 ${data.proposed ?? 0} 条`, 'info')
-        return
-      }
-      if (event.type === 'commit') {
-        setCalibProgress((previous) => Math.min(95, Math.max(previous + 5, 10)))
-        pushLog('calib', `[提交] ${event.chunkId || '已完成一块'}`, 'info')
-        return
-      }
-      if (event.type === 'validation') {
-        pushLog('calib', `[校验] ${event.chunkId || '通过'}`, 'dim')
-        return
-      }
-      if (event.type === 'consistency') {
-        const data = (event.data ?? {}) as {
-          phase?: string
-          findings?: number
-          repairedChunks?: number
-          repairedCues?: number
-          unresolved?: number
-          skipped?: string
-        }
-        if (data.skipped) {
-          pushLog('calib', `[一致性] 跳过：${data.skipped}`, 'dim')
-          return
-        }
-        if (data.phase === 'commit') {
-          pushLog('calib', `[一致性] 修补提交 ${event.chunkId || ''}`, 'info')
-          return
-        }
-        if (data.phase === 'validate') return
-        if (data.phase === 'propose') return
-        const unresolved = data.unresolved ? ` · 仍存 ${data.unresolved} 处` : ''
-        if (data.phase === 'audit') {
-          const terms = (data as { termsFindings?: number }).termsFindings ?? 0
-          const omission = (data as { omissionFindings?: number }).omissionFindings ?? 0
-          pushLog(
-            'calib',
-            `[审计] 名词残留 ${terms} 处 · 疑似漏译 ${omission} 处 · 修补 ${data.repairedChunks ?? 0} 块 / ${data.repairedCues ?? 0} 条${unresolved}`,
-            data.unresolved ? 'warn' : 'info'
-          )
-          return
-        }
-        pushLog('calib', `[一致性] 发现问题 ${data.findings ?? 0} 处 · 修补 ${data.repairedChunks ?? 0} 块 / ${data.repairedCues ?? 0} 条${unresolved}`, data.unresolved ? 'warn' : 'info')
-        return
-      }
-      if (event.type === 'job.done') {
-        const report = (event.data?.report ?? {}) as {
-          outputPath?: string
-          changedCues?: number
-          cueCount?: number
-          coverage?: { checkedChunks?: number; totalChunks?: number; checkedCues?: number; totalCues?: number }
-          audit?: { termsFindings?: number; omissionFindings?: number; unresolved?: number }
-        }
-        if (report.coverage) {
-          const coverage = report.coverage
-          // 轮次以作业自证为准：输入是原始源就是一校，[二校] 不能写死。
-          const roundLabel = (calibInputRef.current?.roundNo ?? 1) >= 2 ? '二校' : '一校'
-          pushLog(
-            'calib',
-            `[${roundLabel}] 全片 ${coverage.checkedChunks ?? 0}/${coverage.totalChunks ?? 0} 块 · ${coverage.checkedCues ?? 0}/${coverage.totalCues ?? 0} cue 已逐句核查`
-          )
-        }
-        if (report.audit && ((report.audit.termsFindings ?? 0) > 0 || (report.audit.omissionFindings ?? 0) > 0)) {
-          pushLog(
-            'calib',
-            `[审计] 名词残留 ${report.audit.termsFindings ?? 0} · 疑似漏译 ${report.audit.omissionFindings ?? 0} · 未决 ${report.audit.unresolved ?? 0}`,
-            report.audit.unresolved ? 'warn' : 'info'
-          )
-        }
-        const input = calibInputRef.current
-        const out = typeof report.outputPath === 'string' ? report.outputPath : input?.out || ''
-        if (input?.src) setLastCalib({ src: input.src, out })
-        setCalibJobState('done')
-        setCalibProgress(100)
-        setCalibStage(`校准完成：改动 ${report.changedCues ?? 0} 处 / ${report.cueCount ?? 0} 条`)
-        setBusy((previous) => ({ ...previous, calib: false }))
-        pushLog('calib', `[完成] ${out || '输出已生成'}`, 'ok')
-        // 校准完直接把产物载入字幕表：否则界面仍显示源字幕，看起来像「什么都没变」。
-        if (out) {
-          void readSubtitlePath(api, out)
-            .then((result) => {
-              if (!result?.ok) {
-                pushLog('calib', `[载入失败] ${result?.error || out}`, 'warn')
-                return
-              }
-              applyTranslateFile(result)
-              pushLog('calib', `[载入] 已载入校准产物：${out}`, 'ok')
-            })
-            .catch((error: unknown) => {
-              pushLog('calib', `[载入失败] ${error instanceof Error ? error.message : String(error)}`, 'warn')
-            })
-        }
-        return
-      }
-      if (event.type === 'job.failed') {
-        const message = String(event.data?.error || '作业失败')
-        setCalibJobState('failed')
-        setCalibProgress(0)
-        setCalibStage('失败：' + message)
-        setBusy((previous) => ({ ...previous, calib: false }))
-        pushLog('calib', '[错误] ' + message, 'err')
-        return
-      }
-      if (event.type === 'job.cancelled') {
-        setCalibJobState('cancelled')
-        setCalibStage('已取消')
-        setBusy((previous) => ({ ...previous, calib: false }))
-        pushLog('calib', '[取消] 作业已停止；可从检查点恢复。', 'warn')
-      }
-    })
-    return () => {
-      alive = false
-      offEvent()
-    }
-  }, [pushLog])
 
   // 片源模式 + ffmpeg 自检；服务失败只记录，不阻止页面。
   useEffect(() => {
@@ -1331,7 +741,6 @@ export function useSubtitleWorkspace({
         return false
       }
       setCalibSrc(first)
-      setCalibStage('已选择：' + (first.split(/[\\/]/).pop() || first))
       pushLog('calib', `[拖入] ${first}`, 'info')
       return true
     }
@@ -1575,222 +984,6 @@ export function useSubtitleWorkspace({
     }
   }
 
-  const calibPickIn = async (): Promise<void> => {
-    const result = await pickSubtitleFile(api, { title: '选择要校准的 .srt 字幕' })
-    if (!result.ok || result.canceled || !result.path) return
-    setCalibSrc(result.path)
-    setCalibStage('已选择：' + (result.name || ''))
-  }
-
-  const calibPickOut = async (): Promise<void> => {
-    const result = await saveSubtitleFile(api, {
-      title: '选择校准输出位置',
-      suggestedName: 'subtitle.calib.srt'
-    })
-    if (result.ok && result.path) setCalibOut(result.path)
-  }
-
-  const runCalib = async (overrides?: { src?: string; out?: string }): Promise<void> => {
-    const src = overrides?.src ?? calibSrc.trim()
-    const out = overrides?.out ?? calibOut.trim()
-    if (!src) {
-      pushLog('calib', '请先选择 .srt 字幕文件', 'warn')
-      return
-    }
-
-    // AI Agent 模式：走 CalibAgent 托管工作流；否则走机械校准 calibRun 通道。
-    if (!calibAgentMode) {
-      setBusy((previous) => ({ ...previous, calib: true }))
-      setCalibJobState('queued')
-      setCalibProgress(5)
-      setCalibStage('机械校准中…')
-      pushLog('calib', `===== 开始机械校准（模式 ${calibMode}）=====`, 'info')
-      try {
-        const result = await runCalibRequest(api, {
-          src,
-          ...(out ? { out } : {}),
-          mode: calibMode as CalibMode,
-          fixEn: calibFixEn,
-          report: calibReport,
-          statsOnly: calibStatsOnly,
-          ai: false
-        })
-        if (!result.ok) {
-          throw new Error(result.error || '校准失败')
-        }
-        const produced = result.out || out
-        if (produced) setLastCalib({ src, out: produced })
-        setCalibJobState('done')
-        setCalibProgress(100)
-        setCalibStage(
-          result.statsOnly
-            ? `仅统计完成：命中 ${Object.values(result.hits || {}).reduce((a, b) => a + b, 0)} 处`
-            : `校准完成：改动 ${result.changes ?? 0} 处`
-        )
-        pushLog('calib', `[完成] ${produced || '输出已生成'}`, 'ok')
-      } catch (error) {
-        setCalibJobState('failed')
-        setCalibProgress(0)
-        setCalibStage('失败')
-        pushLog('calib', '[错误] ' + (error as Error).message, 'err')
-      } finally {
-        setBusy((previous) => ({ ...previous, calib: false }))
-      }
-      return
-    }
-
-    const client = window.vt?.calibAgent
-    if (!client) {
-      setCalibStage('失败：宿主未提供 CalibAgent')
-      pushLog('calib', '[错误] 宿主未提供 window.vt.calibAgent；本次未执行。', 'err')
-      return
-    }
-
-    setBusy((previous) => ({ ...previous, calib: true }))
-    setCalibJobState('queued')
-    setCalibProgress(5)
-    setCalibStage('提交作业…')
-    pushLog('calib', `===== 开始校准（CalibAgent / 模式 ${calibMode}）=====`, 'info')
-
-    try {
-      const result = await client.start({
-        sourcePath: src,
-        mode: calibMode,
-        ...(out ? { outPath: out } : {})
-      })
-      if (!result.ok || !result.job) {
-        throw new Error(result.error || 'CalibAgent 未返回作业')
-      }
-      calibJobRef.current = result.job.jobId
-      calibInputRef.current = {
-        src,
-        out: result.job.outputPath || out,
-        roundNo: result.job.roundNo ?? 1
-      }
-      setCalibJobId(result.job.jobId)
-      setCalibJobState(result.job.state)
-      setCalibStage(result.job.stage || '已提交')
-      setCalibProgress(result.job.state === 'done' ? 100 : 10)
-      pushLog('calib', `[作业] ${result.job.jobId}`, 'dim')
-      if ((result.job.roundNo ?? 1) > 1) {
-        pushLog(
-          'calib',
-          `[轮次] 第 ${result.job.roundNo} 轮（二校）：输入已是校准产物，从它起步复查残留，不重跑一校`,
-          'info'
-        )
-      }
-      if (result.job.outputPath) pushLog('calib', `[输出] ${result.job.outputPath}`, 'dim')
-    } catch (error) {
-      setCalibJobState('failed')
-      setCalibProgress(0)
-      setCalibStage('失败')
-      setBusy((previous) => ({ ...previous, calib: false }))
-      pushLog('calib', '[错误] ' + (error as Error).message, 'err')
-    }
-  }
-
-  /** 打开输出所在目录：优先成品路径，其次输出框 / 输入框；复用 shell:open 定位。 */
-  const openCalibOutputDir = async (): Promise<void> => {
-    const target = (lastCalib?.out || calibOut.trim() || calibSrc.trim()).replace(/[\\/]\s*$/, '')
-    if (!target) {
-      pushLog('calib', '还没有可打开的输出目录', 'warn')
-      return
-    }
-    const dir = target.replace(/[\\/][^\\/]*$/, '')
-    const shellClient = window.vt as unknown as { shellOpen?: (request: { path: string; reveal: boolean }) => Promise<unknown> }
-    if (typeof shellClient?.shellOpen !== 'function') {
-      pushLog('calib', '宿主未提供 shell:open 通道；无法打开目录。', 'err')
-      return
-    }
-    try {
-      // reveal=false 才是「打开这个目录」；reveal=true 会在上一级里选中它。
-      await shellClient.shellOpen({ path: dir, reveal: false })
-      pushLog('calib', `[目录] ${dir}`, 'dim')
-    } catch (error) {
-      pushLog('calib', '[错误] 打开目录失败：' + (error as Error).message, 'err')
-    }
-  }
-
-  const calibCancel = async (): Promise<void> => {
-    const client = window.vt?.calibAgent
-    const jobId = calibJobRef.current
-    if (!client || !jobId) {
-      pushLog('calib', '当前没有可取消的校准作业', 'warn')
-      return
-    }
-    try {
-      const result = await client.cancel(jobId)
-      if (!result.ok) throw new Error(result.error || '取消失败')
-      if (result.job) setCalibJobState(result.job.state)
-      setCalibStage('取消中…')
-      pushLog('calib', '[取消] 已请求停止，等待工作流在下一个状态边界退出。', 'warn')
-    } catch (error) {
-      pushLog('calib', '[错误] ' + (error as Error).message, 'err')
-    }
-  }
-
-  const calibResume = async (): Promise<void> => {
-    const client = window.vt?.calibAgent
-    const jobId = calibJobRef.current
-    if (!client || !jobId) {
-      pushLog('calib', '当前没有可恢复的校准作业', 'warn')
-      return
-    }
-    setBusy((previous) => ({ ...previous, calib: true }))
-    setCalibProgress(5)
-    setCalibStage('恢复作业…')
-    try {
-      const result = await client.resume(jobId)
-      if (!result.ok) throw new Error(result.error || '恢复失败')
-      if (result.job) {
-        setCalibJobState(result.job.state)
-        setCalibStage(result.job.stage || '恢复中')
-      }
-      pushLog('calib', '[恢复] 从最近检查点继续。', 'info')
-    } catch (error) {
-      setBusy((previous) => ({ ...previous, calib: false }))
-      pushLog('calib', '[错误] ' + (error as Error).message, 'err')
-    }
-  }
-
-  const calibAgain = async (): Promise<void> => {
-    if (!lastCalib) {
-      pushLog('calib', '请先完成一次校准，再进行二次校准。', 'warn')
-      return
-    }
-    // 二校 = 从一校产物起步：不回到原始源重跑一校（那会把已采纳的改动整段重做），
-    // 也不覆盖一校稿本身；主进程按产物后缀判定轮次并落到 <根名>.calib2.srt。
-    pushLog('calib', `[二校] 起点：${lastCalib.out}`, 'info')
-    await runCalib({ src: lastCalib.out })
-  }
-
-  const refreshCalib = (): void => {
-    const client = window.vt?.calibAgent
-    const jobId = calibJobRef.current
-    if (!client || !jobId) {
-      setCalibStage('已就绪')
-      pushLog('calib', '已刷新校准面板', 'dim')
-      return
-    }
-    void client
-      .status(jobId)
-      .then((result) => {
-        if (!result.ok || !result.job) return
-        setCalibJobState(result.job.state)
-        setCalibStage(result.job.stage || '已就绪')
-        if (result.job.state === 'done') {
-          setCalibProgress(100)
-          if (result.job.outputPath) {
-            setLastCalib({ src: result.job.sourcePath, out: result.job.outputPath })
-          }
-        }
-      })
-      .catch((error: unknown) => {
-        pushLog('calib', '[错误] ' + (error as Error).message, 'err')
-      })
-    pushLog('calib', '已查询校准作业状态', 'dim')
-  }
-
   const setComposeOut = (value: string): void => {
     setComposeInputs((previous) => ({ ...previous, out: value }))
   }
@@ -1943,8 +1136,6 @@ export function useSubtitleWorkspace({
     setTlOptions,
     trProgress,
     tlProgress,
-    calibStage,
-    setCalibStage,
     logs,
     busy,
     modes,
@@ -1954,35 +1145,6 @@ export function useSubtitleWorkspace({
     setCalibOut,
     calibMode,
     setCalibMode,
-    calibJobId,
-    calibJobState,
-    calibProgress,
-    canResumeCalib: calibJobState === 'cancelled' || calibJobState === 'failed',
-    hasCalibOutput: Boolean(lastCalib),
-    calibFixEn,
-    setCalibFixEn,
-    calibReport,
-    setCalibReport,
-    calibStatsOnly,
-    setCalibStatsOnly,
-    calibAgentMode,
-    setCalibAgentMode,
-    openCalibOutputDir,
-    calibLineage,
-    calibSummary,
-    calibV3Error,
-    startCalibLineage,
-    resumeCalibLineage,
-    cancelCalibLineage,
-    forceRerunCalib,
-    copyCalibSummary,
-    openCalibSummaryFile,
-    summary,
-    summaryBusy,
-    summaryError,
-    runSummary,
-    copySummary,
-    openSummaryFile,
     composeInputs,
     setComposeInputs,
     composeStatus,
@@ -2010,13 +1172,6 @@ export function useSubtitleWorkspace({
     customPrompt,
     saveCustomPrompt,
     runTranslate,
-    calibPickIn,
-    calibPickOut,
-    runCalib,
-    calibAgain,
-    calibCancel,
-    calibResume,
-    refreshCalib,
     composePick,
     clearComposeAudio,
     runCompose

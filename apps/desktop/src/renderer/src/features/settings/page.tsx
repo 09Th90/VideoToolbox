@@ -392,6 +392,7 @@ export function SettingsFeaturePage({
               {entry === 'subtitle' ? (
                 <>
                   {groupOf('calib') ? renderGroupCard(groupOf('calib')!) : null}
+                  {groupOf('hermes') ? renderGroupCard(groupOf('hermes')!) : null}
                   {groupOf('translate') ? renderGroupCard(groupOf('translate')!) : null}
                   <SyncSection config={config} service={service} />
                 </>

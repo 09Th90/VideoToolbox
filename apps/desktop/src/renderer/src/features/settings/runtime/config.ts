@@ -21,7 +21,9 @@ import type {
 import type { SettingsField, SettingsValue } from '../schema/types'
 import {
   isCalibKey,
+  isHermesKey,
   readCalibSnapshotValue,
+  readHermesSnapshotValue,
   toCalibPatchValue,
   validateCalibValue
 } from './calib'
@@ -78,6 +80,9 @@ export function readSnapshotValue(
     // 旧宿主没有 calib 段时返回 undefined，界面用分片默认值并标注「等待 R4-02」。
     // 传完整 key（calib.xxx）：calib 适配层按 canonical 键分派字段，裸字段名永远匹配不上。
     return readCalibSnapshotValue(snapshot, key)
+  }
+  if (partition === 'hermes') {
+    return readHermesSnapshotValue(snapshot, key)
   }
   return undefined
 }
@@ -236,7 +241,7 @@ export function buildSettingsPatch(
   migrations?: Record<string, boolean>,
   clears?: Record<string, boolean>
 ): SettingsPatch | null {
-  type PatchScalar = SettingsValue | number
+  type PatchScalar = SettingsValue | number | string[]
   const patch: Record<string, Record<string, PatchScalar>> = {}
   let dataRoot: SettingsPatch['dataRoot']
 
@@ -306,6 +311,11 @@ export function validateSettingsFields(
 ): string | null {
   for (const field of fields) {
     if (routeOfKey(field.key) !== 'settings') continue
+    if (isHermesKey(field.key)) {
+      const value = draft[field.key] ?? field.defaultValue
+      if (typeof value !== 'boolean') return `${field.label}：必须是布尔值`
+      continue
+    }
     if (!isCalibKey(field.key)) continue
     const value = draft[field.key] ?? field.defaultValue
     const issue = validateCalibValue(field.key, value)
