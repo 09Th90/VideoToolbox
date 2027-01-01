@@ -81,10 +81,10 @@ features/subtitle/
 
 ### 字幕校准
 
-- 保留旧控件与 DOM id：`calibAiNote / calibStage / calibProgress`。
+- 保留 DOM id：`calibAiNote / calibStage / calibProgress`（`#calibAiNote` 现挂在「内置 Hermes 内核不可用」告警框上，仅内核不可用时渲染）。
 - 运行级开关（片源模式、fix-en、报告、仅统计、AI）留在本页；六项参数（每块条数 / 字符预算 / 风格 / 思考 / 联网 / 强度）只由设置页「AI 校准（Python）」持有。
 - 本卡没有测试按钮；calib 六字段保存只走 `settings:patch`，`config.save` 0 次。
-- AI 开关打开时仍显示 `#calibAiNote`，与旧 UI 冒烟兼容。
+- 页头（图标 / CALIBRATION WORKSPACE 眉题 / 字幕校准标题 / 未开始状态胶囊 / Hermes 内核就绪行）已移除；内核就绪不常驻显示，仅不可用时在 03 运行控制台以告警提示。
 
 ### 字幕合成（新增）
 

@@ -324,23 +324,7 @@ export function CalibPane({
 
   const running = busy || jobStatus === 'running'
   const progressActive = running || progress > 0
-  const statusKey: Tone =
-    jobStatus === 'done'
-      ? doneInfo?.verified === false
-        ? 'warn'
-        : 'ok'
-      : jobStatus === 'failed'
-        ? 'err'
-        : jobStatus === 'cancelled'
-          ? 'warn'
-          : busy
-            ? 'run'
-            : 'idle'
   const statusLabel = busy ? '运行中' : STATUS_LABEL[jobStatus]
-
-  const probeState = probe == null ? 'wait' : probe.ok ? 'ok' : 'err'
-  const kernelText =
-    probe == null ? '正在检测内核…' : probe.ok ? 'Hermes 内核就绪' : 'Hermes 内核不可用'
 
   // 阶段条：按主进程推送的 progress 阈值映射四个节点
   const flowIndex = progress >= 97 ? 3 : progress >= 90 ? 2 : progress >= 15 ? 1 : 0
@@ -407,40 +391,6 @@ export function CalibPane({
 
   return (
     <div className="calib-wb calib-page">
-      <header className="calib-hero">
-        <div className="calib-hero-main">
-          <span className="calib-hero-mark" aria-hidden="true">
-            <Icon name="document" size={21} />
-          </span>
-          <div className="calib-hero-copy">
-            <div className="calib-hero-eyebrow">CALIBRATION WORKSPACE · HERMES AGENT</div>
-            <h2 className="calib-hero-title">字幕校准</h2>
-          </div>
-        </div>
-        <div className="calib-hero-side">
-          <span className={`calib-status is-${statusKey}`} aria-live="polite">
-            <i className="calib-status-dot" />
-            {statusLabel}
-          </span>
-          <div className="calib-kernel-line" id="calibAiNote" title={probe?.version || undefined}>
-            <i className={`calib-kernel-dot is-${probeState}`} />
-            <span>{kernelText}</span>
-            {probe?.ok && typeof probe.kbConfirmed === 'number' ? (
-              <>
-                <span className="calib-kernel-sep">·</span>
-                <span>校准库 {fmtCount(probe.kbConfirmed)} 条</span>
-              </>
-            ) : null}
-            {probe?.ok && typeof probe.wikiPages === 'number' ? (
-              <>
-                <span className="calib-kernel-sep">·</span>
-                <span>知识库 {probe.wikiPages} 篇</span>
-              </>
-            ) : null}
-          </div>
-        </div>
-      </header>
-
       <div className="calib-grid">
         <div className="calib-col">
           <section className="calib-panel" aria-labelledby="calib-sec-files">
@@ -624,7 +574,7 @@ export function CalibPane({
           </div>
 
           {probe && !probe.ok ? (
-            <div className="calib-alert calib-alert--err" role="alert">
+            <div className="calib-alert calib-alert--err" role="alert" id="calibAiNote">
               <Icon name="warning" size={15} />
               <span>内置 Hermes 内核不可用：{probe.reason ?? '未知原因'}</span>
             </div>
