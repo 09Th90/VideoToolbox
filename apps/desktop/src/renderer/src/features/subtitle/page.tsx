@@ -98,7 +98,12 @@ export function SubtitleFeaturePage({
             <div className={`seg-pane${workspace.pane === 'calib' ? ' active' : ''}`} id="pane-calib">
               <div className="tab-scroll">
                 <div className="tab-stack">
-                  <CalibPane workspace={workspace} api={api} />
+                  <CalibPane
+                    workspace={workspace}
+                    api={api}
+                    events={events}
+                    active={Boolean(active) && workspace.pane === 'calib'}
+                  />
                 </div>
               </div>
             </div>

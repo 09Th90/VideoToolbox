@@ -385,12 +385,21 @@ export class HermesRunner {
     const stem = path.basename(opts.src).replace(/\.[^.]+$/, '')
     const defaultOutName = pass === 2 ? `${stem}.pass2.srt` : `${stem}.calib.srt`
     const outPath = opts.out && opts.out.trim() ? path.resolve(opts.out.trim()) : path.join(jobDir, defaultOutName)
-    const outDir = path.dirname(outPath).toLowerCase()
-    const allowed = [path.dirname(path.resolve(opts.src)).toLowerCase(), jobDir.toLowerCase()]
-    if (!allowed.includes(outDir)) {
-      throw new Error(
-        `输出路径越界：输出只能放在源字幕所在目录（${path.dirname(opts.src)}）或作业目录（${jobDir}）内，当前为 ${outPath}`
-      )
+    if (opts.out && opts.out.trim()) {
+      const rawOut = opts.out.trim()
+      if (!path.isAbsolute(rawOut)) {
+        throw new Error(`输出路径必须是绝对路径：${rawOut}`)
+      }
+      if (path.extname(outPath).toLowerCase() !== '.srt') {
+        throw new Error(`输出路径必须是 .srt 文件：${outPath}`)
+      }
+      const outDir = path.dirname(outPath)
+      if (!fs.existsSync(outDir) || !fs.statSync(outDir).isDirectory()) {
+        throw new Error(`输出目录不存在：${outDir}`)
+      }
+      if (outPath.toLowerCase() === path.resolve(opts.src).toLowerCase()) {
+        throw new Error('输出路径不能与源字幕相同，请另选输出文件名')
+      }
     }
     fs.mkdirSync(jobDir, { recursive: true })
 
@@ -756,11 +765,8 @@ export class HermesRunner {
     if (short === 'calib_finalize') {
       if (typeof data.outputPath === 'string' && data.outputPath) {
         const nextOut = path.resolve(data.outputPath)
-        const allowed = [
-          path.dirname(path.resolve(job.src)).toLowerCase(),
-          job.jobDir.toLowerCase()
-        ]
-        if (allowed.includes(path.dirname(nextOut).toLowerCase())) job.outPath = nextOut
+        // 只认用户指定的输出目录（默认即作业目录）：定稿不得把产物改写到别处。
+        if (path.dirname(nextOut).toLowerCase() === path.dirname(job.outPath).toLowerCase()) job.outPath = nextOut
       }
       if (typeof data.changedCues === 'number') job.changedCues = data.changedCues
       if (typeof data.cueCount === 'number') job.totalCues = data.cueCount

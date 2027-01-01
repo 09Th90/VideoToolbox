@@ -18,8 +18,10 @@ import type {
   CalibProbeResult
 } from '../../../../shared/contracts/calib'
 import type {
+  AiSettingsView,
   AppConfig,
   CalibSettingsView,
+  HermesSettingsView,
   SettingsGetResult,
   SettingsPatch,
   SettingsPatchResult,
@@ -284,8 +286,23 @@ export async function runTranslateBatch(
   return normalizeTranslateBatchResult(raw)
 }
 
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
+/** 任意异常 / 错误对象 → 可读文本；绝不把对象直接交给 React 渲染。 */
+export function errorText(error: unknown): string {
+  if (error instanceof Error) return error.message
+  if (typeof error === 'string') return error
+  if (isRecord(error)) {
+    if (typeof error.message === 'string' && error.message.trim()) return error.message
+    if (typeof error.error === 'string' && error.error.trim()) return error.error
+    if (isRecord(error.error) && typeof error.error.message === 'string' && error.error.message.trim()) {
+      return error.error.message
+    }
+  }
+  try {
+    const text = String(error)
+    return text === '[object Object]' ? '未知错误' : text
+  } catch {
+    return '未知错误'
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -708,29 +725,50 @@ export function calibOnEvent(cb: (event: CalibWorkbenchEvent) => void): () => vo
   return client.onEvent((raw) => cb(normalizeCalibEvent(raw)))
 }
 
-/** 读取校准设置快照（含 modeKey / mediaEnabled / clusterEnabled / clusterModels）。 */
-export async function calibReadSettings(api: SubtitleApi): Promise<CalibSettingsView | null> {
-  if (typeof api.settingsGet !== 'function') return null
+/** 校准设置读取结果：失败必须如实带原因，调用方不得用默认值静默参跑。 */
+export type CalibSettingsReadResult =
+  | { ok: true; calib: CalibSettingsView; ai: AiSettingsView; hermes?: HermesSettingsView }
+  | { ok: false; error: string }
+
+/** 校准设置保存结果：成功时返回服务端权威快照，失败时调用方保留旧值。 */
+export type CalibSettingsSaveResult =
+  | { ok: true; calib: CalibSettingsView }
+  | { ok: false; error: string }
+
+/** 读取校准设置快照（含 modeKey / mediaEnabled / clusterEnabled / clusterModels 与 AI 配置）。 */
+export async function calibReadSettings(api: SubtitleApi): Promise<CalibSettingsReadResult> {
+  if (typeof api.settingsGet !== 'function') return { ok: false, error: '宿主未提供设置读取接口（settings:get）' }
   try {
     const result: SettingsGetResult = await api.settingsGet()
-    return result.ok && result.snapshot?.calib ? result.snapshot.calib : null
-  } catch {
-    return null
+    if (!result.ok) return { ok: false, error: result.error || '读取设置失败' }
+    const snapshot = result.snapshot
+    if (!snapshot || !snapshot.calib) return { ok: false, error: '设置快照缺少校准分区（calib）' }
+    if (!snapshot.ai) return { ok: false, error: '设置快照缺少 AI 分区（ai）' }
+    return {
+      ok: true,
+      calib: snapshot.calib,
+      ai: snapshot.ai,
+      ...(snapshot.hermes ? { hermes: snapshot.hermes } : {})
+    }
+  } catch (error) {
+    return { ok: false, error: '读取设置失败：' + errorText(error) }
   }
 }
 
-/** 写回校准设置（设置页与校准页共用同一 settings.json 真源）。 */
+/** 写回校准设置（设置页与校准页共用同一 settings.json 真源）；成功以服务端快照为准。 */
 export async function calibSaveSettings(
   api: SubtitleApi,
   calib: NonNullable<SettingsPatch['calib']>
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<CalibSettingsSaveResult> {
   if (typeof api.settingsPatch !== 'function') {
     return { ok: false, error: '宿主未提供设置写入接口（settings:patch）' }
   }
   try {
     const result: SettingsPatchResult = await api.settingsPatch({ calib })
     if (!result.ok) return { ok: false, error: result.error || '校准设置保存失败' }
-    return { ok: true }
+    const saved = result.snapshot?.calib
+    if (!saved) return { ok: false, error: '校准设置已提交但服务端未返回校准快照' }
+    return { ok: true, calib: saved }
   } catch (error) {
     return { ok: false, error: '校准设置保存失败：' + errorText(error) }
   }
@@ -745,12 +783,12 @@ export async function calibPickSource(api: SubtitleApi): Promise<string | null> 
   return result.path ?? null
 }
 
-/** 输出字幕另存为：取消返回 null，失败抛出可读错误。 */
-export async function calibPickOutput(api: SubtitleApi, suggestedName?: string): Promise<string | null> {
+/** 输出字幕另存为：默认路径必须是绝对路径；取消返回 null，失败抛出可读错误。 */
+export async function calibPickOutput(api: SubtitleApi, defaultAbsPath?: string): Promise<string | null> {
   if (typeof api.pickSaveFile !== 'function') throw new Error('宿主未提供另存为对话框')
   const result = await api.pickSaveFile({
     title: '输出字幕保存为',
-    defaultPath: suggestedName,
+    defaultPath: defaultAbsPath || undefined,
     filters: [{ name: 'SRT 字幕', extensions: ['srt'] }]
   })
   if (!result.ok) throw new Error(result.error || '无法打开另存为对话框')
@@ -758,16 +796,13 @@ export async function calibPickOutput(api: SubtitleApi, suggestedName?: string):
   return result.path ?? null
 }
 
-/** 在资源管理器中定位文件或目录；成功返回空串，失败返回可读错误。 */
+/** 在资源管理器中定位文件或目录；成功返回空串，失败返回可读错误字符串。 */
 export async function calibReveal(api: SubtitleApi, target: string): Promise<string> {
   if (!target) return ''
-  const bridge = api as unknown as {
-    shellOpen?: (request: { path: string; reveal: boolean }) => Promise<{ ok?: boolean; error?: string }>
-  }
-  if (typeof bridge.shellOpen !== 'function') return '宿主未提供打开文件位置接口'
+  if (typeof api.shellOpen !== 'function') return '宿主未提供打开文件位置接口'
   try {
-    const result = await bridge.shellOpen({ path: target, reveal: true })
-    if (result && result.ok === false) return result.error || '打开输出目录失败'
+    const result = await api.shellOpen({ path: target, reveal: true })
+    if (!result.ok) return result.error?.message || '打开输出目录失败'
     return ''
   } catch (error) {
     return '打开输出目录失败：' + errorText(error)

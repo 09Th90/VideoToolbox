@@ -33,6 +33,8 @@ export interface SubtitleApi {
   pickMedia(options?: PickMediaOptions): Promise<PickMediaResult>
   /** 原生另存为对话框：仅返回绝对路径，不写盘；取消返回 canceled。 */
   pickSaveFile(options?: PickSaveFileOptions): Promise<PickSaveFileResult>
+  /** 壳层文件定位（可选）：在资源管理器中定位输出文件 / 报告；失败返回结构化错误。 */
+  shellOpen?(request: LibraryOpenRequest): Promise<LibraryOpenResult>
 
   ffmpegCheck(): Promise<FfmpegSelfCheck>
   calibModes(): Promise<CalibModeInfo[]>

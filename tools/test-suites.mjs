@@ -171,6 +171,9 @@ export const TEST_ENTRIES = Object.freeze([
     "files": [
       "tools/settings/settings-contract.test.ts",
       "tools/settings/calib-boundary.test.ts",
+      "tools/settings/calib-paths.test.ts",
+      "tools/settings/calib-api.test.ts",
+      "tools/settings/settings-sync.test.ts",
       "tools/settings/settings-secret.test.ts",
       "tools/settings/python-runtime.test.ts",
       "tools/settings/config-ownership.test.ts",

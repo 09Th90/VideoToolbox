@@ -16,12 +16,14 @@ import {
   calibPickOutput,
   calibPickSource,
   calibProbe,
-  calibReadSettings,
   calibReveal,
-  calibSaveSettings,
-  calibStart
+  calibStart,
+  errorText
 } from '../api'
+import { suggestCalibOutputPath } from '../calib-paths'
+import { useCalibSettings } from '../hooks/useCalibSettings'
 import type { SubtitleWorkspace } from '../hooks/useSubtitleWorkspace'
+import type { FeatureEventsApi } from '../../../app/feature-types'
 import '../styles/calib-workbench.css'
 
 const STATUS_LABEL: Record<CalibJobState | 'idle', string> = {
@@ -39,16 +41,11 @@ const FLOW_STEPS = ['会话分块', '逐块校对', '定稿写出', '结构校�
 type Tone = 'idle' | 'run' | 'ok' | 'warn' | 'err'
 
 function stripIpcError(err: unknown): string {
-  const raw = err instanceof Error ? err.message : String(err)
-  return raw.replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/, '')
+  return errorText(err).replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/, '')
 }
 
 function baseName(full: string): string {
   return full.split(/[\\/]/).pop() ?? full
-}
-
-function stem(full: string): string {
-  return baseName(full).replace(/\.[^.]+$/, '')
 }
 
 function fmtCount(value?: number): string {
@@ -94,10 +91,14 @@ function OptionTile({
  */
 export function CalibPane({
   workspace,
-  api
+  api,
+  events,
+  active = false
 }: {
   workspace: SubtitleWorkspace
   api: SubtitleApi
+  events?: FeatureEventsApi
+  active?: boolean
 }) {
   const modes = workspace.modes
   const src = workspace.calibSrc
@@ -105,13 +106,13 @@ export function CalibPane({
   const setSrc = workspace.setCalibSrc
   const setOut = workspace.setCalibOut
 
-  const [modeKey, setModeKey] = useState(() => workspace.calibMode || 'bi')
+  const settings = useCalibSettings({ api, events, active })
+  const calib = settings.calib
+  const ai = settings.ai
+
   const [fixEn, setFixEn] = useState(false)
   const [report, setReport] = useState(true)
   const [statsOnly, setStatsOnly] = useState(false)
-  const [mediaEnabled, setMediaEnabled] = useState(false)
-  const [clusterEnabled, setClusterEnabled] = useState(false)
-  const [clusterModels, setClusterModels] = useState<string[]>([])
 
   const [probe, setProbe] = useState<CalibProbeResult | null>(null)
   const [busy, setBusy] = useState(false)
@@ -134,48 +135,40 @@ export function CalibPane({
     void refreshProbe()
   }, [refreshProbe])
 
+  // 校准设置来自 settings.json 单一真源（useCalibSettings），这里不再保留本地副本。
+  const mediaEnabled = Boolean(calib?.mediaEnabled)
+  const clusterEnabled = Boolean(calib?.clusterEnabled)
+  const clusterModels = Array.isArray(calib?.clusterModels) ? calib.clusterModels : []
+  const settingsReady = settings.status === 'ready' && calib !== null && ai !== null
+
+  const savedModeKey = (calib?.modeKey || workspace.calibMode || 'bi').trim() || 'bi'
+  const modeKey =
+    modes.length > 0 && !modes.some((mode) => mode.key === savedModeKey)
+      ? workspace.calibMode || 'bi'
+      : savedModeKey
+
   useEffect(() => {
-    let alive = true
-    void (async () => {
-      const calib = await calibReadSettings(api)
-      if (!alive || !calib) return
-      setMediaEnabled(Boolean(calib.mediaEnabled))
-      setClusterEnabled(Boolean(calib.clusterEnabled))
-      setClusterModels(Array.isArray(calib.clusterModels) ? calib.clusterModels : [])
-      const saved = calib.modeKey
-      if (saved && (modes.length === 0 || modes.some((mode) => mode.key === saved))) {
-        setModeKey(saved)
-        workspace.setCalibMode(saved)
-      }
-    })()
-    return () => {
-      alive = false
+    if (settings.status === 'ready' && calib?.modeKey && calib.modeKey !== workspace.calibMode) {
+      workspace.setCalibMode(calib.modeKey)
     }
-    // modes 由 workspace 首次加载后保持稳定；这里只按挂载与设置版本读取。
+    // modes 由 workspace 首次加载后保持稳定；只在设置快照到达或模式变化时同步。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [api])
+  }, [settings.status, calib?.modeKey])
 
   const changeMode = (next: string): void => {
-    setModeKey(next)
     workspace.setCalibMode(next)
     setError('')
-    void calibSaveSettings(api, { modeKey: next }).then((result) => {
-      if (!result.ok) setError(result.error ?? '片源模式保存失败')
-    })
+    void settings.patch('modeKey', next)
   }
 
   const changeMediaEnabled = (next: boolean): void => {
-    setMediaEnabled(next)
-    void calibSaveSettings(api, { mediaEnabled: next }).then((result) => {
-      if (!result.ok) setError(result.error ?? '音画证据开关保存失败')
-    })
+    setError('')
+    void settings.patch('mediaEnabled', next)
   }
 
   const changeClusterEnabled = (next: boolean): void => {
-    setClusterEnabled(next)
-    void calibSaveSettings(api, { clusterEnabled: next }).then((result) => {
-      if (!result.ok) setError(result.error ?? '集群模式开关保存失败')
-    })
+    setError('')
+    void settings.patch('clusterEnabled', next)
   }
 
   useEffect(() => {
@@ -240,7 +233,7 @@ export function CalibPane({
 
   const pickOut = async (): Promise<void> => {
     try {
-      const suggested = src ? `${stem(src)}.calib.srt` : undefined
+      const suggested = src ? suggestCalibOutputPath(src) : undefined
       const picked = await calibPickOutput(api, suggested)
       if (picked) setOut(picked)
     } catch (err) {
@@ -250,6 +243,10 @@ export function CalibPane({
 
   const startJob = async (input: { src: string; out?: string; pass: 1 | 2; mediaPath?: string }): Promise<void> => {
     if (busy) return
+    if (!settingsReady) {
+      setError('校准设置尚未就绪，无法开始校准')
+      return
+    }
     setError('')
     setDoneInfo(null)
     setLogs([])
@@ -266,8 +263,6 @@ export function CalibPane({
         report,
         statsOnly,
         pass: input.pass,
-        mediaEnabled,
-        clusterEnabled,
         mediaPath: input.mediaPath
       })
       jobIdRef.current = res.jobId
@@ -305,16 +300,16 @@ export function CalibPane({
   const refresh = async (): Promise<void> => {
     if (busy) return
     setError('')
-    setDoneInfo(null)
-    setJobStatus('idle')
-    setProgress(0)
-    setStage('')
-    await refreshProbe()
+    await Promise.all([refreshProbe(), settings.reload()])
   }
 
   const reveal = async (target: string): Promise<void> => {
-    const msg = await calibReveal(api, target)
-    if (msg) setError(msg)
+    try {
+      const msg = await calibReveal(api, target)
+      if (msg) setError(msg)
+    } catch (err) {
+      setError(errorText(err))
+    }
   }
 
   const modeOptions = modes.map((mode) => ({ value: mode.key, label: mode.label }))
@@ -381,13 +376,27 @@ export function CalibPane({
       ? '仅统计模式未产出 .srt，无法二校'
       : '一校完成后可用'
 
-  const startBlockedReason = !src
-    ? '请先选择 .srt 字幕文件'
-    : !clusterReady
-      ? '集群模式已开启，请先在设置页填写集群成员模型'
-      : probe && !probe.ok
-        ? `内置 Hermes 内核不可用：${probe.reason ?? ''}`
-        : '开始校准'
+  const settingsBlocked =
+    settings.status === 'loading'
+      ? '正在读取校准设置…'
+      : settings.status === 'error'
+        ? `校准设置读取失败：${settings.error || '未知错误'}`
+        : settings.saving
+          ? '正在保存校准设置…'
+          : ''
+
+  const startBlockedReason =
+    settingsBlocked ||
+    (!src
+      ? '请先选择 .srt 字幕文件'
+      : !clusterReady
+        ? '集群模式已开启，请先在设置页填写集群成员模型'
+        : probe && !probe.ok
+          ? `内置 Hermes 内核不可用：${probe.reason ?? ''}`
+          : '开始校准')
+
+  const alertMessage = error || settings.error
+  const revealTarget = doneInfo?.outPath || doneInfo?.reportPath || out.trim() || ''
 
   return (
     <div className="calib-wb calib-page">
@@ -419,7 +428,6 @@ export function CalibPane({
                       title={src || '选择 .srt 字幕文件'}
                       spellCheck={false}
                       aria-label="源字幕文件"
-                      onChange={(event) => setSrc(event.target.value)}
                     />
                   </div>
                   <Btn icon="folder" disabled={busy} onClick={() => void pickIn()}>
@@ -439,11 +447,10 @@ export function CalibPane({
                       className="input calib-path-input calib-input-row"
                       readOnly
                       value={out}
-                      placeholder="源文件名.calib.srt"
-                      title={out || '留空自动生成：源文件名.calib.srt'}
+                      placeholder="留空默认保存到作业目录（源文件名.calib.srt）"
+                      title={out || '留空默认保存到作业目录（源文件名.calib.srt）'}
                       spellCheck={false}
                       aria-label="输出字幕路径"
-                      onChange={(event) => setOut(event.target.value)}
                     />
                   </div>
                   <Btn icon="save" disabled={busy} onClick={() => void pickOut()}>
@@ -585,7 +592,7 @@ export function CalibPane({
               primary
               icon="play"
               className="calib-start-btn"
-              disabled={busy || !src || !clusterReady || Boolean(probe && !probe.ok)}
+              disabled={busy || !settingsReady || settings.saving || !src || !clusterReady || Boolean(probe && !probe.ok)}
               title={startBlockedReason}
               onClick={() => void start()}
             >
@@ -601,10 +608,10 @@ export function CalibPane({
             ) : null}
           </div>
 
-          {error ? (
+          {alertMessage ? (
             <div className="calib-alert calib-alert--err" role="alert">
               <Icon name="warning" size={15} />
-              <span>{error}</span>
+              <span>{alertMessage}</span>
             </div>
           ) : null}
 
@@ -748,9 +755,9 @@ export function CalibPane({
               </div>
               <Btn
                 icon="folder"
-                disabled={!doneInfo?.outPath && !doneInfo?.reportPath && !out && !src}
+                disabled={!revealTarget}
                 title="打开输出目录"
-                onClick={() => void reveal(doneInfo?.outPath || doneInfo?.reportPath || out || src)}
+                onClick={() => void reveal(revealTarget)}
               >
                 打开输出目录
               </Btn>

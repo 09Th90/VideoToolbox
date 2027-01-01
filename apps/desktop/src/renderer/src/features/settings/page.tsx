@@ -41,6 +41,7 @@ import {
   hasSnapshotPartition,
   isFieldVisible,
   isGroupDirty,
+  mergeCleanValues,
   mergeRouteValues
 } from './runtime/config'
 import { secretStateForKey } from './runtime/secret'
@@ -96,6 +97,10 @@ export function SettingsFeaturePage({
   const draftRef = useRef(draft)
   /** 上一次同步过的 TS 配置快照：用于判断 config 路由字段的草稿是否被用户改过。 */
   const lastConfigValues = useRef(config.values)
+  /** 供外部同步读取的最新生效值 / 快照 / TS 配置值（异步回调里不读过期闭包）。 */
+  const effectiveRef = useRef<Record<string, SettingsValue>>({})
+  const snapshotRef = useRef<SettingsSnapshot | null>(null)
+  const configValuesRef = useRef(config.values)
   const autoSaveTimers = useRef<Record<string, number>>({})
   /** 每组一条串行队列：连续拖动时后一次写盘必须排在前一次之后，避免旧值覆盖新值。 */
   const saveChains = useRef<Record<string, Promise<void>>>({})
@@ -168,10 +173,52 @@ export function SettingsFeaturePage({
     setDraft(merged)
   }, [config.values])
 
+  useEffect(() => {
+    configValuesRef.current = config.values
+  }, [config.values])
+
   const effective = useMemo(
     () => buildEffectiveValues(SETTINGS_GROUPS, config.values, snapshot),
     [config.values, snapshot]
   )
+
+  useEffect(() => {
+    effectiveRef.current = effective
+    snapshotRef.current = snapshot
+  }, [effective, snapshot])
+
+  /**
+   * 校准页保存 calib 设置后局部回读 settings 快照并只同步未脏字段：
+   * 不切 loadState、不整批覆盖草稿，用户正在编辑的脏字段保持不动。
+   */
+  const syncCalibFromServer = useCallback(async (): Promise<void> => {
+    if (!snapshotRef.current) return
+    const result = await service.get()
+    if (!result.ok || !result.snapshot) return
+    const nextEffective = buildEffectiveValues(SETTINGS_GROUPS, configValuesRef.current, result.snapshot)
+    const calibKeys =
+      SETTINGS_GROUPS.find((group) => group.id === 'calib')?.fields.map((field) => field.key) ?? []
+    const merged = mergeCleanValues(draftRef.current, effectiveRef.current, nextEffective, calibKeys)
+    draftRef.current = merged
+    setDraft(merged)
+    snapshotRef.current = result.snapshot
+    setSnapshot(result.snapshot)
+  }, [service])
+
+  useEffect(() => {
+    if (!events || typeof events.on !== 'function') return
+    return events.on('calib.settingsChanged', () => {
+      void syncCalibFromServer()
+    })
+  }, [events, syncCalibFromServer])
+
+  // 从校准页切回设置页时回读一次，避免错过后台事件。
+  const prevActiveRef = useRef(Boolean(active))
+  useEffect(() => {
+    const nowActive = Boolean(active)
+    if (nowActive && !prevActiveRef.current) void syncCalibFromServer()
+    prevActiveRef.current = nowActive
+  }, [active, syncCalibFromServer])
 
   const activeTextModel = String(draft['ai.textModel'] ?? effective['ai.textModel'] ?? '').trim()
   const activeBaseUrl = String(draft['ai.baseUrl'] ?? effective['ai.baseUrl'] ?? '').trim()

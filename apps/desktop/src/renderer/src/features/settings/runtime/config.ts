@@ -180,6 +180,27 @@ export function mergeGroupValues(
   return merged
 }
 
+/**
+ * 其他页面（字幕校准页）保存设置后，把服务端新生效值同步进设置页草稿：
+ * - 草稿仍等于旧生效值（用户没动过）→ 跟随下一版生效值；
+ * - 草稿已等于新生效值（保存后回读）→ 也接受；
+ * - 用户有未保存改动（脏字段）→ 保留用户输入，不被外部覆盖。
+ */
+export function mergeCleanValues(
+  previousDraft: Record<string, SettingsValue>,
+  previousEffective: Record<string, SettingsValue>,
+  nextEffective: Record<string, SettingsValue>,
+  keys: readonly string[]
+): Record<string, SettingsValue> {
+  const merged = { ...previousDraft }
+  for (const key of keys) {
+    if (!(key in nextEffective)) continue
+    const clean = previousDraft[key] === previousEffective[key]
+    if (clean || previousDraft[key] === nextEffective[key]) merged[key] = nextEffective[key]
+  }
+  return merged
+}
+
 export function defaultsOf(fields: SettingsField[]): Record<string, SettingsValue> {
   const result: Record<string, SettingsValue> = {}
   for (const field of fields) result[field.key] = field.defaultValue
