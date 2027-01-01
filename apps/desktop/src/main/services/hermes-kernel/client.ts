@@ -34,8 +34,37 @@ export interface KernelClientOptions {
 interface PendingRequest {
   resolve: (msg: Record<string, unknown>) => void
   reject: (err: Error) => void
-  timer: NodeJS.Timeout
+  /** null 表示该请求不设客户端超时（如 run_job 长任务）。 */
+  timer: NodeJS.Timeout | null
   type: string
+}
+
+/** run_job 默认不设客户端硬超时（长字幕校准可达 5–10 小时）；仍可按需传入正数毫秒用于测试/调试。 */
+export const RUN_JOB_TIMEOUT_MS = 0
+
+export function runJobTimeoutMs(): number {
+  return RUN_JOB_TIMEOUT_MS
+}
+
+/**
+ * 内核 init 参数的配置指纹：任一字段变化都必须重新 init。
+ * 含集群开关与成员列表：改集群配置后不能复用旧 init（旧参数里没有 MoA 成员）。
+ */
+export function configFingerprintOf(params: Record<string, unknown>): string {
+  const ai = (params.ai ?? {}) as Record<string, unknown>
+  const calib = (params.calib ?? {}) as Record<string, unknown>
+  const hermes = (params.hermes ?? {}) as Record<string, unknown>
+  return JSON.stringify([
+    ai.baseUrl,
+    ai.key,
+    ai.textModel,
+    calib.reasoningEffort,
+    calib.webEnabled,
+    calib.clusterEnabled,
+    calib.clusterModels,
+    hermes.backgroundReview,
+    params.mcp
+  ])
 }
 
 /** 跨 chunk 的 UTF-8 NDJSON 行解码器（纯函数式状态机，便于单测半包/多字节截断） */
@@ -289,7 +318,7 @@ export class KernelBridgeClient {
       const p = this.pending.get(Number(msg.id))
       if (!p) return
       this.pending.delete(Number(msg.id))
-      clearTimeout(p.timer)
+      if (p.timer) clearTimeout(p.timer)
       if (msg.ok === false) {
         const tail = msg.tracebackTail ? '\n' + String(msg.tracebackTail).split('\n').slice(-6).join('\n') : ''
         const err = new Error(this.redact(String(msg.error || `内核命令 ${p.type} 失败`) + tail))
@@ -306,7 +335,7 @@ export class KernelBridgeClient {
 
   private rejectAll(err: Error): void {
     for (const [, p] of this.pending) {
-      clearTimeout(p.timer)
+      if (p.timer) clearTimeout(p.timer)
       p.reject(err)
     }
     this.pending.clear()
@@ -321,15 +350,19 @@ export class KernelBridgeClient {
     const id = ++this.seq
     const frame = JSON.stringify({ id, type, params }) + '\n'
     return new Promise<Record<string, unknown>>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.pending.delete(id)
-        reject(new Error(`内核请求 ${type} 超时（${Math.round(timeoutMs / 1000)}s）`))
-      }, timeoutMs)
-      timer.unref?.()
+      // timeoutMs <= 0：不设客户端超时，等待内核回复/取消/进程退出来收敛（run_job 长任务）。
+      let timer: NodeJS.Timeout | null = null
+      if (timeoutMs > 0) {
+        timer = setTimeout(() => {
+          this.pending.delete(id)
+          reject(new Error(`内核请求 ${type} 超时（${Math.round(timeoutMs / 1000)}s）`))
+        }, timeoutMs)
+        timer.unref?.()
+      }
       this.pending.set(id, { resolve, reject, timer, type })
       protoIn.write(frame, 'utf8', (err?: Error | null) => {
         if (err) {
-          clearTimeout(timer)
+          if (timer) clearTimeout(timer)
           this.pending.delete(id)
           reject(new Error(this.redact(err.message)))
         }
@@ -343,14 +376,7 @@ export class KernelBridgeClient {
   }
 
   private configFingerprint(params: Record<string, unknown>): string {
-    const ai = (params.ai ?? {}) as Record<string, unknown>
-    const calib = (params.calib ?? {}) as Record<string, unknown>
-    const hermes = (params.hermes ?? {}) as Record<string, unknown>
-    return JSON.stringify([
-      ai.baseUrl, ai.key, ai.textModel,
-      calib.reasoningEffort, calib.webEnabled,
-      hermes.backgroundReview, params.mcp
-    ])
+    return configFingerprintOf(params)
   }
 
   async init(params: Record<string, unknown>, timeoutMs = 180000, force = false): Promise<Record<string, unknown>> {
@@ -371,9 +397,9 @@ export class KernelBridgeClient {
     return (r.result ?? {}) as Record<string, unknown>
   }
 
-  async runJob(params: Record<string, unknown>): Promise<Record<string, unknown>> {
+  async runJob(params: Record<string, unknown>, timeoutMs: number = RUN_JOB_TIMEOUT_MS): Promise<Record<string, unknown>> {
     await this.start()
-    const r = await this.sendRaw('run_job', params, 2 * 60 * 60 * 1000)
+    const r = await this.sendRaw('run_job', params, timeoutMs)
     return (r.result ?? {}) as Record<string, unknown>
   }
 

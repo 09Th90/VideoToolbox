@@ -11,8 +11,10 @@ import { NdjsonLineDecoder, redactSecrets } from '../../apps/desktop/src/main/se
 import {
   briefInput,
   buildCalibPrompt,
+  buildKernelInitParams,
   findCompanionMedia,
   parseToolOutput,
+  pruneFinishedJobs,
   shortToolName
 } from '../../apps/desktop/src/main/services/hermes-runner'
 import {
@@ -177,4 +179,59 @@ test('findCompanionMedia 识别同名字幕旁侧媒体文件', () => {
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })
   }
+})
+
+test('buildKernelInitParams：reasoningEffort（自定义生效值）/ webEnabled / 集群字段真实写入 init 参数', () => {
+  const settings: HermesSettingsSnapshot = {
+    ...baseSettings,
+    calib: {
+      ...baseSettings.calib,
+      reasoningEffort: 'ultra',
+      webEnabled: false,
+      clusterEnabled: true,
+      clusterModels: [' ref-a ', 'ref-b', '']
+    }
+  }
+  const params = buildKernelInitParams(settings, ROOT) as {
+    ai: Record<string, unknown>
+    calib: Record<string, unknown>
+    hermes: Record<string, unknown>
+    mcp: Record<string, unknown>
+  }
+  assert.equal(params.calib.reasoningEffort, 'ultra')
+  assert.equal(params.calib.webEnabled, false)
+  assert.equal(params.calib.clusterEnabled, true)
+  assert.deepEqual(params.calib.clusterModels, ['ref-a', 'ref-b'])
+  assert.equal(params.ai.textModel, 'm-test')
+  assert.equal(params.hermes.backgroundReview, true)
+  assert.equal(typeof params.mcp.serverPath, 'string')
+
+  const noModels = buildKernelInitParams(
+    { ...settings, calib: { ...settings.calib, clusterEnabled: true, clusterModels: [] } },
+    ROOT
+  ) as { calib: Record<string, unknown> }
+  assert.equal(noModels.calib.clusterEnabled, false, '成员为空时集群模式不启用')
+})
+
+test('pruneFinishedJobs：仅淘汰超出上限的已完成旧作业，保留 running 与最近一条', () => {
+  const jobs = new Map<string, { jobId: string; status: string }>()
+  for (let i = 0; i < 23; i += 1) {
+    jobs.set(`done-${i}`, { jobId: `done-${i}`, status: i % 3 === 0 ? 'failed' : i % 3 === 1 ? 'cancelled' : 'done' })
+  }
+  jobs.set('running-a', { jobId: 'running-a', status: 'running' })
+  jobs.set('done-last', { jobId: 'done-last', status: 'done' })
+  jobs.set('running-b', { jobId: 'running-b', status: 'running' })
+
+  pruneFinishedJobs(jobs, 20)
+  const statuses = [...jobs.values()].map((job) => job.status)
+  assert.equal(statuses.filter((s) => s === 'running').length, 2, 'running 作业永不淘汰')
+  assert.ok(jobs.has('running-a') && jobs.has('running-b'))
+  assert.ok(jobs.has('done-last'), '最新一条已完成记录保留')
+  const finished = [...jobs.values()].filter((job) => job.status !== 'running')
+  assert.equal(finished.length, 20, '已完成记录只保留最近 20 条')
+  assert.equal(jobs.has('done-0'), false, '最旧的已完成记录应被淘汰')
+  assert.equal(jobs.has('done-1'), false)
+  assert.equal(jobs.has('done-2'), false)
+  assert.equal(jobs.has('done-3'), false)
+  assert.ok(jobs.has('done-4'))
 })

@@ -100,6 +100,51 @@ function makeJobId(): string {
   return `${stamp}-${randomBytes(2).toString('hex')}`
 }
 
+/** 已完成作业在内存里的最大保留条数（超出时从最旧开始淘汰，running 永不淘汰）。 */
+export const MAX_RETAINED_FINISHED_JOBS = 20
+
+/** 只淘汰已完成/失败/取消的旧作业记录；Map 插入顺序即创建顺序，最后一条（当前展示）始终保留。 */
+export function pruneFinishedJobs<T extends { jobId: string; status: string }>(
+  jobs: Map<string, T>,
+  limit: number = MAX_RETAINED_FINISHED_JOBS
+): void {
+  const finished = [...jobs.values()].filter((job) => job.status !== 'running')
+  const excess = finished.length - Math.max(1, limit)
+  if (excess <= 0) return
+  for (const job of finished.slice(0, excess)) jobs.delete(job.jobId)
+}
+
+/**
+ * 内核 init 参数（纯函数，可单测）：AI / 校准 / 集群 / MCP 全部由 settings 快照派生。
+ */
+export function buildKernelInitParams(settings: Settings, root: string): Record<string, unknown> {
+  const paths = resolveHermesPaths(root)
+  const mcpPython = resolvePythonExe(root) ?? path.join(root, 'engine', 'tools', 'python', 'python.exe')
+  const clusterModels = (settings.calib.clusterModels ?? []).map((m) => m.trim()).filter(Boolean)
+  return {
+    ai: {
+      baseUrl: settings.ai.baseUrl.trim(),
+      key: settings.ai.key.trim(),
+      textModel: settings.ai.textModel.trim()
+    },
+    calib: {
+      reasoningEffort: settings.calib.reasoningEffort.trim() || 'high',
+      webEnabled: settings.calib.webEnabled,
+      clusterEnabled: Boolean(settings.calib.clusterEnabled) && clusterModels.length > 0,
+      clusterModels
+    },
+    hermes: {
+      backgroundReview: settings.hermes.backgroundReview !== false
+    },
+    mcp: {
+      pythonExe: mcpPython,
+      serverPath: paths.serverPath,
+      engineDir: paths.engineDir,
+      dataDir: path.join(root, 'data')
+    }
+  }
+}
+
 export function shortToolName(name: string): string {
   return name.startsWith(TOOL_PREFIX) ? name.slice(TOOL_PREFIX.length) : name
 }
@@ -310,31 +355,7 @@ export class HermesRunner {
   }
 
   private kernelInitParams(settings: Settings): Record<string, unknown> {
-    const paths = resolveHermesPaths(this.root)
-    const mcpPython = resolvePythonExe(this.root) ?? path.join(this.root, 'engine', 'tools', 'python', 'python.exe')
-    const clusterModels = (settings.calib.clusterModels ?? []).map((m) => m.trim()).filter(Boolean)
-    return {
-      ai: {
-        baseUrl: settings.ai.baseUrl.trim(),
-        key: settings.ai.key.trim(),
-        textModel: settings.ai.textModel.trim()
-      },
-      calib: {
-        reasoningEffort: settings.calib.reasoningEffort.trim() || 'high',
-        webEnabled: settings.calib.webEnabled,
-        clusterEnabled: Boolean(settings.calib.clusterEnabled) && clusterModels.length > 0,
-        clusterModels
-      },
-      hermes: {
-        backgroundReview: settings.hermes.backgroundReview !== false
-      },
-      mcp: {
-        pythonExe: mcpPython,
-        serverPath: paths.serverPath,
-        engineDir: paths.engineDir,
-        dataDir: path.join(this.root, 'data')
-      }
-    }
+    return buildKernelInitParams(settings, this.root)
   }
 
   async warmupKernel(settings: Settings): Promise<Record<string, unknown>> {
@@ -380,6 +401,7 @@ export class HermesRunner {
     }
 
     const jobId = makeJobId()
+    pruneFinishedJobs(this.jobs)
     const jobDir = path.join(this.root, 'userData', 'calib-jobs', jobId)
     const pass = opts.pass === 2 ? 2 : 1
     const stem = path.basename(opts.src).replace(/\.[^.]+$/, '')
@@ -512,6 +534,25 @@ export class HermesRunner {
     } catch (err) {
       if (cancelWatchdog) clearTimeout(cancelWatchdog)
       if (job.status !== 'running') return
+      if (!job.cancelled) {
+        // 作业异常/超时：先请求内核取消该作业；取消被拒或调用抛错则强杀进程树并重建客户端，
+        // 避免孤儿作业继续跑、与下一个作业并发竞争同一常驻 worker。
+        let cancelled = false
+        try {
+          cancelled = (await client.cancel(job.jobId)) === true
+        } catch {
+          cancelled = false
+        }
+        if (!cancelled) {
+          this.log(job, '作业异常后无法取消内核作业，强制终止内核进程树', 'warn')
+          try {
+            client.killTree()
+          } catch {
+            /* ignore */
+          }
+          if (this.kernel === client) this.kernel = null
+        }
+      }
       if (job.cancelled) {
         this.finish(job, 'cancelled', '已取消本轮校准')
       } else {

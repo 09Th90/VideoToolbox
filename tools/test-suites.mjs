@@ -504,7 +504,8 @@ export const TEST_ENTRIES = Object.freeze([
     "timeoutMs": 120000,
     "files": [
       "tools/hermes/hermes-bridge.test.ts",
-      "tools/hermes/hermes-settings.test.ts"
+      "tools/hermes/hermes-settings.test.ts",
+      "tools/hermes/kernel-client.test.ts"
     ]
   },
   {
