@@ -107,6 +107,24 @@ namespace VideoToolbox.Setup
                         progress.Percent(14 + done * 56 / total, relative);
                 }
 
+                // 校准内核运行时（.runtime，独立 Python + hermes-venv）文件多，不逐条列入回执；安装成功时按目录整体清理
+                if (string.Equals(receipt.RuntimeState, "installed", StringComparison.OrdinalIgnoreCase))
+                {
+                    string runtimeDir = Path.Combine(installDir, ".runtime");
+                    if (Directory.Exists(FileOps.LongPath(runtimeDir)))
+                    {
+                        try
+                        {
+                            progress.Log("删除校准内核运行时：" + runtimeDir);
+                            Directory.Delete(FileOps.LongPath(runtimeDir), true);
+                        }
+                        catch (Exception ex)
+                        {
+                            SetupLog.Error("删除校准内核运行时目录失败", ex);
+                        }
+                    }
+                }
+
                 // 回执与空目录收尾
                 string receiptPath = receipt.ReceiptPath;
                 FileOps.DeleteFileQuiet(receiptPath);

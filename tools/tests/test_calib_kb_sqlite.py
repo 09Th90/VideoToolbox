@@ -10,8 +10,8 @@
   - 2 子进程 × 30 次并发写（WAL + BEGIN IMMEDIATE + busy_timeout）
   - 指纹算法与迁移前 manifest 基线（JS 计算）逐字节一致
 
-运行：
-  G:\\hermes-calib-test\\.runtime\\hermes-venv\\Scripts\\python.exe tools\\tests\\test_calib_kb_sqlite.py
+运行（在主仓程序根，使用内置内核运行时）：
+  .runtime\\hermes-venv\\Scripts\\python.exe tools\\tests\\test_calib_kb_sqlite.py
 """
 from __future__ import annotations
 

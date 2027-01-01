@@ -405,7 +405,7 @@ def apply_merge(report: dict[str, Any], main_root: Path, source_root: Path, back
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument('--main-root', default=str(Path(__file__).resolve().parents[1]))
-    parser.add_argument('--source-root', default=r'G:\hermes-calib-test')
+    parser.add_argument('--source-root', default='', help='旧分仓/旧库根目录（手动指定，无常驻默认路径）')
     parser.add_argument('--user-data', default='')
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--apply', action='store_true')
@@ -414,6 +414,8 @@ def main() -> int:
     args = parser.parse_args()
     if args.dry_run == args.apply:
         raise SystemExit('必须且只能指定 --dry-run 或 --apply 之一')
+    if not str(args.source_root or '').strip():
+        raise SystemExit('必须指定 --source-root <旧库根目录>')
     main_root = Path(args.main_root).resolve()
     source_root = Path(args.source_root).resolve()
     report = compare_databases(source_root, main_root)

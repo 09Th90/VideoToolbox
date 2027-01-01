@@ -4,7 +4,9 @@
 
 ## 现行：轻量化在线安装器（v4.28.0 起）
 
-在线安装器只负责“拉源码 → 引导 Node.js → 安装依赖并构建 → 写入启动脚本/快捷方式/卸载项”。它**不内置** Electron 发行包、ASAR、Python 解释器、ffmpeg / ffprobe / yt-dlp / mpv、本地模型或 `engine/tools` 运行时。Windows 安装包为单文件 `视频工具箱TS_Setup_v4.30.5.exe`（336,384 字节，约 328.5 KiB）。
+在线安装器只负责“拉源码 → 释放校准内核运行时 → 引导 Node.js → 安装依赖并构建 → 写入启动脚本/快捷方式/卸载项”。它**不内置** Electron 发行包、ASAR、Python 解释器、ffmpeg / ffprobe / yt-dlp / mpv、本地模型或 `engine/tools` 运行时。Windows 安装包为单文件 `视频工具箱TS_Setup_v4.30.5.exe`（336,384 字节，约 328.5 KiB）。
+
+> **内置 Hermes 内核**：内核源码 `vendor/hermes-agent` 已随仓库源码入库，安装器拉取源码后即位于 `<安装目录>\vendor\hermes-agent`，不依赖任何外部目录或环境变量。校准页所需的内核运行环境（独立 Python 3.14 + `hermes-venv`，体积大不入 git）以发布附件 `hermes-runtime-win-x64.zip` 提供，由安装器下载、校验 SHA-256 后解压到 `<安装目录>\.runtime\`；缺失时应用本体照常安装，校准页明确提示「校准内核运行时未下载成功，校准页暂不可用」。
 
 ### 文件与平台
 
@@ -35,9 +37,10 @@ pwsh -NoProfile -File .\installer\build-online.ps1
 | 文件 | 说明 |
 | --- | --- |
 | `视频工具箱TS_Setup_v<版本>.exe` | 单文件在线安装器，FileVersion = `<版本>.0` |
+| `hermes-runtime-win-x64.zip` | 校准内核运行时归档（`.runtime\python` + `.runtime\hermes-venv`，排除 `__pycache__`/`.pyc`）；由 `installer\build-online.ps1` 在存在 `<repo>\.runtime` 时打包，**需作为 GitHub Release 附件与 setup 同 tag 发布** |
 | `install.sh` / `install.command` | 与安装器同目录发布的 macOS / Linux 部署脚本 |
-| `SHA256SUMS.txt` | 安装器字节数与 SHA-256 清单 |
-| `build-report.json` | 构建元数据：版本、tag、`sourceCommit`、安装器大小/哈希、平台列表、`includesLocalModels=false` 等 |
+| `SHA256SUMS.txt` | 安装器、部署脚本与运行时归档的 SHA-256 清单（安装器据此校验运行时归档） |
+| `build-report.json` | 构建元数据：版本、tag、`sourceCommit`、安装器大小/哈希、`includesLocalModels=false`、`includesHermesVendor`、`hermesRuntimeArchive`/`hermesRuntimeSha256` 等 |
 
 `v4.30.5` 安装器 SHA-256：`3036b4061a4cbb030b0408697c98963c40fd336340371fbcc333fe1e76fe19ae`；`install.sh`（5,669 字节）SHA-256：`6e7b05065578a12e52add9f298f4af7d9611725f51b1106b4e807557f0f70a56`。
 
@@ -46,6 +49,11 @@ pwsh -NoProfile -File .\installer\build-online.ps1
 - **源码与 ref**：Windows 默认从 `https://github.com/09Th90/VideoToolbox` 拉取 `v<版本>`；优先 `git clone --depth 1 --branch <ref>`，没有 Git 时回退下载 `https://github.com/09Th90/VideoToolbox/archive/refs/tags/<ref>.zip`（或对应 ref 的归档）。`/REF`（向导里的“版本/分支”）可覆盖目标 ref。
 - **构建**：在安装目录执行 `npm install` 与 `npm run build`；Node.js 由安装器/脚本引导到 `<安装目录>\.tools\node-portable\`，不要求系统预装 Node.js。`/SKIPBUILD` 可跳过构建（仅在源码与依赖已齐备时使用）。
 - **不随包分发**：`engine/tools/`（Python 解释器、ffmpeg、ffprobe、yt-dlp、mpv）、`asr_model`、`live_model`、`ms-playwright`、`mihomo` 及本地模型均不入库/不部署；Windows 复制源码时额外跳过 `asr_model`、`live_model`、`ms-playwright`、`mihomo`、`__pycache__` 和已有 `userData`；POSIX 脚本同步时跳过 `userData`、`asr_model`、`live_model`。在线安装完成后，需按设置页“运行环境”自检结果另行准备运行时，程序不会静默伪造依赖已就绪。
+- **内置 Hermes 校准内核（不依赖外部目录/环境变量）**：
+  - 内核源码：`<安装目录>\vendor\hermes-agent` 随源码拉取自动就位（约 8371 个文件，逐字节快照，附 `vendor\hermes-agent.manifest.json`）；冻结快照升级用 `node tools\hermes\sync-hermes-source.mjs <hermes-agent 源仓目录>`，校验用 `node tools\hermes\verify-hermes-source.mjs`。
+  - 内核运行时：`<安装目录>\.runtime\`（`python\cpython-3.14.7-windows-x86_64-none` + `hermes-venv`）不入 git，Windows 安装器从 `${repo}/releases/download/${ref}/hermes-runtime-win-x64.zip` 下载，对照同目录 `SHA256SUMS.txt` 中该文件条目校验 SHA-256 后解压到 `.runtime\`；下载或校验失败仅告警并记录到回执 `runtimeState=failed: ...`，不阻塞应用本体安装。回执 `runtimeState=installed` 时卸载器会整体清理 `.runtime\`。
+  - POSIX 脚本按 `hermes-runtime-<os>-<arch>.zip`（如 `linux-x64`、`darwin-arm64`）尝试下载到 `<安装目录>/.runtime/` 并校验 SHA-256；当前无对应平台归档时保持校准页明确报缺内置运行时，不假装可用。
+  - 离线/手动安装：把内核源码放到 `<安装目录>\vendor\hermes-agent\`（与 `hermes-agent.manifest.json`），把 `hermes-runtime-win-x64.zip` 解压到 `<安装目录>\.runtime\`（解压后应存在 `.runtime\hermes-venv\Scripts\python.exe`），并将 `.runtime\hermes-venv\pyvenv.cfg` 的 `home` 行改为 `<安装目录>\.runtime\python\cpython-3.14.7-windows-x86_64-none`（安装器与 `install.sh` 会自动完成这一步）。程序只认程序根下的这两处路径，不读取 `VT_HERMES_VENDOR_DIR` 等环境变量，也不再查找外部目录。
 - **默认目录**：Windows 优先 `D:\VideoToolbox TS`（D 盘可写时），否则 `%LOCALAPPDATA%\Programs\VideoToolbox`；已安装时沿用注册表中的 `InstallLocation`。macOS / Linux 默认 `~/Applications/VideoToolbox`，可用 `VT_INSTALL_DIR` 覆盖。目录选择受保护或不可写时，向导会阻止继续。
 - **权限**：用户级安装，写 `HKCU`，不要求管理员权限。
 - **快捷方式**：Windows 创建桌面 `视频工具箱.lnk`、开始菜单 `视频工具箱\视频工具箱.lnk` 与 `卸载视频工具箱.lnk`（可在向导中关闭）；POSIX 写入 `start-video-toolbox.sh` 与 `~/.local/share/applications/video-toolbox.desktop`。
@@ -68,6 +76,9 @@ pwsh -NoProfile -File .\installer\build-online.ps1
 | `/REF="..."`、`/BRANCH="..."` | 指定拉取的 git ref / 分支；默认安装器内置的 `v<版本>` |
 | `/REPO="..."` | 覆盖源码仓库地址（自建镜像或测试仓库） |
 | `/SKIPBUILD` | 跳过 `npm install` / `npm run build`（仅部署源码与启动脚本） |
+| `/SKIPRUNTIME` | 跳过校准内核运行时（`.runtime`）下载与解压；校准页暂不可用 |
+| `/RUNTIME_URL="..."` | 覆盖运行时归档下载地址（默认 `${repo}/releases/download/${ref}/hermes-runtime-win-x64.zip`） |
+| `/RUNTIME_SHA256="..."` | 显式指定运行时归档 SHA-256（默认读取同 tag 发布目录 `SHA256SUMS.txt` 中的 `hermes-runtime-win-x64.zip` 条目；两者都没有时拒绝解压并告警） |
 | `/NODESKTOP` | 不创建桌面快捷方式 |
 | `/NOSTARTMENU` | 不创建开始菜单快捷方式 |
 | `/LAUNCH` | 安装成功后启动客户端 |
@@ -99,6 +110,8 @@ pwsh -NoProfile -File .\installer\build-online.ps1
   卸载程序.exe               Windows 内置卸载器
   installer-receipt.txt      安装回执
   package.json / apps / packages / engine / tools ...
+  vendor\hermes-agent\       内置 Hermes 内核源码（随源码部署，不依赖外部目录）
+  .runtime\                  校准内核运行时（hermes-venv\Scripts\python.exe + python\cpython-3.14.7...）
   .tools\node-portable\      安装器引导的便携 Node.js 24.22.3
   node_modules\              npm 依赖
   apps\desktop\out\          应用构建产物
@@ -108,6 +121,7 @@ pwsh -NoProfile -File .\installer\build-online.ps1
 - `启动视频工具箱.cmd` 会先检查 `node_modules` 与 `apps\desktop\out\main\index.js`，缺失时补跑依赖安装/构建，再执行 `npm run start`；启动失败不自动回滚。
 - 黑窗白屏/启动失败：先看 `<安装目录>\logs\` 与启动终端输出，确认 `apps\desktop\out\main\index.js` 存在；构建失败多为网络无法访问 GitHub/npm。
 - 缺 Python / ffmpeg / yt-dlp / mpv：看「设置 → 下载与存储 → 运行环境 → 检测运行环境」；把运行时放到 `engine\tools\`，或用 `VT_PYTHON_ROOT` / `VT_PYTHON_EXE` / `VT_TOOLS_ROOT` 指定。
+- 字幕校准页提示「未找到内置 Hermes 内核」或「未找到内置内核 Python 环境」：确认 `<安装目录>\vendor\hermes-agent\run_agent.py` 与 `<安装目录>\.runtime\hermes-venv\Scripts\python.exe` 存在；缺失时重新运行安装器（勿加 `/SKIPRUNTIME`）或按上文「离线/手动安装」补齐。`installer-receipt.txt` 的 `runtimeState` 记录最近一次运行时部署结果。
 - 安装器与卸载器均未做代码签名，Windows SmartScreen 可能提示“未知发布者”；项目不包含自动更新，升级请运行新版本安装器到同一目录。
 
 ## 历史归档：离线安装包（v4.27.0 及以前）

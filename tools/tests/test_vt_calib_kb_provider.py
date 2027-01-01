@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """vt_calib_kb 双库只读提示/预取提供者单测（校准库 + 知识库；无写工具）。
 
-运行：
-  G:\\hermes-calib-test\\.runtime\\hermes-venv\\Scripts\\python.exe tools\\tests\\test_vt_calib_kb_provider.py
+运行（在主仓程序根，使用内置内核运行时）：
+  .runtime\\hermes-venv\\Scripts\\python.exe tools\\tests\\test_vt_calib_kb_provider.py
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ sys.dont_write_bytecode = True
 os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
 
 ROOT = Path(__file__).resolve().parents[2]
-VENDOR = Path(os.environ.get("VT_HERMES_VENDOR_DIR") or r"G:\hermes-agent")
+VENDOR = ROOT / "vendor" / "hermes-agent"
 PLUGIN = ROOT / "hermes-preset" / "vt-calib" / "plugins" / "vt_calib_kb" / "__init__.py"
 REAL_KB = ROOT / "subtitle_learned_kb.json"
 REAL_DB = ROOT / "kb" / "calib" / "wuthering-waves" / "calib.sqlite"
@@ -73,7 +73,7 @@ class ProviderTestBase(unittest.TestCase):
             'summary: "项目环境约定、工具怪癖与作业流水线"\n'
             'source_type: "manual"\n'
             "---\n\n"
-            "1. 仓库 G:\\hermes-calib-test 是 vt_calib 字幕校准工程：校准库在 kb\\calib\\<scope>\\calib.sqlite，知识库在 kb\\wiki\\<scope>\\。\n"
+            "1. 程序根目录（内置内核 vendor\\hermes-agent 与运行时 .runtime）是 vt_calib 字幕校准工程：校准库在 kb\\calib\\<scope>\\calib.sqlite，知识库在 kb\\wiki\\<scope>\\。\n"
             "2. 大工具输出会落盘，读超长 JSON 要分页。\n",
             encoding="utf-8",
         )
@@ -135,7 +135,7 @@ class TestProviderContract(ProviderTestBase):
         block = self.provider.system_prompt_block()
         self.assertIn("CALIB LIBRARY MEMORY", block)
         self.assertIn("## 项目笔记", block)
-        self.assertIn("仓库 G:\\hermes-calib-test 是 vt_calib 字幕校准工程", block)
+        self.assertIn("程序根目录（内置内核 vendor\\hermes-agent 与运行时 .runtime）是 vt_calib 字幕校准工程", block)
         self.assertIn("## 校准库概览", block)
         self.assertIn("wuthering-waves", block)
         self.assertIn(str(total), block)
@@ -170,7 +170,7 @@ class TestProviderContract(ProviderTestBase):
         p.initialize("s-home", hermes_home=str(root2 / "data" / "hermes-home"))
         self.assertTrue(p.is_available())
         block = p.system_prompt_block()
-        self.assertIn("仓库 G:\\hermes-calib-test", block)
+        self.assertIn("程序根目录（内置内核 vendor\\hermes-agent 与运行时 .runtime）", block)
         self.assertIn(str((root2 / "kb" / "calib" / "wuthering-waves" / "calib.sqlite").resolve()), block)
 
 

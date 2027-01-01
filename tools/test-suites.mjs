@@ -505,7 +505,9 @@ export const TEST_ENTRIES = Object.freeze([
     "files": [
       "tools/hermes/hermes-bridge.test.ts",
       "tools/hermes/hermes-settings.test.ts",
-      "tools/hermes/kernel-client.test.ts"
+      "tools/hermes/kernel-client.test.ts",
+      "tools/hermes/hermes-vendor.test.ts",
+      "tools/hermes/hermes-runtime-smoke.test.ts"
     ]
   },
   {

@@ -16,6 +16,8 @@ namespace VideoToolbox.Setup
         public string InstalledAt = string.Empty;
         public string EngineRoot = string.Empty;
         public bool EngineLinked;
+        /// <summary>校准内核运行时（.runtime）部署状态：installed / skipped / failed: ...；空=旧版回执无此步骤。</summary>
+        public string RuntimeState = string.Empty;
         public readonly List<string> Files = new List<string>();
         public readonly List<string> Shortcuts = new List<string>();
 
@@ -35,6 +37,7 @@ namespace VideoToolbox.Setup
             sb.AppendLine("installedAt=" + InstalledAt);
             sb.AppendLine("engineRoot=" + EngineRoot);
             sb.AppendLine("engineLinked=" + (EngineLinked ? "1" : "0"));
+            if (!string.IsNullOrEmpty(RuntimeState)) sb.AppendLine("runtimeState=" + RuntimeState);
             sb.AppendLine("[files]");
             foreach (string file in Files) sb.AppendLine(file);
             sb.AppendLine("[shortcuts]");
@@ -75,6 +78,7 @@ namespace VideoToolbox.Setup
                     else if (key == "installedAt") receipt.InstalledAt = value;
                     else if (key == "engineRoot") receipt.EngineRoot = value;
                     else if (key == "engineLinked") receipt.EngineLinked = value == "1";
+                    else if (key == "runtimeState") receipt.RuntimeState = value;
                 }
                 if (string.IsNullOrEmpty(receipt.InstallDir)) receipt.InstallDir = installDir;
                 return receipt;

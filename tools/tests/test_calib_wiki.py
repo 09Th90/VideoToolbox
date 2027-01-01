@@ -5,8 +5,8 @@
 search（CJK/别名/标签/摘要权重）、get/list/delete、索引重建与 stale 检测、scope 校验防穿越、
 手工新建 .md 后 reindex 收录、2 子进程并发写不同页均保留且索引含 2 页。
 
-运行：
-  G:\\hermes-calib-test\\.runtime\\hermes-venv\\Scripts\\python.exe tools\\tests\\test_calib_wiki.py
+运行（在主仓程序根，使用内置内核运行时）：
+  .runtime\\hermes-venv\\Scripts\\python.exe tools\\tests\\test_calib_wiki.py
 """
 from __future__ import annotations
 

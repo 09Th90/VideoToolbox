@@ -10,6 +10,7 @@
 
     产物：
       dist\installer\v<版本>\视频工具箱TS_Setup_v<版本>.exe
+      dist\installer\v<版本>\hermes-runtime-win-x64.zip   （校准内核运行时归档：独立 Python + hermes-venv，需作为 Release 附件与 setup 同 tag 发布）
       dist\installer\v<版本>\SHA256SUMS.txt
       dist\installer\v<版本>\build-report.json
 #>
@@ -195,6 +196,50 @@ if (Test-Path $installShSrc) {
     Copy-Item $installShSrc (Join-Path $OutputDir "install.command") -Force
 }
 
+Step "打包内置 Hermes 内核运行时归档（.runtime）"
+$runtimeDir = Join-Path $root ".runtime"
+$runtimeArchiveName = "hermes-runtime-win-x64.zip"
+$runtimeArchivePath = Join-Path $OutputDir $runtimeArchiveName
+$runtimeSha = ""
+$runtimeBytes = 0
+$runtimeFileCount = 0
+if (Test-Path -LiteralPath $runtimeDir) {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $tmpZip = Join-Path $env:TEMP ("vt-runtime-" + [guid]::NewGuid().ToString("N") + ".zip")
+    if (Test-Path -LiteralPath $runtimeArchivePath) { Remove-Item -LiteralPath $runtimeArchivePath -Force }
+    $zip = [System.IO.Compression.ZipFile]::Open($tmpZip, [System.IO.Compression.ZipArchiveMode]::Create)
+    try {
+        foreach ($sub in @("python", "hermes-venv")) {
+            $subDir = Join-Path $runtimeDir $sub
+            if (-not (Test-Path -LiteralPath $subDir)) { continue }
+            $files = Get-ChildItem -LiteralPath $subDir -Recurse -Force -File | Where-Object {
+                $_.FullName -notmatch '\\__pycache__\\' -and $_.Extension -ne '.pyc' -and $_.Extension -ne '.pyo'
+            }
+            foreach ($f in $files) {
+                $rel = $f.FullName.Substring($runtimeDir.Length).TrimStart('\').Replace('\', '/')
+                if ($rel -eq "hermes-venv/pyvenv.cfg") {
+                    # 归档里不写构建机绝对路径：home 使用占位相对值，安装器解压到 <安装目录>\.runtime 后会改写为本机基线 Python 路径
+                    $cfgText = (Get-Content -LiteralPath $f.FullName -Raw -Encoding UTF8) -replace '(?m)^home\s*=.*$', 'home = python\cpython-3.14.7-windows-x86_64-none'
+                    $entry = $zip.CreateEntry($rel, [System.IO.Compression.CompressionLevel]::Optimal)
+                    $writer = New-Object System.IO.StreamWriter($entry.Open(), (New-Object System.Text.UTF8Encoding($false)))
+                    try { $writer.Write($cfgText) } finally { $writer.Dispose() }
+                } else {
+                    [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $f.FullName, $rel, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+                }
+                $runtimeFileCount++
+            }
+        }
+    } finally {
+        $zip.Dispose()
+    }
+    Move-Item -LiteralPath $tmpZip -Destination $runtimeArchivePath -Force
+    $runtimeBytes = (Get-Item -LiteralPath $runtimeArchivePath).Length
+    $runtimeSha = (Get-FileHash -LiteralPath $runtimeArchivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+    Write-Host ("运行时归档：$runtimeArchivePath（$runtimeFileCount 个文件，{0:N1} MB）" -f ($runtimeBytes / 1MB))
+} else {
+    Write-Host "[提示] 未找到 .runtime，跳过运行时归档打包（安装版校准页将提示缺少内置运行时）" -ForegroundColor Yellow
+}
+
 Step "生成校验与报告"
 $sizeBytes = (Get-Item $outputExe).Length
 $sizeKb = [Math]::Round($sizeBytes / 1KB, 1)
@@ -204,6 +249,9 @@ $sumLines = @("{0}  {1}" -f $hash, (Split-Path $outputExe -Leaf))
 if (Test-Path (Join-Path $OutputDir "install.sh")) {
     $shHash = (Get-FileHash (Join-Path $OutputDir "install.sh") -Algorithm SHA256).Hash.ToLowerInvariant()
     $sumLines += ("{0}  install.sh" -f $shHash)
+}
+if ($runtimeSha -ne "") {
+    $sumLines += ("{0}  {1}" -f $runtimeSha, $runtimeArchiveName)
 }
 $sumLines | Set-Content -Path $sumFile -Encoding UTF8
 
@@ -220,6 +268,11 @@ $report = [ordered]@{
     repoUrl = $RepoUrl
     gitRef = $GitRef
     includesLocalModels = $false
+    includesHermesVendor = (Test-Path (Join-Path $root "vendor\hermes-agent\run_agent.py"))
+    hermesRuntimeArchive = $runtimeArchiveName
+    hermesRuntimeSha256 = $runtimeSha
+    hermesRuntimeBytes = $runtimeBytes
+    hermesRuntimeFileCount = $runtimeFileCount
     zeroEnvBootstrap = $true
     sourceCommit = $sourceCommit
     sha256 = $hash

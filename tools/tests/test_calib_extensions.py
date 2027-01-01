@@ -155,7 +155,7 @@ def test_cluster_runtime_memory_key() -> None:
     import subprocess
 
     bridge_dir = str(ROOT / "bridge")
-    vendor_dir = str(Path(os.environ.get("VT_HERMES_VENDOR_DIR") or r"G:\hermes-agent"))
+    vendor_dir = str(ROOT / "vendor" / "hermes-agent")
     inserted_bridge = bridge_dir not in sys.path
     inserted_vendor = vendor_dir not in sys.path
     if inserted_bridge:

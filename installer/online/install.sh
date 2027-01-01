@@ -8,6 +8,8 @@ GIT_REF="${VT_GIT_REF:-v4.30.5}"
 NODE_VERSION="${VT_NODE_VERSION:-v24.22.3}"
 INSTALL_DIR="${VT_INSTALL_DIR:-$HOME/Applications/VideoToolbox}"
 SKIP_BUILD="${VT_SKIP_BUILD:-0}"
+SKIP_RUNTIME="${VT_SKIP_RUNTIME:-0}"
+RUNTIME_URL="${VT_RUNTIME_URL:-}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -15,8 +17,10 @@ while [[ $# -gt 0 ]]; do
     --ref) GIT_REF="$2"; shift 2 ;;
     --repo) REPO_URL="$2"; shift 2 ;;
     --skip-build) SKIP_BUILD="1"; shift ;;
+    --skip-runtime) SKIP_RUNTIME="1"; shift ;;
+    --runtime-url) RUNTIME_URL="$2"; shift 2 ;;
     -h|--help)
-      echo "用法: $0 [--dir 安装目录] [--ref GitHub标签/分支] [--repo 仓库地址] [--skip-build]"
+      echo "用法: $0 [--dir 安装目录] [--ref GitHub标签/分支] [--repo 仓库地址] [--skip-build] [--skip-runtime] [--runtime-url 运行时归档地址]"
       exit 0 ;;
     *) echo "[错误] 未知参数: $1" >&2; exit 1 ;;
   esac
@@ -83,6 +87,53 @@ if command -v rsync >/dev/null 2>&1; then
   rsync -a --exclude='userData/' --exclude='asr_model/' --exclude='live_model/' "$TMP_STAGE/repo/" "$INSTALL_DIR/"
 else
   cp -R "$TMP_STAGE/repo/." "$INSTALL_DIR/"
+fi
+
+# 1.5 校准内核运行时：内核源码 vendor/hermes-agent 已随源码内置；.runtime（独立 Python + hermes-venv）体积大不入 git，
+# 从发布归档下载并校验 SHA-256 后解压到 <安装目录>/.runtime。暂无对应平台归档时仅校准页不可用，不阻塞应用本体。
+if [[ "$SKIP_RUNTIME" == "1" ]]; then
+  echo "[1.5/3] 已按选项跳过校准内核运行时（.runtime）；字幕校准页暂不可用。"
+else
+  RUNTIME_ARCHIVE="hermes-runtime-${OS}-${ARCH}.zip"
+  RUNTIME_BASE="${NORM_REPO}/releases/download/${GIT_REF}"
+  if [[ -z "$RUNTIME_URL" ]]; then
+    RUNTIME_URL="${RUNTIME_BASE}/${RUNTIME_ARCHIVE}"
+  fi
+  if download_file "$RUNTIME_URL" "$TMP_STAGE/$RUNTIME_ARCHIVE"; then
+    EXPECTED_SHA=""
+    if [[ -n "${VT_RUNTIME_SHA256:-}" ]]; then
+      EXPECTED_SHA="$(printf '%s' "$VT_RUNTIME_SHA256" | tr 'A-F' 'a-f')"
+    elif download_file "${RUNTIME_BASE}/SHA256SUMS.txt" "$TMP_STAGE/SHA256SUMS.txt" 2>/dev/null; then
+      EXPECTED_SHA="$(awk -v f="$RUNTIME_ARCHIVE" '{ n=$2; sub(/^\*/, "", n); if (n == f) { print tolower($1); exit } }' "$TMP_STAGE/SHA256SUMS.txt")"
+    fi
+    ACTUAL_SHA=""
+    if command -v sha256sum >/dev/null 2>&1; then
+      ACTUAL_SHA="$(sha256sum "$TMP_STAGE/$RUNTIME_ARCHIVE" | awk '{print tolower($1)}')"
+    elif command -v shasum >/dev/null 2>&1; then
+      ACTUAL_SHA="$(shasum -a 256 "$TMP_STAGE/$RUNTIME_ARCHIVE" | awk '{print tolower($1)}')"
+    fi
+    if [[ -z "$EXPECTED_SHA" || -z "$ACTUAL_SHA" ]]; then
+      echo "[警告] 校准内核运行时未下载成功，校准页暂不可用（缺少 SHA-256 校验值，无法校验 $RUNTIME_ARCHIVE）。" >&2
+    elif [[ "$EXPECTED_SHA" != "$ACTUAL_SHA" ]]; then
+      echo "[警告] 校准内核运行时未下载成功，校准页暂不可用（$RUNTIME_ARCHIVE SHA-256 校验失败）。" >&2
+    else
+      mkdir -p "$INSTALL_DIR/.runtime"
+      if unzip -q -o "$TMP_STAGE/$RUNTIME_ARCHIVE" -d "$INSTALL_DIR/.runtime"; then
+        # venv 的 pyvenv.cfg home 在归档里是占位值，解压后改写为本机 <安装目录>/.runtime/python/<基线目录>
+        RUNTIME_CFG="$INSTALL_DIR/.runtime/hermes-venv/pyvenv.cfg"
+        BASE_PY="$(find "$INSTALL_DIR/.runtime/python" -maxdepth 2 -type f \( -name 'python.exe' -o -name 'python3' \) 2>/dev/null | head -n 1 || true)"
+        if [[ -f "$RUNTIME_CFG" && -n "$BASE_PY" ]]; then
+          BASE_PY_DIR="$(dirname "$BASE_PY")"
+          awk -v h="$BASE_PY_DIR" 'BEGIN{done=0} /^home[[:space:]]*=/{ print "home = " h; done=1; next } { print } END{ if(!done) print "home = " h }' "$RUNTIME_CFG" > "$RUNTIME_CFG.tmp" && mv "$RUNTIME_CFG.tmp" "$RUNTIME_CFG"
+        fi
+        echo "[1.5/3] 校准内核运行时已就绪：$INSTALL_DIR/.runtime"
+      else
+        echo "[警告] 校准内核运行时未下载成功，校准页暂不可用（解压 $RUNTIME_ARCHIVE 失败）。" >&2
+      fi
+    fi
+  else
+    echo "[警告] 校准内核运行时未下载成功，校准页暂不可用（未找到发布归档 $RUNTIME_URL）。" >&2
+  fi
 fi
 
 # 2. 零环境引导 Node.js（无系统 Node.js 时自动下载官方便携版到 .tools/node-portable）

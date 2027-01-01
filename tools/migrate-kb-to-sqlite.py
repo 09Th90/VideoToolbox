@@ -180,7 +180,7 @@ def find_blocking_processes() -> list[str]:
         return []
     script = (
         "Get-CimInstance Win32_Process | Where-Object { "
-        "($_.Name -eq 'electron.exe' -and $_.CommandLine -match 'hermes-calib-test') -or "
+        "($_.Name -eq 'electron.exe' -and $_.CommandLine -match 'hermes-calib|VideoToolbox|视频工具箱') -or "
         "($_.Name -eq 'python.exe' -and $_.CommandLine -match 'kernel_host\\.py|calib_mcp_server\\.py') "
         "} | ForEach-Object { \"$($_.ProcessId) $($_.Name)\" }"
     )
@@ -284,7 +284,7 @@ def cmd_apply(args: argparse.Namespace) -> int:
     if not args.skip_process_check:
         blockers = find_blocking_processes()
         if blockers:
-            print("ABORT: 检测到正在运行的 hermes-calib-test 应用/内核进程，请先关闭：\n  " + "\n  ".join(blockers), file=sys.stderr)
+            print("ABORT: 检测到正在运行的应用/内核进程，请先关闭：\n  " + "\n  ".join(blockers), file=sys.stderr)
             return 2
     if not kb_path.is_file():
         print(f"ABORT: 找不到源文件 {kb_path}", file=sys.stderr)

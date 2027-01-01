@@ -39,8 +39,20 @@ namespace VideoToolbox.Setup
 
         public bool Cancelled { get { return _cancelled; } }
 
+        private readonly string _runtimeUrl;
+        private readonly string _runtimeSha256;
+        private readonly bool _skipRuntime;
+
         public OnlineWizard(string initialDir, string initialRef)
+            : this(initialDir, initialRef, string.Empty, false, string.Empty)
         {
+        }
+
+        public OnlineWizard(string initialDir, string initialRef, string runtimeUrl, bool skipRuntime, string runtimeSha256)
+        {
+            _runtimeUrl = runtimeUrl ?? string.Empty;
+            _skipRuntime = skipRuntime;
+            _runtimeSha256 = runtimeSha256 ?? string.Empty;
             Text = BuildInfo.ProductName + " 在线安装 v" + BuildInfo.Version;
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -333,6 +345,9 @@ namespace VideoToolbox.Setup
                     RepoUrl = BuildInfo.DefaultRepoUrl,
                     GitRef = _refBox.Text.Trim().Length > 0 ? _refBox.Text.Trim() : BuildInfo.DefaultGitRef,
                     RunBuild = _buildCheck.Checked,
+                    RuntimeUrl = _runtimeUrl,
+                    RuntimeSha256 = _runtimeSha256,
+                    SkipRuntime = _skipRuntime,
                     DesktopShortcut = _desktopCheck.Checked,
                     StartMenuShortcut = _startMenuCheck.Checked,
                     Silent = false,

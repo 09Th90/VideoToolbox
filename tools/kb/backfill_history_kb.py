@@ -39,7 +39,8 @@ import calib_library as lib  # noqa: E402
 import calib_sidecar_store as sstore  # noqa: E402
 import calib_wiki as wiki  # noqa: E402
 
-DEFAULT_SUBREPO_PRE = Path(r"G:\hermes-calib-test\data\test-artifacts\pre-kb-split")
+# 可选：若本地 data/test-artifacts/pre-kb-split 存有历史快照则一并核对（仓库相对路径，缺失自动跳过）
+DEFAULT_SUBREPO_PRE = ROOT / "data" / "test-artifacts" / "pre-kb-split"
 CN_NUM = "零一二三四五六七八九十"
 
 # 24 static ``*_TERMS`` tables -> (target scope, representative mode).

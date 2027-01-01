@@ -38,7 +38,10 @@ const baseSettings: HermesSettingsSnapshot = {
     modeKey: 'auto',
     mediaEnabled: false,
     clusterEnabled: false,
-    clusterModels: []
+    clusterModels: [],
+    fixEn: false,
+    report: true,
+    statsOnly: false
   },
   hermes: { enabled: true, backgroundReview: true }
 }
@@ -96,60 +99,72 @@ test('shortToolName 与 briefInput 省略敏感/冗长字段', () => {
   assert.ok(b.includes('sessionId=s-1'))
 })
 
-test('主仓路径派生：userData/hermes-home、hermes-preset/vt-calib、tools/python 与 engine', () => {
-  const oldVendor = process.env.VT_HERMES_VENDOR_DIR
-  const oldPreset = process.env.VT_HERMES_PRESET_DIR
-  delete process.env.VT_HERMES_VENDOR_DIR
-  delete process.env.VT_HERMES_PRESET_DIR
-  try {
-    const p = resolveHermesPaths(ROOT)
-    assert.equal(path.resolve(p.hermesHome), path.resolve(ROOT, 'userData', 'hermes-home'))
-    assert.equal(path.resolve(p.presetDir), path.resolve(ROOT, 'hermes-preset', 'vt-calib'))
-    assert.equal(path.resolve(p.serverPath), path.resolve(ROOT, 'tools', 'python', 'calib_mcp_server.py'))
-    assert.equal(path.resolve(p.engineDir), path.resolve(ROOT, 'engine'))
-    assert.equal(path.resolve(p.bridgeScript), path.resolve(ROOT, 'bridge', 'kernel_host.py'))
-  } finally {
-    if (oldVendor !== undefined) process.env.VT_HERMES_VENDOR_DIR = oldVendor
-    if (oldPreset !== undefined) process.env.VT_HERMES_PRESET_DIR = oldPreset
-  }
+test('主仓路径派生：vendor/hermes-agent、.runtime/hermes-venv、userData/hermes-home、hermes-preset、tools/python 与 engine', () => {
+  const p = resolveHermesPaths(ROOT)
+  assert.equal(path.resolve(p.vendorDir), path.resolve(ROOT, 'vendor', 'hermes-agent'))
+  assert.equal(path.resolve(p.hermesHome), path.resolve(ROOT, 'userData', 'hermes-home'))
+  assert.equal(path.resolve(p.presetDir), path.resolve(ROOT, 'hermes-preset', 'vt-calib'))
+  assert.equal(path.resolve(p.serverPath), path.resolve(ROOT, 'tools', 'python', 'calib_mcp_server.py'))
+  assert.equal(path.resolve(p.engineDir), path.resolve(ROOT, 'engine'))
+  assert.equal(path.resolve(p.bridgeScript), path.resolve(ROOT, 'bridge', 'kernel_host.py'))
+  const expectedPy =
+    process.platform === 'win32'
+      ? path.resolve(ROOT, '.runtime', 'hermes-venv', 'Scripts', 'python.exe')
+      : path.resolve(ROOT, '.runtime', 'hermes-venv', 'bin', 'python3')
+  assert.equal(path.resolve(resolveKernelPythonExe(ROOT)), expectedPy)
 })
 
-test('VT_HERMES_VENDOR_DIR 显式指向不存在目录或未设置且自动查找无结果时返回明确中文原因且不崩溃', async () => {
-  const oldVendor = process.env.VT_HERMES_VENDOR_DIR
-  try {
-    process.env.VT_HERMES_VENDOR_DIR = path.join(os.tmpdir(), `vt-missing-hermes-${process.pid}`)
-    const r = await probeHermes(ROOT, baseSettings)
-    assert.equal(r.ok, false)
-    assert.match(String(r.reason), /VT_HERMES_VENDOR_DIR/)
-    const emptyPaths = { ...resolveHermesPaths(ROOT), vendorDir: '' }
-    assert.throws(() => assertKernelComponents(ROOT, baseSettings, emptyPaths), /VT_HERMES_VENDOR_DIR/)
-  } finally {
-    if (oldVendor !== undefined) process.env.VT_HERMES_VENDOR_DIR = oldVendor
-    else delete process.env.VT_HERMES_VENDOR_DIR
-  }
-})
-
-test('未设置 VT_HERMES_VENDOR_DIR 时自动发现本机内核目录与带依赖的内核 Python（不走缺 dotenv 的引擎 Python）', () => {
+test('路径只从 root 派生（不读环境变量/外部目录）：夹具 root 内 vendor 与 .runtime 全部落在 root 内', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-hermes-root-'))
   const oldVendor = process.env.VT_HERMES_VENDOR_DIR
   const oldKpy = process.env.VT_KERNEL_PYTHON_EXE
   const oldHpy = process.env.VT_HERMES_PYTHON_EXE
-  delete process.env.VT_HERMES_VENDOR_DIR
-  delete process.env.VT_KERNEL_PYTHON_EXE
-  delete process.env.VT_HERMES_PYTHON_EXE
+  // 故意设置指向他处的环境变量：新实现必须完全忽略它们
+  process.env.VT_HERMES_VENDOR_DIR = path.join(os.tmpdir(), 'vt-should-be-ignored-vendor')
+  process.env.VT_KERNEL_PYTHON_EXE = path.join(os.tmpdir(), 'vt-should-be-ignored-kernel-python.exe')
+  process.env.VT_HERMES_PYTHON_EXE = path.join(os.tmpdir(), 'vt-should-be-ignored-hermes-python.exe')
   try {
-    const p = resolveHermesPaths(ROOT)
-    if (fs.existsSync('G:\\hermes-agent\\run_agent.py')) {
-      assert.equal(path.resolve(p.vendorDir), path.resolve('G:\\hermes-agent'))
-      const py = resolveKernelPythonExe(ROOT)
-      assert.ok(py && fs.existsSync(py))
-      assert.notEqual(path.resolve(py), path.resolve(ROOT, 'engine', 'tools', 'python', 'python.exe'))
-      const info = assertKernelComponents(ROOT, baseSettings)
-      assert.equal(path.resolve(info.kernelPythonExe), path.resolve(py!))
+    const vendor = path.join(tmp, 'vendor', 'hermes-agent')
+    fs.mkdirSync(path.join(vendor, 'agent'), { recursive: true })
+    fs.writeFileSync(path.join(vendor, 'run_agent.py'), '# fixture\n', 'utf8')
+    fs.writeFileSync(path.join(vendor, 'agent', 'conversation_loop.py'), '# fixture\n', 'utf8')
+    const py = path.join(tmp, '.runtime', 'hermes-venv', 'Scripts', 'python.exe')
+    fs.mkdirSync(path.dirname(py), { recursive: true })
+    fs.writeFileSync(py, 'fixture', 'utf8')
+
+    const p = resolveHermesPaths(tmp)
+    assert.equal(path.resolve(p.vendorDir), path.resolve(vendor))
+    assert.equal(p.hermesHome.startsWith(path.resolve(tmp) + path.sep), true)
+    assert.equal(p.presetDir.startsWith(path.resolve(tmp) + path.sep), true)
+    assert.equal(p.bridgeScript.startsWith(path.resolve(tmp) + path.sep), true)
+    const pyExe = resolveKernelPythonExe(tmp)
+    if (process.platform === 'win32') {
+      assert.equal(path.resolve(pyExe), path.resolve(py))
     }
+    assert.equal(path.resolve(pyExe).startsWith(path.resolve(tmp) + path.sep), true, '内核 Python 必须位于 root 内')
+    assert.ok(!path.resolve(pyExe).includes('vt-should-be-ignored'))
   } finally {
     if (oldVendor !== undefined) process.env.VT_HERMES_VENDOR_DIR = oldVendor
+    else delete process.env.VT_HERMES_VENDOR_DIR
     if (oldKpy !== undefined) process.env.VT_KERNEL_PYTHON_EXE = oldKpy
+    else delete process.env.VT_KERNEL_PYTHON_EXE
     if (oldHpy !== undefined) process.env.VT_HERMES_PYTHON_EXE = oldHpy
+    else delete process.env.VT_HERMES_PYTHON_EXE
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('内置组件缺失时返回明确中文原因（仅说明程序根内置路径，不提示环境变量或外部盘符）且不崩溃', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-hermes-empty-'))
+  try {
+    const r = await probeHermes(tmp, baseSettings)
+    assert.equal(r.ok, false)
+    assert.match(String(r.reason), /未找到内置 Hermes 内核/)
+    assert.ok(!/VT_HERMES_VENDOR_DIR|VT_KERNEL_PYTHON_EXE|VT_HERMES_PYTHON_EXE/.test(String(r.reason)))
+    assert.ok(!String(r.reason).includes('G:\\'))
+    assert.throws(() => assertKernelComponents(tmp, baseSettings), /未找到内置 Hermes 内核/)
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true })
   }
 })
 
