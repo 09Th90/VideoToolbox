@@ -27,22 +27,319 @@
       "path": "kb/calib/**/calib.sqlite",
       "scopes": [
         {
+          "scope": "arknights",
+          "rel": "kb/calib/arknights/calib.sqlite"
+        },
+        {
+          "scope": "bnb",
+          "rel": "kb/calib/bnb/calib.sqlite"
+        },
+        {
+          "scope": "endfield",
+          "rel": "kb/calib/endfield/calib.sqlite"
+        },
+        {
+          "scope": "ff14",
+          "rel": "kb/calib/ff14/calib.sqlite"
+        },
+        {
+          "scope": "ff14-rs",
+          "rel": "kb/calib/ff14-rs/calib.sqlite"
+        },
+        {
+          "scope": "gacha-mix",
+          "rel": "kb/calib/gacha-mix/calib.sqlite"
+        },
+        {
+          "scope": "girls-frontline-2",
+          "rel": "kb/calib/girls-frontline-2/calib.sqlite"
+        },
+        {
+          "scope": "honkai-star-rail",
+          "rel": "kb/calib/honkai-star-rail/calib.sqlite"
+        },
+        {
+          "scope": "limbus-company",
+          "rel": "kb/calib/limbus-company/calib.sqlite"
+        },
+        {
+          "scope": "morimens",
+          "rel": "kb/calib/morimens/calib.sqlite"
+        },
+        {
+          "scope": "multi-game-ost",
+          "rel": "kb/calib/multi-game-ost/calib.sqlite"
+        },
+        {
+          "scope": "pbz",
+          "rel": "kb/calib/pbz/calib.sqlite"
+        },
+        {
+          "scope": "pgr",
+          "rel": "kb/calib/pgr/calib.sqlite"
+        },
+        {
+          "scope": "pokemon",
+          "rel": "kb/calib/pokemon/calib.sqlite"
+        },
+        {
+          "scope": "react",
+          "rel": "kb/calib/react/calib.sqlite"
+        },
+        {
+          "scope": "reverse-1999",
+          "rel": "kb/calib/reverse-1999/calib.sqlite"
+        },
+        {
+          "scope": "silver-palace",
+          "rel": "kb/calib/silver-palace/calib.sqlite"
+        },
+        {
+          "scope": "ssv",
+          "rel": "kb/calib/ssv/calib.sqlite"
+        },
+        {
+          "scope": "tga-awards",
+          "rel": "kb/calib/tga-awards/calib.sqlite"
+        },
+        {
+          "scope": "where-winds-meet",
+          "rel": "kb/calib/where-winds-meet/calib.sqlite"
+        },
+        {
           "scope": "wuthering-waves",
           "rel": "kb/calib/wuthering-waves/calib.sqlite"
+        },
+        {
+          "scope": "zelda",
+          "rel": "kb/calib/zelda/calib.sqlite"
+        },
+        {
+          "scope": "zh-only",
+          "rel": "kb/calib/zh-only/calib.sqlite"
+        }
+      ],
+      "perScope": [
+        {
+          "scope": "arknights",
+          "rel": "kb/calib/arknights/calib.sqlite",
+          "candidates": 1566,
+          "confirmed": 0,
+          "fingerprint": "f406061d9cae989fde57991b9769dab635cc257ecef8205b04d699e739b60755",
+          "bytes": 880640
+        },
+        {
+          "scope": "bnb",
+          "rel": "kb/calib/bnb/calib.sqlite",
+          "candidates": 16,
+          "confirmed": 0,
+          "fingerprint": "1b47f41d708cf122f004b126dbbb8c7b632d7ec488a3202700a75a43f8be00fd",
+          "bytes": 57344
+        },
+        {
+          "scope": "endfield",
+          "rel": "kb/calib/endfield/calib.sqlite",
+          "candidates": 2392,
+          "confirmed": 0,
+          "fingerprint": "1d58fd5e37931815abde34f8bbd404aa093e1749b23adde83523fb670c465159",
+          "bytes": 1404928
+        },
+        {
+          "scope": "ff14",
+          "rel": "kb/calib/ff14/calib.sqlite",
+          "candidates": 8,
+          "confirmed": 0,
+          "fingerprint": "1ccf6f126723752740e189fb70d372f417a77b034ea5b319f59cecbc9da9af6e",
+          "bytes": 49152
+        },
+        {
+          "scope": "ff14-rs",
+          "rel": "kb/calib/ff14-rs/calib.sqlite",
+          "candidates": 62,
+          "confirmed": 0,
+          "fingerprint": "6c919ab575ca2abc4fe79fa81d00c0b76df3e00106bdc1f0f401c37370025515",
+          "bytes": 73728
+        },
+        {
+          "scope": "gacha-mix",
+          "rel": "kb/calib/gacha-mix/calib.sqlite",
+          "candidates": 70,
+          "confirmed": 0,
+          "fingerprint": "7812c00c13e71c6aca5b06cee90c26a6c9ef2caf6ed40be2793b5aea42ba0bc2",
+          "bytes": 77824
+        },
+        {
+          "scope": "girls-frontline-2",
+          "rel": "kb/calib/girls-frontline-2/calib.sqlite",
+          "candidates": 19,
+          "confirmed": 0,
+          "fingerprint": "fbdd212e7afb3ea32437bf883f736bf0f3d733a59741cd390c6c9c2ed23d114d",
+          "bytes": 57344
+        },
+        {
+          "scope": "honkai-star-rail",
+          "rel": "kb/calib/honkai-star-rail/calib.sqlite",
+          "candidates": 53,
+          "confirmed": 0,
+          "fingerprint": "842d9b80052cbdc1cf07b8a2ed97f981a84eca912acedf4c0a16fad538620f39",
+          "bytes": 69632
+        },
+        {
+          "scope": "limbus-company",
+          "rel": "kb/calib/limbus-company/calib.sqlite",
+          "candidates": 64,
+          "confirmed": 0,
+          "fingerprint": "70890db835f491b082f872718091bc27b6da7245ebd9be74afd923438adfb7a7",
+          "bytes": 73728
+        },
+        {
+          "scope": "morimens",
+          "rel": "kb/calib/morimens/calib.sqlite",
+          "candidates": 31,
+          "confirmed": 0,
+          "fingerprint": "e9d6272f0060fd85061a3ed6f6784df30062b633849adc7c559426ceebf6d914",
+          "bytes": 61440
+        },
+        {
+          "scope": "multi-game-ost",
+          "rel": "kb/calib/multi-game-ost/calib.sqlite",
+          "candidates": 137,
+          "confirmed": 0,
+          "fingerprint": "ad4cd84a3916a192585a995fb15b87c9d026aa2f06e2503d2140fbdbfbae8447",
+          "bytes": 110592
+        },
+        {
+          "scope": "pbz",
+          "rel": "kb/calib/pbz/calib.sqlite",
+          "candidates": 87,
+          "confirmed": 0,
+          "fingerprint": "16ccf5b537dc925c1d050e4c34b5b71b37748acd77f7ecfc018c64a464c96f4f",
+          "bytes": 81920
+        },
+        {
+          "scope": "pgr",
+          "rel": "kb/calib/pgr/calib.sqlite",
+          "candidates": 236,
+          "confirmed": 0,
+          "fingerprint": "df89fe6d130159bef592161c29e06c86608df37ed683696f0fccece351b5b8ee",
+          "bytes": 192512
+        },
+        {
+          "scope": "pokemon",
+          "rel": "kb/calib/pokemon/calib.sqlite",
+          "candidates": 17,
+          "confirmed": 0,
+          "fingerprint": "e53c18436e4cf53cf9709db9c26809e2af37a1b8ad18e289e8893720b9bae01c",
+          "bytes": 57344
+        },
+        {
+          "scope": "react",
+          "rel": "kb/calib/react/calib.sqlite",
+          "candidates": 101,
+          "confirmed": 0,
+          "fingerprint": "e2141ff9b521ff6ad996cc8963d2df6919a2b7b26724173cc19d86034d0ad547",
+          "bytes": 98304
+        },
+        {
+          "scope": "reverse-1999",
+          "rel": "kb/calib/reverse-1999/calib.sqlite",
+          "candidates": 47,
+          "confirmed": 0,
+          "fingerprint": "b42ab617ada186cdb5268daebf896868015655057190a15effc50c4147f30f76",
+          "bytes": 69632
+        },
+        {
+          "scope": "silver-palace",
+          "rel": "kb/calib/silver-palace/calib.sqlite",
+          "candidates": 32,
+          "confirmed": 0,
+          "fingerprint": "2f0616d0a19455517b5030aa37ccdc8c1a9520d81c6e6fcb3f8f48ea3d69f671",
+          "bytes": 65536
+        },
+        {
+          "scope": "ssv",
+          "rel": "kb/calib/ssv/calib.sqlite",
+          "candidates": 35,
+          "confirmed": 0,
+          "fingerprint": "a5576e2849da09ab844ba56143b28ecd9b34999bc75d2b355ef524e94032ad6c",
+          "bytes": 61440
+        },
+        {
+          "scope": "tga-awards",
+          "rel": "kb/calib/tga-awards/calib.sqlite",
+          "candidates": 179,
+          "confirmed": 0,
+          "fingerprint": "fb54a4bd6c9dfbfc88e69db6c38ba6f1e9e40daee06a4cea6902ecd4e9253526",
+          "bytes": 163840
+        },
+        {
+          "scope": "where-winds-meet",
+          "rel": "kb/calib/where-winds-meet/calib.sqlite",
+          "candidates": 32,
+          "confirmed": 0,
+          "fingerprint": "af32df435514f7364fe9d154f1010f5044bf13f4c3c1e080cb8a995c7bc8f867",
+          "bytes": 61440
+        },
+        {
+          "scope": "wuthering-waves",
+          "rel": "kb/calib/wuthering-waves/calib.sqlite",
+          "candidates": 8833,
+          "confirmed": 801,
+          "fingerprint": "a334803029700eb830dadd0bdc040662e2c73e6fe4d0a4f1c229f4adfef3801b",
+          "bytes": 6246400
+        },
+        {
+          "scope": "zelda",
+          "rel": "kb/calib/zelda/calib.sqlite",
+          "candidates": 30,
+          "confirmed": 0,
+          "fingerprint": "e3c6bc36db8f19e4371e55e2a00c40b097f6237800d79f38f90814de0fc5345b",
+          "bytes": 61440
+        },
+        {
+          "scope": "zh-only",
+          "rel": "kb/calib/zh-only/calib.sqlite",
+          "candidates": 16,
+          "confirmed": 0,
+          "fingerprint": "93bc44c32ddcb753bba4da519f7a984532f74942e370b9e97cca5c1931366c25",
+          "bytes": 57344
         }
       ],
       "schemaVersion": 1,
-      "candidates": 1532,
-      "confirmed": 376,
-      "candidatesFingerprint": "0d58fbaf0d1aa1972da27387d9aa0178901950c507d7c23a1f1e9f41d9044f8b",
-      "bytes": 1560576
+      "candidates": 13955,
+      "confirmed": 801,
+      "candidatesFingerprint": "ea7cf4a0304f7c1c1fffc5327a930c911ceb92b82fc1e8a2c662b5db8939cc18",
+      "bytes": 10133504
     },
     "wiki": {
       "root": "kb/wiki",
-      "pages": 1,
-      "chars": 497,
+      "pages": 236,
+      "chars": 237274,
       "scopes": [
-        "project/hermes-calib"
+        "arknights",
+        "bnb",
+        "endfield",
+        "ff14",
+        "ff14-rs",
+        "gacha-mix",
+        "girls-frontline-2",
+        "honkai-star-rail",
+        "league-of-legends",
+        "limbus-company",
+        "morimens",
+        "multi-game-ost",
+        "pbz",
+        "pgr",
+        "pokemon",
+        "project/hermes-calib",
+        "react",
+        "reverse-1999",
+        "silver-palace",
+        "ssv",
+        "tga-awards",
+        "where-winds-meet",
+        "wuthering-waves",
+        "zh-only"
       ]
     },
     "sourceBaseline": {
@@ -61,6 +358,11 @@
       "rule2": 1,
       "rule3Folded": 0,
       "rule3Replaced": 0
+    },
+    "historyBackfill": {
+      "at": "2027-01-01T16:45:54+08:00",
+      "script": "tools/kb/backfill_history_kb.py",
+      "report": "docs/kb-history-backfill-2027-01-01.md"
     }
   },
   "patches": [
@@ -76,7 +378,9 @@
     "sidecarCount": 77,
     "sidecarFromToolbox": 55,
     "sidecarFromLegacy": 21,
-    "sidecarFromEngine": 1
+    "sidecarFromEngine": 1,
+    "calibScopeCount": 23,
+    "sidecarSqliteCount": 13
   },
   "sidecars": {
     "ak_cc5_891_override.tsv": {
