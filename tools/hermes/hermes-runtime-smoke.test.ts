@@ -1,7 +1,7 @@
 /**
  * 内置内核运行时冒烟：真实启动 <ROOT>/.runtime/hermes-venv 的 Python，
  * 校验 sys.prefix 指向程序根 .runtime，且 run_agent / agent.conversation_loop 均从 <ROOT>/vendor/hermes-agent 加载。
- * `.runtime` 不入 git；缺失时显式 skip 并说明原因（不静默假通过）。
+ * `.runtime` 以展开目录随程序本体入库；缺失时显式 skip 并说明原因（不静默假通过）。
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -45,7 +45,7 @@ const probeSettings: HermesSettingsSnapshot = {
 test('pyvenv.cfg 的 home 指向程序根 .runtime/python（重定位后不指向外部盘符）', (t) => {
   const cfg = path.join(VENV, 'pyvenv.cfg')
   if (!fs.existsSync(cfg)) {
-    t.skip(`未找到 ${cfg}（.runtime 不入 git，需安装器或本机释放运行时）`)
+    t.skip(`未找到 ${cfg}（.runtime 随程序本体入库，程序根运行时目录不完整）`)
     return
   }
   const text = fs.readFileSync(cfg, 'utf8')
@@ -57,7 +57,7 @@ test('pyvenv.cfg 的 home 指向程序根 .runtime/python（重定位后不指�
 
 test('内置 venv Python 启动：sys.prefix 在程序根，run_agent / conversation_loop 来自 vendor', (t) => {
   if (!fs.existsSync(PY)) {
-    t.skip(`未找到内置内核 Python：${PY}（.runtime 不入 git，需安装器或本机释放运行时）`)
+    t.skip(`未找到内置内核 Python：${PY}（.runtime 随程序本体入库，程序根运行时目录不完整）`)
     return
   }
   assert.ok(fs.existsSync(path.join(VENDOR, 'run_agent.py')), '缺少 vendor/hermes-agent/run_agent.py')
@@ -83,7 +83,7 @@ test('内置 venv Python 启动：sys.prefix 在程序根，run_agent / conversa
 
 test('probeHermes(ROOT) 静态探测通过且指向程序根内置路径', async (t) => {
   if (!fs.existsSync(PY)) {
-    t.skip(`未找到内置内核 Python：${PY}（.runtime 不入 git，需安装器或本机释放运行时）`)
+    t.skip(`未找到内置内核 Python：${PY}（.runtime 随程序本体入库，程序根运行时目录不完整）`)
     return
   }
   const paths = resolveHermesPaths(ROOT)

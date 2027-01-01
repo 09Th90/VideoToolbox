@@ -29,9 +29,6 @@ engine/data/
 engine/logs/
 engine/subtitle_learned_kb.json
 
-# Hermes 内核运行时（独立 Python + hermes-venv）：不入 git，必须位于程序根，由安装器/运行时归档释放
-/.runtime/
-
 # 本地产物 / 运行期数据
 .buildvenv/
 /data/

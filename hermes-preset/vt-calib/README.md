@@ -7,5 +7,5 @@
 - `skills/calib-subtitle/SKILL.md`：字幕校准工作流技能。
 - `plugins/vt_calib_kb/__init__.py`：校准库 + 知识库只读提示/预取提供者。
 
-Hermes-Agent 内核本体内置在程序根 `vendor/hermes-agent`（随仓库源码部署），内核运行环境位于程序根 `.runtime/hermes-venv`（由安装器释放运行时归档到程序根 `.runtime`），不依赖外部目录或环境变量。
+Hermes-Agent 内核本体内置在程序根 `vendor/hermes-agent`（随仓库源码部署），内核运行环境直接以展开目录随程序本体入库在程序根 `.runtime`（独立 Python + `hermes-venv`，安装器仅校验并重定位 `pyvenv.cfg`），不依赖外部目录或环境变量。
 校准数据根位于主仓 `kb/`（校准库 `kb/calib/<scope>/calib.sqlite` 多游戏 scope 库，侧车归档库 `kb/sidecars/<scope>.sqlite`，知识库 `kb/wiki/<scope>/`），由 `kb/manage.py` 管理。

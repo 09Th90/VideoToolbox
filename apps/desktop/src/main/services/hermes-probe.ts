@@ -3,7 +3,7 @@
  *
  * 内核完全内置在程序根目录内，不读取任何环境变量或外部目录：
  * - 内核源码：`<programRoot>/vendor/hermes-agent`（随仓库源码部署）
- * - 内核运行环境：`<programRoot>/.runtime/hermes-venv`（安装器把运行时归档释放到程序根 .runtime）
+ * - 内核运行环境：`<programRoot>/.runtime`（独立 Python + hermes-venv 以展开目录随程序本体入库，安装器仅重定位 pyvenv.cfg）
  * - 数据根从主仓程序根 / `<programRoot>/userData` 派生。
  * - 缺失组件时抛出中文可操作错误，由 UI/探测结果如实展示，不静默降级。
  */
@@ -134,7 +134,7 @@ export function assertKernelComponents(
   }
   const kernelPythonExe = resolveKernelPythonExe(root)
   if (!isFile(kernelPythonExe)) {
-    throw new Error(`未找到内置内核 Python 环境：${kernelPythonExe}（程序根 .runtime 运行时缺失，请通过安装器补齐）`)
+    throw new Error(`未找到内置内核 Python 环境：${kernelPythonExe}（程序根 .runtime 运行时缺失，应为随程序本体部署的展开目录）`)
   }
   const mcpPythonExe = resolvePythonExe(root)
   if (!mcpPythonExe) {

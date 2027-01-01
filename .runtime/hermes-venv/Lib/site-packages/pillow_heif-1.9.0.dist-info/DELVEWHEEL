@@ -1,0 +1,2 @@
+Version: 1.13.2
+Arguments: ['C:\\Users\\runneradmin\\AppData\\Local\\Temp\\cibw-run-prw1n99b\\cp314-win_amd64\\build\\venv\\Scripts\\delvewheel', 'repair', '-vv', '-w', 'C:\\Users\\runneradmin\\AppData\\Local\\Temp\\cibw-run-prw1n99b\\cp314-win_amd64\\repaired_wheel', 'C:\\Users\\runneradmin\\AppData\\Local\\Temp\\cibw-run-prw1n99b\\cp314-win_amd64\\built_wheel\\pillow_heif-1.9.0-cp314-cp314-win_amd64.whl', '--add-path', 'C:/temp/msys64/mingw64/bin']

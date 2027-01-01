@@ -9,3 +9,6 @@ data/calib_sync_base.py linguist-generated=true
 # 内置 Hermes 内核快照必须逐字节保持与 manifest 一致：禁止任何换行/编码转换
 vendor/hermes-agent/** -text
 vendor/hermes-agent.manifest.json -text
+
+# 内置 Hermes 内核运行时（程序本体的一部分，独立 Python + hermes-venv 直接以展开目录入库）：逐字节保留，禁止换行转换
+.runtime/** -text

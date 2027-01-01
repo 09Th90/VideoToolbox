@@ -6,7 +6,6 @@ using System.IO;
 using System.IO.Compression;
 using System.Net;
 using System.Reflection;
-using System.Security.Cryptography;
 using System.Text;
 
 namespace VideoToolbox.Setup
@@ -16,11 +15,7 @@ namespace VideoToolbox.Setup
         public string InstallDir = string.Empty;
         public string RepoUrl = BuildInfo.DefaultRepoUrl;
         public string GitRef = BuildInfo.DefaultGitRef;
-        /// <summary>校准内核运行时归档地址覆盖（/RUNTIME_URL=...）；空则用 ${repo}/releases/download/${ref}/hermes-runtime-win-x64.zip。</summary>
-        public string RuntimeUrl = string.Empty;
-        /// <summary>运行时归档 SHA-256 覆盖（/RUNTIME_SHA256=...）；空则从发布目录 SHA256SUMS.txt 读取。</summary>
-        public string RuntimeSha256 = string.Empty;
-        /// <summary>跳过校准内核运行时部署（/SKIPRUNTIME）。</summary>
+        /// <summary>跳过校准内核运行时校验与 pyvenv.cfg 重定位（/SKIPRUNTIME，.runtime 文件仍随程序本体复制）。</summary>
         public bool SkipRuntime;
         public bool RunBuild = true;
         public bool DesktopShortcut = true;
@@ -180,33 +175,34 @@ namespace VideoToolbox.Setup
                     CleanDirectoryQuiet(tempStage);
                 }
 
-                // 阶段 1.5：部署校准内核运行时 —— 源码仓库已内置 vendor/hermes-agent；
-                // .runtime（独立 Python 3.14 + hermes-venv）体积大不入 git，从发布归档下载并校验 SHA-256 后解压到 <安装目录>\.runtime。
+                // 阶段 1.5：校验校准内核运行时 —— 内核源码 vendor/hermes-agent 与运行时（独立 Python 3.14 + hermes-venv）
+                // 直接以展开目录 .runtime 随程序本体入库，随源码一起复制到安装目录；不使用压缩包/清单，也不联网下载。
+                // 这里只做程序根内结构校验，并把 venv 的 pyvenv.cfg home 重定位为本机 <安装目录>\.runtime\python\<基线目录>。
                 if (options.SkipRuntime)
                 {
                     receipt.RuntimeState = "skipped";
                     result.RuntimeStatus = receipt.RuntimeState;
-                    progress.Log("已按选项跳过校准内核运行时（.runtime）；字幕校准页暂不可用，其余功能不受影响。");
+                    progress.Log("已按选项跳过校准内核运行时校验与重定位（.runtime 仍随程序本体部署）；字幕校准页可能不可用，其余功能不受影响。");
                 }
                 else
                 {
-                    progress.Percent(46, "部署校准内核运行时");
+                    progress.Percent(46, "校验校准内核运行时");
                     try
                     {
-                        progress.Log("正在下载校准内核运行时（独立 Python + hermes-venv）…");
-                        InstallRuntime(options, repoUrl, gitRef, installDir, progress);
+                        progress.Log("正在校验程序本体携带的校准内核运行时（.runtime）…");
+                        PrepareRuntime(installDir, progress);
                         receipt.RuntimeState = "installed";
                         result.RuntimeInstalled = true;
                         result.RuntimeStatus = receipt.RuntimeState;
-                        progress.Log("校准内核运行时已就绪：" + Path.Combine(installDir, ".runtime"));
+                        progress.Log("校准内核运行时已就绪：" + Path.Combine(installDir, RuntimeDirName));
                     }
                     catch (OperationCanceledException) { throw; }
                     catch (Exception rtEx)
                     {
-                        SetupLog.Error("校准内核运行时部署失败", rtEx);
+                        SetupLog.Error("校准内核运行时校验失败", rtEx);
                         receipt.RuntimeState = "failed: " + rtEx.Message;
                         result.RuntimeStatus = receipt.RuntimeState;
-                        string rtWarn = "校准内核运行时未下载成功，校准页暂不可用（" + rtEx.Message + "）。程序本体已部署完成；可稍后重新运行安装包，或手动将 hermes-runtime-win-x64.zip 解压到 " + Path.Combine(installDir, ".runtime") + "。";
+                        string rtWarn = "校准内核运行时校验失败，校准页暂不可用（" + rtEx.Message + "）。程序本体已部署完成；可重新运行安装器修复，或按安装说明确认程序根 .runtime 目录完整（含 python 与 hermes-venv）。";
                         warning = string.IsNullOrEmpty(warning) ? rtWarn : warning + " " + rtWarn;
                         progress.Log("[警告] " + rtWarn);
                     }
@@ -325,198 +321,65 @@ namespace VideoToolbox.Setup
             }
         }
 
-        private const string RuntimeArchiveName = "hermes-runtime-win-x64.zip";
+        private const string RuntimeDirName = ".runtime";
 
-        private static void InstallRuntime(InstallOptions options, string repoUrl, string gitRef, string installDir, IInstallProgress progress)
+        /// <summary>
+        /// 校验程序本体携带的展开运行时 .runtime（独立 Python + hermes-venv）并把 venv 的 pyvenv.cfg home
+        /// 重定位到当前安装目录。运行时随源码一起复制，不涉及任何压缩包、清单或联网下载。
+        /// </summary>
+        private static void PrepareRuntime(string installDir, IInstallProgress progress)
         {
-            string normalized = repoUrl.EndsWith(".git", StringComparison.OrdinalIgnoreCase)
-                ? repoUrl.Substring(0, repoUrl.Length - 4)
-                : repoUrl;
-            string releaseBase = normalized + "/releases/download/" + Uri.EscapeDataString(gitRef) + "/";
-            string runtimeUrl = string.IsNullOrEmpty(options.RuntimeUrl) ? releaseBase + RuntimeArchiveName : options.RuntimeUrl.Trim();
-            string expectedSha = (options.RuntimeSha256 ?? string.Empty).Trim().ToLowerInvariant();
+            string runtimeRoot = Path.Combine(installDir, RuntimeDirName);
+            string venvDir = Path.Combine(runtimeRoot, "hermes-venv");
+            string venvPython = Path.Combine(venvDir, "Scripts", "python.exe");
+            if (!File.Exists(FileOps.LongPath(venvPython)))
+                throw new InvalidOperationException("程序本体缺少内置校准内核运行时：.runtime\\hermes-venv\\Scripts\\python.exe");
 
-            string zipPath = Path.Combine(Path.GetTempPath(), "vt-runtime-" + Guid.NewGuid().ToString("N") + ".zip");
-            string sumsPath = Path.Combine(Path.GetTempPath(), "vt-runtime-sums-" + Guid.NewGuid().ToString("N") + ".txt");
-            try
-            {
-                if (expectedSha.Length == 0)
-                {
-                    // 发布目录的 SHA256SUMS.txt 与归档同 tag 发布；优先取其中的运行时归档哈希
-                    string sumsUrl = releaseBase + "SHA256SUMS.txt";
-                    try
-                    {
-                        DownloadFileQuiet(sumsUrl, sumsPath);
-                        expectedSha = FindSha256ForFile(File.ReadAllText(sumsPath, Encoding.UTF8), RuntimeArchiveName);
-                    }
-                    catch (Exception sumsEx)
-                    {
-                        SetupLog.Write("读取运行时校验文件失败：" + sumsUrl + " -> " + sumsEx.Message);
-                    }
-                }
-                if (!IsSha256Hex(expectedSha))
-                    throw new InvalidOperationException("无法获取 " + RuntimeArchiveName + " 的 SHA-256 校验值（发布目录缺少 SHA256SUMS.txt 条目或格式错误）；可用 /RUNTIME_SHA256=... 显式指定。");
+            string cfgPath = Path.Combine(venvDir, "pyvenv.cfg");
+            if (!File.Exists(FileOps.LongPath(cfgPath)))
+                throw new InvalidOperationException("程序本体缺少内置校准内核运行时配置：.runtime\\hermes-venv\\pyvenv.cfg");
 
-                progress.Log("下载校准内核运行时：" + runtimeUrl);
-                DownloadFile(runtimeUrl, zipPath, progress, 46, 10);
-                if (progress.Cancelled) throw new OperationCanceledException("安装已取消。");
+            string basePython = FindBasePythonDir(Path.Combine(runtimeRoot, "python"));
+            if (string.IsNullOrEmpty(basePython))
+                throw new InvalidOperationException("程序本体缺少内置校准内核基线 Python：.runtime\\python\\<版本>\\python.exe");
 
-                string actualSha = Sha256File(zipPath);
-                if (!string.Equals(actualSha, expectedSha, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidOperationException("校准内核运行时 SHA-256 校验失败（期望 " + expectedSha + "，实际 " + actualSha + "），已拒绝解压。");
-
-                string runtimeRoot = Path.Combine(installDir, ".runtime");
-                progress.Log("校验通过，正在释放校准内核运行时到 " + runtimeRoot + " …");
-                ExtractRuntimeZip(zipPath, runtimeRoot, progress);
-            }
-            finally
-            {
-                try { if (File.Exists(zipPath)) File.Delete(zipPath); } catch { }
-                try { if (File.Exists(sumsPath)) File.Delete(sumsPath); } catch { }
-            }
+            RewriteVenvHome(cfgPath, basePython, progress);
+            progress.Log("校准内核运行时结构校验通过：" + runtimeRoot);
         }
 
-        private static void DownloadFileQuiet(string url, string destination)
+        private static string FindBasePythonDir(string pythonRoot)
         {
-            HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
-            req.Method = "GET";
-            req.UserAgent = "VideoToolbox-OnlineInstaller/" + BuildInfo.Version;
-            req.AllowAutoRedirect = true;
-            req.Timeout = 30000;
-            req.ReadWriteTimeout = 30000;
-            using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
-            using (Stream input = resp.GetResponseStream())
-            using (FileStream output = new FileStream(destination, FileMode.Create, FileAccess.Write, FileShare.None))
+            if (!Directory.Exists(FileOps.LongPath(pythonRoot))) return string.Empty;
+            foreach (string dir in Directory.GetDirectories(FileOps.LongPath(pythonRoot)))
             {
-                input.CopyTo(output);
-            }
-        }
-
-        private static bool IsSha256Hex(string s)
-        {
-            if (string.IsNullOrEmpty(s) || s.Length != 64) return false;
-            foreach (char c in s)
-            {
-                bool hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
-                if (!hex) return false;
-            }
-            return true;
-        }
-
-        private static string Sha256File(string path)
-        {
-            using (SHA256 sha = SHA256.Create())
-            using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
-            {
-                byte[] hash = sha.ComputeHash(fs);
-                StringBuilder sb = new StringBuilder(hash.Length * 2);
-                foreach (byte b in hash) sb.Append(b.ToString("x2", CultureInfo.InvariantCulture));
-                return sb.ToString();
-            }
-        }
-
-        private static string FindSha256ForFile(string sumsText, string fileName)
-        {
-            if (string.IsNullOrEmpty(sumsText)) return string.Empty;
-            foreach (string raw in sumsText.Split(new char[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
-            {
-                string line = raw.Trim();
-                int sep = line.IndexOf(' ');
-                if (sep <= 0) continue;
-                string hash = line.Substring(0, sep).Trim().ToLowerInvariant();
-                string name = line.Substring(sep).Trim().TrimStart('*').Trim();
-                if (string.Equals(name, fileName, StringComparison.OrdinalIgnoreCase) && IsSha256Hex(hash))
-                    return hash;
+                if (File.Exists(FileOps.LongPath(Path.Combine(dir, "python.exe")))) return dir;
             }
             return string.Empty;
         }
 
-        private static void ExtractRuntimeZip(string zipPath, string runtimeRoot, IInstallProgress progress)
+        private static void RewriteVenvHome(string cfgPath, string basePython, IInstallProgress progress)
         {
-            string fullRoot = Path.GetFullPath(runtimeRoot);
-            if (!Directory.Exists(FileOps.LongPath(fullRoot)))
-                Directory.CreateDirectory(FileOps.LongPath(fullRoot));
-            using (ZipArchive archive = ZipFile.OpenRead(zipPath))
+            string[] lines = File.ReadAllLines(FileOps.LongPath(cfgPath), Encoding.UTF8);
+            StringBuilder sb = new StringBuilder();
+            bool replaced = false;
+            foreach (string line in lines)
             {
-                int count = archive.Entries.Count;
-                int index = 0;
-                foreach (ZipArchiveEntry entry in archive.Entries)
+                string l = line.TrimEnd('\r');
+                int eq = l.IndexOf('=');
+                if (!replaced && eq > 0 && string.Equals(l.Substring(0, eq).Trim(), "home", StringComparison.OrdinalIgnoreCase))
                 {
-                    if (progress.Cancelled) throw new OperationCanceledException("安装已取消。");
-                    index++;
-                    string rel = entry.FullName.Replace('\\', '/').TrimStart('/');
-                    if (rel.Length == 0) continue;
-                    // 兼容归档以 .runtime/ 为前缀打包的情况
-                    if (rel.StartsWith(".runtime/", StringComparison.OrdinalIgnoreCase)) rel = rel.Substring(".runtime/".Length);
-                    if (rel.Length == 0) continue;
-                    if (rel.EndsWith("/", StringComparison.Ordinal))
-                    {
-                        string dirOnly = SafeCombine(fullRoot, rel.TrimEnd('/').Replace('/', '\\'));
-                        if (dirOnly != null) Directory.CreateDirectory(FileOps.LongPath(dirOnly));
-                        continue;
-                    }
-                    string target = SafeCombine(fullRoot, rel.Replace('/', '\\'));
-                    if (target == null) throw new InvalidOperationException("运行时归档包含非法路径：" + entry.FullName);
-                    string parent = Path.GetDirectoryName(target);
-                    if (!string.IsNullOrEmpty(parent)) Directory.CreateDirectory(FileOps.LongPath(parent));
-                    if (File.Exists(FileOps.LongPath(target)))
-                    {
-                        try { File.SetAttributes(FileOps.LongPath(target), FileAttributes.Normal); } catch { }
-                    }
-                    using (Stream src = entry.Open())
-                    using (FileStream dst = new FileStream(FileOps.LongPath(target), FileMode.Create, FileAccess.Write, FileShare.None))
-                    {
-                        src.CopyTo(dst);
-                    }
-                    if (count > 0 && index % 400 == 0)
-                        progress.Percent(56 + (int)(index * 4 / count), "释放运行时：" + index + " / " + count);
+                    sb.Append("home = ").Append(basePython).Append("\r\n");
+                    replaced = true;
+                }
+                else
+                {
+                    sb.Append(l).Append("\r\n");
                 }
             }
-            // venv 的 pyvenv.cfg home 在归档里是占位相对值；解压到用户机器后必须改写为本机 <安装目录>\.runtime\python\<基线目录>
-            FixRuntimeVenvHome(fullRoot);
-        }
-
-        private static void FixRuntimeVenvHome(string runtimeRoot)
-        {
-            try
-            {
-                string pythonRoot = Path.Combine(runtimeRoot, "python");
-                string basePython = null;
-                if (Directory.Exists(FileOps.LongPath(pythonRoot)))
-                {
-                    foreach (string dir in Directory.GetDirectories(FileOps.LongPath(pythonRoot)))
-                    {
-                        if (File.Exists(FileOps.LongPath(Path.Combine(dir, "python.exe")))) { basePython = dir; break; }
-                    }
-                }
-                if (string.IsNullOrEmpty(basePython)) return;
-                string cfgPath = Path.Combine(runtimeRoot, "hermes-venv", "pyvenv.cfg");
-                if (!File.Exists(FileOps.LongPath(cfgPath))) return;
-                string[] lines = File.ReadAllLines(FileOps.LongPath(cfgPath), Encoding.UTF8);
-                StringBuilder sb = new StringBuilder();
-                bool replaced = false;
-                foreach (string line in lines)
-                {
-                    string l = line.TrimEnd('\r');
-                    int eq = l.IndexOf('=');
-                    if (!replaced && eq > 0 && string.Equals(l.Substring(0, eq).Trim(), "home", StringComparison.OrdinalIgnoreCase))
-                    {
-                        sb.Append("home = ").Append(basePython).Append("\r\n");
-                        replaced = true;
-                    }
-                    else
-                    {
-                        sb.Append(l).Append("\r\n");
-                    }
-                }
-                if (!replaced) sb.Insert(0, "home = " + basePython + "\r\n");
-                File.WriteAllText(FileOps.LongPath(cfgPath), sb.ToString(), new UTF8Encoding(false));
-                SetupLog.Write("已重定位内置运行时 venv：home = " + basePython);
-            }
-            catch (Exception ex)
-            {
-                SetupLog.Write("重定位内置运行时 venv 失败：" + ex.Message);
-            }
+            if (!replaced) sb.Insert(0, "home = " + basePython + "\r\n");
+            File.WriteAllText(FileOps.LongPath(cfgPath), sb.ToString(), new UTF8Encoding(false));
+            SetupLog.Write("已重定位内置运行时 venv：home = " + basePython);
+            progress.Log("已重定位内置运行时 venv：home = " + basePython);
         }
 
         private static string BootstrapPortableNode(string installDir, IInstallProgress progress)
@@ -855,7 +718,9 @@ namespace VideoToolbox.Setup
                 FileInfo fi = new FileInfo(FileOps.LongPath(dstFile));
                 totalBytes += fi.Length;
                 fileCount++;
-                receipt.Files.Add(rel);
+                // .runtime 文件量大，不逐条写入回执；卸载器按目录整体清理
+                if (!rel.StartsWith(RuntimeDirName + "\\", StringComparison.OrdinalIgnoreCase))
+                    receipt.Files.Add(rel);
 
                 if (idx % 120 == 0 || idx == total)
                 {

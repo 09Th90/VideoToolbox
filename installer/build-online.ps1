@@ -6,13 +6,17 @@
     说明：
       * 生成单文件轻量化安装包（仅约几百 KB），不内置 Electron、Python 运行时或任何本地模型；
       * 安装时直接从 GitHub 仓库拉取源码并完成程序部署（优先 git clone，无 git 时回退 HTTPS ZIP 归档）；
+      * 校准内核（vendor/hermes-agent 源码 + 展开目录 .runtime：独立 Python 与 hermes-venv）是程序本体的一部分，
+        直接随源码仓库入库、随源码拉取复制到安装目录；安装器不下载任何第三方运行时附件，也不使用压缩包；
       * 全栈自研：仅使用 Windows 自带 .NET Framework 4.x 编译器（csc.exe）。
 
     产物：
       dist\installer\v<版本>\视频工具箱TS_Setup_v<版本>.exe
-      dist\installer\v<版本>\hermes-runtime-win-x64.zip   （校准内核运行时归档：独立 Python + hermes-venv，需作为 Release 附件与 setup 同 tag 发布）
+      dist\installer\v<版本>\install.sh / install.command
       dist\installer\v<版本>\SHA256SUMS.txt
       dist\installer\v<版本>\build-report.json
+
+    内置运行时：.runtime 直接以展开目录入库（禁止打包成 zip 或加入 .gitignore），由本脚本负责构建前校验。
 #>
 param(
     [string]$RepoUrl = "https://github.com/09Th90/VideoToolbox",
@@ -196,49 +200,39 @@ if (Test-Path $installShSrc) {
     Copy-Item $installShSrc (Join-Path $OutputDir "install.command") -Force
 }
 
-Step "打包内置 Hermes 内核运行时归档（.runtime）"
+Step "校验程序本体内置 Hermes 运行时（.runtime 展开目录随程序本体入库）"
 $runtimeDir = Join-Path $root ".runtime"
-$runtimeArchiveName = "hermes-runtime-win-x64.zip"
-$runtimeArchivePath = Join-Path $OutputDir $runtimeArchiveName
-$runtimeSha = ""
-$runtimeBytes = 0
-$runtimeFileCount = 0
-if (Test-Path -LiteralPath $runtimeDir) {
-    Add-Type -AssemblyName System.IO.Compression.FileSystem
-    $tmpZip = Join-Path $env:TEMP ("vt-runtime-" + [guid]::NewGuid().ToString("N") + ".zip")
-    if (Test-Path -LiteralPath $runtimeArchivePath) { Remove-Item -LiteralPath $runtimeArchivePath -Force }
-    $zip = [System.IO.Compression.ZipFile]::Open($tmpZip, [System.IO.Compression.ZipArchiveMode]::Create)
-    try {
-        foreach ($sub in @("python", "hermes-venv")) {
-            $subDir = Join-Path $runtimeDir $sub
-            if (-not (Test-Path -LiteralPath $subDir)) { continue }
-            $files = Get-ChildItem -LiteralPath $subDir -Recurse -Force -File | Where-Object {
-                $_.FullName -notmatch '\\__pycache__\\' -and $_.Extension -ne '.pyc' -and $_.Extension -ne '.pyo'
-            }
-            foreach ($f in $files) {
-                $rel = $f.FullName.Substring($runtimeDir.Length).TrimStart('\').Replace('\', '/')
-                if ($rel -eq "hermes-venv/pyvenv.cfg") {
-                    # 归档里不写构建机绝对路径：home 使用占位相对值，安装器解压到 <安装目录>\.runtime 后会改写为本机基线 Python 路径
-                    $cfgText = (Get-Content -LiteralPath $f.FullName -Raw -Encoding UTF8) -replace '(?m)^home\s*=.*$', 'home = python\cpython-3.14.7-windows-x86_64-none'
-                    $entry = $zip.CreateEntry($rel, [System.IO.Compression.CompressionLevel]::Optimal)
-                    $writer = New-Object System.IO.StreamWriter($entry.Open(), (New-Object System.Text.UTF8Encoding($false)))
-                    try { $writer.Write($cfgText) } finally { $writer.Dispose() }
-                } else {
-                    [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $f.FullName, $rel, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
-                }
-                $runtimeFileCount++
-            }
-        }
-    } finally {
-        $zip.Dispose()
-    }
-    Move-Item -LiteralPath $tmpZip -Destination $runtimeArchivePath -Force
-    $runtimeBytes = (Get-Item -LiteralPath $runtimeArchivePath).Length
-    $runtimeSha = (Get-FileHash -LiteralPath $runtimeArchivePath -Algorithm SHA256).Hash.ToLowerInvariant()
-    Write-Host ("运行时归档：$runtimeArchivePath（$runtimeFileCount 个文件，{0:N1} MB）" -f ($runtimeBytes / 1MB))
-} else {
-    Write-Host "[提示] 未找到 .runtime，跳过运行时归档打包（安装版校准页将提示缺少内置运行时）" -ForegroundColor Yellow
+$runtimeVenvPython = Join-Path $runtimeDir "hermes-venv\Scripts\python.exe"
+$runtimeVenvCfg = Join-Path $runtimeDir "hermes-venv\pyvenv.cfg"
+if (-not (Test-Path -LiteralPath $runtimeVenvPython)) {
+    throw "程序本体缺少内置运行时：$runtimeVenvPython（.runtime 必须以展开目录随仓库入库，不能依赖本机生成或压缩包）"
 }
+if (-not (Test-Path -LiteralPath $runtimeVenvCfg)) {
+    throw "程序本体缺少内置运行时配置：$runtimeVenvCfg"
+}
+$runtimeBasePy = Get-ChildItem -LiteralPath (Join-Path $runtimeDir "python") -Directory -ErrorAction SilentlyContinue |
+    Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName "python.exe") } |
+    Select-Object -First 1
+if (-not $runtimeBasePy) {
+    throw "程序本体缺少内置运行时基线 Python：$runtimeDir\python\<版本>\python.exe"
+}
+$runtimeCfgText = Get-Content -LiteralPath $runtimeVenvCfg -Raw -Encoding UTF8
+if ($runtimeCfgText -notmatch '(?m)^home\s*=\s*.+$') {
+    throw "内置运行时 pyvenv.cfg 缺少 home：$runtimeVenvCfg"
+}
+$runtimeFiles = @(Get-ChildItem -LiteralPath $runtimeDir -Recurse -File -Force)
+$runtimeCache = @($runtimeFiles | Where-Object { $_.FullName -match '\\__pycache__\\' -or $_.Extension -eq '.pyc' -or $_.Extension -eq '.pyo' })
+if ($runtimeCache.Count -gt 0) {
+    throw "内置运行时 .runtime 不应包含字节码缓存（__pycache__/.pyc/.pyo）：$($runtimeCache[0].FullName)"
+}
+$runtimeBytes = [long](($runtimeFiles | Measure-Object Length -Sum).Sum)
+$runtimeFileCount = [int]$runtimeFiles.Count
+$trackedRuntime = ""
+try { $trackedRuntime = (& git -C $root ls-files --error-unmatch ".runtime/hermes-venv/pyvenv.cfg" 2>$null) } catch { }
+if ($LASTEXITCODE -ne 0 -or -not $trackedRuntime) {
+    throw "内置运行时 .runtime 尚未纳入 git 跟踪（程序本体必须随仓库提交，不能只存在于本机工作区）"
+}
+Write-Host ("内置运行时以展开目录随程序本体入库：.runtime（{0:N1} MB，{1} 个文件，基线 Python {2}）" -f ($runtimeBytes / 1MB), $runtimeFileCount, $runtimeBasePy.Name)
 
 Step "生成校验与报告"
 $sizeBytes = (Get-Item $outputExe).Length
@@ -249,9 +243,6 @@ $sumLines = @("{0}  {1}" -f $hash, (Split-Path $outputExe -Leaf))
 if (Test-Path (Join-Path $OutputDir "install.sh")) {
     $shHash = (Get-FileHash (Join-Path $OutputDir "install.sh") -Algorithm SHA256).Hash.ToLowerInvariant()
     $sumLines += ("{0}  install.sh" -f $shHash)
-}
-if ($runtimeSha -ne "") {
-    $sumLines += ("{0}  {1}" -f $runtimeSha, $runtimeArchiveName)
 }
 $sumLines | Set-Content -Path $sumFile -Encoding UTF8
 
@@ -269,8 +260,10 @@ $report = [ordered]@{
     gitRef = $GitRef
     includesLocalModels = $false
     includesHermesVendor = (Test-Path (Join-Path $root "vendor\hermes-agent\run_agent.py"))
-    hermesRuntimeArchive = $runtimeArchiveName
-    hermesRuntimeSha256 = $runtimeSha
+    includesHermesRuntime = $true
+    hermesRuntimeBundledInRepo = $true
+    hermesRuntimeLayout = ".runtime（展开目录，随仓库跟踪）"
+    hermesRuntimePython = (".runtime\python\" + $runtimeBasePy.Name)
     hermesRuntimeBytes = $runtimeBytes
     hermesRuntimeFileCount = $runtimeFileCount
     zeroEnvBootstrap = $true

@@ -44,7 +44,7 @@ namespace VideoToolbox.Setup
 
                 string initialDir = cli.Get("DIR", string.Empty);
                 string initialRef = cli.Get("REF", cli.Get("BRANCH", string.Empty));
-                using (OnlineWizard wizard = new OnlineWizard(initialDir, initialRef, cli.Get("RUNTIME_URL", string.Empty), cli.Has("SKIPRUNTIME"), cli.Get("RUNTIME_SHA256", string.Empty)))
+                using (OnlineWizard wizard = new OnlineWizard(initialDir, initialRef, cli.Has("SKIPRUNTIME")))
                 {
                     Application.Run(wizard);
                 }
@@ -72,8 +72,6 @@ namespace VideoToolbox.Setup
             options.RepoUrl = cli.Get("REPO", BuildInfo.DefaultRepoUrl);
             options.GitRef = cli.Get("REF", cli.Get("BRANCH", BuildInfo.DefaultGitRef));
             options.RunBuild = !cli.Has("SKIPBUILD");
-            options.RuntimeUrl = cli.Get("RUNTIME_URL", string.Empty);
-            options.RuntimeSha256 = cli.Get("RUNTIME_SHA256", string.Empty);
             options.SkipRuntime = cli.Has("SKIPRUNTIME");
             options.DesktopShortcut = !cli.Has("NODESKTOP");
             options.StartMenuShortcut = !cli.Has("NOSTARTMENU");
