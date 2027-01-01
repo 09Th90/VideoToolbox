@@ -1,0 +1,228 @@
+{
+  "generatedAt": "2027-01-01T10:54:35+08:00",
+  "sourceRoot": "G:\\hermes-calib-test",
+  "mainRoot": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript",
+  "scopes": {
+    "wuthering-waves": {
+      "source_count": 1532,
+      "main_json_count": 1165,
+      "overlap": 1165,
+      "only_main": 0,
+      "only_source": 367,
+      "only_main_keys": [],
+      "only_source_keys": [
+        "bi| 你知道这是哨兵圣所",
+        "bi| 和未来的 Gingjo。它",
+        "bi| 怎么了？守望者来来去去。还",
+        "bi| 最好先看看游泳管理员",
+        "bi| 的演讲，如",
+        "bi|3.7 传说揭晓",
+        "bi|> 他是一名天鹅监狱守卫",
+        "bi|>> 仲裁员,",
+        "bi|>> 共振时刻",
+        "bi|>> 哪怕提供十分之一也是",
+        "bi|>> 圆形",
+        "bi|>> 山房控股会发生什么？",
+        "bi|>> 希望这会有所帮助",
+        "bi|>> 我有这个。",
+        "bi|>> 是时候吸取教训了",
+        "bi|>> 稍后见",
+        "bi|>> 菲萨拉斯的首领是否把我",
+        "bi|>> 青沙罗孚，谢天谢地",
+        "bi|AK",
+        "bi|Arc Knights"
+      ],
+      "status_diffs": [
+        {
+          "candidate_key": "bi|Fraidus",
+          "main_status": "candidate",
+          "source_status": "confirmed",
+          "resolution": "confirmed"
+        }
+      ],
+      "field_diffs": {}
+    }
+  },
+  "conflicts": [],
+  "sidecars": {
+    "mainData": {
+      "dir": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\data\\calib_sidecars",
+      "count": 55
+    },
+    "mainEngine": {
+      "dir": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\engine\\data\\calib_sidecars",
+      "count": 1
+    },
+    "source": {
+      "dir": "G:\\hermes-calib-test\\data\\calib_sidecars",
+      "count": 77
+    },
+    "merge": {
+      "missing_in_main": [
+        "ak64v2_ost_worldcup2_ko_zh.tsv",
+        "ak_cnw_87_override.tsv",
+        "alleikhreos_endfield_bi_override.tsv",
+        "bnb2_burn_nor_blaze_291_override.tsv",
+        "bnb_burn_nor_blaze_bi_override.tsv",
+        "bnb_ja2_burn_nor_blaze_1300_override.tsv",
+        "bnb_ja_burn_nor_blaze_override.tsv",
+        "bnb_letter_burn_nor_blaze_349_override.tsv",
+        "endo17_fungal_rule_bi_override.tsv",
+        "endo_si_alleikhreos_bi_override.tsv",
+        "gacha_too_many_362_override.tsv",
+        "kda_villain_218_override.tsv",
+        "morimens_en_zh_override.tsv",
+        "reverse1999_concert_zh.tsv",
+        "wlfmster_arknights_bi_override.tsv",
+        "wuwa_ftw_waking_of_a_world_bi_override.tsv",
+        "wuwa_pvkan_hiyori_4221_override.tsv",
+        "wuwa_resonator_showcase_bi_override.tsv",
+        "ww38lb_life_blooms_bi_override.tsv",
+        "ww38ly_ko_zh.tsv",
+        "ww40kr_broadcast_360_override.tsv",
+        "ww40sp_preview_bi_override.tsv"
+      ],
+      "missing_count": 22,
+      "content_conflicts": []
+    }
+  },
+  "summary": {
+    "scopes": 1,
+    "main_json_entries": 1165,
+    "source_sqlite_entries": 1532,
+    "overlap": 1165,
+    "only_main": 0,
+    "only_source": 367,
+    "conflicts": 0,
+    "source_main_field_diffs": {},
+    "sidecar_missing_in_main": 22,
+    "sidecar_content_conflicts": 0
+  },
+  "statusRank": {
+    "confirmed": 2,
+    "candidate": 1
+  },
+  "applied": {
+    "copiedSidecars": [
+      "ak64v2_ost_worldcup2_ko_zh.tsv",
+      "ak_cnw_87_override.tsv",
+      "alleikhreos_endfield_bi_override.tsv",
+      "bnb2_burn_nor_blaze_291_override.tsv",
+      "bnb_burn_nor_blaze_bi_override.tsv",
+      "bnb_ja2_burn_nor_blaze_1300_override.tsv",
+      "bnb_ja_burn_nor_blaze_override.tsv",
+      "bnb_letter_burn_nor_blaze_349_override.tsv",
+      "endo17_fungal_rule_bi_override.tsv",
+      "endo_si_alleikhreos_bi_override.tsv",
+      "gacha_too_many_362_override.tsv",
+      "kda_villain_218_override.tsv",
+      "morimens_en_zh_override.tsv",
+      "reverse1999_concert_zh.tsv",
+      "wlfmster_arknights_bi_override.tsv",
+      "wuwa_ftw_waking_of_a_world_bi_override.tsv",
+      "wuwa_pvkan_hiyori_4221_override.tsv",
+      "wuwa_resonator_showcase_bi_override.tsv",
+      "ww38lb_life_blooms_bi_override.tsv",
+      "ww38ly_ko_zh.tsv",
+      "ww40kr_broadcast_360_override.tsv",
+      "ww40sp_preview_bi_override.tsv"
+    ],
+    "copiedSidecarCount": 22,
+    "rootJsonBytes": 560
+  },
+  "manage": {
+    "verify --json": {
+      "ok": true,
+      "errors": [],
+      "checks": [
+        "根 JSON 无 memory 分区",
+        "根 JSON candidates == {}",
+        "kb/manage.py 存在",
+        "wuthering-waves calib.sqlite: 1532 条 / confirmed 376",
+        "project/hermes-calib wiki.sqlite 索引与 Markdown 一致（1 篇）"
+      ],
+      "calibDbs": 1,
+      "wikiScopes": 1
+    },
+    "stats --json": {
+      "libraryRoot": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\kb",
+      "calib": {
+        "exists": true,
+        "dbs": [
+          "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\kb\\calib\\wuthering-waves\\calib.sqlite"
+        ],
+        "scopes": [
+          {
+            "scope": "wuthering-waves",
+            "name": "鸣潮",
+            "db": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\kb\\calib\\wuthering-waves\\calib.sqlite",
+            "candidates": 1532,
+            "confirmed": 376,
+            "fingerprint": "0d58fbaf0d1aa1972da27387d9aa0178901950c507d7c23a1f1e9f41d9044f8b",
+            "dbBytes": 1560576
+          }
+        ],
+        "candidates": 1532,
+        "confirmed": 376,
+        "byStatus": {
+          "confirmed": 376,
+          "candidate": 1156
+        },
+        "fingerprint": "0d58fbaf0d1aa1972da27387d9aa0178901950c507d7c23a1f1e9f41d9044f8b",
+        "dbBytes": 1560576,
+        "duplicatesAcrossScopes": 0
+      },
+      "wiki": {
+        "pages": 1,
+        "chars": 497,
+        "scopes": {
+          "project/hermes-calib": {
+            "pages": 1,
+            "chars": 497
+          }
+        }
+      },
+      "scopes": {
+        "root": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\kb",
+        "calib": [
+          "wuthering-waves"
+        ],
+        "wiki": [
+          "project/hermes-calib"
+        ],
+        "scopes": [
+          {
+            "scope": "arknights",
+            "name": "明日方舟",
+            "hasCalib": false,
+            "hasWiki": false
+          },
+          {
+            "scope": "endfield",
+            "name": "明日方舟：终末地",
+            "hasCalib": false,
+            "hasWiki": false
+          },
+          {
+            "scope": "pgr",
+            "name": "战双帕弥什",
+            "hasCalib": false,
+            "hasWiki": false
+          },
+          {
+            "scope": "project/hermes-calib",
+            "name": "hermes-calib 项目",
+            "hasCalib": false,
+            "hasWiki": true
+          },
+          {
+            "scope": "wuthering-waves",
+            "name": "鸣潮",
+            "hasCalib": true,
+            "hasWiki": false
+          }
+        ]
+      }
+    }
+  }
+}
