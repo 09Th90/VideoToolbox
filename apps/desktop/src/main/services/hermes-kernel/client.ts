@@ -11,6 +11,7 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import type { Writable } from 'node:stream'
 import { StringDecoder } from 'node:string_decoder'
 import * as path from 'node:path'
+import { resolveKernelPythonExe } from '../hermes-probe'
 
 export interface KernelLogLine {
   tag: 'stdout' | 'stderr' | 'bridge' | 'err'
@@ -87,9 +88,7 @@ export function redactSecrets(text: string, secrets: Iterable<string>): string {
 }
 
 export function defaultKernelPythonExe(root: string): string {
-  const explicit = (process.env.VT_KERNEL_PYTHON_EXE || process.env.VT_HERMES_PYTHON_EXE || '').trim()
-  if (explicit) return explicit
-  return path.join(root, '.runtime', 'hermes-venv', 'Scripts', 'python.exe')
+  return resolveKernelPythonExe(root) ?? path.join(root, '.runtime', 'hermes-venv', 'Scripts', 'python.exe')
 }
 
 export class KernelBridgeClient {

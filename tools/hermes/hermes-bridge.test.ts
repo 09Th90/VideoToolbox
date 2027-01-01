@@ -18,7 +18,8 @@ import {
 import {
   assertKernelComponents,
   probeHermes,
-  resolveHermesPaths
+  resolveHermesPaths,
+  resolveKernelPythonExe
 } from '../../apps/desktop/src/main/services/hermes-probe'
 import type { HermesSettingsSnapshot } from '../../apps/desktop/src/main/services/hermes-types'
 
@@ -111,16 +112,42 @@ test('主仓路径派生：userData/hermes-home、hermes-preset/vt-calib、tools
   }
 })
 
-test('缺少 VT_HERMES_VENDOR_DIR 时返回明确中文原因且不崩溃', async () => {
+test('VT_HERMES_VENDOR_DIR 显式指向不存在目录或未设置且自动查找无结果时返回明确中文原因且不崩溃', async () => {
   const oldVendor = process.env.VT_HERMES_VENDOR_DIR
-  delete process.env.VT_HERMES_VENDOR_DIR
   try {
+    process.env.VT_HERMES_VENDOR_DIR = path.join(os.tmpdir(), `vt-missing-hermes-${process.pid}`)
     const r = await probeHermes(ROOT, baseSettings)
     assert.equal(r.ok, false)
     assert.match(String(r.reason), /VT_HERMES_VENDOR_DIR/)
-    assert.throws(() => assertKernelComponents(ROOT, baseSettings), /VT_HERMES_VENDOR_DIR/)
+    const emptyPaths = { ...resolveHermesPaths(ROOT), vendorDir: '' }
+    assert.throws(() => assertKernelComponents(ROOT, baseSettings, emptyPaths), /VT_HERMES_VENDOR_DIR/)
   } finally {
     if (oldVendor !== undefined) process.env.VT_HERMES_VENDOR_DIR = oldVendor
+    else delete process.env.VT_HERMES_VENDOR_DIR
+  }
+})
+
+test('未设置 VT_HERMES_VENDOR_DIR 时自动发现本机内核目录与带依赖的内核 Python（不走缺 dotenv 的引擎 Python）', () => {
+  const oldVendor = process.env.VT_HERMES_VENDOR_DIR
+  const oldKpy = process.env.VT_KERNEL_PYTHON_EXE
+  const oldHpy = process.env.VT_HERMES_PYTHON_EXE
+  delete process.env.VT_HERMES_VENDOR_DIR
+  delete process.env.VT_KERNEL_PYTHON_EXE
+  delete process.env.VT_HERMES_PYTHON_EXE
+  try {
+    const p = resolveHermesPaths(ROOT)
+    if (fs.existsSync('G:\\hermes-agent\\run_agent.py')) {
+      assert.equal(path.resolve(p.vendorDir), path.resolve('G:\\hermes-agent'))
+      const py = resolveKernelPythonExe(ROOT)
+      assert.ok(py && fs.existsSync(py))
+      assert.notEqual(path.resolve(py), path.resolve(ROOT, 'engine', 'tools', 'python', 'python.exe'))
+      const info = assertKernelComponents(ROOT, baseSettings)
+      assert.equal(path.resolve(info.kernelPythonExe), path.resolve(py!))
+    }
+  } finally {
+    if (oldVendor !== undefined) process.env.VT_HERMES_VENDOR_DIR = oldVendor
+    if (oldKpy !== undefined) process.env.VT_KERNEL_PYTHON_EXE = oldKpy
+    if (oldHpy !== undefined) process.env.VT_HERMES_PYTHON_EXE = oldHpy
   }
 })
 
