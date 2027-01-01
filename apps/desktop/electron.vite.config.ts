@@ -55,10 +55,8 @@ const productionCspPlugin = {
 
 export default defineConfig({
   main: {
-    // @vt/calib 是 workspace 源码依赖，必须 bundle 进 main 产物；
-    // 在 package.json 声明后 externalizeDepsPlugin 默认会将其 externalize，此处显式排除。
-    // 排除整个包名后其 subpath（/workflow、/rounds、/wiki 等）同样会被打包进 main。
-    plugins: [externalizeDepsPlugin({ exclude: ['@vt/calib'] })],
+    // 主进程只依赖 @vt/shared 等 workspace/运行时依赖；@vt/calib 已不再被桌面端引用（CL-5）。
+    plugins: [externalizeDepsPlugin()],
     build: {
       rollupOptions: {
         external: ['original-fs', 'koffi', '@koromix/koffi-win32-x64']

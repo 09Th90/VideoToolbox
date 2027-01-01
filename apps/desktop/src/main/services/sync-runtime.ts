@@ -6,6 +6,7 @@
  * 需要真实通道的模块（设置页动作、校准作业、声纹、退出收口）统一从这里取。
  */
 import { app } from 'electron'
+import fs from 'node:fs'
 import path from 'node:path'
 import type { SyncChannel } from '../../shared/contracts/settings'
 import { resolveCalibRuntime } from './calib-runtime'
@@ -35,8 +36,10 @@ export function getSyncService(): SyncService {
     cwd: process.cwd()
   })
   const engineDataRoot = resolvePythonDataRoot(process.env) ?? undefined
+  const newBridge = path.join(paths.baseDir, 'tools', 'python', 'sync_bridge.py')
+  const legacyBridge = path.join(paths.baseDir, 'python', 'sync_bridge.py')
   cached = createSyncService({
-    bridgePath: path.join(paths.baseDir, 'python', 'sync_bridge.py'),
+    bridgePath: fs.existsSync(newBridge) || !fs.existsSync(legacyBridge) ? newBridge : legacyBridge,
     dataRoot: engineDataRoot,
     // 声纹模板落在程序目录（与转录页「声纹库」同一份）；远端收件箱 / 本机 client_id
     // 仍指向原来的数据根，保证已有同步副本和待传队列不断档。

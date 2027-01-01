@@ -19,10 +19,9 @@ import { DOMAIN_ALIASES, TEST_ENTRIES } from './test-suites.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
-/** 全量构建顺序：3 个共享包与 agent-host 在前，桌面应用最后。 */
+/** 全量构建顺序：共享包与 agent-host 在前，桌面应用最后。 */
 export const BUILD_ORDER = Object.freeze([
   '@vt/shared',
-  '@vt/agent-core',
   '@vt/calib',
   '@vt/agent-host',
   '@vt/desktop',

@@ -9,11 +9,11 @@ import { BUILD_ORDER, DOMAIN_TESTS, PREBUILD_ORDER } from '../dev-chain.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const SCRIPT = path.join(ROOT, 'tools', 'dev-chain.mjs')
 
-test('BUILD_ORDER 覆盖 4 个依赖包并把 desktop 放在最后', () => {
-  assert.equal(BUILD_ORDER.length, 5)
+test('BUILD_ORDER 覆盖共享包与 agent-host 并把 desktop 放在最后', () => {
+  assert.equal(BUILD_ORDER.length, 4)
   assert.deepEqual(
     [...BUILD_ORDER],
-    ['@vt/shared', '@vt/agent-core', '@vt/calib', '@vt/agent-host', '@vt/desktop']
+    ['@vt/shared', '@vt/calib', '@vt/agent-host', '@vt/desktop']
   )
   assert.equal(new Set(BUILD_ORDER).size, BUILD_ORDER.length)
   assert.equal(BUILD_ORDER.at(-1), '@vt/desktop')

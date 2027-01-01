@@ -105,10 +105,10 @@ test('安全：子进程不经过 shell，仓库源码无硬编码密钥', () =>
   assert.doesNotMatch(mediaAgent, /shell\s*=\s*True/)
   assert.match(mediaAgent, /subprocess\.run\(cmd, stdout=subprocess\.PIPE, stderr=subprocess\.PIPE,/)
   for (const file of [
-    'apps/desktop/src/main/services/calib-job.ts',
-    'apps/desktop/src/main/services/agent-event-bridge.ts',
-    'apps/desktop/src/renderer/src/features/subtitle/components/CalibPane.tsx',
-    'tools/eval/harness.ts'
+    'apps/desktop/src/main/services/hermes-runner.ts',
+    'apps/desktop/src/main/services/hermes-probe.ts',
+    'apps/desktop/src/main/services/calib-job-ipc.ts',
+    'apps/desktop/src/renderer/src/features/subtitle/components/CalibPane.tsx'
   ]) {
     const text = fs.readFileSync(path.join(ROOT, file), 'utf8')
     assert.doesNotMatch(text, /sk-[A-Za-z0-9]{8,}|api[_-]?key\s*[:=]\s*['"][^'"]+['"]/i, file)

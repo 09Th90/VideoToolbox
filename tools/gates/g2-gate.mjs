@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const OUT = path.join(ROOT, 'docs', 'gates', 'g2-results.json')
-const SUITES = ['test:agent-core']
+const SUITES = ['test:hermes:bridge']
 
 function run(script) {
   return new Promise((resolve) => {

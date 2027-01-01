@@ -10,8 +10,6 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@vt/agent-core": "4.30.5",
-    "@vt/calib": "4.30.5",
     "@vt/shared": "4.30.5"
   },
   "devDependencies": {

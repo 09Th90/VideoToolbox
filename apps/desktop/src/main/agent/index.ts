@@ -16,7 +16,7 @@ let supervisor: AgentHostSupervisor | null = null
 type HostEventListener = (method: string, params: unknown) => void
 const hostEventListeners = new Set<HostEventListener>()
 
-/** v3 W3：订阅 Host → Main 事件（如 calib.event）；返回取消订阅函数。 */
+/** 订阅 Host → Main 事件；返回取消订阅函数（AI 托管页/诊断使用）。 */
 export function onAgentHostEvent(listener: HostEventListener): () => void {
   hostEventListeners.add(listener)
   return () => hostEventListeners.delete(listener)

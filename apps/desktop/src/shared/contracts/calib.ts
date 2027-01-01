@@ -1,5 +1,9 @@
+
 /**
- * 校准域契约：校准作业、事件、谱系、总结与报告。
+ * 校准域契约：Hermes 内置内核作业、事件、状态与探测。
+ *
+ * CL-5 起字幕校准由主进程内置 Hermes-Agent 内核（HermesRunner）驱动；
+ * 旧谱系/总结字段仅保留类型与废弃命令返回，供旧渲染层在 CL-6 替换前编译兼容。
  *
  * 纯类型契约：不引入 Electron / Node / DOM，也不反向导入 shared/types.ts。
  */
@@ -7,29 +11,41 @@
 export type CalibJobState = 'queued' | 'running' | 'cancelling' | 'cancelled' | 'done' | 'failed'
 
 export interface CalibAgentStartOptions {
+  /** 源字幕路径（新工作台与旧 CalibPane 共用）。 */
   sourcePath: string
-  mode: string
-  workDir?: string
-  /** 用户选择的成品路径；缺省写入作业工作目录。 */
+  /** 成品输出路径；缺省写入作业目录。 */
   outPath?: string
+  /** 片源模式 key（新契约；缺省回退 mode / 'bi'）。 */
+  modeKey?: string
+  /** 校准轮次：1=一校（默认），2=二校（输入为一校产物）。 */
+  pass?: 1 | 2
+  /** 音画证据开关（缺省沿用 settings.calib.mediaEnabled）。 */
+  mediaEnabled?: boolean
+  /** 集群模式开关（缺省沿用 settings.calib.clusterEnabled）。 */
+  clusterEnabled?: boolean
+  /** 二校沿用上一轮绑定的源媒体路径（缺省按源字幕查找同名媒体）。 */
+  mediaPath?: string
+  /** 保留原字幕选项。 */
+  fixEn?: boolean
+  report?: boolean
+  statsOnly?: boolean
+  /** 旧 CalibPane 参数字段（兼容到 CL-6 页面替换）。 */
+  mode?: string
+  workDir?: string
   maxCues?: number
   maxChars?: number
   parentRunId?: string
   runId?: string
-  /** v3：谱系身份（跨轮稳定）；由 resolve 解析或调用方显式指定。 */
   lineageId?: string
-  /** v3 W4：MCP 领域层委托权威引擎（缺省 legacy，v2 行为不变）。 */
   engine?: 'legacy' | 'delegate'
-  /** v3 W4：证据校验口径（term 名词级 / rewrite 整句重写 / smart 自动改派）。 */
   style?: 'term' | 'rewrite' | 'smart'
-  /** v3 W4/W5：轮次号（1=一校，2=二校）。 */
   roundNo?: number
-  /** v3 W4/W5：二校起点（一校产物路径）。 */
   resumeFrom?: string
 }
 
 export type CalibAgentCommand =
   | ({ action: 'start' } & CalibAgentStartOptions)
+  | { action: 'probe'; warmup?: boolean }
   | { action: 'cancel'; jobId: string }
   | { action: 'resume'; jobId: string }
   | { action: 'status'; jobId?: string }
@@ -49,7 +65,7 @@ export type CalibAgentCommand =
   | { action: 'summary'; lineageId: string }
   | { action: 'forceRerun'; sourcePath: string; mode: string; round: 'R1' | 'R2' | 'SUMMARY' }
 
-/** v3 W7：谱系视图（Host lineageStatus 同构，渲染层只读）。 */
+/** 旧谱系视图（废弃命令仍返回类型，CL-6 移除旧页面后不再使用）。 */
 export interface CalibLineageRoundView {
   round: 'R1' | 'R2' | 'SUMMARY'
   status: string
@@ -72,7 +88,7 @@ export interface CalibLineageView {
   digest?: { chunksDone: number; chunksTotal: number; confirmed: number; unresolved: number }
 }
 
-/** v3 W7：内联总结卡视图（summary.json 侧车 + 路径）。 */
+/** 旧内联总结卡视图（兼容旧组件编译）。 */
 export interface CalibSummaryView {
   schemaVersion: 1
   title: string
@@ -144,8 +160,11 @@ export interface CalibJobStatus {
   parentRunId?: string
   workDir: string
   outputPath?: string
-  /** 本轮校准轮次：1 = 一校，2 = 二校（输入是一校产物时自动判定）。 */
+  /** 本轮校准轮次：1 = 一校，2 = 二校。 */
   roundNo?: number
+  pass?: 1 | 2
+  modeKey?: string
+  mediaPath?: string
   startedAt: number
   updatedAt: number
   chunks: number
@@ -154,10 +173,61 @@ export interface CalibJobStatus {
   report?: CalibJobReport
 }
 
+export type CalibLogTone = 'dim' | 'info' | 'ok' | 'err' | 'warn' | 'think'
+
+export interface CalibTokenUsage {
+  input?: number
+  output?: number
+  total?: number
+  cacheRead?: number
+  cacheWrite?: number
+}
+
+export interface CalibJobDoneInfo {
+  status: 'running' | 'done' | 'failed' | 'cancelled'
+  message?: string
+  outPath?: string
+  reportPath?: string
+  tokens?: CalibTokenUsage
+  durationMs?: number
+  summary?: string
+  totalCues?: number
+  changedCues?: number
+  verified?: boolean
+  statsOnly?: boolean
+  mediaPath?: string
+}
+
+/** 内置 Hermes 内核探测结果（与主进程 HermesProbeResult 同构）。 */
+export interface CalibProbeResult {
+  ok: boolean
+  source?: string
+  version?: string
+  reason?: string
+  hermesHome?: string
+  vendorDir?: string
+  workerRunning?: boolean
+  initialized?: boolean
+  vtCalibTools?: number
+  backgroundReviewEffective?: boolean
+  wikiPages?: number
+  wikiChars?: number
+  kbCandidates?: number
+  kbConfirmed?: number
+  skillFileCount?: number
+}
+
 export interface CalibAgentCommandResult {
   ok: boolean
   job?: CalibJobStatus
   jobs?: CalibJobStatus[]
+  /** start 返回（新工作台直接读取）。 */
+  jobId?: string
+  outPath?: string
+  /** cancel 返回：是否确有运行中作业被取消。 */
+  cancelled?: boolean
+  /** probe 返回。 */
+  probe?: CalibProbeResult
   error?: string
   lineage?: CalibLineageView
   summary?: CalibSummaryView
@@ -179,6 +249,12 @@ export type CalibAgentEventType =
   | 'job.failed'
   | 'job.cancelled'
 
+export type CalibEventKind = 'log' | 'stage' | 'text' | 'done'
+
+/**
+ * 校准事件 DTO：同时携带新 Hermes 事件字段（kind/time/text/tone/stage/progress/info）
+ * 与旧渲染层兼容字段（seq/type/at/state/data）。CL-6 新页面优先读 kind。
+ */
 export interface CalibAgentEvent {
   jobId: string
   seq: number
@@ -187,4 +263,14 @@ export interface CalibAgentEvent {
   state?: string
   chunkId?: string
   data?: Record<string, unknown>
+  /** 新 DTO：事件类别。 */
+  kind?: CalibEventKind
+  time?: string
+  text?: string
+  tone?: CalibLogTone
+  meta?: string
+  key?: string
+  stage?: string
+  progress?: number
+  info?: CalibJobDoneInfo
 }

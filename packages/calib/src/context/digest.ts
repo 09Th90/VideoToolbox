@@ -1,5 +1,5 @@
 
-import { parseTiming } from './identity.js'
+import { parseTiming } from '../util/text.js'
 
 /**
  * v3 W6：语义滚动 digest（计划 §6.2，替换哈希 runDigest 的语义层）。

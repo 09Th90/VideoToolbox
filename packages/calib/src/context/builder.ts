@@ -4,7 +4,7 @@ import {
   estimateTokens,
   microcompact,
   type SemanticDigest
-} from '../memory/index.js'
+} from './digest.js'
 import { blockBudget, type BudgetOptions } from './budget.js'
 import { SpillStore, spillPlaceholder, type SpillResult } from './spill.js'
 

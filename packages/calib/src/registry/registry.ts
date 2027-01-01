@@ -3,7 +3,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { cueAnchor } from '../memory/index.js'
+import { cueAnchor } from '../util/text.js'
 import { lineageId, PLANNER_MAJOR } from './identity.js'
 import {
   RegistryError,

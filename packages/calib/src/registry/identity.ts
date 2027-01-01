@@ -1,5 +1,5 @@
 
-import { sha256Hex } from '../memory/index.js'
+import { sha256Hex } from '../util/text.js'
 
 /** 规划器主版本：进入 lineage 身份键，规划器换代即新谱系（v2 计划 §7.2 口径）。 */
 export const PLANNER_MAJOR = 'v3'
@@ -17,4 +17,4 @@ export function artifactId(content: Buffer | string): string {
   return sha256Hex(content)
 }
 
-export { cueAnchor, parseTiming, sha256Hex, textHash } from '../memory/index.js'
+export { cueAnchor, parseTiming, sha256Hex, textHash } from '../util/text.js'

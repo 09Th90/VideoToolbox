@@ -50,7 +50,12 @@ function findRuntimeBase(start: string | undefined): string | null {
   if (!start) return null
   let dir = path.resolve(start)
   for (let depth = 0; depth < 6; depth += 1) {
-    if (fs.existsSync(path.join(dir, 'python', 'calib_mcp_server.py'))) return dir
+    if (
+      fs.existsSync(path.join(dir, 'tools', 'python', 'calib_mcp_server.py')) ||
+      fs.existsSync(path.join(dir, 'python', 'calib_mcp_server.py'))
+    ) {
+      return dir
+    }
     const parent = path.dirname(dir)
     if (parent === dir) break
     dir = parent
@@ -74,7 +79,11 @@ export function resolveCalibRuntime(options: CalibRuntimeOptions): CalibRuntimeP
     ? packagedBaseDir(options.appPath)
     : findRuntimeBase(cwd) ?? findRuntimeBase(options.appPath) ?? cwd
   const envPython = (env.VT_PYTHON_EXE || '').trim()
-  const serverPath = (env.VT_CALIB_MCP_SERVER || '').trim() || path.join(baseDir, 'python', 'calib_mcp_server.py')
+  const newServer = path.join(baseDir, 'tools', 'python', 'calib_mcp_server.py')
+  const legacyServer = path.join(baseDir, 'python', 'calib_mcp_server.py')
+  const serverPath =
+    (env.VT_CALIB_MCP_SERVER || '').trim() ||
+    (fs.existsSync(newServer) || !fs.existsSync(legacyServer) ? newServer : legacyServer)
   const engineRoot = options.isPackaged ? resolvePackagedEngineRoot(baseDir) : path.join(baseDir, 'engine')
   // 解释器随引擎走：<引擎>\tools\python\python.exe；旧布局仍有 python-runtime 兜底。
   const bundledPython = [

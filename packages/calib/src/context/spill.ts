@@ -1,7 +1,7 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
-import { estimateTokens } from '../memory/index.js'
+import { estimateTokens } from '../util/text.js'
 
 /**
  * v3 W6：工具结果 spill（dsh D4）。超 maxInlineTokens 的结果落 workDir/artifacts/，

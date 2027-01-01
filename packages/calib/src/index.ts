@@ -1,4 +1,3 @@
-export * from './memory/index.js'
 export * from './context/index.js'
 export * from './learning/index.js'
 export * from './registry/index.js'

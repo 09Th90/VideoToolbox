@@ -191,6 +191,7 @@ export interface CalibAgentApi {
   cancel(jobId: string): Promise<CalibAgentCommandResult>
   resume(jobId: string): Promise<CalibAgentCommandResult>
   status(jobId?: string): Promise<CalibAgentCommandResult>
+  probe(options?: { warmup?: boolean }): Promise<CalibAgentCommandResult>
   resolve(sourcePath: string, mode: string): Promise<CalibAgentCommandResult>
   lineage(options: {
     sourcePath: string

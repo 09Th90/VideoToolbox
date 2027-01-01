@@ -1,13 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-export {
-  parseCalibClusterModelSpec,
-  resolveCalibClusterModel,
-  clampCalibClusterConcurrency,
-  CALIB_CLUSTER_CONCURRENCY_RANGE
-} from '@vt/shared'
-
 /** 集群成员配置项（settings/config 的 calibAdvanced.clusterMembers 解析结果）。 */
 export interface CalibClusterMemberConfig {
   role: string

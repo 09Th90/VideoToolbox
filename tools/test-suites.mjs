@@ -940,28 +940,6 @@ export const TEST_ENTRIES = Object.freeze([
     "requiresBuild": true
   },
   {
-    "id": "test:agent-core",
-    "suite": "unit",
-    "domain": "agent",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 120000,
-    "files": [
-      "tools/agent-core/agent-core.test.ts"
-    ]
-  },
-  {
-    "id": "test:agent:gateway",
-    "suite": "unit",
-    "domain": "agent",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 120000,
-    "files": [
-      "tools/agent-core/llm-gateway.test.ts"
-    ]
-  },
-  {
     "id": "test:calib:mcp",
     "suite": "e2e",
     "domain": "calib",
@@ -1006,18 +984,6 @@ export const TEST_ENTRIES = Object.freeze([
     "files": [
       "tools/calib-rounds/summary.test.ts"
     ]
-  },
-  {
-    "id": "test:host:summary",
-    "suite": "e2e",
-    "domain": "agent",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 300000,
-    "files": [
-      "tools/agent-host/calib-summary.test.ts"
-    ],
-    "requiresPython": true
   },
   {
     "id": "test:calib:schema",
@@ -1104,114 +1070,6 @@ export const TEST_ENTRIES = Object.freeze([
     "requiresPython": true
   },
   {
-    "id": "test:calib:workflow",
-    "suite": "e2e",
-    "domain": "calib",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 300000,
-    "files": [
-      "tools/calib-workflow/workflow.test.ts",
-      "tools/calib-workflow/llm-proposer.test.ts",
-      "tools/calib-workflow/adjudication.test.ts",
-      "tools/calib-workflow/propose-cache.test.ts"
-    ],
-    "requiresPython": true
-  },
-  {
-    "id": "test:calib:proposer",
-    "suite": "unit",
-    "domain": "calib",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 120000,
-    "files": [
-      "tools/calib-workflow/agent-proposer.test.ts",
-      "tools/calib-workflow/term-evidence.test.ts",
-      "tools/calib-workflow/audit-anchor-repair.test.ts",
-      "tools/calib-workflow/hermes-proposer.test.ts"
-    ]
-  },
-  {
-    "id": "test:host:calib",
-    "suite": "e2e",
-    "domain": "calib",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 300000,
-    "files": [
-      "tools/agent-host/calib-host.test.ts"
-    ],
-    "requiresPython": true
-  },
-  {
-    "id": "test:host:lineage",
-    "suite": "e2e",
-    "domain": "agent",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 300000,
-    "files": [
-      "tools/agent-host/calib-lineage.test.ts"
-    ],
-    "requiresPython": true
-  },
-  {
-    "id": "test:host:calib:electron",
-    "suite": "e2e",
-    "domain": "calib",
-    "kind": "node-script",
-    "cwd": ".",
-    "timeoutMs": 120000,
-    "script": "tools/agent-host/electron-calib-e2e-run.mjs",
-    "args": [],
-    "requiresBuild": true
-  },
-  {
-    "id": "test:calib:memory",
-    "suite": "unit",
-    "domain": "calib",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 120000,
-    "files": [
-      "tools/calib-memory/memory.test.ts"
-    ]
-  },
-  {
-    "id": "test:calib:digest",
-    "suite": "unit",
-    "domain": "calib",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 120000,
-    "files": [
-      "tools/calib-memory/digest.test.ts"
-    ]
-  },
-  {
-    "id": "test:calib:context",
-    "suite": "unit",
-    "domain": "calib",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 120000,
-    "files": [
-      "tools/calib-context/context.test.ts"
-    ]
-  },
-  {
-    "id": "test:calib:learning",
-    "suite": "unit",
-    "domain": "calib",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 120000,
-    "files": [
-      "tools/calib-learning/learning.test.ts"
-    ]
-  },
-  {
     "id": "test:calib:promote",
     "suite": "e2e",
     "domain": "calib",
@@ -1220,99 +1078,6 @@ export const TEST_ENTRIES = Object.freeze([
     "timeoutMs": 300000,
     "files": [
       "tools/calib-mcp/promote.test.ts"
-    ],
-    "requiresPython": true
-  },
-  {
-    "id": "test:host:kb",
-    "suite": "e2e",
-    "domain": "agent",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 300000,
-    "files": [
-      "tools/agent-host/calib-kb.test.ts"
-    ],
-    "requiresPython": true
-  },
-  {
-    "id": "test:calib:longrun",
-    "suite": "e2e",
-    "domain": "calib",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 300000,
-    "files": [
-      "tools/calib-workflow/longrun.test.ts"
-    ],
-    "requiresPython": true
-  },
-  {
-    "id": "test:calib:usage",
-    "suite": "unit",
-    "domain": "calib",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 120000,
-    "files": [
-      "tools/calib-workflow/usage.test.ts"
-    ]
-  },
-  {
-    "id": "test:calib:optimization",
-    "suite": "unit",
-    "domain": "calib",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 120000,
-    "files": [
-      "tools/calib-workflow/optimization.test.ts"
-    ]
-  },
-  {
-    "id": "test:calib:prefix",
-    "suite": "unit",
-    "domain": "calib",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 120000,
-    "files": [
-      "tools/calib-workflow/full-context-prefix.test.ts"
-    ]
-  },
-  {
-    "id": "test:calib:registry",
-    "suite": "unit",
-    "domain": "calib",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 120000,
-    "files": [
-      "tools/calib-registry/registry.test.ts",
-      "tools/calib-registry/anchor.test.ts"
-    ]
-  },
-  {
-    "id": "test:calib:workflow:memory",
-    "suite": "e2e",
-    "domain": "calib",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 300000,
-    "files": [
-      "tools/calib-workflow/workflow-memory.test.ts"
-    ],
-    "requiresPython": true
-  },
-  {
-    "id": "test:cockpit",
-    "suite": "e2e",
-    "domain": "cockpit",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 300000,
-    "files": [
-      "tools/cockpit/cockpit.test.ts"
     ],
     "requiresPython": true
   },
@@ -1328,30 +1093,6 @@ export const TEST_ENTRIES = Object.freeze([
     ]
   },
   {
-    "id": "test:eval",
-    "suite": "e2e",
-    "domain": "eval",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 300000,
-    "files": [
-      "tools/eval/eval.test.ts"
-    ],
-    "requiresPython": true
-  },
-  {
-    "id": "test:eval:v3",
-    "suite": "e2e",
-    "domain": "eval",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 300000,
-    "files": [
-      "tools/eval/eval-v3.test.ts"
-    ],
-    "requiresPython": true
-  },
-  {
     "id": "test:security",
     "suite": "e2e",
     "domain": "security",
@@ -1360,54 +1101,6 @@ export const TEST_ENTRIES = Object.freeze([
     "timeoutMs": 300000,
     "files": [
       "tools/security/security.test.ts"
-    ],
-    "requiresPython": true
-  },
-  {
-    "id": "test:security:v3",
-    "suite": "e2e",
-    "domain": "security",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 300000,
-    "files": [
-      "tools/security/w83.test.ts"
-    ],
-    "requiresPython": true
-  },
-  {
-    "id": "test:host:chaos",
-    "suite": "e2e",
-    "domain": "agent",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 300000,
-    "files": [
-      "tools/agent-host/chaos.test.ts"
-    ],
-    "requiresPython": true
-  },
-  {
-    "id": "test:perf",
-    "suite": "e2e",
-    "domain": "perf",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 300000,
-    "files": [
-      "tools/perf/perf.test.ts"
-    ],
-    "requiresPython": true
-  },
-  {
-    "id": "test:perf:v3",
-    "suite": "e2e",
-    "domain": "perf",
-    "kind": "tsx-test",
-    "cwd": ".",
-    "timeoutMs": 300000,
-    "files": [
-      "tools/perf/perf-v3.test.ts"
     ],
     "requiresPython": true
   },
@@ -2060,12 +1753,6 @@ export const LEGACY_SCRIPT_MAP = Object.freeze({
   "test:host:electron": [
     "test:host:electron"
   ],
-  "test:agent-core": [
-    "test:agent-core"
-  ],
-  "test:agent:gateway": [
-    "test:agent:gateway"
-  ],
   "test:calib:mcp": [
     "test:calib:mcp"
   ],
@@ -2077,9 +1764,6 @@ export const LEGACY_SCRIPT_MAP = Object.freeze({
   ],
   "test:calib:summary": [
     "test:calib:summary"
-  ],
-  "test:host:summary": [
-    "test:host:summary"
   ],
   "test:calib:schema": [
     "test:calib:schema"
@@ -2102,80 +1786,14 @@ export const LEGACY_SCRIPT_MAP = Object.freeze({
   "test:calib:parity": [
     "test:calib:parity"
   ],
-  "test:calib:workflow": [
-    "test:calib:workflow"
-  ],
-  "test:calib:proposer": [
-    "test:calib:proposer"
-  ],
-  "test:host:calib": [
-    "test:host:calib"
-  ],
-  "test:host:lineage": [
-    "test:host:lineage"
-  ],
-  "test:host:calib:electron": [
-    "test:host:calib:electron"
-  ],
-  "test:calib:memory": [
-    "test:calib:memory"
-  ],
-  "test:calib:digest": [
-    "test:calib:digest"
-  ],
-  "test:calib:context": [
-    "test:calib:context"
-  ],
-  "test:calib:learning": [
-    "test:calib:learning"
-  ],
   "test:calib:promote": [
     "test:calib:promote"
-  ],
-  "test:host:kb": [
-    "test:host:kb"
-  ],
-  "test:calib:longrun": [
-    "test:calib:longrun"
-  ],
-  "test:calib:usage": [
-    "test:calib:usage"
-  ],
-  "test:calib:optimization": [
-    "test:calib:optimization"
-  ],
-  "test:calib:registry": [
-    "test:calib:registry"
-  ],
-  "test:calib:workflow:memory": [
-    "test:calib:workflow:memory"
-  ],
-  "test:cockpit": [
-    "test:cockpit"
   ],
   "test:real": [
     "test:real"
   ],
-  "test:eval": [
-    "test:eval"
-  ],
-  "test:eval:v3": [
-    "test:eval:v3"
-  ],
   "test:security": [
     "test:security"
-  ],
-  "test:security:v3": [
-    "test:security:v3"
-  ],
-  "test:host:chaos": [
-    "test:host:chaos"
-  ],
-  "test:perf": [
-    "test:perf"
-  ],
-  "test:perf:v3": [
-    "test:perf:v3"
   ],
   "test:runtime": [
     "test:runtime"
@@ -2284,15 +1902,38 @@ export const RETIRED_SCRIPTS = Object.freeze({
   "wiki:knowledge": "运维命令改为文档中的 node tools/... 直接调用",
   "wiki:lyrics": "运维命令改为文档中的 node tools/... 直接调用",
   "wiki:apply": "运维命令改为文档中的 node tools/... 直接调用",
-  "eval:calib": "运维命令改为文档中的 node tools/... 直接调用"
+  "eval:calib": "运维命令改为文档中的 node tools/... 直接调用",
+  "test:agent-core": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:agent:gateway": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:host:summary": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:calib:workflow": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:calib:proposer": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:host:calib": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:host:lineage": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:host:calib:electron": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:calib:memory": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:calib:digest": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:calib:context": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:calib:learning": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:host:kb": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:calib:longrun": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:calib:usage": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:calib:optimization": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:calib:registry": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:calib:workflow:memory": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:cockpit": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:eval": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:eval:v3": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:security:v3": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:host:chaos": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:perf": "旧字幕校准 Agent / 工作流已随 CL-5 移除",
+  "test:perf:v3": "旧字幕校准 Agent / 工作流已随 CL-5 移除"
 })
 
 /** tools/dev-chain.mjs test-domain 的兼容领域别名 → 注册条目 id。 */
 export const DOMAIN_ALIASES = Object.freeze({
   "asr:agent": "test:asr:agent",
   "voiceprint:refilter": "test:voiceprint:refilter",
-  "calib:workflow": "test:calib:workflow",
-  "calib:optimization": "test:calib:optimization",
   "ipc": "test:ipc",
   "security": "test:security",
   "csp": "test:csp"

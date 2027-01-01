@@ -1,5 +1,5 @@
 
-import { resolveRequestedEffort, type CalibHostAiRole } from '@vt/shared'
+import { resolveRequestedEffort } from '@vt/shared'
 import {
   CALIB_OUTPUT_MAX,
   endpointOutputCapOf,
@@ -35,8 +35,19 @@ export function readCustomReasoningEffort(): string {
   }
 }
 
+export interface CalibAiRole {
+  baseUrl: string
+  apiKey: string
+  model: string
+  temperature?: number
+  maxTokens?: number
+  timeoutMs?: number
+  thinking?: boolean
+  reasoningEffort?: string
+}
+
 export interface CalibAiRolesResult {
-  roles: Record<string, CalibHostAiRole>
+  roles: Record<string, CalibAiRole>
   error?: string
 }
 
@@ -72,10 +83,10 @@ export function readCalibAiRoles(options: CalibAiConfigOptions = {}): CalibAiRol
   const effortRaw = (text(env.VT_CALIB_REASONING_EFFORT) || text(env.VT_CALIB_LLM_EFFORT)).toLowerCase()
   const customReasoningEffort = options.customReasoningEffort ?? readCustomReasoningEffort()
   // 自定义值非空时原样下发；否则按当前模型与平台 Plan 端点的官方档位表映射。
-  const effortForModel = (targetModel: string): CalibHostAiRole['reasoningEffort'] =>
+  const effortForModel = (targetModel: string): string | undefined =>
     resolveRequestedEffort(targetModel, effortRaw, baseUrl, customReasoningEffort)
   const reasoningEffort = effortForModel(model)
-  const role: CalibHostAiRole = {
+  const role: CalibAiRole = {
     baseUrl,
     apiKey,
     model,
@@ -89,7 +100,7 @@ export function readCalibAiRoles(options: CalibAiConfigOptions = {}): CalibAiRol
   // Phase 3B：预检抽取 / soft 裁断可用更小模型；未配置时直接回退主角色，不复制角色配置。
   const extractorModel = text(env.VT_CALIB_EXTRACTOR_MODEL)
   const adjudicatorModel = text(env.VT_CALIB_ADJUDICATOR_MODEL)
-  const roles: Record<string, CalibHostAiRole> = { proposer: role }
+  const roles: Record<string, CalibAiRole> = { proposer: role }
   if (extractorModel) {
     roles.extractor = {
       ...role,

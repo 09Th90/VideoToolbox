@@ -1,6 +1,10 @@
 
 import { createHash } from 'node:crypto'
 
+/**
+ * 校准域通用文本/身份纯函数（CL-5：从旧 packages/calib/src/memory 迁出，
+ * 保留 context / registry 仍依赖的稳定工具，不携带旧记忆存储实现）。
+ */
 export function sha256Hex(value: string | Buffer): string {
   return createHash('sha256').update(value).digest('hex')
 }
@@ -33,10 +37,20 @@ export function parseTiming(timing: string): { start: string; end: string } | un
   return { start, end }
 }
 
-/**
- * cue 锚（v3）：谱系 + 序号 + 时间轴。文本改动不失效，跨轮稳定。
- * 与 cueKey（含文本哈希）双键并存：cueKey 只做新鲜度校验，跨轮匹配一律用 cueAnchor。
- */
+/** cue 锚：谱系 + 序号 + 时间轴；文本改动不失效，跨轮稳定。 */
 export function cueAnchor(lineageId: string, cueIndex: number, start: string, end: string): string {
   return sha256Hex(`${lineageId}:${cueIndex}:${start}:${end}`).slice(0, 16)
+}
+
+const CJK = /[㐀-鿿豈-﫿]/
+
+/** 确定性 token 估算：CJK 1 字 ≈ 1 token，其余 4 字符 ≈ 1 token。 */
+export function estimateTokens(text: string): number {
+  let cjk = 0
+  let other = 0
+  for (const ch of text) {
+    if (CJK.test(ch)) cjk += 1
+    else other += 1
+  }
+  return cjk + Math.ceil(other / 4)
 }

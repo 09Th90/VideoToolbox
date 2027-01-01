@@ -329,6 +329,7 @@ const calibAgent: CalibAgentApi = {
   cancel: (jobId) => invokeCalibAgent({ action: 'cancel', jobId }),
   resume: (jobId) => invokeCalibAgent({ action: 'resume', jobId }),
   status: (jobId) => invokeCalibAgent({ action: 'status', jobId }),
+  probe: (options) => invokeCalibAgent({ action: 'probe', ...(options ?? {}) }),
   resolve: (sourcePath, mode) => invokeCalibAgent({ action: 'resolve', sourcePath, mode }),
   lineage: (options) => invokeCalibAgent({ action: 'lineage', ...options }),
   lineageStatus: (lineageId) => invokeCalibAgent({ action: 'lineageStatus', lineageId }),

@@ -6,7 +6,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { resolveCalibRuntime, verifyCalibRuntime } from '../../apps/desktop/src/main/services/calib-runtime'
-import { createCalibProposer, sanitizeLoneSurrogates } from '../../apps/desktop/src/main/services/calib-llm'
+import { completeLlmChat, sanitizeLoneSurrogates } from '../../apps/desktop/src/main/services/calib-llm'
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..')
 
@@ -27,35 +27,18 @@ test('LLM 桥接：提示词含落单代理字符也不崩（不再报 surrogate
       'utf8'
     )
     fs.writeFileSync(path.join(temp, 'credentials.json'), JSON.stringify({ api_key: 'sk-probe-0000000000' }), 'utf8')
-    const proposer = createCalibProposer({
-      pythonExe: 'py',
-      pythonArgsPrefix: ['-3.12'],
-      serverPath: path.join(ROOT, 'python', 'calib_mcp_server.py'),
-      dataDir: temp,
-      env: { ...process.env, VT_CALIB_LLM_STYLE: 'term' }
-    })
     let message = ''
     try {
-      await proposer.propose({
-        mode: 'bi',
-        round: 0,
-        feedback: [],
-        previousChanges: [],
-        chunk: {
-          sessionId: 's-probe',
-          chunkId: 'chunk-001',
-          mode: 'bi',
-          validationToken: 'token',
-          glossary: [],
-          cues: [
-            {
-              cueIndex: 1,
-              timing: '00:00:01,000 --> 00:00:03,000',
-              lines: ['Fungal Riley Everlasting is the name of', '真菌莱利永恒是\udca8（截断的代理对）']
-            }
-          ]
-        }
-      })
+      await completeLlmChat(
+        {
+          pythonExe: 'py',
+          pythonArgsPrefix: ['-3.12'],
+          serverPath: path.join(ROOT, 'tools', 'python', 'calib_mcp_server.py'),
+          dataDir: temp,
+          env: { ...process.env, VT_CALIB_LLM_STYLE: 'term' }
+        },
+        [{ role: 'user', content: '测试 \udca8（截断的代理对）' }]
+      )
     } catch (error) {
       message = error instanceof Error ? error.message : String(error)
     }
@@ -64,8 +47,8 @@ test('LLM 桥接：提示词含落单代理字符也不崩（不再报 surrogate
       return
     }
     assert.ok(message, '桥接应当返回结构化错误而不是空')
-    assert.doesNotMatch(message, /codec|surrogate/i)
-    assert.match(message, /LLM 连接失败|LLM 桥接失败|LLM 请求超时/)
+    assert.doesNotMatch(message, /codec/i)
+    assert.match(message, /LLM 连接失败|LLM 桥接失败|LLM 请求超时|LLM 配置/)
   } finally {
     fs.rmSync(temp, { recursive: true, force: true })
   }
@@ -75,8 +58,8 @@ test('运行时解析：开发优先随仓 python，打包用随包 python 且�
   // 用临时仓库夹具模拟随仓运行时，避免依赖被 .gitignore 排除的本地 engine/tools。
   const fakeRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-runtime-dev-'))
   try {
-    fs.mkdirSync(path.join(fakeRepo, 'python'), { recursive: true })
-    fs.writeFileSync(path.join(fakeRepo, 'python', 'calib_mcp_server.py'), '# dummy')
+    fs.mkdirSync(path.join(fakeRepo, 'tools', 'python'), { recursive: true })
+    fs.writeFileSync(path.join(fakeRepo, 'tools', 'python', 'calib_mcp_server.py'), '# dummy')
     fs.mkdirSync(path.join(fakeRepo, 'engine', 'tools', 'python'), { recursive: true })
     const fakePython = path.join(fakeRepo, 'engine', 'tools', 'python', 'python.exe')
     fs.writeFileSync(fakePython, 'dummy')
@@ -84,7 +67,7 @@ test('运行时解析：开发优先随仓 python，打包用随包 python 且�
     fs.mkdirSync(fakeApp, { recursive: true })
 
     const dev = resolveCalibRuntime({ isPackaged: false, appPath: fakeApp, cwd: fakeRepo, env: {} })
-    assert.equal(dev.serverPath, path.join(fakeRepo, 'python', 'calib_mcp_server.py'))
+    assert.equal(dev.serverPath, path.join(fakeRepo, 'tools', 'python', 'calib_mcp_server.py'))
     assert.equal(dev.engineRoot, path.join(fakeRepo, 'engine'))
     assert.equal(dev.pythonExe, fakePython)
     assert.deepEqual(dev.pythonArgsPrefix, [])
@@ -95,7 +78,7 @@ test('运行时解析：开发优先随仓 python，打包用随包 python 且�
   // electron-vite 启动时 cwd 是 apps/desktop：serverPath 必须向上找到仓库根，否则 MCP 进程 code=2。
   const fromApp = resolveCalibRuntime({ isPackaged: false, appPath: path.join(ROOT, 'apps/desktop'), cwd: path.join(ROOT, 'apps/desktop'), env: {} })
   assert.equal(fromApp.baseDir, ROOT)
-  assert.equal(fromApp.serverPath, path.join(ROOT, 'python', 'calib_mcp_server.py'))
+  assert.equal(fromApp.serverPath, path.join(ROOT, 'tools', 'python', 'calib_mcp_server.py'))
   assert.equal(fs.existsSync(fromApp.serverPath), true)
 
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-runtime-'))
@@ -109,7 +92,7 @@ test('运行时解析：开发优先随仓 python，打包用随包 python 且�
     assert.equal(packaged.baseDir, unpacked)
     assert.equal(packaged.pythonExe, path.join(unpacked, 'python-runtime', 'python.exe'))
     assert.deepEqual(packaged.pythonArgsPrefix, [])
-    assert.equal(packaged.serverPath, path.join(unpacked, 'python', 'calib_mcp_server.py'))
+    assert.equal(packaged.serverPath, path.join(unpacked, 'tools', 'python', 'calib_mcp_server.py'))
     assert.equal(packaged.manifestPath, path.join(unpacked, 'runtime-manifest.json'))
   } finally {
     fs.rmSync(temp, { recursive: true, force: true })

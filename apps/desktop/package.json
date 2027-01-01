@@ -12,7 +12,6 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json"
   },
   "dependencies": {
-    "@vt/calib": "4.30.5",
     "@vt/shared": "4.30.5",
     "iconv-lite": "^0.7.3",
     "react": "^19.2.0",
