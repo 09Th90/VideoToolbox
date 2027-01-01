@@ -31,7 +31,6 @@ import dirsFragmentJson from '../groups/dirs.json'
 import aiFragmentJson from '../groups/ai.json'
 import asrFragmentJson from '../groups/asr.json'
 import calibFragmentJson from '../groups/calib.json'
-import hermesFragmentJson from '../groups/hermes.json'
 import translateFragmentJson from '../groups/translate.json'
 import uiFragmentJson from '../groups/ui.json'
 
@@ -43,7 +42,6 @@ const fragmentSources = [
   [aiFragmentJson, '../groups/ai.json'],
   [asrFragmentJson, '../groups/asr.json'],
   [calibFragmentJson, '../groups/calib.json'],
-  [hermesFragmentJson, '../groups/hermes.json'],
   [translateFragmentJson, '../groups/translate.json'],
   [uiFragmentJson, '../groups/ui.json']
 ] as const
@@ -66,8 +64,8 @@ const model = assembleSettingsModel(fragments, owners)
 if (model.issues.length > 0) {
   throw new Error(`真实分片合并后仍有问题：${model.issues.map((issue) => issue.message).join('；')}`)
 }
-if (model.groups.length !== 7) throw new Error(`期望 7 组，实际 ${model.groups.length}`)
-if (model.keys.length !== 44) throw new Error(`期望 44 个字段，实际 ${model.keys.length}`)
+if (model.groups.length !== 6) throw new Error(`期望 6 组，实际 ${model.groups.length}`)
+if (model.keys.length !== 34) throw new Error(`期望 34 个字段，实际 ${model.keys.length}`)
 
 const groupIds = model.groups.map((group) => group.id).join(',')
 console.log(`[1] 真实分片：groups=${groupIds} fields=${model.keys.length}`)
@@ -295,7 +293,7 @@ const calibDraft = {
   'calib.chunkCues': '450',
   'calib.maxChars': '80000',
   'calib.style': 'rewrite',
-  'calib.thinking': false,
+  'calib.webEnabled': false,
   'calib.reasoningEffort': 'xhigh'
 }
 const calibPatch = buildSettingsPatch(calibGroup.fields, calibDraft)
@@ -309,34 +307,22 @@ if (calibSection.chunkCues !== 450 || typeof calibSection.chunkCues !== 'number'
 }
 if (calibSection.maxChars !== 80000) throw new Error('calib.maxChars 应以整数写入补丁')
 if (calibSection.style !== 'rewrite') throw new Error('calib.style = rewrite 应原样写入')
-if (calibSection.thinking !== false) throw new Error('calib.thinking 应保持布尔值')
+if (calibSection.webEnabled !== false) throw new Error('calib.webEnabled 应保持布尔值')
 if (calibSection.reasoningEffort !== 'xhigh') throw new Error('calib.reasoningEffort 应写英文键值')
 if ('blockSize' in calibSection || 'deeplKey' in calibSection) {
   throw new Error('calib 补丁不应带旧键或密钥字段')
 }
-// calibAdvanced 字段（maxTokens / thinkRounds / mediaEnabled / clusterEnabled / clusterSubModel / clusterMaxConcurrency）属于 TS config 路由：
+// calibAdvanced 字段（仅 customReasoningEffort）属于 TS config 路由：
 // 仅改 Python 字段时 config 补丁必须为 null；改 calibAdvanced 字段时才进 config 补丁。
 const calibConfigPatch = buildConfigPatch(calibGroup.fields, calibDraft, calibBase)
 if (calibConfigPatch !== null) throw new Error('仅改 calib Python 字段时不应生成 config 补丁')
 const advancedDraft = {
   ...calibBase,
-  'calibAdvanced.maxTokens': 16384,
-  'calibAdvanced.clusterSubModel': 'deepseek-v4.1-flash-1214$high',
-  'calibAdvanced.clusterMaxConcurrency': 6,
   'calibAdvanced.customReasoningEffort': 'ultra'
 }
 const advancedConfigPatch = buildConfigPatch(calibGroup.fields, advancedDraft, calibBase) as unknown as {
   calibAdvanced?: Record<string, unknown>
 } | null
-if (advancedConfigPatch?.calibAdvanced?.maxTokens !== 16384) {
-  throw new Error('calibAdvanced.maxTokens 改动应进入 config 补丁')
-}
-if (advancedConfigPatch?.calibAdvanced?.clusterSubModel !== 'deepseek-v4.1-flash-1214$high') {
-  throw new Error('calibAdvanced.clusterSubModel 改动应进入 config 补丁')
-}
-if (advancedConfigPatch?.calibAdvanced?.clusterMaxConcurrency !== 6) {
-  throw new Error('calibAdvanced.clusterMaxConcurrency 改动应进入 config 补丁')
-}
 if (advancedConfigPatch?.calibAdvanced?.customReasoningEffort !== 'ultra') {
   throw new Error('calibAdvanced.customReasoningEffort 改动应进入 config 补丁')
 }
@@ -364,7 +350,7 @@ const calibSnapshot = {
     thinking: true,
     webEnabled: false,
     reasoningEffort: 'medium',
-    agentV3: true
+    clusterEnabled: true
   }
 } as unknown as Parameters<typeof readCalibSnapshotValue>[0]
 const calibSnapshotValues: Array<[string, unknown]> = [
@@ -373,7 +359,7 @@ const calibSnapshotValues: Array<[string, unknown]> = [
   ['style', 'rewrite'],
   ['webEnabled', false],
   ['reasoningEffort', 'medium'],
-  ['agentV3', true]
+  ['clusterEnabled', true]
 ]
 for (const [field, expected] of calibSnapshotValues) {
   if (readCalibSnapshotValue(calibSnapshot, field) !== expected) {
@@ -402,7 +388,7 @@ for (const groupId of ['ai', 'asr']) {
   const group = model.groups.find((item) => item.id === groupId)
   if (!group?.test?.target) throw new Error(`${groupId} 组缺少真实 test.target`)
 }
-if (calibGroup.fields.length !== 17) throw new Error(`calib 应有 17 个字段（11 个 Python/calib + 6 个 calibAdvanced），实际 ${calibGroup.fields.length}`)
+if (calibGroup.fields.length !== 9) throw new Error(`calib 应有 9 个字段（8 个 settings 字段 + 1 个 calibAdvanced 字段），实际 ${calibGroup.fields.length}`)
 if (calibGroup.test) throw new Error('calib 组不应有测试按钮')
 const dataRoot = dirsGroup.fields.find((field) => field.key === 'dirs.dataRoot')
 if (!dataRoot?.confirm) throw new Error('dirs.dataRoot 缺少迁移确认文案')
@@ -426,7 +412,7 @@ const rootMigrated = buildSettingsPatch(
 )
 if (rootMigrated?.dataRoot?.migrate !== true) throw new Error('勾选后 migrate 必须为 true')
 console.log(
-  '[9] 测试目标：ai / asr 均已声明；calib 无测试按钮且固定 17 字段（11 Python/calib + 6 calibAdvanced）；数据根目录确认与迁移开关默认均不勾选，migrate 默认 false'
+  '[9] 测试目标：ai / asr 均已声明；calib 无测试按钮且固定 9 字段（8 个 settings/calib + 1 个 calibAdvanced）；数据根目录确认与迁移开关默认均不勾选，migrate 默认 false'
 )
 
 // ---- 10. 翻译组：number 原样写回，联合类型枚举按 options 收窄 ----

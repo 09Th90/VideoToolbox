@@ -79,6 +79,10 @@ export interface StoredCalib {
   mediaEnabled: boolean
   clusterEnabled: boolean
   clusterModels: string[]
+  /** 校准页运行选项（持久化）。 */
+  fixEn: boolean
+  report: boolean
+  statsOnly: boolean
 }
 
 export interface StoredHermes {
@@ -124,7 +128,10 @@ const CALIB_DEFAULTS = {
   agentV3: false,
   modeKey: 'bi',
   mediaEnabled: false,
-  clusterEnabled: false
+  clusterEnabled: false,
+  fixEn: false,
+  report: true,
+  statsOnly: false
 } as const
 
 const HERMES_DEFAULTS = {
@@ -169,7 +176,10 @@ function defaults(): StoredSettings {
       modeKey: CALIB_DEFAULTS.modeKey,
       mediaEnabled: CALIB_DEFAULTS.mediaEnabled,
       clusterEnabled: CALIB_DEFAULTS.clusterEnabled,
-      clusterModels: []
+      clusterModels: [],
+      fixEn: CALIB_DEFAULTS.fixEn,
+      report: CALIB_DEFAULTS.report,
+      statsOnly: CALIB_DEFAULTS.statsOnly
     },
     hermes: { ...HERMES_DEFAULTS },
     dirs: { download: dirs.download, dataRoot: dirs.dataRoot }
@@ -273,10 +283,14 @@ function merge(base: StoredSettings, saved: unknown): StoredSettings {
       modeKey,
       mediaEnabled: bool(calib.mediaEnabled, base.calib.mediaEnabled),
       clusterEnabled: bool(calib.clusterEnabled, base.calib.clusterEnabled),
-      clusterModels: 'clusterModels' in calib ? normalizeClusterModels(calib.clusterModels) : [...base.calib.clusterModels]
+      clusterModels: 'clusterModels' in calib ? normalizeClusterModels(calib.clusterModels) : [...base.calib.clusterModels],
+      fixEn: bool(calib.fixEn, base.calib.fixEn),
+      report: bool(calib.report, base.calib.report),
+      statsOnly: bool(calib.statsOnly, base.calib.statsOnly)
     },
     hermes: {
-      enabled: bool(hermes.enabled, base.hermes.enabled),
+      // CL-5 硬切后无其他校准后端：历史 settings.json 里的 enabled=false 不再阻断内核，统一归一为 true。
+      enabled: true,
       backgroundReview: bool(hermes.backgroundReview, base.hermes.backgroundReview)
     },
     dirs: {
@@ -513,7 +527,10 @@ export function applySettingsRequest(request: Record<string, unknown>): ApplyRes
       'modeKey',
       'mediaEnabled',
       'clusterEnabled',
-      'clusterModels'
+      'clusterModels',
+      'fixEn',
+      'report',
+      'statsOnly'
     ] as const) {
       if (!(field in calib)) continue
       const value = calib[field]
@@ -529,7 +546,7 @@ export function applySettingsRequest(request: Record<string, unknown>): ApplyRes
       if (!(field in hermes)) continue
       const value = hermes[field]
       if (value === undefined) continue
-      ;(next.hermes as unknown as Record<string, unknown>)[field] = value
+      ;(next.hermes as unknown as Record<string, unknown>)[field] = field === 'enabled' ? true : value
       changed.push('hermes.' + field)
     }
   }

@@ -259,7 +259,7 @@ test('设置 schema：真实分片 6 组 / 29 字段，无解析或归属问题'
 test('设置 schema：每个 key 都在默认配置里，且 settings/feature.json 无遗漏 / 无多余', () => {
   const { model, settingsManifest } = loadModel()
   for (const key of model.keys) {
-    // calib / hermes 字段由 Python 设置服务持有，不在 TS 旧 AppConfig 里；白名单只放行精确拼写。
+    // calib / hermes 字段由设置服务（原生 settings-store）持有，不在 TS 旧 AppConfig 里；白名单只放行精确拼写。
     if (SETTINGS_PYTHON_ONLY_KEYS.has(key)) {
       const section = key.split('.')[0]
       assert.ok(section === 'calib' || section === 'hermes', `Python 独占键只允许 calib / hermes：${key}`)
@@ -413,7 +413,7 @@ test('设置补丁：每组只打包本分区，不触碰其他分区（数据�
     const route = routeOfGroup(group)
     const target =
       group.id === 'calib'
-        ? (group.fields.find((field) => field.key === 'calib.thinking') ?? group.fields[0])
+        ? (group.fields.find((field) => field.key === 'calib.webEnabled') ?? group.fields[0])
         : group.id === 'translate'
           ? (group.fields.find((field) => field.key === 'translate.service') ?? group.fields[0])
           : (group.fields.find((field) => field.type === 'string' && !field.visibleWhen) ?? group.fields[0])
@@ -1093,6 +1093,38 @@ test('设置 calib：canonical 写入落盘，get 回填六字段；本机越界
     const testCalib = await testSettings({ target: 'calib' as any })
     assert.equal(testCalib.ok, false)
     assert.equal(testCalib.target, null, 'settings:test 仍只允许 ai / asr')
+  })
+})
+
+test('设置 calib：运行选项 fixEn/report/statsOnly 可持久化回读，未知 calib 字段仍被拒绝', async () => {
+  await withStore(async () => {
+    const initial = await getSettings()
+    assert.equal(initial.snapshot?.calib?.fixEn, false, 'fixEn 默认关闭')
+    assert.equal(initial.snapshot?.calib?.report, true, 'report 默认开启')
+    assert.equal(initial.snapshot?.calib?.statsOnly, false, 'statsOnly 默认关闭')
+
+    const saved = await patchSettings({ calib: { fixEn: true, report: false, statsOnly: true } })
+    assert.equal(saved.ok, true)
+    assert.deepEqual([...saved.changed].sort(), ['calib.fixEn', 'calib.report', 'calib.statsOnly'])
+
+    const stored = JSON.parse(read(storeFile()))
+    assert.equal(stored.calib.fixEn, true)
+    assert.equal(stored.calib.report, false)
+    assert.equal(stored.calib.statsOnly, true)
+
+    const got = await getSettings()
+    assert.equal(got.snapshot?.calib?.fixEn, true)
+    assert.equal(got.snapshot?.calib?.report, false)
+    assert.equal(got.snapshot?.calib?.statsOnly, true)
+
+    const unknown = await patchSettings({ calib: { deadField: true } as never })
+    assert.equal(unknown.ok, false)
+    assert.equal(unknown.code, 'invalid-patch')
+    assert.equal(unknown.field, 'calib.deadField')
+
+    const wrongType = await patchSettings({ calib: { fixEn: 'yes' as never } })
+    assert.equal(wrongType.ok, false)
+    assert.equal(wrongType.field, 'calib.fixEn')
   })
 })
 

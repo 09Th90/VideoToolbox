@@ -24,7 +24,6 @@ import type { SettingsFailure } from './api'
 import { SchemaGroupCard } from './components/SchemaGroupCard'
 import type { SchemaGroupNotice } from './components/SchemaGroupCard'
 import { ModelServiceCard } from './components/ModelServiceCard'
-import { OutputCapRow } from './components/OutputCapRow'
 import { ReasoningEffortRow } from './components/ReasoningEffortRow'
 import { SchemaIssues } from './components/SchemaIssues'
 import { SETTINGS_ENTRIES, SettingsHome } from './components/SettingsHome'
@@ -366,14 +365,6 @@ export function SettingsFeaturePage({
                     disabled={isGroupLocked(group)}
                     onFieldChange={changeField}
                   />
-                ),
-                'calibAdvanced.maxTokens': (
-                  <OutputCapRow
-                    draft={draft}
-                    snapshot={snapshot}
-                    disabled={isGroupLocked(group)}
-                    onFieldChange={changeField}
-                  />
                 )
               }
             : undefined
@@ -439,7 +430,6 @@ export function SettingsFeaturePage({
               {entry === 'subtitle' ? (
                 <>
                   {groupOf('calib') ? renderGroupCard(groupOf('calib')!) : null}
-                  {groupOf('hermes') ? renderGroupCard(groupOf('hermes')!) : null}
                   {groupOf('translate') ? renderGroupCard(groupOf('translate')!) : null}
                   <SyncSection config={config} service={service} />
                 </>

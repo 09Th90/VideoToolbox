@@ -100,6 +100,12 @@ export interface CalibSettingsView {
   clusterEnabled: boolean
   /** 集群成员模型名（复用当前 AI 接口/密钥，聚合模型为当前文本模型）。 */
   clusterModels: string[]
+  /** 运行选项：修正英文参考行（默认关闭）。 */
+  fixEn: boolean
+  /** 运行选项：生成改动对照报告（默认开启）。 */
+  report: boolean
+  /** 运行选项：仅统计术语命中、不写出 .srt（默认关闭）。 */
+  statsOnly: boolean
 }
 
 export interface CalibSettingsPatch {
@@ -114,6 +120,9 @@ export interface CalibSettingsPatch {
   mediaEnabled?: boolean
   clusterEnabled?: boolean
   clusterModels?: string[]
+  fixEn?: boolean
+  report?: boolean
+  statsOnly?: boolean
 }
 
 /** 内置 Hermes-Agent 内核设置。 */

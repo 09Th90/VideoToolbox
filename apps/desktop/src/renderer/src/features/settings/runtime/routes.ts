@@ -26,22 +26,18 @@ export const SETTINGS_PARTITION_ROUTES: Readonly<Record<string, SettingsRoute>> 
 
 /**
  * 不存在于 AppConfig、但由设置服务（原生 settings-store）真实持有的键。
- * 这里登记 U-07 冻结的六个 calib 键 + v3 W7 的 agentV3 开关；其它分区仍要求 key 在默认配置里。
+ * 这里登记 calib 分区中非 AppConfig 结构的字段；其它分区仍要求 key 在默认配置里。
+ * 已删除的死设置（thinking / agentV3 / modeKey / hermes.*）不再放行。
  */
 export const SETTINGS_PYTHON_ONLY_KEYS: ReadonlySet<string> = new Set([
   'calib.chunkCues',
   'calib.maxChars',
   'calib.style',
-  'calib.thinking',
   'calib.webEnabled',
   'calib.reasoningEffort',
-  'calib.agentV3',
-  'calib.modeKey',
   'calib.mediaEnabled',
   'calib.clusterEnabled',
-  'calib.clusterModels',
-  'hermes.enabled',
-  'hermes.backgroundReview'
+  'calib.clusterModels'
 ])
 
 /** 未在表中登记的分区一律回退到 TS 配置，保持未迁组行为不变。 */

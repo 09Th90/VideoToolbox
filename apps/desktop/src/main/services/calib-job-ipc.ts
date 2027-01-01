@@ -3,7 +3,9 @@
  * 字幕校准 IPC 门面（CL-5 硬切）：直接驱动主进程内置 Hermes-Agent 内核。
  *
  * - 不再启动 Agent Host，不走旧 CalibJobService / CalibHostClient / 旧 Proposer 工作流；
- * - AI 配置单一真源 = 原生 settings-store（密钥仅内存进入内核 init 帧，不落日志/不落配置文件）；
+ * - AI / 校准参数 / 运行选项单一真源 = 原生 settings-store（密钥仅内存进入内核 init 帧，
+ *   不落日志/不落配置文件）；仅 `calibAdvanced.customReasoningEffort` 仍属 TS config，
+ *   由 `buildHermesSettings` 合并为生效思考强度；
  * - 数据根从 programRoot() 派生（userData/hermes-home、userData/calib-jobs、kb、engine）；
  * - 事件向外同时给新 Hermes 事件字段（kind/time/text/stage/info）与旧兼容字段（type/state/data）。
  */
@@ -23,8 +25,8 @@ import { getConfig } from './config'
 import { registerHermesRunner } from './hermes-lifecycle'
 import { probeHermes } from './hermes-probe'
 import { HermesRunner } from './hermes-runner'
+import { buildHermesSettings, validateCalibModeKey, type HermesLegacyConfig } from './hermes-settings'
 import type { HermesCalibEvent, HermesSettingsSnapshot, HermesStartOptions } from './hermes-types'
-import { parseCalibClusterMembers } from './calib-cluster-config'
 import { programRoot } from './portable-paths'
 import { readSettingsStore } from './settings-store'
 import { pushInBackground } from './sync-runtime'
@@ -47,49 +49,17 @@ function getRunner(): HermesRunner {
   return instance
 }
 
-function str(value: unknown, fallback = ''): string {
-  return typeof value === 'string' ? value : fallback
-}
-
-function buildHermesSettings(): HermesSettingsSnapshot {
+function currentHermesSettings(): HermesSettingsSnapshot {
   const stored = readSettingsStore()
-  const rawCalib = stored.calib as unknown as Record<string, unknown>
-  const rawHermes = ((stored as unknown as Record<string, unknown>).hermes ?? {}) as Record<string, unknown>
-  let advanced: { mediaEnabled?: boolean; clusterEnabled?: boolean; clusterMembers?: string } = {}
+  let legacyConfig: HermesLegacyConfig = {}
   try {
-    advanced = (getConfig().calibAdvanced ?? {}) as typeof advanced
-  } catch {
-    advanced = {}
-  }
-  const clusterModels = Array.isArray(rawCalib.clusterModels)
-    ? rawCalib.clusterModels.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map((item) => item.trim())
-    : parseCalibClusterMembers(String(advanced.clusterMembers ?? ''))
-        .map((member) => (member.model || member.name).trim())
-        .filter(Boolean)
-  return {
-    ai: {
-      enabled: stored.ai.enabled !== false,
-      baseUrl: stored.ai.baseUrl,
-      key: stored.ai.secret,
-      textModel: stored.ai.textModel
-    },
-    calib: {
-      chunkCues: stored.calib.chunkCues,
-      maxChars: stored.calib.maxChars,
-      style: stored.calib.style,
-      webEnabled: stored.calib.webEnabled !== false,
-      reasoningEffort: stored.calib.reasoningEffort || 'high',
-      modeKey: str(rawCalib.modeKey) || 'bi',
-      mediaEnabled: typeof rawCalib.mediaEnabled === 'boolean' ? rawCalib.mediaEnabled : Boolean(advanced.mediaEnabled),
-      clusterEnabled:
-        typeof rawCalib.clusterEnabled === 'boolean' ? rawCalib.clusterEnabled : Boolean(advanced.clusterEnabled),
-      clusterModels
-    },
-    hermes: {
-      enabled: rawHermes.enabled !== false,
-      backgroundReview: rawHermes.backgroundReview !== false
+    legacyConfig = {
+      calibAdvanced: (getConfig().calibAdvanced ?? {}) as unknown as Record<string, unknown>
     }
+  } catch {
+    legacyConfig = {}
   }
+  return buildHermesSettings(stored, legacyConfig)
 }
 
 function doneEventType(info: CalibJobDoneInfo): CalibAgentEventType {
@@ -156,20 +126,23 @@ function handleHermesEvent(ev: HermesCalibEvent): void {
 }
 
 function startCommand(command: Extract<CalibAgentCommand, { action: 'start' }>): CalibAgentCommandResult {
-  const settings = buildHermesSettings()
+  const settings = currentHermesSettings()
   const instance = getRunner()
   const pass: 1 | 2 = command.pass === 2 || command.roundNo === 2 ? 2 : 1
-  const modeKey = (command.modeKey || command.mode || settings.calib.modeKey || 'bi').trim() || 'bi'
+  const modeCheck = validateCalibModeKey(command.modeKey || command.mode, settings.calib.modeKey)
+  if (!modeCheck.ok) return { ok: false, error: modeCheck.error }
+  const modeKey = modeCheck.modeKey
   const startOptions: HermesStartOptions = {
     src: command.sourcePath,
     ...(command.outPath ? { out: command.outPath } : {}),
     modeKey,
-    fixEn: command.fixEn ?? false,
-    report: command.report ?? true,
-    statsOnly: command.statsOnly ?? false,
+    // 请求未显式传值时一律以后端 settings.json 为准（校准页不再本地维护副本）。
+    fixEn: command.fixEn ?? settings.calib.fixEn,
+    report: command.report ?? settings.calib.report,
+    statsOnly: command.statsOnly ?? settings.calib.statsOnly,
     pass,
-    ...(command.mediaEnabled !== undefined ? { mediaEnabled: command.mediaEnabled } : {}),
-    ...(command.clusterEnabled !== undefined ? { clusterEnabled: command.clusterEnabled } : {}),
+    mediaEnabled: command.mediaEnabled ?? settings.calib.mediaEnabled,
+    clusterEnabled: command.clusterEnabled ?? settings.calib.clusterEnabled,
     ...(command.mediaPath ? { mediaPath: command.mediaPath } : {})
   }
   const started = instance.start(startOptions, settings)
@@ -200,7 +173,7 @@ export async function handleCalibAgentCommand(command: CalibAgentCommand): Promi
   try {
     switch (command.action) {
       case 'probe': {
-        const settings = buildHermesSettings()
+        const settings = currentHermesSettings()
         const instance = getRunner()
         const result = await probeHermes(rootDir(), settings, instance, { warmup: command.warmup === true })
         return {

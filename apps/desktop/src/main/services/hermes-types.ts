@@ -58,6 +58,10 @@ export interface HermesCalibSettings {
   mediaEnabled: boolean
   clusterEnabled: boolean
   clusterModels: string[]
+  /** 运行选项（持久化在 settings.json 的 calib 分区）。 */
+  fixEn: boolean
+  report: boolean
+  statsOnly: boolean
 }
 
 export interface HermesKernelSettings {

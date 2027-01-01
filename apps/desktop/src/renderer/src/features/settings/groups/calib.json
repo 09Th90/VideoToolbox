@@ -4,8 +4,7 @@
   "groups": [
     {
       "id": "calib",
-      "title": "AI 校准（Agent级）",
-      "caption": "字幕校准页开启后生效：先跑术语基线，再由 AI 逐块复校（只改文字）；走上方「全局 AI」同一套配置",
+      "title": "AI 校准",
       "order": 40,
       "columns": 2,
       "fields": [
@@ -17,8 +16,7 @@
           "options": [],
           "apply": "hot",
           "group": "calib",
-          "placeholder": "20–1000，步长 10",
-          "note": "整数 20–1000；旧配置 blockSize 只作一次性迁移源。"
+          "placeholder": "20–1000，步长 10"
         },
         {
           "key": "calib.maxChars",
@@ -28,8 +26,7 @@
           "options": [],
           "apply": "hot",
           "group": "calib",
-          "placeholder": "1000–200000，步长 500",
-          "note": "整数 1000–200000；旧配置 blockChars 只作一次性迁移源。"
+          "placeholder": "1000–200000，步长 500"
         },
         {
           "key": "calib.style",
@@ -37,13 +34,12 @@
           "type": "enum",
           "default": "auto",
           "options": [
-            { "value": "auto", "label": "自动（沿用旧配置迁移值 / Python 默认）" },
-            { "value": "term-locked", "label": "术语级（锁定名词，稳妥）" },
-            { "value": "rewrite", "label": "整句重写（双语长片推荐）" }
+            { "value": "auto", "label": "自动" },
+            { "value": "term-locked", "label": "术语级" },
+            { "value": "rewrite", "label": "整句重写" }
           ],
           "apply": "hot",
-          "group": "calib",
-          "note": "界面「自动」写入 Python 的空字符串；另外两项原样写入 term-locked / rewrite。"
+          "group": "calib"
         },
         {
           "key": "calib.reasoningEffort",
@@ -58,8 +54,7 @@
             { "value": "max", "label": "极致" }
           ],
           "apply": "hot",
-          "group": "calib",
-          "note": "可选档位跟随当前文本模型的官方 API 文档自动变化；写入英文键值，请求层按模型支持的 reasoning_effort 真实下发。"
+          "group": "calib"
         },
         {
           "key": "calibAdvanced.customReasoningEffort",
@@ -69,50 +64,7 @@
           "options": [],
           "apply": "hot",
           "group": "calib",
-          "placeholder": "如 ultra、minimal、none 或该模型文档中的其他取值；留空则使用下拉所选档位",
-          "note": "在「思考强度」下拉底部的「自定义」项内直接填写任意 reasoning_effort 值：填写后原样下发，优先级高于下拉档位与内置文档映射；用于模型文档未覆盖、套餐自定义档位或自建网关。清空后恢复下拉所选档位。"
-        },
-        {
-          "key": "calibAdvanced.maxTokens",
-          "label": "输出（单次上限）",
-          "type": "number",
-          "default": 0,
-          "min": 0,
-          "max": 1048576,
-          "step": 1024,
-          "options": [],
-          "apply": "hot",
-          "group": "calib",
-          "note": "0 = 自动匹配当前文本模型的最高输出（如 deepseek-v4.1-flash → 393216）；手动填 512–1048576 即固定覆盖。",
-          "chips": [
-            { "label": "自动", "value": 0 },
-            { "label": "32K", "value": 32768 },
-            { "label": "64K", "value": 65536 },
-            { "label": "128K", "value": 131072 }
-          ]
-        },
-        {
-          "key": "calibAdvanced.thinkRounds",
-          "label": "思考轮次上限",
-          "type": "number",
-          "default": 0,
-          "min": 0,
-          "max": 64,
-          "step": 1,
-          "options": [],
-          "apply": "hot",
-          "group": "calib",
-          "note": "0 = 不限（内部仍有 32 轮安全上限）；只在开启联网查证时有意义。"
-        },
-        {
-          "key": "calib.thinking",
-          "label": "思考模式",
-          "type": "boolean",
-          "default": true,
-          "options": [],
-          "apply": "hot",
-          "group": "calib",
-          "note": "关闭更省更快；长片整句重写建议开启并提高思考强度。"
+          "placeholder": "如 ultra、minimal、none"
         },
         {
           "key": "calib.webEnabled",
@@ -121,79 +73,7 @@
           "default": true,
           "options": [],
           "apply": "hot",
-          "group": "calib",
-          "note": "允许 AI 复校时联网核对术语；关闭后只用本地术语表与模型知识。"
-        },
-        {
-          "key": "calibAdvanced.clusterSubModel",
-          "label": "子模型配置",
-          "type": "string",
-          "default": "",
-          "options": [],
-          "apply": "hot",
-          "group": "calib",
-          "placeholder": "如 deepseek-v4.1-flash-1214$high（模型名，或 模型名$low|medium|high|xhigh|max；留空继承全局文本模型）",
-          "note": "集群子代理默认使用的模型：成员行里单独填写的模型优先，其次用这里的子模型，留空继承全局 AI 文本模型；可带 $low / $medium / $high / $xhigh / $max 指定思考档位（自定义模型档位可在上方「自定义思考档位」声明）。"
-        },
-        {
-          "key": "calibAdvanced.clusterMaxConcurrency",
-          "label": "并发上限",
-          "type": "number",
-          "default": 0,
-          "min": 0,
-          "max": 8,
-          "step": 1,
-          "options": [],
-          "apply": "hot",
-          "group": "calib",
-          "note": "同时运行的集群子代理上限；0 = 自动（当前按激活成员数×2，至少 4、最多 8），手填 1–8 直接覆盖。",
-          "chips": [
-            { "label": "自动", "value": 0 },
-            { "label": "2", "value": 2 },
-            { "label": "4", "value": 4 },
-            { "label": "6", "value": 6 },
-            { "label": "8", "value": 8 }
-          ]
-        },
-        {
-          "key": "calibAdvanced.clusterRounds",
-          "label": "协作轮数",
-          "type": "number",
-          "default": 0,
-          "min": 0,
-          "max": 5,
-          "step": 1,
-          "options": [],
-          "apply": "hot",
-          "group": "calib",
-          "note": "0 = 自决（按评审与一致性修补需要自动决定，不预设固定轮数）；手填 1–5 为固定上限。",
-          "chips": [
-            { "label": "自决", "value": 0 },
-            { "label": "1", "value": 1 },
-            { "label": "2", "value": 2 },
-            { "label": "3", "value": 3 },
-            { "label": "5", "value": 5 }
-          ]
-        },
-        {
-          "key": "calib.agentV3",
-          "label": "谱系三轮面板（v3）",
-          "type": "boolean",
-          "default": false,
-          "options": [],
-          "apply": "hot",
-          "group": "calib",
-          "note": "旧谱系面板开关（兼容保留；Hermes 校准页不再使用）。"
-        },
-        {
-          "key": "calib.modeKey",
-          "label": "片源模式",
-          "type": "string",
-          "default": "bi",
-          "options": [],
-          "apply": "hot",
-          "group": "calib",
-          "placeholder": "如 bi / endo-bi / wuwa-ko"
+          "group": "calib"
         },
         {
           "key": "calib.mediaEnabled",

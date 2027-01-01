@@ -110,7 +110,10 @@ const CALIB_PATCH_FIELDS = [
   'modeKey',
   'mediaEnabled',
   'clusterEnabled',
-  'clusterModels'
+  'clusterModels',
+  'fixEn',
+  'report',
+  'statsOnly'
 ] as const
 const HERMES_PATCH_FIELDS = ['enabled', 'backgroundReview'] as const
 const TOP_PATCH_FIELDS = ['ai', 'asr', 'dirs', 'calib', 'hermes', 'dataRoot'] as const
@@ -509,7 +512,7 @@ function normalizeCalibSection(value: unknown): {
     keys.push('calib.style')
   }
 
-  for (const field of ['thinking', 'webEnabled', 'agentV3', 'mediaEnabled', 'clusterEnabled'] as const) {
+  for (const field of ['thinking', 'webEnabled', 'agentV3', 'mediaEnabled', 'clusterEnabled', 'fixEn', 'report', 'statsOnly'] as const) {
     const item = readBoolean(raw, field, 'calib')
     if (item !== undefined) {
       patch[field] = item
@@ -712,7 +715,10 @@ const CALIB_DEFAULTS: CalibSettingsView = {
   modeKey: 'bi',
   mediaEnabled: false,
   clusterEnabled: false,
-  clusterModels: []
+  clusterModels: [],
+  fixEn: false,
+  report: true,
+  statsOnly: false
 }
 
 const HERMES_DEFAULTS: HermesSettingsView = {
@@ -749,14 +755,17 @@ function normalizeCalibView(raw: unknown): CalibSettingsView | undefined {
     modeKey,
     mediaEnabled: booleanField(raw, 'mediaEnabled', CALIB_DEFAULTS.mediaEnabled),
     clusterEnabled: booleanField(raw, 'clusterEnabled', CALIB_DEFAULTS.clusterEnabled),
-    clusterModels: normalizeClusterModels(raw.clusterModels)
+    clusterModels: normalizeClusterModels(raw.clusterModels),
+    fixEn: booleanField(raw, 'fixEn', CALIB_DEFAULTS.fixEn),
+    report: booleanField(raw, 'report', CALIB_DEFAULTS.report),
+    statsOnly: booleanField(raw, 'statsOnly', CALIB_DEFAULTS.statsOnly)
   }
 }
 
 function normalizeHermesView(raw: unknown): HermesSettingsView | undefined {
   if (!isRecord(raw)) return undefined
   return {
-    enabled: booleanField(raw, 'enabled', HERMES_DEFAULTS.enabled),
+    enabled: true,
     backgroundReview: booleanField(raw, 'backgroundReview', HERMES_DEFAULTS.backgroundReview)
   }
 }

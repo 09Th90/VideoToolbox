@@ -171,6 +171,7 @@ export const TEST_ENTRIES = Object.freeze([
     "files": [
       "tools/settings/settings-contract.test.ts",
       "tools/settings/calib-boundary.test.ts",
+      "tools/settings/calib-dead-settings.test.ts",
       "tools/settings/calib-paths.test.ts",
       "tools/settings/calib-api.test.ts",
       "tools/settings/settings-sync.test.ts",
@@ -502,7 +503,8 @@ export const TEST_ENTRIES = Object.freeze([
     "cwd": ".",
     "timeoutMs": 120000,
     "files": [
-      "tools/hermes/hermes-bridge.test.ts"
+      "tools/hermes/hermes-bridge.test.ts",
+      "tools/hermes/hermes-settings.test.ts"
     ]
   },
   {

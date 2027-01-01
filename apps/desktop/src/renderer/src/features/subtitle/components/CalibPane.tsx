@@ -110,10 +110,6 @@ export function CalibPane({
   const calib = settings.calib
   const ai = settings.ai
 
-  const [fixEn, setFixEn] = useState(false)
-  const [report, setReport] = useState(true)
-  const [statsOnly, setStatsOnly] = useState(false)
-
   const [probe, setProbe] = useState<CalibProbeResult | null>(null)
   const [busy, setBusy] = useState(false)
   const [jobId, setJobId] = useState<string | null>(null)
@@ -139,21 +135,24 @@ export function CalibPane({
   const mediaEnabled = Boolean(calib?.mediaEnabled)
   const clusterEnabled = Boolean(calib?.clusterEnabled)
   const clusterModels = Array.isArray(calib?.clusterModels) ? calib.clusterModels : []
+  const fixEn = Boolean(calib?.fixEn)
+  const report = calib?.report !== false
+  const statsOnly = Boolean(calib?.statsOnly)
   const settingsReady = settings.status === 'ready' && calib !== null && ai !== null
 
   const savedModeKey = (calib?.modeKey || workspace.calibMode || 'bi').trim() || 'bi'
+  const fallbackModeKey = modes.some((mode) => mode.key === workspace.calibMode) ? workspace.calibMode : 'bi'
   const modeKey =
-    modes.length > 0 && !modes.some((mode) => mode.key === savedModeKey)
-      ? workspace.calibMode || 'bi'
-      : savedModeKey
+    modes.length > 0 && !modes.some((mode) => mode.key === savedModeKey) ? fallbackModeKey : savedModeKey
 
   useEffect(() => {
-    if (settings.status === 'ready' && calib?.modeKey && calib.modeKey !== workspace.calibMode) {
-      workspace.setCalibMode(calib.modeKey)
-    }
+    if (settings.status !== 'ready' || !calib?.modeKey) return
+    // 保存值不在片源模式目录内时不写回 workspace，交给后端启动校验拒绝而非静默改写。
+    if (modes.length > 0 && !modes.some((mode) => mode.key === calib.modeKey)) return
+    if (calib.modeKey !== workspace.calibMode) workspace.setCalibMode(calib.modeKey)
     // modes 由 workspace 首次加载后保持稳定；只在设置快照到达或模式变化时同步。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings.status, calib?.modeKey])
+  }, [settings.status, calib?.modeKey, modes])
 
   const changeMode = (next: string): void => {
     workspace.setCalibMode(next)
@@ -169,6 +168,21 @@ export function CalibPane({
   const changeClusterEnabled = (next: boolean): void => {
     setError('')
     void settings.patch('clusterEnabled', next)
+  }
+
+  const changeFixEn = (next: boolean): void => {
+    setError('')
+    void settings.patch('fixEn', next)
+  }
+
+  const changeReport = (next: boolean): void => {
+    setError('')
+    void settings.patch('report', next)
+  }
+
+  const changeStatsOnly = (next: boolean): void => {
+    setError('')
+    void settings.patch('statsOnly', next)
   }
 
   useEffect(() => {
@@ -259,9 +273,6 @@ export function CalibPane({
         sourcePath: input.src,
         outPath: input.out,
         modeKey,
-        fixEn,
-        report,
-        statsOnly,
         pass: input.pass,
         mediaPath: input.mediaPath
       })
@@ -490,20 +501,20 @@ export function CalibPane({
                 <OptionTile
                   title="修正英文参考行"
                   checked={fixEn}
-                  disabled={busy}
-                  onChange={setFixEn}
+                  disabled={busy || settings.saving}
+                  onChange={changeFixEn}
                 />
                 <OptionTile
                   title="生成改动对照报告"
                   checked={report}
-                  disabled={busy}
-                  onChange={setReport}
+                  disabled={busy || settings.saving}
+                  onChange={changeReport}
                 />
                 <OptionTile
-                  title="仅统计术语命中"
+                  title="仅统计术语命中（不写 .srt）"
                   checked={statsOnly}
-                  disabled={busy}
-                  onChange={setStatsOnly}
+                  disabled={busy || settings.saving}
+                  onChange={changeStatsOnly}
                 />
                 <OptionTile
                   title="音画证据"

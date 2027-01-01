@@ -15,8 +15,7 @@ import {
   PROVIDER_PRESETS,
   fallbackCaps,
   fallbackModelIds,
-  providerForBaseUrl,
-  recommendOutputTokens
+  providerForBaseUrl
 } from '../../../../../shared/ai-model-caps'
 import type { SettingsSnapshot } from '../../../../../shared/contracts/settings'
 import { Btn, Combo, useToast } from '../../../ui/primitives'
@@ -91,13 +90,9 @@ export function ModelServiceCard({
 
   const keyConfigured = snapshot?.ai.secret.configured === true
 
-  /**
-   * 切换模型或刷新发现后：上下文与输出上限都归回自动模式（0 → 跟随当前模型能力实时解析）。
-   * 输出上限自动值 = 模型最大输出（同模型端点 metadata 优先，其次兜底表 maxOutputTokens）。
-   */
+  /** 切换模型或刷新发现后：上下文归回自动模式（0 → 跟随当前模型能力实时解析）。 */
   const applyRecommendedCaps = (): void => {
     onFieldChange('ai.contextTokens', 0)
-    onFieldChange('calibAdvanced.maxTokens', 0)
   }
 
   const runDiscover = async (): Promise<void> => {
@@ -113,18 +108,13 @@ export function ModelServiceCard({
       | { id: string; contextWindow?: number; maxOutputTokens?: number }
       | undefined
     const ctx = result.discovered?.contextTokens ?? matched?.contextWindow ?? fallbackCaps(textModel).contextTokens
-    const out = recommendOutputTokens(textModel, matched?.maxOutputTokens)
     applyRecommendedCaps()
     if (result.source === 'endpoint') {
-      toast(
-        '模型发现',
-        `端点返回 ${result.models.length} 个模型；已填入上下文 ${contextLabel(ctx)}、输出上限 ${out}，保存后生效。`,
-        'success'
-      )
+      toast('模型发现', `端点返回 ${result.models.length} 个模型；已填入上下文 ${contextLabel(ctx)}，保存后生效。`, 'success')
     } else {
       toast(
         '模型发现',
-        `端点未给可用 metadata，已按兜底表填入上下文 ${contextLabel(ctx)}、输出上限 ${out}，保存后生效。${result.error ?? ''}`,
+        `端点未给可用 metadata，已按兜底表填入上下文 ${contextLabel(ctx)}，保存后生效。${result.error ?? ''}`,
         'warning'
       )
     }

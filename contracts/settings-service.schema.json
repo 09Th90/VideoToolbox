@@ -102,7 +102,10 @@
         "style": { "$ref": "#/$defs/CalibStyle", "default": "" },
         "thinking": { "type": "boolean", "default": true, "description": "calib_thinking；关闭时请求体 thinking.type=disabled。" },
         "webEnabled": { "type": "boolean", "default": true, "description": "calib_web_enabled；AI 校准 Agent 联网查证。" },
-        "reasoningEffort": { "$ref": "#/$defs/CalibEffort", "default": "high", "description": "calib_reasoning_effort；仅在 thinking=true 时随请求体下发。" }
+        "reasoningEffort": { "$ref": "#/$defs/CalibEffort", "default": "high", "description": "calib_reasoning_effort；仅在 thinking=true 时随请求体下发。" },
+        "fixEn": { "type": "boolean", "default": false, "description": "校准页运行选项：修正英文参考行。" },
+        "report": { "type": "boolean", "default": true, "description": "校准页运行选项：生成改动对照报告。" },
+        "statsOnly": { "type": "boolean", "default": false, "description": "校准页运行选项：仅统计术语命中、不写出 .srt。" }
       }
     },
     "Settings": {
@@ -307,7 +310,10 @@
         "style": { "$ref": "#/$defs/CalibStyle" },
         "thinking": { "type": "boolean" },
         "webEnabled": { "type": "boolean" },
-        "reasoningEffort": { "$ref": "#/$defs/CalibEffort" }
+        "reasoningEffort": { "$ref": "#/$defs/CalibEffort" },
+        "fixEn": { "type": "boolean" },
+        "report": { "type": "boolean" },
+        "statsOnly": { "type": "boolean" }
       }
     },
     "DirsPatch": {

@@ -31,7 +31,6 @@ import dirsFragmentJson from '../groups/dirs.json'
 import aiFragmentJson from '../groups/ai.json'
 import asrFragmentJson from '../groups/asr.json'
 import calibFragmentJson from '../groups/calib.json'
-import hermesFragmentJson from '../groups/hermes.json'
 import translateFragmentJson from '../groups/translate.json'
 import uiFragmentJson from '../groups/ui.json'
 
@@ -41,7 +40,6 @@ const fragmentSources = [
   [aiFragmentJson, '../groups/ai.json'],
   [asrFragmentJson, '../groups/asr.json'],
   [calibFragmentJson, '../groups/calib.json'],
-  [hermesFragmentJson, '../groups/hermes.json'],
   [translateFragmentJson, '../groups/translate.json'],
   [uiFragmentJson, '../groups/ui.json']
 ] as const
@@ -116,7 +114,14 @@ function makeSnapshot(): SettingsSnapshot {
       style: '',
       thinking: true,
       webEnabled: true,
-      reasoningEffort: 'high'
+      reasoningEffort: 'high',
+      modeKey: 'bi',
+      mediaEnabled: false,
+      clusterEnabled: false,
+      clusterModels: [],
+      fixEn: false,
+      report: true,
+      statsOnly: false
     },
     source: 'python',
     fetchedAt: '2026-11-27T08:00:00.000Z'
@@ -285,7 +290,7 @@ if (!resetSave.ok) throw new Error('清空数据根应成功')
 if (patchCalls[0]?.dataRoot?.reset !== true) throw new Error('清空数据根应发 reset=true')
 if (patchCalls[0]?.dataRoot?.path !== undefined) throw new Error('reset 时不得同时发 path')
 
-// ---- 4.1 AI 校准保存：六字段只进 settingsPatch 的 calib 段，config.save 0 次 ----
+// ---- 4.1 AI 校准保存：字段只进 settingsPatch 的 calib 段，config.save 0 次 ----
 calls.length = 0
 patchCalls.length = 0
 configPatches.length = 0
@@ -294,7 +299,7 @@ const calibDraft = {
   'calib.chunkCues': '500',
   'calib.maxChars': '120000',
   'calib.style': 'term-locked',
-  'calib.thinking': false,
+  'calib.webEnabled': false,
   'calib.reasoningEffort': 'xhigh'
 }
 const calibSave = await saveSettingsGroup(service, config, calibGroup, calibDraft, effective)
@@ -306,7 +311,7 @@ if (calibSave.changed.join(',') !== [
   'calib.maxChars',
   'calib.style',
   'calib.reasoningEffort',
-  'calib.thinking'
+  'calib.webEnabled'
 ].join(',')) {
   throw new Error('calib changed 只应包含改动的五个字段：' + calibSave.changed.join(','))
 }
@@ -314,7 +319,7 @@ const calibPatchSection = (patchCalls[0] as unknown as { calib?: Record<string, 
 if (calibPatchSection.chunkCues !== 500) throw new Error('calib.chunkCues 应以数字写入')
 if (calibPatchSection.maxChars !== 120000) throw new Error('calib.maxChars 应以数字写入')
 if (calibPatchSection.style !== 'term-locked') throw new Error('calib.style 写入值错误')
-if (calibPatchSection.thinking !== false) throw new Error('calib.thinking 写入值错误')
+if (calibPatchSection.webEnabled !== false) throw new Error('calib.webEnabled 写入值错误')
 if (calibPatchSection.reasoningEffort !== 'xhigh') throw new Error('calib.reasoningEffort 写入值错误')
 if ('blockSize' in calibPatchSection || 'deeplKey' in calibPatchSection) {
   throw new Error('calib 补丁不得携带旧键或密钥')
