@@ -1,0 +1,2871 @@
+{
+  "sources": {
+    "existingSqliteRows": 14063,
+    "subtitle_learned_kb.json": {
+      "sha256": "bb73d385120f8c0d6f4c4c874fc109f82e0b19e6732db79b6f6f45541d7751ac",
+      "candidatesInJson": 1165,
+      "accepted": 1165,
+      "excludedOrInvalid": 0
+    },
+    "subtitle_learned_kb.json.bak_20261223_114523": {
+      "sha256": "a692dfa62a3f90db0974ee8f08b3f1525b1c22dd2c1e88b574247ac12dc7e490",
+      "candidatesInJson": 1478,
+      "accepted": 1478,
+      "excludedOrInvalid": 0
+    },
+    "subtitle_learned_kb.json.bak_20261225_105955": {
+      "sha256": "1d6515ebf67d339a7cb4654e5bcfff775f16f80af9c5ee7cad1ea40139ea1880",
+      "candidatesInJson": 1494,
+      "accepted": 1494,
+      "excludedOrInvalid": 0
+    },
+    "subtitle_learned_kb.json.bak_20261230": {
+      "sha256": "e826b67c4ec6345dbcb4065fbfd7b91dcd3039b8c77064962bbd20c57bb60283",
+      "candidatesInJson": 1494,
+      "accepted": 1494,
+      "excludedOrInvalid": 0
+    },
+    "subtitle_learned_kb.json.bak_20261231": {
+      "sha256": "af6916c5ae0a386892618f344e94e77459115baf139cc344625603afd64a1e22",
+      "candidatesInJson": 1533,
+      "accepted": 1533,
+      "excludedOrInvalid": 0
+    },
+    "calib_sync_kb_base.json": {
+      "sha256": "57bee91c851c9ebd31e64f510445da7eff3212d7d01114d4524dcea12ae3b3ec",
+      "candidatesInJson": 391,
+      "accepted": 391,
+      "excludedOrInvalid": 0
+    },
+    "zipSubtitleLearnedKb": {
+      "candidatesInJson": 598,
+      "accepted": 252,
+      "excludedOrInvalid": 346
+    },
+    "syncOps": {
+      "files": 7,
+      "rawOps": 1164,
+      "uniqueOps": 401,
+      "accepted": 399,
+      "skipped": 2
+    },
+    "subrepoPreSplit": {
+      "subtitle_learned_kb.json": {
+        "candidatesInJson": 0,
+        "accepted": 0,
+        "excludedOrInvalid": 0
+      },
+      "calib_kb.sqlite": {
+        "candidatesInJson": 1532,
+        "accepted": 1532,
+        "excludedOrInvalid": 0
+      }
+    },
+    "officialRefsTsv": {
+      "accepted": 398,
+      "skipped": 2
+    },
+    "engineTermTables": {
+      "ARCAK_TERMS": {
+        "scope": "arknights",
+        "mode": "ak-arcaea",
+        "tableSize": 45,
+        "accepted": 44,
+        "filtered": {
+          "too_long_gt30": 1
+        }
+      },
+      "WWOC_TERMS": {
+        "scope": "multi-game-ost",
+        "mode": "wwoc",
+        "tableSize": 140,
+        "accepted": 140,
+        "filtered": {}
+      },
+      "PGR_EN_TERMS": {
+        "scope": "pgr",
+        "mode": "pgr-en",
+        "tableSize": 96,
+        "accepted": 96,
+        "filtered": {}
+      },
+      "PGR7_TERMS": {
+        "scope": "pgr",
+        "mode": "pgr-7th",
+        "tableSize": 57,
+        "accepted": 57,
+        "filtered": {}
+      },
+      "AK_TERMS": {
+        "scope": "arknights",
+        "mode": "ak",
+        "tableSize": 511,
+        "accepted": 511,
+        "filtered": {}
+      },
+      "AK_KO_TERMS": {
+        "scope": "arknights",
+        "mode": "ak-ko",
+        "tableSize": 93,
+        "accepted": 93,
+        "filtered": {}
+      },
+      "AK_JA_TERMS": {
+        "scope": "arknights",
+        "mode": "ak-ja",
+        "tableSize": 128,
+        "accepted": 128,
+        "filtered": {}
+      },
+      "BILINGUAL_TERMS": {
+        "scope": "wuthering-waves",
+        "mode": "bi",
+        "tableSize": 2330,
+        "accepted": 2326,
+        "filtered": {
+          "too_long_gt30": 2,
+          "inject_blocklist": 2
+        }
+      },
+      "FFRS_TERMS": {
+        "scope": "ff14-rs",
+        "mode": "ffrs",
+        "tableSize": 62,
+        "accepted": 62,
+        "filtered": {}
+      },
+      "MORIMENS_TERMS": {
+        "scope": "morimens",
+        "mode": "morimens",
+        "tableSize": 31,
+        "accepted": 31,
+        "filtered": {}
+      },
+      "TOO_MANY_GACHA_TERMS": {
+        "scope": "gacha-mix",
+        "mode": "too-many-gacha",
+        "tableSize": 45,
+        "accepted": 45,
+        "filtered": {}
+      },
+      "GACHA_F2P_TERMS": {
+        "scope": "gacha-mix",
+        "mode": "gacha-f2p",
+        "tableSize": 23,
+        "accepted": 23,
+        "filtered": {}
+      },
+      "ENDFIELD_TERMS": {
+        "scope": "endfield",
+        "mode": "endo",
+        "tableSize": 300,
+        "accepted": 300,
+        "filtered": {}
+      },
+      "ENDFIELD_BI_TERMS": {
+        "scope": "endfield",
+        "mode": "endo-bi",
+        "tableSize": 1205,
+        "accepted": 1205,
+        "filtered": {}
+      },
+      "ENDFIELD_KO_TERMS": {
+        "scope": "endfield",
+        "mode": "endo-ko",
+        "tableSize": 187,
+        "accepted": 187,
+        "filtered": {}
+      },
+      "GFL2_TERMS": {
+        "scope": "girls-frontline-2",
+        "mode": "gfl2",
+        "tableSize": 17,
+        "accepted": 17,
+        "filtered": {}
+      },
+      "JA_TERMS": {
+        "scope": "wuthering-waves",
+        "mode": "wuwa-ja",
+        "tableSize": 186,
+        "accepted": 185,
+        "filtered": {
+          "retired_key": 1
+        }
+      },
+      "JA_ENDFIELD_TERMS": {
+        "scope": "endfield",
+        "mode": "endo-ja",
+        "tableSize": 88,
+        "accepted": 88,
+        "filtered": {}
+      },
+      "JA_PGR_TERMS": {
+        "scope": "pgr",
+        "mode": "pgr-ja",
+        "tableSize": 37,
+        "accepted": 37,
+        "filtered": {}
+      },
+      "KO_TERMS": {
+        "scope": "wuthering-waves",
+        "mode": "wuwa-ko",
+        "tableSize": 533,
+        "accepted": 533,
+        "filtered": {}
+      },
+      "KO_ASR_TERMS": {
+        "scope": "wuthering-waves",
+        "mode": "wuwa-ko",
+        "tableSize": 206,
+        "accepted": 206,
+        "filtered": {}
+      },
+      "LIMBUS_TERMS": {
+        "scope": "limbus-company",
+        "mode": "limbus",
+        "tableSize": 9,
+        "accepted": 9,
+        "filtered": {}
+      },
+      "LIMBUS_AK_TERMS": {
+        "scope": "limbus-company",
+        "mode": "limbus-ak",
+        "tableSize": 20,
+        "accepted": 20,
+        "filtered": {}
+      },
+      "ZH_ONLY_TERMS": {
+        "scope": "zh-only",
+        "mode": "zho",
+        "tableSize": 16,
+        "accepted": 16,
+        "filtered": {}
+      },
+      "REACT_TERMS": {
+        "scope": "react",
+        "mode": "react",
+        "tableSize": 91,
+        "accepted": 90,
+        "filtered": {
+          "too_long_gt30": 1
+        }
+      },
+      "HSR_TERMS": {
+        "scope": "honkai-star-rail",
+        "mode": "hsr",
+        "tableSize": 37,
+        "accepted": 37,
+        "filtered": {}
+      },
+      "POKEMON_TERMS": {
+        "scope": "pokemon",
+        "mode": "pkm",
+        "tableSize": 17,
+        "accepted": 17,
+        "filtered": {}
+      },
+      "ZELDA_TERMS": {
+        "scope": "zelda",
+        "mode": "zel",
+        "tableSize": 30,
+        "accepted": 30,
+        "filtered": {}
+      },
+      "FF14_TERMS": {
+        "scope": "ff14",
+        "mode": "ff14",
+        "tableSize": 7,
+        "accepted": 7,
+        "filtered": {}
+      },
+      "PBZ_TERMS": {
+        "scope": "pbz",
+        "mode": "pbz",
+        "tableSize": 64,
+        "accepted": 64,
+        "filtered": {}
+      },
+      "REVERSE1999_TERMS": {
+        "scope": "reverse-1999",
+        "mode": "reverse1999",
+        "tableSize": 39,
+        "accepted": 39,
+        "filtered": {}
+      },
+      "SILVER_PALACE_KO_TERMS": {
+        "scope": "silver-palace",
+        "mode": "silver-palace-ko",
+        "tableSize": 13,
+        "accepted": 13,
+        "filtered": {}
+      },
+      "SSV_TERMS": {
+        "scope": "ssv",
+        "mode": "ssv",
+        "tableSize": 31,
+        "accepted": 31,
+        "filtered": {}
+      },
+      "TGA_TERMS": {
+        "scope": "tga-awards",
+        "mode": "tga26",
+        "tableSize": 181,
+        "accepted": 178,
+        "filtered": {
+          "too_long_gt30": 3
+        }
+      },
+      "WWM_TERMS": {
+        "scope": "where-winds-meet",
+        "mode": "wwm",
+        "tableSize": 32,
+        "accepted": 32,
+        "filtered": {}
+      }
+    },
+    "engineKbViewVariants": {
+      "entities": 5426,
+      "accepted": 8010
+    }
+  },
+  "excludedSummary": {
+    "rejected": 346
+  },
+  "excludedSamples": [
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi| Fraidus ",
+      "wrong": " Fraidus ",
+      "right": " 残星会 ",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi| 你知道这是哨兵圣所",
+      "wrong": " 你知道这是哨兵圣所",
+      "right": " 你知道这是岁主万相神宫",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi| 和未来的 Gingjo。它",
+      "wrong": " 和未来的 Gingjo。它",
+      "right": " 和未来的 今州。它",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi| 怎么了？守望者来来去去。还",
+      "wrong": " 怎么了？守望者来来去去。还",
+      "right": " 怎么了？守岸人来来去去。还",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi| 最好先看看游泳管理员",
+      "wrong": " 最好先看看游泳管理员",
+      "right": " 最好先看看锁暝州监",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi| 的演讲，如",
+      "wrong": " 的演讲，如",
+      "right": " 的登场中，如",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|3.7 传说揭晓",
+      "wrong": "3.7 传说揭晓",
+      "right": "3.7 的剧情揭晓",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|> 他是一名天鹅监狱守卫",
+      "wrong": "> 他是一名天鹅监狱守卫",
+      "right": "> 他是一名玄方监狱守卫",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|>> 仲裁员,",
+      "wrong": ">> 仲裁员,",
+      "right": ">> 御者，",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 3
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|>> 共振时刻",
+      "wrong": ">> 共振时刻",
+      "right": ">> 共鸣一刻",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 3
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|>> 哪怕提供十分之一也是",
+      "wrong": ">> 哪怕提供十分之一也是",
+      "right": ">> 哪怕只让出一也是",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|>> 圆形",
+      "wrong": ">> 圆形",
+      "right": ">> 木禺",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|>> 山房控股会发生什么？",
+      "wrong": ">> 山房控股会发生什么？",
+      "right": ">> 玄方城会发生什么？",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|>> 希望这会有所帮助",
+      "wrong": ">> 希望这会有所帮助",
+      "right": ">> 希望这能帮助",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 5
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|>> 我有这个。",
+      "wrong": ">> 我有这个。",
+      "right": ">> 我，跟着我。",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|>> 是时候吸取教训了",
+      "wrong": ">> 是时候吸取教训了",
+      "right": ">> 看来今天必须好好教训了",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|>> 稍后见",
+      "wrong": ">> 稍后见",
+      "right": ">> 回头见",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|>> 菲萨拉斯的首领是否把我",
+      "wrong": ">> 菲萨拉斯的首领是否把我",
+      "right": ">> 菲萨烈家主是否把我",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|>> 青沙罗孚，谢天谢地",
+      "wrong": ">> 青沙罗孚，谢天谢地",
+      "right": ">> 清宵漂泊者，谢天谢地",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|AK",
+      "wrong": "AK",
+      "right": "明日方舟",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 6
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|Arc Knights",
+      "wrong": "Arc Knights",
+      "right": "明日方舟",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|Arkn ights",
+      "wrong": "Arkn ights",
+      "right": "明日方舟",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 3
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|Arkn 光",
+      "wrong": "Arkn 光",
+      "right": "明日方舟",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|Flur Deise",
+      "wrong": "Flur Deise",
+      "right": "芙露德莉斯",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|Lady Shin",
+      "wrong": "Lady Shin",
+      "right": "心月狐女士",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 3
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|Lady Shin's",
+      "wrong": "Lady Shin's",
+      "right": "心月狐女士的",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 3
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|Monster Siren Records",
+      "wrong": "Monster Siren Records",
+      "right": "塞壬唱片",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|Mu Yu’s chaos",
+      "wrong": "Mu Yu’s chaos",
+      "right": "木禺的动乱",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|Nvidia",
+      "wrong": "Nvidia",
+      "right": "娜波摩",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|Rena",
+      "wrong": "Rena",
+      "right": "黎那汐塔",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|Shin",
+      "wrong": "Shin",
+      "right": "心月狐",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 1
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|Shin Lady",
+      "wrong": "Shin Lady",
+      "right": "心月狐女士",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 3
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|Shwungfang 握住了这位",
+      "wrong": "Shwungfang 握住了这位",
+      "right": "玄方城 握住了这位",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|Withering Waves",
+      "wrong": "Withering Waves",
+      "right": "鸣潮",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|for Xuan Feng, Ming Chao,",
+      "wrong": "for Xuan Feng, Ming Chao,",
+      "right": "利于玄方、梦州，",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|in Xuan Feng,",
+      "wrong": "in Xuan Feng,",
+      "right": "留在玄方，",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|ingjo",
+      "wrong": "ingjo",
+      "right": "inzho",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|“呜哇tap o ”",
+      "wrong": "“呜哇tap o ”",
+      "right": "“Wuwa Tap o ”",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|。哦，保重，珍多",
+      "wrong": "。哦，保重，珍多",
+      "right": "。哦，保重，Jinzhou",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    },
+    {
+      "source": "zip:v4.26.1-subtitle_learned_kb.json",
+      "key": "bi|一个。  这有点暗示",
+      "wrong": "一个。  这有点暗示",
+      "right": "一个。  这多少暗示",
+      "mode": "bi",
+      "status": "rejected",
+      "count": 2
+    }
+  ],
+  "excludedTotal": 346,
+  "prePlan": {
+    "prePlanConflicts": 24,
+    "prePlanConflictSample": [
+      {
+        "scope": "arknights",
+        "kind": "folded",
+        "kept": "ak|closure|克洛丝",
+        "folded": [
+          "ak|Closure|可露希尔"
+        ],
+        "wrong": "Closure",
+        "rights": [
+          "克洛丝",
+          "可露希尔"
+        ]
+      },
+      {
+        "scope": "arknights",
+        "kind": "replaced",
+        "kept": "wuwa-ign|方舟骑士|明日方舟",
+        "folded": [
+          "wuwa-ign|方舟骑士|《明日方舟》"
+        ],
+        "wrong": "方舟骑士",
+        "rights": [
+          "明日方舟",
+          "《明日方舟》"
+        ]
+      },
+      {
+        "scope": "arknights",
+        "kind": "replaced",
+        "kept": "wuwa-ign|Arkn ights|明日方舟",
+        "folded": [
+          "wuwa-ign|Arkn ights|《明日方舟》"
+        ],
+        "wrong": "Arkn ights",
+        "rights": [
+          "明日方舟",
+          "《明日方舟》"
+        ]
+      },
+      {
+        "scope": "arknights",
+        "kind": "replaced",
+        "kept": "wuwa-ign|Arkn Rights|明日方舟",
+        "folded": [
+          "wuwa-ign|Arkn Rights|《明日方舟》"
+        ],
+        "wrong": "Arkn Rights",
+        "rights": [
+          "明日方舟",
+          "《明日方舟》"
+        ]
+      },
+      {
+        "scope": "arknights",
+        "kind": "replaced",
+        "kept": "wuwa-ign|弧骑士|明日方舟",
+        "folded": [
+          "wuwa-ign|弧骑士|《明日方舟》"
+        ],
+        "wrong": "弧骑士",
+        "rights": [
+          "明日方舟",
+          "《明日方舟》"
+        ]
+      },
+      {
+        "scope": "wuthering-waves",
+        "kind": "replaced",
+        "kept": "bi|一个|那种",
+        "folded": [
+          "bi|一个|并且想出了"
+        ],
+        "wrong": "一个",
+        "rights": [
+          "那种",
+          "并且想出了"
+        ]
+      },
+      {
+        "scope": "wuthering-waves",
+        "kind": "folded",
+        "kept": "bi|为了|让滑翔",
+        "folded": [
+          "bi|为了|感谢"
+        ],
+        "wrong": "为了",
+        "rights": [
+          "让滑翔",
+          "感谢"
+        ]
+      },
+      {
+        "scope": "wuthering-waves",
+        "kind": "folded",
+        "kept": "bi|比如|像水",
+        "folded": [
+          "bi|比如|像"
+        ],
+        "wrong": "比如",
+        "rights": [
+          "像水",
+          "像"
+        ]
+      },
+      {
+        "scope": "wuthering-waves",
+        "kind": "folded",
+        "kept": "bi|圣地|机甲",
+        "folded": [
+          "bi|圣地|万相神宫"
+        ],
+        "wrong": "圣地",
+        "rights": [
+          "机甲",
+          "万相神宫"
+        ]
+      },
+      {
+        "scope": "wuthering-waves",
+        "kind": "folded",
+        "kept": "bi|祭坛|到那个异格",
+        "folded": [
+          "bi|祭坛|异格"
+        ],
+        "wrong": "祭坛",
+        "rights": [
+          "到那个异格",
+          "异格"
+        ]
+      },
+      {
+        "scope": "wuthering-waves",
+        "kind": "folded",
+        "kept": "bi|Arkn ights|明日方舟",
+        "folded": [
+          "bi|Arkn ights|《明日方舟》"
+        ],
+        "wrong": "Arkn ights",
+        "rights": [
+          "明日方舟",
+          "《明日方舟》"
+        ]
+      },
+      {
+        "scope": "wuthering-waves",
+        "kind": "folded",
+        "kept": "bi|枯萎之波|鸣潮之波",
+        "folded": [
+          "bi|枯萎之波|鸣潮"
+        ],
+        "wrong": "枯萎之波",
+        "rights": [
+          "鸣潮之波",
+          "鸣潮"
+        ]
+      },
+      {
+        "scope": "wuthering-waves",
+        "kind": "folded",
+        "kept": "bi|太空集体|太空联合",
+        "folded": [
+          "bi|太空集体|深空联合"
+        ],
+        "wrong": "太空集体",
+        "rights": [
+          "太空联合",
+          "深空联合"
+        ]
+      },
+      {
+        "scope": "wuthering-waves",
+        "kind": "folded",
+        "kept": "bi|醒月盛宴|醒月会",
+        "folded": [
+          "bi|醒月盛宴|朝月会"
+        ],
+        "wrong": "醒月盛宴",
+        "rights": [
+          "醒月会",
+          "朝月会"
+        ]
+      },
+      {
+        "scope": "wuthering-waves",
+        "kind": "folded",
+        "kept": "wuwa-ko|현방 지계|玄方地界",
+        "folded": [
+          "wuwa-ko|현방 지계|현방지계"
+        ],
+        "wrong": "현방 지계",
+        "rights": [
+          "玄方地界",
+          "현방지계"
+        ]
+      },
+      {
+        "scope": "wuthering-waves",
+        "kind": "replaced",
+        "kept": "wuwa-ign|Jingjo|今州",
+        "folded": [
+          "wuwa-ign|Jingjo|Jinzhou"
+        ],
+        "wrong": "Jingjo",
+        "rights": [
+          "今州",
+          "Jinzhou"
+        ]
+      },
+      {
+        "scope": "wuthering-waves",
+        "kind": "replaced",
+        "kept": "wuwa-ign|Jingo|今州",
+        "folded": [
+          "wuwa-ign|Jingo|Jinzhou"
+        ],
+        "wrong": "Jingo",
+        "rights": [
+          "今州",
+          "Jinzhou"
+        ]
+      },
+      {
+        "scope": "wuthering-waves",
+        "kind": "replaced",
+        "kept": "wuwa-ign|Gingjo|今州",
+        "folded": [
+          "wuwa-ign|Gingjo|Jinzhou"
+        ],
+        "wrong": "Gingjo",
+        "rights": [
+          "今州",
+          "Jinzhou"
+        ]
+      },
+      {
+        "scope": "wuthering-waves",
+        "kind": "folded",
+        "kept": "wuwa-ign|Jing ran|忌炎",
+        "folded": [
+          "wuwa-ign|Jing Ran|景燃"
+        ],
+        "wrong": "Jing Ran",
+        "rights": [
+          "忌炎",
+          "景燃"
+        ]
+      },
+      {
+        "scope": "wuthering-waves",
+        "kind": "replaced",
+        "kept": "wuwa-ign|ZZZ|绝区零",
+        "folded": [
+          "wuwa-ign|ZZZ|《绝区零》"
+        ],
+        "wrong": "ZZZ",
+        "rights": [
+          "绝区零",
+          "《绝区零》"
+        ]
+      },
+      {
+        "scope": "wuthering-waves",
+        "kind": "replaced",
+        "kept": "wuwa-ign|Royanes|罗伊族",
+        "folded": [
+          "wuwa-ign|Royanes|罗伊"
+        ],
+        "wrong": "Royanes",
+        "rights": [
+          "罗伊族",
+          "罗伊"
+        ]
+      },
+      {
+        "scope": "wuthering-waves",
+        "kind": "replaced",
+        "kept": "wuwa-ign|枯萎波浪|鸣潮",
+        "folded": [
+          "wuwa-ign|枯萎波浪|《鸣潮》"
+        ],
+        "wrong": "枯萎波浪",
+        "rights": [
+          "鸣潮",
+          "《鸣潮》"
+        ]
+      },
+      {
+        "scope": "wuthering-waves",
+        "kind": "replaced",
+        "kept": "wuwa-ign|凋零波浪|鸣潮",
+        "folded": [
+          "wuwa-ign|凋零波浪|《鸣潮》"
+        ],
+        "wrong": "凋零波浪",
+        "rights": [
+          "鸣潮",
+          "《鸣潮》"
+        ]
+      },
+      {
+        "scope": "wuthering-waves",
+        "kind": "replaced",
+        "kept": "wuwa-ign|呼啸波涛|鸣潮",
+        "folded": [
+          "wuwa-ign|呼啸波涛|《鸣潮》"
+        ],
+        "wrong": "呼啸波涛",
+        "rights": [
+          "鸣潮",
+          "《鸣潮》"
+        ]
+      }
+    ]
+  },
+  "scopePlanned": {
+    "arknights": {
+      "existing": 1566,
+      "final": 1566,
+      "netNewKeys": 0,
+      "existingRowsUpdated": 0,
+      "insertedThisPlanned": 0,
+      "confirmed": 0,
+      "candidate": 1566,
+      "otherStatus": 0,
+      "dbConflictsCount": 0,
+      "plannedInput": 1566
+    },
+    "bnb": {
+      "existing": 16,
+      "final": 16,
+      "netNewKeys": 0,
+      "existingRowsUpdated": 0,
+      "insertedThisPlanned": 0,
+      "confirmed": 0,
+      "candidate": 16,
+      "otherStatus": 0,
+      "dbConflictsCount": 0,
+      "plannedInput": 16
+    },
+    "endfield": {
+      "existing": 2392,
+      "final": 2392,
+      "netNewKeys": 0,
+      "existingRowsUpdated": 0,
+      "insertedThisPlanned": 0,
+      "confirmed": 0,
+      "candidate": 2392,
+      "otherStatus": 0,
+      "dbConflictsCount": 0,
+      "plannedInput": 2392
+    },
+    "ff14": {
+      "existing": 8,
+      "final": 8,
+      "netNewKeys": 0,
+      "existingRowsUpdated": 0,
+      "insertedThisPlanned": 0,
+      "confirmed": 0,
+      "candidate": 8,
+      "otherStatus": 0,
+      "dbConflictsCount": 0,
+      "plannedInput": 8
+    },
+    "ff14-rs": {
+      "existing": 62,
+      "final": 62,
+      "netNewKeys": 0,
+      "existingRowsUpdated": 0,
+      "insertedThisPlanned": 0,
+      "confirmed": 0,
+      "candidate": 62,
+      "otherStatus": 0,
+      "dbConflictsCount": 0,
+      "plannedInput": 62
+    },
+    "gacha-mix": {
+      "existing": 70,
+      "final": 70,
+      "netNewKeys": 0,
+      "existingRowsUpdated": 0,
+      "insertedThisPlanned": 0,
+      "confirmed": 0,
+      "candidate": 70,
+      "otherStatus": 0,
+      "dbConflictsCount": 0,
+      "plannedInput": 70
+    },
+    "girls-frontline-2": {
+      "existing": 19,
+      "final": 19,
+      "netNewKeys": 0,
+      "existingRowsUpdated": 0,
+      "insertedThisPlanned": 0,
+      "confirmed": 0,
+      "candidate": 19,
+      "otherStatus": 0,
+      "dbConflictsCount": 0,
+      "plannedInput": 19
+    },
+    "honkai-star-rail": {
+      "existing": 53,
+      "final": 53,
+      "netNewKeys": 0,
+      "existingRowsUpdated": 0,
+      "insertedThisPlanned": 0,
+      "confirmed": 0,
+      "candidate": 53,
+      "otherStatus": 0,
+      "dbConflictsCount": 0,
+      "plannedInput": 53
+    },
+    "limbus-company": {
+      "existing": 64,
+      "final": 64,
+      "netNewKeys": 0,
+      "existingRowsUpdated": 0,
+      "insertedThisPlanned": 0,
+      "confirmed": 0,
+      "candidate": 64,
+      "otherStatus": 0,
+      "dbConflictsCount": 0,
+      "plannedInput": 64
+    },
+    "morimens": {
+      "existing": 31,
+      "final": 31,
+      "netNewKeys": 0,
+      "existingRowsUpdated": 0,
+      "insertedThisPlanned": 0,
+      "confirmed": 0,
+      "candidate": 31,
+      "otherStatus": 0,
+      "dbConflictsCount": 0,
+      "plannedInput": 31
+    },
+    "multi-game-ost": {
+      "existing": 137,
+      "final": 137,
+      "netNewKeys": 0,
+      "existingRowsUpdated": 0,
+      "insertedThisPlanned": 0,
+      "confirmed": 0,
+      "candidate": 137,
+      "otherStatus": 0,
+      "dbConflictsCount": 0,
+      "plannedInput": 137
+    },
+    "pbz": {
+      "existing": 87,
+      "final": 87,
+      "netNewKeys": 0,
+      "existingRowsUpdated": 0,
+      "insertedThisPlanned": 0,
+      "confirmed": 0,
+      "candidate": 87,
+      "otherStatus": 0,
+      "dbConflictsCount": 0,
+      "plannedInput": 87
+    },
+    "pgr": {
+      "existing": 236,
+      "final": 236,
+      "netNewKeys": 0,
+      "existingRowsUpdated": 0,
+      "insertedThisPlanned": 0,
+      "confirmed": 0,
+      "candidate": 236,
+      "otherStatus": 0,
+      "dbConflictsCount": 0,
+      "plannedInput": 236
+    },
+    "pokemon": {
+      "existing": 17,
+      "final": 17,
+      "netNewKeys": 0,
+      "existingRowsUpdated": 0,
+      "insertedThisPlanned": 0,
+      "confirmed": 0,
+      "candidate": 17,
+      "otherStatus": 0,
+      "dbConflictsCount": 0,
+      "plannedInput": 17
+    },
+    "react": {
+      "existing": 101,
+      "final": 101,
+      "netNewKeys": 0,
+      "existingRowsUpdated": 0,
+      "insertedThisPlanned": 0,
+      "confirmed": 0,
+      "candidate": 101,
+      "otherStatus": 0,
+      "dbConflictsCount": 0,
+      "plannedInput": 101
+    },
+    "reverse-1999": {
+      "existing": 47,
+      "final": 47,
+      "netNewKeys": 0,
+      "existingRowsUpdated": 0,
+      "insertedThisPlanned": 0,
+      "confirmed": 0,
+      "candidate": 47,
+      "otherStatus": 0,
+      "dbConflictsCount": 0,
+      "plannedInput": 47
+    },
+    "silver-palace": {
+      "existing": 32,
+      "final": 32,
+      "netNewKeys": 0,
+      "existingRowsUpdated": 0,
+      "insertedThisPlanned": 0,
+      "confirmed": 0,
+      "candidate": 32,
+      "otherStatus": 0,
+      "dbConflictsCount": 0,
+      "plannedInput": 32
+    },
+    "ssv": {
+      "existing": 35,
+      "final": 35,
+      "netNewKeys": 0,
+      "existingRowsUpdated": 0,
+      "insertedThisPlanned": 0,
+      "confirmed": 0,
+      "candidate": 35,
+      "otherStatus": 0,
+      "dbConflictsCount": 0,
+      "plannedInput": 35
+    },
+    "tga-awards": {
+      "existing": 179,
+      "final": 179,
+      "netNewKeys": 0,
+      "existingRowsUpdated": 0,
+      "insertedThisPlanned": 0,
+      "confirmed": 0,
+      "candidate": 179,
+      "otherStatus": 0,
+      "dbConflictsCount": 0,
+      "plannedInput": 179
+    },
+    "where-winds-meet": {
+      "existing": 32,
+      "final": 32,
+      "netNewKeys": 0,
+      "existingRowsUpdated": 0,
+      "insertedThisPlanned": 0,
+      "confirmed": 0,
+      "candidate": 32,
+      "otherStatus": 0,
+      "dbConflictsCount": 0,
+      "plannedInput": 32
+    },
+    "wuthering-waves": {
+      "existing": 8833,
+      "final": 8833,
+      "netNewKeys": 0,
+      "existingRowsUpdated": 0,
+      "insertedThisPlanned": 0,
+      "confirmed": 801,
+      "candidate": 8032,
+      "otherStatus": 0,
+      "dbConflictsCount": 1,
+      "plannedInput": 8833
+    },
+    "zelda": {
+      "existing": 30,
+      "final": 30,
+      "netNewKeys": 0,
+      "existingRowsUpdated": 0,
+      "insertedThisPlanned": 0,
+      "confirmed": 0,
+      "candidate": 30,
+      "otherStatus": 0,
+      "dbConflictsCount": 0,
+      "plannedInput": 30
+    },
+    "zh-only": {
+      "existing": 16,
+      "final": 16,
+      "netNewKeys": 0,
+      "existingRowsUpdated": 0,
+      "insertedThisPlanned": 0,
+      "confirmed": 0,
+      "candidate": 16,
+      "otherStatus": 0,
+      "dbConflictsCount": 0,
+      "plannedInput": 16
+    }
+  },
+  "dbConflictsSummary": {
+    "count": 1,
+    "sample": [
+      {
+        "scope": "wuthering-waves",
+        "mode": "bi",
+        "wrong": "一个",
+        "keptRight": "并且想出了",
+        "otherRight": "那种",
+        "keptStatus": "candidate",
+        "incomingStatus": "confirmed"
+      }
+    ],
+    "allItems": [
+      {
+        "scope": "wuthering-waves",
+        "mode": "bi",
+        "wrong": "一个",
+        "keptRight": "并且想出了",
+        "otherRight": "那种",
+        "keptStatus": "candidate",
+        "incomingStatus": "confirmed"
+      }
+    ]
+  },
+  "sidecars": {
+    "fileCount": 77,
+    "rowCount": 124708,
+    "byScope": [
+      {
+        "scope": "arknights",
+        "name": "明日方舟",
+        "files": 9,
+        "rows": 11416
+      },
+      {
+        "scope": "bnb",
+        "name": "不完全燃烧（Burn Nor Blaze）",
+        "files": 5,
+        "rows": 3254
+      },
+      {
+        "scope": "endfield",
+        "name": "明日方舟：终末地",
+        "files": 7,
+        "rows": 3297
+      },
+      {
+        "scope": "gacha-mix",
+        "name": "抽卡游戏综合话题",
+        "files": 3,
+        "rows": 4809
+      },
+      {
+        "scope": "league-of-legends",
+        "name": "英雄联盟",
+        "files": 1,
+        "rows": 218
+      },
+      {
+        "scope": "limbus-company",
+        "name": "边狱公司",
+        "files": 1,
+        "rows": 1585
+      },
+      {
+        "scope": "morimens",
+        "name": "忘却前夜",
+        "files": 1,
+        "rows": 841
+      },
+      {
+        "scope": "pgr",
+        "name": "战双帕弥什",
+        "files": 1,
+        "rows": 410
+      },
+      {
+        "scope": "reverse-1999",
+        "name": "重返未来：1999",
+        "files": 1,
+        "rows": 1099
+      },
+      {
+        "scope": "silver-palace",
+        "name": "白银之城",
+        "files": 1,
+        "rows": 10056
+      },
+      {
+        "scope": "tga-awards",
+        "name": "TGA 游戏大奖",
+        "files": 1,
+        "rows": 5805
+      },
+      {
+        "scope": "where-winds-meet",
+        "name": "燕云十六声",
+        "files": 1,
+        "rows": 343
+      },
+      {
+        "scope": "wuthering-waves",
+        "name": "鸣潮",
+        "files": 45,
+        "rows": 81575
+      }
+    ],
+    "signatureMismatchFiles": [],
+    "shaMismatchWithManifest": [],
+    "missingInLocalFromZip": [],
+    "files": [
+      {
+        "file": "ak64v2_ost_worldcup2_ko_zh.tsv",
+        "scope": "arknights",
+        "mode": "ak-ko-zh",
+        "title": "明日方舟-韩语歌词",
+        "sourceName": "[명일방주 OST 보컬곡 월드컵 64강 2부] 여기서 1등 어떻게 골라 난 못해.ko.zh.srt",
+        "declared": [
+          3992,
+          1,
+          3992
+        ],
+        "signatureMatches": true,
+        "rowCount": 3992,
+        "sha256": "58fefc84dbd1a4ce2d4c1908dcb686a50a0b1c4f0d330831952242eb3834a16e",
+        "headerLines": []
+      },
+      {
+        "file": "ak_cc5_891_override.tsv",
+        "scope": "arknights",
+        "mode": "ak-cc5",
+        "title": "明日方舟-危机合约#5实况",
+        "sourceName": "【二校】[26.12.19.-20.] 명일방주 위기 협약 #5  '적묵 작전'  620점 코팅 - 매드라이프 다시보기.srt",
+        "declared": [
+          891,
+          1,
+          891
+        ],
+        "signatureMatches": true,
+        "rowCount": 891,
+        "sha256": "f943145c6807d9ed8b331a644e37835e9836b8b68325a2ec3cb235c2d3849a8a",
+        "headerLines": [
+          "#SIDECAR cues=891 first=1 last=891",
+          "# 明日方舟 危机合约#5「涤墨作战」韩语实况 三校终稿（891 cue，仅覆盖中文行；复跑逐字节一致）"
+        ]
+      },
+      {
+        "file": "ak_cnw_87_override.tsv",
+        "scope": "arknights",
+        "mode": "bi",
+        "title": "akcnw",
+        "sourceName": "【一校】First Time Hearing Arknights - Cristina Vee ＂Can Not Wait For＂ ｜ OST Reaction_en.srt",
+        "declared": [
+          87,
+          1,
+          87
+        ],
+        "signatureMatches": true,
+        "rowCount": 87,
+        "sha256": "22787ca1292223f148e5d94c788f7e11939a262df054362215ea7b388f0886e3",
+        "headerLines": [
+          "#SIDECAR cues=87 first=1 last=87"
+        ]
+      },
+      {
+        "file": "ak_lowlight_525_override.tsv",
+        "scope": "arknights",
+        "mode": "ak-lowlight",
+        "title": "明日方舟-海猫见面记",
+        "sourceName": "The Story of Meeting Lowlight, The Face of Arknights_en.zh.srt",
+        "declared": [
+          525,
+          1,
+          525
+        ],
+        "signatureMatches": true,
+        "rowCount": 525,
+        "sha256": "fb3277a118685f294f4e4922b42daae8dc407d39323c9bcd6f7eb4688b2a3bd5",
+        "headerLines": [
+          "#SIDECAR cues=525 first=1 last=525"
+        ]
+      },
+      {
+        "file": "ak_thirteen_strikes_197_override.tsv",
+        "scope": "arknights",
+        "mode": "bi",
+        "title": "akthirteen",
+        "sourceName": "【二校】Music Composer Reacts - Thirteen Strikes at Midnight (Arknights).srt",
+        "declared": [
+          197,
+          1,
+          197
+        ],
+        "signatureMatches": true,
+        "rowCount": 197,
+        "sha256": "773b8696a566d09582cf14d75351ad4ad31bd5c9fba0db7f8624d96aa8e64242",
+        "headerLines": [
+          "#SIDECAR cues=197 first=1 last=197"
+        ]
+      },
+      {
+        "file": "ak_vtuber_2559_override.tsv",
+        "scope": "arknights",
+        "mode": "ak-vtuber1",
+        "title": "明日方舟-VTuber看设计排梯度(首期)",
+        "sourceName": "【一校】Vtuber first impressions of Arknights character designs and making a tier list.srt",
+        "declared": [
+          2559,
+          1,
+          2559
+        ],
+        "signatureMatches": true,
+        "rowCount": 2559,
+        "sha256": "8dd513f4965b2d73449f7f1db8310b97ebc8bb72d04177b2b9d660e89a100b2c",
+        "headerLines": [
+          "#SIDECAR cues=2559 first=1 last=2559",
+          "# 明日方舟《Vtuber first impressions of Arknights character designs and making a tier list》二校终稿侧车（2559 cue）",
+          "# 片源：【一校】…srt（2559 cue，中上英下，UTF-8 无 BOM、CRLF；英文自动字幕 rolling 去重后）。",
+          "# 二校：以《明日方舟》官方简中文版本（PRTS 干员页/干员一览/泰拉词库）逐句复核名词漏校、漏译与 ASR 误译，"
+        ]
+      },
+      {
+        "file": "ak_vtuber_tier_2716_override.tsv",
+        "scope": "arknights",
+        "mode": "ak-vtuber",
+        "title": "明日方舟-VTuber看设计排梯度",
+        "sourceName": "【二校】Vtuber first impressions of Arknights character designs and making a tier list P.srt",
+        "declared": [
+          2716,
+          1,
+          2716
+        ],
+        "signatureMatches": true,
+        "rowCount": 2716,
+        "sha256": "1ee74a4efb6da3db15c60c9c2b05e65db5821e49d64e06c8b4e9716fbfa25bdd",
+        "headerLines": [
+          "#SIDECAR cues=2716 first=1 last=2716",
+          "# 明日方舟《Vtuber first impressions of Arknights character designs and making a tier list》三校终稿侧车（2716 cue）",
+          "# 片源：【二校】…srt（2716 cue，中上英下，UTF-8 无 BOM、CRLF；#2716 为 3 文本行含空行）。",
+          "# 三校：以《明日方舟》官方简中文版本（PRTS 泰拉词库 / 干员页）逐句复核名词漏校与漏译、优化中文上下文，"
+        ]
+      },
+      {
+        "file": "alleikhreos_endfield_bi_override.tsv",
+        "scope": "endfield",
+        "mode": "endfield",
+        "title": "alleikhreos_endfield_bi_override",
+        "sourceName": "",
+        "declared": [
+          210,
+          1,
+          210
+        ],
+        "signatureMatches": true,
+        "rowCount": 210,
+        "sha256": "285130ec02e7f87ec2ab1fff206046b87b4e3b602fb3a4fc62c9b5214bdeadba",
+        "headerLines": [
+          "#SIDECAR cues=210 first=1 last=210"
+        ]
+      },
+      {
+        "file": "arcak_amiya_motion_zh.tsv",
+        "scope": "arknights",
+        "mode": "ak-arcaea",
+        "title": "arcakamiya",
+        "sourceName": "【字幕】Arcaea x Arknights ｜ Motion Amiya Partner Play ｜ All Songs Pure Memory (？).en-微软翻译.srt",
+        "declared": [
+          271,
+          1,
+          271
+        ],
+        "signatureMatches": true,
+        "rowCount": 271,
+        "sha256": "09ccddefb5258008c88a4e094c547698818ca6a1e98347a8d9ab1c973800fee1",
+        "headerLines": [
+          "#SIDECAR cues=271 first=1 last=271"
+        ]
+      },
+      {
+        "file": "bnb2_burn_nor_blaze_291_override.tsv",
+        "scope": "bnb",
+        "mode": "bi",
+        "title": "bnb2",
+        "sourceName": "THIS GACHA COMPANY TEASED A REAL GAME....zh.calib.srt",
+        "declared": [
+          291,
+          1,
+          291
+        ],
+        "signatureMatches": true,
+        "rowCount": 291,
+        "sha256": "8053815770d51d3d2fd57aa4d8805af5e3a82d2041b909e07a2b46f3f3a98dfa",
+        "headerLines": [
+          "#SIDECAR cues=291 first=1 last=291"
+        ]
+      },
+      {
+        "file": "bnb_burn_nor_blaze_bi_override.tsv",
+        "scope": "bnb",
+        "mode": "bi",
+        "title": "bnb",
+        "sourceName": "MMO-LITE？ CO-COP？ NO GACHA？ ｜｜ Burn Nor Blaze Reaction.zh.srt",
+        "declared": [
+          155,
+          1,
+          155
+        ],
+        "signatureMatches": true,
+        "rowCount": 155,
+        "sha256": "95730b57d2485c9768e57fb5065041d80d0bdc66fe95ed7972c8567ee994cccf",
+        "headerLines": [
+          "#SIDECAR cues=155 first=1 last=155"
+        ]
+      },
+      {
+        "file": "bnb_ja2_burn_nor_blaze_1300_override.tsv",
+        "scope": "bnb",
+        "mode": "bnb-ja2",
+        "title": "不完全燃烧-日语1300",
+        "sourceName": "【バーン・ノア・ブレイズ】クロゲ新作トレーラー公開だと！？.ja.zh(2).srt",
+        "declared": [
+          1300,
+          1,
+          1300
+        ],
+        "signatureMatches": true,
+        "rowCount": 1300,
+        "sha256": "59a22040d05fa4c0ef67f7adbe4718493f6707d5e13605bc8145ade03275b867",
+        "headerLines": [
+          "# cues=1300 first=1 last=1300"
+        ]
+      },
+      {
+        "file": "bnb_ja_burn_nor_blaze_override.tsv",
+        "scope": "bnb",
+        "mode": "bnb-ja",
+        "title": "不完全燃烧-日语",
+        "sourceName": "【バーン・ノア・ブレイズ】クロゲ新作トレーラー公開だと！？.ja.zh_calibrated.srt",
+        "declared": [
+          1159,
+          1,
+          1159
+        ],
+        "signatureMatches": true,
+        "rowCount": 1159,
+        "sha256": "eaf824542603bc3424e1456173f0ab5a0f59d7099e9a8099e5f06d12f0aba90b",
+        "headerLines": [
+          "# cues=1159 first=1 last=1159"
+        ]
+      },
+      {
+        "file": "bnb_letter_burn_nor_blaze_349_override.tsv",
+        "scope": "bnb",
+        "mode": "bnb",
+        "title": "bnb_letter_burn_nor_blaze_349_override",
+        "sourceName": "",
+        "declared": [
+          349,
+          1,
+          349
+        ],
+        "signatureMatches": true,
+        "rowCount": 349,
+        "sha256": "93db0e9132ee9a11b252fd5d0aeb6249931cb563da3a1d0c0456615be8e7219c",
+        "headerLines": [
+          "#SIDECAR cues=349 first=1 last=349"
+        ]
+      },
+      {
+        "file": "endfield_echoes_ko_zh.tsv",
+        "scope": "endfield",
+        "mode": "endo-ko",
+        "title": "endoechoes",
+        "sourceName": "【字幕】[엔드필드] 음악회 티저 떴다!「2027 종말의 메아리 우주에 새긴 소리」감상.ko-微软翻译.srt",
+        "declared": [
+          239,
+          1,
+          239
+        ],
+        "signatureMatches": true,
+        "rowCount": 239,
+        "sha256": "6afe55716cab23775d638a522e86e2b78e7d32a78cd0820107593ab68969d7cc",
+        "headerLines": [
+          "#SIDECAR cues=239 first=1 last=239"
+        ]
+      },
+      {
+        "file": "endfield_endgame_cc2_20261116.tsv",
+        "scope": "endfield",
+        "mode": "endfield",
+        "title": "endfield_endgame_cc2_20261116",
+        "sourceName": "",
+        "declared": [
+          22,
+          111,
+          900
+        ],
+        "signatureMatches": true,
+        "rowCount": 22,
+        "sha256": "484767a93009cf19df7b8302102a7c9e98ea40f1e9b954c5a407fcc3db19d203",
+        "headerLines": []
+      },
+      {
+        "file": "endfield_moredev_296_override.tsv",
+        "scope": "endfield",
+        "mode": "endo-moredev",
+        "title": "终末地-开发者应向终末地学习",
+        "sourceName": "More Developers Should Learn From Endfield_en.zh.srt",
+        "declared": [
+          296,
+          1,
+          296
+        ],
+        "signatureMatches": true,
+        "rowCount": 296,
+        "sha256": "ac250511e92d60548271c319feaa87560a0e85b091cb1480c1481394206e5e1a",
+        "headerLines": [
+          "#SIDECAR cues=296 first=1 last=296"
+        ]
+      },
+      {
+        "file": "endo17_fungal_rule_bi_override.tsv",
+        "scope": "endfield",
+        "mode": "endo-bi-en",
+        "title": "endo17",
+        "sourceName": "Arknights： Endfield 1.7 - Fungal Rule Everlasting Reaction.en.zh.srt",
+        "declared": [
+          65,
+          1,
+          66
+        ],
+        "signatureMatches": true,
+        "rowCount": 65,
+        "sha256": "2c52f168fd106043a122687b330a36eba3eae13b3590eb3bb91377c305f696ad",
+        "headerLines": [
+          "#SIDECAR cues=65 first=1 last=66"
+        ]
+      },
+      {
+        "file": "endo_qa_1985_override.tsv",
+        "scope": "endfield",
+        "mode": "endo-qa",
+        "title": "终末地-2.0前瞻问答",
+        "sourceName": "【二校】A Bigger, Unfiltered Pre-2.0 Q&A Discussion _ Arknights_ Endfield.srt",
+        "declared": [
+          1985,
+          1,
+          1985
+        ],
+        "signatureMatches": true,
+        "rowCount": 1985,
+        "sha256": "e7a63bd0fca74edaf4b9b2bb8f46dd68761eaa5d33ba574a9a2f3267eb6eac28",
+        "headerLines": [
+          "#SIDECAR cues=1985 first=1 last=1985",
+          "# 终末地 2.0 前瞻问答 reaction《A Bigger, Unfiltered Pre-2.0 Q&A Discussion》三校终稿侧车（1985 cue）",
+          "# 片源：【二校】…srt（1985 cue，中文在上/英文参考行在下，UTF-8 无 BOM、CRLF）。"
+        ]
+      },
+      {
+        "file": "endo_si_alleikhreos_bi_override.tsv",
+        "scope": "endfield",
+        "mode": "endo-si",
+        "title": "终末地-祀与阿莱克琉斯",
+        "sourceName": "Arknights： Endfield - Lady Si ⧸ Alleikhreos Boss Themes ｜ Reacting To Video Game Music!.zh.srt",
+        "declared": [
+          480,
+          1,
+          480
+        ],
+        "signatureMatches": true,
+        "rowCount": 480,
+        "sha256": "f67dfbf1f2b6db984826bf6f00023c1b705c143f5a83da9f2ac2cf859e818f40",
+        "headerLines": [
+          "#SIDECAR cues=480 first=1 last=480"
+        ]
+      },
+      {
+        "file": "gacha_f2p_857_override.tsv",
+        "scope": "gacha-mix",
+        "mode": "gacha-f2p",
+        "title": "2026 热门抽卡 F2P 友好度排行",
+        "sourceName": "【一校】Ranking THE NEW MOST POPULAR GACHA GAMES by F2P FRIENDLINESS!_en.srt",
+        "declared": [
+          857,
+          1,
+          857
+        ],
+        "signatureMatches": true,
+        "rowCount": 857,
+        "sha256": "a2222170a47c0e196c309eb92c2c26dff7dc0b6f398c118bff6ac66600a0c75e",
+        "headerLines": [
+          "#SIDECAR cues=857 first=1 last=857"
+        ]
+      },
+      {
+        "file": "gacha_too_many_362_override.tsv",
+        "scope": "gacha-mix",
+        "mode": "too-many-gacha",
+        "title": "抽卡游戏泛滥",
+        "sourceName": "You're not crazy, there are TOO MANY Gacha Games Now._en.zh.srt",
+        "declared": [
+          362,
+          1,
+          362
+        ],
+        "signatureMatches": true,
+        "rowCount": 362,
+        "sha256": "4c5c4469a71fe8ae3e0a55e4c8bf5cc1217e4f2a043e5d25ec87a2ebf682aa35",
+        "headerLines": [
+          "#SIDECAR cues=362 first=1 last=362"
+        ]
+      },
+      {
+        "file": "gachasame_3590_bi_override.tsv",
+        "scope": "gacha-mix",
+        "mode": "gachasame",
+        "title": "抽卡游戏都一样？二校",
+        "sourceName": "【字幕】I Thought All Gacha Games Were the Same...I Was Wrong-微软翻译.srt",
+        "declared": [
+          3590,
+          1,
+          3590
+        ],
+        "signatureMatches": true,
+        "rowCount": 3590,
+        "sha256": "e17bad02a575fd505b5ea7763ac724cb8fadb5547ede92d38b749632852c3a0b",
+        "headerLines": [
+          "#SIDECAR cues=3590 first=1 last=3590",
+          "# 《I Thought All Gacha Games Were the Same...I Was Wrong》二校终稿（3590 cue，英上中下，中文在下）",
+          "# 普通 cue 单行式写中文终稿；12 条英文参考行修正写「中文\\n英文」两行式；",
+          "# #463/#1790/#1804/#2060/#2377/#3169 原源无中文行（无汉字/中文标点），按 override_nocjk 槽位写「英文\\n中文」。"
+        ]
+      },
+      {
+        "file": "kda_villain_218_override.tsv",
+        "scope": "league-of-legends",
+        "mode": "react",
+        "title": "kda-villain",
+        "sourceName": "Can't Believe I Was Missing Out on This INSANE Music ｜ KDA Villain_en.zh_calibrated.srt",
+        "declared": [
+          218,
+          1,
+          218
+        ],
+        "signatureMatches": true,
+        "rowCount": 218,
+        "sha256": "ab4b83c7ae4b0614c3dfeabccb75336a8a2b9fa0c6e8a56c1f88dd09a6c942b0",
+        "headerLines": [
+          "#SIDECAR cues=218 first=1 last=218"
+        ]
+      },
+      {
+        "file": "limbus_ak_collab_1585_override.tsv",
+        "scope": "limbus-company",
+        "mode": "limbus-ak",
+        "title": "边狱公司×明日方舟联动",
+        "sourceName": "The Perfect Collab Between Limbus Company and Arknights_en.zh.srt",
+        "declared": [
+          1585,
+          1,
+          1585
+        ],
+        "signatureMatches": true,
+        "rowCount": 1585,
+        "sha256": "3c251b23ddf6f14a428dbdf6059c66bc7f5a30ede086b04eb85a9f0980492877",
+        "headerLines": [
+          "#SIDECAR cues=1585 first=1 last=1585"
+        ]
+      },
+      {
+        "file": "morimens_en_zh_override.tsv",
+        "scope": "morimens",
+        "mode": "morimens",
+        "title": "忘却前夜",
+        "sourceName": "Morimens Is Genuinely One Of The Best Gacha Games_en.zh.srt",
+        "declared": [
+          841,
+          1,
+          841
+        ],
+        "signatureMatches": true,
+        "rowCount": 841,
+        "sha256": "aa31190b9c3553b8b9f9307aea6e7efaadb01ecd6d40d4735a008e3d247be942",
+        "headerLines": [
+          "#SIDECAR cues=841 first=1 last=841"
+        ]
+      },
+      {
+        "file": "pgr_7th_lore_410_override.tsv",
+        "scope": "pgr",
+        "mode": "pgr-7th",
+        "title": "战双-七周年剧情回顾",
+        "sourceName": "PGR 7th Anniversary Lore Recap_en.zh.srt",
+        "declared": [
+          410,
+          1,
+          410
+        ],
+        "signatureMatches": true,
+        "rowCount": 410,
+        "sha256": "d7500d7c60e91213a1ed355897d15d1f4dbd562d6b0b5c71b18584ae8f84f985",
+        "headerLines": [
+          "#SIDECAR cues=410 first=1 last=410"
+        ]
+      },
+      {
+        "file": "reverse1999_concert_zh.tsv",
+        "scope": "reverse-1999",
+        "mode": "reverse1999",
+        "title": "重返未来：1999-音乐会",
+        "sourceName": "[리버스1999] 음악회 같이 보기 - 콘서트 [뭇소리가 거니는 밤] 공식 VOD 공개.ko.zh.srt",
+        "declared": [
+          1099,
+          1,
+          1099
+        ],
+        "signatureMatches": true,
+        "rowCount": 1099,
+        "sha256": "49a0a3950523dbf1ecbcaf870bb1e5dfa54034ae1d5ec98d9d5442c7aef05e74",
+        "headerLines": [
+          "#SIDECAR cues=1099 first=1 last=1099"
+        ]
+      },
+      {
+        "file": "silver_palace_ko_zh_10056_override.tsv",
+        "scope": "silver-palace",
+        "mode": "silver-palace-ko",
+        "title": "白银之城-韩语",
+        "sourceName": "《실버 팰리스》 시작합니다! · 1장 「잿더미 신데렐라」 1편🍓2026.12.15 월_ko.zh_calibrated.srt",
+        "declared": [
+          10056,
+          1,
+          10056
+        ],
+        "signatureMatches": true,
+        "rowCount": 10056,
+        "sha256": "177da4237f0fb79ffd820938d4619ad2fbaa605bb94e73d7a0a4efedd9a64e07",
+        "headerLines": [
+          "#SIDECAR cues=10056 first=1 last=10056"
+        ]
+      },
+      {
+        "file": "tga2026_5805_override.tsv",
+        "scope": "tga-awards",
+        "mode": "tga-awards",
+        "title": "tga2026_5805_override",
+        "sourceName": "",
+        "declared": [
+          5805,
+          1,
+          5805
+        ],
+        "signatureMatches": true,
+        "rowCount": 5805,
+        "sha256": "5d4827e3c7754f3d56100dfc936c49f19aba6448493aed0edbdbdaac971bf5c3",
+        "headerLines": [
+          "#SIDECAR cues=5805 first=1 last=5805"
+        ]
+      },
+      {
+        "file": "wlfmster_arknights_bi_override.tsv",
+        "scope": "arknights",
+        "mode": "bi",
+        "title": "wlfmster",
+        "sourceName": "Why Does Wlfmster Sound Incredible？ (Arknights).zh.srt",
+        "declared": [
+          178,
+          1,
+          178
+        ],
+        "signatureMatches": true,
+        "rowCount": 178,
+        "sha256": "6024c494771d24e6bfa08d49ee7a8123b867afbca5d45215fdcdfa5e90d39737",
+        "headerLines": [
+          "#SIDECAR cues=178 first=1 last=178"
+        ]
+      },
+      {
+        "file": "wuwa_ftw_waking_of_a_world_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "bi",
+        "title": "wuwaftw",
+        "sourceName": "FIRST TIME WATCHING WUTHERING WAVES... HOLY SH＊T NOW I NEED TO PLAY!!_en.zh.srt",
+        "declared": [
+          346,
+          1,
+          346
+        ],
+        "signatureMatches": true,
+        "rowCount": 346,
+        "sha256": "259edcbdd96163f534f9dc8a8127198272ca45b56f818a9ac82cd9f7965b9007",
+        "headerLines": [
+          "#SIDECAR cues=346 first=1 last=346"
+        ]
+      },
+      {
+        "file": "wuwa_hits_music_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuthering",
+        "title": "wuwa_hits_music_bi_override",
+        "sourceName": "",
+        "declared": [
+          48,
+          1,
+          48
+        ],
+        "signatureMatches": true,
+        "rowCount": 48,
+        "sha256": "88f0729eab5dee31f87a204a5db4b276a77696994c66cfde1e367668e201ee96",
+        "headerLines": [
+          "#SIDECAR cues=48 first=1 last=48"
+        ]
+      },
+      {
+        "file": "wuwa_ign_inside_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuwa-ign",
+        "title": "鸣潮-IGN专访reaction",
+        "sourceName": "【二校】I Watched, Inside Wuthering Waves_ How The Game Keeps Evolving.. [Reaction Highl.srt",
+        "declared": [
+          227,
+          1,
+          227
+        ],
+        "signatureMatches": true,
+        "rowCount": 227,
+        "sha256": "f628b6d1112fa156ec278ac145416792d7180cafabd6f882a420a89c58ecb7cf",
+        "headerLines": [
+          "#SIDECAR cues=227 first=1 last=227",
+          "# 鸣潮 IGN 专访 reaction《I Watched, Inside Wuthering Waves: How The Game Keeps Evolving》三校终稿侧车（227 cue）",
+          "# 片源：【二校】…srt（227 cue，中上英下，中文在上/参考行在下），UTF-8 无 BOM、CRLF。",
+          "# 三校：以官方中文逐句复核（分 #1-113 / #114-227 两段合并），净改 39 条中文行；"
+        ]
+      },
+      {
+        "file": "wuwa_pvkan_hiyori_4221_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuthering",
+        "title": "wuwa_pvkan_hiyori_4221_override",
+        "sourceName": "",
+        "declared": [
+          4221,
+          1,
+          4221
+        ],
+        "signatureMatches": true,
+        "rowCount": 4221,
+        "sha256": "d50820fe65a0abb6823b3df2a1aac3772a68e87da42ee1e2a79da45d2a4f6038",
+        "headerLines": [
+          "#SIDECAR cues=4221 first=1 last=4221"
+        ]
+      },
+      {
+        "file": "wuwa_resonator_showcase_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuthering",
+        "title": "wuwa_resonator_showcase_bi_override",
+        "sourceName": "",
+        "declared": [
+          45,
+          3,
+          405
+        ],
+        "signatureMatches": true,
+        "rowCount": 45,
+        "sha256": "4401f3d92dd93275e930b4d78e02d3de9ca11c84052cf0d99bf15f5298a415df",
+        "headerLines": [
+          "#SIDECAR cues=45 first=3 last=405"
+        ]
+      },
+      {
+        "file": "wuwa_showcase_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuwa-showcase",
+        "title": "鸣潮-全角色战斗演示",
+        "sourceName": "【字幕】Wuwa Newbie REACTS to ALL Combat Showcases.en-微软翻译.srt",
+        "declared": [
+          1259,
+          1,
+          1259
+        ],
+        "signatureMatches": true,
+        "rowCount": 1259,
+        "sha256": "bafb31f8a06733c62b339c51680f619944bb3cb1e234cfd739fc677626024e65",
+        "headerLines": [
+          "#SIDECAR cues=1259 first=1 last=1259"
+        ]
+      },
+      {
+        "file": "wuwaall_all_shorts_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "bi",
+        "title": "wuwaall",
+        "sourceName": "【字幕】Star Rail Player REACTS To ALL Wuthering Waves Cinematic Shorts-谷歌翻译.srt",
+        "declared": [
+          636,
+          1,
+          636
+        ],
+        "signatureMatches": true,
+        "rowCount": 636,
+        "sha256": "2db509788bb8c10c862eee2405ea0ddf443743d19acf0a3b3afc3bc5f51a0fd4",
+        "headerLines": [
+          "#SIDECAR cues=636 first=1 last=636"
+        ]
+      },
+      {
+        "file": "ww38_jadealy_main_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "bi",
+        "title": "wuwa38j",
+        "sourceName": "【字幕】I Lost Count of How Many Times I Cried ｜ Wuthering Waves 3.8 Main Quest Reaction.en-谷歌翻译.srt",
+        "declared": [
+          5803,
+          2,
+          6117
+        ],
+        "signatureMatches": true,
+        "rowCount": 5803,
+        "sha256": "d3358140fe333b5bc88111b2774dcf3bebc8360616c3485d383de9335bddb037",
+        "headerLines": [
+          "#SIDECAR cues=5803 first=2 last=6117"
+        ]
+      },
+      {
+        "file": "ww38_lily_main_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "bi",
+        "title": "wuwa38",
+        "sourceName": "【字幕】I Cried So Much... Wuthering Waves 3.8 Main Story Playthrough-微软翻译.srt",
+        "declared": [
+          1314,
+          1,
+          4220
+        ],
+        "signatureMatches": true,
+        "rowCount": 1314,
+        "sha256": "351bb58e1c71dd78bfaba52f318d0798cf6297e907df49e8901dbf9d07a37601",
+        "headerLines": [
+          "#SIDECAR cues=1314 first=1 last=4220"
+        ]
+      },
+      {
+        "file": "ww38b_literally_broke_me_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "bi",
+        "title": "wuwa38b",
+        "sourceName": "【字幕】Wuthering Waves 3.8 literally broke me..en-微软翻译.srt",
+        "declared": [
+          7045,
+          1,
+          7045
+        ],
+        "signatureMatches": true,
+        "rowCount": 7045,
+        "sha256": "29e3f85d54152da153877989388af9acd14e0b5a2a25490cb1a1f41a3d315e8a",
+        "headerLines": [
+          "#SIDECAR cues=7045 first=1 last=7045"
+        ]
+      },
+      {
+        "file": "ww38g_traumatizing_gigguk_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "bi",
+        "title": "wuwa38g",
+        "sourceName": "【字幕】Kuro Games Keeps Traumatizing Gigguk.en-微软翻译.srt",
+        "declared": [
+          620,
+          1,
+          620
+        ],
+        "signatureMatches": true,
+        "rowCount": 620,
+        "sha256": "db5bf56804fca7ce87547fd3145bd46009469d43c803c5d7b625e54b6389306b",
+        "headerLines": [
+          "#SIDECAR cues=620 first=1 last=620"
+        ]
+      },
+      {
+        "file": "ww38garnt_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuthering",
+        "title": "ww38garnt_bi_override",
+        "sourceName": "",
+        "declared": [
+          70,
+          206,
+          6536
+        ],
+        "signatureMatches": true,
+        "rowCount": 70,
+        "sha256": "633ddb31893595b4bcfd2e4b45078d6cebf76c3de508aa4df20bd8e446c80eda",
+        "headerLines": []
+      },
+      {
+        "file": "ww38h_lily_happy_ending_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "bi",
+        "title": "wuwa38h",
+        "sourceName": "【字幕】A HAPPY ENDING？! 3.8 Lily Main Story Quest FINALE REACTION ｜ Wuthering Waves.en-微软翻译.srt",
+        "declared": [
+          2534,
+          1,
+          2534
+        ],
+        "signatureMatches": true,
+        "rowCount": 2534,
+        "sha256": "f81372756997fbb3be4f634d75e9a6ba4090d9bd7a370d003e336ab1f1cb8b77",
+        "headerLines": [
+          "#SIDECAR cues=2534 first=1 last=2534"
+        ]
+      },
+      {
+        "file": "ww38lb_life_blooms_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "bi",
+        "title": "wuwa38lb",
+        "sourceName": "【字幕】How_is_Lilys_Theme_This_GOOD_Wuthering_Waves_-_Where_Life_Blooms_en_auto-谷歌翻译.srt",
+        "declared": [
+          221,
+          1,
+          221
+        ],
+        "signatureMatches": true,
+        "rowCount": 221,
+        "sha256": "dd28aa3d132436e663c45c0d3e3432e032db2402ac731c8ca57bfb8c81e143fe",
+        "headerLines": [
+          "#SIDECAR cues=221 first=1 last=221"
+        ]
+      },
+      {
+        "file": "ww38lily_ko_zh.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuwa-ko",
+        "title": "wuwa38lilyko",
+        "sourceName": "[2026.11.20] 역대급 또대급 고점 ｜ 명조 3.8 4장 5막 릴리 스토리 + 가챠.ko-orig.zh.srt",
+        "declared": [
+          8934,
+          1,
+          8934
+        ],
+        "signatureMatches": true,
+        "rowCount": 8934,
+        "sha256": "b21119e2335c9139e3bc1e2da68d53b9af02fbe5f717a7a3c076c678982b3eb1",
+        "headerLines": [
+          "#SIDECAR cues=8934 first=1 last=8934"
+        ]
+      },
+      {
+        "file": "ww38ly_ko_zh.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuwa-38ly",
+        "title": "鸣潮-3.8利亚姆韩语",
+        "sourceName": "리암한테 폭행당하기ㅣ명조 3.8 릴리 스토리 반응 wuwa 3.8 Lily reaction_ko.zh.srt",
+        "declared": [
+          202,
+          1,
+          202
+        ],
+        "signatureMatches": true,
+        "rowCount": 202,
+        "sha256": "99a2a361c104973a92b4a54c357a1c7364c05005fe7ec0d0992d77f74ffedf57",
+        "headerLines": [
+          "#SIDECAR cues=202 first=1 last=202"
+        ]
+      },
+      {
+        "file": "ww38s_streamers_lily_arc_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "bi",
+        "title": "wuwa38s",
+        "sourceName": "【字幕】Streamers Reaction To The Lily Arc.en-谷歌翻译.srt",
+        "declared": [
+          628,
+          1,
+          628
+        ],
+        "signatureMatches": true,
+        "rowCount": 628,
+        "sha256": "321532ab2faed48d5c5b96e0d760c48bd600ebceea74568cd9313681226e3fbe",
+        "headerLines": [
+          "#SIDECAR cues=628 first=1 last=628"
+        ]
+      },
+      {
+        "file": "ww38tell_great_story_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuthering",
+        "title": "ww38tell_great_story_bi_override",
+        "sourceName": "",
+        "declared": [
+          445,
+          1,
+          445
+        ],
+        "signatureMatches": true,
+        "rowCount": 445,
+        "sha256": "08c9738988f78f21efbad3dc026b8f77aa3c823b9b79a235d9ca8faee2885b9d",
+        "headerLines": []
+      },
+      {
+        "file": "ww40_anna_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuwa-40anna",
+        "title": "鸣潮-4.0安娜直播reaction",
+        "sourceName": "【一校】4.0 WUWA PATCH - Anna Viewer Pulls, New Federation, and More! _ Wuthering Waves.srt",
+        "declared": [
+          6556,
+          1,
+          6556
+        ],
+        "signatureMatches": true,
+        "rowCount": 6556,
+        "sha256": "74b2bd5323e4e172afbd4bcbfbddc9011b304011c51714c4deb56b109efc86bf",
+        "headerLines": [
+          "#SIDECAR cues=6556 first=1 last=6556",
+          "# 鸣潮 4.0《4.0 WUWA PATCH - Anna Viewer Pulls, New Federation, and More!》二校终稿侧车（6556 cue）",
+          "# 片源：英语 ASR + 一校双语（中文在上/英文参考在下），UTF-8 无 BOM、CRLF。",
+          "# 二校：以官方中文逐段复核，净改 818 条中文行；仅改中文行，时间轴/序号/英文参考行零改动。"
+        ]
+      },
+      {
+        "file": "ww40_changes_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuwa-40changes",
+        "title": "鸣潮-4.0ChangesEverything reaction",
+        "sourceName": "【二校】Wuthering Waves 4.0 Changes EVERYTHING.srt",
+        "declared": [
+          8287,
+          1,
+          8287
+        ],
+        "signatureMatches": true,
+        "rowCount": 8287,
+        "sha256": "7fcd5d9a3c7b3c1d33278d971f7412409b99c441b92d02d5f6cb424d24cee9ea",
+        "headerLines": [
+          "#SIDECAR cues=8287 first=1 last=8287",
+          "# 鸣潮 4.0《Wuthering Waves 4.0 Changes EVERYTHING》三校终稿侧车（8287 cue）",
+          "# 片源：英语 ASR + 二校双语（中文在上/英文参考行在下），UTF-8 无 BOM、CRLF。",
+          "# 三校：以官方中文版本逐句复核，仅改中文行；序号/时间轴/英文参考行/空行零改动。"
+        ]
+      },
+      {
+        "file": "ww40_cried_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuwa-40cried",
+        "title": "鸣潮-4.0主线第2部分reaction",
+        "sourceName": "【二校】I CRIED... REALLY HARD _ Wuthering Waves 4.0 Main Story Quest Part 2 REACTION.srt",
+        "declared": [
+          3751,
+          1,
+          3751
+        ],
+        "signatureMatches": true,
+        "rowCount": 3751,
+        "sha256": "787bf75fbad83000ce52b92c6aaee962d58533c543b63e9e930afcf8048547fc",
+        "headerLines": [
+          "#SIDECAR cues=3751 first=1 last=3751",
+          "# 鸣潮 4.0《I CRIED... REALLY HARD Wuthering Waves 4.0 Main Story Quest Part 2 REACTION》三校终稿侧车（3751 cue）",
+          "# 片源：英语 ASR + 二校双语（中文在上/英文参考行在下），UTF-8 无 BOM、CRLF。",
+          "# 三校：以 4.0 官方中文口径逐句复核，净改 81 条中文行；序号/时间轴/英文参考行/空行零改动。"
+        ]
+      },
+      {
+        "file": "ww40_drip_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "bi",
+        "title": "wuwa40",
+        "sourceName": "【字幕】AN INSANE NEW CAST!？ Xlice Reacts to Wuthering Waves Version 4.X Drip Marketing.en-微软翻译.srt",
+        "declared": [
+          732,
+          1,
+          732
+        ],
+        "signatureMatches": true,
+        "rowCount": 732,
+        "sha256": "b39657dce62a7c784693869af1b81fb347bbabd8f58e9b42a770228c464baa33",
+        "headerLines": [
+          "#SIDECAR cues=732 first=1 last=732",
+          "# 鸣潮 4.0 前瞻 Drip Marketing / Xlice reaction（732 cue）逐 cue 终稿",
+          "# 格式：序号<TAB>校准后中文整行；官方依据见 bilingual.py 2026-11-19 段与《校准报告-r2.md》"
+        ]
+      },
+      {
+        "file": "ww40_heart_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuwa-40heart",
+        "title": "鸣潮-4.0沙多里斯主题曲reaction",
+        "sourceName": "【二校】Music Composer Reacts - A Silent Heartbeat for You (Wuthering Waves 4.0).srt",
+        "declared": [
+          214,
+          1,
+          214
+        ],
+        "signatureMatches": true,
+        "rowCount": 214,
+        "sha256": "e053127bbda356b49e04ff77b7942217ab2ef475f6e7bd61f3ceeacae263ce49",
+        "headerLines": [
+          "#SIDECAR cues=214 first=1 last=214",
+          "# 鸣潮 4.0 沙多里斯主题曲《予你无言的心跳》作曲家 reaction 三校终稿侧车（214 cue）",
+          "# 片源：英语 ASR + 二校双语（中文在上/英文参考行在下），UTF-8 无 BOM、CRLF。",
+          "# 三校：以《予你无言的心跳》官方中译（鸣潮先约电台/网易云官方歌词）逐句复核，仅改中文行；"
+        ]
+      },
+      {
+        "file": "ww40_here_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuwa-40here",
+        "title": "鸣潮-4.0HERE WE GO reaction",
+        "sourceName": "【二校】HERE WE GO! WUTHERING WAVES 4.0 IS HERE.srt",
+        "declared": [
+          1645,
+          1,
+          1645
+        ],
+        "signatureMatches": true,
+        "rowCount": 1645,
+        "sha256": "a1d91df690900dec13a5fab2ab4431b8990b6858f88cb89282cb0fa1d6c263e9",
+        "headerLines": [
+          "#SIDECAR cues=1645 first=1 last=1645",
+          "# 鸣潮 4.0《HERE WE GO! WUTHERING WAVES 4.0 IS HERE》三校终稿侧车（1645 cue）",
+          "# 片源：英语 ASR + 二校双语（中文在上/英文参考行在下），UTF-8 无 BOM、CRLF。",
+          "# 三校：以官方中文版本逐句复核，仅改中文行；序号/时间轴/英文参考行/空行零改动。"
+        ]
+      },
+      {
+        "file": "ww40_hwth_reaction_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuthering",
+        "title": "ww40_hwth_reaction_bi_override",
+        "sourceName": "",
+        "declared": [
+          295,
+          1,
+          295
+        ],
+        "signatureMatches": true,
+        "rowCount": 295,
+        "sha256": "f48228a86ebe7cea08d28ab051d813fa580aa78f38c0686dc23f2b497dee061c",
+        "headerLines": [
+          "# 鸣潮 4.0《KURO WHAT THE HELL?!》Reaction 片（295 cue）二校终稿侧车",
+          "# 格式：序号<TAB>校准后中文整行；官方依据见 subtitle_calib_merged.py 2026-11-21 段",
+          "# cues=295"
+        ]
+      },
+      {
+        "file": "ww40_yehaw_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuwa-40yehaw",
+        "title": "鸣潮-4.0YEE-HAW reaction",
+        "sourceName": "【二校】WUTHERING WAVES 4.0 IS HERE! YEE-HAW!! 【Wuthering Waves 4.0】.srt",
+        "declared": [
+          3244,
+          1,
+          3244
+        ],
+        "signatureMatches": true,
+        "rowCount": 3244,
+        "sha256": "221b440f0a844619acfbf1a80b61300e47f9494bab1c552e8fec8f55f5677f20",
+        "headerLines": [
+          "#SIDECAR cues=3244 first=1 last=3244",
+          "# 鸣潮 4.0《WUTHERING WAVES 4.0 IS HERE! YEE-HAW!!》二次校准（三校）终稿侧车（3244 cue）",
+          "# 片源：英语 ASR + 二校双语（中文在上/英文参考行在下），UTF-8 无 BOM、CRLF。",
+          "# 三校：以官方中文版本（4.0「归于暮乡的旧痂」/「永明的烬焰」/主线与区域名）逐句复核，仅改中文行；序号/时间轴/英文参考行/空行零改动。"
+        ]
+      },
+      {
+        "file": "ww40anim_insane_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuwa-40anim",
+        "title": "鸣潮-4.0IGN实机reaction",
+        "sourceName": "【字幕】INSANE ANIMATIONS？!？!!!!! 4.0 Gameplay Reveal REACTION ｜ Wuthering Waves.en-谷歌翻译.srt",
+        "declared": [
+          262,
+          1,
+          262
+        ],
+        "signatureMatches": true,
+        "rowCount": 262,
+        "sha256": "03846202d8ad7681c0ca54315cf47773bcb2b5c0014457989d38b4a83938137a",
+        "headerLines": [
+          "#SIDECAR cues=262 first=1 last=262",
+          "# 鸣潮 4.0「永明的烬焰」IGN 实机英文 reaction 片（262 cue）二校终稿侧车",
+          "# 官方依据：4.0 年度篇章「永明的烬焰」/ 新联邦 / 安娜 / 露希尔 / 音感仪 /",
+          "#   共鸣解放 / 深海模式（Underwater mode 官方=深海模式）/ 陆·赫斯（Luke Herson）。"
+        ]
+      },
+      {
+        "file": "ww40full_main_ko_zh.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuthering",
+        "title": "ww40full_main_ko_zh",
+        "sourceName": "",
+        "declared": [
+          2371,
+          1,
+          2371
+        ],
+        "signatureMatches": true,
+        "rowCount": 2371,
+        "sha256": "3eba174ee4201327d8a2d1d8770a542bba1b85605f04ffd15ed75b864d579376",
+        "headerLines": [
+          "#SIDECAR cues=2371 first=1 last=2371",
+          "# 鸣潮 4.0 主线第 1 部分《노을빛에 다시 타오르는 지난날》全集 韩语直播 二校→三校 终稿侧车（2371 cue，韩语原声·中上韩下）",
+          "# 片源：【二校】…srt（2371 cue，四行式：序号/时间轴/中文/韩语，UTF-8 无 BOM、CRLF）→ 写入：【三校】同名 srt",
+          "# 三校：以官方中文（4.0 主线第一部：序幕+锈骨的挽歌等，1946 条官方中韩对照）逐句复核名词漏校/漏译/ASR 误译，净改 480 条中文行；"
+        ]
+      },
+      {
+        "file": "ww40ign_ign_preview_zh.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuwa-40ign",
+        "title": "鸣潮-4.0IGN",
+        "sourceName": "【字幕】명조 초대박 공식 유출 떴다 ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ.ko-微软翻译.calib.srt",
+        "declared": [
+          162,
+          1,
+          162
+        ],
+        "signatureMatches": true,
+        "rowCount": 162,
+        "sha256": "ab8f6358b8a167c4aa1a4f27132f1ebeb7e30fa123c4f21847971d494a28e544",
+        "headerLines": [
+          "#SIDECAR cues=162 first=1 last=162",
+          "# 2026-11-21 《鸣潮》4.0「永明的烬焰」IGN 实机演示 · 韩语反应片 · 二次人工校准终稿",
+          "# 162 cue，序号<TAB>中文终稿；仅供 subtitle_calib_merged.py --wuwa40ign 逐 cue 整行覆盖"
+        ]
+      },
+      {
+        "file": "ww40ja_preview_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuwa-ja",
+        "title": "wuwa40ja",
+        "sourceName": "【字幕】【鳴潮】Ver4.0先行映像がぶっ飛んでる【Wuthering Waves】.ja-微软翻译.srt",
+        "declared": [
+          1184,
+          1,
+          1194
+        ],
+        "signatureMatches": true,
+        "rowCount": 1184,
+        "sha256": "042229d3d494e4fa50a5618c48eabcb4c2c20554f55f778cb50bbfdd89321ede",
+        "headerLines": [
+          "#SIDECAR cues=1184 first=1 last=1194"
+        ]
+      },
+      {
+        "file": "ww40ko_newfed_pv_zh.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuwa-40ko",
+        "title": "鸣潮-4.0韩语",
+        "sourceName": "【字幕】[명조] 신연방 신규 캐릭터 대거 공개!「프로메우스의 품에 깃들어」PV 분석 & 캐릭터 쇼츠 감상.ko-微软翻译.srt",
+        "declared": [
+          349,
+          1,
+          349
+        ],
+        "signatureMatches": true,
+        "rowCount": 349,
+        "sha256": "5a235205474fb48aa38bf4714332a25fadf6ad0f2e5584ad20b9afe4faac18f0",
+        "headerLines": [
+          "#SIDECAR cues=349 first=1 last=349",
+          "# 2026-11-19 《鸣潮》4.0 新联邦 PV 韩语反应片 · 二次人工校准终稿",
+          "# 349 cue，序号<TAB>中文终稿；仅供 subtitle_calib_merged.py --wuwa40ko 逐 cue 整行覆盖"
+        ]
+      },
+      {
+        "file": "ww40kr_broadcast_360_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuthering",
+        "title": "ww40kr_broadcast_360_override",
+        "sourceName": "",
+        "declared": [
+          360,
+          1,
+          360
+        ],
+        "signatureMatches": true,
+        "rowCount": 360,
+        "sha256": "bae72075ec079c814939eb58e46332d63add64fec8b03b4991834de37d04db80",
+        "headerLines": [
+          "#SIDECAR cues=360 first=1 last=360"
+        ]
+      },
+      {
+        "file": "ww40leak_ign_newfed_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuthering",
+        "title": "ww40leak_ign_newfed_bi_override",
+        "sourceName": "",
+        "declared": [
+          211,
+          1,
+          211
+        ],
+        "signatureMatches": true,
+        "rowCount": 211,
+        "sha256": "282b3ff26ec717b4b9d2e322b62af233f8959004953d8ed90769eb86ac44bab1",
+        "headerLines": []
+      },
+      {
+        "file": "ww40main_ko_part1_zh.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuthering",
+        "title": "ww40main_ko_part1_zh",
+        "sourceName": "",
+        "declared": [
+          11344,
+          1,
+          11344
+        ],
+        "signatureMatches": true,
+        "rowCount": 11344,
+        "sha256": "9c07e983b975fe11b8b370a01c16717c63abbabbb2de50ded2edc362efec23c0",
+        "headerLines": [
+          "#SIDECAR cues=11344 first=1 last=11344",
+          "# 鸣潮 4.0 主线第 1 部分《노을빛에 다시 타오르는 지난날》二校终稿侧车（11344 cue，韩语原声·中上韩下）",
+          "# 片源：…-_ko_auto.zh_第1部分.calib.srt（一校产物）；写入：【二校】同名 srt",
+          "# 口径：官方 4.0 剧情文本 1946 条 + 官方术语 316 条（data/refs/ww40_main_ko_part1_terms.tsv）；一校净改 2096 条中文行"
+        ]
+      },
+      {
+        "file": "ww40main_ko_part2_zh.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuwa-40main2",
+        "title": "鸣潮-4.0主线第2部分韩语",
+        "sourceName": "[26.12.22.] 명조 4.0 메인 스토리 ｜ 조수 임무 5장 서막부터「노을빛에 다시 타오르는 지난날」- 매드라이프 다시보기-_ko_auto.zh_第2部分.srt",
+        "declared": [
+          1128,
+          1,
+          1128
+        ],
+        "signatureMatches": true,
+        "rowCount": 1128,
+        "sha256": "6c307057eeb8111e0e1d1b09c460044e01e2d620234f54d5a7277062406e4a33",
+        "headerLines": [
+          "#SIDECAR cues=1128 first=1 last=1128",
+          "# 鸣潮 4.0 主线第 2 部分《노을빛에 다시 타오르는 지난날》二校终稿侧车（1128 cue，韩语原声·中上韩下）",
+          "# 片源：…-_ko_auto.zh_第2部分.srt；写入：【二校】同名 srt（一校【精校】→二校分段逐句复核净改 33 条）",
+          "# 口径：4.0 版本内容说明（mc.kurogames.com/main/news/detail/6045）+ 官方术语库 316 条 + 瑝览类书 4.0 剧情中韩对照 + 《未尽之曲》官方对白；仅改中文行，序号/时间轴/韩语原行零改动"
+        ]
+      },
+      {
+        "file": "ww40off_newfed_official_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuthering",
+        "title": "ww40off_newfed_official_bi_override",
+        "sourceName": "",
+        "declared": [
+          240,
+          1,
+          240
+        ],
+        "signatureMatches": true,
+        "rowCount": 240,
+        "sha256": "16dcf528c3102769589431d85a903d8a785f4cea63b3914b94b281d0856b69ba",
+        "headerLines": []
+      },
+      {
+        "file": "ww40pv_myeongtteok_zh.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuthering",
+        "title": "ww40pv_myeongtteok_zh",
+        "sourceName": "",
+        "declared": [
+          26,
+          1,
+          26
+        ],
+        "signatureMatches": true,
+        "rowCount": 26,
+        "sha256": "15dd6e7ebc4682936a3897574aad577e9e2cc12a36a61ce7c8b2f774da6c7dc5",
+        "headerLines": [
+          "# 2026-11-21 《鸣潮》4.0「永明的烬焰」명떡 新联邦实机短片（26 cue）· 二次人工校准终稿",
+          "# 源：YouTube 명떡 频道 https://www.youtube.com/watch?v=-stAFtZkzM4 （日语配音 + 画面官方日文字幕，韩语 ASR 空耳 + 微软翻译）",
+          "# 校准依据：画面内嵌官方日文字幕逐帧取证 + 4.0 官方中文术语（安娜/露希尔/新联邦/隧铠/共鸣解放/欲染血壑/执念之棘）",
+          "# 仅供 subtitle_calib_merged.py --wuwa40pv 逐 cue 整行覆盖；序号<TAB>中文终稿"
+        ]
+      },
+      {
+        "file": "ww40pv_newfed_pv_ko_zh.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuwa-40pv",
+        "title": "鸣潮-4.0新地区PV",
+        "sourceName": "【字幕】[명조] 누가 탈것을 아이언맨을 내주나요？!？! ｜ 신규 지역 PV, 신캐 쇼츠, 공식 유출 4.0 신캐릭터 선행 플레이 영상 같이보기.ko-微软翻译.srt",
+        "declared": [
+          951,
+          1,
+          951
+        ],
+        "signatureMatches": true,
+        "rowCount": 951,
+        "sha256": "d5c87c438ec067d7af46fb404c11c572ac98c10c75c1e6eec13f173d943cf938",
+        "headerLines": [
+          "#SIDECAR cues=951 first=1 last=951",
+          "# 2026-11-23 《鸣潮》4.0「永明的烬焰」新地区 PV/新角色实机 韩语反应片 · 二次人工校准终稿",
+          "# 951 cue，序号<TAB>中文终稿；仅供 subtitle_calib_merged.py --wuwa40pv 逐 cue 整行覆盖"
+        ]
+      },
+      {
+        "file": "ww40reveal_newfed_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuwa-40reveal",
+        "title": "鸣潮-4.0新联邦实机",
+        "sourceName": "【字幕】They REVEALED New Federation Gameplay For Wuthering Waves!.en-微软翻译.srt",
+        "declared": [
+          251,
+          1,
+          251
+        ],
+        "signatureMatches": true,
+        "rowCount": 251,
+        "sha256": "d7eeef992ff3d4759fd718da8154abdaf966845738faf3bf6cbc6e808472b1b5",
+        "headerLines": [
+          "#SIDECAR cues=251 first=1 last=251",
+          "# 鸣潮 4.0《They REVEALED New Federation Gameplay For Wuthering Waves!》二校终稿侧车",
+          "# 格式：序号<TAB>校准后中文整行；官方依据见 subtitle_calib_merged.py 2026-11-24 段",
+          "# cues=251"
+        ]
+      },
+      {
+        "file": "ww40sp_preview_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuwa-40sp",
+        "title": "鸣潮-4.0前瞻通讯",
+        "sourceName": "THE BEST PATCH YET？! ｜ Wuthering Waves Version 4.0 Preview Special Broadcast REACTION.zh.srt",
+        "declared": [
+          1236,
+          1,
+          1236
+        ],
+        "signatureMatches": true,
+        "rowCount": 1236,
+        "sha256": "53d641b97660dd10d040f5d3bc4747083179514205811be8c7e662bf469bb805",
+        "headerLines": []
+      },
+      {
+        "file": "ww40vs_genshin_vs_wuwa_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "wuwa-40vs",
+        "title": "鸣潮-4.0对原神论战",
+        "sourceName": "【字幕】Genshin Vs Wuwa OFFICIALLY Dies With The New Fed And A New Era OF Gacha Discourse BEGINS.en-谷歌翻译.srt",
+        "declared": [
+          339,
+          1,
+          339
+        ],
+        "signatureMatches": true,
+        "rowCount": 339,
+        "sha256": "3f9195c24b4532b3db4e76db003611b1ba94271e08d68b5920b50ca5201bede5",
+        "headerLines": [
+          "#SIDECAR cues=339 first=1 last=339",
+          "# Genshin Vs Wuwa 论战片 二校终稿侧车（339 cue，英语 ASR + 谷歌翻译双语）",
+          "# 官方译名依据：原神/鸣潮/白银之城/新联邦/拉海洛/黎那汐塔/库洛游戏/米哈游",
+          "# 二校净改 #35/#38/#63/#303；格式：序号<TAB>校准后中文整行"
+        ]
+      },
+      {
+        "file": "ww_bqt_song_95_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "bi",
+        "title": "bqt",
+        "sourceName": "A Song for Lily - A Bouquet for Tomorrow - Acoustic Guitar Cover_en.zh.srt",
+        "declared": [
+          95,
+          1,
+          95
+        ],
+        "signatureMatches": true,
+        "rowCount": 95,
+        "sha256": "b09bee0d64d8ce0a88a82842a9c96949a9ec31854700866c50390ed0744806f2",
+        "headerLines": [
+          "#SIDECAR cues=95 first=1 last=95"
+        ]
+      },
+      {
+        "file": "ww_lily_future_bouquets_192_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "bi",
+        "title": "lilyep",
+        "sourceName": "Music Composer Reacts - A Future Woven from Bouquets ｜ Lily (Wuthering Waves)_en.zh.srt",
+        "declared": [
+          192,
+          1,
+          192
+        ],
+        "signatureMatches": true,
+        "rowCount": 192,
+        "sha256": "5ee9222cc53e46b2a179d7d5f80d98530c4b50a196cc47071691186f2a2a77b8",
+        "headerLines": [
+          "#SIDECAR cues=192 first=1 last=192"
+        ]
+      },
+      {
+        "file": "ww_lily_grace_145_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "bi",
+        "title": "lilygrace",
+        "sourceName": "【二校】Music Composer Reacts - Grace _ Lily (Wuthering Waves).srt",
+        "declared": [
+          145,
+          1,
+          145
+        ],
+        "signatureMatches": true,
+        "rowCount": 145,
+        "sha256": "76db1443ff0bd155b346673b6e8ce9ee2cb01f2ddcb885b104252fd924dcf930",
+        "headerLines": [
+          "#SIDECAR cues=145 first=1 last=145"
+        ]
+      },
+      {
+        "file": "ww_solaris_bi_override.tsv",
+        "scope": "wuthering-waves",
+        "mode": "bi",
+        "title": "wuwasol",
+        "sourceName": "【中文精校】I Didn't Expect The Wuthering Waves Dating Simulator to be THIS GOOD!.srt",
+        "declared": [
+          1407,
+          1,
+          1407
+        ],
+        "signatureMatches": true,
+        "rowCount": 1407,
+        "sha256": "0224ca8fd8c4a9ab6775b055be46499a5c588dca06b50b9d129bfb41e09a9d17",
+        "headerLines": [
+          "#SIDECAR cues=1407 first=1 last=1407"
+        ]
+      },
+      {
+        "file": "wwm_wherewindsmeet_bi_override.tsv",
+        "scope": "where-winds-meet",
+        "mode": "where",
+        "title": "wwm_wherewindsmeet_bi_override",
+        "sourceName": "",
+        "declared": [
+          343,
+          1,
+          343
+        ],
+        "signatureMatches": true,
+        "rowCount": 343,
+        "sha256": "09a2287651ef6a42bcf8d670e36f07d59cb63f30cfecbd824d9da9c725965e3b",
+        "headerLines": []
+      }
+    ]
+  },
+  "wikiPlanned": {
+    "pages": 235,
+    "chars": 237015,
+    "pagesByScope": {
+      "arknights": 39,
+      "bnb": 3,
+      "endfield": 37,
+      "ff14": 1,
+      "ff14-rs": 1,
+      "gacha-mix": 2,
+      "girls-frontline-2": 3,
+      "honkai-star-rail": 5,
+      "limbus-company": 9,
+      "morimens": 2,
+      "multi-game-ost": 1,
+      "pbz": 12,
+      "pgr": 23,
+      "pokemon": 1,
+      "react": 6,
+      "reverse-1999": 3,
+      "silver-palace": 3,
+      "ssv": 1,
+      "tga-awards": 2,
+      "where-winds-meet": 2,
+      "wuthering-waves": 76,
+      "zh-only": 1,
+      "league-of-legends": 1,
+      "project/hermes-calib": 1
+    }
+  },
+  "pretrainSidecarOnlyCount": 8
+}

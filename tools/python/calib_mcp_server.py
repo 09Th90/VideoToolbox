@@ -454,12 +454,13 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "kb_lookup",
-        "description": "查询校准库（kb/calib/**/calib.sqlite 错形→正形词条，按 mode 优先查对应 scope 库，并合并 calib_sync_kb_base.json；含权威实体 en/aliases 与参考行确定性预扫）；未配置时返回空结果，不伪造。查游戏知识请用 wiki_search/wiki_get。",
+        "description": "查询校准库（kb/calib/**/calib.sqlite 错形→正形词条，按 mode 或可选 scope 查对应 scope 库，scope='all' 跨全部 scope，并合并 calib_sync_kb_base.json；含权威实体 en/aliases 与参考行确定性预扫）；可选 sidecar 参数按侧车文件名/cue 序号/文本查询历史整行终稿参考（kb/sidecars/<scope>.sqlite）。查游戏知识请用 wiki_search/wiki_get。",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "query": {"type": "string"},
                 "mode": {"type": "string"},
+                "scope": {"type": "string"},
                 "limit": {"type": "integer"},
                 "queries": {"type": "array", "items": {"type": "string"}, "maxItems": 120},
                 "refs": {
@@ -472,6 +473,16 @@ TOOLS: list[dict[str, Any]] = [
                     },
                 },
                 "prescanLimit": {"type": "integer"},
+                "sidecar": {
+                    "type": "object",
+                    "properties": {
+                        "file": {"type": "string"},
+                        "cueIndexes": {"type": "array", "items": {"type": "integer"}, "maxItems": 500},
+                        "text": {"type": "string"},
+                        "limit": {"type": "integer"},
+                    },
+                    "additionalProperties": False,
+                },
             },
             "required": ["query"],
             "additionalProperties": False,

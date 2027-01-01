@@ -41,6 +41,7 @@ if str(_TOOLS_PY) not in sys.path:
 
 import calib_kb_sqlite as kb_sqlite  # noqa: E402
 import calib_library as lib  # noqa: E402
+import calib_sidecar_store as sstore  # noqa: E402
 import calib_wiki as wiki  # noqa: E402
 
 
@@ -104,6 +105,7 @@ def _stats_payload(root: Path | None) -> dict[str, Any]:
         "libraryRoot": str(lib.library_root(root)),
         "calib": calib,
         "wiki": wiki_stats,
+        "sidecars": sstore.stats(root),
         "scopes": lib.all_scopes(root),
     }
 
@@ -142,6 +144,11 @@ def cmd_stats(args: argparse.Namespace) -> int:
         print(f"wiki: pages={w['pages']} chars={w['chars']}")
         for sc, info in w["scopes"].items():
             print(f"  - {sc}: {info['pages']} 篇 / {info['chars']} 字")
+        s = payload.get("sidecars") or {}
+        if s.get("fileCount"):
+            print(f"sidecars: files={s['fileCount']} rows={s['rowCount']} dbs={len(s['scopes'])}")
+            for row in s["scopes"]:
+                print(f"  - {row['scope']}（{row['name']}）: {row['files']} 份 / {row['rows']} 行")
     return 0
 
 
@@ -200,6 +207,11 @@ def cmd_verify(args: argparse.Namespace) -> int:
                 conn.close()
         except Exception as exc:  # noqa: BLE001
             errors.append(f"{scope} calib.sqlite 读取失败：{exc}")
+    # 侧车归档库
+    sst = sstore.stats(root)
+    errors.extend(sstore.verify_errors(root))
+    if sst["fileCount"]:
+        checks.append(f"侧车归档库: {len(sst['scopes'])} 个 SQLite / {sst['fileCount']} 份侧车 / {sst['rowCount']} 行")
     # 知识库
     for sc in lib.discover_wiki_scopes(root):
         res = wiki.verify_scope_index(sc, root)
@@ -232,6 +244,14 @@ def cmd_reindex(args: argparse.Namespace) -> int:
     return 0
 
 
+def _hash_tree(base: Path) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for p in sorted(base.rglob("*")):
+        if p.is_file() and p.suffix not in (".wal", ".shm"):
+            out[p.relative_to(base).as_posix()] = kb_sqlite.hashlib.sha256(p.read_bytes()).hexdigest()
+    return out
+
+
 def cmd_backup(args: argparse.Namespace) -> int:
     root = _root(args)
     base = lib.repo_root(root)
@@ -250,8 +270,17 @@ def cmd_backup(args: argparse.Namespace) -> int:
         target = dest / "kb"
         if target.exists():
             shutil.rmtree(target)
-        shutil.copytree(kb_dir, target)
-    _out({"ok": True, "out": str(dest)})
+        shutil.copytree(kb_dir, target, ignore=shutil.ignore_patterns("*.sqlite-wal", "*.sqlite-shm"))
+    hashes = {
+        "subtitle_learned_kb.json": kb_sqlite.hashlib.sha256((dest / "subtitle_learned_kb.json").read_bytes()).hexdigest() if (dest / "subtitle_learned_kb.json").is_file() else "",
+        "library-manifest.json": kb_sqlite.hashlib.sha256((dest / "library-manifest.json").read_bytes()).hexdigest() if (dest / "library-manifest.json").is_file() else "",
+        "kb": _hash_tree(dest / "kb") if (dest / "kb").is_dir() else {},
+    }
+    (dest / "dual-backup-manifest.json").write_text(
+        json.dumps({"format": "dual-library-v1", "createdAt": kb_sqlite.now_iso(), "sha256": hashes}, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    _out({"ok": True, "format": "dual-library-v1", "out": str(dest)})
     return 0
 
 
@@ -262,13 +291,47 @@ def cmd_restore(args: argparse.Namespace) -> int:
         raise SystemExit("restore 需要 --from DIR")
     src = Path(args.from_dir).resolve()
     if not args.yes:
-        print("restore 会覆盖根 subtitle_learned_kb.json、data/calib_kb.sqlite、tools/library-manifest.json 并删除 kb/；确认请加 --yes")
+        print("restore 会用备份覆盖 kb/、根 subtitle_learned_kb.json 与 tools/library-manifest.json（或恢复 pre-kb-split 旧单库）；确认请加 --yes")
         return 2
+    # New dual-library backup format (mutually inverse with cmd_backup above).
+    if (src / "kb").is_dir():
+        meta_p = src / "dual-backup-manifest.json"
+        if meta_p.is_file():
+            meta = json.loads(meta_p.read_text(encoding="utf-8"))
+            exp_hashes = (meta.get("sha256") or {}).get("kb") or {}
+            cur_hashes = _hash_tree(src / "kb")
+            for rel, h in exp_hashes.items():
+                if cur_hashes.get(rel) != h:
+                    raise SystemExit(f"备份完整性校验失败：kb/{rel} sha256 不符")
+        kb_dir = lib.library_root(root)
+        kb_dir.parent.mkdir(parents=True, exist_ok=True)
+        staging = kb_dir.parent / f".kb-restore-{os.getpid()}"
+        old_dir = kb_dir.parent / f".kb-old-{os.getpid()}"
+        if staging.exists():
+            shutil.rmtree(staging)
+        shutil.copytree(src / "kb", staging, ignore=shutil.ignore_patterns("*.sqlite-wal", "*.sqlite-shm"))
+        if kb_dir.exists():
+            if old_dir.exists():
+                shutil.rmtree(old_dir)
+            os.replace(str(kb_dir), str(old_dir))
+        os.replace(str(staging), str(kb_dir))
+        if old_dir.exists():
+            shutil.rmtree(old_dir, ignore_errors=True)
+        if (src / "subtitle_learned_kb.json").is_file():
+            shutil.copy2(src / "subtitle_learned_kb.json", lib.root_json_path(root))
+        if (src / "library-manifest.json").is_file():
+            m_dst = base / "tools" / "library-manifest.json"
+            m_dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src / "library-manifest.json", m_dst)
+        _out({"ok": True, "format": "dual-library-v1", "restoredFrom": str(src), "kb": str(kb_dir)})
+        return 0
+
+    # Legacy pre-kb-split backup format
     kb_json = src / "subtitle_learned_kb.json"
     kb_db = src / "calib_kb.sqlite"
     manifest = src / "library-manifest.json"
     if not kb_json.is_file() or not kb_db.is_file():
-        raise SystemExit(f"备份目录缺少 subtitle_learned_kb.json 或 calib_kb.sqlite：{src}")
+        raise SystemExit(f"备份目录缺少 kb/ 或 subtitle_learned_kb.json + calib_kb.sqlite：{src}")
     shutil.copy2(kb_json, lib.root_json_path(root))
     data_dir = base / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
@@ -282,10 +345,10 @@ def cmd_restore(args: argparse.Namespace) -> int:
     if manifest.is_file():
         (base / "tools").mkdir(parents=True, exist_ok=True)
         shutil.copy2(manifest, base / "tools" / "library-manifest.json")
-    kb_dir = base / "kb"
+    kb_dir = lib.library_root(root)
     if kb_dir.exists():
         shutil.rmtree(kb_dir)
-    _out({"ok": True, "restoredFrom": str(src), "removed": str(kb_dir)})
+    _out({"ok": True, "format": "legacy-pre-split", "restoredFrom": str(src)})
     return 0
 
 
@@ -578,6 +641,28 @@ def cmd_wiki_export(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_sidecars(args: argparse.Namespace) -> int:
+    root = _root(args)
+    files = sstore.list_sidecar_files(scope=args.scope or None, limit=args.limit, root=root)
+    _out({"stats": sstore.stats(root), "files": files})
+    return 0
+
+
+def cmd_sidecar_search(args: argparse.Namespace) -> int:
+    root = _root(args)
+    cues: list[int] = []
+    for part in str(args.cues or "").replace("，", ",").split(","):
+        p = part.strip()
+        if p.lstrip("-").isdigit():
+            cues.append(int(p))
+    rows = sstore.search_sidecars(
+        args.query or "", scope=args.scope or None, file=args.file or None,
+        cue_indexes=cues or None, limit=args.limit, root=root,
+    )
+    _out({"count": len(rows), "matches": rows})
+    return 0
+
+
 def cmd_calib_export(args: argparse.Namespace) -> int:
     root = _root(args)
     records: dict[str, dict[str, Any]] = {}
@@ -609,7 +694,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("verify", help="校验双库与根 JSON"); _add_root(p); p.add_argument("--json", action="store_true"); p.set_defaults(func=cmd_verify)
     p = sub.add_parser("reindex", help="重建知识库索引"); _add_root(p); p.add_argument("--scope", default=""); p.set_defaults(func=cmd_reindex)
     p = sub.add_parser("backup", help="备份根 JSON + kb/ + manifest"); _add_root(p); p.add_argument("--out", required=True); p.set_defaults(func=cmd_backup)
-    p = sub.add_parser("restore", help="从 pre-kb-split 备份恢复旧单库状态"); _add_root(p); p.add_argument("--from", dest="from_dir", required=True); p.add_argument("--yes", action="store_true"); p.set_defaults(func=cmd_restore)
+    p = sub.add_parser("restore", help="从备份恢复双库 kb/（或 pre-kb-split 旧单库）"); _add_root(p); p.add_argument("--from", dest="from_dir", required=True); p.add_argument("--yes", action="store_true"); p.set_defaults(func=cmd_restore)
+    p = sub.add_parser("sidecars", help="侧车归档库统计与文件列表"); _add_root(p); p.add_argument("--scope", default=""); p.add_argument("--limit", type=int, default=100); p.set_defaults(func=cmd_sidecars)
+    p = sub.add_parser("sidecar-search", help="查询侧车整行终稿参考"); _add_root(p); p.add_argument("--query", default=""); p.add_argument("--scope", default=""); p.add_argument("--file", default=""); p.add_argument("--cues", default=""); p.add_argument("--limit", type=int, default=20); p.set_defaults(func=cmd_sidecar_search)
     p = sub.add_parser("migrate", help="一次性迁移：旧单库+memory JSON → kb 双库"); _add_root(p); p.add_argument("--from-legacy", action="store_true", required=True); p.add_argument("--force", action="store_true"); p.set_defaults(func=cmd_migrate)
 
     p = sub.add_parser("wiki-list", help="列出知识库页面"); _add_root(p); p.add_argument("--mode", default=""); p.add_argument("--scope", default=""); p.add_argument("--category", default=""); p.add_argument("--limit", type=int, default=50); p.set_defaults(func=cmd_wiki_list)

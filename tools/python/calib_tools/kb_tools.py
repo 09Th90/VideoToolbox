@@ -19,6 +19,10 @@ try:
 except Exception:  # noqa: BLE001 - 路径模块缺失时退回旧单库逻辑
     kb_lib = None
 try:
+    import calib_sidecar_store as sstore
+except Exception:  # noqa: BLE001 - 侧车库模块可选
+    sstore = None
+try:
     import calib_engine_adapter as engine_adapter
 except Exception:  # noqa: BLE001 - 适配器缺失时仅用本地映射
     engine_adapter = None
@@ -375,12 +379,19 @@ def _db_belongs_to_scope(path: Path, scope: str) -> bool:
         return True
 
 
-def _search_learned_entries(q: str, mode_key: str, limit: int, scope_key: str = "") -> tuple[list[dict[str, Any]], list[Path]]:
+def _search_learned_entries(
+    q: str,
+    mode_key: str,
+    limit: int,
+    scope_key: str = "",
+    *,
+    all_scopes: bool = False,
+) -> tuple[list[dict[str, Any]], list[Path]]:
     sources = _load_candidate_sources()
     paths = [path for path, _is_db in sources]
     picked: dict[tuple[str, str], tuple[tuple[int, int, int], dict[str, Any]]] = {}
     for path, is_db in sources:
-        in_scope_db = bool(scope_key and is_db and _db_belongs_to_scope(path, scope_key))
+        in_scope_db = bool(is_db and (all_scopes or (scope_key and _db_belongs_to_scope(path, scope_key))))
         if scope_key and is_db and not in_scope_db:
             continue
         for entry in _entries_for_source(path, is_db):
@@ -664,26 +675,71 @@ def lyrics_lookup(query: str, limit: int = 8, max_lines: int = 160) -> dict[str,
     return {"matches": matched, "total": len(matched), "source": payload.get("source")}
 
 
-def kb_lookup(query: str, mode: str, limit: int, queries: list[str] | None = None) -> dict[str, Any]:
-    """本地学习库精确查词（只搜 wrong/right 字段，跨全部 KB 文件汇总去重，不提前 return）。"""
+def kb_lookup(
+    query: str,
+    mode: str,
+    limit: int,
+    queries: list[str] | None = None,
+    *,
+    scope: str = "",
+    sidecar: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """本地学习库精确查词；可选 scope（或 "all"）跨 scope 查词条，可选 sidecar 查侧车终稿行。"""
     mode_key = _norm_mode_key(mode)
-    scope_key = _scope_for_mode_arg(mode)
+    scope_arg = str(scope or "").strip()
+    scope_error = ""
+    all_scopes = scope_arg.lower() == "all"
+    if scope_arg and not all_scopes and kb_lib is not None:
+        try:
+            scope_key = kb_lib.normalize_scope(scope_arg)
+        except Exception as exc:  # noqa: BLE001
+            scope_key = _scope_for_mode_arg(mode)
+            scope_error = str(exc)
+    else:
+        scope_key = "" if all_scopes else _scope_for_mode_arg(mode)
     lim = max(1, min(int(limit or 10), 50))
-    matches, paths = _search_learned_entries(str(query or ""), mode_key, lim, scope_key)
+    matches, paths = _search_learned_entries(str(query or ""), mode_key, lim, scope_key, all_scopes=all_scopes)
     payload: dict[str, Any] = {
         "source": str(paths[0]) if paths else None,
         "query": query,
         "mode": mode,
         "matches": matches,
     }
+    if scope_arg:
+        payload["scope"] = "all" if all_scopes else scope_key
+    if scope_error:
+        payload["scopeError"] = scope_error
     if not paths:
         payload["note"] = "未找到知识库文件"
     batch_queries = [str(q).strip() for q in (queries or []) if str(q).strip()][:120]
     if batch_queries:
         payload["batchResults"] = [
-            {"query": q, "matches": _search_learned_entries(q, mode_key, lim, scope_key)[0]}
+            {"query": q, "matches": _search_learned_entries(q, mode_key, lim, scope_key, all_scopes=all_scopes)[0]}
             for q in batch_queries
         ]
+    if isinstance(sidecar, dict):
+        s_limit = max(1, min(int(sidecar.get("limit") or 20), 50))
+        s_file = str(sidecar.get("file") or "").strip()
+        s_cues = sidecar.get("cueIndexes") if isinstance(sidecar.get("cueIndexes"), list) else None
+        s_text = str(sidecar.get("text") or "").strip()
+        if not s_text and not s_file and not s_cues:
+            s_text = str(query or "").strip()
+        if sstore is not None:
+            try:
+                payload["sidecarMatches"] = sstore.search_sidecars(
+                    s_text,
+                    scope=(scope_key if (scope_arg and not all_scopes) else None),
+                    file=s_file or None,
+                    cue_indexes=s_cues,
+                    limit=s_limit,
+                    root=_mcp_repo_root(),
+                )
+            except Exception as exc:  # noqa: BLE001
+                payload["sidecarMatches"] = []
+                payload["sidecarError"] = str(exc)[:200]
+        else:
+            payload["sidecarMatches"] = []
+            payload["sidecarError"] = "侧车库模块 calib_sidecar_store 不可用"
     return payload
 
 
@@ -700,7 +756,11 @@ def handle_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any] | None:
             if isinstance(queries_raw, list)
             else []
         )
-        payload = kb_lookup(query_arg, mode_arg, limit_arg, queries=queries_list or None)
+        payload = kb_lookup(
+            query_arg, mode_arg, limit_arg, queries=queries_list or None,
+            scope=str(arguments.get("scope") or ""),
+            sidecar=arguments.get("sidecar") if isinstance(arguments.get("sidecar"), dict) else None,
+        )
         # 权威引擎对象级实体（进程内 _mode_export_entities）精确检索 + 参考行确定性预扫。
         if engine_adapter is not None and engine_adapter.available():
             try:

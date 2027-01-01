@@ -198,6 +198,7 @@ class TestReadOnlyAndFiles(ProviderTestBase):
 
     def test_parallel_reads_stable(self):
         errors: list[str] = []
+        before_counts = self.db_counts()
 
         def worker(idx: int) -> None:
             try:
@@ -217,18 +218,23 @@ class TestReadOnlyAndFiles(ProviderTestBase):
         for t in threads:
             t.join()
         self.assertEqual(errors, [])
-        self.assertEqual(self.db_counts(), (1532, 376))
+        self.assertEqual(self.db_counts(), before_counts)
 
 
 class TestPrefetch(ProviderTestBase):
     def test_prefetch_confirmed_hit(self):
-        rows = self.db_rows()
-        wrong = right = ""
-        for row in rows:
-            if row["status"] == "confirmed" and len(str(row["wrong"] or "")) >= 3 and row["wrong"] != row["right"]:
-                wrong, right = str(row["wrong"]), str(row["right"])
-                break
-        self.assertTrue(wrong, "校准库里应至少有一条 confirmed 词条")
+        # Use a self-contained sentinel row in this test's private DB copy so the
+        # assertion is independent of repository KB size or count ranking.
+        conn = sqlite3.connect(self.db)
+        try:
+            conn.execute(
+                "INSERT OR REPLACE INTO candidates(candidate_key, wrong, wrong_norm, right, right_norm, mode, status, count, updated_at) VALUES(?,?,?,?,?,?,?,?,?)",
+                ("bi|Zzx校测专用错形", "Zzx校测专用错形", "zzx校测专用错形", "Zzx校测官方正形", "zzx校测官方正形", "bi", "confirmed", 99, "2027-01-01T00:00:00+08:00"),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+        wrong, right = "Zzx校测专用错形", "Zzx校测官方正形"
         query = f"字幕里这句写成了「{wrong}」，请校对一下"
         recall = self.provider.prefetch(query, session_id="sess-test")
         self.assertIn("CALIB LIBRARY RECALL", recall)

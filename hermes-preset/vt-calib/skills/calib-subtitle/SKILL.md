@@ -35,7 +35,7 @@ version: 1.1.0
    1. `calib_chunk_context` `{sessionId, chunkId}` → 得到本块 `cues`（每条含 `cueIndex`、`timing`、`lines`）、`glossary`、`kb`、`rulesText`、`validationToken`、`wiki`（命中本块正文的知识库页摘要：`hits[{pageId, title, summary, ...}]` / `count` / `note`）
    2. 按 SOUL 的参考口径判断要改哪些 cue
    3. 需要查证时：
-      - `kb_lookup` `{query, mode?, limit?}`（校准库：专名、术语的「错形 → 官方名」配对）
+      - `kb_lookup` `{query, mode?, scope?, limit?, sidecar?}`（校准库：专名、术语的「错形 → 官方名」配对；可选侧车参考）
       - `wiki_search` `{query, mode?, scope?, category?, limit?}` / `wiki_get` `{pageId? | title?, mode?, scope?}`（知识库：内置小 wiki 的页面摘要与正文）
       - `web_search` `{query}` / `web_fetch` `{url}`（联网查证；未配置时工具会直接说明不可用）
       - `srt_context` `{sessionId, cueIndex, window?}`（查看邻近 cue 的当前文本）
@@ -81,3 +81,7 @@ version: 1.1.0
 - **知识库**（`kb/wiki/<scope>/**/*.md` + 每 scope `wiki.sqlite` 搜索索引）：内置小 wiki。每页是带 YAML front matter 的 Markdown（`title`、`scope`、`category`、`aliases`、`tags`、`summary`、`source_type`、`source_urls`、`contributors`、`created_at`、`updated_at`）；`wiki_search` 按标题、别名、标签与正文检索并返回摘要，`wiki_get` 取正文，`wiki_list` 列页，`wiki_upsert` 写入（模型写默认 `source_type=model`）。手写页可用 `kb/manage.py wiki-upsert` 维护（`--content-file` 等参数）。
 - **自动注入**：外部提供者插件 `vt_calib_kb` 只读渲染系统提示（标识行 `CALIB LIBRARY MEMORY`）：项目笔记（`kb/wiki/project/hermes-calib/**`，预算约 2200 字）+ 校准库概览（各 scope 条数/confirmed/路径）+ 知识库概览（scope/页数）；`prefetch` 命中本轮文本时附带 `CALIB LIBRARY RECALL`（校准库 confirmed 错形→正形）与 `WIKI RECALL`（知识库标题/别名/标签命中）。插件不再提供记忆写工具。
 - 知识库索引由 `calib_wiki.py` 在页面新增/修改/删除或索引缺失、页面指纹变化时自动重建；`kb/manage.py stats` / `verify` 可体检整个 `kb/` 目录。
+
+<!-- vt-calib-kb-params:start -->
+- `kb_lookup` 可选参数（参数真源以 MCP `inputSchema` 为准）：`scope`（string，指定校准 scope 库如 `arknights`/`endfield`/`pgr`/`reverse-1999`/`morimens`/`silver-palace` 等，传 `"all"` 跨全部 scope 库查词条；省略时仍按 `mode` 映射 scope）；`sidecar`（object `{file?, cueIndexes?, text?, limit?}`，按侧车文件名、cue 序号或文本检索 `kb/sidecars/<scope>.sqlite` 中的历史整行终稿参考，返回在独立的 `sidecarMatches` 字段，不混入词条 `matches`；未传 `sidecar` 时行为与之前完全一致）。侧车整行终稿与历史 `candidate` 词条均为参考信息。
+<!-- vt-calib-kb-params:end -->

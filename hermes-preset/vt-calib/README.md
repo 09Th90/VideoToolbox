@@ -8,4 +8,4 @@
 - `plugins/vt_calib_kb/__init__.py`：校准库 + 知识库只读提示/预取提供者。
 
 Hermes-Agent 内核本体通过环境变量 `VT_HERMES_VENDOR_DIR` 指向外部源码目录（如 `G:\hermes-agent`），不随主仓提交。
-校准数据根位于主仓 `kb/`（校准库 `kb/calib/wuthering-waves/calib.sqlite`，知识库 `kb/wiki/`），由 `kb/manage.py` 管理。
+校准数据根位于主仓 `kb/`（校准库 `kb/calib/<scope>/calib.sqlite` 多游戏 scope 库，侧车归档库 `kb/sidecars/<scope>.sqlite`，知识库 `kb/wiki/<scope>/`），由 `kb/manage.py` 管理。

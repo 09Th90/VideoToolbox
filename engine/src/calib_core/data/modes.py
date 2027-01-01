@@ -55,7 +55,24 @@ ENDFIELD_ECHOES_INFO = {
     "src": r"D:\原片\[엔드필드] 음악회 티저 떴다!「2027 종말의 메아리 우주에 새긴 소리」감상\【字幕】[엔드필드] 음악회 티저 떴다!「2027 종말의 메아리 우주에 새긴 소리」감상.ko-微软翻译.srt",
     "dst": r"D:\原片\[엔드필드] 음악회 티저 떴다!「2027 종말의 메아리 우주에 새긴 소리」감상\【字幕】[엔드필드] 음악회 티저 떴다!「2027 종말의 메아리 우주에 새긴 소리」감상.ko-微软翻译_精校_v2.srt",
 }
-ENDFIELD_ECHOES_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\endfield_echoes_ko_zh.tsv"
+# 侧车文件路径本地化：支持 VT_CALIB_SIDECAR_DIR 覆盖，默认向上查找含 data/calib_sidecars 的仓库根。
+def _calib_sidecar_local_path(filename):
+    base = (os.environ.get("VT_CALIB_SIDECAR_DIR") or "").strip()
+    if not base:
+        d = os.path.dirname(os.path.abspath(__file__))
+        for _ in range(12):
+            if os.path.isdir(os.path.join(d, "data", "calib_sidecars")):
+                base = os.path.join(d, "data", "calib_sidecars")
+                break
+            parent = os.path.dirname(d)
+            if parent == d:
+                break
+            d = parent
+        if not base:
+            base = os.path.join(d, "data", "calib_sidecars")
+    return os.path.join(base, filename)
+
+ENDFIELD_ECHOES_OVERRIDES_SRC = _calib_sidecar_local_path('endfield_echoes_ko_zh.tsv')
 
 # 2026-12-07 《重返未来：1999》音乐会「众声漫游夜」韩语反应片（1099 cue，二校终稿）
 #   版式 first_zh（中上韩下），规则层 REVERSE1999_TERMS；侧车 1099 条人工终稿命中即整行覆盖。
@@ -64,7 +81,7 @@ REVERSE1999_INFO = {
     "src": r"D:\原片\[리버스1999] 음악회 같이 보기 - 콘서트 [뭇소리가 거니는 밤] 공식 VOD 공개\[리버스1999] 음악회 같이 보기 - 콘서트 [뭇소리가 거니는 밤] 공식 VOD 공개.ko.zh.srt",
     "dst": r"D:\原片\[리버스1999] 음악회 같이 보기 - 콘서트 [뭇소리가 거니는 밤] 공식 VOD 공개\[리버스1999] 음악회 같이 보기 - 콘서트 [뭇소리가 거니는 밤] 공식 VOD 공개.ko.zh_calibrated.srt",
 }
-REVERSE1999_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\reverse1999_concert_zh.tsv"
+REVERSE1999_OVERRIDES_SRC = _calib_sidecar_local_path('reverse1999_concert_zh.tsv')
 
 
 # 2026-12-07 终末地 1.4「向渊行」Lady Si / Alleikhreos Boss Themes reaction
@@ -81,7 +98,7 @@ ENDO_SI_INFO = {
     "src": r"D:\原片\Arknights Endfield - Lady Si Alleikhreos Boss Themes Reacting To Video Game Musi\Arknights： Endfield - Lady Si ⧸ Alleikhreos Boss Themes ｜ Reacting To Video Game Music!.zh.srt",
     "dst": r"D:\原片\Arknights Endfield - Lady Si Alleikhreos Boss Themes Reacting To Video Game Musi\Arknights： Endfield - Lady Si ⧸ Alleikhreos Boss Themes ｜ Reacting To Video Game Music!.zh_calibrated_v2.srt",
 }
-ENDO_SI_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\endo_si_alleikhreos_bi_override.tsv"
+ENDO_SI_OVERRIDES_SRC = _calib_sidecar_local_path('endo_si_alleikhreos_bi_override.tsv')
 
 
 # 2026-12-08 《More Developers Should Learn From Endfield》英文评述片（296 cue，中上英下）
@@ -94,7 +111,7 @@ ENDO_MOREDEV_INFO = {
     "src": r"D:\原片\More Developers Should Learn From Endfield\More Developers Should Learn From Endfield_en.zh.srt",
     "dst": r"D:\原片\More Developers Should Learn From Endfield\More Developers Should Learn From Endfield_en.zh_calibrated.srt",
 }
-ENDO_MOREDEV_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\endfield_moredev_296_override.tsv"
+ENDO_MOREDEV_OVERRIDES_SRC = _calib_sidecar_local_path('endfield_moredev_296_override.tsv')
 
 
 # 2026-12-26 kukkikaze《A Bigger, Unfiltered Pre-2.0 Q&A Discussion | Arknights: Endfield》
@@ -112,7 +129,7 @@ ENDO_QA_INFO = {
     "src": r"D:\原片\A Bigger, Unfiltered Pre-2.0 Q&A Discussion Arknights Endfield\【二校】A Bigger, Unfiltered Pre-2.0 Q&A Discussion _ Arknights_ Endfield.srt",
     "dst": r"D:\原片\A Bigger, Unfiltered Pre-2.0 Q&A Discussion Arknights Endfield\【三校】A Bigger, Unfiltered Pre-2.0 Q&A Discussion _ Arknights_ Endfield.srt",
 }
-ENDO_QA_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\endo_qa_1985_override.tsv"
+ENDO_QA_OVERRIDES_SRC = _calib_sidecar_local_path('endo_qa_1985_override.tsv')
 
 
 # 2026-12-06 终末地 1.7「穿越甚大蘑境与你相逢」《菌权永铸》OST reaction（66 cue，Roguenjosh Plays）
@@ -127,7 +144,7 @@ ENDO17_INFO = {
     "src": r"D:\原片\Arknights Endfield 1.7 - Fungal Rule Everlasting Reaction\Arknights： Endfield 1.7 - Fungal Rule Everlasting Reaction.en.zh.srt",
     "dst": r"D:\原片\Arknights Endfield 1.7 - Fungal Rule Everlasting Reaction\Arknights： Endfield 1.7 - Fungal Rule Everlasting Reaction.en.zh_calibrated_v2.srt",
 }
-ENDO17_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\endo17_fungal_rule_bi_override.tsv"
+ENDO17_OVERRIDES_SRC = _calib_sidecar_local_path('endo17_fungal_rule_bi_override.tsv')
 
 
 # 2026-12-16 鸣潮 3.8 莉莉角色主题曲《予以明日的花束》作曲家 reaction
@@ -145,7 +162,7 @@ LILYEP_INFO = {
     "src": r"D:\原片\Music Composer Reacts - A Future Woven from Bouquets Lily (Wuthering Waves)\Music Composer Reacts - A Future Woven from Bouquets ｜ Lily (Wuthering Waves)_en.zh.srt",
     "dst": r"D:\原片\Music Composer Reacts - A Future Woven from Bouquets Lily (Wuthering Waves)\Music Composer Reacts - A Future Woven from Bouquets ｜ Lily (Wuthering Waves)_en.zh_calibrated_v2.srt",
 }
-LILYEP_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ww_lily_future_bouquets_192_override.tsv"
+LILYEP_OVERRIDES_SRC = _calib_sidecar_local_path('ww_lily_future_bouquets_192_override.tsv')
 
 # 2026-12-24 鸣潮 3.8 莉莉角色 EP《Lily Grace》作曲家 reaction（145 cue，Everything Fantasy / Corey，中上英下）
 #   三校以官方中文版本逐句复核：净改 52 条中文行（专名漏校 + 歌词按官方中译回正 + 机翻病句/漏译补齐）。
@@ -161,7 +178,7 @@ LILYGRACE_INFO = {
     "src": r"D:\原片\Music Composer Reacts - Grace Lily (Wuthering Waves)\【二校】Music Composer Reacts - Grace _ Lily (Wuthering Waves).srt",
     "dst": r"D:\原片\Music Composer Reacts - Grace Lily (Wuthering Waves)\【三校】Music Composer Reacts - Grace _ Lily (Wuthering Waves).srt",
 }
-LILYGRACE_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ww_lily_grace_145_override.tsv"
+LILYGRACE_OVERRIDES_SRC = _calib_sidecar_local_path('ww_lily_grace_145_override.tsv')
 
 # 2026-12-25 明日方舟 EP《午夜钟敲十三下》作曲家 reaction（197 cue，Everything Fantasy / Corey，中上英下）
 #   三校以官方中文版本逐句复核：净改 146 条中文行（专名漏校 + 歌词 ASR 误听按官方英文歌词回正 +
@@ -179,7 +196,7 @@ AKTHIRTEEN_INFO = {
     "src": r"D:\原片\Music Composer Reacts - Thirteen Strikes at Midnight (Arknights)\【二校】Music Composer Reacts - Thirteen Strikes at Midnight (Arknights).srt",
     "dst": r"D:\原片\Music Composer Reacts - Thirteen Strikes at Midnight (Arknights)\【三校】Music Composer Reacts - Thirteen Strikes at Midnight (Arknights).srt",
 }
-AKTHIRTEEN_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ak_thirteen_strikes_197_override.tsv"
+AKTHIRTEEN_OVERRIDES_SRC = _calib_sidecar_local_path('ak_thirteen_strikes_197_override.tsv')
 
 # 2026-12-16 《실버 팰리스》 1장「잿더미 신데렐라」1편 韩语双语反应片（10,056 cue）
 #   用法：python subtitle_calib_merged.py --silverpalace
@@ -197,7 +214,7 @@ SILVER_PALACE_KO_INFO = {
     "src": r"D:\原片\《실버 팰리스》 시작합니다! · 1장 「잿더미 신데렐라」 1편🍓2026.12.15 월\《실버 팰리스》 시작합니다! · 1장 「잿더미 신데렐라」 1편🍓2026.12.15 월_ko.zh_calibrated.srt",
     "dst": r"D:\原片\《실버 팰리스》 시작합니다! · 1장 「잿더미 신데렐라」 1편🍓2026.12.15 월\《실버 팰리스》 시작합니다! · 1장 「잿더미 신데렐라」 1편🍓2026.12.15 월_ko.zh_calibrated_v2.srt",
 }
-SILVER_PALACE_KO_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\silver_palace_ko_zh_10056_override.tsv"
+SILVER_PALACE_KO_OVERRIDES_SRC = _calib_sidecar_local_path('silver_palace_ko_zh_10056_override.tsv')
 
 # 2026-12-06 明日方舟《Why Does Wlfmster Sound Incredible? (Arknights)》OST reaction
 #   （178 cue，Everything Fantasy / Cory Lawrence，英上中下；一校逐句重写 + 二校 9 处文字修订）
@@ -210,7 +227,7 @@ WLFMSTER_INFO = {
     "src": r"D:\原片\Why Does Wlfmster Sound Incredible (Arknights)\Why Does Wlfmster Sound Incredible？ (Arknights).zh.srt",
     "dst": r"D:\原片\Why Does Wlfmster Sound Incredible (Arknights)\Why Does Wlfmster Sound Incredible？ (Arknights).zh_calibrated_v2.srt",
 }
-WLFMSTER_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\wlfmster_arknights_bi_override.tsv"
+WLFMSTER_OVERRIDES_SRC = _calib_sidecar_local_path('wlfmster_arknights_bi_override.tsv')
 
 # 2026-12-06 《Morimens Is Genuinely One Of The Best Gacha Games》英文测评片（841 cue）
 #   英上中下双语（中文在上、英文参考行在下）；一校逐句重译 + 二校 5 处衔接修订。
@@ -221,7 +238,7 @@ MORIMENS_INFO = {
     "src": r"D:\原片\Morimens Is Genuinely One Of The Best Gacha Games\Morimens Is Genuinely One Of The Best Gacha Games_en.zh.srt",
     "dst": r"D:\原片\Morimens Is Genuinely One Of The Best Gacha Games\Morimens Is Genuinely One Of The Best Gacha Games_en.zh_calibrated.srt",
 }
-MORIMENS_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\morimens_en_zh_override.tsv"
+MORIMENS_OVERRIDES_SRC = _calib_sidecar_local_path('morimens_en_zh_override.tsv')
 
 
 # 2026-12-07 K/DA《VILLAIN》英文 reaction 二次校准（218 cue，中文上/英文 ASR 下）
@@ -234,7 +251,7 @@ KDA_VILLAIN_INFO = {
     "src": r"D:\原片\Can't Believe I Was Missing Out on This INSANE Music KDA Villain\Can't Believe I Was Missing Out on This INSANE Music ｜ KDA Villain_en.zh_calibrated.srt",
     "dst": r"D:\原片\Can't Believe I Was Missing Out on This INSANE Music KDA Villain\Can't Believe I Was Missing Out on This INSANE Music ｜ KDA Villain_en.zh_calibrated_v2.srt",
 }
-KDA_VILLAIN_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\kda_villain_218_override.tsv"
+KDA_VILLAIN_OVERRIDES_SRC = _calib_sidecar_local_path('kda_villain_218_override.tsv')
 
 
 # 3.2 战双帕弥什（PGR）音乐会片源 —— 侧车整行覆盖模式
@@ -245,7 +262,7 @@ PGR_INFO = {
     "dst": r"g:\SOLO工作\pgr_rhythm_rough\PGR_OneHeartOneHertz_calibrated.srt",
 }
 
-PGR_OVERRIDES_SRC = r"g:\SOLO工作\pgr_rhythm_rough\pgr_overrides.tsv"   # 序号<TAB>校准后中文
+PGR_OVERRIDES_SRC = _calib_sidecar_local_path('pgr_overrides.tsv')
 
 
 # 3.2b 战双帕弥什·七周年剧情回顾（PGR 7th Anniversary Lore Recap，410 cue，中上英下）
@@ -259,7 +276,7 @@ PGR7_INFO = {
     "src": r"D:\原片\PGR 7th Anniversary Lore Recap\PGR 7th Anniversary Lore Recap_en.zh.srt",
     "dst": r"D:\原片\PGR 7th Anniversary Lore Recap\PGR 7th Anniversary Lore Recap_en.zh_calibrated_v2.srt",
 }
-PGR7_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\pgr_7th_lore_410_override.tsv"
+PGR7_OVERRIDES_SRC = _calib_sidecar_local_path('pgr_7th_lore_410_override.tsv')
 
 
 # 3.3 鸣潮 3.8 主线「予以明日的花束」莉莉实况片 —— 双语逐 cue 侧车整行覆盖
@@ -270,7 +287,7 @@ WW38_INFO = {
     "src": r"D:\原片\I Cried So Much... Wuthering Waves 3.8 Main Story Playthrough\【字幕】I Cried So Much... Wuthering Waves 3.8 Main Story Playthrough-微软翻译.srt",
     "dst": r"D:\原片\I Cried So Much... Wuthering Waves 3.8 Main Story Playthrough\【字幕】I Cried So Much... Wuthering Waves 3.8 Main Story Playthrough-微软翻译_校准_v2.srt",
 }
-WW38_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww38_lily_main_bi_override.tsv"
+WW38_OVERRIDES_SRC = _calib_sidecar_local_path('ww38_lily_main_bi_override.tsv')
 
 # 2026-11-19 鸣潮 3.8 主线「予以明日的花束」终章 EmiMatcha Reaction 片（2534 cue）二次校准
 # 用法：python subtitle_calib_merged.py --wuwa38h
@@ -280,7 +297,7 @@ WW38H_INFO = {
     "src": r"D:\原片\A HAPPY ENDING ! 3.8 Lily Main Story Quest FINALE REACTION Wuthering Waves\【字幕】A HAPPY ENDING？! 3.8 Lily Main Story Quest FINALE REACTION ｜ Wuthering Waves.en-微软翻译.srt",
     "dst": r"D:\原片\A HAPPY ENDING ! 3.8 Lily Main Story Quest FINALE REACTION Wuthering Waves\【校准v2】A HAPPY ENDING？! 3.8 Lily Main Story Quest FINALE REACTION ｜ Wuthering Waves.zh-CN.srt",
 }
-WW38H_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww38h_lily_happy_ending_bi_override.tsv"
+WW38H_OVERRIDES_SRC = _calib_sidecar_local_path('ww38h_lily_happy_ending_bi_override.tsv')
 
 # 2026-11-25 鸣潮 3.8 第四章第五幕「予以明日的花束」莉莉线 韩语直播生肉（8934 cue）
 # 用法：python subtitle_calib_merged.py --wuwa38lilyko
@@ -292,7 +309,7 @@ WW38LILY_KO_INFO = {
     "src": r"D:\原片\[2026.11.20] 역대급 또대급 고점 명조 3.8 4장 5막 릴리 스토리 + 가챠\[2026.11.20] 역대급 또대급 고점 ｜ 명조 3.8 4장 5막 릴리 스토리 + 가챠.ko-orig.zh.srt",
     "dst": r"D:\原片\[2026.11.20] 역대급 또대급 고점 명조 3.8 4장 5막 릴리 스토리 + 가챠\[2026.11.20] 역대급 또대급 고점 ｜ 명조 3.8 4장 5막 릴리 스토리 + 가챠.ko-orig.zh.calibrated.srt",
 }
-WW38LILY_KO_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww38lily_ko_zh.tsv"
+WW38LILY_KO_OVERRIDES_SRC = _calib_sidecar_local_path('ww38lily_ko_zh.tsv')
 
 # 2026-12-08 鸣潮 3.8 四章五幕「予以明日的花束」利亚姆捉迷藏段 韩语 reaction 短片（202 cue）
 #   用法：python subtitle_calib_merged.py --wuwa38ly
@@ -328,7 +345,7 @@ WUWA38LY_INFO = {
     "src": r"D:\原片\리암한테 폭행당하기ㅣ명조 3.8 릴리 스토리 반응 wuwa 3.8 Lily reaction\리암한테 폭행당하기ㅣ명조 3.8 릴리 스토리 반응 wuwa 3.8 Lily reaction_ko.zh.srt",
     "dst": r"D:\原片\리암한테 폭행당하기ㅣ명조 3.8 릴리 스토리 반응 wuwa 3.8 Lily reaction\리암한테 폭행당하기ㅣ명조 3.8 릴리 스토리 반응 wuwa 3.8 Lily reaction_ko.zh_calibrated_v2.srt",
 }
-WUWA38LY_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww38ly_ko_zh.tsv"
+WUWA38LY_OVERRIDES_SRC = _calib_sidecar_local_path('ww38ly_ko_zh.tsv')
 
 # 2026-12-09 鸣潮 3.8 主题曲《予以明日的花束》指弹翻弹（VeryNize，95 cue，中文在上／英文 ASR 在下）
 #   用法：python subtitle_calib_merged.py --bqt
@@ -345,7 +362,7 @@ BQT_INFO = {
     "src": r"D:\原片\A Song for Lily - A Bouquet for Tomorrow - Acoustic Guitar Cover\A Song for Lily - A Bouquet for Tomorrow - Acoustic Guitar Cover_en.zh.srt",
     "dst": r"D:\原片\A Song for Lily - A Bouquet for Tomorrow - Acoustic Guitar Cover\A Song for Lily - A Bouquet for Tomorrow - Acoustic Guitar Cover_en.zh_calibrated.srt",
 }
-BQT_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ww_bqt_song_95_override.tsv"
+BQT_OVERRIDES_SRC = _calib_sidecar_local_path('ww_bqt_song_95_override.tsv')
 
 # 2026-11-26 鸣潮 3.8 第四章第五幕「予以明日的花束」Streamers Reaction 英中双语片（628 cue）
 # 用法：python subtitle_calib_merged.py --wuwa38s
@@ -358,7 +375,7 @@ WW38S_INFO = {
     "src": r"D:\原片\Streamers Reaction To The Lily Arc\【字幕】Streamers Reaction To The Lily Arc.en-谷歌翻译.srt",
     "dst": r"D:\原片\Streamers Reaction To The Lily Arc\【字幕】Streamers Reaction To The Lily Arc.zh-CN校准_v2.srt",
 }
-WW38S_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww38s_streamers_lily_arc_bi_override.tsv"
+WW38S_OVERRIDES_SRC = _calib_sidecar_local_path('ww38s_streamers_lily_arc_bi_override.tsv')
 
 # 2026-12-02 鸣潮 3.8 莉莉展示 PV 主题曲《花与生命之咏》reaction 片（221 cue，英文 ASR + 谷翻双语）
 # 用法：python subtitle_calib_merged.py --wuwa38lb
@@ -375,7 +392,7 @@ WW38LB_INFO = {
     "src": r"D:\原片\How is Lily's Theme This GOOD (Wuthering Waves - Where Life Blooms)\【字幕】How_is_Lilys_Theme_This_GOOD_Wuthering_Waves_-_Where_Life_Blooms_en_auto-谷歌翻译.srt",
     "dst": r"D:\原片\How is Lily's Theme This GOOD (Wuthering Waves - Where Life Blooms)\【校准】How_is_Lilys_Theme_This_GOOD_Wuthering_Waves_-_Where_Life_Blooms_en_auto.srt",
 }
-WW38LB_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww38lb_life_blooms_bi_override.tsv"
+WW38LB_OVERRIDES_SRC = _calib_sidecar_local_path('ww38lb_life_blooms_bi_override.tsv')
 
 # 2026-12-04 库洛新作《不完全燃烧》（Burn Nor Blaze）首曝 reaction 片（155 cue，英文 ASR + 谷翻双语）
 # 用法：python subtitle_calib_merged.py --bnb
@@ -392,7 +409,7 @@ BNB_INFO = {
     "src": r"D:\原片\MMO-LITE CO-COP NO GACHA Burn Nor Blaze Reaction\MMO-LITE？ CO-COP？ NO GACHA？ ｜｜ Burn Nor Blaze Reaction.zh.srt",
     "dst": r"D:\原片\MMO-LITE CO-COP NO GACHA Burn Nor Blaze Reaction\MMO-LITE？ CO-COP？ NO GACHA？ ｜｜ Burn Nor Blaze Reaction.zh_calibrated_v2.srt",
 }
-BNB_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\bnb_burn_nor_blaze_bi_override.tsv"
+BNB_OVERRIDES_SRC = _calib_sidecar_local_path('bnb_burn_nor_blaze_bi_override.tsv')
 
 # 2026-12-06 同作英文 reaction 完整片（291 cue，英文 ASR 在上、机翻中文在下）
 # 用法：python subtitle_calib_merged.py --bnb2
@@ -414,7 +431,7 @@ BNB2_INFO = {
     "src": r"D:\原片\THIS GACHA COMPANY TEASED A REAL GAME\THIS GACHA COMPANY TEASED A REAL GAME....zh.calib.srt",
     "dst": r"D:\原片\THIS GACHA COMPANY TEASED A REAL GAME\THIS GACHA COMPANY TEASED A REAL GAME....zh.calib_calibrated.srt",
 }
-BNB2_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\bnb2_burn_nor_blaze_291_override.tsv"
+BNB2_OVERRIDES_SRC = _calib_sidecar_local_path('bnb2_burn_nor_blaze_291_override.tsv')
 
 # 2026-12-06 同作日语 reaction 完整片（1159 cue，日语 ASR 在上、机翻中文在下）
 # 用法：python subtitle_calib_merged.py --bnbja
@@ -431,7 +448,7 @@ BNB_JA_INFO = {
     "src": r"D:\原片\【バーン・ノア・ブレイズ】クロゲ新作トレーラー公開だと！？\【バーン・ノア・ブレイズ】クロゲ新作トレーラー公開だと！？.ja.zh_calibrated.srt",
     "dst": r"D:\原片\【バーン・ノア・ブレイズ】クロゲ新作トレーラー公開だと！？\【バーン・ノア・ブレイズ】クロゲ新作トレーラー公開だと！？.ja.zh_calibrated_v3.srt",
 }
-BNB_JA_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\bnb_ja_burn_nor_blaze_override.tsv"
+BNB_JA_OVERRIDES_SRC = _calib_sidecar_local_path('bnb_ja_burn_nor_blaze_override.tsv')
 
 # 2026-12-06 同作日语 reaction 完整片·重切片版（1300 cue，中文在上、日语在下，CRLF 无 BOM）
 # 用法：python subtitle_calib_merged.py --bnbja2
@@ -461,7 +478,7 @@ BNB_JA2_INFO = {
     "src": r"D:\原片\【バーン・ノア・ブレイズ】クロゲ新作トレーラー公開だと！？\【バーン・ノア・ブレイズ】クロゲ新作トレーラー公開だと！？.ja.zh(2).srt",
     "dst": r"D:\原片\【バーン・ノア・ブレイズ】クロゲ新作トレーラー公開だと！？\【バーン・ノア・ブレイズ】クロゲ新作トレーラー公開だと！？.ja.zh(2)_calibrated_v2.srt",
 }
-BNB_JA2_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\bnb_ja2_burn_nor_blaze_1300_override.tsv"
+BNB_JA2_OVERRIDES_SRC = _calib_sidecar_local_path('bnb_ja2_burn_nor_blaze_1300_override.tsv')
 
 # 2026-11-19 鸣潮 3.8「literally broke me」Reaction 完整片（7045 cue）二次校准
 # 用法：python subtitle_calib_merged.py --wuwa38b
@@ -471,7 +488,7 @@ WW38B_INFO = {
     "src": r"D:\原片\Wuthering Waves 3.8 literally broke me\【字幕】Wuthering Waves 3.8 literally broke me..en-微软翻译.srt",
     "dst": r"D:\原片\Wuthering Waves 3.8 literally broke me\【字幕】Wuthering Waves 3.8 literally broke me..zh-Hans-人工校准_v2.srt",
 }
-WW38B_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww38b_literally_broke_me_bi_override.tsv"
+WW38B_OVERRIDES_SRC = _calib_sidecar_local_path('ww38b_literally_broke_me_bi_override.tsv')
 
 # 3.8 鸣潮 3.8 主线「予以明日的花束」Jadealy 反应片 —— 双语逐 cue 侧车整行覆盖
 # 用法：python subtitle_calib_merged.py --wuwa38j
@@ -479,7 +496,7 @@ WW38_J_INFO = {
     "src": r"D:\原片\I Lost Count of How Many Times I Cried Wuthering Waves 3.8 Main Quest Reaction\【字幕】I Lost Count of How Many Times I Cried ｜ Wuthering Waves 3.8 Main Quest Reaction.en-谷歌翻译.srt",
     "dst": r"D:\原片\I Lost Count of How Many Times I Cried Wuthering Waves 3.8 Main Quest Reaction\【字幕】I Lost Count of How Many Times I Cried ｜ Wuthering Waves 3.8 Main Quest Reaction.en-谷歌翻译_calibrated.r2.srt",
 }
-WW38_J_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww38_jadealy_main_bi_override.tsv"
+WW38_J_OVERRIDES_SRC = _calib_sidecar_local_path('ww38_jadealy_main_bi_override.tsv')
 
 # 2026-11-24 鸣潮 3.8/3.7/3.6 混合 reaction《Kuro Games Keeps Traumatizing Gigguk》（620 cue）二次人工校准
 # 用法：python subtitle_calib_merged.py --wuwa38g
@@ -490,7 +507,7 @@ WW38G_INFO = {
     "src": r"D:\原片\Kuro Games Keeps Traumatizing Gigguk\【字幕】Kuro Games Keeps Traumatizing Gigguk.en-微软翻译.srt",
     "dst": r"D:\原片\Kuro Games Keeps Traumatizing Gigguk\【字幕】Kuro Games Keeps Traumatizing Gigguk.zh-官方名词精校-v2.srt",
 }
-WW38G_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww38g_traumatizing_gigguk_bi_override.tsv"
+WW38G_OVERRIDES_SRC = _calib_sidecar_local_path('ww38g_traumatizing_gigguk_bi_override.tsv')
 
 
 # 3.9 鸣潮 4.0 前瞻「Drip Marketing」Xlice reaction 片 —— 双语逐 cue 侧车整行覆盖
@@ -501,7 +518,7 @@ WW40_INFO = {
     "src": r"D:\原片\AN INSANE NEW CAST! Xlice Reacts to Wuthering Waves Version 4.X Drip Marketing\【字幕】AN INSANE NEW CAST!？ Xlice Reacts to Wuthering Waves Version 4.X Drip Marketing.en-微软翻译.srt",
     "dst": r"D:\原片\AN INSANE NEW CAST! Xlice Reacts to Wuthering Waves Version 4.X Drip Marketing\【字幕】AN INSANE NEW CAST!？ Xlice Reacts to Wuthering Waves Version 4.X Drip Marketing.zh校准.r2.srt",
 }
-WW40_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww40_drip_bi_override.tsv"
+WW40_OVERRIDES_SRC = _calib_sidecar_local_path('ww40_drip_bi_override.tsv')
 
 # 2026-11-19 鸣潮 4.0 新联邦 PV 韩语反应片 —— 韩语原声 + KO_TERMS + WW40KO_CONTEXT
 # 用法：python subtitle_calib_merged.py --wuwa40ko
@@ -512,7 +529,7 @@ WW40KO_INFO = {
     "src": r"D:\原片\[명조] 신연방 신규 캐릭터 대거 공개!「프로메우스의 품에 깃들어」PV 분석 & 캐릭터 쇼츠 감상\【字幕】[명조] 신연방 신규 캐릭터 대거 공개!「프로메우스의 품에 깃들어」PV 분석 & 캐릭터 쇼츠 감상.ko-微软翻译.srt",
     "dst": r"D:\原片\[명조] 신연방 신규 캐릭터 대거 공개!「프로메우스의 품에 깃들어」PV 분석 & 캐릭터 쇼츠 감상\【字幕】[명조] 신연방 신규 캐릭터 대거 공개!「프로메우스의 품에 깃들어」PV 분석 & 캐릭터 쇼츠 감상.ko-微软翻译_人工精校_v2.srt",
 }
-WW40KO_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww40ko_newfed_pv_zh.tsv"
+WW40KO_OVERRIDES_SRC = _calib_sidecar_local_path('ww40ko_newfed_pv_zh.tsv')
 
 # 2026-11-21 鸣潮 4.0「永明的烬焰」IGN 独家实机演示 韩语反应片 —— 二次校准 + 逐 cue 侧车整行覆盖
 # 用法：python subtitle_calib_merged.py --wuwa40ign
@@ -522,7 +539,7 @@ WW40IGN_INFO = {
     "src": r"D:\原片\명조 초대박 공식 유출 떴다 ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ\【字幕】명조 초대박 공식 유출 떴다 ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ.ko-微软翻译.calib.srt",
     "dst": r"D:\原片\명조 초대박 공식 유출 떴다 ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ\【字幕】명조 초대박 공식 유출 떴다 ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ.ko-微软翻译.calib.精校_v2.srt",
 }
-WW40IGN_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww40ign_ign_preview_zh.tsv"
+WW40IGN_OVERRIDES_SRC = _calib_sidecar_local_path('ww40ign_ign_preview_zh.tsv')
 
 # 2026-11-22 鸣潮 4.0「永明的烬焰」先行映像 日文实况（1194 cue，2h03m）—— 二次校准 + 逐 cue 侧车整行覆盖
 # 用法：python subtitle_calib_merged.py --wuwa40ja
@@ -534,7 +551,7 @@ WW40JA_INFO = {
     "src": r"D:\原片\【鳴潮】Ver4.0先行映像がぶっ飛んでる【Wuthering Waves】 (2)\【字幕】【鳴潮】Ver4.0先行映像がぶっ飛んでる【Wuthering Waves】.ja-微软翻译.srt",
     "dst": r"D:\原片\【鳴潮】Ver4.0先行映像がぶっ飛んでる【Wuthering Waves】 (2)\【字幕】【鳴潮】Ver4.0先行映像がぶっ飛んでる【Wuthering Waves】.ja-微软翻译_calibrated_v2.srt",
 }
-WW40JA_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww40ja_preview_bi_override.tsv"
+WW40JA_OVERRIDES_SRC = _calib_sidecar_local_path('ww40ja_preview_bi_override.tsv')
 
 # 2026-11-23 鸣潮 4.0「永明的烬焰」新地区 PV + 新角色实机 韩语反应片（951 cue，53m39s）
 #   用法：python subtitle_calib_merged.py --wuwa40pv
@@ -549,7 +566,7 @@ WW40PV_INFO = {
     "src": r"D:\原片\[명조] 누가 탈것을 아이언맨을 내주나요 ! ! 신규 지역 PV, 신캐 쇼츠, 공식 유출 4.0 신캐릭터 선행 플레이 영상 같이보기\【字幕】[명조] 누가 탈것을 아이언맨을 내주나요？!？! ｜ 신규 지역 PV, 신캐 쇼츠, 공식 유출 4.0 신캐릭터 선행 플레이 영상 같이보기.ko-微软翻译.srt",
     "dst": r"D:\原片\[명조] 누가 탈것을 아이언맨을 내주나요 ! ! 신규 지역 PV, 신캐 쇼츠, 공식 유출 4.0 신캐릭터 선행 플레이 영상 같이보기\【字幕】[명조] 누가 탈것을 아이언맨을 내주나요？!？! ｜ 신규 지역 PV, 신캐 쇼츠, 공식 유출 4.0 신캐릭터 선행 플레이 영상 같이보기.ko-人工精校_v2.srt",
 }
-WW40PV_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww40pv_newfed_pv_ko_zh.tsv"
+WW40PV_OVERRIDES_SRC = _calib_sidecar_local_path('ww40pv_newfed_pv_ko_zh.tsv')
 
 # 2026-12-26 鸣潮 4.0 主线第 2 部分（第五章序幕「风沙尽处的喧嚣」＋第一幕《锈骨的挽歌》＋《未尽之曲》结尾）
 #   韩语直播二校终稿（1128 cue，韩语 ASR + 机翻双语，中文在上/韩语在下，UTF-8 无 BOM、CRLF）
@@ -571,7 +588,7 @@ WW40MAIN2_INFO = {
     "src": r"D:\原片\[26.12.22.] 명조 4.0 메인 스토리 조수 임무 5장 서막부터「노을빛에 다시 타오르는 지난날」- 매드라이프 다시보기 (3)\[26.12.22.] 명조 4.0 메인 스토리 ｜ 조수 임무 5장 서막부터「노을빛에 다시 타오르는 지난날」- 매드라이프 다시보기-_ko_auto.zh_第2部分.srt",
     "dst": r"D:\原片\[26.12.22.] 명조 4.0 메인 스토리 조수 임무 5장 서막부터「노을빛에 다시 타오르는 지난날」- 매드라이프 다시보기 (3)\【二校】[26.12.22.] 명조 4.0 메인 스토리 ｜ 조수 임무 5장 서막부터「노을빛에 다시 타오르는 지난날」- 매드라이프 다시보기-_ko_auto.zh_第2部分.srt",
 }
-WW40MAIN2_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ww40main_ko_part2_zh.tsv"
+WW40MAIN2_OVERRIDES_SRC = _calib_sidecar_local_path('ww40main_ko_part2_zh.tsv')
 
 
 # 2026-11-24 鸣潮 4.0「永明的烬焰」新联邦实机 英语 reaction 片（251 cue）二次校准 + 逐 cue 侧车整行覆盖
@@ -585,7 +602,7 @@ WW40REVEAL_INFO = {
     "src": r"D:\字幕\【字幕】They REVEALED New Federation Gameplay For Wuthering Waves!.en-微软翻译.srt",
     "dst": r"D:\字幕\【字幕】They REVEALED New Federation Gameplay For Wuthering Waves!.en-微软翻译_calibrated_v2.srt",
 }
-WW40REVEAL_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww40reveal_newfed_bi_override.tsv"
+WW40REVEAL_OVERRIDES_SRC = _calib_sidecar_local_path('ww40reveal_newfed_bi_override.tsv')
 
 # 2026-11-28 鸣潮 4.0「永明的烬焰」IGN 实机 英文 reaction 片（262 cue）二次校准 + 逐 cue 侧车整行覆盖
 #   用法：python subtitle_calib_merged.py --wuwa40anim
@@ -598,7 +615,7 @@ WW40ANIM_INFO = {
     "src": r"D:\原片\INSANE ANIMATIONS ! !!!!! 4.0 Gameplay Reveal REACTION Wuthering Waves\【字幕】INSANE ANIMATIONS？!？!!!!! 4.0 Gameplay Reveal REACTION ｜ Wuthering Waves.en-谷歌翻译.srt",
     "dst": r"D:\原片\INSANE ANIMATIONS ! !!!!! 4.0 Gameplay Reveal REACTION Wuthering Waves\【字幕】INSANE ANIMATIONS？!？!!!!! 4.0 Gameplay Reveal REACTION ｜ Wuthering Waves.en-谷歌翻译_人工校准_v2.srt",
 }
-WW40ANIM_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww40anim_insane_bi_override.tsv"
+WW40ANIM_OVERRIDES_SRC = _calib_sidecar_local_path('ww40anim_insane_bi_override.tsv')
 
 # 2026-11-28 《Genshin Vs Wuwa OFFICIALLY Dies…》抽卡论战片（339 cue）二校 + 逐 cue 侧车整行覆盖
 #   用法：python subtitle_calib_merged.py --wuwa40vs
@@ -612,7 +629,7 @@ WW40VS_INFO = {
     "src": r"D:\原片\Genshin Vs Wuwa OFFICIALLY Dies With The New Fed And A New Era OF Gacha Discours\【字幕】Genshin Vs Wuwa OFFICIALLY Dies With The New Fed And A New Era OF Gacha Discourse BEGINS.en-谷歌翻译.srt",
     "dst": r"D:\原片\Genshin Vs Wuwa OFFICIALLY Dies With The New Fed And A New Era OF Gacha Discours\【字幕】Genshin Vs Wuwa OFFICIALLY Dies With The New Fed And A New Era OF Gacha Discourse BEGINS.en-谷歌翻译-校准-v2.srt",
 }
-WW40VS_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww40vs_genshin_vs_wuwa_bi_override.tsv"
+WW40VS_OVERRIDES_SRC = _calib_sidecar_local_path('ww40vs_genshin_vs_wuwa_bi_override.tsv')
 
 # 2026-12-12 鸣潮 4.0 前瞻通讯「THE BEST PATCH YET？」React（1236 cue，92 分钟）
 #   官方中文广播 + 英文 reaction 双语；中文在上/参考行在下，UTF-8 无 BOM、CRLF。
@@ -623,7 +640,7 @@ WW40SP_INFO = {
     "src": r"D:\原片\THE BEST PATCH YET ! Wuthering Waves Version 4.0 Preview Special Broadcast REACT\THE BEST PATCH YET？! ｜ Wuthering Waves Version 4.0 Preview Special Broadcast REACTION.zh.srt",
     "dst": r"D:\原片\THE BEST PATCH YET ! Wuthering Waves Version 4.0 Preview Special Broadcast REACT\THE BEST PATCH YET？! ｜ Wuthering Waves Version 4.0 Preview Special Broadcast REACTION.zh.校准_v2.srt",
 }
-WW40SP_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww40sp_preview_bi_override.tsv"
+WW40SP_OVERRIDES_SRC = _calib_sidecar_local_path('ww40sp_preview_bi_override.tsv')
 
 # 2026-12-22 鸣潮 4.0《4.0 WUWA PATCH - Anna Viewer Pulls, New Federation, and More!》直播 reaction
 #   （6556 cue，英语 ASR + 一校双语，中文在上/英文参考在下，UTF-8 无 BOM、CRLF）
@@ -638,7 +655,7 @@ WW40ANNA_INFO = {
     "src": r"D:\原片\4.0 WUWA PATCH - Anna Viewer Pulls, New Federation, and More! Wuthering Waves\【一校】4.0 WUWA PATCH - Anna Viewer Pulls, New Federation, and More! _ Wuthering Waves.srt",
     "dst": r"D:\原片\4.0 WUWA PATCH - Anna Viewer Pulls, New Federation, and More! Wuthering Waves\【二校】4.0 WUWA PATCH - Anna Viewer Pulls, New Federation, and More! _ Wuthering Waves.srt",
 }
-WW40ANNA_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ww40_anna_bi_override.tsv"
+WW40ANNA_OVERRIDES_SRC = _calib_sidecar_local_path('ww40_anna_bi_override.tsv')
 
 # 2026-12-24 鸣潮 4.0 沙多里斯主题曲《予你无言的心跳》作曲家 reaction（Everything Fantasy / Corey）
 #   （214 cue，英语 ASR + 二校双语，中文在上/英文参考在下，UTF-8 无 BOM、CRLF）
@@ -657,7 +674,7 @@ WW40HEART_INFO = {
     "src": r"D:\原片\Music Composer Reacts - A Silent Heartbeat for You (Wuthering Waves 4.0)\【二校】Music Composer Reacts - A Silent Heartbeat for You (Wuthering Waves 4.0).srt",
     "dst": r"D:\原片\Music Composer Reacts - A Silent Heartbeat for You (Wuthering Waves 4.0)\【三校】Music Composer Reacts - A Silent Heartbeat for You (Wuthering Waves 4.0).srt",
 }
-WW40HEART_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ww40_heart_bi_override.tsv"
+WW40HEART_OVERRIDES_SRC = _calib_sidecar_local_path('ww40_heart_bi_override.tsv')
 
 # 2026-12-24 鸣潮 IGN 专访 reaction《I Watched, Inside Wuthering Waves: How The Game Keeps Evolving》（227 cue，中上英下）三校
 #   片源：【二校】…srt（227 cue，CRLF 无 BOM）；三校以官方中文逐句复核，净改 39 条中文行。
@@ -675,7 +692,7 @@ WUWAIGN_INFO = {
     "src": r"D:\原片\I Watched, Inside Wuthering Waves How The Game Keeps Evolving.. [Reaction Highli\【二校】I Watched, Inside Wuthering Waves_ How The Game Keeps Evolving.. [Reaction Highl.srt",
     "dst": r"D:\原片\I Watched, Inside Wuthering Waves How The Game Keeps Evolving.. [Reaction Highli\【三校】I Watched, Inside Wuthering Waves_ How The Game Keeps Evolving.. [Reaction Highl.srt",
 }
-WUWAIGN_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\wuwa_ign_inside_bi_override.tsv"
+WUWAIGN_OVERRIDES_SRC = _calib_sidecar_local_path('wuwa_ign_inside_bi_override.tsv')
 
 # 2026-12-25 鸣潮 4.0《Wuthering Waves 4.0 Changes EVERYTHING》reaction（8287 cue，中上英下）三校
 #   片源：【二校】…srt（8287 cue，UTF-8 无 BOM、CRLF）；三校以官方中文逐句复核，净改 813 条中文行。
@@ -691,7 +708,7 @@ WW40CHANGES_INFO = {
     "src": r"D:\原片\Wuthering Waves 4.0 Changes EVERYTHING\【二校】Wuthering Waves 4.0 Changes EVERYTHING.srt",
     "dst": r"D:\原片\Wuthering Waves 4.0 Changes EVERYTHING\【三校】Wuthering Waves 4.0 Changes EVERYTHING.srt",
 }
-WW40CHANGES_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ww40_changes_bi_override.tsv"
+WW40CHANGES_OVERRIDES_SRC = _calib_sidecar_local_path('ww40_changes_bi_override.tsv')
 
 # 2026-12-26 鸣潮 4.0《HERE WE GO! WUTHERING WAVES 4.0 IS HERE》reaction（1645 cue，中上英下）三校
 #   片源：【二校】…srt（1645 cue，UTF-8 无 BOM、CRLF）；三校以官方中文逐句复核，净改 49 条中文行。
@@ -713,7 +730,7 @@ WW40HERE_INFO = {
     "src": r"D:\原片\HERE WE GO! WUTHERING WAVES 4.0 IS HERE\【二校】HERE WE GO! WUTHERING WAVES 4.0 IS HERE.srt",
     "dst": r"D:\原片\HERE WE GO! WUTHERING WAVES 4.0 IS HERE\【三校】HERE WE GO! WUTHERING WAVES 4.0 IS HERE.srt",
 }
-WW40HERE_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ww40_here_bi_override.tsv"
+WW40HERE_OVERRIDES_SRC = _calib_sidecar_local_path('ww40_here_bi_override.tsv')
 
 # 2026-12-26 鸣潮 4.0《WUTHERING WAVES 4.0 IS HERE! YEE-HAW!!》reaction（3244 cue，中上英下）三校
 #   片源：【二校】…srt（3244 cue / 16220 行，UTF-8 无 BOM、CRLF）；按分段逐句复核再合并，
@@ -736,7 +753,7 @@ WW40YEHAW_INFO = {
     "src": r"D:\原片\WUTHERING WAVES 4.0 IS HERE! YEE-HAW!! 【Wuthering Waves 4.0】\【二校】WUTHERING WAVES 4.0 IS HERE! YEE-HAW!! 【Wuthering Waves 4.0】.srt",
     "dst": r"D:\原片\WUTHERING WAVES 4.0 IS HERE! YEE-HAW!! 【Wuthering Waves 4.0】\【三校】WUTHERING WAVES 4.0 IS HERE! YEE-HAW!! 【Wuthering Waves 4.0】.srt",
 }
-WW40YEHAW_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ww40_yehaw_bi_override.tsv"
+WW40YEHAW_OVERRIDES_SRC = _calib_sidecar_local_path('ww40_yehaw_bi_override.tsv')
 
 # 2026-12-26 鸣潮 4.0 主线第 2 部分 Reaction《I CRIED... REALLY HARD | Wuthering Waves 4.0 Main Story Quest Part 2 REACTION》三校（3751 cue，中上英下）
 #   二校逐段通读、以官方中文逐句复核；净改 81 条中文行（术语漏校/漏译/重复译句）；
@@ -746,7 +763,7 @@ WW40CRIED_INFO = {
     "src": r"D:\原片\I CRIED... REALLY HARD Wuthering Waves 4.0 Main Story Quest Part 2 REACTION\【二校】I CRIED... REALLY HARD _ Wuthering Waves 4.0 Main Story Quest Part 2 REACTION.srt",
     "dst": r"D:\原片\I CRIED... REALLY HARD Wuthering Waves 4.0 Main Story Quest Part 2 REACTION\【三校】I CRIED... REALLY HARD _ Wuthering Waves 4.0 Main Story Quest Part 2 REACTION.srt",
 }
-WW40CRIED_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ww40_cried_bi_override.tsv"
+WW40CRIED_OVERRIDES_SRC = _calib_sidecar_local_path('ww40_cried_bi_override.tsv')
 
 
 # 3.8 鸣潮「第二索拉：未名之梦」Reaction 片 —— 双语逐 cue 侧车整行覆盖
@@ -756,7 +773,7 @@ WUSOL_INFO = {
     "src": r"D:\原片\I Didn't Expect The Wuthering Waves Dating Simulator to be THIS GOOD!\【中文精校】I Didn't Expect The Wuthering Waves Dating Simulator to be THIS GOOD!.srt",
     "dst": r"D:\原片\I Didn't Expect The Wuthering Waves Dating Simulator to be THIS GOOD!\【中文精校v2】I Didn't Expect The Wuthering Waves Dating Simulator to be THIS GOOD!.srt",
 }
-WUSOL_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ww_solaris_bi_override.tsv"
+WUSOL_OVERRIDES_SRC = _calib_sidecar_local_path('ww_solaris_bi_override.tsv')
 
 
 # 2026-11-19 Arcaea×明日方舟《Motion Amiya Partner Play｜All Songs Pure Memory》全曲纯享
@@ -768,7 +785,7 @@ ARCAK_AMIYA_INFO = {
     "src": r"D:\原片\Arcaea x Arknights Motion Amiya Partner Play All Songs Pure Memory ( )\【字幕】Arcaea x Arknights ｜ Motion Amiya Partner Play ｜ All Songs Pure Memory (？).en-微软翻译.srt",
     "dst": r"D:\原片\Arcaea x Arknights Motion Amiya Partner Play All Songs Pure Memory ( )\【字幕】Arcaea x Arknights ｜ Motion Amiya Partner Play ｜ All Songs Pure Memory (？)（中文校准版v2）.srt",
 }
-ARCAK_AMIYA_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\arcak_amiya_motion_zh.tsv"
+ARCAK_AMIYA_OVERRIDES_SRC = _calib_sidecar_local_path('arcak_amiya_motion_zh.tsv')
 
 # 2026-11-21 鸣潮全短片 Reaction《Star Rail Player REACTS To ALL Wuthering Waves Cinematic Shorts》
 #   （636 cue，英文 ASR + 谷歌翻译双语，中文在上/英文参考行在下，CRLF 无 BOM）
@@ -780,7 +797,7 @@ WUWAALL_INFO = {
     "src": r"D:\原片\Star Rail Player REACTS To ALL Wuthering Waves Cinematic Shorts\【字幕】Star Rail Player REACTS To ALL Wuthering Waves Cinematic Shorts-谷歌翻译.srt",
     "dst": r"D:\原片\Star Rail Player REACTS To ALL Wuthering Waves Cinematic Shorts\【字幕】Star Rail Player REACTS To ALL Wuthering Waves Cinematic Shorts-谷歌翻译_calibrated_v2.srt",
 }
-WUWAALL_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\wuwaall_all_shorts_bi_override.tsv"
+WUWAALL_OVERRIDES_SRC = _calib_sidecar_local_path('wuwaall_all_shorts_bi_override.tsv')
 
 # 2026-11-29 鸣潮《Wuwa Newbie REACTS to ALL Combat Showcases》全角色战斗演示 reaction
 #   （1259 cue，英语 ASR + 微软翻译双语，中文在上/英文参考行在下，CRLF 无 BOM）
@@ -799,7 +816,7 @@ WWSHOWCASE_INFO = {
     "src": r"D:\原片\Wuwa Newbie REACTS to ALL Combat Showcases\【字幕】Wuwa Newbie REACTS to ALL Combat Showcases.en-微软翻译.srt",
     "dst": r"D:\原片\Wuwa Newbie REACTS to ALL Combat Showcases\【字幕】Wuwa Newbie REACTS to ALL Combat Showcases.zh-人工精校版.srt",
 }
-WWSHOWCASE_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\wuwa_showcase_bi_override.tsv"
+WWSHOWCASE_OVERRIDES_SRC = _calib_sidecar_local_path('wuwa_showcase_bi_override.tsv')
 
 # 本片专用增量术语（只在新模式生效，禁混入全局 BILINGUAL_TERMS 以免跨片误伤）。
 #   键均为具体专名/音译错形，不含通用词；与 BILINGUAL_TERMS 同名键同值（景然→景燃）。
@@ -859,7 +876,7 @@ AK64V2_INFO = {
     "src": r"D:\原片\[명일방주 OST 보컬곡 월드컵 64강 2부] 여기서 1등 어떻게 골라 난 못해\[명일방주 OST 보컬곡 월드컵 64강 2부] 여기서 1등 어떻게 골라 난 못해.ko.zh.srt",
     "dst": r"D:\原片\[명일방주 OST 보컬곡 월드컵 64강 2부] 여기서 1등 어떻게 골라 난 못해\[명일방주 OST 보컬곡 월드컵 64강 2부] 여기서 1등 어떻게 골라 난 못해.ko.zh_calibrated_v2.srt",
 }
-AK64V2_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\ak64v2_ost_worldcup2_ko_zh.tsv"
+AK64V2_OVERRIDES_SRC = _calib_sidecar_local_path('ak64v2_ost_worldcup2_ko_zh.tsv')
 
 # =============================================================
 # 2026-12-10 《First Time Hearing Arknights - Cristina Vee "Can Not Wait For"｜OST Reaction》
@@ -875,7 +892,7 @@ AK_CNW_INFO = {
     "src": r"D:\原片\First Time Hearing Arknights - Cristina Vee Can Not Wait For OST Reaction\【一校】First Time Hearing Arknights - Cristina Vee ＂Can Not Wait For＂ ｜ OST Reaction_en.srt",
     "dst": r"D:\原片\First Time Hearing Arknights - Cristina Vee Can Not Wait For OST Reaction\【三校】First Time Hearing Arknights - Cristina Vee ＂Can Not Wait For＂ ｜ OST Reaction_en.srt",
 }
-AK_CNW_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\engine\data\calib_sidecars\ak_cnw_87_override.tsv"
+AK_CNW_OVERRIDES_SRC = _calib_sidecar_local_path('ak_cnw_87_override.tsv')
 
 # =============================================================
 # 2026-12-18 《The Story of Meeting Lowlight, The Face of Arknights》（kukkikaze，525 cue）
@@ -890,7 +907,7 @@ AK_LOWLIGHT_INFO = {
     "src": r"D:\原片\The Story of Meeting Lowlight, The Face of Arknights\The Story of Meeting Lowlight, The Face of Arknights_en.zh.srt",
     "dst": r"D:\原片\The Story of Meeting Lowlight, The Face of Arknights\The Story of Meeting Lowlight, The Face of Arknights_en.zh_calibrated.srt",
 }
-AK_LOWLIGHT_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ak_lowlight_525_override.tsv"
+AK_LOWLIGHT_OVERRIDES_SRC = _calib_sidecar_local_path('ak_lowlight_525_override.tsv')
 
 # =============================================================
 # 2026-12-24 《Vtuber first impressions of Arknights character designs and making a tier list》
@@ -905,7 +922,7 @@ AK_VTUBER_INFO = {
     "src": r"D:\原片\Vtuber first impressions of Arknights character designs and making a tier list P\【二校】Vtuber first impressions of Arknights character designs and making a tier list P.srt",
     "dst": r"D:\原片\Vtuber first impressions of Arknights character designs and making a tier list P\【三校】Vtuber first impressions of Arknights character designs and making a tier list P.srt",
 }
-AK_VTUBER_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ak_vtuber_tier_2716_override.tsv"
+AK_VTUBER_OVERRIDES_SRC = _calib_sidecar_local_path('ak_vtuber_tier_2716_override.tsv')
 
 # =============================================================
 # 2026-12-26 《Vtuber first impressions of Arknights character designs and making a tier list》首期
@@ -922,7 +939,7 @@ AK_VTUBER1_INFO = {
     "src": r"D:\原片\Vtuber first impressions of Arknights character designs and making a tier list\【一校】Vtuber first impressions of Arknights character designs and making a tier list.srt",
     "dst": r"D:\原片\Vtuber first impressions of Arknights character designs and making a tier list\【二校】Vtuber first impressions of Arknights character designs and making a tier list.srt",
 }
-AK_VTUBER1_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ak_vtuber_2559_override.tsv"
+AK_VTUBER1_OVERRIDES_SRC = _calib_sidecar_local_path('ak_vtuber_2559_override.tsv')
 
 # =============================================================
 # 2026-12-26 明日方舟 危机合约 #5「涤墨作战」620分 韩语实况（891 cue）
@@ -942,7 +959,7 @@ AK_CC5_INFO = {
     "src": r"D:\原片\[26.12.19.-20.] 명일방주 위기 협약 #5 '적묵 작전' 620점 코팅 - 매드라이프 다시보기\【二校】[26.12.19.-20.] 명일방주 위기 협약 #5  '적묵 작전'  620점 코팅 - 매드라이프 다시보기.srt",
     "dst": r"D:\原片\[26.12.19.-20.] 명일방주 위기 협약 #5 '적묵 작전' 620점 코팅 - 매드라이프 다시보기\【三校】[26.12.19.-20.] 명일방주 위기 협약 #5  '적묵 작전'  620점 코팅 - 매드라이프 다시보기.srt",
 }
-AK_CC5_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\ak_cc5_891_override.tsv"
+AK_CC5_OVERRIDES_SRC = _calib_sidecar_local_path('ak_cc5_891_override.tsv')
 
 # =============================================================
 # 2026-12-26 《I Thought All Gacha Games Were the Same... I Was Wrong》二校（3590 cue，英上中下）
@@ -962,7 +979,7 @@ GACHA_SAME_INFO = {
     "src": r"D:\原片\I Thought All Gacha Games Were the Same...I Was Wrong\【字幕】I Thought All Gacha Games Were the Same...I Was Wrong-微软翻译.srt",
     "dst": r"D:\原片\I Thought All Gacha Games Were the Same...I Was Wrong\【字幕】I Thought All Gacha Games Were the Same...I Was Wrong-微软翻译_calibrated_v2.srt",
 }
-GACHA_SAME_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\gachasame_3590_bi_override.tsv"
+GACHA_SAME_OVERRIDES_SRC = _calib_sidecar_local_path('gachasame_3590_bi_override.tsv')
 
 # 用法：python subtitle_calib_merged.py --zho <input.srt> --out out.srt
 #   --zho 与 --endo/--ak/--ko 互斥；同属"仅改首中文行"，但只套用 ZH_ONLY_TERMS 这一张表。
@@ -1073,7 +1090,7 @@ TOO_MANY_GACHA_INFO = {
     "src": r"D:\原片\You're not crazy, there are TOO MANY Gacha Games Now\You're not crazy, there are TOO MANY Gacha Games Now._en.zh.srt",
     "dst": r"D:\原片\You're not crazy, there are TOO MANY Gacha Games Now\You're not crazy, there are TOO MANY Gacha Games Now._en.zh_calibrated.srt",
 }
-TOO_MANY_GACHA_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\gacha_too_many_362_override.tsv"
+TOO_MANY_GACHA_OVERRIDES_SRC = _calib_sidecar_local_path('gacha_too_many_362_override.tsv')
 
 # 2026-12-12 《Ranking THE NEW MOST POPULAR GACHA GAMES by F2P FRIENDLINESS!》
 #   英文排行长片（857 cue，中文在上、英文 ASR 在下，CRLF 无 BOM）。
@@ -1085,7 +1102,7 @@ GACHA_F2P_INFO = {
     "src": r"D:\原片\Ranking THE NEW MOST POPULAR GACHA GAMES by F2P FRIENDLINESS!\【一校】Ranking THE NEW MOST POPULAR GACHA GAMES by F2P FRIENDLINESS!_en.srt",
     "dst": r"D:\原片\Ranking THE NEW MOST POPULAR GACHA GAMES by F2P FRIENDLINESS!\【二校】Ranking THE NEW MOST POPULAR GACHA GAMES by F2P FRIENDLINESS!_en.srt",
 }
-GACHA_F2P_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\gacha_f2p_857_override.tsv"
+GACHA_F2P_OVERRIDES_SRC = _calib_sidecar_local_path('gacha_f2p_857_override.tsv')
 
 # 2026-12-12 《The Perfect Collab Between Limbus Company and Arknights》联动解析片
 #   英文 ASR 长片（1585 cue，中文在上、英文在下，CRLF 无 BOM）。
@@ -1098,7 +1115,7 @@ LIMBUS_AK_INFO = {
     "src": r"D:\原片\The Perfect Collab Between Limbus Company and Arknights\The Perfect Collab Between Limbus Company and Arknights_en.zh.srt",
     "dst": r"D:\原片\The Perfect Collab Between Limbus Company and Arknights\The Perfect Collab Between Limbus Company and Arknights_en.zh_calibrated.srt",
 }
-LIMBUS_AK_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱-TypeScript\data\calib_sidecars\limbus_ak_collab_1585_override.tsv"
+LIMBUS_AK_OVERRIDES_SRC = _calib_sidecar_local_path('limbus_ak_collab_1585_override.tsv')
 
 # 2026-12-08 鸣潮公测PV首次反应《FIRST TIME WATCHING WUTHERING WAVES...》（346 cue）
 #   中文在上、英文 ASR 在下，CRLF 无 BOM；一校逐句重写 346 条中文；二校净改 8 条：
@@ -1111,7 +1128,7 @@ WWFTW_INFO = {
     "src": r"D:\原片\FIRST TIME WATCHING WUTHERING WAVES... HOLY SH T NOW I NEED TO PLAY!!\FIRST TIME WATCHING WUTHERING WAVES... HOLY SH＊T NOW I NEED TO PLAY!!_en.zh.srt",
     "dst": r"D:\原片\FIRST TIME WATCHING WUTHERING WAVES... HOLY SH T NOW I NEED TO PLAY!!\FIRST TIME WATCHING WUTHERING WAVES... HOLY SH＊T NOW I NEED TO PLAY!!_en.zh_calibrated.srt",
 }
-WWFTW_OVERRIDES_SRC = r"D:\Agent Work\软件开发\视频工具箱\data\calib_sidecars\wuwa_ftw_waking_of_a_world_bi_override.tsv"
+WWFTW_OVERRIDES_SRC = _calib_sidecar_local_path('wuwa_ftw_waking_of_a_world_bi_override.tsv')
 
 MODE_REGISTRY = {
     "ak": {"terms": "AK_TERMS", "ctx": "AK_CONTEXT",
