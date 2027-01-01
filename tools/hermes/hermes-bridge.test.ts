@@ -1,0 +1,153 @@
+/**
+ * CL-4 Hermes 内核桥接协议 / 脱敏 / 路径边界单测（纯 Node，不启动内核 worker）。
+ */
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as fs from 'node:fs'
+import * as os from 'node:os'
+import * as path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { NdjsonLineDecoder, redactSecrets } from '../../apps/desktop/src/main/services/hermes-kernel/client'
+import {
+  briefInput,
+  buildCalibPrompt,
+  findCompanionMedia,
+  parseToolOutput,
+  shortToolName
+} from '../../apps/desktop/src/main/services/hermes-runner'
+import {
+  assertKernelComponents,
+  probeHermes,
+  resolveHermesPaths
+} from '../../apps/desktop/src/main/services/hermes-probe'
+import type { HermesSettingsSnapshot } from '../../apps/desktop/src/main/services/hermes-types'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
+
+const baseSettings: HermesSettingsSnapshot = {
+  ai: { enabled: true, baseUrl: 'https://example.invalid/v1', key: 'sk-test-1234567890abcdef', textModel: 'm-test' },
+  calib: {
+    chunkCues: 100,
+    maxChars: 20000,
+    style: '',
+    webEnabled: true,
+    reasoningEffort: 'medium',
+    modeKey: 'auto',
+    mediaEnabled: false,
+    clusterEnabled: false,
+    clusterModels: []
+  },
+  hermes: { enabled: true, backgroundReview: true }
+}
+
+test('NdjsonLineDecoder 处理跨 chunk 半行与 UTF-8 多字节截断', () => {
+  const dec = new NdjsonLineDecoder()
+  const payload = JSON.stringify({ type: 'event', text: '中文校准：小调与方舟骑士' }) + '\n' + JSON.stringify({ id: 2, ok: true }) + '\n'
+  const bytes = Buffer.from(payload, 'utf8')
+  const all: Record<string, unknown>[] = []
+  for (let i = 0; i < bytes.length; i += 7) {
+    all.push(...dec.push(bytes.subarray(i, i + 7)))
+  }
+  all.push(...dec.flush())
+  assert.equal(all.length, 2)
+  assert.equal(all[0].text, '中文校准：小调与方舟骑士')
+  assert.equal(all[1].id, 2)
+})
+
+test('NdjsonLineDecoder 跳过非协议破损行且不崩溃', () => {
+  const dec = new NdjsonLineDecoder()
+  const out = dec.push(Buffer.from('not json\n{"ok":true}\n{bad\n', 'utf8'))
+  assert.equal(out.length, 1)
+  assert.equal(out[0].ok, true)
+})
+
+test('redactSecrets 同时脱敏明文与 JSON 转义形态（长度 >= 8）', () => {
+  const secret = 'sk-abcdef1234567890"xyz'
+  const text = `Authorization: Bearer ${secret} raw; escaped=${JSON.stringify(secret).slice(1, -1)}`
+  const red = redactSecrets(text, [secret, 'short'])
+  assert.ok(!red.includes(secret))
+  assert.ok(!red.includes('abcdef1234567890'))
+  assert.ok(red.includes('***REDACTED***'))
+})
+
+test('parseToolOutput 解包 structuredContent / content[0].text / {result}', () => {
+  const sc = parseToolOutput(JSON.stringify({
+    content: [{ type: 'text', text: '{"cueCount": 80}' }],
+    structuredContent: { ok: true, data: { cueCount: 80 } },
+    isError: false
+  }))
+  assert.equal(sc.structured.cueCount, 80)
+
+  const contentText = parseToolOutput({ content: [{ type: 'text', text: '{"outputPath":"D:\\\\x.srt","ok":true}' }] })
+  assert.equal(contentText.structured.outputPath, 'D:\\x.srt')
+
+  const legacy = parseToolOutput(JSON.stringify({ result: '{"ok":true,"changedCues":12}' }))
+  assert.equal(legacy.structured.changedCues, 12)
+})
+
+test('shortToolName 与 briefInput 省略敏感/冗长字段', () => {
+  assert.equal(shortToolName('mcp__vt_calib__calib_plan'), 'calib_plan')
+  const b = briefInput({ sessionId: 's-1', changes: [{ cueIndex: 1, text: 'long' }], validationToken: 'secret-token' })
+  assert.ok(!b.includes('long'))
+  assert.ok(!b.includes('secret-token'))
+  assert.ok(b.includes('sessionId=s-1'))
+})
+
+test('主仓路径派生：userData/hermes-home、hermes-preset/vt-calib、tools/python 与 engine', () => {
+  const oldVendor = process.env.VT_HERMES_VENDOR_DIR
+  const oldPreset = process.env.VT_HERMES_PRESET_DIR
+  delete process.env.VT_HERMES_VENDOR_DIR
+  delete process.env.VT_HERMES_PRESET_DIR
+  try {
+    const p = resolveHermesPaths(ROOT)
+    assert.equal(path.resolve(p.hermesHome), path.resolve(ROOT, 'userData', 'hermes-home'))
+    assert.equal(path.resolve(p.presetDir), path.resolve(ROOT, 'hermes-preset', 'vt-calib'))
+    assert.equal(path.resolve(p.serverPath), path.resolve(ROOT, 'tools', 'python', 'calib_mcp_server.py'))
+    assert.equal(path.resolve(p.engineDir), path.resolve(ROOT, 'engine'))
+    assert.equal(path.resolve(p.bridgeScript), path.resolve(ROOT, 'bridge', 'kernel_host.py'))
+  } finally {
+    if (oldVendor !== undefined) process.env.VT_HERMES_VENDOR_DIR = oldVendor
+    if (oldPreset !== undefined) process.env.VT_HERMES_PRESET_DIR = oldPreset
+  }
+})
+
+test('缺少 VT_HERMES_VENDOR_DIR 时返回明确中文原因且不崩溃', async () => {
+  const oldVendor = process.env.VT_HERMES_VENDOR_DIR
+  delete process.env.VT_HERMES_VENDOR_DIR
+  try {
+    const r = await probeHermes(ROOT, baseSettings)
+    assert.equal(r.ok, false)
+    assert.match(String(r.reason), /VT_HERMES_VENDOR_DIR/)
+    assert.throws(() => assertKernelComponents(ROOT, baseSettings), /VT_HERMES_VENDOR_DIR/)
+  } finally {
+    if (oldVendor !== undefined) process.env.VT_HERMES_VENDOR_DIR = oldVendor
+  }
+})
+
+test('buildCalibPrompt 将主仓 canonical 风格映射为 Hermes 枚举（空串 → smart）', () => {
+  const prompt = buildCalibPrompt(
+    path.join(os.tmpdir(), 'job-1'),
+    path.join(os.tmpdir(), 'a.srt'),
+    path.join(os.tmpdir(), 'a.calib.srt'),
+    { src: path.join(os.tmpdir(), 'a.srt'), modeKey: 'auto', fixEn: true, report: true, statsOnly: false },
+    baseSettings,
+    null
+  )
+  assert.match(prompt, /校准风格（style）：smart/)
+  assert.ok(!prompt.includes('sk-test-1234567890abcdef'))
+})
+
+test('findCompanionMedia 识别同名字幕旁侧媒体文件', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-companion-media-'))
+  try {
+    const srt = path.join(tmp, 'sample.srt')
+    const mp4 = path.join(tmp, 'sample.mp4')
+    fs.writeFileSync(srt, '1\n00:00:00,000 --> 00:00:01,000\n你好\n', 'utf8')
+    fs.writeFileSync(mp4, 'fake')
+    fs.writeFileSync(path.join(tmp, 'other.mkv'), 'fake')
+    assert.equal(findCompanionMedia(srt), mp4)
+    assert.equal(findCompanionMedia(path.join(tmp, 'none.srt')), null)
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
+})

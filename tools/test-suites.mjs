@@ -492,6 +492,17 @@ export const TEST_ENTRIES = Object.freeze([
     ]
   },
   {
+    "id": "test:hermes:bridge",
+    "suite": "unit",
+    "domain": "hermes",
+    "kind": "tsx-test",
+    "cwd": ".",
+    "timeoutMs": 120000,
+    "files": [
+      "tools/hermes/hermes-bridge.test.ts"
+    ]
+  },
+  {
     "id": "test:fake:bili",
     "suite": "unit",
     "domain": "fake",

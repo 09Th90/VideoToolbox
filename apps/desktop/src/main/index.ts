@@ -65,6 +65,7 @@ import { applyPortablePaths, programRoot, resolvePluginsDir, type PortablePaths 
 import { recordRendererCrash, resolveGpuMode } from './services/gpu-recovery'
 import { cleanupTempResidue } from './services/temp-cleanup'
 import { createQuitCleanup } from './services/quit-cleanup'
+import { disposeHermesRunners } from './services/hermes-lifecycle'
 
 // 必须在任何 console.* 之前装上：控制台 / 管道断开后写日志会抛 EPIPE 并弹主进程崩溃窗。
 installSafeConsole()
@@ -947,6 +948,7 @@ const runQuitCleanup = createQuitCleanup([
   () => terminateLiveDaemon('应用退出'),
   () => terminateLiveOverlay(),
   () => stopAgentHost(),
+  () => disposeHermesRunners(),
   () => stopAllHarness(),
   () => pluginManager?.dispose(),
   // 退出收口：两条同步通道各给 3s，超时即放弃，留待下次动作补传。

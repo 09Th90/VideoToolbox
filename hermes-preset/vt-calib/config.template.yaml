@@ -1,31 +1,70 @@
-# 运行期由 HermesProposer 按本机环境渲染；尖括号占位符不会原样保留。
+# 模板文件：由 bridge/config_render.py 渲染为持久 HERMES_HOME/config.yaml
+# 注意：绝不把明文 API key 写进模板或渲染结果；主模型 key 仅通过 AIAgent 构造参数在内存传入，
+# 集群模式（MoA）复用同一 key 时仅在作业期间通过内核进程内 resolver 注入（不作为明文写入本文件，也不写入环境变量）。
 model:
-  default: "<模型名>"
   provider: "custom"
-  base_url: "<OpenAI 兼容 baseUrl>"
-  key_env: "CUSTOM_API_KEY"   # 密钥只经网关子进程环境变量传入
+  default: {{MODEL_JSON}}
+  base_url: {{BASE_URL_JSON}}
+{{CLUSTER_CONFIG_YAML}}
 
 agent:
-  reasoning_effort: "<low|medium|high|xhigh|max>"
+  reasoning_effort: {{REASONING_JSON}}
+
+skills:
+  auto_load:
+    - "calib-subtitle"
+  write_approval: false
+  # 内置记忆复盘关闭后，后台自改进复盘由「技能复盘」线触发（tool iteration 计数）；单轮作业迭代数通常 10+，设 5 保证每次作业都能起复盘
+  creation_nudge_interval: 5
+
+memory:
+  # 提示/预取提供者：关闭内置 MEMORY.md / USER.md 存储，由 vt_calib_kb（只读、无写工具）接管
+  # 内容来自双库 kb/（校准库 kb/calib/** + 知识库 kb/wiki/**；插件播种在 $HERMES_HOME/plugins/vt_calib_kb）
+  memory_enabled: false
+  user_profile_enabled: false
+  provider: "vt_calib_kb"
+  write_approval: false
+  nudge_interval: 1
+
+auxiliary:
+  background_review:
+    enabled: {{BACKGROUND_REVIEW_JSON}}
+    # provider/model 留空（auto）时原版自动复用主会话运行参数（同一 base_url/key/model），避免回退去 OpenRouter
+    provider: "auto"
+    model: ""
+    defer: "never"
+    # 复盘 fork 继承父会话工具面；不再需要额外记忆写工具（知识库走 MCP wiki_* 工具）
+    extra_tools: []
+
+tools:
+  tool_search:
+    enabled: "off"
+    defer: []
+
+curator:
+  enabled: true
+
+approvals:
+  mode: "manual"
+  timeout: 10
+  cron_mode: "deny"
+  single_query_mode: "deny"
+  unattended_mode: "deny"
 
 mcp_servers:
   vt_calib:
-    command: "<python 可执行文件>"
+    command: {{PYTHON_EXE_JSON}}
     args:
-      - "<仓库>/python/calib_mcp_server.py"
+      - {{MCP_SERVER_JSON}}
     env:
-      VT_PYTHON_ROOT: "<校准引擎根目录>"
-      VT_CALIB_DATA_DIR: "<数据根目录>"
+      VT_PYTHON_ROOT: {{ENGINE_DIR_JSON}}
+      # 与主仓一致：VT_DATA_ROOT 语义是「程序根」（其下才是 data/ 与根级 subtitle_learned_kb.json）
+      VT_DATA_ROOT: {{ROOT_DIR_JSON}}
+      # 双库根目录：kb/calib/<scope>/calib.sqlite（校准库）与 kb/wiki/<scope>/（知识库）
+      VT_KB_ROOT: {{KB_ROOT_JSON}}
+      # 根壳 JSON：storage 指针 + training_* 元数据（candidates 为空对象；兼容旧脚本/同步）
+      VT_CALIB_KB: {{KB_PATH_JSON}}
+      VT_SYNC_KB: {{KB_PATH_JSON}}
+      VT_PYTHON_EXE: {{PYTHON_EXE_JSON}}
       PYTHONUTF8: "1"
       PYTHONIOENCODING: "utf-8"
-    enabled: true
-    timeout: 300
-    connect_timeout: 60
-    # 只暴露宿主可直调之外的只读证据工具（≤5）
-    tools:
-      resources: false
-      prompts: false
-      include:
-        - kb_lookup
-        - web_search
-        - web_fetch
