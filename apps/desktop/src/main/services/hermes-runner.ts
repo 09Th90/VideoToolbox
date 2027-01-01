@@ -19,6 +19,7 @@ import type {
   HermesTokenUsage as TokenUsage
 } from './hermes-types'
 import { calibStyleToHermes } from '../../shared/settings-schema'
+import { validateCalibStart } from '../../shared/calib-preflight'
 import { KernelBridgeClient } from './hermes-kernel/client'
 import { assertKernelComponents, resolveHermesPaths, resolveKernelPythonExe, resolvePythonExe } from './hermes-probe'
 import { writeChangeReport } from './srt-tools'
@@ -369,27 +370,25 @@ export class HermesRunner {
 
   preflight(opts: CalibStartOptions, settings: Settings): { kernelPythonExe: string; mcpPythonExe: string } {
     const py = assertKernelComponents(this.root, settings)
-    if (settings.ai.enabled === false) throw new Error('全局 AI 未启用：请在「设置 → 全局 AI」开启后再开始校准')
     if (!opts.src || !fs.existsSync(opts.src)) {
       throw new Error(`源字幕文件不存在：${opts.src || '（未选择）'}`)
     }
-    if (!settings.ai.baseUrl.trim() || !settings.ai.textModel.trim()) {
-      throw new Error('AI 配置不完整：请在「设置 → 全局 AI」填写接口地址与模型名')
-    }
-    if (!settings.ai.key.trim()) {
-      throw new Error('尚未配置 AI 密钥：请在「设置 → 全局 AI」填写密钥后重试')
-    }
-    const clusterEnabled = opts.clusterEnabled ?? settings.calib.clusterEnabled
-    const clusterModels = settings.calib.clusterModels ?? []
-    if (clusterEnabled) {
-      if (clusterModels.length === 0) {
-        throw new Error('集群模式已开启但未配置集群成员模型：请在「设置 → 集群成员模型」填写至少一个模型名')
+    // 与渲染层按钮状态共用同一套开始前校验规则（src 存在性/内核组件由主进程单独负责）
+    const reason = validateCalibStart({
+      src: opts.src,
+      out: opts.out,
+      ai: {
+        enabled: settings.ai.enabled !== false,
+        baseUrl: settings.ai.baseUrl,
+        textModel: settings.ai.textModel,
+        keyConfigured: Boolean(settings.ai.key.trim())
+      },
+      calib: {
+        clusterEnabled: opts.clusterEnabled ?? settings.calib.clusterEnabled,
+        clusterModels: settings.calib.clusterModels ?? []
       }
-      const mainModel = settings.ai.textModel.trim()
-      if (!clusterModels.some((name) => name.trim() && name.trim() !== mainModel)) {
-        throw new Error('集群成员模型不能与主模型相同：请在设置页填写至少一个不同的参考模型')
-      }
-    }
+    })
+    if (reason) throw new Error(reason)
     return py
   }
 

@@ -662,7 +662,11 @@ function normalizeCalibEvent(raw: CalibAgentEvent): CalibWorkbenchEvent {
   }
 }
 
-/** 预检内置 Hermes 内核；桥缺失或命令失败返回可读失败，绝不伪造 ok。 */
+/**
+ * 预检内置 Hermes 内核：默认只做静态组件检查（vendor / .runtime / 预设 / 桥文件齐全），
+ * 不拉起内核进程、不宣称运行时就绪；仅 warmup=true 时真实初始化并返回初始化结果。
+ * 桥缺失或命令失败返回可读失败，绝不伪造 ok。
+ */
 export async function calibProbe(options?: { warmup?: boolean }): Promise<CalibProbeResult> {
   const client = calibBridge()
   if (!client || typeof client.probe !== 'function') {

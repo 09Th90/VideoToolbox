@@ -21,6 +21,8 @@ import {
   errorText
 } from '../api'
 import { suggestCalibOutputPath } from '../calib-paths'
+import { shouldClaimEvent } from '../calib-events'
+import { validateCalibStart } from '../../../../../shared/calib-preflight'
 import { useCalibSettings } from '../hooks/useCalibSettings'
 import type { SubtitleWorkspace } from '../hooks/useSubtitleWorkspace'
 import type { FeatureEventsApi } from '../../../app/feature-types'
@@ -121,6 +123,10 @@ export function CalibPane({
   const [doneInfo, setDoneInfo] = useState<CalibJobDoneInfo | null>(null)
 
   const jobIdRef = useRef<string | null>(null)
+  // 同步锁：同一 tick 内连续点击“开始”只允许发出一次 calibStart
+  const startingRef = useRef(false)
+  // 已作废作业（上一轮作业 / 启动失败前遗留）：其迟到事件不得认领为当前作业或写入日志
+  const ignoredJobIdsRef = useRef<Set<string>>(new Set())
 
   const refreshProbe = useCallback(async (): Promise<void> => {
     const result = await calibProbe()
@@ -187,12 +193,12 @@ export function CalibPane({
 
   useEffect(() => {
     const off = calibOnEvent((ev) => {
-      // 只消费当前作业的事件；若早到事件先于 start() 的返回值，直接认领 jobId
+      // 只消费当前作业的事件；旧作业/已作废作业的迟到事件忽略；start() 返回前的早到事件可认领
+      if (!shouldClaimEvent(ev.jobId, jobIdRef.current, ignoredJobIdsRef.current)) return
       if (jobIdRef.current === null) {
         jobIdRef.current = ev.jobId
         setJobId(ev.jobId)
       }
-      if (ev.jobId !== jobIdRef.current) return
 
       if (ev.kind === 'log') {
         const text = ev.text ?? ''
@@ -256,18 +262,24 @@ export function CalibPane({
   }
 
   const startJob = async (input: { src: string; out?: string; pass: 1 | 2; mediaPath?: string }): Promise<void> => {
-    if (busy) return
+    if (startingRef.current || busy) return
     if (!settingsReady) {
       setError('校准设置尚未就绪，无法开始校准')
       return
     }
+    startingRef.current = true
+    setBusy(true)
     setError('')
     setDoneInfo(null)
     setLogs([])
     setProgress(0)
     setStage('准备中…')
+    setJobStatus('running')
+    const previousJobId = jobIdRef.current
+    if (previousJobId) ignoredJobIdsRef.current.add(previousJobId)
     jobIdRef.current = null
     setJobId(null)
+    let gotJobId = false
     try {
       const res = await calibStart({
         sourcePath: input.src,
@@ -276,14 +288,18 @@ export function CalibPane({
         pass: input.pass,
         mediaPath: input.mediaPath
       })
+      gotJobId = true
       jobIdRef.current = res.jobId
       setJobId(res.jobId)
       setJobStatus('running')
-      setBusy(true)
     } catch (err) {
-      setBusy(false)
-      setJobStatus('idle')
-      setError(stripIpcError(err))
+      if (!gotJobId) {
+        setBusy(false)
+        setJobStatus('idle')
+        setError(stripIpcError(err))
+      }
+    } finally {
+      startingRef.current = false
     }
   }
 
@@ -396,15 +412,23 @@ export function CalibPane({
           ? '正在保存校准设置…'
           : ''
 
-  const startBlockedReason =
-    settingsBlocked ||
-    (!src
-      ? '请先选择 .srt 字幕文件'
-      : !clusterReady
-        ? '集群模式已开启，请先在设置页填写集群成员模型'
-        : probe && !probe.ok
-          ? `内置 Hermes 内核不可用：${probe.reason ?? ''}`
-          : '开始校准')
+  const preflightReason = settingsReady
+    ? validateCalibStart({
+        src,
+        out,
+        ai: {
+          enabled: ai?.enabled !== false,
+          baseUrl: ai?.baseUrl ?? '',
+          textModel: ai?.textModel ?? '',
+          keyConfigured: Boolean(ai?.secret?.configured ?? ai?.configured)
+        },
+        calib: { clusterEnabled, clusterModels }
+      })
+    : null
+
+  const statusHint = settingsBlocked || preflightReason || (!probe ? '正在检查内置 Hermes 内核…' : '')
+  const startBlockedReason = statusHint || (probe && !probe.ok ? `内置 Hermes 内核不可用：${probe.reason ?? ''}` : '')
+  const startTitle = startBlockedReason || '内核静态检查通过，可以开始校准'
 
   const alertMessage = error || settings.error
   const revealTarget = doneInfo?.outPath || doneInfo?.reportPath || out.trim() || ''
@@ -598,13 +622,20 @@ export function CalibPane({
             </div>
           ) : null}
 
+          {!busy && statusHint ? (
+            <div className="calib-inline-note calib-inline-note--warn calib-start-hint" role="status">
+              <Icon name="info" size={14} />
+              <span>{statusHint}</span>
+            </div>
+          ) : null}
+
           <div className="calib-actions">
             <Btn
               primary
               icon="play"
               className="calib-start-btn"
-              disabled={busy || !settingsReady || settings.saving || !src || !clusterReady || Boolean(probe && !probe.ok)}
-              title={startBlockedReason}
+              disabled={busy || !settingsReady || settings.saving || Boolean(startBlockedReason)}
+              title={startTitle}
               onClick={() => void start()}
             >
               开始校准
@@ -688,7 +719,7 @@ export function CalibPane({
                     <span>输出文件</span>
                     <code title={outputShown}>
                       {doneInfo.statsOnly
-                        ? '（仅统计模式：未保留输出文件）'
+                        ? '（仅统计模式：不写出 .srt）'
                         : outputShown || '—'}
                     </code>
                   </div>
