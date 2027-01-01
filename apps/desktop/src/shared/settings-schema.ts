@@ -64,6 +64,56 @@ export function isCanonicalCalibStyle(value: unknown): value is CalibSettingsSty
   return typeof value === 'string' && (CALIB_SETTINGS_STYLES as readonly string[]).includes(value)
 }
 
+/** Hermes/分仓校准风格枚举（只出现在边界转换，不写入主仓 canonical 设置）。 */
+export type HermesCalibStyle = 'smart' | 'term' | 'rewrite'
+
+/** 主仓 canonical 风格 → Hermes 风格：'' ↔ smart、term-locked ↔ term。 */
+export function calibStyleToHermes(value: CalibSettingsStyle | string | null | undefined): HermesCalibStyle {
+  const raw = typeof value === 'string' ? value.trim() : ''
+  if (raw === 'term-locked' || raw === 'term') return 'term'
+  if (raw === 'rewrite') return 'rewrite'
+  return 'smart'
+}
+
+/** Hermes 风格 → 主仓 canonical 风格：smart → ''、term → term-locked。 */
+export function calibStyleFromHermes(value: unknown): CalibSettingsStyle {
+  const raw = typeof value === 'string' ? value.trim().toLowerCase() : ''
+  if (raw === 'term' || raw === 'term-locked') return 'term-locked'
+  if (raw === 'rewrite') return 'rewrite'
+  return ''
+}
+
+export interface HermesEffortMapping {
+  thinking: boolean
+  effort: CalibEffort
+}
+
+/**
+ * Hermes/端点思考档位 → 主仓 canonical 设置。
+ *
+ * 主仓磁盘只写 low..max 五档；Hermes 传来的 none/minimal 在边界归一：
+ * - none：关闭 thinking，落最低档 low；
+ * - minimal：开启 thinking，落最低档 low；
+ * - 其它未知值不伪造档位，回落到默认 high（保留调用方 thinking 默认值）。
+ */
+export function normalizeHermesCalibEffort(
+  value: unknown,
+  thinkingFallback = true,
+  effortFallback: CalibEffort = 'high'
+): HermesEffortMapping {
+  const raw = typeof value === 'string' ? value.trim().toLowerCase() : ''
+  if (!raw) return { thinking: thinkingFallback, effort: effortFallback }
+  if (raw === 'none' || raw === 'off' || raw === 'disabled') return { thinking: false, effort: 'low' }
+  if (raw === 'minimal') return { thinking: true, effort: 'low' }
+  const migrated = migrateCalibEffort(raw)
+  return { thinking: thinkingFallback, effort: migrated ?? effortFallback }
+}
+
+/** 主仓 canonical 档位 → Hermes/请求层档位（不产生 none/minimal）。 */
+export function calibEffortToHermes(value: CalibEffort): CalibEffort {
+  return isCanonicalCalibEffort(value) ? value : 'high'
+}
+
 export function isCanonicalCalibEffort(value: unknown): value is CalibEffort {
   return typeof value === 'string' && (CALIB_SETTINGS_EFFORTS as readonly string[]).includes(value)
 }

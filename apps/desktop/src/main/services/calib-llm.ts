@@ -1,7 +1,8 @@
 
 import { spawn } from 'node:child_process'
 import path from 'node:path'
-import { LlmProposer, type CalibProposer, type LlmChatMessage } from '@vt/calib/workflow'
+import { LlmProposer, type CalibProposer } from '@vt/calib/workflow'
+import type { LlmChatMessage } from '@vt/shared'
 import { CALIB_OUTPUT_MAX } from '../../shared/ai-model-caps'
 
 export interface CalibLlmOptions {

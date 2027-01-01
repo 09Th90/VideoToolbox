@@ -52,7 +52,8 @@
     "dist"
   ],
   "dependencies": {
-    "@vt/agent-core": "4.30.5"
+    "@vt/agent-core": "4.30.5",
+    "@vt/shared": "4.30.5"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

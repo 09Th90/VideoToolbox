@@ -170,6 +170,7 @@ export const TEST_ENTRIES = Object.freeze([
     "timeoutMs": 120000,
     "files": [
       "tools/settings/settings-contract.test.ts",
+      "tools/settings/calib-boundary.test.ts",
       "tools/settings/settings-secret.test.ts",
       "tools/settings/python-runtime.test.ts",
       "tools/settings/config-ownership.test.ts",

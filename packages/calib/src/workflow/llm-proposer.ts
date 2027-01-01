@@ -7,10 +7,8 @@ import {
   type ProposedChange
 } from './proposer.js'
 
-export interface LlmChatMessage {
-  role: 'system' | 'user'
-  content: string
-}
+export type { LlmChatMessage } from '@vt/shared'
+import type { LlmChatMessage } from '@vt/shared'
 
 export interface LlmCompleteRequest {
   messages: LlmChatMessage[]

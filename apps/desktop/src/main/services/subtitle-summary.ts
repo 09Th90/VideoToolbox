@@ -13,7 +13,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import type { LlmChatMessage } from '@vt/calib/workflow'
+import type { LlmChatMessage } from '@vt/shared'
 import { completeLlmChat, type CalibLlmOptions } from './calib-llm'
 import { parseCues } from './srt'
 import type {
