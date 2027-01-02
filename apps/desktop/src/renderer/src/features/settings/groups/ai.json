@@ -36,32 +36,32 @@
           "key": "ai.baseUrl",
           "label": "接口地址",
           "type": "string",
-          "default": "https://open.bigmodel.cn/api/paas/v4",
+          "default": "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
           "options": [],
           "apply": "hot",
           "group": "ai",
-          "placeholder": "如 https://open.bigmodel.cn/api/paas/v4（兼容 OpenAI/DeepSeek/Gemini 兼容层/Ollama/Azure 等）",
+          "placeholder": "如 https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1（兼容 OpenAI/DeepSeek/Gemini 兼容层/Ollama/Azure 等）",
           "note": "地址填到域名或版本段均可自动补全（含 Azure）；订阅套餐须填专属端点。"
         },
         {
           "key": "ai.textModel",
           "label": "文本模型",
           "type": "string",
-          "default": "glm-4.7-flash",
+          "default": "deepseek-v4.1-flash-1214",
           "options": [],
           "apply": "hot",
           "group": "ai",
-          "placeholder": "文本模型，如 glm-4.7-flash"
+          "placeholder": "文本模型，如 deepseek-v4.1-flash-1214"
         },
         {
           "key": "ai.visionModel",
           "label": "视觉模型",
           "type": "string",
-          "default": "glm-4.6v-flash",
+          "default": "qwen3.8-flash",
           "options": [],
           "apply": "hot",
           "group": "ai",
-          "placeholder": "视觉模型，如 glm-4.6v-flash（屏幕识别用）"
+          "placeholder": "视觉模型，如 qwen3.8-flash（屏幕识别用）"
         },
         {
           "key": "ai.contextTokens",

@@ -145,10 +145,9 @@ class Config:
     gemini_api_key = ConfigItem("LLM", "Gemini_API_Key", "")
     gemini_api_base = ConfigItem("LLM", "Gemini_API_Base",
                                  "https://generativelanguage.googleapis.com/v1beta/openai/")
-    chatglm_model = ConfigItem("LLM", "ChatGLM_Model", "glm-4")
+    chatglm_model = ConfigItem("LLM", "ChatGLM_Model", "")
     chatglm_api_key = ConfigItem("LLM", "ChatGLM_API_Key", "")
-    chatglm_api_base = ConfigItem("LLM", "ChatGLM_API_Base",
-                                  "https://open.bigmodel.cn/api/paas/v4")
+    chatglm_api_base = ConfigItem("LLM", "ChatGLM_API_Base", "")
 
     # ------------------- 翻译配置 -------------------
     translator_service = OptionsConfigItem(

@@ -488,7 +488,7 @@ export async function runSubtitleSummary(
   const transcript = buildTranscript(cues)
   const sidecarMeta = readSidecarMetadata(sourcePath)
   // 总结是结构化整理，不需要长思考链：思考型模型会把 token 全花在 reasoning 上，
-  // 出现 finish_reason=length / 正文为空（实测 glm-4.7-flash 22k 字符思考后空回包）。
+  // 出现 finish_reason=length / 正文为空（实测旧模型 22k 字符思考后空回包）。
   const llmOptions = {
     ...llm,
     env: { ...(llm.env ?? process.env), VT_CALIB_LLM_THINKING: '0' }

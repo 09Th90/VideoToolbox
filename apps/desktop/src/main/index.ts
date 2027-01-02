@@ -33,6 +33,8 @@ import { PluginManager } from './services/plugin-manager'
 import { stopAgentHost } from './agent'
 import { stopAllHarness } from './harness'
 import { runCalibSettingsMigration } from './services/calib-migration'
+import { syncAiToEngine } from './services/ai-engine-sync'
+import { readSettingsStore } from './services/settings-store'
 import { configurePythonRuntimeFromApp } from './services/python-runtime'
 import { resolveDependencyPaths } from './services/dependency-resolver'
 import { probeDependencies, summarizeDependencyReport } from './services/dependency-probe'
@@ -926,6 +928,17 @@ app.whenReady().then(async () => {
   // 先配悬浮窗：daemon 的首帧 cues 会写进 overlay 缓存，避免懒创建出未配置实例。
   ensureLiveOverlay()
   ensureLiveDaemon()
+
+  // 启动时把当前设置真源里的 AI 配置下发到 Python 引擎，迁掉旧版残留的
+  // 引擎 AI 配置与字幕引擎槽（例如历史旧端点），不阻塞首屏。
+  void syncAiToEngine(readSettingsStore().ai, { env: process.env })
+    .then((result) => {
+      if (!result.ok) console.warn('[ai-sync] 启动同步失败：', result.error || '未知原因')
+      else if (result.changed) console.info('[ai-sync] 已下发当前 AI 配置到引擎')
+    })
+    .catch((error) => {
+      console.warn('[ai-sync] 启动同步异常：', (error as Error).message)
+    })
 
   // 非关键启动维护任务错峰后置：避免与首屏渲染、Chromium 启动争抢 CPU / 磁盘 IO / 内存。
   const resolvedPaths = portablePaths

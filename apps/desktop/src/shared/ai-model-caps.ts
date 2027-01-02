@@ -132,7 +132,7 @@ export function fallbackCaps(model: string): ModelCaps {
 /** 端点不可达 / 无列表时的候选模型（供下拉兜底，明示 fallback）。 */
 const FALLBACK_MODEL_RULES: ReadonlyArray<{ prefix: string; ids: readonly string[] }> = [
   { prefix: 'deepseek', ids: ['deepseek-chat', 'deepseek-reasoner'] },
-  { prefix: 'glm', ids: ['glm-4.7', 'glm-4.7-flash', 'glm-4.6'] },
+  { prefix: 'glm', ids: ['glm-5.3', 'glm-5.3-flash'] },
   { prefix: 'kimi', ids: ['kimi-k2-0905-preview', 'moonshot-v1-128k'] },
   { prefix: 'moonshot', ids: ['moonshot-v1-128k', 'moonshot-v1-32k'] },
   { prefix: 'minimax', ids: ['MiniMax-M2', 'MiniMax-Text-01'] },
@@ -238,7 +238,6 @@ export interface ProviderPreset {
 /** 提供商默认模型：当前文本模型为空时给下拉兜底候选（不自动写回）。 */
 export const PROVIDER_DEFAULT_MODEL: Readonly<Record<string, string>> = {
   deepseek: 'deepseek-chat',
-  bigmodel: 'glm-4.7-flash',
   kimi: 'kimi-k2-0905-preview',
   volcano: 'doubao-seed-1-6-250615',
   bailian: 'qwen-plus',
@@ -255,15 +254,6 @@ export const PROVIDER_DEFAULT_MODEL: Readonly<Record<string, string>> = {
 /** 提供商预设（对齐 ZCode 模型设置列表）；custom 无预设端点。 */
 export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
   { id: 'deepseek', label: 'DeepSeek', endpoints: ['https://api.deepseek.com', 'https://api.deepseek.com/v1'] },
-  {
-    id: 'bigmodel',
-    label: 'Z.ai · BigModel',
-    endpoints: [
-      'https://open.bigmodel.cn/api/paas/v4',
-      'https://open.bigmodel.cn/api/coding/paas/v4',
-      'https://api.z.ai/api/coding/paas/v4'
-    ]
-  },
   {
     id: 'kimi',
     label: 'Kimi · Moonshot',
@@ -343,7 +333,6 @@ export function providerForBaseUrl(baseUrl: string): string {
     return 'custom'
   }
   if (host.includes('deepseek')) return 'deepseek'
-  if (host.includes('bigmodel') || host.includes('z.ai')) return 'bigmodel'
   if (host.includes('moonshot') || host.includes('kimi')) return 'kimi'
   if (host.includes('volces') || host.includes('bytepluses')) return 'volcano'
   if (host.includes('dashscope') || host.includes('aliyuncs')) return 'bailian'

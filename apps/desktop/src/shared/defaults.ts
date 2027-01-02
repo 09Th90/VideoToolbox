@@ -10,9 +10,9 @@ export const DEFAULT_CONFIG: AppConfig = {
   ai: {
     enabled: true,
     key: '',
-    baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
-    textModel: 'glm-4.7-flash',
-    visionModel: 'glm-4.6v-flash',
+    baseUrl: 'https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1',
+    textModel: 'deepseek-v4.1-flash-1214',
+    visionModel: 'qwen3.8-flash',
     contextTokens: 0
   },
   asr: {

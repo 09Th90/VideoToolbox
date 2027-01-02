@@ -87,8 +87,8 @@ v1.10.0：字幕链路整体替换为第三方开源字幕引擎（GPL-3.0 组�
   语音转录 / 字幕优化 / 翻译 / 配音 / 合成全部交由引擎承担；
   原自带 ASR 实现（src\asr_subtitle_worker.py + tools\asr_model 模型引导）已移除；
   「字幕校准」页仍调用自建术语库脚本 subtitle_calib_merged.py 做终校。
-v1.9.0：接入全局 AI（智谱 GLM：glm-4.7-flash 文本 + glm-4.6v-flash 视觉，
-  配置 data\ai_config.json）；字幕语言由 AI 识别标题语言自动匹配（下载侧）。
+v1.9.0：接入全局 AI（OpenAI 兼容通道，配置 data\ai_config.json）；
+  字幕语言由 AI 识别标题语言自动匹配（下载侧）。
 目录结构（v1.7 按功能划分，程序目录顶层只留主程序）：
   视频工具箱.exe | tools/ 运行时 | src/ 源代码 | docs/ 文档
   data/ 用户数据（下载/配置/缓存/登录态/任务/分区缓存）| logs/ 日志

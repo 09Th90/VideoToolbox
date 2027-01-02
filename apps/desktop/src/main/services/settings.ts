@@ -58,6 +58,7 @@ import type {
   SettingsTestResult
 } from '../../shared/contracts/settings'
 import { syncAsrToEngine } from './asr-engine-sync'
+import { syncAiToEngine } from './ai-engine-sync'
 import {
   applySettingsRequest,
   currentSecrets,
@@ -1015,6 +1016,15 @@ export async function patchSettings(
           clearSecret: applied.secretActions.asr === 'cleared'
         })
       : null
+    // AI 单向下发：Python 旧链路（VideoCaptioner 翻译、媒体证据等）仍读
+    // 引擎侧 AI 配置与字幕引擎槽；不下发会继续拿旧端点配新密钥撞 401。
+    // 失败只告警，不推翻已保存的设置。
+    const engineAiSync = normalized.request.ai
+      ? await syncAiToEngine(readSettingsStore().ai, {
+          env: process.env,
+          clearSecret: applied.secretActions.ai === 'cleared'
+        })
+      : null
     const payload: Record<string, unknown> = {
       ok: true,
       ...settingsStorePayload(),
@@ -1042,6 +1052,16 @@ export async function patchSettings(
         'ASR 设置已保存，但同步到转录引擎失败：' +
           redactSettingsText(engineSync.error || '未知原因', normalized.secrets) +
           '（本次转录仍按引擎旧配置执行）'
+      ]
+        .filter(Boolean)
+        .join('；')
+    }
+    if (engineAiSync && !engineAiSync.ok) {
+      warning = [
+        warning,
+        'AI 设置已保存，但同步到引擎失败：' +
+          redactSettingsText(engineAiSync.error || '未知原因', normalized.secrets) +
+          '（字幕引擎翻译等旧路径仍按引擎旧配置执行）'
       ]
         .filter(Boolean)
         .join('；')
@@ -1109,13 +1129,16 @@ async function probeEndpoint(
     if (key) headers.authorization = `Bearer ${key}`
 
     const url = target === 'ai' ? `${base}/chat/completions` : `${base}/models`
+    if (target === 'ai' && !model.trim()) {
+      return { passed: false, detail: '文本模型为空，无法测试。', latencyMs: 0 }
+    }
     const init: RequestInit =
       target === 'ai'
         ? {
             method: 'POST',
             headers,
             body: JSON.stringify({
-              model: model || 'glm-4.7-flash',
+              model: model.trim,
               messages: [{ role: 'user', content: 'ping' }],
               max_tokens: 1,
               stream: false

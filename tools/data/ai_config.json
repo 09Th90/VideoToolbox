@@ -1,9 +1,9 @@
 {
   "enabled": true,
-  "base_url": "https://open.bigmodel.cn/api/paas/v4",
-  "model": "glm-4.7-flash",
+  "base_url": "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+  "model": "deepseek-v4.1-flash-1214",
   "vision_base_url": "",
-  "vision_model": "glm-4.6v-flash",
+  "vision_model": "qwen3.8-flash",
   "vision_fallback_model": "",
   "asr_mode": "service",
   "asr_base_url": "https://api.siliconflow.cn/v1",

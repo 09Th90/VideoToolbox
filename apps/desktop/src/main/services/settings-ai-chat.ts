@@ -1,7 +1,7 @@
 /**
  * 基于当前设置（settings-store）的主进程 LLM 调用封装。
  *
- * 单一真源：AI 连接信息只从 settings.json 读取，不读取旧版 data/ai_config.json。
+ * 单一真源：AI 连接信息只从 settings.json 读取，不读取旧版引擎 AI 配置。
  * 实际请求复用既有 `calib_mcp_server.py --llm-chat` 桥（与字幕校准同一实现），
  * 通过环境变量把当前 baseUrl / model / key 注入子进程。
  *

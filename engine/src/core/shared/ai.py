@@ -10,7 +10,7 @@ import os
 
 from core.shared.paths import DATA_DIR, TOOLS_DIR
 
-# ========== 全局 AI（智谱 GLM：字幕/标题语言识别） ==========
+# ========== 全局 AI（OpenAI 兼容通道：字幕/标题语言识别） ==========
 # AI 客户端实现在 tools\ai_client.py（仅标准库依赖，原投稿引擎内模块独立化），
 # 按路径直接加载；配置在 data\ai_config.json，首次调用自动生成默认配置。
 _AI_MOD = None

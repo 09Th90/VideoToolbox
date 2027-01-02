@@ -9,6 +9,7 @@ import {
   isTranscribeOutputFormat
 } from '../../shared/transcribe-prefs'
 import { SUBTITLE_LAYOUTS } from '../../shared/subtitle-export'
+import { readSettingsStore } from './settings-store'
 import type {
   AppConfig,
   ConfigPatch
@@ -121,10 +122,29 @@ function load(): AppConfig {
     saved = {}
   }
   const merged = deepMerge(deepClone(DEFAULT_CONFIG), saved)
+  // AI 分区唯一真源是 userData/settings.json；旧 config.json 里的 ai 只是历史快照，
+  // 若保存过旧端点，运行时一律以设置真源覆盖，并顺手把磁盘旧值迁掉。
+  let aiOverlayChanged = false
+  try {
+    const current = readSettingsStore().ai
+    const nextAi: AppConfig['ai'] = {
+      ...merged.ai,
+      enabled: current.enabled,
+      key: '',
+      baseUrl: current.baseUrl,
+      textModel: current.textModel,
+      visionModel: current.visionModel,
+      contextTokens: current.contextTokens
+    }
+    aiOverlayChanged = JSON.stringify(merged.ai) !== JSON.stringify(nextAi)
+    merged.ai = nextAi
+  } catch {
+    /* 设置存储不可用时保留默认合并结果，不阻塞旧配置读取 */
+  }
   const migrated = migrateLegacyCalibDefaults(merged)
   cache = merged
   // 迁移结果立即落盘：Python 引擎链路（load_proposer）直接读 config.json，不能等下次保存才对齐。
-  if (migrated) save()
+  if (migrated || aiOverlayChanged) save()
   return cache
 }
 
