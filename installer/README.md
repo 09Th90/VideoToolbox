@@ -4,7 +4,7 @@
 
 ## 现行：轻量化在线安装器（v4.28.0 起）
 
-在线安装器只负责“拉源码 → 校验校准内核运行时 → 引导 Node.js → 安装依赖并构建 → 写入启动脚本/快捷方式/卸载项”。它**不内置** Electron 发行包、ASAR、引擎侧 `engine/tools` 的 Python/ffmpeg/ffprobe/yt-dlp/mpv、本地模型；内置 Hermes 校准内核的源码与独立运行时（`.runtime`）随源码仓库直接展开入库，是程序本体的一部分。Windows 安装包为单文件 `视频工具箱TS_Setup_v4.31.5.exe`（__INSTALLER_BYTES__ 字节，约 __INSTALLER_KIB__ KiB，SHA-256 `__INSTALLER_SHA__`）。
+在线安装器只负责“拉源码 → 校验校准内核运行时 → 引导 Node.js → 安装依赖并构建 → 写入启动脚本/快捷方式/卸载项”。它**不内置** Electron 发行包、ASAR、引擎侧 `engine/tools` 的 Python/ffmpeg/ffprobe/yt-dlp/mpv、本地模型；内置 Hermes 校准内核的源码与独立运行时（`.runtime`）随源码仓库直接展开入库，是程序本体的一部分。Windows 安装包为单文件 `视频工具箱TS_Setup_v4.31.5.exe`（340,480 字节，约 332.5 KiB，SHA-256 `76dd214d839aff6e35a3ea6deec4001bd1578c2f1e765a386c002bf06075310c`）。
 
 > **内置 Hermes 内核（程序本体）**：内核源码 `vendor/hermes-agent` 与内核运行时 `.runtime`（独立 Python 3.14 + `hermes-venv`）都以**展开目录直接跟踪在 git 仓库中**，没有任何压缩包、清单文件或第三方下载；安装器拉取源码后它们就随源码复制到 `<安装目录>`，**不联网下载任何第三方运行时附件，也不依赖任何外部目录或环境变量**。安装时只做程序根内结构校验，并把 `.runtime\hermes-venv\pyvenv.cfg` 的 `home` 重定位为 `<安装目录>\.runtime\python\cpython-3.14.7-windows-x86_64-none`；缺失或校验失败时应用本体照常安装，校准页明确提示「校准内核运行时校验失败，校准页暂不可用」。
 
@@ -41,7 +41,7 @@ pwsh -NoProfile -File .\installer\build-online.ps1
 | `SHA256SUMS.txt` | 安装器与部署脚本的 SHA-256 清单（运行时 `.runtime` 直接随仓库源码跟踪，不在发布目录重复产出） |
 | `build-report.json` | 构建元数据：版本、tag、`sourceCommit`、安装器大小/哈希、`includesLocalModels=false`、`includesHermesVendor=true`、`includesHermesRuntime=true`、`hermesRuntimeBundledInRepo=true`、`hermesRuntimeLayout`/`hermesRuntimePython`/`hermesRuntimeBytes`/`hermesRuntimeFileCount` 等 |
 
-`v4.31.5` 安装器 SHA-256：`__INSTALLER_SHA__`；`install.sh`（__INSTALL_SH_BYTES__ 字节）SHA-256：`__INSTALL_SH_SHA__`。
+`v4.31.5` 安装器 SHA-256：`76dd214d839aff6e35a3ea6deec4001bd1578c2f1e765a386c002bf06075310c`；`install.sh`（7,620 字节）SHA-256：`76aaf31016f3798cf6f0200e11df9e8d478ab093cc4c674e0485779201bb26b9`。
 
 ### 部署内容与默认目录
 
@@ -50,7 +50,7 @@ pwsh -NoProfile -File .\installer\build-online.ps1
 - **不随包分发**：`engine/tools/`（Python 解释器、ffmpeg、ffprobe、yt-dlp、mpv）、`asr_model`、`live_model`、`ms-playwright`、`mihomo` 及本地模型均不入库/不部署；Windows 复制源码时额外跳过 `asr_model`、`live_model`、`ms-playwright`、`mihomo`、`__pycache__` 和已有 `userData`；POSIX 脚本同步时跳过 `userData`、`asr_model`、`live_model`。在线安装完成后，需按设置页“运行环境”自检结果另行准备运行时，程序不会静默伪造依赖已就绪。
 - **内置 Hermes 校准内核（程序本体，不依赖外部目录/环境变量/第三方下载）**：
   - 内核源码：`<安装目录>\vendor\hermes-agent` 随源码拉取自动就位（约 8371 个文件，逐字节快照，附 `vendor\hermes-agent.manifest.json`）；冻结快照升级用 `node tools\hermes\sync-hermes-source.mjs <hermes-agent 源仓目录>`，校验用 `node tools\hermes\verify-hermes-source.mjs`。
-  - 内核运行时：`.runtime` 直接以**展开目录**跟踪在 git 仓库中（`.runtime\python\cpython-3.14.7-windows-x86_64-none` + `.runtime\hermes-venv`，排除 `__pycache__`/`.pyc`/`.pyo`，约 __RUNTIME_MB__ MB / __RUNTIME_FILES__ 文件），不是压缩包、不在 `.gitignore` 中、不需要任何清单或打包脚本。维护者更新运行时时直接替换仓库内 `.runtime` 目录并提交（禁止打包成 zip）；构建脚本 `installer/build-online.ps1` 会检查 `.runtime` 关键文件、无字节码缓存且已被 git 跟踪。
+  - 内核运行时：`.runtime` 直接以**展开目录**跟踪在 git 仓库中（`.runtime\python\cpython-3.14.7-windows-x86_64-none` + `.runtime\hermes-venv`，排除 `__pycache__`/`.pyc`/`.pyo`，约 221.9 MB / 7948 文件），不是压缩包、不在 `.gitignore` 中、不需要任何清单或打包脚本。维护者更新运行时时直接替换仓库内 `.runtime` 目录并提交（禁止打包成 zip）；构建脚本 `installer/build-online.ps1` 会检查 `.runtime` 关键文件、无字节码缓存且已被 git 跟踪。
   - Windows 安装：安装器拉取源码时 `.runtime` 随源码整体复制到 `<安装目录>\.runtime`（不逐条写入回执）；阶段 1.5 只校验 `.runtime\hermes-venv\Scripts\python.exe`、`.runtime\python\<版本>\python.exe`、`pyvenv.cfg` 是否存在，并把 `pyvenv.cfg` 的 `home` 改写为本机 `<安装目录>\.runtime\python\cpython-3.14.7-windows-x86_64-none`。校验失败仅告警并记录回执 `runtimeState=failed: ...`，不阻塞应用本体安装；卸载器始终整体清理 `.runtime\`。
   - POSIX 脚本：不做任何归档解压，只检查 `<安装目录>/.runtime/hermes-venv/bin/python3`、基线 Python 与 `pyvenv.cfg`；当前仓库的 `.runtime` 仅包含 win-x64 运行时，其他平台缺失时明确提示「程序本体未包含本平台校准内核运行时」，不联网下载、不假装可用。
   - 离线/手动安装：程序本体的 `vendor\hermes-agent\` 与 `.runtime\` 已随目录就位；只需把 `.runtime\hermes-venv\pyvenv.cfg` 的 `home` 行改为 `<安装目录>\.runtime\python\cpython-3.14.7-windows-x86_64-none`（安装器与 `install.sh` 会自动完成这一步），无需解压任何归档。程序只认程序根下的这两处路径，不读取 `VT_HERMES_VENDOR_DIR` 等环境变量，也不再查找外部目录。

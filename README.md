@@ -175,7 +175,7 @@ node node_modules/electron/install.js
 - 本地 faster-whisper 由 `engine/` 下的 Python 引擎执行，首次使用按需下载模型；在线安装器不附带 Python 解释器或 `engine/tools` 媒体运行时，需要另行准备或按设置页环境自检结果配置。
 - 下载与切片已接入主进程 JobManager，支持暂停/继续/取消；转录、翻译、合并仅预留 JobKind，仍走各自任务链。
 - 编辑页导出走原生另存为对话框；字幕未保存时不能内嵌。
-- v4.28.0 起使用自研轻量化在线安装器（当前 v4.31.5 Windows 版 __INSTALLER_BYTES__ 字节、约 __INSTALLER_KIB__ KiB，SHA-256 `__INSTALLER_SHA__`，详见 [v4.31.5 发布说明](docs/release/v4.31.5-dev.md)；macOS/Linux 为 `installer/online/install.sh` / `install.command`）：首次安装从 GitHub 拉取 `v4.31.5` 源码、自动引导便携 Node.js 24.22.3 并完成程序构建，仅部署程序本体，不附带 ASAR、本地模型或 `engine/tools` 媒体运行时；内置 Hermes 校准内核（`vendor/hermes-agent` 源码 + `.runtime` 独立运行时）随程序本体部署。v4.27.0 及以前的离线安装包才包含 Python 运行时。
+- v4.28.0 起使用自研轻量化在线安装器（当前 v4.31.5 Windows 版 340,480 字节、约 332.5 KiB，SHA-256 `76dd214d839aff6e35a3ea6deec4001bd1578c2f1e765a386c002bf06075310c`，详见 [v4.31.5 发布说明](docs/release/v4.31.5-dev.md)；macOS/Linux 为 `installer/online/install.sh` / `install.command`）：首次安装从 GitHub 拉取 `v4.31.5` 源码、自动引导便携 Node.js 24.22.3 并完成程序构建，仅部署程序本体，不附带 ASAR、本地模型或 `engine/tools` 媒体运行时；内置 Hermes 校准内核（`vendor/hermes-agent` 源码 + `.runtime` 独立运行时）随程序本体部署。v4.27.0 及以前的离线安装包才包含 Python 运行时。
 - 首次安装需要可访问 GitHub 的网络；`npm install` 由便携 Node 自带的 npm 完成依赖下载。已安装目录内存在用户数据，升级请直接运行新版本安装器。
 - 窗口背景采用深色纯色近似 Mica 材质。
 
