@@ -7,6 +7,7 @@ import type {
   CalibLogTone,
   CalibProbeResult
 } from '../../../../../shared/contracts/calib'
+import type { SubtitleSummaryView } from '../../../../../shared/contracts/subtitle'
 import type { LogEntry } from '../../../ui/primitives'
 import { Btn, Combo, LogView, Progress, Switch } from '../../../ui/primitives'
 import { Icon } from '../../../ui/Icon'
@@ -18,8 +19,10 @@ import {
   calibProbe,
   calibReveal,
   calibStart,
-  errorText
+  errorText,
+  runSubtitleSummary
 } from '../api'
+import { writeClipboardText } from '../../../lib/clipboard'
 import { suggestCalibOutputPath } from '../calib-paths'
 import { shouldClaimEvent } from '../calib-events'
 import { validateCalibStart } from '../../../../../shared/calib-preflight'
@@ -121,6 +124,10 @@ export function CalibPane({
   const [stage, setStage] = useState('')
   const [error, setError] = useState('')
   const [doneInfo, setDoneInfo] = useState<CalibJobDoneInfo | null>(null)
+  const [summaryBusy, setSummaryBusy] = useState(false)
+  const [summary, setSummary] = useState<SubtitleSummaryView | null>(null)
+  const [summaryError, setSummaryError] = useState('')
+  const [summaryNotice, setSummaryNotice] = useState('')
 
   const jobIdRef = useRef<string | null>(null)
   // 同步锁：同一 tick 内连续点击“开始”只允许发出一次 calibStart
@@ -136,6 +143,13 @@ export function CalibPane({
   useEffect(() => {
     void refreshProbe()
   }, [refreshProbe])
+
+  // 换源字幕后旧总结不再对应本片，直接作废避免误复制。
+  useEffect(() => {
+    setSummary(null)
+    setSummaryError('')
+    setSummaryNotice('')
+  }, [src])
 
   // 校准设置来自 settings.json 单一真源（useCalibSettings），这里不再保留本地副本。
   const mediaEnabled = Boolean(calib?.mediaEnabled)
@@ -271,6 +285,9 @@ export function CalibPane({
     setBusy(true)
     setError('')
     setDoneInfo(null)
+    setSummary(null)
+    setSummaryError('')
+    setSummaryNotice('')
     setLogs([])
     setProgress(0)
     setStage('准备中…')
@@ -313,6 +330,60 @@ export function CalibPane({
     setSrc(prevOut)
     setOut('')
     await startJob({ src: prevOut, out: undefined, pass: 2, mediaPath: doneInfo?.mediaPath })
+  }
+
+  const summarySource =
+    doneInfo?.status === 'done' && !doneInfo.statsOnly && doneInfo.outPath
+      ? doneInfo.outPath
+      : src.trim()
+  const canSummary = !busy && !summaryBusy && Boolean(summarySource)
+  const summaryTitle = busy
+    ? '校准进行中，完成后再生成总结'
+    : summaryBusy
+      ? '正在生成发布总结…'
+      : summarySource
+        ? '基于当前字幕生成时间轴 / 标签 / 中文标题'
+        : '请先选择 .srt 字幕文件'
+
+  const generateSummary = async (): Promise<void> => {
+    if (!summarySource || summaryBusy || busy) return
+    setSummaryBusy(true)
+    setSummaryError('')
+    setSummaryNotice('')
+    try {
+      const result = await runSubtitleSummary(api, summarySource)
+      if (!result.ok || !result.summary) {
+        setSummary(null)
+        setSummaryError(result.error || '生成总结失败')
+        return
+      }
+      setSummary(result.summary)
+    } catch (err) {
+      setSummary(null)
+      setSummaryError(errorText(err))
+    } finally {
+      setSummaryBusy(false)
+    }
+  }
+
+  const copySummaryText = async (label: string, text: string): Promise<void> => {
+    if (!text.trim()) return
+    try {
+      await writeClipboardText(text)
+      setSummaryNotice(`已复制${label}`)
+    } catch {
+      setSummaryNotice('复制失败：窗口未聚焦或剪贴板不可用')
+    }
+  }
+
+  const copyAllSummary = (): void => {
+    if (!summary) return
+    const text = [
+      summary.title,
+      summary.tags.join(' '),
+      ...summary.chapters.map((chapter) => `${chapter.start} ${chapter.label}`)
+    ].join('\n')
+    void copySummaryText('全部', text)
   }
 
   const cancel = async (): Promise<void> => {
@@ -662,7 +733,97 @@ export function CalibPane({
             <Btn small icon="sync" disabled={!canSecondPass} title={secondPassTitle} onClick={() => void startSecondPass()}>
               再次校准（二校）
             </Btn>
+            <Btn small icon="document" disabled={!canSummary} title={summaryTitle} onClick={() => void generateSummary()}>
+              {summaryBusy ? '总结中…' : '生成总结'}
+            </Btn>
           </div>
+
+          {summaryError ? (
+            <div className="calib-alert calib-alert--err" role="alert">
+              <Icon name="warning" size={15} />
+              <span>总结失败：{summaryError}</span>
+            </div>
+          ) : null}
+
+          {summary ? (
+            <section className="calib-publish-summary" aria-label="发布总结">
+              <div className="calib-publish-head">
+                <div>
+                  <div className="calib-publish-title">发布总结 · 时间轴 / 标签 / 标题</div>
+                  <div className="calib-publish-meta">
+                    {summary.cueCount} 条字幕 · {summary.durationSec.toFixed(0)} 秒
+                    {summaryNotice ? ` · ${summaryNotice}` : ''}
+                  </div>
+                </div>
+                <Btn small icon="saveAs" onClick={copyAllSummary}>
+                  复制全部
+                </Btn>
+              </div>
+
+              <div className="calib-publish-block">
+                <div className="calib-publish-block-head">
+                  <span className="calib-publish-label">中文标题</span>
+                  <Btn small icon="saveAs" onClick={() => void copySummaryText('标题', summary.title)}>
+                    复制标题
+                  </Btn>
+                </div>
+                <div className="calib-publish-value">{summary.title}</div>
+              </div>
+
+              <div className="calib-publish-block">
+                <div className="calib-publish-block-head">
+                  <span className="calib-publish-label">标签（{summary.tags.length}）</span>
+                  <Btn small icon="saveAs" onClick={() => void copySummaryText('标签', summary.tags.join(' '))}>
+                    复制标签
+                  </Btn>
+                </div>
+                <div className="calib-publish-tags">
+                  {summary.tags.map((tag) => (
+                    <code key={tag}>{tag}</code>
+                  ))}
+                </div>
+              </div>
+
+              <div className="calib-publish-block">
+                <div className="calib-publish-block-head">
+                  <span className="calib-publish-label">时间轴（{summary.chapters.length} 段）</span>
+                  <Btn
+                    small
+                    icon="saveAs"
+                    onClick={() =>
+                      void copySummaryText(
+                        '时间轴',
+                        summary.chapters.map((chapter) => `${chapter.start} ${chapter.label}`).join('\n')
+                      )
+                    }
+                  >
+                    复制时间轴
+                  </Btn>
+                </div>
+                <ol className="calib-publish-timeline">
+                  {summary.chapters.map((chapter, index) => (
+                    <li key={`${chapter.start}-${index}`}>
+                      <span className="t">{chapter.start}</span>
+                      <span>{chapter.label}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+
+              {summary.warnings.length ? (
+                <p className="calib-publish-warn">规则提示：{summary.warnings.join('；')}</p>
+              ) : null}
+
+              <div className="calib-publish-actions">
+                <Btn small icon="folder" onClick={() => void reveal(summary.path)}>
+                  打开总结文件
+                </Btn>
+                <code className="calib-publish-path" title={summary.path}>
+                  {baseName(summary.path)}
+                </code>
+              </div>
+            </section>
+          ) : null}
 
           {doneInfo ? (
             <section className={`calib-result calib-summary-card is-${resultTone}`} aria-label="校准结果">

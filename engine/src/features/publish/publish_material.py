@@ -157,9 +157,16 @@ def _sample(cues, max_n=160, max_chars=14000):
 _SYSTEM = ("你是 B 站二游区资深运营，擅长高点击率标题与章节策划。只输出一个严格 JSON 对象，"
            "不要解释、不要代码围栏。")
 
+# 发布/总结功能的预设提示词（与桌面端 subtitle-summary.ts 的 SUMMARY_PRESET_PROMPT 保持一致）。
+PRESET_PROMPT = """时间轴，10段，00:00:00起点，每段5s以上，每节16字以内，尽可能均匀，按剧情裁切时间轴，可以直接复制粘贴的
+为该字幕内容总结提炼10个tag，与标题没有重复，并给出一个贴切的中文标题，基于主播评价总结，不要出现“XX主播”这种说法，参考英文原始标题，高点击率，不超过80字，格式【游戏名】XXXXXXXXXXXXXXX【主播名】"""
+
 
 def _prompt(sample, title_en, game, streamer, duration):
     return f"""根据以下反应片字幕（每行：时间戳<TAB>中文<TAB>英文参考）策划 B 站投稿素材。
+
+【预设提示词】
+{PRESET_PROMPT}
 
 英文原始标题：{title_en}
 游戏名：{game or '（从字幕推断）'}
