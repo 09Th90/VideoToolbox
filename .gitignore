@@ -45,3 +45,7 @@ tools/shots/
 # SQLite 运行态旁路文件
 kb/**/*.sqlite-wal
 kb/**/*.sqlite-shm
+
+# 内置 Hermes 内核快照里的插件前端产物属于快照本体，不能被通用 dist/ 规则忽略
+!vendor/hermes-agent/plugins/*/dashboard/dist/
+!vendor/hermes-agent/plugins/*/dashboard/dist/**

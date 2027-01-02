@@ -135,8 +135,9 @@ test('.runtime 运行时纯净：无 __pycache__/.pyc/.pyo 与 venv 自忽略文
   const m = /^home\s*=\s*(.+)$/m.exec(cfg)
   assert.ok(m, 'pyvenv.cfg 缺少 home')
   const home = m![1].trim()
+  const homeAbs = path.isAbsolute(home) ? path.resolve(home) : path.resolve(ROOT, home)
   const norm = (s: string) => (process.platform === 'win32' ? path.resolve(s).toLowerCase() : path.resolve(s))
-  assert.ok(norm(home).startsWith(norm(path.join(RUNTIME_DIR, 'python'))), `pyvenv.cfg home 不在程序根 .runtime/python：${home}`)
+  assert.ok(norm(homeAbs).startsWith(norm(path.join(RUNTIME_DIR, 'python'))), `pyvenv.cfg home 不在程序根 .runtime/python：${home}`)
   assert.match(cfg, /include-system-site-packages\s*=\s*false/)
 })
 

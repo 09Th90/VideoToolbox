@@ -52,7 +52,9 @@ test('pyvenv.cfg 的 home 指向程序根 .runtime/python（重定位后不指�
   const m = /^home\s*=\s*(.+)$/m.exec(text)
   assert.ok(m, 'pyvenv.cfg 缺少 home')
   const home = m![1].trim()
-  assert.ok(samePath(home, path.join(ROOT, '.runtime', 'python')) || home.toLowerCase().startsWith(path.join(ROOT, '.runtime', 'python').toLowerCase()), `pyvenv.cfg home 不在程序根：${home}`)
+  const homeAbs = path.isAbsolute(home) ? path.resolve(home) : path.resolve(ROOT, home)
+  const pythonRoot = path.join(ROOT, '.runtime', 'python')
+  assert.ok(samePath(homeAbs, pythonRoot) || homeAbs.toLowerCase().startsWith(pythonRoot.toLowerCase()), `pyvenv.cfg home 不在程序根：${home}`)
 })
 
 test('内置 venv Python 启动：sys.prefix 在程序根，run_agent / conversation_loop 来自 vendor', (t) => {
