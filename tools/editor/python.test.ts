@@ -154,8 +154,8 @@ for (const item of ROUNDTRIP_VARIANTS) {
     assert.equal(meta.newline, item.newline, `newline=${JSON.stringify(meta.newline)}`)
     assert.equal(meta.hasBom, item.bom, `hasBom=${meta.hasBom}`)
     assert.equal(meta.path, src)
-    // P1 偏差 1：引擎把 SRT 序号行也计入 skipped（3 条 → skippedLines=3）。
-    assert.equal(meta.skippedLines, 3, `skippedLines 引擎口径=${meta.skippedLines}`)
+    // 合法 SRT 序号行不计入 skipped：标准 3 条 SRT → skippedLines=0。
+    assert.equal(meta.skippedLines, 0, `skippedLines=${meta.skippedLines}`)
     assert.equal(stats.nCues, 3)
     assert.equal(stats.totalChars, 9, 'totalChars=第一句+第二句+第三句 共 9 字')
     // speaker 对称（load 侧）：[说话人1] 前缀剥离进 speaker 字段。
@@ -645,7 +645,7 @@ test('协议：stdout 恰好一个响应信封；stderr 全 NDJSON，scope=edit�
   assert.equal(envelope.error, null)
 
   // stderr NDJSON：每行一个事件；seq 全局递增；scope 恒 edit。
-  assert.ok(raw.events.length >= 2, `stderr 事件数=${raw.events.length}`)
+  assert.ok(raw.events.length >= 1, `stderr 事件数=${raw.events.length}`)
   let seq = 0
   for (const event of raw.events) {
     assert.ok(event.type === 'log' || event.type === 'progress',
@@ -656,10 +656,26 @@ test('协议：stdout 恰好一个响应信封；stderr 全 NDJSON，scope=edit�
     seq = event.seq
     assert.ok(typeof event.ts === 'string' && event.ts.length > 0, '事件应带 ts')
   }
-  // 引擎口径：3 条 SRT → skipped=3 → 有 warn「跳过 3 行无法解析的条目」。
+  // 标准 SRT 序号行合法，不应出现 skipped warn；仍有载入成功日志。
+  assert.equal(raw.events.some((e) => e.type === 'log' && e.level === 'warn'), false,
+    '标准 SRT 不应报 skipped warn')
+  const okLog = raw.events.find((e) => e.type === 'log' && e.level === 'ok')
+  assert.ok(okLog, '应有载入成功日志')
+  assert.equal(okLog.message, '载入 3 条字幕')
+})
+
+test('协议：仅真正垃圾行计入 skipped 并告警', async () => {
+  const dir = tempDir('vt-editor-proto-skip-')
+  const base = readText(makeSrtFixture(path.join(dir, 'clean.srt'), { variant: 'utf8-crlf' }))
+  const src = path.join(dir, 'dirty.srt')
+  fs.writeFileSync(src, '垃圾行\n' + base, 'utf8')
+  const raw = await runEditorService(loadRequest(src))
+  assertOk(raw, '带垃圾行 load')
+  assert.equal(raw.envelope.result.meta.skippedLines, 1)
+  assert.equal(raw.envelope.result.stats.nCues, 3)
   const skippedWarn = raw.events.find((e) => e.type === 'log' && e.level === 'warn')
-  assert.ok(skippedWarn, '应有 skipped warn 日志')
-  assert.equal(skippedWarn.message, '跳过 3 行无法解析的条目')
+  assert.ok(skippedWarn, '真垃圾行应产生 skipped warn 日志')
+  assert.equal(skippedWarn.message, '跳过 1 行无法解析的条目')
 })
 
 test('协议负例：未知 action / params 未知字段 / params 携带 timeoutMs → invalid-request', async () => {

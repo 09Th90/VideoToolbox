@@ -463,9 +463,8 @@ class RoundTripTest(SchemaCase):
         result = r1["result"]
         meta = result["meta"]
         self.assertEqual(meta["path"].lower(), path.lower())
-        # 引擎 parse() 口径：SRT 序号行计入 skipped（2 条 → 2）；引擎冻结不改，
-        # 服务原样透传（契约「跳过 %d 行」的引擎语义，见报告偏差表）。
-        self.assertEqual(meta["skippedLines"], 2)
+        # SRT 序号行属于合法语法，不计入 skipped；标准 2 条 SRT → 0。
+        self.assertEqual(meta["skippedLines"], 0)
         p, r2, _ = self.assert_service(_req("rt-save-" + name, "editor.save", {
             "file": path, "cues": result["cues"],
             "meta": {"newline": meta["newline"], "hasBom": meta["hasBom"]},
@@ -520,7 +519,7 @@ class RoundTripTest(SchemaCase):
         result = response["result"]
         self.assertEqual(result["meta"], {
             "encoding": "utf-8", "newline": "\r\n", "hasBom": False,
-            "path": path, "skippedLines": 2})
+            "path": path, "skippedLines": 0})
         self.assertEqual(result["stats"], {"nCues": 2, "totalChars": 6,
                                            "overlaps": 0, "tooShort": 0})
         self.assertEqual(sorted(result["style"].keys()),
@@ -536,11 +535,39 @@ class RoundTripTest(SchemaCase):
         _, response, stderr = self.assert_service(_req("rt-skip",
                                                        "editor.load",
                                                        {"file": path}))
-        self.assertEqual(response["result"]["meta"]["skippedLines"], 3,
-                         "引擎口径：1 垃圾行 + 2 条 SRT 序号行")
-        self.assertTrue(any("跳过 3 行" in json.loads(l).get("message", "")
+        self.assertEqual(response["result"]["meta"]["skippedLines"], 1,
+                         "仅 1 行垃圾行；合法 SRT 序号行不计入 skipped")
+        self.assertTrue(any("跳过 1 行" in json.loads(l).get("message", "")
                             for l in stderr
                             if json.loads(l).get("type") == "log"))
+
+    def test_srt_sequence_numbers_not_counted(self):
+        text = ("1\n00:00:01,000 --> 00:00:02,000\n第一句\n\n"
+                "2\n00:00:03,000 --> 00:00:04,000\n第二句\n\n"
+                "3\n00:00:05,000 --> 00:00:06,000\n第三句\n")
+        doc = core.SubtitleDoc()
+        n_cues, skipped = doc.parse(text)
+        self.assertEqual((n_cues, skipped), (3, 0),
+                         "标准多 cue SRT 的序号行不得计入 skipped")
+        self.assertEqual([c.text for c in doc.cues],
+                         ["第一句", "第二句", "第三句"],
+                         "下一条序号行不得并入上一条正文")
+
+    def test_skipped_only_counts_real_garbage(self):
+        text = "垃圾行\n另一行垃圾\n" + _srt_bytes("\r\n").decode("utf-8")
+        doc = core.SubtitleDoc()
+        n_cues, skipped = doc.parse(text)
+        self.assertEqual((n_cues, skipped), (2, 2),
+                         "仅文首 2 行垃圾计入 skipped，后续序号行不计")
+
+    def test_numeric_body_line_not_followed_by_time_kept(self):
+        text = ("1\n00:00:01,000 --> 00:00:02,000\n"
+                "第一行\n42\n不是时间轴\n")
+        doc = core.SubtitleDoc()
+        n_cues, skipped = doc.parse(text)
+        self.assertEqual((n_cues, skipped), (1, 0))
+        self.assertEqual(doc.cues[0].text, "第一行\n42\n不是时间轴",
+                         "下一行不是时间轴的纯数字正文行必须保留")
 
     def test_ass_load_cues(self):
         """ASS 走 parse_ass：speaker 取 Name 列；10ms 粒度对齐后 cue 一致。"""

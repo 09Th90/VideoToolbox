@@ -111,6 +111,13 @@ _TS = r"(?:(\d+):)?(\d{1,2}):(\d{1,2})[,.](\d{1,3})"
 _TIME_LINE_RE = re.compile(r"^\s*" + _TS + r"\s*-->\s*" + _TS + r"\s*(?:X1:.*)?$")
 
 
+def _is_srt_index_line(lines, i):
+    """第 i 行是否为合法 SRT 序号行：纯数字且下一行紧跟时间轴。"""
+    return (lines[i].strip().isdigit()
+            and i + 1 < len(lines)
+            and _TIME_LINE_RE.match(lines[i + 1]) is not None)
+
+
 def _ts_to_ms(m):
     """把 _TS 的 4 个捕获组换算成毫秒。"""
     h = int(m.group(1) or 0)
@@ -221,7 +228,7 @@ class SubtitleDoc:
             line = lines[i]
             m = _TIME_LINE_RE.match(line)
             if not m:
-                if line.strip():
+                if line.strip() and not _is_srt_index_line(lines, i):
                     skipped += 1
                 i += 1
                 continue
@@ -234,8 +241,7 @@ class SubtitleDoc:
                 if _TIME_LINE_RE.match(nxt):
                     break
                 # 纯数字行若其后紧跟时间行，视作下一条的序号，不当正文
-                if (nxt.strip().isdigit() and i + 1 < n
-                        and _TIME_LINE_RE.match(lines[i + 1])):
+                if _is_srt_index_line(lines, i):
                     break
                 body.append(nxt)
                 i += 1
