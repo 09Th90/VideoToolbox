@@ -300,6 +300,45 @@ export function buildCalibPrompt(
 }
 
 const CANCEL_WATCHDOG_MS = 45000
+const KERNEL_BUSY_RETRY_MS = 250
+const KERNEL_BUSY_MAX_RETRIES = 40
+
+/** 内核返回的「已有校准作业正在运行」属于上一作业尚未完全释放槽位的瞬时冲突。 */
+export function isKernelBusyError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? '')
+  return message.includes('已有校准作业正在运行')
+}
+
+/**
+ * 内核 run_job 的 busy 瞬时冲突自动重试：正常情况下内核先释放作业槽位再回包，
+ * 这里为取消/进程退出/残留孤儿等边界兜底，最多约 10 秒；用户取消时立即停止等待。
+ */
+export async function retryKernelRunJob<T>(
+  run: () => Promise<T>,
+  opts: {
+    maxRetries?: number
+    delayMs?: number
+    cancelled?: () => boolean
+    onBusy?: (attempt: number) => void
+  } = {}
+): Promise<T> {
+  const maxRetries = opts.maxRetries ?? KERNEL_BUSY_MAX_RETRIES
+  const delayMs = opts.delayMs ?? KERNEL_BUSY_RETRY_MS
+  let lastError: unknown
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    if (attempt > 0 && opts.cancelled?.()) throw new Error('作业已取消')
+    try {
+      return await run()
+    } catch (error) {
+      if (!isKernelBusyError(error) || attempt >= maxRetries) throw error
+      if (opts.cancelled?.()) throw new Error('作业已取消')
+      lastError = error
+      if (attempt === 0) opts.onBusy?.(attempt + 1)
+      await new Promise<void>((resolve) => setTimeout(resolve, delayMs))
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error(String(lastError ?? '内置内核繁忙'))
+}
 
 export class HermesRunner {
   private readonly jobs = new Map<string, JobRuntime>()
@@ -510,15 +549,22 @@ export class HermesRunner {
       }, { once: true })
 
       this.stage(job, '模型主导校准中…', 6)
-      const res = await client.runJob({
-        jobId: job.jobId,
-        prompt,
-        sourcePath: job.src,
-        mode: job.modeKey,
-        workDir: job.jobDir,
-        outPath: job.outPath,
-        runtimeConfig: this.kernelInitParams(settings)
-      })
+      const res = await retryKernelRunJob(
+        () =>
+          client.runJob({
+            jobId: job.jobId,
+            prompt,
+            sourcePath: job.src,
+            mode: job.modeKey,
+            workDir: job.jobDir,
+            outPath: job.outPath,
+            runtimeConfig: this.kernelInitParams(settings)
+          }),
+        {
+          cancelled: () => job.cancelled || job.status !== 'running',
+          onBusy: () => this.log(job, '内核刚结束上一作业，等待其释放后自动继续本轮校准…', 'warn')
+        }
+      )
       if (cancelWatchdog) clearTimeout(cancelWatchdog)
 
       if (job.status !== 'running') return

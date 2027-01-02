@@ -15,6 +15,7 @@ import {
   findCompanionMedia,
   parseToolOutput,
   pruneFinishedJobs,
+  retryKernelRunJob,
   shortToolName
 } from '../../apps/desktop/src/main/services/hermes-runner'
 import {
@@ -249,4 +250,56 @@ test('pruneFinishedJobs：仅淘汰超出上限的已完成旧作业，保留 ru
   assert.equal(jobs.has('done-2'), false)
   assert.equal(jobs.has('done-3'), false)
   assert.ok(jobs.has('done-4'))
+})
+
+test('retryKernelRunJob：内核 busy 瞬时冲突自动重试，非 busy/取消/重试耗尽按原错误失败', async () => {
+  const busyMessage = '已有校准作业正在运行，请等待其完成或先取消当前作业'
+  let attempts = 0
+  let busyHooks = 0
+  const result = await retryKernelRunJob(
+    async () => {
+      attempts += 1
+      if (attempts < 3) throw new Error(busyMessage)
+      return { ok: true }
+    },
+    { delayMs: 1, onBusy: () => { busyHooks += 1 } }
+  )
+  assert.deepEqual(result, { ok: true })
+  assert.equal(attempts, 3)
+  assert.equal(busyHooks, 1, 'busy 提示只上报一次')
+
+  let otherAttempts = 0
+  await assert.rejects(
+    () =>
+      retryKernelRunJob(async () => {
+        otherAttempts += 1
+        throw new Error('模型限流')
+      }, { delayMs: 1 }),
+    /模型限流/
+  )
+  assert.equal(otherAttempts, 1, '非 busy 错误不重试')
+
+  let cancelledAttempts = 0
+  const cancelled = { value: false }
+  await assert.rejects(
+    () =>
+      retryKernelRunJob(async () => {
+        cancelledAttempts += 1
+        cancelled.value = true
+        throw new Error(busyMessage)
+      }, { delayMs: 1, maxRetries: 5, cancelled: () => cancelled.value }),
+    /作业已取消/
+  )
+  assert.equal(cancelledAttempts, 1, '取消后不再继续重试')
+
+  let exhaustedAttempts = 0
+  await assert.rejects(
+    () =>
+      retryKernelRunJob(async () => {
+        exhaustedAttempts += 1
+        throw new Error(busyMessage)
+      }, { delayMs: 1, maxRetries: 2 }),
+    new RegExp(busyMessage)
+  )
+  assert.equal(exhaustedAttempts, 3, '重试次数耗尽后抛出原始 busy 错误')
 })

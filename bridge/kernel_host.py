@@ -531,6 +531,10 @@ class KernelBridge:
         store_handle = None
         cluster_key_active = False
         started = time.time()
+        reply_ok = False
+        reply_payload: dict[str, Any] = {}
+        reply_error = ''
+        reply_tb = ''
         try:
             from run_agent import AIAgent
 
@@ -744,12 +748,14 @@ class KernelBridge:
                 'durationMs': int((time.time() - started) * 1000),
             }
             rec['done'] = True
-            self.reply(req_id, True, result=reply_obj)
+            reply_payload = reply_obj
+            reply_ok = True
         except Exception as e:
             rec['done'] = True
             tb = self.redactor.scrub_text(traceback.format_exc())
             self.log_stderr(f'run_job {job_id} exception:\n{tb}')
-            self.reply(req_id, False, error=self.redactor.scrub_text(f'{type(e).__name__}: {e}'), tracebackTail=tb[-1200:])
+            reply_error = self.redactor.scrub_text(f'{type(e).__name__}: {e}')
+            reply_tb = tb[-1200:]
         finally:
             rec['agent'] = None
             if agent is not None:
@@ -769,6 +775,13 @@ class KernelBridge:
             rec['done'] = True
             self.active_job = None
             self._job_mutex.release()
+            # 必须先释放作业槽位再回包：否则下一个作业（如一校结束后立即启动二校、
+            # 或排队任务在内核刚空闲时开始）可能在 finally 尚未释放锁时到达，
+            # 被误判为「已有校准作业正在运行」；客户端看到的是上一作业已成功结束。
+            if reply_ok:
+                self.reply(req_id, True, result=reply_payload)
+            else:
+                self.reply(req_id, False, error=reply_error or '校准作业异常终止', tracebackTail=reply_tb)
 
     @staticmethod
     def _session_tokens(agent: Any, res: dict[str, Any]) -> dict[str, int]:
