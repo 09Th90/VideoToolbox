@@ -3,13 +3,13 @@ title: "2026 年度游戏原声专名对照（Control Resonant / Mewgenics / Den
 scope: "tga-awards"
 category: "术语"
 aliases: []
-tags: ["TGA","原声带","OST","2026","专名对照","二校","三校"]
-summary: "2026 游戏原声盘点片官方中文名、曲名与歌词校准依据（三校：喵喵的结合、电车炫客、皇牌空战8：希孚之翼、Hortus Regis Alti、强迫性秩序、佐伊的混音带、cue 244 漏译补全等）。"
+tags: ["TGA","原声带","OST","2026","专名对照","二校","三校","五校","二次校准"]
+summary: "2026 游戏原声盘点片官方中文名、曲名与歌词校准依据（五校/二次校准复核：修复 cue 67/171/428 双语行错位，补全 cue 244/336 漏译与 cue 176 音乐标记，cue 138 按 poise 语义纠错，cue 351/477 官方全称统一，共 164 条改动并通过结构校验）。"
 source_type: "model"
-source_urls: ["https://remedygames.com/games/control-2","https://steamdb.info/app/3669870/info","https://ridiculon.bandcamp.com/album/mewgenics-ost","https://store.steampowered.com/app/4719220/Denshattack_Soundtrack","https://vgmdb.net/album/164494","https://help.bungie.net/hc/zh-cn/articles/15577753030420","https://zh.wikipedia.org/zh-cn/%E7%81%AB%E7%84%B0%E4%B9%8B%E7%BA%B9%E7%AB%A0_%E4%B8%87%E7%BC%95%E5%8D%83%E4%B8%9D","https://www.xbeibeix.com/video/BV1icKK6tE5v","https://wuxiapunk.com/music/phantom-blade-zero-soundtrack","https://playstation.com/zh-hans-hk/games/resonance-a-plague-tale-legacy","https://nme.com/news/gaming-news/resonance-a-plague-tale-legacy-olivier-deriviere-soundtrack-3951249","https://vgmdb.net/album/164429","https://thegameswiki.com/control-resonant/wiki/music-and-audio","https://vgmdb.net/album/165326","https://genius.com/Alice-peralta-sean-bialo-and-yunosuke-fashion-overdrive-lyrics","https://shazam.com/en-us/song/6782121673/fashion-overdrive-from-denshattack","https://store.steampowered.com/app/686060/Mewgenics/?l=schinese","https://store.steampowered.com/app/2524850/_/?l=schinese","https://www.playstation.com/zh-hans-hk/games/denshattack/","https://asia.gamesource-ent.com/zh-Hant-HK/news/detail/1265","https://store.steampowered.com/app/2395210","https://store.steampowered.com/app/2288340/","https://m.ithome.com/html/1009176.htm","https://www.bilibili.com/video/BV1SSag6hEHT/","https://m.weibo.cn/detail/5379358937581946","http://y.qq.com/n/ryqq_v2/songDetail/002xQoWa23xpTa","https://www.letras.com/ridiculon/guillotina/"]
+source_urls: ["https://remedygames.com/games/control-2","https://steamdb.info/app/3669870/info","https://ridiculon.bandcamp.com/album/mewgenics-ost","https://store.steampowered.com/app/4719220/Denshattack_Soundtrack","https://vgmdb.net/album/164494","https://help.bungie.net/hc/zh-cn/articles/15577753030420","https://zh.wikipedia.org/zh-cn/%E7%81%AB%E7%84%B0%E4%B9%8B%E7%BA%B9%E7%AB%A0_%E4%B8%87%E7%BC%95%E5%8D%83%E4%B8%9D","https://www.xbeibeix.com/video/BV1icKK6tE5v","https://wuxiapunk.com/music/phantom-blade-zero-soundtrack","https://playstation.com/zh-hans-hk/games/resonance-a-plague-tale-legacy","https://nme.com/news/gaming-news/resonance-a-plague-tale-legacy-olivier-deriviere-soundtrack-3951249","https://vgmdb.net/album/164429","https://thegameswiki.com/control-resonant/wiki/music-and-audio","https://vgmdb.net/album/165326","https://genius.com/Alice-peralta-sean-bialo-and-yunosuke-fashion-overdrive-lyrics","https://shazam.com/en-us/song/6782121673/fashion-overdrive-from-denshattack","https://store.steampowered.com/app/686060/Mewgenics/?l=schinese","https://store.steampowered.com/app/2524850/_/?l=schinese","https://www.playstation.com/zh-hans-hk/games/denshattack/","https://asia.gamesource-ent.com/zh-Hant-HK/news/detail/1265","https://store.steampowered.com/app/2395210","https://store.steampowered.com/app/2288340/","https://m.ithome.com/html/1009176.htm","https://www.bilibili.com/video/BV1SSag6hEHT/","https://m.weibo.cn/detail/5379358937581946","http://y.qq.com/n/ryqq_v2/songDetail/002xQoWa23xpTa","https://www.letras.com/ridiculon/guillotina/","https://m.weibo.cn/detail/5377484599854099"]
 contributors: ["model"]
 created_at: "2027-01-02T11:11:51+08:00"
-updated_at: "2027-01-02T12:19:48+08:00"
+updated_at: "2027-01-02T15:46:40+08:00"
 ---
 
 2026 年度游戏音乐盘点片（“I'M STILL OBSESSED WITH THE BEST VIDEO GAME SONGS OF LAST YEAR”）专名、曲名与歌词校准依据。以官方简中页面、官方原声带曲目表与官方歌词为准；没有官方中文名的曲目保留原名，不作臆译。
@@ -59,3 +59,42 @@ updated_at: "2027-01-02T12:19:48+08:00"
 ## 校准库固化条目（tga-awards）
 
 `《强迫症》→《强迫性秩序》`、`Zoe 的混音带→佐伊的混音带`、`Mugenics / Mutagenic / Mewgenics→喵喵的结合`、`Densha Attack / Denshattack!→电车炫客`、`Hoshikuzu→Hortus Regis Alti`、`托尼·霍克职业滑板→托尼·霍克：职业滑板手`、`王牌空战 / 王牌空战8→皇牌空战 / 皇牌空战8`、`A Plague Tale: Innocence / 瘟疫传说：无罪→共鸣：瘟疫传说传承`、`阿莱西娅 / Alétheia→阿莱克琉斯`、`恩菲尔德 / Endfield→终末地`、`Maralan Mila→Manalan Mailla`。
+
+<!-- updated 2027-01-02 -->
+
+## 一校校准记录（2027-01-02，session s-591bbed950b3）
+
+- 源文件：`data/pipeline_work/file_1136f6669e/The Objectively BEST Video Game Music of 2026_en.zh.srt`（529 cue，英文参考行在中文行之前）。
+- 结果：529 cue，改动 361 条（chunk-001 275 条 + chunk-002 86 条），`calib_verify` ok、errors 为空。
+- 覆盖内容：专名统一（《控制：共振》《强迫性秩序》《喵喵的结合》《电车炫客》《托尼·霍克：职业滑板手》《影之刃零》《皇牌空战8：希孚之翼》《明日方舟：终末地》、阿莱克琉斯、《失落星船：马拉松》、佐伊的混音带、《共鸣：瘟疫传说传承》、《火焰之纹章 万缕千丝》、《Hortus Regis Alti》、《醉剑千笑》、《Manalan Mailla》、《Guillotina》、《Fashion Overdrive》、《Stars That Bleed》、《The Land》）；日文歌词按官方歌词重译（cue 240–260）；MT 硬伤与跨 cue 断句顺化。
+- 注意：cue 244 与 cue 336 在本引擎下被判「无中文行（单行/纯参考）」，不接受任何改动，保持原样；cue 112/178 的参考行含 U+00A0（NBSP），提交时须原样带 NBSP。
+
+<!-- updated 2027-01-02 -->
+
+## 四校/二校校准记录（2027-01-02，session s-24258ebdb2e2）
+
+- 源文件：`data/pipeline_work/file_1136f6669e/The Objectively BEST Video Game Music of 2026_en.calib.srt`（529 cue，[英文参考行｜中文行] 双栏）；输出：`The Objectively BEST Video Game Music of 2026_en.calib2.srt`。
+- 结果：529 cue，改动 12 条（chunk-001 11 条 + chunk-002 1 条）；`calib_verify` ok、errors 为空。结构（序号/时间轴/英文参考行）逐字不变。
+- 专名核对结论：全片官方中文名（《控制：共振》《强迫性秩序》《喵喵的结合》《电车炫客》《托尼·霍克：职业滑板手》《影之刃零》《皇牌空战8：希孚之翼》《明日方舟：终末地》《马拉松》《火焰之纹章 万缕千丝》《共鸣：瘟疫传说传承》《Hortus Regis Alti》《Manalan Mailla》《醉剑千笑》《Guillotina》《Fashion Overdrive》《Stars That Bleed》《The Land》、阿莱克琉斯）与官方歌词（cues 240–260）在前轮已一致，本轮未发现新的名词漏校，未改动任何专名。
+- 本轮改动（均为跨 cue 衔接/重复与说话人标记空格）：
+  - 消除跨 cue 重复与断裂：cue 1「大致」→「稍微」；cue 7/8「我认为的／真的很棒。」→「我觉得／真的很棒的原声带。」；cue 60「那种扭曲、那种拧巴」→「扭曲、拧巴」；cue 153「把攻击性往前」→「把攻击性」（与 cue 154「向前推进」不再重复）；cue 158「这让我非常着迷」→「非常着迷」（cue 157 已结尾「这让我」）；cue 253/254 日文歌词「来取悦我呀，让我兴奋起来，／让我心动起来」去重为「来取悦我呀，／让我兴奋起来。」；cue 345「战斗曲其实」→「战斗曲」（cue 346 已有「其实」）。
+  - 统一 `>>` 后空格：cue 187、387、446。
+- 审计噪声（未改）：`calib_audit` terms 命中的「声音→音色」「永恒→魔王」「舞台→关卡」「火花→黄票兑换」「艺术→源石技艺」「传说→设定」「Land→兰德」均为 arknights scope 历史误学规则，与歌词/评论语境不符，保持原样。
+- 引擎限制（保持原样）：cue 244（中文行是与参考行同形的罗马音）、cue 336（中文行为 `>>`）仍被引擎判为无中文行，拒绝任何改动；待补中文翻译层后可改（cue 244 应为「想逼我屈服也没用，我」，cue 336 应为「>> 那个……」）。
+- 一致性终检：剩余 boundary_dup 仅为原片连续 `[音乐]`/`[唱歌]` 标记，无需处理。
+
+<!-- updated 2027-01-02 -->
+
+## 五校/二次校准复核记录（2027-01-02，session 直改文本）
+
+- 源文件：`【二校】The Objectively BEST Video Game Music of 2026_en.srt`（529 cue，每条 4 行为序号／时间轴／中文行／英文参考行，CRLF，无 BOM）；输出：`【二校】The Objectively BEST Video Game Music of 2026_en_calibrated.srt`（52363 字节，sha256 `6f198523a139e8ee7179312706d5d32dc0a0841e692515290cfd94b8a1060a92`）。
+- 结果：529 cue，164 条 cue 有改动（其中 cue 67/171/428 同时还原英文参考行，其余仅改中文行）；序号、时间轴、段落数与四条一行格式均未改动。
+- 双栏错位修复：cue 67 原为中文行 `Maralan Mila.`、英文参考行 `《Manalan Mailla》。`，已还原为中文行「《Manalan Mailla》。」、英文参考行 `Maralan Mila.`；cue 171 同理还原中文行「《Guillotina》。」、英文行 `Guillotina.`；cue 428 还原中文行「《The Land》。」、英文行 `out. The Land.`。
+- 漏译与标记补全：cue 244 中文行原为罗马音 `o seyou to shita to mo tada yo atashi wa`，补为「想逼我屈服也没用，我」，下接 cue 245「要活出我自己。」；cue 336 中文行原为 `>> the`，改为「>> 那个……」，英文参考行保留 `>>`；cue 176 中文行补回 `[音乐]`，与英文参考行 `see what [music] they can do.` 对齐。
+- 语义纠错：cue 138 原译「毒的程度」与上下文（Boss 战 poise／架势机制）不符，改为「他的架势设计真的很／有意思」；cue 189–190 原「找到永恒／在一起」改为「我们终于能一起／寻见永恒」；cue 318–320 重写「整首曲目都播完了」等误译，改为「我整首听完了，可就算这样，／我现在还是会……」；cue 466–467 将「2026 年」前移并重组为「又是一首 2026 年发行的／精彩曲子」；cue 493/505/507 收紧口语表达（如「脱离情境的听众都一样」→「脱离情境的听众」、「模糊不清的东西」→「难以界定的东西」、「不会那么非黑即白」→「也不会那么非黑即白」）。
+- 名称统一：全片沿用《控制：共振》《强迫性秩序》《影之刃零》《醉剑千笑》《喵喵的结合》《电车炫客》《托尼·霍克：职业滑板手》《皇牌空战8：希孚之翼》《皇牌空战》《Hortus Regis Alti》《火焰之纹章 万缕千丝》《明日方舟：终末地》《阿莱克琉斯》《共鸣：瘟疫传说传承》《The Land》；cue 351 首次出现用全称《失落星船：马拉松》，后文保留官方简称《马拉松》；cue 477《塞尔达》改为《塞尔达传说》。
+- 名称口径说明：《皇牌空战8：希孚之翼》沿用 Steam 简中商店页与 IT之家报道口径，并与既有校准库一致；UCG 微博另称官方中文译名为《空战奇兵8 希孚之翼》，属于不同渠道译名口径，本片不采用。
+- 校准库固化：本轮向 `kb/calib/tga-awards/calib.sqlite` 新增 confirmed 条目 `Marathon→失落星船：马拉松`、`Zelda→塞尔达传说`、`《塞尔达》→《塞尔达传说》`；库内由 197 candidates / 18 confirmed 更新为 200 candidates / 21 confirmed，meta 计数与指纹已刷新。未把《马拉松》简称写成错形规则，以免后文或未来文本被强制全称化。
+- 结构校验：529 blocks × 4 行；序号 1–529 连续且与时间轴逐字不变；CRLF-only、无 BOM、末尾带 CRLF；英文参考行与源文件逐字一致（67/171/428 取自源文件第 3 行）；`>> ` 前缀均带空格；音乐／歌唱／笑声等方括号标记按类别与英文参考行对齐（112/178 为原片 censored 占位，按要求不保留；333 为 `>> Pit` 译作「>> [拟声]」）。`kb/manage.py verify` 中 tga-awards 校准库与 wiki 索引均通过（全库校验仅余仓库既有的根 JSON `candidates` 非空提示，非本轮改动）；已执行 `reindex --scope tga-awards`。
+
+<!-- updated 2027-01-02 -->

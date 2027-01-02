@@ -4,7 +4,7 @@
 
 ## 现行：轻量化在线安装器（v4.28.0 起）
 
-在线安装器只负责“拉源码 → 校验校准内核运行时 → 引导 Node.js → 安装依赖并构建 → 写入启动脚本/快捷方式/卸载项”。它**不内置** Electron 发行包、ASAR、引擎侧 `engine/tools` 的 Python/ffmpeg/ffprobe/yt-dlp/mpv、本地模型；内置 Hermes 校准内核的源码与独立运行时（`.runtime`）随源码仓库直接展开入库，是程序本体的一部分。Windows 安装包为单文件 `视频工具箱TS_Setup_v4.31.5.exe`（340,480 字节，约 332.5 KiB，SHA-256 `76dd214d839aff6e35a3ea6deec4001bd1578c2f1e765a386c002bf06075310c`）。
+在线安装器只负责“拉源码 → 校验校准内核运行时 → 引导 Node.js → 安装依赖并构建 → 写入启动脚本/快捷方式/卸载项”。它**不内置** Electron 发行包、ASAR、引擎侧 `engine/tools` 的 Python/ffmpeg/ffprobe/yt-dlp/mpv、本地模型；内置 Hermes 校准内核的源码与独立运行时（`.runtime`）随源码仓库直接展开入库，是程序本体的一部分。Windows 安装包为单文件 `视频工具箱TS_Setup_v4.31.6.exe`（__INSTALLER_BYTES__ 字节，约 __INSTALLER_KIB__，SHA-256 `__INSTALLER_SHA256__`）。
 
 > **内置 Hermes 内核（程序本体）**：内核源码 `vendor/hermes-agent` 与内核运行时 `.runtime`（独立 Python 3.14 + `hermes-venv`）都以**展开目录直接跟踪在 git 仓库中**，没有任何压缩包、清单文件或第三方下载；安装器拉取源码后它们就随源码复制到 `<安装目录>`，**不联网下载任何第三方运行时附件，也不依赖任何外部目录或环境变量**。安装时只做程序根内结构校验，并把 `.runtime\hermes-venv\pyvenv.cfg` 的 `home` 重定位为 `<安装目录>\.runtime\python\cpython-3.14.7-windows-x86_64-none`；缺失或校验失败时应用本体照常安装，校准页明确提示「校准内核运行时校验失败，校准页暂不可用」。
 
@@ -29,7 +29,7 @@ pwsh -NoProfile -File .\installer\build-online.ps1
 可选参数：
 
 - `-RepoUrl "https://github.com/09Th90/VideoToolbox"`：覆盖默认源码仓库地址（默认取 `BuildInfo.DefaultRepoUrl`）。
-- `-GitRef "v4.31.5"`：覆盖默认目标标签；默认取根 `package.json` 版本对应的 `v<version>`。
+- `-GitRef "v4.31.6"`：覆盖默认目标标签；默认取根 `package.json` 版本对应的 `v<version>`。
 - `-OutputDir "D:\somewhere"`：覆盖输出目录；默认 `dist\installer\v<version>`。
 
 产物位于 `dist\installer\v<version>\`：
@@ -41,7 +41,7 @@ pwsh -NoProfile -File .\installer\build-online.ps1
 | `SHA256SUMS.txt` | 安装器与部署脚本的 SHA-256 清单（运行时 `.runtime` 直接随仓库源码跟踪，不在发布目录重复产出） |
 | `build-report.json` | 构建元数据：版本、tag、`sourceCommit`、安装器大小/哈希、`includesLocalModels=false`、`includesHermesVendor=true`、`includesHermesRuntime=true`、`hermesRuntimeBundledInRepo=true`、`hermesRuntimeLayout`/`hermesRuntimePython`/`hermesRuntimeBytes`/`hermesRuntimeFileCount` 等 |
 
-`v4.31.5` 安装器 SHA-256：`76dd214d839aff6e35a3ea6deec4001bd1578c2f1e765a386c002bf06075310c`；`install.sh`（7,620 字节）SHA-256：`76aaf31016f3798cf6f0200e11df9e8d478ab093cc4c674e0485779201bb26b9`。
+`v4.31.6` 安装器 SHA-256：`__INSTALLER_SHA256__`；`install.sh`（__INSTALL_SH_BYTES__ 字节）SHA-256：`__INSTALL_SH_SHA256__`。
 
 ### 部署内容与默认目录
 
@@ -59,14 +59,14 @@ pwsh -NoProfile -File .\installer\build-online.ps1
 - **快捷方式**：Windows 创建桌面 `视频工具箱.lnk`、开始菜单 `视频工具箱\视频工具箱.lnk` 与 `卸载视频工具箱.lnk`（可在向导中关闭）；POSIX 写入 `start-video-toolbox.sh` 与 `~/.local/share/applications/video-toolbox.desktop`。
 - **用户数据**：运行期收口到 `<安装目录>\userData`；覆盖安装保留，卸载默认保留，只有显式 `/DELETEDATA` 才删除。安装时另写 `HKCU\Software\VideoToolbox\VideoToolbox` 记录安装路径。
 - **安装回执**：`<安装目录>\installer-receipt.txt` 记录部署文件、快捷方式、回执/卸载器与注册表项；再次安装或卸载按回执清理旧文件。
-- **版本核对**：安装器文件属性 FileVersion = `4.31.5.0`；安装目录 `package.json` / `apps/desktop/package.json` 的版本与发布 tag 一致。`build-report.json` 与 `SHA256SUMS.txt` 位于安装器发布目录；安装后的应用目录不生成它们。
+- **版本核对**：安装器文件属性 FileVersion = `4.31.6.0`；安装目录 `package.json` / `apps/desktop/package.json` 的版本与发布 tag 一致。`build-report.json` 与 `SHA256SUMS.txt` 位于安装器发布目录；安装后的应用目录不生成它们。
 
 ### 静默命令行
 
 安装：
 
 ```powershell
-.\视频工具箱TS_Setup_v4.31.5.exe /S /DIR="D:\VideoToolbox TS" /LOG="%TEMP%\vt-install.log"
+.\视频工具箱TS_Setup_v4.31.6.exe /S /DIR="D:\VideoToolbox TS" /LOG="%TEMP%\vt-install.log"
 ```
 
 | 参数 | 作用 |

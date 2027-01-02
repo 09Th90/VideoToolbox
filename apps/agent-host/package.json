@@ -1,6 +1,6 @@
 {
   "name": "@vt/agent-host",
-  "version": "4.31.5",
+  "version": "4.31.6",
   "private": true,
   "description": "VT Agent Host：运行在 Electron utilityProcess（或 CI stdio）的 Agent 进程",
   "type": "module",
@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@vt/shared": "4.31.5"
+    "@vt/shared": "4.31.6"
   },
   "devDependencies": {
     "esbuild": "^0.28.2"

@@ -1,7 +1,7 @@
 {
   "name": "@vt/desktop",
   "productName": "视频工具箱",
-  "version": "4.31.5",
+  "version": "4.31.6",
   "private": true,
   "description": "视频工具箱桌面端：Electron Main / Preload / Renderer（React 19）",
   "main": "./out/main/index.js",
@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json"
   },
   "dependencies": {
-    "@vt/shared": "4.31.5",
+    "@vt/shared": "4.31.6",
     "iconv-lite": "^0.7.3",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
