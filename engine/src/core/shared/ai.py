@@ -93,7 +93,7 @@ def ai_plan_risks(cfg=None):
 
     ⚠️ 出处前缀不是装饰：三个槽各有独立地址，保存时是一条 InfoBar 汇总弹出。
     不带前缀时用户会以为它在说眼前卡片里的地址——实测 2026-10-05：全局 AI
-    填的是智谱 open.bigmodel.cn，弹窗却在说「百炼 Token Plan」（告警其实来自
+    填的是旧服务端点，弹窗却在说「百炼 Token Plan」（告警其实来自
     ASR 槽），看起来就像"识别错了"。
     """
     cfg = dict(cfg if cfg is not None else ai_load_config())
