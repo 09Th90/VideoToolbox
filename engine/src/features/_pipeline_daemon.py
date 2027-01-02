@@ -291,6 +291,116 @@ def _calib_chunk_stats(engine, cache, lineage_id: str) -> dict:
         return _calib_progress.empty_progress()
 
 
+class MainCallBridge:
+    """daemon → Electron 主进程的校准调用桥（stdio 双向帧）。
+
+    在既有 daemon stdout 事件流上追加 ``{"type":"pipeline:call",...}``，
+    主进程执行主进程内置 Hermes 校准桥后以 ``{"type":"pipeline:callResp",...}``
+    回写 stdin。worker 线程通过 ``call()`` 同步等待；主 stdin 循环收到响应后
+    调用 ``resolve_call()`` 唤醒。``call()`` 永远返回归一化信封不抛异常：
+
+        {"ok": True, "result": {...}}
+        {"ok": False, "error": {"code": "...", "message": "..."}}
+
+    ``send()`` 用于主线程（取消/清理）非阻塞发帧：不登记等待表，响应按未知
+    调用 id 忽略。
+    """
+
+    def __init__(self, emit, log=None):
+        self._emit = emit
+        self._log = log or (lambda *_a, **_k: None)
+        self._lock = threading.Lock()
+        self._pending = {}
+        self._seq = 0
+        self._closed = False
+
+    @staticmethod
+    def _fail(code, message):
+        return {"ok": False, "error": {"code": str(code), "message": str(message)}}
+
+    def _next_id(self):
+        with self._lock:
+            self._seq += 1
+            return "calib-%s-%s" % (os.getpid(), self._seq)
+
+    def send(self, method, params=None):
+        """非阻塞发送调用帧；返回调用 id（失败返回空串）。"""
+        call_id = self._next_id()
+        with self._lock:
+            closed = self._closed
+        if closed:
+            return ""
+        try:
+            self._emit({"type": "pipeline:call", "id": call_id,
+                        "method": str(method), "params": dict(params or {})})
+            return call_id
+        except Exception as exc:  # noqa: BLE001
+            self._log("pipeline:call send failed: %s" % exc)
+            return ""
+
+    def call(self, method, params=None, timeout=10.0, cancel_event=None):
+        if cancel_event is not None and cancel_event.is_set():
+            return self._fail("cancelled", "用户已取消")
+        with self._lock:
+            if self._closed:
+                return self._fail("closed", "流水线进程正在关闭，无法调用内置 Hermes 校准")
+            self._seq += 1
+            call_id = "calib-%s-%s" % (os.getpid(), self._seq)
+            entry = {"event": threading.Event(), "resp": None}
+            self._pending[call_id] = entry
+        try:
+            try:
+                self._emit({"type": "pipeline:call", "id": call_id,
+                            "method": str(method), "params": dict(params or {})})
+            except Exception as exc:  # noqa: BLE001
+                return self._fail("internal", "发送校准调用失败：%s" % exc)
+            try:
+                timeout_s = max(0.1, float(timeout)) if timeout is not None else 60.0
+            except (TypeError, ValueError):
+                timeout_s = 10.0
+            deadline = time.monotonic() + timeout_s
+            while True:
+                if cancel_event is not None and cancel_event.is_set():
+                    return self._fail("cancelled", "用户已取消")
+                remain = deadline - time.monotonic()
+                if remain <= 0:
+                    return self._fail("timeout", "校准调用超时：%s" % method)
+                wait_s = min(remain, 0.2) if cancel_event is not None else remain
+                if entry["event"].wait(wait_s):
+                    resp = entry["resp"] or {}
+                    break
+        finally:
+            with self._lock:
+                self._pending.pop(call_id, None)
+        if resp.get("ok"):
+            result = resp.get("result")
+            return {"ok": True, "result": result if isinstance(result, dict) else {}}
+        err = resp.get("error") if isinstance(resp.get("error"), dict) else {}
+        return self._fail(err.get("code") or "internal", err.get("message") or "校准调用失败")
+
+    def resolve_call(self, frame):
+        """主 stdin 循环收到 pipeline:callResp 后唤醒对应等待线程。"""
+        call_id = str((frame or {}).get("id") or "")
+        if not call_id:
+            return
+        with self._lock:
+            entry = self._pending.get(call_id)
+        if entry is None:
+            return
+        entry["resp"] = frame
+        entry["event"].set()
+
+    def close(self, message="流水线进程正在关闭"):
+        """daemon 退出/崩溃收口：唤醒所有等待线程返回 closed，避免线程挂死。"""
+        with self._lock:
+            self._closed = True
+            entries = list(self._pending.values())
+            self._pending.clear()
+        for entry in entries:
+            entry["resp"] = {"ok": False, "error": {"code": "closed", "message": str(message)}}
+            entry["event"].set()
+
+
 class PipelineDaemon:
     def __init__(self, args):
         self.args = args
@@ -304,6 +414,8 @@ class PipelineDaemon:
         self.pipe = None
         self.registry = None
         self._last_snap = None
+        # 双向校准调用桥（worker 线程 → 主进程内置 Hermes；响应由 stdin 主循环分发）。
+        self._bridge = MainCallBridge(self._emit, self._log)
         # 块级进度缓存：work_dir -> (文件签名, 进度 dict)；见 features/pipeline/calib_progress.py
         self._chunk_cache = {}
         # 序列化 _push_diff（tick 线程 / pipeline 事件线程 / 主线程都会触发）
@@ -382,6 +494,8 @@ class PipelineDaemon:
         self.pipe = pipe_mod.Pipeline(
             reg, state_path=self.state_file,
             session_id=str(getattr(self.args, "session_id", "") or ""))
+        # 校准阶段经此桥反向调用主进程内置 HermesRunner（独立 CLI 无桥会明确报错）。
+        self.pipe.calib_bridge = self._bridge
         self.pipe.add_listener(self._on_pipe_event)
         # 启动恢复说明（_load 在 listener 挂上之前产生）：回放进 daemon 日志
         for _note in getattr(self.pipe, "boot_notes", []):
@@ -455,9 +569,17 @@ class PipelineDaemon:
             })
         progress = float(getattr(self.pipe.get_job(jd.get("id") or ""),
                                  "progress", 0.0) or 0.0)
-        # 校准链的块级进度：账本 head 统计的已提交块数 / 总块数 + cue 加权分子分母；
-        # 下载/其它任务为全 0（2026-12-22：不再用事件并集，旧 run 的 COMMIT 不再计入）。
+        # 校准链的块级进度：新内置 Hermes 作业读运行态 planTotal/committed；
+        # 旧任务/未规划时回退账本 head 统计的已提交块数 / 总块数。
         chunk_stats = self._chunk_stats(str(jd.get("active_lineage_id") or ""))
+        live_job = self.pipe.get_job(jd.get("id") or "")
+        if live_job is not None:
+            hermes_total = int(getattr(live_job, "active_calib_chunks", 0) or 0)
+            hermes_done = int(getattr(live_job, "active_calib_commits", 0) or 0)
+            if hermes_total > 0:
+                chunk_stats = dict(chunk_stats)
+                chunk_stats["chunkTotal"] = hermes_total
+                chunk_stats["chunkDone"] = hermes_done
         # 2026-12-08：与 Qt status_text 同口径（job_status 单源），修复
         # 「任一 done 即整条 done」把下载失败/等待显示成已完成的问题。
         status, status_text = self.pipe_mod.job_status(
@@ -818,6 +940,10 @@ class PipelineDaemon:
                     continue
                 rid = o.get("requestId") or None
                 op = o.get("op") or ""
+                # daemon 主动发起的 pipeline:call 的主进程响应：只唤醒等待线程，不当 op 处理。
+                if o.get("type") == "pipeline:callResp":
+                    self._bridge.resolve_call(o)
+                    continue
                 try:
                     if op not in OPS:
                         raise ServiceError("invalid-request", "未知 op：%s" % op)
@@ -845,6 +971,10 @@ class PipelineDaemon:
     # ---------- 收口 ----------
     def _shutdown(self, clean: bool):
         self.stop_flag.set()
+        try:
+            self._bridge.close("流水线进程正在关闭")
+        except Exception:  # noqa: BLE001
+            pass
         try:
             if self.pipe is not None:
                 self.pipe.close()      # 内部强制 _save() 落盘

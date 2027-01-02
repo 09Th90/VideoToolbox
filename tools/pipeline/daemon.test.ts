@@ -29,6 +29,7 @@ import {
   PipelineDaemonService,
   assertProductionArgvAllowed,
   buildPipelineArgv,
+  parsePipelineFrame,
   resolvePipelineLaunchConfig,
   type PipelineDaemonDeps,
   type PipelineLaunchConfig,
@@ -583,4 +584,100 @@ test('daemon 响应失败信封：error 结构原样透传，status 映射到 fa
   assert.equal(result.ok, false)
   assert.equal(result.error?.code, 'job-not-found')
   assert.equal(result.error?.message, '任务不存在：link_miss')
+})
+
+/* ------------------------------------------------------------------ *
+ * 10. 双向校准调用帧（pipeline:call ↔ pipeline:callResp）
+ * ------------------------------------------------------------------ */
+
+test('双向校准帧解析：pipeline:call 与 pipeline:callResp 不被误判为请求/响应信封', () => {
+  const call = parsePipelineFrame(
+    JSON.stringify({ type: 'pipeline:call', id: 'call-1', method: 'calib.round.start', params: { pass: 1, outPath: 'D:/out.srt' } })
+  )
+  assert.ok(call && call.kind === 'call')
+  assert.equal(call.id, 'call-1')
+  assert.equal(call.method, 'calib.round.start')
+  assert.deepEqual(call.params, { pass: 1, outPath: 'D:/out.srt' })
+
+  const resp = parsePipelineFrame(
+    JSON.stringify({ type: 'pipeline:callResp', id: 'call-1', ok: true, result: { jobId: 'job-1' } })
+  )
+  assert.ok(resp && resp.kind === 'callResp')
+  assert.equal(resp.ok, true)
+  assert.deepEqual(resp.result, { jobId: 'job-1' })
+
+  const err = parsePipelineFrame(
+    JSON.stringify({ type: 'pipeline:callResp', id: 'call-2', ok: false, error: { code: 'busy', message: '已有校准作业正在运行' } })
+  )
+  assert.ok(err && err.kind === 'callResp')
+  assert.equal(err.ok, false)
+  assert.deepEqual(err.error, { code: 'busy', message: '已有校准作业正在运行' })
+
+  assert.equal(parsePipelineFrame(JSON.stringify({ type: 'pipeline:call', id: '', method: 'x' })), null)
+  assert.equal(parsePipelineFrame(JSON.stringify({ type: 'pipeline:callResp', id: '' })), null)
+})
+
+test('pipeline:call：异步调用 onCalibCall 并按调用 id 回写 pipeline:callResp', async () => {
+  const received: Array<{ method: string; params: Record<string, unknown> }> = []
+  const harness = makeHarness({
+    onCalibCall: async (method, params) => {
+      received.push({ method, params })
+      return { ok: true, result: { jobId: 'job-1', outPath: 'D:/work/a.calib.srt' } }
+    }
+  })
+  await startReady(harness)
+
+  harness.transports[0].emitLine({
+    type: 'pipeline:call',
+    id: 'call-start-1',
+    method: 'calib.round.start',
+    params: { sourcePath: 'D:/a.srt', outPath: 'D:/work/a.calib.srt', mode: 'bi', pass: 1 }
+  })
+  await waitFor(() => harness.transports[0].frames().some((frame) => frame.type === 'pipeline:callResp'))
+
+  const response = harness.transports[0].frames().find((frame) => frame.type === 'pipeline:callResp')
+  assert.deepEqual(response, {
+    type: 'pipeline:callResp',
+    id: 'call-start-1',
+    ok: true,
+    result: { jobId: 'job-1', outPath: 'D:/work/a.calib.srt' }
+  })
+  assert.equal(received.length, 1)
+  assert.equal(received[0].method, 'calib.round.start')
+  assert.equal(received[0].params.pass, 1)
+  assert.equal(harness.states.length, 0)
+  assert.equal(harness.logs.length, 0)
+})
+
+test('pipeline:call：未装配回调返回 unavailable；回调抛错返回 internal，均不崩溃', async () => {
+  const missing = makeHarness()
+  await startReady(missing)
+  missing.transports[0].emitLine({ type: 'pipeline:call', id: 'c1', method: 'calib.round.status', params: { jobId: 'j1' } })
+  await waitFor(() => missing.transports[0].frames().some((frame) => frame.type === 'pipeline:callResp'))
+  const r1 = missing.transports[0].frames().find((frame) => frame.type === 'pipeline:callResp')
+  assert.equal(r1?.ok, false)
+  assert.equal((r1?.error as Record<string, unknown>)?.code, 'unavailable')
+
+  const throwing = makeHarness({
+    onCalibCall: async () => {
+      throw new Error('桥接内部异常')
+    }
+  })
+  await startReady(throwing)
+  throwing.transports[0].emitLine({ type: 'pipeline:call', id: 'c2', method: 'calib.round.start', params: {} })
+  await waitFor(() => throwing.transports[0].frames().some((frame) => frame.type === 'pipeline:callResp'))
+  const r2 = throwing.transports[0].frames().find((frame) => frame.type === 'pipeline:callResp')
+  assert.equal(r2?.ok, false)
+  assert.deepEqual(r2?.error, { code: 'internal', message: '桥接内部异常' })
+})
+
+test('daemon transport 建立时触发 onCalibCancelAll 回收上一会话遗留流水线校准作业', async () => {
+  let cancelAllCalls = 0
+  const harness = makeHarness({
+    onCalibCancelAll: () => {
+      cancelAllCalls += 1
+    }
+  })
+  await startReady(harness)
+  assert.equal(cancelAllCalls, 1, 'transport 挂载（含崩溃重启新会话）应回收一次')
 })

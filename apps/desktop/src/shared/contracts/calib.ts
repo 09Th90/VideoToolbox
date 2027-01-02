@@ -169,6 +169,8 @@ export interface CalibJobStatus {
   updatedAt: number
   chunks: number
   commits: number
+  /** 作业来源：校准页（缺省 ui）或流水线自动校准（pipeline）；流水线作业不进入校准页事件面。 */
+  origin?: 'ui' | 'pipeline'
   error?: string
   report?: CalibJobReport
 }

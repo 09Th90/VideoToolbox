@@ -57,13 +57,7 @@ import video_toolbox as engine
 from core.download.subtitles import rename_downloaded_subtitles
 from core.shared.proc import kill_process_tree
 from features.library.media_registry import KIND_BY_EXT as _KIND_BY_EXT
-from features.pipeline.agent_host_client import (
-    AgentHostClient,
-    AgentHostRestarted,
-    load_proposer,
-    resolve_host_paths,
-)
-from features.pipeline import calib_progress as _calib_progress
+from features.publish import publish_material as _publish_material
 
 # ---------- 状态与常量 ----------
 WAITING, READY, RUNNING, DONE, FAILED, SKIPPED, CANCELLED = (
@@ -794,294 +788,37 @@ def _format_hms(seconds):
     return "%02d:%02d:%02d" % (seconds // 3600, (seconds % 3600) // 60, seconds % 60)
 
 
-def _summary_to_material(summary_path, srt_path, out_dir):
-    """把 Agent SUMMARY 的 summary.json 转成投稿信息/code/tags 三件套。"""
-    with open(summary_path, "r", encoding="utf-8-sig") as handle:
-        summary = json.load(handle)
-    cues = _parse_srt_cues(engine.read_text_any(srt_path))
-    starts = []
-    for block in cues:
-        timing = next((line for line in block if _CUE_TIME_RE.match(line)), "")
-        starts.append(_srt_time_seconds(timing))
-    segments = summary.get("segments10") or []
-    code_lines = []
-    for index, segment in enumerate(segments[:10]):
-        cue_index = int(segment.get("startCue") or 0)
-        seconds = 0 if index == 0 else (starts[cue_index] if cue_index < len(starts) else 0)
-        code_lines.append("%s %s" % (_format_hms(seconds), str(segment.get("label") or "").strip()))
-    os.makedirs(out_dir, exist_ok=True)
-    engine.write_text_utf8(os.path.join(out_dir, "code.txt"), "\n".join(code_lines) + "\n")
-    tags = [str(tag).strip() for tag in (summary.get("tags") or []) if str(tag).strip()]
-    engine.write_text_utf8(os.path.join(out_dir, "tags.txt"), "\n".join(tags) + "\n")
-    title = str(summary.get("title") or "").strip()
-    synopsis = str(summary.get("synopsis") or "").strip()
-    body = [title, "", "标签：" + "、".join(tags), "", synopsis, "", "时间轴："]
-    body.extend(code_lines)
-    engine.write_text_utf8(os.path.join(out_dir, "投稿信息.txt"), "\n".join(body) + "\n")
-    return out_dir
+def _write_publish_code_tags(out_dir, material):
+    """把 publish_material 的章节/tag 另写为旧素材目录兼容的 code.txt / tags.txt。
 
-
-def _resolve_chunk_concurrency(raw):
-    """块级并发度解析：非法值回退 3，钳制 1–4。
-
-    与 agent-host service.ts 的 Math.max(1, Math.min(4, Math.floor(...))) 同口径；
-    缺省 3 路（VT_CALIB_CHUNK_CONCURRENCY 未设时由调用方传入 "3"）。
-    抽成纯函数便于单测覆盖 env 钳制边界，不改变 _run_agent_round 行为。
+    投稿信息.txt 与 发布素材.md 已由 publish_material.write_material 写入；
+    这里只补流水线/旧自动化读取的两个纯文本清单，不改变主投稿信息格式。
     """
-    try:
-        value = int(raw)
-    except (TypeError, ValueError):
-        value = 3
-    return max(1, min(4, value))
+    os.makedirs(out_dir, exist_ok=True)
+    code_lines = []
+    for chapter in material.get("chapters") or []:
+        try:
+            start = float(chapter.get("start") or 0)
+        except (TypeError, ValueError):
+            start = 0.0
+        code_lines.append("%s %s" % (_publish_material.hms(start), str(chapter.get("title") or "").strip()))
+    engine.write_text_utf8(os.path.join(out_dir, "code.txt"), "\n".join(code_lines) + "\n")
+    tags = [str(tag).strip() for tag in (material.get("tags") or []) if str(tag).strip()]
+    engine.write_text_utf8(os.path.join(out_dir, "tags.txt"), "\n".join(tags) + "\n")
+    return out_dir
 
 
 _CALIB_ROUND_LABELS = {"R1": "一校", "R2": "二校"}
 
 
-class _CalibEventTailer:
-    """增量 tail 校准 run.events.jsonl，把关键事件转成「流水线日志」。
-
-    只看不改：任何异常都停用（disabled=True），但会尝试通过 log 留一行错误原因，
-    绝不向上抛异常影响轮询与取消。
-    * 首次 poll 静默播种已有事件里的 done/total（resume 后进度仍是真实的 n/总数），
-      只对 attach 之后新写入的事件打日志；
-    * 有 ``revisions/`` 修订账本（v1.3）时，done/total/cue 权重以账本 head +
-      plan.json 为唯一权威（2026-12-22）：同一 lineage 的事件文件追加写，续跑/重启
-      会残留旧 run 的 COMMIT、resume.replay 又不会重发 COMMIT；只按事件累计会把
-      已作废的提交也计入、并让并发提交的几行日志卡在同一个分子上。没有账本的
-      旧目录才按事件流增量累计；
-    * 新事件：chunk.propose.finished（成功→改动数；失败→错误原因）、
-      step.finished COMMIT（提交进度 n/总块数）、chunk.skipped（跳过原因）。
-    """
-
-    def __init__(self, path, log, label, work_dir=None):
-        self.path = path
-        self.log = log
-        self.label = label
-        # 轮次目录（.../lineage/<id>/<round>）：revisions/ 与 run.events.jsonl 同级
-        self.work_dir = work_dir or os.path.dirname(os.path.abspath(path))
-        self.offset = None      # None = 尚未 attach
-        self.partial = b""
-        self.done = set()
-        self.total = 0
-        self.plan_ids = set()
-        self.cue_counts = {}
-        self.cue_total = 0
-        self.generation = None
-        self.disabled = False
-        # 账本优先：revisions/ 存在时以账本 head 为准（见 calib_progress）
-        self.ledger_mode = False
-        self._progress_cache = {}
-        self._resume_note = False
-
-    def poll(self):
-        if self.disabled:
-            return
-        try:
-            self._poll()
-        except Exception as exc:  # noqa: BLE001
-            self.disabled = True
-            try:
-                self.log("[%s] 事件监听已停用：%s" % (self.label, exc))
-            except Exception:  # noqa: BLE001
-                pass
-
-    def _sync_from_ledger(self):
-        """把 done/total/cue 权重同步为账本 head；有 revisions/ 时返回 True。"""
-        try:
-            prog = _calib_progress.read_progress(self.work_dir, cache=self._progress_cache)
-        except Exception:  # noqa: BLE001
-            return False
-        if prog.get("source") != "ledger":
-            self.ledger_mode = False
-            return False
-        self.ledger_mode = True
-        self.plan_ids = set(str(cid) for cid in (prog.get("planIds") or []))
-        self.total = int(prog.get("chunkTotal") or 0)
-        self.cue_counts = dict(prog.get("cueCounts") or {})
-        self.cue_total = int(prog.get("cueTotal") or 0)
-        self.done = set(str(cid) for cid in (prog.get("doneIds") or []))
-        return True
-
-    def _poll(self):
-        if self.offset is None:
-            self._seed()
-            return
-        try:
-            size = os.path.getsize(self.path)
-        except OSError:
-            return
-        if size < self.offset:
-            # 文件被重写（新一轮）：清零后从头按新事件上报
-            self.offset = 0
-            self.partial = b""
-            self.done = set()
-            self.total = 0
-            self.plan_ids = set()
-            self.cue_counts = {}
-            self.cue_total = 0
-            self.generation = None
-            self.ledger_mode = False
-            self._resume_note = False
-        if size == self.offset:
-            return
-        with open(self.path, "rb") as fh:
-            fh.seek(self.offset)
-            data = fh.read(size - self.offset)
-        self.offset += len(data)
-        for raw in self._split_lines(data):
-            self._consume(raw, emit=True)
-        # 账本为唯一权威：批末对账，修正漏事件 / 账本被外部回滚等漂移
-        self._sync_from_ledger()
-        if self._resume_note:
-            self._resume_note = False
-            if self.total > 0 and self.done:
-                self.log("[%s] 继续上次：已完成 %d/%d 块（%d%%）"
-                         % (self.label, len(self.done), self.total, self._pct()))
-
-    def _seed(self):
-        try:
-            with open(self.path, "rb") as fh:
-                data = fh.read()
-        except OSError:
-            self.offset = 0
-            self._sync_from_ledger()
-            return
-        tail = b""
-        if data and not data.endswith(b"\n"):
-            tail = data[data.rfind(b"\n") + 1:]
-        body = data[: len(data) - len(tail)]
-        self.offset = len(body)
-        self.partial = tail
-        for raw in body.splitlines():
-            self._consume(raw, emit=False)
-        # 账本优先：历史事件里残留的旧 run COMMIT 不能进入 done 的起点
-        self._sync_from_ledger()
-
-    def _split_lines(self, data):
-        buf = self.partial + data
-        lines = buf.split(b"\n")
-        self.partial = lines.pop()
-        return lines
-
-    def _pct(self):
-        if self.cue_total > 0 and self.cue_counts:
-            cue_done = sum(self.cue_counts.get(cid, 0) for cid in self.done)
-            return int(round(cue_done * 100.0 / self.cue_total))
-        return int(round(len(self.done) * 100.0 / self.total)) if self.total else 0
-
-    def _consume(self, raw, emit):
-        raw = raw.strip()
-        if not raw:
-            return
-        try:
-            event = json.loads(raw.decode("utf-8", errors="replace"))
-        except ValueError:
-            return
-        if not isinstance(event, dict):
-            return
-        etype = event.get("type")
-        state = event.get("state")
-        chunk = str(event.get("chunkId") or "")
-        data = event.get("data") if isinstance(event.get("data"), dict) else {}
-        if etype == "run.started" or (etype == "step.finished" and state == "OPEN"):
-            # 新 run / 续跑会话打开：账本可能被重建或续上，先与账本 head 对齐
-            self._sync_from_ledger()
-            return
-        if etype == "resume.replay":
-            # 账本续跑：已提交块只回放 resume.replay，不重发 COMMIT 事件；
-            # 这里补齐 done，后续「提交」日志的分子才不会少算/错位
-            if self._sync_from_ledger() and emit:
-                self._resume_note = True
-            return
-        if etype == "state.entered" and state == "PLAN":
-            if emit:
-                self.log("[%s] 正在规划分块…" % self.label)
-            return
-        if etype == "step.finished" and state == "PLAN":
-            chunks = data.get("chunks")
-            if isinstance(chunks, list):
-                new_gen = data.get("generation")
-                new_ids = {
-                    str(c.get("chunkId"))
-                    for c in chunks
-                    if isinstance(c, dict) and c.get("chunkId")
-                }
-                if (new_gen is not None and self.generation is not None and new_gen != self.generation) or (
-                    self.plan_ids and new_ids and new_ids != self.plan_ids
-                ):
-                    self.done = {cid for cid in self.done if cid in new_ids}
-                self.generation = new_gen
-                self.plan_ids = new_ids
-                self.total = len(chunks)
-                self.cue_counts = {
-                    str(c.get("chunkId")): int(c.get("cueCount") or 0)
-                    for c in chunks
-                    if isinstance(c, dict) and c.get("chunkId")
-                }
-                self.cue_total = sum(self.cue_counts.values())
-                if emit:
-                    src = data.get("source")
-                    if src == "ai":
-                        ptok = data.get("prefixTokens")
-                        extra = "（prefix %s tokens）" % ptok if ptok else ""
-                        self.log("[%s] AI 分块完成：%d 块%s" % (self.label, self.total, extra))
-                    elif src == "fallback":
-                        reason = data.get("fallbackReason") or "未知原因"
-                        self.log("[%s] AI 分块失败，已回退确定性分块：%s（%d 块）"
-                                 % (self.label, reason, self.total))
-            return
-        if etype == "plan.cache":
-            if emit:
-                action = str(data.get("action") or "")
-                labels = {"warm": "预热前缀缓存", "renew": "续期前缀缓存", "rewarm": "缓存已过期，重新预热", "miss": "前缀缓存未命中"}
-                self.log("[%s] [缓存] %s" % (self.label, labels.get(action, action)))
-            return
-        if etype in ("rollback.finished", "revision.rollback"):
-            affected = data.get("affectedChunks") or []
-            for cid in affected:
-                self.done.discard(str(cid))
-            if chunk:
-                self.done.discard(chunk)
-            if emit:
-                reverted = data.get("revertedCues", 0)
-                target = chunk or ",".join(str(c) for c in affected)
-                self.log("[%s] [回滚] %s 还原 %s 条 cue（当前 %d/%d 块，%d%%）"
-                         % (self.label, target, reverted, len(self.done), self.total, self._pct()))
-            return
-        if etype == "step.finished" and state == "COMMIT":
-            if not chunk:
-                return
-            if not self.plan_ids or chunk in self.plan_ids:
-                self.done.add(chunk)
-            if emit:
-                self.log("[%s] 提交 %s（%d/%d 块，%d%%）"
-                         % (self.label, chunk, len(self.done), self.total, self._pct()))
-            return
-        if etype == "chunk.propose.finished":
-            if not emit:
-                return
-            if data.get("ok"):
-                self.log("[%s] %s 提议完成（改动 %s 处）"
-                         % (self.label, chunk, data.get("changes", 0)))
-            else:
-                self.log("[%s] %s 提议失败：%s"
-                         % (self.label, chunk, data.get("error") or "未知错误"))
-            return
-        if etype == "chunk.skipped":
-            if emit:
-                self.log("[%s] %s 跳过（保持原文）：%s"
-                         % (self.label, chunk, data.get("reason") or "未知原因"))
-            return
+_HERMES_CALIB_UNAVAILABLE = (
+    "AI 字幕校准需要桌面应用内置 Hermes 内核，请在视频工具箱桌面应用的流水线中运行；"
+    "独立 CLI 可使用 publish 子命令生成发布素材。"
+)
 
 
 def _job_origin_subtitle(job, fallback):
-    """定位任务的原始字幕源。
-
-    R1 的 src 就是原始源；R2 的 src 是工作目录里的一校产物（...calib.srt），
-    原始源仍在原片目录（job.source_path / files.subtitle）。Agent Host 建立
-    谱系时需要原始源，显式传给 rootPath，不能再假设原始源与产物同目录。
-    """
+    """定位任务的原始字幕源（R2 的 src 是工作目录里的一校产物，原始源在原片目录）。"""
     candidates = [getattr(job, "source_path", "")]
     candidates.extend((getattr(job, "files", {}) or {}).get("subtitle") or [])
     for candidate in candidates:
@@ -1090,183 +827,164 @@ def _job_origin_subtitle(job, fallback):
     return fallback
 
 
-def _run_agent_round(job, ctx, src, round_name, out):
-    """通过 TS Agent Host 执行一轮校准，等待该轮结算。"""
-    host = ctx.pipeline.agent_host()
-    paths = resolve_host_paths(engine.APP_DIR)
+def _sleep_cancelable(cancel_event, seconds):
+    """等待至多 seconds 秒；取消事件触发时返回 True，便于轮询尽快退出。"""
+    if cancel_event is None:
+        time.sleep(seconds)
+        return False
+    try:
+        return bool(cancel_event.wait(seconds))
+    except Exception:  # noqa: BLE001
+        time.sleep(seconds)
+        return bool(getattr(cancel_event, "is_set", lambda: False)())
+
+
+def _calib_bridge_call(bridge, method, params, timeout=10.0, cancel_event=None):
+    """调用主进程校准桥并归一化为 {ok, result, error}；桥异常转结构化错误。"""
+    try:
+        resp = bridge.call(method, params, timeout=timeout, cancel_event=cancel_event)
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": {"code": "internal", "message": str(exc)}}
+    if not isinstance(resp, dict):
+        return {"ok": False, "error": {"code": "internal", "message": "校准桥返回了非法响应"}}
+    if resp.get("ok"):
+        result = resp.get("result")
+        return {"ok": True, "result": result if isinstance(result, dict) else {}}
+    err = resp.get("error") if isinstance(resp.get("error"), dict) else {}
+    return {
+        "ok": False,
+        "error": {
+            "code": str(err.get("code") or "internal"),
+            "message": str(err.get("message") or "校准桥调用失败"),
+        },
+    }
+
+
+def _run_hermes_calib_round(job, ctx, src, round_name, out):
+    """经主进程内置 Hermes 校准桥执行一轮校准（R1/R2），等待作业终态。
+
+    与「字幕校准」页复用同一个 HermesRunner 单例和每作业互斥：内核忙时桥返回
+    code=busy，这里等待并重试启动（不误报失败）；取消/失败/完成后清理运行态。
+    """
+    bridge = getattr(ctx.pipeline, "calib_bridge", None)
+    if bridge is None:
+        raise RuntimeError(_HERMES_CALIB_UNAVAILABLE)
+    pass_no = 2 if round_name == "R2" else 1
+    label = _CALIB_ROUND_LABELS.get(round_name, round_name)
     mode = _normalize_calib_mode(job.calib_mode) if job.calib_mode else _detect_calib_mode(src)
     job.calib_mode = mode
     retry_skipped = bool(getattr(job, "_retry_skipped", False))
-    # 块级并发（2026-12-12）：runner 的窗口化并发预取（prepareWindow +
-    # proposeWindow）早就实现了，但这条参数链一直没接——calib-host 的
-    # requestedConcurrency 缺省为 1，于是 22 块严格串行。实测 2026-12-11
-    # 那次：块区间 0 重叠、PROPOSE 占 96.6%、22 块累加 59.5 分钟。
-    # 缺省 3 路；VT_CALIB_CHUNK_CONCURRENCY=1 可退回串行。
-    # 兜底在 runner 侧：连续两窗全部失败会自动 prefetchDisabled 降级串行，
-    # 不会因为限流把整轮拖垮。
-    chunk_concurrency = _resolve_chunk_concurrency(
-        os.environ.get("VT_CALIB_CHUNK_CONCURRENCY", "3"))
+    if retry_skipped:
+        ctx.log("[%s] 显式重试：本轮按全量新作业执行（内置 Hermes 不沿用旧跳过记录）" % label)
     params = {
-        "sourcePath": src,
-        # 原始源锚点：二校的 src 是工作目录的一校产物，原始源在 job.source_path。
-        "rootPath": _job_origin_subtitle(job, src),
+        "sourcePath": os.path.abspath(src),
+        "rootPath": os.path.abspath(_job_origin_subtitle(job, src)),
         "mode": mode,
-        "workRoot": WORK_ROOT,
-        "outputDir": os.path.dirname(out),
-        "python": {
-            "exe": sys.executable,
-            "serverPath": paths["server"],
-            "env": {
-                "VT_PYTHON_ROOT": engine.APP_DIR,
-                "VT_CALIB_ENGINE_ROOT": engine.APP_DIR,
-                "VT_DATA_ROOT": engine.DATA_ROOT,
-            },
-        },
-        "proposer": load_proposer(engine.DATA_ROOT),
+        "outPath": os.path.abspath(out),
+        "pass": pass_no,
         "round": round_name,
-        "stopAfter": round_name,
-        "chunkConcurrency": chunk_concurrency,
-        # 2026-12-09：流水线驱动的轮次一律强制新 run。否则驱动器遇到
-        # 「该轮已有 failed 历史」直接 blocked，校准失败后永远无法重试；
-        # 源变化后的重跑也需要重新校准而非沿用旧轮。
-        "forced": True,
-        # 2026-12-10：显式重试时不要沿用旧 chunk.skipped；让末块重新进入
-        # PREPARE/PROPOSE/VALIDATE，而不是 replay 后直接跳一致性。
-        **({"retrySkipped": True} if retry_skipped else {}),
+        "jobId": str(getattr(job, "id", "") or ""),
+        "jobName": str(getattr(job, "name", "") or ""),
     }
+    hermes_job_id = ""
+    terminal = False
+    busy_logged = False
+    cancel_requested = False
     try:
-        status = host.lineage_start(params)
-    except AgentHostRestarted:
-        # Host 正好在启动瞬间退出：新 Host 已由客户端拉起，重发一次即可。
-        status = host.lineage_start(params)
-    lineage_id = str(status.get("lineageId") or "")
-    if not lineage_id:
-        raise RuntimeError("Agent Host 未返回 lineageId")
-    job.active_lineage_id = lineage_id
-
-    def _new_tailer():
-        # 校准轮内部的逐块进展只写 run.events.jsonl；增量转成流水线日志，
-        # 否则「流水线日志」整个一校期间只有阶段开头一行。
-        # work_dir 同步传给 tailer：有 revisions/ 账本时进度以账本 head 为准。
-        round_dir = os.path.join(WORK_ROOT, "lineage", lineage_id, round_name)
-        return _CalibEventTailer(
-            os.path.join(round_dir, "run.events.jsonl"),
-            ctx.log, _CALIB_ROUND_LABELS.get(round_name, round_name),
-            work_dir=round_dir)
-
-    tailer = _new_tailer()
-    # 2026-12-09：轮次预算按 cue 数缩放。固定 30 分钟只够短视频；
-    # 45 分钟片（约 1100 cue / 29 块、每块约 4 分钟）需约 2 小时，
-    # 固定 deadline 会把健康的长校准误判成超时。
-    try:
-        cue_count = len(_parse_srt_cues(engine.read_text_any(src)))
-    except OSError:
-        cue_count = 0
-    deadline = time.time() + max(1800, cue_count * 10)
-    recoveries = 0
-    # 中断轮自动「继续上次」的次数与最近一次已发续跑请求的 interrupted runId。
-    # 同一个中断轮只请求一次，避免 driver 还没登记新 run 时重复计数/重复入队。
-    interrupt_resumes = 0
-    resumed_interrupted_run = None
-
-    def start_new_lineage():
-        nonlocal lineage_id, tailer
-        try:
-            status = host.lineage_start(params)
-        except AgentHostRestarted:
-            status = host.lineage_start(params)
-        lineage_id = str(status.get("lineageId") or "")
-        if not lineage_id:
-            raise RuntimeError("Agent Host 未返回 lineageId")
-        job.active_lineage_id = lineage_id
-        tailer = _new_tailer()
-        ctx.log("[校准] 已重新登记谱系：%s" % lineage_id)
-
-    try:
-        while time.time() < deadline:
-            try:
-                status = host.lineage_status(lineage_id, WORK_ROOT)
-            except (AgentHostRestarted, TimeoutError) as exc:
-                if ctx.cancel.is_set():
-                    raise RuntimeError("用户已取消")
-                if recoveries >= 2:
-                    raise
-                recoveries += 1
-                ctx.log("[校准] Agent Host 中断（%s），第 %s 次尝试恢复谱系 %s"
-                        % (exc, recoveries, lineage_id))
-                try:
-                    host.lineage_resume(lineage_id, params, WORK_ROOT)
-                    continue
-                except Exception as resume_exc:  # noqa: BLE001
-                    ctx.log("[校准] 谱系无法恢复（%s），重新登记" % resume_exc)
-                    start_new_lineage()
-                    continue
-            except RuntimeError as exc:
-                if "未知谱系" not in str(exc):
-                    raise
-                if recoveries >= 2:
-                    raise
-                recoveries += 1
-                ctx.log("[校准] 新 Host 不认识谱系（%s），重新登记" % exc)
-                start_new_lineage()
-                continue
-            rounds = status.get("rounds") or []
-            target = next((item for item in reversed(rounds)
-                           if item.get("round") == round_name), None)
-            if target and target.get("status") == "interrupted":
-                # Host 原生崩溃/重启会把在途轮标为 interrupted（不自动复活）。
-                # 不能干等 deadline：按「继续上次」语义自动续跑——RoundDriver
-                # 以 resume=true 起新 run，复用同目录 run.events.jsonl 回放已提交
-                # 块与跳过记录，从未完成块继续 live。
-                interrupted_run = str(target.get("runId") or "")
-                if interrupted_run and interrupted_run == resumed_interrupted_run:
-                    # 已为该中断轮发过续跑请求，等新 run 登记/推进。
-                    if ctx.cancel.is_set():
-                        host.lineage_cancel(lineage_id)
-                        raise RuntimeError("用户已取消")
-                    tailer.poll()
-                    time.sleep(0.5)
-                    continue
-                blocker = target.get("blockerCode") or target.get("status")
-                if interrupt_resumes >= 3:
-                    tailer.poll()
-                    raise RuntimeError(
-                        "Agent %s 连续中断（%s），已自动续跑 %s 次仍失败"
-                        % (round_name, blocker, interrupt_resumes))
-                interrupt_resumes += 1
-                resumed_interrupted_run = interrupted_run
-                ctx.log("[校准] %s 中断（%s），自动继续上次（第 %s 次）"
-                        % (round_name, blocker, interrupt_resumes))
-                try:
-                    host.lineage_resume(lineage_id, params, WORK_ROOT)
-                except Exception as resume_exc:  # noqa: BLE001
-                    # 新 Host 不认识谱系/续跑被拒：退回重新登记（同 source 会复用
-                    # 同一谱系，run.events.jsonl 仍在，同样能回放）。
-                    resumed_interrupted_run = None
-                    ctx.log("[校准] 谱系无法恢复（%s），重新登记" % resume_exc)
-                    start_new_lineage()
-                continue
-            if target and target.get("status") == "done":
-                tailer.poll()  # 收尾前把最后几条事件也转出去
-                return str(target.get("outPath") or out)
-            if target and target.get("status") in ("failed", "cancelled"):
-                tailer.poll()
-                raise RuntimeError("Agent %s 失败：%s" % (round_name, target.get("blockerCode") or target.get("status")))
+        while True:
             if ctx.cancel.is_set():
-                host.lineage_cancel(lineage_id)
                 raise RuntimeError("用户已取消")
-            tailer.poll()
-            time.sleep(0.5)
-        raise TimeoutError("Agent Host 轮次超时：%s" % round_name)
+            started = _calib_bridge_call(bridge, "calib.round.start", params, timeout=10.0, cancel_event=ctx.cancel)
+            if started["ok"]:
+                result = started.get("result") or {}
+                hermes_job_id = str(result.get("jobId") or "")
+                if not hermes_job_id:
+                    raise RuntimeError("内置 Hermes 校准桥未返回作业 id")
+                break
+            err = started.get("error") or {}
+            code = str(err.get("code") or "internal")
+            message = str(err.get("message") or "启动失败")
+            if code == "cancelled":
+                raise RuntimeError("用户已取消")
+            if code == "busy":
+                if not busy_logged:
+                    ctx.log("[%s·内置 Hermes] 内核正忙，等待当前校准作业完成后继续…" % label)
+                    busy_logged = True
+                if _sleep_cancelable(ctx.cancel, 1.0):
+                    raise RuntimeError("用户已取消")
+                continue
+            raise RuntimeError("内置 Hermes 校准启动失败：%s" % message)
+
+        job.active_lineage_id = hermes_job_id
+        job.active_calib_chunks = 0
+        job.active_calib_commits = 0
+        ctx.log("[%s·内置 Hermes] 已提交校准作业 %s（模式 %s）" % (label, hermes_job_id, mode))
+
+        while True:
+            if ctx.cancel.is_set():
+                _calib_bridge_call(bridge, "calib.round.cancel", {"jobId": hermes_job_id}, timeout=5.0)
+                cancel_requested = True
+                raise RuntimeError("用户已取消")
+            queried = _calib_bridge_call(
+                bridge, "calib.round.status", {"jobId": hermes_job_id}, timeout=10.0, cancel_event=ctx.cancel)
+            if not queried["ok"]:
+                err = queried.get("error") or {}
+                code = str(err.get("code") or "internal")
+                if code == "cancelled":
+                    raise RuntimeError("用户已取消")
+                raise RuntimeError("内置 Hermes 校准状态查询失败：%s" % (err.get("message") or code))
+            status = queried.get("result") or {}
+            state = str(status.get("state") or "")
+            try:
+                plan_total = int(status.get("planTotal") or 0)
+            except (TypeError, ValueError):
+                plan_total = 0
+            try:
+                committed = int(status.get("committed") or 0)
+            except (TypeError, ValueError):
+                committed = 0
+            if plan_total > 0:
+                job.active_calib_chunks = plan_total
+            if committed > 0:
+                job.active_calib_commits = committed
+            if state == "done":
+                terminal = True
+                out_path = str(status.get("outPath") or out)
+                if not os.path.isfile(out_path):
+                    if os.path.isfile(out):
+                        out_path = out
+                    else:
+                        raise RuntimeError("内置 Hermes 校准完成但输出文件不存在：%s" % (out_path or out))
+                return out_path
+            if state == "failed":
+                terminal = True
+                raise RuntimeError("内置 Hermes 校准失败：%s" % (status.get("error") or "未知错误"))
+            if state == "cancelled":
+                terminal = True
+                message = str(status.get("error") or "").strip()
+                if message in ("", "已取消"):
+                    raise RuntimeError("用户已取消")
+                raise RuntimeError("内置 Hermes 校准被取消：%s" % message)
+            if state not in ("running", "cancelling", ""):
+                terminal = True
+                raise RuntimeError("内置 Hermes 校准返回未知状态：%s" % state)
+            _sleep_cancelable(ctx.cancel, 0.5)
     finally:
         if retry_skipped:
             job._retry_skipped = False
-        if job.active_lineage_id == lineage_id:
+        if hermes_job_id and not terminal and not cancel_requested:
+            try:
+                _calib_bridge_call(bridge, "calib.round.cancel", {"jobId": hermes_job_id}, timeout=2.0)
+            except Exception:  # noqa: BLE001
+                pass
+        if getattr(job, "active_lineage_id", "") == hermes_job_id:
             job.active_lineage_id = ""
+        job.active_calib_chunks = 0
+        job.active_calib_commits = 0
 
 
 def _stage_calib1_run(job, ctx):
-    """一校：TS Agent R1（检索官方/wiki + 名词精译 + 上下文优化）。"""
+    """一校：内置 Hermes（检索官方/wiki + 名词精译 + 上下文优化）。"""
     src = _pick_source_srt(job) or job.srt()
     if not src or not os.path.isfile(src):
         raise RuntimeError("找不到待校准的 srt")
@@ -1277,8 +995,8 @@ def _stage_calib1_run(job, ctx):
     out = os.path.join(ctx.work_dir(job), f"{_safe_name(job.name)}.calib.srt")
     if _reusable(out, [src], method="ai1"):
         return out
-    ctx.log("[一校·Agent R1] 检索官方/wiki + 名词精译 + 上下文优化")
-    out = _run_agent_round(job, ctx, src, "R1", out)
+    ctx.log("[一校·内置 Hermes] 检索官方/wiki + 名词精译 + 上下文优化")
+    out = _run_hermes_calib_round(job, ctx, src, "R1", out)
     _mark_reusable(out, [src], method="ai1")
     return out
 
@@ -1297,8 +1015,8 @@ def _stage_calib2_run(job, ctx):
     out = os.path.join(ctx.work_dir(job), f"{_safe_name(job.name)}.calib2.srt")
     if _reusable(out, [src], method="ai2"):
         return out
-    ctx.log("[二校·Agent R2] 逐句查漏 + 确认改动固化进校准脚本")
-    out = _run_agent_round(job, ctx, src, "R2", out)
+    ctx.log("[二校·内置 Hermes] 逐句查漏 + 校准库/知识库同步")
+    out = _run_hermes_calib_round(job, ctx, src, "R2", out)
     _mark_reusable(out, [src], method="ai2")
     return out
 
@@ -1345,7 +1063,7 @@ def _write_back_material(job, ctx, source_dir=""):
 
 
 def _stage_publish_run(job, ctx):
-    """素材：TS Agent SUMMARY（只读）→ 投稿信息/code/tags。"""
+    """素材：引擎发布素材生成（全局 AI 直连）→ 投稿信息/发布素材.md/code/tags。"""
     if not ctx.ai_enabled():
         raise SkipStage("AI 未启用，跳过发布素材", no_content=False)
     src = job.stage_out(STAGE_CALIB2) or job.stage_out(STAGE_CALIB1)
@@ -1358,13 +1076,20 @@ def _stage_publish_run(job, ctx):
     if _reusable(info, [src], method="pub1"):
         _write_back_material(job, ctx, out)
         return out
-    summary_path = os.path.join(work, "summary.json")
-    ctx.log("[素材·Agent SUMMARY] 生成 10 段时间轴 + 10 tag + 中文标题")
-    summary_path = _run_agent_round(job, ctx, src, "SUMMARY", summary_path)
-    _summary_to_material(summary_path, src, out)
+    ctx.log("[素材·发布素材] 生成 10 段时间轴 + 10 tag + 中文标题")
+    try:
+        result = _publish_material.generate_material(
+            srt=src, video=job.final_video() or None, out=out, log=ctx.log)
+    except Exception as exc:  # noqa: BLE001
+        raise RuntimeError("发布素材生成异常：%s" % exc) from exc
+    if not isinstance(result, dict) or not result.get("ok"):
+        error = (result or {}).get("error") if isinstance(result, dict) else ""
+        raise RuntimeError("发布素材生成失败：%s" % (error or "未知错误"))
+    folder = str(result.get("folder") or out)
+    _write_publish_code_tags(folder, result)
     _mark_reusable(info, [src], method="pub1")
-    _write_back_material(job, ctx, out)
-    return out
+    _write_back_material(job, ctx, folder)
+    return folder
 
 
 def _stage_package_ready(job, registry):
@@ -1645,7 +1370,12 @@ class Job:
         self.source_root = source_root
         self.skip_package = self.kind in ("audio", "subtitle")
         self.calib_mode = ""
+        # 当前运行中的内置 Hermes 作业 id（字段名沿用旧协议以兼容任务卡/状态字段）。
         self.active_lineage_id = ""
+        # 当前 Hermes 作业的块进度（运行态，不持久化）：active_calib_chunks=总块数，
+        # active_calib_commits=已提交块数；daemon 映射到 chunkTotal/chunkDone。
+        self.active_calib_chunks = 0
+        self.active_calib_commits = 0
         self.files = {}          # kind -> [path]
         self.pair = None         # 最近一次 smart_pair 命中（不持久化）
         self.bootstrap = False   # 存量任务（启动前就在目录里，默认不自动点火）
@@ -1708,9 +1438,9 @@ class Job:
                 # 下载进度（0~100）：daemon 与 CLI 都靠它显示实时百分比，
                 # 缺了这项两边都只能拿到阶段枚举、看不到下载推进。
                 # 注意：校准链不写这个字段（恒 0），块级进度看 active_lineage_id
-                # 指向的 run.events.jsonl，由 daemon 的 chunkDone/chunkTotal 暴露。
+                # 指向的当前 Hermes 作业，由 daemon 的 chunkDone/chunkTotal 暴露。
                 "progress": float(getattr(self, "progress", 0.0)),
-                # 当前校准血缘：daemon 据此定位 run.events.jsonl 统计块进度。
+                # 当前校准作业 id（新作业为内置 Hermes jobId；旧状态可能为旧谱系 id）。
                 "active_lineage_id": str(getattr(self, "active_lineage_id", "") or ""),
                 "bootstrap": bool(getattr(self, "bootstrap", False)),
                 "stages": {k: dict(v) for k, v in self.stages.items()}}
@@ -1767,8 +1497,10 @@ class Job:
                     "no_content": bool(st.get("no_content")),
                     "content_sig": list(st.get("content_sig") or []),
                     "recover": int(st.get("recover") or 0)})
-        # 校准血缘：重启后仍需用它定位 run.events.jsonl 还原块进度。
+        # 校准作业 id：重启后仅用于旧任务进度展示兼容；运行态块进度不持久化。
         job.active_lineage_id = str(data.get("active_lineage_id") or "")
+        job.active_calib_chunks = 0
+        job.active_calib_commits = 0
         return job
 
 
@@ -2754,8 +2486,8 @@ class Pipeline(_Emitter):
         self.max_download_workers = self._cfg_int(CFG_DOWNLOAD_WORKERS, DEFAULT_DOWNLOAD_WORKERS)
         self.max_publish_workers = self._cfg_int(CFG_PUBLISH_WORKERS, DEFAULT_PUBLISH_WORKERS)
         self.max_output_workers = self._cfg_int(CFG_OUTPUT_WORKERS, DEFAULT_OUTPUT_WORKERS)
-        self._agent_host = None
-        self._agent_host_lock = threading.Lock()
+        #: 主进程注入的校准桥（stdio 双向调用 MainCallBridge；独立 CLI 下为 None）。
+        self.calib_bridge = None
         self._intake_depth = 0
         self.jobs = {}
         self._closed = False
@@ -2917,33 +2649,26 @@ class Pipeline(_Emitter):
         self._log(f"[流水线] 成品输出并发：{n}")
         return n
 
-    def agent_host(self):
-        """懒启动流水线专用 Agent Host（stdio，与桌面 Host 隔离）。"""
-        with self._agent_host_lock:
-            if self._agent_host is not None:
-                return self._agent_host
-            paths = resolve_host_paths(engine.APP_DIR)
-            env = {
-                "VT_PYTHON_ROOT": engine.APP_DIR,
-                "VT_CALIB_ENGINE_ROOT": engine.APP_DIR,
-                "VT_DATA_ROOT": engine.DATA_ROOT,
-                # Host 重启后 lineageParams 内存为空，必须让默认 registry 仍指向
-                # 流水线工作根；否则会退到系统临时目录并报「未知谱系」。
-                "VT_CALIB_WORK_ROOT": WORK_ROOT,
-                "VT_CALIB_MAX_CONCURRENCY": "8",
-                "VT_HOST_LOG": os.path.join(engine.DATA_ROOT, "logs", "agent-host.log"),
-            }
-            self._agent_host = AgentHostClient(
-                paths["entry"], paths["node"], env=env,
-                log=self._log, on_event=self._on_agent_host_event)
-            return self._agent_host
+    def _notify_calib_cancel(self, job):
+        """非阻塞通知主进程取消该任务正在运行的内置 Hermes 作业。
 
-    def _on_agent_host_event(self, message):
-        params = message.get("params") or {}
-        event_type = str(params.get("type") or "")
-        state = str(params.get("state") or "")
-        if event_type in ("job.done", "job.failed", "job.cancelled") or state:
-            self._log(f"[Agent Host] {event_type or state}")
+        主线程（取消/移除操作）不能同步等待 callResp；真正的取消确认由阶段
+        线程轮询 ctx.cancel 后通过桥完成。这里只发送尽力而为的取消帧。
+        """
+        hermes_job_id = str(getattr(job, "active_lineage_id", "") or "")
+        if not hermes_job_id:
+            return
+        bridge = getattr(self, "calib_bridge", None)
+        if bridge is None:
+            return
+        try:
+            sender = getattr(bridge, "send", None)
+            if callable(sender):
+                sender("calib.round.cancel", {"jobId": hermes_job_id})
+            else:
+                bridge.call("calib.round.cancel", {"jobId": hermes_job_id}, timeout=1.0)
+        except Exception as exc:  # noqa: BLE001
+            self._log(f"[取消] {getattr(job, 'name', '')} 的 Hermes 校准取消失败：{exc}")
 
     # ---------- 任务清理 ----------
     def clear_jobs(self):
@@ -3264,7 +2989,6 @@ class Pipeline(_Emitter):
         with self._lock:
             running = any(item == jid for item, _key in self._running)
             proc = self._job_procs.get(jid)
-            lineage_id = getattr(job, "active_lineage_id", "")
             self._cancel_event_for(jid).set()
             self._queue = [item for item in self._queue if item[0] != jid]
             self.jobs.pop(jid, None)
@@ -3276,11 +3000,7 @@ class Pipeline(_Emitter):
                 kill_process_tree(proc)
             except Exception:  # noqa: BLE001
                 pass
-        if lineage_id:
-            try:
-                self.agent_host().lineage_cancel(lineage_id)
-            except Exception as exc:  # noqa: BLE001
-                self._log(f"[取消] {job.name} 的 Agent 轮次终止失败：{exc}")
+        self._notify_calib_cancel(job)
         self._log(f"[合并] 移除低进度任务：{job.name}"
                   + ("（运行中，已请求终止）" if running else ""))
 
@@ -3369,13 +3089,6 @@ class Pipeline(_Emitter):
                 self.registry.stop()
         except Exception:  # noqa: BLE001
             pass
-        with self._agent_host_lock:
-            if self._agent_host is not None:
-                try:
-                    self._agent_host.close()
-                except Exception:  # noqa: BLE001
-                    pass
-                self._agent_host = None
 
     # ---------- 事件入口 ----------
     def on_files_changed(self, paths=None):
@@ -3982,6 +3695,8 @@ class Pipeline(_Emitter):
                 kill_process_tree(proc)
             except Exception:  # noqa: BLE001
                 pass
+        if running and job is not None:
+            self._notify_calib_cancel(job)
         self._save()
         self._emit_jobs()
         job = self.jobs.get(jid)

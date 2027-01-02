@@ -117,6 +117,18 @@ export interface PipelineLaunchConfig {
   env?: NodeJS.ProcessEnv
 }
 
+/** 流水线 daemon 反向调用主进程校准桥的结果信封（`pipeline:callResp` 载荷）。 */
+export interface PipelineCalibCallOutcome {
+  ok: boolean
+  result?: unknown
+  error?: { code: string; message: string }
+}
+
+export type PipelineCalibCallHandler = (
+  method: string,
+  params: Record<string, unknown>
+) => Promise<PipelineCalibCallOutcome>
+
 /**
  * 冻结依赖面（b-2 §3）：onState / onLog 转发到渲染平面，log 写主进程日志。
  * transport / launch / 超时等装配项为内部扩展依赖，不进冻结签名。
@@ -128,6 +140,10 @@ export interface PipelineDaemonDeps {
   onLog: (payload: PipelineLogEvent) => void
   /** 主进程日志出口（supervisor 自身诊断，非 daemon 业务日志）。 */
   log?: (scope: string, text: string, level?: 'info' | 'warn' | 'error') => void
+  /** daemon 反向校准调用（calib.round.start/status/cancel）→ 主进程内置 Hermes 校准桥。 */
+  onCalibCall?: PipelineCalibCallHandler
+  /** daemon transport 重建/处置时回收上一会话遗留的流水线校准作业。 */
+  onCalibCancelAll?: () => void
 }
 
 /** 内部装配依赖（测试注入 transport / launch / 时钟；生产路径缺省解析）。 */
@@ -185,12 +201,31 @@ type PipelineLogFrame = {
 
 type PipelineByeFrame = { kind: 'bye'; clean: boolean }
 
+/** daemon → 主进程校准调用（内部双向帧；仅流水线校准阶段使用）。 */
+export type PipelineCallFrame = {
+  kind: 'call'
+  id: string
+  method: string
+  params: Record<string, unknown>
+}
+
+/** 主进程 → daemon 的校准调用响应（仅作解析/测试覆盖；daemon 不会发出该帧）。 */
+export type PipelineCallRespFrame = {
+  kind: 'callResp'
+  id: string
+  ok: boolean
+  result?: unknown
+  error?: { code: string; message: string }
+}
+
 type ParsedPipelineFrame =
   | PipelineRespFrame
   | PipelineReadyFrame
   | PipelineStateFrame
   | PipelineLogFrame
   | PipelineByeFrame
+  | PipelineCallFrame
+  | PipelineCallRespFrame
   | null
 
 const PIPELINE_ERROR_CODES: ReadonlySet<string> = new Set([
@@ -267,6 +302,36 @@ export function parsePipelineFrame(line: string): ParsedPipelineFrame {
 
   if (event === 'bye') {
     return { kind: 'bye', clean: record.clean === true }
+  }
+
+  if (type === 'pipeline:call') {
+    const id = asString(record.id)
+    const method = asString(record.method)
+    if (!id || !method) return null
+    return {
+      kind: 'call',
+      id,
+      method,
+      params: asRecord(record.params) ?? {}
+    }
+  }
+
+  if (type === 'pipeline:callResp') {
+    const id = asString(record.id)
+    if (!id) return null
+    const errorRecord = asRecord(record.error)
+    return {
+      kind: 'callResp',
+      id,
+      ok: record.ok === true,
+      result: record.result === undefined ? null : record.result,
+      error: errorRecord
+        ? {
+            code: asString(errorRecord.code) || 'internal',
+            message: asString(errorRecord.message) || '流水线校准调用失败。'
+          }
+        : undefined
+    }
   }
 
   if (type === 'pipeline:state') {
@@ -628,6 +693,13 @@ export class PipelineDaemonService {
       onResponseMissingId: () => this.log('info', '[daemon] 响应缺少关联 requestId，已丢弃。'),
       onTransportAttached: () => {
         this.lastStateSeq = 0
+        // 新 daemon 会话（首次启动或崩溃重启）不会再有旧会话的阶段线程接收结果，
+        // 回收上一会话遗留的流水线校准作业，避免占住内核导致新任务一直 busy。
+        try {
+          this.deps.onCalibCancelAll?.()
+        } catch (error) {
+          this.log('warn', `[流水线] 回收旧校准作业失败：${error instanceof Error ? error.message : String(error)}`)
+        }
       },
       onReady: () => {
         this.failureCode = null
@@ -703,6 +775,11 @@ export class PipelineDaemonService {
       onDisposed: (reason) => {
         this.errorMessage = null
         this.failureCode = null
+        try {
+          this.deps.onCalibCancelAll?.()
+        } catch (error) {
+          this.log('warn', `[流水线] 终止时回收校准作业失败：${error instanceof Error ? error.message : String(error)}`)
+        }
         this.log('info', `[流水线] daemon 已终止（${reason}）。`)
       }
     })
@@ -732,7 +809,11 @@ export class PipelineDaemonService {
   }
 
   private handleEventFrame(frame: NonNullable<ParsedPipelineFrame>): void {
-    if (frame.kind === 'resp') return
+    if (frame.kind === 'resp' || frame.kind === 'callResp') return
+    if (frame.kind === 'call') {
+      void this.dispatchCalibCall(frame)
+      return
+    }
     if (frame.kind === 'bye') {
       // 诊断事件：只记一条日志，不映射进 pipeline:state。
       this.log('info', `[daemon] 收到 bye 诊断帧（${frame.clean ? '干净' : '异常'}退出），不转发 pipeline:state。`)
@@ -770,6 +851,50 @@ export class PipelineDaemonService {
       message: frame.message
     }
     this.deps.onLog?.(payload)
+  }
+
+  /** 处理 daemon 反向校准调用：异步执行后按调用 id 回写 `pipeline:callResp`，不阻塞帧循环。 */
+  private async dispatchCalibCall(frame: PipelineCallFrame): Promise<void> {
+    let outcome: PipelineCalibCallOutcome
+    const handler = this.deps.onCalibCall
+    if (!handler) {
+      outcome = {
+        ok: false,
+        error: { code: 'unavailable', message: '当前主进程未装配内置 Hermes 校准桥。' }
+      }
+    } else {
+      try {
+        outcome = await handler(frame.method, frame.params)
+      } catch (error) {
+        outcome = {
+          ok: false,
+          error: {
+            code: 'internal',
+            message: error instanceof Error ? error.message : '流水线校准调用异常。'
+          }
+        }
+      }
+    }
+    const transport = this.supervisor.transport
+    const response = JSON.stringify(
+      outcome.ok
+        ? { type: 'pipeline:callResp', id: frame.id, ok: true, result: outcome.result ?? null }
+        : {
+            type: 'pipeline:callResp',
+            id: frame.id,
+            ok: false,
+            error: outcome.error ?? { code: 'internal', message: '流水线校准调用失败。' }
+          }
+    )
+    let written = false
+    try {
+      written = transport ? transport.write(response) : false
+    } catch {
+      written = false
+    }
+    if (!written) {
+      this.log('warn', `[流水线] 校准调用响应写回失败（${frame.method}，id=${frame.id}）。`)
+    }
   }
 
   private configFailureReason(verdict: CloseVerdict): string {

@@ -27,8 +27,7 @@ run 的 PLAN、COMMIT 与 ``resume.replay``。当账本（revisions/ledger.jsonl
 * 没有 ``revisions/`` 目录的旧任务回退解析 ``run.events.jsonl``：PLAN 定
   total/planIds，COMMIT 按当前计划过滤去重，rollback 回退。
 
-daemon 的任务快照与 ``_CalibEventTailer`` 的流水线日志共用本模块，保证
-「卡片上的 n/总数」与「日志里的 n/总数」永远同源、同一时刻一致。
+daemon 的历史任务快照（无内置 Hermes 运行态进度时）使用本模块。
 """
 from __future__ import annotations
 

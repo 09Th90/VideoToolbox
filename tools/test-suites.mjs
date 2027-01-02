@@ -700,6 +700,17 @@ export const TEST_ENTRIES = Object.freeze([
     ]
   },
   {
+    "id": "test:calib:pipeline-bridge",
+    "suite": "unit",
+    "domain": "calib",
+    "kind": "tsx-test",
+    "cwd": ".",
+    "timeoutMs": 120000,
+    "files": [
+      "tools/calib/pipeline-calib-bridge.test.ts"
+    ]
+  },
+  {
     "id": "test:pipeline:log-history",
     "suite": "unit",
     "domain": "pipeline",
@@ -1422,6 +1433,7 @@ export const TEST_ENTRIES = Object.freeze([
     "files": [
       "tools/split/split-core.test.ts",
       "tools/split/split-native.test.ts",
+      "tools/split/split-companions.test.ts",
       "tools/split/split-job.test.ts"
     ]
   },

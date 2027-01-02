@@ -49,6 +49,8 @@ export interface JobRuntime {
   mcpCalibToolCount?: number
   lastProgress?: number
   lastStatusText?: string
+  stageText?: string
+  errorMessage?: string
   reasoningKey?: string
   reasoningBlockText?: string
   reasoningSeq?: number
@@ -619,6 +621,9 @@ export class HermesRunner {
     if (job.status !== 'running') return
     job.status = status
     job.endedAt = Date.now()
+    if (status === 'failed') job.errorMessage = message ?? '内置 Hermes 内核校准失败'
+    else if (status === 'cancelled') job.errorMessage = message ?? '已取消'
+    else if (status === 'done') job.errorMessage = undefined
     const durationMs = job.endedAt - job.startedAt
     const info: JobDoneInfo = {
       status,
@@ -695,7 +700,40 @@ export class HermesRunner {
   private stage(job: JobRuntime, stage: string, progress: number): void {
     const clamped = Math.max(0, Math.min(100, progress))
     job.lastProgress = clamped
+    job.stageText = stage
     this.emit({ kind: 'stage', jobId: job.jobId, stage, progress: clamped })
+  }
+
+  /** 是否有运行中的校准作业（流水线校准桥用于 busy 判定与排队）。 */
+  hasRunningJob(): boolean {
+    return [...this.jobs.values()].some((item) => item.status === 'running')
+  }
+
+  /** 只读运行态快照：供主进程桥接层同步流水线进度/终态，不暴露内核对象。 */
+  getJobRuntime(jobId: string): {
+    status: JobStatus
+    stageText: string
+    progress: number
+    planTotal: number
+    committed: number
+    totalCues: number
+    changedCues: number
+    outPath: string
+    error: string
+  } | null {
+    const job = this.jobs.get(jobId)
+    if (!job) return null
+    return {
+      status: job.status,
+      stageText: job.stageText ?? '',
+      progress: typeof job.lastProgress === 'number' ? job.lastProgress : 0,
+      planTotal: typeof job.planTotal === 'number' ? job.planTotal : 0,
+      committed: typeof job.committed === 'number' ? job.committed : 0,
+      totalCues: job.totalCues ?? 0,
+      changedCues: job.changedCues ?? 0,
+      outPath: job.outPath,
+      error: job.errorMessage ?? ''
+    }
   }
 
   private handleBridgeEvent(msg: Record<string, unknown>): void {

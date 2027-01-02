@@ -4,8 +4,7 @@
 覆盖三层：
 * ``features/pipeline/calib_progress.py``：账本 head 口径、rollback/skip、
   旧事件不污染、缓存失效；
-* daemon ``_chunk_progress/_chunk_stats/_map_job/_push_progress_if_changed``；
-* ``_CalibEventTailer``：seed/新提交/resume.replay 的日志计数与账本一致。
+* daemon ``_chunk_progress/_chunk_stats/_map_job/_push_progress_if_changed``。
 
 回归背景（2026-12-22 实测截图）：账本真实 committed=13，事件并集把旧 run 已作废
 的 chunk-014..017/020/021 也算进来 → 任务卡 18/37（49%）、日志 19/37（51%），
@@ -319,116 +318,6 @@ class DaemonLedgerProgressTest(unittest.TestCase):
                                   "cueDone": 560, "cueTotal": 1480}]}
         daemon_mod.PipelineDaemon._push_progress_if_changed(d)
         self.assertEqual(pushes, [1])
-
-
-class TailerLedgerTest(unittest.TestCase):
-    def setUp(self):
-        self.round_dir = tempfile.mkdtemp(prefix="vt_prog_tailer_")
-        self.events = os.path.join(self.round_dir, "run.events.jsonl")
-        self.logs: list[str] = []
-        self.chunks = [{"chunkId": cid, "cueCount": 10} for cid in _chunk_ids(4)]
-
-    def _tailer(self):
-        return pipeline._CalibEventTailer(self.events, self.logs.append, "一校",
-                                          work_dir=self.round_dir)
-
-    def _commit(self, rev: int, cid: str):
-        _append_ledger(self.round_dir, _commit_tx(rev, cid))
-        _append_events(self.round_dir, [_commit_event(cid)])
-
-    def test_seed_ignores_stale_commits_and_new_commits_increment_from_ledger(self):
-        _write_plan(self.round_dir, 4, [10, 20, 30, 40])
-        for rev, cid in enumerate(_chunk_ids(2), start=1):
-            _append_ledger(self.round_dir, _commit_tx(rev, cid))
-        # 事件里却残留了 4 块全部 COMMIT 的旧记录（旧 run / 账本重建前）
-        _write_events(self.round_dir, [_plan_event(self.chunks)] + [_commit_event(cid) for cid in _chunk_ids(4)])
-
-        tailer = self._tailer()
-        tailer.poll()       # 首次 attach：静默播种
-        self.assertEqual(self.logs, [])
-        self.assertTrue(tailer.ledger_mode)
-        self.assertEqual(tailer.done, {"chunk-001", "chunk-002"})
-        self.assertEqual(tailer.total, 4)
-
-        # 新提交 chunk-003：日志从账本的 2 块起步 +1 → 3/4（cue 加权 60%），不是旧事件的 4/4
-        self._commit(3, "chunk-003")
-        tailer.poll()
-        self.assertEqual(self.logs, ["[一校] 提交 chunk-003（3/4 块，60%）"])
-
-        # 再提交 chunk-004 → 4/4（100%）
-        self._commit(4, "chunk-004")
-        tailer.poll()
-        self.assertEqual(self.logs[-1], "[一校] 提交 chunk-004（4/4 块，100%）")
-
-    def test_concurrent_batch_logs_increment_per_event(self):
-        """一批里同时读到多个 COMMIT：每行分子要递增，不能卡在同一个数。"""
-        _write_plan(self.round_dir, 6, [10] * 6)
-        _append_ledger(self.round_dir, _commit_tx(8, "chunk-001"))
-        _write_events(self.round_dir, [_plan_event([{"chunkId": c, "cueCount": 10} for c in _chunk_ids(6)])])
-        tailer = self._tailer()
-        tailer.poll()
-        self.assertEqual(tailer.done, {"chunk-001"})
-        # 账本一次写进 009..013（模拟并发提交落盘），事件也一次追加一批
-        for rev, cid in enumerate(_chunk_ids(6)[1:], start=9):
-            _append_ledger(self.round_dir, _commit_tx(rev, cid))
-        _append_events(self.round_dir, [_commit_event(cid) for cid in _chunk_ids(6)[1:]])
-        tailer.poll()
-        self.assertEqual(self.logs, [
-            "[一校] 提交 chunk-002（2/6 块，33%）",
-            "[一校] 提交 chunk-003（3/6 块，50%）",
-            "[一校] 提交 chunk-004（4/6 块，67%）",
-            "[一校] 提交 chunk-005（5/6 块，83%）",
-            "[一校] 提交 chunk-006（6/6 块，100%）",
-        ])
-
-    def test_resume_replay_syncs_ledger(self):
-        _write_plan(self.round_dir, 4, [10, 20, 30, 40])
-        _write_events(self.round_dir, [_plan_event(self.chunks)])
-        tailer = self._tailer()
-        tailer.poll()
-        self.assertEqual(tailer.done, set())
-        # 续跑：账本已有 chunk-001，事件只回放 resume.replay（不重发 COMMIT）
-        _append_ledger(self.round_dir, _commit_tx(1, "chunk-001"))
-        _append_events(self.round_dir, [
-            {"type": "step.finished", "state": "OPEN", "data": {"resumed": True, "revision": 1}},
-            {"type": "resume.replay", "chunkId": "chunk-001", "data": {"fromLedger": True, "rev": 1}},
-        ])
-        tailer.poll()
-        self.assertEqual(self.logs, ["[一校] 继续上次：已完成 1/4 块（10%）"])
-        self.assertEqual(tailer.done, {"chunk-001"})
-        # 后续新提交从 1 块继续计数
-        self._commit(2, "chunk-002")
-        tailer.poll()
-        self.assertEqual(self.logs[-1], "[一校] 提交 chunk-002（2/4 块，30%）")
-
-    def test_ledger_reset_on_new_open_clears_done(self):
-        _write_plan(self.round_dir, 3, [10, 10, 10])
-        _append_ledger(self.round_dir, _commit_tx(1, "chunk-001"))
-        _write_events(self.round_dir, [_plan_event([{"chunkId": c, "cueCount": 10} for c in _chunk_ids(3)])])
-        tailer = self._tailer()
-        tailer.poll()
-        self.assertEqual(tailer.done, {"chunk-001"})
-        # 账本被重建（清空重写）后重新提交 chunk-002：OPEN(resumed=false) → 新账本
-        with open(os.path.join(self.round_dir, "revisions", "ledger.jsonl"), "w", encoding="utf-8") as fh:
-            fh.write("")
-        _append_ledger(self.round_dir, _commit_tx(1, "chunk-002"))
-        _append_events(self.round_dir, [
-            {"type": "step.finished", "state": "OPEN", "data": {"resumed": False, "revision": 0}},
-            _commit_event("chunk-002"),
-        ])
-        tailer.poll()
-        self.assertEqual(tailer.done, {"chunk-002"})
-        self.assertEqual(self.logs[-1], "[一校] 提交 chunk-002（1/3 块，33%）")
-
-    def test_without_revisions_falls_back_to_events(self):
-        _write_events(self.round_dir, [_plan_event(self.chunks), _commit_event("chunk-001")])
-        tailer = self._tailer()
-        tailer.poll()
-        self.assertFalse(tailer.ledger_mode)
-        self.assertEqual(tailer.done, {"chunk-001"})
-        _append_events(self.round_dir, [_commit_event("chunk-002")])
-        tailer.poll()
-        self.assertEqual(self.logs, ["[一校] 提交 chunk-002（2/4 块，50%）"])
 
 
 if __name__ == "__main__":

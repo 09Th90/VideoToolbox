@@ -66,6 +66,11 @@ import { recordRendererCrash, resolveGpuMode } from './services/gpu-recovery'
 import { cleanupTempResidue } from './services/temp-cleanup'
 import { createQuitCleanup } from './services/quit-cleanup'
 import { disposeHermesRunners } from './services/hermes-lifecycle'
+import {
+  cancelPipelineCalibJobs,
+  handlePipelineCalibCall,
+  setPipelineCalibLogSink
+} from './services/calib-job-ipc'
 
 // 必须在任何 console.* 之前装上：控制台 / 管道断开后写日志会抛 EPIPE 并弹主进程崩溃窗。
 installSafeConsole()
@@ -694,6 +699,7 @@ function forwardPlayerDrop(payload: PlayerDropPayload): void {
 }
 
 let pipelineDaemonConfigured = false
+let pipelineCalibLogSeq = 0
 
 /**
  * 向全部存活窗口广播 pipeline 独立平面事件（state / log 同口径，同 player:state）。
@@ -759,9 +765,24 @@ ipcMain.on(PIPELINE_EVENT_CHANNELS.log, (event, payload: unknown) => {
  */
 function ensurePipelineDaemon() {
   if (!pipelineDaemonConfigured) {
+    // 流水线校准日志（Hermes 内核事件）汇入同一流水线日志面板/历史快照。
+    setPipelineCalibLogSink((level, message) => {
+      handlePipelineLogEvent({
+        type: 'pipeline:log',
+        seq: ++pipelineCalibLogSeq,
+        ts: new Date().toISOString(),
+        scope: 'pipeline',
+        level,
+        message
+      })
+    })
     configurePipelineDaemon({
       onState: broadcastPipelineState,
       onLog: handlePipelineLogEvent,
+      onCalibCall: (method, params) => handlePipelineCalibCall(method, params),
+      onCalibCancelAll: () => {
+        cancelPipelineCalibJobs()
+      },
       log: (_scope, text, level) => {
         if (level === 'error') console.warn(text)
         else console.info(text)
