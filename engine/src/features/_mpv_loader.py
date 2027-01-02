@@ -44,8 +44,10 @@ def load_mpv(mpv_dir):
         return _MPV_MODULE, ""
     dll = os.path.join(mpv_dir, "libmpv-2.dll")
     if not os.path.isfile(dll):
-        _MPV_ERROR = ("未找到 libmpv-2.dll（%s）。\n"
-                      "请先运行：python tools\\download_open_source_deps.py --only mpv" % dll)
+        user_msg = "播放器组件缺失（libmpv-2.dll），请重新安装完整版本的视频工具箱以恢复播放。"
+        if os.environ.get("VT_DEV") == "1":
+            user_msg += "（开发者排查：运行 python tools\\download_open_source_deps.py --only mpv 补齐到 %s）" % dll
+        _MPV_ERROR = user_msg
         return None, _MPV_ERROR
     # ① PATH —— 给 ctypes.util.find_library 用
     cur = os.environ.get("PATH", "")
@@ -56,11 +58,10 @@ def load_mpv(mpv_dir):
         sys.path.insert(0, mpv_dir)
     try:
         import mpv as _mod
-    except Exception as e:  # noqa: BLE001
-        _MPV_ERROR = ("导入 python-mpv 失败：%s\n"
-                      "（已把 %s 同时加进 PATH 与 sys.path；"
-                      "若提示 No module named 'mpv'，说明绑定既没打进程序，"
-                      "tools\\mpv\\ 下也缺 mpv.py）" % (e, mpv_dir))
+    except Exception as e:
+        _MPV_ERROR = "播放器组件加载失败（%s）。请检查安装目录是否完整或杀毒软件是否隔离了组件。" % e
+        if os.environ.get("VT_DEV") == "1":
+            _MPV_ERROR += "（开发者排查：确认 %s 下存在 mpv.py 绑定且 DLL 未损坏）" % mpv_dir
         return None, _MPV_ERROR
     _MPV_MODULE = _mod
     _MPV_ERROR = ""

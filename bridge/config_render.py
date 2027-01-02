@@ -80,6 +80,7 @@ def render_config(
     else:
         cluster_yaml = ''
 
+    active_job_file = hermes_home / 'active_job.json'
     tpl_path = preset_dir / 'config.template.yaml'
     if not tpl_path.is_file():
         raise RuntimeError(f'缺少配置模板：{tpl_path}')
@@ -95,6 +96,7 @@ def render_config(
         '{{ROOT_DIR_JSON}}': json.dumps(str(root_dir), ensure_ascii=False),
         '{{KB_PATH_JSON}}': json.dumps(str(kb_path), ensure_ascii=False),
         '{{KB_ROOT_JSON}}': json.dumps(str(kb_root), ensure_ascii=False),
+        '{{ACTIVE_JOB_FILE_JSON}}': json.dumps(str(active_job_file), ensure_ascii=False),
         '{{CLUSTER_CONFIG_YAML}}': cluster_yaml,
     }
     for k, v in repl.items():

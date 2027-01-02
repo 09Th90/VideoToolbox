@@ -1190,7 +1190,9 @@ class SplitCancelUnitTest(unittest.TestCase):
 
         def fake_split_video(src_, segments, out_dir_, mode="auto", ffmpeg=None,
                              ffprobe=None, on_event=None, cancel=None,
-                             verify_full=False, prefix=None):
+                             verify_full=False, prefix=None,
+                             with_companions=True):
+            captured["with_companions"] = with_companions
             # 运行中写 cancel.request，验证 _op_split_run 的守护线程轮询到并 set cancel
             os.makedirs(job_dir, exist_ok=True)
             with open(os.path.join(job_dir, "cancel.request"), "w",

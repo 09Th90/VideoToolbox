@@ -55,22 +55,35 @@ ENDFIELD_ECHOES_INFO = {
     "src": r"D:\原片\[엔드필드] 음악회 티저 떴다!「2027 종말의 메아리 우주에 새긴 소리」감상\【字幕】[엔드필드] 음악회 티저 떴다!「2027 종말의 메아리 우주에 새긴 소리」감상.ko-微软翻译.srt",
     "dst": r"D:\原片\[엔드필드] 음악회 티저 떴다!「2027 종말의 메아리 우주에 새긴 소리」감상\【字幕】[엔드필드] 음악회 티저 떴다!「2027 종말의 메아리 우주에 새긴 소리」감상.ko-微软翻译_精校_v2.srt",
 }
-# 侧车文件路径本地化：支持 VT_CALIB_SIDECAR_DIR 覆盖，默认向上查找含 data/calib_sidecars 的仓库根。
-def _calib_sidecar_local_path(filename):
-    base = (os.environ.get("VT_CALIB_SIDECAR_DIR") or "").strip()
-    if not base:
-        d = os.path.dirname(os.path.abspath(__file__))
-        for _ in range(12):
-            if os.path.isdir(os.path.join(d, "data", "calib_sidecars")):
-                base = os.path.join(d, "data", "calib_sidecars")
-                break
-            parent = os.path.dirname(d)
-            if parent == d:
-                break
-            d = parent
-        if not base:
-            base = os.path.join(d, "data", "calib_sidecars")
-    return os.path.join(base, filename)
+# 侧车文件路径本地化：支持 VT_CALIB_SIDECAR_DIR 覆盖；默认向上收集所有 data/calib_sidecars
+#   候选目录，按「目标文件是否真实存在」选目录（避免 engine/data/calib_sidecars 只有 1 个
+#   占位文件时遮蔽仓库根目录的 data/calib_sidecars）。同名文件多处存在时取离源码最近的候选。
+def _calib_sidecar_local_path(filename, env_dir=None, start_dir=None):
+    env_base = (os.environ.get("VT_CALIB_SIDECAR_DIR") if env_dir is None else env_dir) or ""
+    env_base = str(env_base).strip()
+    if env_base:
+        candidate = os.path.join(env_base, filename)
+        if os.path.isfile(candidate):
+            return candidate
+    d = os.path.abspath(start_dir or os.path.dirname(os.path.abspath(__file__)))
+    first_dir = ""
+    for _ in range(12):
+        cand_dir = os.path.join(d, "data", "calib_sidecars")
+        if os.path.isdir(cand_dir):
+            if not first_dir:
+                first_dir = cand_dir
+            candidate = os.path.join(cand_dir, filename)
+            if os.path.isfile(candidate):
+                return candidate
+        parent = os.path.dirname(d)
+        if parent == d:
+            break
+        d = parent
+    if env_base:
+        return os.path.join(env_base, filename)
+    if first_dir:
+        return os.path.join(first_dir, filename)
+    return os.path.join(d, "data", "calib_sidecars", filename)
 
 ENDFIELD_ECHOES_OVERRIDES_SRC = _calib_sidecar_local_path('endfield_echoes_ko_zh.tsv')
 

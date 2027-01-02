@@ -3,7 +3,7 @@
   "id": "split",
   "title": "视频切片",
   "version": "1.0.0",
-  "description": "视频切片板块：按时间点或时长把一条视频拆成多段（copy → MKV → H.264 三级回退，逐段校验可播）；作为 panel 装配在 download 宿主页，自身不进导航。",
+  "description": "视频切片板块：按时间点或时长把一条视频拆成多段（copy → MKV → H.264 三级回退，逐段校验可播），并同步切分同目录同名的 .srt 字幕与弹幕 JSON（删段外内容、时间轴前移到段首 00:00:00）；作为 panel 装配在 download 宿主页，自身不进导航。",
   "nav": {
     "show": false
   },
@@ -14,7 +14,7 @@
     "slot": "split",
     "order": 20,
     "label": "视频切片",
-    "description": "按切点 / 时长切片；默认无损快切，逐段校验可播"
+    "description": "按切点 / 时长切片；默认无损快切，逐段校验可播；同名字幕 / 弹幕随段同步切分"
   },
   "services": [
     {

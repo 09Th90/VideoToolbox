@@ -79,7 +79,7 @@ export interface MediaApi {
  * 事件复用 subtitle:log / subtitle:progress（scope=edit，ADR D11），故无独立订阅方法。
  */
 export interface EditorApi {
-  editLoad(file: string): Promise<EditorLoadResult>
+  editLoad(file: string, kind?: 'subtitle' | 'danmaku'): Promise<EditorLoadResult>
   editSave(options: EditorSaveOptions): Promise<EditorSaveResult>
   editTransform(options: EditorTransformOptions): Promise<EditorTransformResult>
   editWaveform(options: EditorWaveformOptions): Promise<EditorWaveformResult>

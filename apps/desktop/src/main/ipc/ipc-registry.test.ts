@@ -1450,6 +1450,68 @@ test('status / info / dialog 处理器只绑定各自通道，并原样透出服
   )
 })
 
+test('dialog:pickMedia 专项 kind 过滤：video/audio/subtitle/danmaku 只给专用过滤器且不符即 kind-mismatch', async () => {
+  const calls: Array<{ kind?: string; filters: string[][]; title?: string }> = []
+  const make = (kind: string, picked: string) =>
+    pickMediaFile(
+      { kind: kind as never },
+      {
+        showOpen: async (options) => {
+          calls.push({ kind, filters: (options.filters || []).map((f) => f.extensions), title: options.title })
+          return { canceled: false, filePaths: [picked] }
+        }
+      }
+    )
 
+  const v = await make('video', 'D:/media/ep01.mp4')
+  assert.equal(v.ok, true)
+  assert.equal(v.kind, 'video')
+  const vf = calls.at(-1)!
+  assert.ok(vf.filters.every((exts) => !exts.includes('*')), '专项选择不得带所有文件通配')
+  assert.ok(vf.filters.flat().includes('mp4'))
+  assert.equal(vf.filters.flat().includes('mp3'), false, 'video 过滤不应含音频扩展名')
+  const vBad = await make('video', 'D:/media/song.mp3')
+  assert.equal(vBad.ok, false)
+  assert.equal(vBad.code, 'kind-mismatch')
+  assert.equal(vBad.path, undefined)
 
+  const a = await make('audio', 'D:/media/song.flac')
+  assert.equal(a.ok, true)
+  assert.equal(a.kind, 'audio')
+  assert.ok(calls.at(-1)!.filters.flat().includes('flac'))
+  assert.equal(calls.at(-1)!.filters.flat().includes('mp4'), false)
+  const aBad = await make('audio', 'D:/media/ep01.mp4')
+  assert.equal(aBad.ok, false)
+  assert.equal(aBad.code, 'kind-mismatch')
 
+  const s = await make('subtitle', 'D:/media/ep01.ass')
+  assert.equal(s.ok, true)
+  assert.equal(s.kind, 'subtitle')
+  assert.deepEqual([...new Set(calls.at(-1)!.filters.flat())].sort(), ['ass', 'srt', 'ssa'])
+  const sBad = await make('subtitle', 'D:/media/ep01.vtt')
+  assert.equal(sBad.ok, false)
+  assert.equal(sBad.code, 'kind-mismatch')
+
+  const d = await make('danmaku', 'D:/media/chat.jsonl')
+  assert.equal(d.ok, true)
+  assert.equal(d.kind, 'danmaku')
+  assert.equal(d.name, 'chat.jsonl')
+  assert.ok(calls.at(-1)!.filters.flat().includes('jsonl'))
+  const dBad = await make('danmaku', 'D:/media/ep01.srt')
+  assert.equal(dBad.ok, false)
+  assert.equal(dBad.code, 'kind-mismatch')
+})
+
+test('edit:load 处理器兼容 (file, kind) 与 ({file, kind}) 两种入参；空路径本地拒绝不触服务', async () => {
+  const handler = (
+    editHandlers as unknown as Record<
+      string,
+      (event: unknown, a: unknown, b?: unknown) => Promise<{ ok: boolean }>
+    >
+  )[IPC_CHANNELS.editLoad]
+  assert.ok(handler, 'edit:load 处理器必须存在')
+  assert.equal((await handler({}, '', 'danmaku')).ok, false)
+  assert.equal((await handler({}, { file: '   ', kind: 'danmaku' })).ok, false)
+  assert.equal((await handler({}, { file: '', kind: 42 })).ok, false)
+  assert.equal((await handler({}, undefined)).ok, false)
+})

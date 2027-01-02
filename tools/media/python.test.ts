@@ -868,9 +868,9 @@ test('split：durations 语法（2s,2s）→ 2 段', async () => {
   const envelope = assertServiceProtocol(result, request)
   assert.equal(envelope.status, 'ok')
   assert.equal(envelope.result.segments, 2)
-  // out=null 默认落 <数据根>/data/agent_out/<stem>_split（ADR §5.5，无时间戳子目录）
+  // out=null 默认落素材所在目录 <源目录>/<stem>_split
   assert.equal(path.normalize(envelope.result.outDir),
-    path.normalize(path.join(HARNESS_DATA_ROOT, 'data', 'agent_out', 'dur_split')))
+    path.normalize(path.dirname(src) + '/dur_split'))
 })
 
 test('split：单关键帧源 copy → partial + failed[index=2]', async () => {

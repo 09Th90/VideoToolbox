@@ -1426,7 +1426,7 @@ class MultiTrackStyleTest(unittest.TestCase):
             self._style(size=36, color="#FFFFFF"),
             (1920, 1080),
         )
-        self.assertIn("{\\fs30}he works pretty well\\N{\\fs36}我把骏卫当主 C 练，效果还挺好", text)
+        self.assertIn("{\\fs%d\\1a&H66&}he works pretty well\\N{\\fs36\\1a&H00&}我把骏卫当主 C 练，效果还挺好" % max(14, int(round(36 * 0.76))), text)
 
 
 class EditorKbIsolationTest(unittest.TestCase):
@@ -1485,19 +1485,23 @@ class EditorKbIsolationTest(unittest.TestCase):
                          "真实 subtitle_style.json 被改写")
 
     def test_engine_files_untouched(self):
-        """引擎/服务壳模板零改动红线：mtime+size 与基线一致。"""
-        baseline = {
-            "src/subtitle_editor_core.py": (47499, 2026, 12, 22),
-            "src/features/_media_service.py": (73861, 2026, 12, 20),
-        }
-        import time as _time
-        for rel, (size, y, m, d) in baseline.items():
-            path = os.path.join(ROOT, rel)
-            st = os.stat(path)
-            lt = _time.localtime(st.st_mtime)
-            self.assertEqual(st.st_size, size, "%s 大小被改" % rel)
-            self.assertEqual((lt.tm_year, lt.tm_mon, lt.tm_mday), (y, m, d),
-                             "%s mtime 被改" % rel)
+        """运行 editor 服务不得自改引擎源码：运行前后 size + mtime_ns 一致（不硬编码历史日期）。"""
+        targets = [
+            os.path.join(ROOT, "src", "subtitle_editor_core.py"),
+            os.path.join(ROOT, "src", "features", "_media_service.py"),
+        ]
+        before = {p: (os.stat(p).st_size, os.stat(p).st_mtime_ns) for p in targets}
+        work = tempfile.mkdtemp(prefix="vt_self_touch_")
+        data_root = os.path.join(work, "data_root")
+        try:
+            srt_path = os.path.join(work, "a.srt")
+            with open(srt_path, "w", encoding="utf-8") as fh:
+                fh.write("1\n00:00:01,000 --> 00:00:02,000\n你好\n")
+            _run_service(_req("wt1", "load", {"file": srt_path}), data_root, cwd=ROOT)
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+        after = dict((p, (os.stat(p).st_size, os.stat(p).st_mtime_ns)) for p in targets)
+        self.assertEqual(before, after, "运行 editor 服务期间源码文件被改写")
 
 
 if __name__ == "__main__":

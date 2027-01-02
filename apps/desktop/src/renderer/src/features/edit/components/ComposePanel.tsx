@@ -18,6 +18,7 @@ import { DirField } from '../../../ui/DirField'
 import type { SubtitleApi } from '../../../../../shared/contracts/ipc-api'
 import type { EditorWorkspace } from '../hooks/useEditorWorkspace'
 import { autoComposeName, composeOutPath, pickMediaFile } from '../api'
+import { canRunComposeAction, describeSoftPackSource } from '../compose-model'
 
 const MODES = [
   { value: 'soft', label: '软字幕封装（MP4，字幕可开关）' },
@@ -81,13 +82,13 @@ export function ComposePanel({ open, api, workspace, onClose }: ComposePanelProp
   const status = workspace.composeStatus
 
   const pickAudio = async (): Promise<void> => {
-    const result = await pickMediaFile(api, '选择外挂音轨')
+    const result = await pickMediaFile(api, '选择音频', 'audio')
     if (result.canceled) return
     if (!result.ok || !result.path) {
       workspace.pushLog('compose', result.error || '选择音轨失败', 'err')
       return
     }
-    if (result.kind && result.kind !== 'audio') {
+    if (result.kind !== 'audio') {
       workspace.pushLog('compose', '所选文件不是音频：' + result.path, 'warn')
       return
     }
@@ -108,11 +109,13 @@ export function ComposePanel({ open, api, workspace, onClose }: ComposePanelProp
   const hasOutDir = Boolean(inputs.outDir.trim())
   const nameValue = hasOutDir ? inputs.outName || autoName : autoName
   const outPath = composeOutPath(inputs)
+  const activeTrack = workspace.tracks.find((track) => track.id === workspace.activeTrackId) ?? null
+  const subSourcePath = inputs.sub.trim() || workspace.meta?.path || ''
+  const softSource = describeSoftPackSource(subSourcePath || null, activeTrack?.kind, workspace.tracks.length)
+  const softAssAutoMkv = !isBurn && /\.ass$/i.test(subSourcePath)
   const subNote = isBurn
-    ? '硬字幕：按编辑页当前内容（含未保存改动）与每条可见轨道的独立样式（字体/字号/颜色/描边/位置）实时生成临时 ASS 烧录，与预览一致；合成结束自动清理。'
-    : inputs.sub
-      ? ''
-      : '当前字幕尚未保存到文件：先 Ctrl+S 保存后再内嵌。'
+    ? '硬字幕：按编辑页当前内容（含未保存改动）与每条可见轨道的独立样式实时生成临时 ASS 烧录，与预览一致；合成结束自动清理。'
+    : softSource.text
 
   /** 模式决定容器扩展名：自动名跟着模式走；手改过的名字只对齐扩展名。 */
   const changeMode = (next: 'soft' | 'burn' | 'mkv'): void => {
@@ -143,11 +146,8 @@ export function ComposePanel({ open, api, workspace, onClose }: ComposePanelProp
     if (fixed !== inputs.outName) workspace.setComposeInput({ outName: fixed })
   }
 
-  const canRun =
-    workspace.composeReady &&
-    !workspace.busy.compose &&
-    Boolean(inputs.video) &&
-    (isBurn ? workspace.previewTracks.length > 0 : Boolean(inputs.sub))
+  const composeCheck = canRunComposeAction(inputs, workspace.previewTracks, workspace.meta?.path ?? null)
+  const canRun = workspace.composeReady && !workspace.busy.compose && composeCheck.ok
 
   return (
     <Modal open={open} title="内嵌字幕（软封装 copy / 硬字幕重编码）" onClose={onClose} width={560}>
@@ -174,7 +174,10 @@ export function ComposePanel({ open, api, workspace, onClose }: ComposePanelProp
           />
         </div>
       </div>
-      {subNote ? <p className="field-note">{subNote}</p> : null}
+      {subNote ? <p className={`field-note${!isBurn && softSource.invalid ? ' is-warn' : ''}`}>{subNote}</p> : null}
+      {softAssAutoMkv ? (
+        <p className="field-note is-warn">软封装 .ass 字幕将自动输出 .mkv 以保留软字幕（视频流不重编码）。</p>
+      ) : null}
 
       <div className="field-row">
         <span className="field-label">音轨（可选）</span>
@@ -351,6 +354,13 @@ export function ComposePanel({ open, api, workspace, onClose }: ComposePanelProp
         </div>
         {status.phase === 'running' || status.pct > 0 ? <Progress value={status.pct} /> : null}
         {status.message ? <div className="sub-status-message">{status.message}</div> : null}
+        {status.result?.warnings?.length ? (
+          <div className="sub-status-warnings">
+            {status.result.warnings.map((warning, index) => (
+              <div key={index} className="field-note is-warn">{warning}</div>
+            ))}
+          </div>
+        ) : null}
         {status.result ? (
           <div className="sub-status-grid">
             <span>输出</span><span className="mono">{status.result.out || '—'}</span>
@@ -368,6 +378,7 @@ export function ComposePanel({ open, api, workspace, onClose }: ComposePanelProp
           primary
           icon="play"
           disabled={!canRun}
+          title={canRun ? undefined : workspace.composeReady ? composeCheck.reason : '等待宿主 compose:run'}
           onClick={() => void workspace.runCompose()}
         >
           开始合成

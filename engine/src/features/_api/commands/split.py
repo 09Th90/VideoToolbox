@@ -49,7 +49,8 @@ def run(params: dict, log) -> dict:
         result = vsp.split_video(src, plan["segments"], out_dir, mode=mode,
                                  ffmpeg=ffmpeg_path, ffprobe=ffprobe_path,
                                  on_event=_evt,
-                                 verify_full=(params.get("verify", "quick") == "full"))
+                                 verify_full=(params.get("verify", "quick") == "full"),
+                                 with_companions=bool(params.get("with_companions", True)))
     except Exception as e:  # noqa: BLE001
         return fail("切片失败：%s" % e)
 
@@ -61,6 +62,7 @@ def run(params: dict, log) -> dict:
         "outputs": [{"index": o["index"], "path": o["path"], "mode": o["mode"],
                      "seconds": o["seconds"], "size": o["size"],
                      "verified": o["verified"]} for o in result["outputs"]],
+        "companions": result.get("companions") or [],
         "warnings": result.get("warnings") or [],
         "failed": result.get("failed") or [],
     }

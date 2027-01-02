@@ -38,6 +38,14 @@ export interface CalibModeInfo {
   flag: string
   name: string
   label: string
+  /** 游戏稳定键（wuthering-waves / endfield / generic …） */
+  game: string
+  /** 游戏显示名（鸣潮 / 终末地 / 通用 …） */
+  gameLabel: string
+  /** 游戏版本（4.0 / 3.8 / 1.4 / 2.0 / all / event / 7th …） */
+  gameVersion: string
+  /** 版本显示名（4.0 / 全版本 / 活动/联动 …）；下拉分组标题为「gameLabel · versionLabel」 */
+  versionLabel: string
 }
 
 export interface FfmpegSelfCheck {
@@ -208,6 +216,8 @@ export interface ComposeRunResult {
   container?: string
   /** 失败但输出文件可能已落盘：调用方不得当成功，需清理/标记。 */
   partialOutput?: boolean
+  /** 非阻断提示（如 ASS 软封装自动改 .mkv 保软封装、未重编码视频）。 */
+  warnings?: string[]
 }
 
 export interface PickSrtOptions {

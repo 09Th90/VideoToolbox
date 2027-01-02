@@ -10,18 +10,21 @@
  * 未选路径时点导出/保存会用建议路径作默认值弹对话框，取消则留在模态、不触发 editSave。
  * edit:save 本身承担 .bak / 分轨 / 字节不变式。
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Modal, Btn } from '../../../ui/primitives'
 import type { SubtitleApi } from '../../../../../shared/contracts/ipc-api'
 import type { EditorWorkspace } from '../hooks/useEditorWorkspace'
 import { pickSavePath } from '../api'
+import { unassignedCount } from '../model'
 import {
   exportDialogTitle,
   exportDraftKey,
   exportSaveFilters,
   resolveChosenPath,
   resolveExportSubmission,
+  shouldCloseExportAfterSave,
   suggestExportPath,
+  validateExportTargetPath,
   type ExportMode,
   type ExportOpenMode
 } from '../export-model'
@@ -42,6 +45,7 @@ export function ExportModal({ open, workspace, api, onClose, onOpenCompose }: Ex
   const [format, setFormat] = useState<'srt' | 'ass'>('srt')
   const [draft, setDraft] = useState<{ key: string; path: string } | null>(null)
   const [dialogError, setDialogError] = useState<string | null>(null)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const [picking, setPicking] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [speakerMode, setSpeakerMode] = useState<'merged' | 'split'>('merged')
@@ -55,7 +59,8 @@ export function ExportModal({ open, workspace, api, onClose, onOpenCompose }: Ex
       ? mode
       : 'export-srt'
 
-  const draftKey = exportDraftKey(mode, target, format)
+  const scopeKey = workspace.activeTrackId ?? workspace.meta?.path ?? workspace.videoPath ?? ''
+  const draftKey = exportDraftKey(mode, target, format, scopeKey)
   // 模式 / 格式切换后 key 变化，已选路径自动失效，回到按新格式算出的建议路径。
   const selectedPath = resolveChosenPath(draft, draftKey)
   const suggested = useMemo(
@@ -71,12 +76,22 @@ export function ExportModal({ open, workspace, api, onClose, onOpenCompose }: Ex
       ? !hasVisibleExportableTrack && workspace.cues.length === 0
       : workspace.cues.length === 0
   const askSpeaker = effective === 'export-srt' && workspace.speakers >= 2
+  const unassigned = useMemo(() => unassignedCount(workspace.cues), [workspace.cues])
   const subtitleReady = !emptyDoc && Boolean(value.trim()) && target === 'subtitle'
   const canSubmit = mode === 'save' ? !emptyDoc && Boolean(value.trim()) : subtitleReady
   const busy = picking || submitting
 
+  // 打开模态 / 切换模式 / 切换文档作用域时重置选项与错误，不沿用上一次会话状态。
+  useEffect(() => {
+    if (!mode) return
+    setSpeakerMode('merged')
+    setSubmitError(null)
+    setDialogError(null)
+    setDraft(null)
+  }, [mode, draftKey])
+
   const handleChoose = async (): Promise<void> => {
-    if (!mode || busy) return
+    if (!mode || busy || emptyDoc) return
     setPicking(true)
     setDialogError(null)
     try {
@@ -93,6 +108,13 @@ export function ExportModal({ open, workspace, api, onClose, onOpenCompose }: Ex
         workspace.pushLog('edit', '选择导出位置失败：' + message, 'warn')
         return
       }
+      const pathFormat: 'srt' | 'ass' = effective === 'export-ass' ? 'ass' : 'srt'
+      const pathCheck = validateExportTargetPath(outcome.path, pathFormat)
+      if (!pathCheck.ok) {
+        setDialogError(pathCheck.message)
+        workspace.pushLog('edit', pathCheck.message, 'warn')
+        return
+      }
       setDraft({ key: draftKey, path: outcome.path })
     } finally {
       setPicking(false)
@@ -103,6 +125,7 @@ export function ExportModal({ open, workspace, api, onClose, onOpenCompose }: Ex
     if (!mode || busy || !canSubmit) return
     setSubmitting(true)
     setDialogError(null)
+    setSubmitError(null)
     try {
       const decision = await resolveExportSubmission({
         chosenPath: selectedPath,
@@ -117,8 +140,12 @@ export function ExportModal({ open, workspace, api, onClose, onOpenCompose }: Ex
         return
       }
       setDraft({ key: draftKey, path: decision.path })
-      await workspace.saveTo(decision.path, effective, speakerMode)
-      onClose()
+      const outcome = await workspace.saveTo(decision.path, effective, speakerMode)
+      if (shouldCloseExportAfterSave(outcome)) {
+        onClose()
+        return
+      }
+      setSubmitError(outcome.ok ? '保存失败' : outcome.error || '保存失败')
     } finally {
       setSubmitting(false)
     }
@@ -169,7 +196,7 @@ export function ExportModal({ open, workspace, api, onClose, onOpenCompose }: Ex
             title={value || undefined}
           />
           <Btn
-            disabled={busy}
+            disabled={busy || emptyDoc}
             onClick={() => {
               void handleChoose()
             }}
@@ -185,7 +212,8 @@ export function ExportModal({ open, workspace, api, onClose, onOpenCompose }: Ex
           ? `已选择：${selectedPath}`
           : `建议：${suggested || '（先打开视频或字幕，才能推算默认位置）'}`}
       </p>
-      {dialogError ? <p className="field-note">{dialogError}</p> : null}
+      {dialogError ? <div className="ed-modal-error" role="alert">{dialogError}</div> : null}
+      {submitError ? <div className="ed-modal-error" role="alert">{submitError}</div> : null}
 
       {emptyDoc ? (
         <p className="field-note">当前没有字幕：先打开或新建一份字幕，导出才有内容。</p>
@@ -195,7 +223,9 @@ export function ExportModal({ open, workspace, api, onClose, onOpenCompose }: Ex
         <div className="field-row">
           <span className="field-label">说话人</span>
           <div className="ctl ed-radio-col">
-            <span className="field-note">检测到 {workspace.speakers} 个说话人，按哪种方式导出 SRT？</span>
+            <span className="field-note">
+              检测到 {workspace.speakers} 位说话人{unassigned > 0 ? `，另有 ${unassigned} 条无归属` : ''}，按哪种方式导出 SRT？
+            </span>
             <label className="ed-toggle">
               <input
                 type="radio"
@@ -218,7 +248,7 @@ export function ExportModal({ open, workspace, api, onClose, onOpenCompose }: Ex
 
       {effective === 'export-ass' ? (
         <p className="field-note">
-          ASS 会导出全部可见轨道（含字幕轨与弹幕轨，各自保留独立样式；persistStyle 随保存写入 subtitle_style.json）。
+          ASS 会导出全部可见轨道（含字幕轨与弹幕轨，各自保留独立样式；弹幕超出同屏容量会顺延显示、全部保留）。
         </p>
       ) : null}
     </>
@@ -231,6 +261,7 @@ export function ExportModal({ open, workspace, api, onClose, onOpenCompose }: Ex
       onClose={() => {
         if (busy) return
         setDialogError(null)
+        setSubmitError(null)
         onClose()
       }}
       width={560}

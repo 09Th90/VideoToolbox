@@ -25,14 +25,20 @@ export type ExportSubmission =
   | { action: 'cancel' }
   | { action: 'error'; message: string }
 
-/** 导出草稿键：模式或格式变化时键变化，已选路径自动失效。 */
-export function exportDraftKey(mode: ExportOpenMode, target: 'subtitle' | 'video', format: 'srt' | 'ass'): string {
+/** 导出草稿键：模式或格式或作用域文档变化时键变化，已选路径自动失效（save 与 export-srt 互不串键）。 */
+export function exportDraftKey(
+  mode: ExportOpenMode,
+  target: 'subtitle' | 'video',
+  format: 'srt' | 'ass',
+  scopeKey = ''
+): string {
   if (!mode) return 'closed'
-  if (mode === 'choice') return `choice:${target}:${format}`
-  return mode === 'export-ass' ? 'export-ass' : 'export-srt'
+  const scope = scopeKey ? `:${scopeKey}` : ''
+  if (mode === 'choice') return `choice:${target}:${format}${scope}`
+  return `${mode}:${target}:${format}${scope}`
 }
 
-/** 仅当草稿属于当前模式/格式时才沿用已选路径，否则回到建议路径。 */
+/** 仅当草稿属于当前模式/格式/文档作用域时才沿用已选路径，否则回到建议路径。 */
 export function resolveChosenPath(
   draft: { key: string; path: string } | null,
   currentKey: string
@@ -54,12 +60,38 @@ export function suggestExportPath(source: string | null | undefined, mode: Expor
     .replace(/\.live_chat\.json$/i, '')
     .replace(/\.(jsonl|json)$/i, '')
     .replace(/\.[^.]+$/, '')
+    .replace(/[. ]+$/g, '')
   if (!stem) return ''
   const sep = source.includes('\\') ? '\\' : '/'
   const prefix = dir ? `${dir.replace(/\//g, sep)}${sep}` : ''
   if (mode === 'export-ass') return `${prefix}${stem}.ass`
   if (mode === 'save') return `${prefix}${stem}.srt`
   return `${prefix}${stem}.export.srt`
+}
+
+/** 目标绝对路径与所选格式后缀一致性校验（模态内即时提示 + workspace 提交前二次自守）。 */
+export function validateExportTargetPath(
+  filePath: string,
+  format: 'srt' | 'ass'
+): { ok: true } | { ok: false; message: string } {
+  const trimmed = (filePath ?? '').trim()
+  if (!trimmed) return { ok: false, message: '请先选择保存位置' }
+  if (!/^([a-zA-Z]:[\\/]|\\\\|\/)/.test(trimmed)) {
+    return { ok: false, message: '保存路径必须是完整绝对路径' }
+  }
+  const expected = format === 'ass' ? '.ass' : '.srt'
+  if (!trimmed.toLowerCase().endsWith(expected)) {
+    return {
+      ok: false,
+      message: `所选格式为 ${expected}，目标文件也必须以 ${expected} 结尾：${trimmed}`
+    }
+  }
+  return { ok: true }
+}
+
+/** saveTo 结构化结果决定 ExportModal 是否关闭：仅成功才关窗，失败留在模态内展示错误。 */
+export function shouldCloseExportAfterSave(outcome: { ok: boolean }): boolean {
+  return outcome.ok === true
 }
 
 /** 导出过滤器跟随格式：SRT → .srt，ASS → .ass。 */

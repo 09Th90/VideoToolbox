@@ -22,7 +22,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
-import { execFileSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { programRoot } from './portable-paths'
 import { readFontName } from './font-name'
 import type {
@@ -145,7 +145,7 @@ export function removePreset(id: string): StylePresetsRemoveResult {
 /* 导入                                                                */
 /* ------------------------------------------------------------------ */
 
-export function importPack(zipPath: string): StylePresetsImportResult {
+export async function importPack(zipPath: string): Promise<StylePresetsImportResult> {
   const empty = { imported: 0, skipped: 0, warnings: [] as string[] }
   if (!zipPath || !fs.existsSync(zipPath)) {
     return { ok: false, ...empty, presets: readStore().presets, error: '数据包不存在：' + zipPath }
@@ -153,7 +153,7 @@ export function importPack(zipPath: string): StylePresetsImportResult {
   const source = path.basename(zipPath).replace(/\.zip$/i, '')
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-font-presets-'))
   try {
-    extractZip(zipPath, tmp)
+    await extractZip(zipPath, tmp)
     const files = walk(tmp)
     const warnings: string[] = []
     const staged: StylePreset[] = []
@@ -214,18 +214,55 @@ export function importPack(zipPath: string): StylePresetsImportResult {
   }
 }
 
-function extractZip(zipPath: string, dest: string): void {
+function runCommandAsync(cmd: string, args: string[], timeoutMs: number): Promise<void> {
+  return new Promise((resolve, reject) => {
+    execFile(
+      cmd,
+      args,
+      { windowsHide: true, timeout: timeoutMs, maxBuffer: 8 * 1024 * 1024 },
+      (err) => {
+        if (err) reject(err)
+        else resolve()
+      }
+    )
+  })
+}
+
+function candidatePythonExes(): string[] {
+  const list = [
+    (process.env.VT_PYTHON_EXE || '').trim(),
+    path.join(programRoot(), 'engine', 'tools', 'python', 'python.exe'),
+    path.join(programRoot(), 'tools', 'python', 'python.exe'),
+    'python'
+  ]
+  return list.filter((item, idx) => item && (item === 'python' || fs.existsSync(item)) && list.indexOf(item) === idx)
+}
+
+async function extractZip(zipPath: string, dest: string): Promise<void> {
+  // 异步解压，绝不在主进程 UI 线程跑 execFileSync 长阻塞（大 zip 会冻结整个窗口）。
+  const errors: string[] = []
+  for (const py of candidatePythonExes()) {
+    try {
+      await runCommandAsync(py, ['-m', 'zipfile', '-e', zipPath, dest], 60_000)
+      return
+    } catch (error) {
+      errors.push(py + ': ' + (error instanceof Error ? error.message : String(error)))
+    }
+  }
   try {
-    execFileSync('tar', ['-xf', zipPath, '-C', dest], { windowsHide: true, timeout: 60_000 })
+    await runCommandAsync('tar', ['-xf', zipPath, '-C', dest], 60_000)
     return
-  } catch {
-    // 没有 bsdtar 的环境回落到 PowerShell
+  } catch (error) {
+    errors.push('tar: ' + (error instanceof Error ? error.message : String(error)))
   }
   const script = `Expand-Archive -LiteralPath ${psQuote(zipPath)} -DestinationPath ${psQuote(dest)} -Force`
-  execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], {
-    windowsHide: true,
-    timeout: 120_000
-  })
+  try {
+    await runCommandAsync('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], 120_000)
+    return
+  } catch (error) {
+    errors.push('powershell: ' + (error instanceof Error ? error.message : String(error)))
+  }
+  throw new Error('数据包解压失败（zip 损坏或没有可用解压器）：' + errors.slice(-2).join(' | '))
 }
 
 function psQuote(value: string): string {

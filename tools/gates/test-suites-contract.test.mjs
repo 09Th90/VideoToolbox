@@ -130,6 +130,8 @@ test('根 package.json 只保留收敛后的测试入口与少量运维命令', 
     'clean:temp',
     'report:repo-size',
     'calib:monolith:check',
+    'modes:sync',
+    'modes:check',
     'verify:install'
   ])
   const extra = Object.keys(scripts).filter((name) => !allowed.has(name))

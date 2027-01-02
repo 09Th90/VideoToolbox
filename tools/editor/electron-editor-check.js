@@ -318,6 +318,26 @@ H.app.whenReady().then(async () => {
     return { before, afterInsert, afterDelete }
   })
 
+  // ---- 3b. 文本输入：含斜杠不被改写，失焦提交 ----
+  await step('3b-text-slash', async () => {
+    const beforeText = (await allCues(win))[0].text
+    const probe = await H.evalJs(win, `(() => {
+      const input = document.querySelector('.ed-cue-row .c-text');
+      if (!input) return { found: false };
+      input.focus();
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+      setter.call(input, '10/12 A/B');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.blur();
+      return { found: true, value: input.value };
+    })()`)
+    if (!probe.found) throw new Error('找不到首条 .c-text')
+    await H.sleep(200)
+    const rows = await allCues(win)
+    if (rows[0].text !== '10/12 A/B') throw new Error('文本含斜杠被改写：' + JSON.stringify(rows[0].text))
+    return { beforeText, afterText: rows[0].text }
+  })
+
   // ---- 4. 撤销 / 重做：逐条比对快照 ----
   await step('4-undo-redo', async () => {
     const snapshot = await allCues(win)
@@ -652,7 +672,9 @@ H.app.whenReady().then(async () => {
       const input = document.querySelector('.ed-cue-row .c-text');
       if (!input) return { found: false };
       input.focus();
-      input.value = 'P7-2 脏退出测试文本';
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+      setter.call(input, 'P7-2 脏退出测试文本');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
       input.blur();
       return { found: true, value: input.value };
     })()`)

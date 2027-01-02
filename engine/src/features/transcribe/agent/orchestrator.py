@@ -30,6 +30,7 @@ import os
 import threading
 import time
 
+from features.transcribe import asr_tuning
 from features.transcribe.agent import adapters as adapters_mod
 from features.transcribe.agent import arbiter as arbiter_mod
 from features.transcribe.agent import audio as audio_mod
@@ -118,7 +119,8 @@ def _write_subtitle(rows, out_path):
     return out_path
 
 
-def _resolve_adapters(strategy, config, adapters, ffmpeg):
+def _resolve_adapters(strategy, config, adapters, ffmpeg, *,
+                      language=None, local_prompt="", cloud_prompt=""):
     """返回 (local, cloud, model_b, prefer, degraded_notes)。"""
     notes = []
     prefer = "local"
@@ -140,7 +142,8 @@ def _resolve_adapters(strategy, config, adapters, ffmpeg):
             cloud = adapters_mod.CloudAdapter(
                 base_url=base_url, api_key=api_key,
                 model=getattr(config, "whisper_api_model", "") or "whisper-1",
-                protocol=getattr(config, "asr_protocol", None))
+                protocol=getattr(config, "asr_protocol", None),
+                language=language, prompt=cloud_prompt)
         # 本地适配器：配置了本地模型且权重目录可解析才构造
         try:
             from features.transcribe import asr_local_paths  # noqa: PLC0415
@@ -150,8 +153,12 @@ def _resolve_adapters(strategy, config, adapters, ffmpeg):
             asr_local_paths.resolve_model_dir(mp, md)
             dev = getattr(getattr(config, "faster_whisper_device", None), "value",
                           getattr(config, "faster_whisper_device", "cuda")) or "cuda"
-            local = adapters_mod.LocalAdapter(model_path=mp, model_dir=md, device=dev,
-                                              ffmpeg=ffmpeg)
+            local = adapters_mod.LocalAdapter(
+                model_path=mp, model_dir=md, device=dev, ffmpeg=ffmpeg,
+                language=language, prompt=local_prompt,
+                vad_filter=bool(getattr(config, "faster_whisper_vad_filter", True)),
+                vad_threshold=getattr(config, "faster_whisper_vad_threshold",
+                                      asr_tuning.DEFAULT_VAD_THRESHOLD))
         except Exception:  # noqa: BLE001 - 本机没装本地模型 → 无本地通道
             local = None
         if model_value == "whisper_api":
@@ -210,10 +217,15 @@ def run_agent_transcribe(src, out_path, *, strategy, config=None, log=None,
         base_prompt = (getattr(config, "whisper_api_prompt", "") or
                        getattr(config, "faster_whisper_prompt", "") or "")
     hw_prompt = hotwords_mod.build_initial_prompt(hw)
-    prompt = " ".join(p for p in (base_prompt.strip(), hw_prompt.strip()) if p)
+    if forced_lang == "ja" and not str(base_prompt or "").strip():
+        # 仅日语且未配置提示词时补日文句读提示；其它语种保持原拼接行为
+        prompt = asr_tuning.resolve_japanese_prompt("", hw_prompt)
+    else:
+        prompt = " ".join(p for p in (base_prompt.strip(), hw_prompt.strip()) if p)
 
     local, cloud, model_b, prefer, degraded_notes = _resolve_adapters(
-        strategy, config, adapters, ffmpeg)
+        strategy, config, adapters, ffmpeg, language=forced_lang,
+        local_prompt=prompt, cloud_prompt=prompt)
     degraded = set(degraded_notes)
     if cloud is None and prefer == "local":
         degraded.add("cloud-unavailable")

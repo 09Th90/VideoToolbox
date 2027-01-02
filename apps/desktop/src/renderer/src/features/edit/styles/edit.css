@@ -124,7 +124,12 @@
 .props-preview {
   background: var(--input-bg); border: 1px solid var(--border); border-radius: 6px;
   padding: 5px 10px; font-size: 12.5px; color: var(--text-dim); min-height: 23px;
+  width: 100%; box-sizing: border-box; font-family: inherit; line-height: 1.5;
+  resize: none; overflow-y: auto; outline: none;
 }
+textarea.props-preview:not(:read-only) { color: var(--text); cursor: text; }
+textarea.props-preview:focus { border-color: var(--accent); }
+.props-preview::placeholder { color: var(--text-dim); opacity: 1; }
 .props-section { border: none; border-radius: 0; overflow: visible; }
 .props-section > .ps-head {
   display: flex; align-items: center; gap: 8px;
@@ -505,3 +510,128 @@
   pointer-events: auto;
   cursor: pointer;
 }
+
+/* ============================================================
+ * 审计修复补充：toast 宿主 / 日志抽屉 / 状态栏右侧 / 模态错误 / 说话人徽标
+ * ============================================================ */
+.ed-status-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.ed-log-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border, #333);
+  background: transparent;
+  color: var(--text-dim, #9aa);
+  font-size: 11px;
+  cursor: pointer;
+}
+.ed-log-toggle:hover, .ed-log-toggle.on { color: var(--text, #e6e6e6); border-color: var(--border-hover, #555); }
+.ed-log-unread {
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: #e5484d;
+  color: #fff;
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+}
+.ed-log-drawer {
+  flex-shrink: 0;
+  margin-top: 6px;
+  border: 1px solid var(--border, #2c2c2c);
+  border-radius: 6px;
+  background: var(--panel-bg, rgba(20, 20, 20, 0.6));
+  overflow: hidden;
+}
+.ed-log-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border, #2c2c2c);
+}
+.ed-notice-host {
+  position: fixed;
+  top: 12px;
+  right: 14px;
+  z-index: 4000;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 360px;
+  pointer-events: none;
+}
+.ed-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(28, 30, 34, 0.96);
+  color: #f2f2f2;
+  font-size: 12px;
+  line-height: 1.45;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
+  word-break: break-word;
+}
+.ed-notice.is-info, .ed-notice.is-ok { border-color: rgba(69, 200, 119, 0.45); }
+.ed-notice.is-warn { border-color: rgba(245, 180, 60, 0.7); }
+.ed-notice.is-err { border-color: rgba(229, 72, 77, 0.8); background: rgba(48, 20, 22, 0.96); }
+.ed-notice-text { flex: 1; min-width: 0; }
+.ed-notice-count {
+  flex-shrink: 0;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+}
+.ed-notice-close {
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-dim, #9aa);
+  font-size: 14px;
+  line-height: 16px;
+  padding: 0 2px;
+  cursor: pointer;
+}
+.ed-notice-close:hover { color: #fff; }
+.ed-modal-error {
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  border-radius: 5px;
+  border: 1px solid rgba(229, 72, 77, 0.65);
+  background: rgba(229, 72, 77, 0.12);
+  color: #ff9a9e;
+  font-size: 12px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+.field-note.is-warn { color: #f5b43c; }
+.sub-status-warnings { margin-top: 6px; display: flex; flex-direction: column; gap: 2px; }
+.ed-cue-row .c-speaker {
+  flex-shrink: 0;
+  max-width: 64px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--border, #333);
+  color: var(--text-dim, #9aa);
+  font-size: 10px;
+  line-height: 14px;
+}
+.props-pos-grid { align-items: center; }

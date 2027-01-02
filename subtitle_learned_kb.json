@@ -8,7 +8,940 @@
   "candidatesDb": "kb/calib/wuthering-waves/calib.sqlite",
   "schemaVersion": 1
  },
- "candidates": {},
+ "candidates": {
+  "bi|慕宇": {
+   "wrong": "慕宇",
+   "right": "木禺",
+   "mode": "bi",
+   "count": 2,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    2029,
+    5613
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 2,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|青沙": {
+   "wrong": "青沙",
+   "right": "清宵",
+   "mode": "bi",
+   "count": 27,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    1729,
+    1795,
+    1829,
+    2754,
+    3038,
+    3236,
+    4156,
+    4205,
+    6347,
+    6734,
+    7128,
+    7218,
+    7960,
+    8158,
+    10088,
+    10432,
+    11256,
+    11436,
+    11604,
+    11756
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 27,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|施万芬霍尔德": {
+   "wrong": "施万芬霍尔德",
+   "right": "玄方城",
+   "mode": "bi",
+   "count": 2,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    4365,
+    2269
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 2,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|景沙": {
+   "wrong": "景沙",
+   "right": "清宵",
+   "mode": "bi",
+   "count": 2,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    3954,
+    5997
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 2,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|钦查": {
+   "wrong": "钦查",
+   "right": "清宵",
+   "mode": "bi",
+   "count": 6,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    10,
+    2366,
+    3158,
+    3606,
+    3874,
+    11308
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 6,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|Fraidus": {
+   "wrong": "Fraidus",
+   "right": "残星会",
+   "mode": "bi",
+   "count": 2,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    2822,
+    6286
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 2,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|弗鲁里斯": {
+   "wrong": "弗鲁里斯",
+   "right": "芙露德莉斯",
+   "mode": "bi",
+   "count": 3,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    1744,
+    1769,
+    1798
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 3,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|施瓦努安": {
+   "wrong": "施瓦努安",
+   "right": "玄元境",
+   "mode": "bi",
+   "count": 3,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    2069,
+    9876,
+    9888
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 3,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|秦莎": {
+   "wrong": "秦莎",
+   "right": "清宵",
+   "mode": "bi",
+   "count": 2,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    2057,
+    6053
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 2,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|艾姆斯": {
+   "wrong": "艾姆斯",
+   "right": "爱弥斯",
+   "mode": "bi",
+   "count": 3,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    1644,
+    1645,
+    4470
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 3,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|穆宇": {
+   "wrong": "穆宇",
+   "right": "木禺",
+   "mode": "bi",
+   "count": 5,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    1410,
+    2440,
+    2706,
+    3138,
+    5456
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 5,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|Sigrika": {
+   "wrong": "Sigrika",
+   "right": "西格莉卡",
+   "mode": "bi",
+   "count": 2,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    1134,
+    3499
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 2,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|施万夫": {
+   "wrong": "施万夫",
+   "right": "玄方城",
+   "mode": "bi",
+   "count": 2,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    4364,
+    7528
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 2,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|程晓": {
+   "wrong": "程晓",
+   "right": "清宵",
+   "mode": "bi",
+   "count": 4,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    2551,
+    2685,
+    3389,
+    5706
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 4,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|静莎": {
+   "wrong": "静莎",
+   "right": "清宵",
+   "mode": "bi",
+   "count": 4,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    2456,
+    5466,
+    11656,
+    11657
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 4,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|卡内雷拉": {
+   "wrong": "卡内雷拉",
+   "right": "坎特蕾拉",
+   "mode": "bi",
+   "count": 4,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    1487,
+    192,
+    197,
+    2251
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 4,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|塞普蒂蒙": {
+   "wrong": "塞普蒂蒙",
+   "right": "七丘",
+   "mode": "bi",
+   "count": 2,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    967,
+    3913
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 2,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|Eumrim": {
+   "wrong": "Eumrim",
+   "right": "吟霖",
+   "mode": "bi",
+   "count": 5,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    971,
+    972,
+    975,
+    3523,
+    3524
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 5,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|钦察": {
+   "wrong": "钦察",
+   "right": "清宵",
+   "mode": "bi",
+   "count": 2,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    1344,
+    11282
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 2,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|青莎": {
+   "wrong": "青莎",
+   "right": "清宵",
+   "mode": "bi",
+   "count": 4,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    3956,
+    5154,
+    7470,
+    7884
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 4,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|斯特拉矩阵导航员": {
+   "wrong": "斯特拉矩阵导航员",
+   "right": "恒星矩阵导航员",
+   "mode": "bi",
+   "count": 2,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    1304,
+    1320
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 2,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|杨阳": {
+   "wrong": "杨阳",
+   "right": "秧秧",
+   "mode": "bi",
+   "count": 9,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    388,
+    402,
+    570,
+    1512,
+    1844,
+    2796,
+    4689,
+    4692,
+    5562
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 9,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|尤姆林": {
+   "wrong": "尤姆林",
+   "right": "吟霖",
+   "mode": "bi",
+   "count": 2,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    3521,
+    3522
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 2,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|Gingjo": {
+   "wrong": "Gingjo",
+   "right": "今州",
+   "mode": "bi",
+   "count": 3,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    3605,
+    3386
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 3,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|卡内拉": {
+   "wrong": "卡内拉",
+   "right": "坎特蕾拉",
+   "mode": "bi",
+   "count": 3,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    2151,
+    2252,
+    2254
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 3,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|Rena": {
+   "wrong": "Rena",
+   "right": "黎那汐塔",
+   "mode": "bi",
+   "count": 2,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    754,
+    2548
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 2,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|Arkn ights": {
+   "wrong": "Arkn ights",
+   "right": "明日方舟",
+   "mode": "bi",
+   "count": 3,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    3649,
+    3891,
+    7092
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 3,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|枯萎之波": {
+   "wrong": "枯萎之波",
+   "right": "鸣潮之波",
+   "mode": "bi",
+   "count": 2,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    908,
+    3500
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 2,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|舒欣看起来像一": {
+   "wrong": "舒欣看起来像一",
+   "right": "溯心看起来像一",
+   "mode": "bi",
+   "count": 2,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    98
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 2,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|百合": {
+   "wrong": "百合",
+   "right": "莉莉",
+   "mode": "bi",
+   "count": 1,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    335
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 1,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|Mecha": {
+   "wrong": "Mecha",
+   "right": "机甲",
+   "mode": "bi",
+   "count": 1,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [
+    29,
+    42
+   ],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 1,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  },
+  "bi|女孩前线": {
+   "wrong": "女孩前线",
+   "right": "《少女前线》",
+   "mode": "bi",
+   "count": 1,
+   "uncorrected": 0,
+   "status": "candidate",
+   "cues": [],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 1,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   },
+   "ctx_regex": ""
+  },
+  "bi|林布斯": {
+   "wrong": "林布斯",
+   "right": "《边狱公司》",
+   "mode": "bi",
+   "count": 1,
+   "uncorrected": 0,
+   "status": "confirmed",
+   "cues": [],
+   "samples": [],
+   "ref_tokens": {},
+   "unc_ref_tokens": {},
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "alts": {},
+   "sync": true,
+   "files": {
+    "sync:remote": {
+     "n": 1,
+     "alt": 0,
+     "first": "2027-01-02",
+     "last": "2027-01-02"
+    }
+   }
+  }
+ },
  "training_version": "asr-deep-20261207",
  "trained_at": "2026-12-07T00:00:00+08:00",
  "training_policy": {

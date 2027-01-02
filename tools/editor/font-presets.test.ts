@@ -61,7 +61,7 @@ function styleOf(presets: Array<{ id: string; style?: Partial<AssStyle> }>, id: 
   return hit!.style!
 }
 
-test('数据包 background_box：background_color 写进 outline_color（底框色），back_color 归黑', () => {
+test('数据包 background_box：background_color 写进 outline_color（底框色），back_color 归黑', async () => {
   const root = tempRoot()
   try {
     setProgramRoot(root)
@@ -110,7 +110,7 @@ test('数据包 background_box：background_color 写进 outline_color（底框�
         }
       ])
     })
-    const result = importPack(zip)
+    const result = await importPack(zip)
     assert.equal(result.ok, true, result.error)
     assert.equal(result.imported, 5)
 
@@ -142,7 +142,7 @@ test('数据包 background_box：background_color 写进 outline_color（底框�
   }
 })
 
-test('同源 V2 数据包：em / *_at_60 / recommended_bold 映射成 ASS 字段', () => {
+test('同源 V2 数据包：em / *_at_60 / recommended_bold 映射成 ASS 字段', async () => {
   const root = tempRoot()
   try {
     setProgramRoot(root)
@@ -206,7 +206,7 @@ test('同源 V2 数据包：em / *_at_60 / recommended_bold 映射成 ASS 字段
         ]
       })
     })
-    const result = importPack(zip)
+    const result = await importPack(zip)
     assert.equal(result.ok, true, result.error)
     assert.equal(result.imported, 5)
 
@@ -318,7 +318,7 @@ test('v1 presets.json 迁移：底框预设 back_color → outline_color，幂�
   }
 })
 
-test('数据包字体：族名取自字体 name 表（不是文件名）；无法解析回落文件名', (t) => {
+test('数据包字体：族名取自字体 name 表（不是文件名）；无法解析回落文件名', async (t) => {
   const sysFont = ['C:/Windows/Fonts/arial.ttf', 'C:/Windows/Fonts/msyh.ttc'].find((p) =>
     fs.existsSync(p)
   )
@@ -342,7 +342,7 @@ test('数据包字体：族名取自字体 name 表（不是文件名）；无�
       'fonts/SourceHanSansSC-Bold.ttf': fs.readFileSync(sysFont),
       'fonts/NotAFont.ttf': Buffer.from('this is not a font file')
     })
-    const result = importPack(zip)
+    const result = await importPack(zip)
     assert.equal(result.ok, true, result.error)
     const listed = listPresets()
     const byFile = new Map(listed.fonts.map((f) => [f.file, f]))
@@ -362,7 +362,7 @@ test('数据包字体：族名取自字体 name 表（不是文件名）；无�
   }
 })
 
-test('ASS 数据包导入：保留底框/描边关键字段', () => {
+test('ASS 数据包导入：保留底框/描边关键字段', async () => {
   const root = tempRoot()
   try {
     setProgramRoot(root)
@@ -378,7 +378,7 @@ test('ASS 数据包导入：保留底框/描边关键字段', () => {
       ''
     ].join('\n')
     const zip = makeZip(path.join(root, 'src'), { 'styles.ass': ass })
-    const result = importPack(zip)
+    const result = await importPack(zip)
     assert.equal(result.ok, true, result.error)
     const style = result.presets[0].style ?? {}
     assert.equal(result.presets[0].category, 'background_box')

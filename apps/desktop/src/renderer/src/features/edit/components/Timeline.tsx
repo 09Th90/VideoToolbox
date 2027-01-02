@@ -64,7 +64,6 @@ interface TimelineProps {
   onRangeSelect: (index: number) => void
   onBandSelect: (indices: number[]) => void
   onBeginDrag: () => void
-  onCommitDrag: () => void
   onDragCommit: (commit: DragCommit) => void
   onSplitRequest: (ms: number) => void
   onWidthChange: (width: number) => void
@@ -592,7 +591,6 @@ export function Timeline(props: TimelineProps) {
     if (!drag.moved && Math.abs(point.x - drag.startX) < 2 && Math.abs(point.y - drag.startY) < 2) return
     if (!drag.moved) {
       drag.moved = true
-      if (drag.mode === 'cue') props.onCommitDrag() // 首次 move 压栈（label「拖动时间」）
     }
     drag.lastX = point.x
     const state = stateRef.current
@@ -651,6 +649,13 @@ export function Timeline(props: TimelineProps) {
     }
     markDirty()
   }, [localPoint, markDirty, msAtX, props])
+
+  /** 系统取消（触控/窗口失焦等）：丢弃本次拖动，不提交、不压撤销。 */
+  const onPointerCancel = useCallback(() => {
+    dragRef.current = null
+    previewRef.current = null
+    markDirty()
+  }, [markDirty])
 
   const onDoubleClick = useCallback((event: ReactMouseEvent<HTMLCanvasElement>) => {
     const point = localPoint(event)
@@ -756,7 +761,7 @@ export function Timeline(props: TimelineProps) {
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
+            onPointerCancel={onPointerCancel}
             onDoubleClick={onDoubleClick}
             onContextMenu={onContextMenu}
           />

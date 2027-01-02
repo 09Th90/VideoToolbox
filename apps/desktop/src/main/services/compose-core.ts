@@ -310,6 +310,51 @@ export function buildBurnArgv(
   return argv
 }
 
+export interface SoftPackArgvInput {
+  ffmpeg: string
+  video: string
+  audio?: string | null
+  subtitle: string
+  subType: MergeSubType
+  container: 'mp4' | 'mkv'
+  output: string
+}
+
+/** 非硬烧（soft / mkv）封装：始终 -c:v copy；mkv 用 srt/ass 原生轨，mp4 用 mov_text。 */
+export function buildSoftPackArgv(input: SoftPackArgvInput): string[] {
+  const { ffmpeg, video, audio, subtitle, subType, container, output } = input
+  const outExt = path.extname(output).toLowerCase()
+  if (container === 'mp4' && outExt !== '.mp4') {
+    throw new Error('容器 mp4 的输出文件必须以 .mp4 结尾')
+  }
+  if (container === 'mkv' && outExt !== '.mkv') {
+    throw new Error('容器 mkv 的输出文件必须以 .mkv 结尾')
+  }
+  if (container === 'mp4' && subType === 'ass') {
+    throw new Error('ASS 字幕不能用 mov_text 封装进 MP4，请输出 .mkv')
+  }
+  const args: string[] = [
+    ffmpeg, '-y', '-hide_banner', '-nostdin',
+    '-progress', 'pipe:1', '-nostats',
+    '-i', video
+  ]
+  if (audio) args.push('-i', audio)
+  args.push('-i', subtitle, '-map', '0:v:0')
+  if (audio) args.push('-map', '1:a:0', '-map', '2:s:0')
+  else args.push('-map', '0:a?', '-map', '1:s:0')
+  args.push('-c:v', 'copy')
+  if (audio && !audio.toLowerCase().endsWith('.m4a')) {
+    args.push('-c:a', 'aac', '-b:a', '192k')
+  } else {
+    args.push('-c:a', 'copy')
+  }
+  const subCodec = container === 'mkv' ? (subType === 'ass' ? 'ass' : 'srt') : 'mov_text'
+  args.push('-c:s', subCodec)
+  if (container === 'mp4') args.push('-metadata:s:s:0', 'language=chi', '-movflags', '+faststart')
+  args.push(output)
+  return args
+}
+
 export interface MergeArgvInput {
   ffmpeg: string
   video: string

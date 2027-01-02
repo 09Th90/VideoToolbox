@@ -1054,5 +1054,302 @@ class OrchestratorE2ETest(_TmpDataRoot):
         self.assertIn("engine", str(ctx.exception))
 
 
+# ================================================================ 日语特调（仅日语生效）
+class TuningTest(_TmpDataRoot):
+    def _chunk(self):
+        return {"chunkId": "c0000", "hash": "a" * 40, "index": 0,
+                "pcm": np.zeros(SR, dtype=np.float32), "durationSec": 1.0}
+
+    def test_japanese_detection_and_decode_profile(self):
+        from features.transcribe import asr_tuning as T  # noqa: PLC0415
+        self.assertTrue(T.is_japanese("ja"))
+        self.assertTrue(T.is_japanese("日本語"))
+        self.assertTrue(T.is_japanese("日语"))
+        self.assertTrue(T.is_japanese("ja-JP"))
+        for other in ("en", "zh", "ko", "英语", "中文", "法语", "", None, "auto"):
+            self.assertFalse(T.is_japanese(other), other)
+
+        kw = T.japanese_decode_kwargs(prompt="", vad_filter=True, vad_threshold=0.4)
+        self.assertEqual(kw["language"], "ja")
+        self.assertEqual(kw["task"], "transcribe")
+        self.assertEqual(kw["beam_size"], 5)
+        self.assertEqual(kw["best_of"], 5)
+        self.assertEqual(tuple(kw["temperature"]), T.JA_TEMPERATURE_FALLBACK)
+        self.assertFalse(kw["condition_on_previous_text"])
+        self.assertTrue(kw["word_timestamps"])
+        self.assertTrue(kw["vad_filter"])
+        self.assertEqual(kw["vad_parameters"]["threshold"], 0.4)
+        self.assertEqual(kw["vad_parameters"]["min_silence_duration_ms"], 350)
+        self.assertEqual(kw["vad_parameters"]["speech_pad_ms"], 120)
+        self.assertEqual(kw["vad_parameters"]["min_speech_duration_ms"], 200)
+        self.assertEqual(kw["no_speech_threshold"], 0.6)
+        self.assertEqual(kw["compression_ratio_threshold"], 2.4)
+        self.assertEqual(kw["log_prob_threshold"], -1.0)
+        self.assertEqual(kw["hallucination_silence_threshold"], 2.0)
+        self.assertIn("日本語", kw["initial_prompt"])
+        kw_no_words = T.japanese_decode_kwargs(prompt="", word_timestamps=False)
+        self.assertNotIn("hallucination_silence_threshold", kw_no_words)
+        # 显式提示词优先于日语默认提示
+        kw_custom = T.japanese_decode_kwargs(prompt="自定義プロンプト")
+        self.assertEqual(kw_custom["initial_prompt"], "自定義プロンプト")
+
+    def test_local_adapter_japanese_only_tuning_and_fp(self):
+        from types import SimpleNamespace  # noqa: PLC0415
+        from features.transcribe import asr_tuning as T  # noqa: PLC0415
+
+        class FakeModel:
+            def __init__(self):
+                self.calls = []
+
+            def transcribe(self, pcm, **kw):
+                self.calls.append(kw)
+                seg = SimpleNamespace(text="こんにちは", start=0.0, end=1.0, words=[],
+                                      avg_logprob=-0.1, no_speech_prob=0.01)
+                return iter([seg]), SimpleNamespace(duration=1.0)
+
+        # ---- 日语：启用日语增强解码参数 ----
+        ad = A.LocalAdapter(model_path="large-v3", device="cpu", language="ja", prompt="")
+        ad._model = FakeModel()
+        ad._device_used = "cpu"
+        rec = ad.transcribe_chunk(self._chunk(), prompt="", language="ja")
+        self.assertEqual(rec["segments"][0]["text"], "こんにちは")
+        kw = ad._model.calls[0]
+        self.assertEqual(kw["language"], "ja")
+        self.assertIn("日本語", kw["initial_prompt"])
+        self.assertEqual(kw["best_of"], 5)
+        self.assertFalse(kw["condition_on_previous_text"])
+        self.assertTrue(kw["vad_filter"])
+        self.assertEqual(kw["vad_parameters"]["min_silence_duration_ms"], 350)
+        self.assertEqual(kw["temperature"], T.JA_TEMPERATURE_FALLBACK)
+        self.assertTrue(ad.engine_fp.startswith("local:large-v3@ja-v1-"))
+
+        # ---- 其它语种：原参数、原指纹逐字不变 ----
+        for code in ("zh", "en", "ko"):
+            ad_other = A.LocalAdapter(model_path="large-v3", device="cpu",
+                                      language=code, prompt="不应使用")
+            ad_other._model = FakeModel()
+            ad_other._device_used = "cpu"
+            ad_other.transcribe_chunk(self._chunk(), prompt="", language=code)
+            okw = ad_other._model.calls[0]
+            self.assertEqual(set(okw.keys()),
+                             {"language", "beam_size", "word_timestamps", "vad_filter"})
+            self.assertEqual(okw["language"], code)
+            self.assertEqual(okw["beam_size"], 5)
+            self.assertTrue(okw["word_timestamps"])
+            self.assertFalse(okw["vad_filter"])
+            self.assertNotIn("initial_prompt", okw)
+            self.assertEqual(ad_other.engine_fp, "local:large-v3")
+
+    def test_cloud_adapter_japanese_only_tuning_and_fp(self):
+        ad = A.CloudAdapter(
+            base_url="https://api.example.com/v1", api_key="test-key",
+            model="qwen-audio-3.0-asr-flash", protocol="openai",
+            language="ja", prompt="")
+        captured = {}
+
+        def fake_post(**kw):
+            captured.update(kw)
+            return {"segments": [{"start": 0.0, "end": 1.0, "text": "テスト"}]}
+
+        with mock.patch("features.transcribe.engine_asr_http.post_transcription",
+                        side_effect=fake_post):
+            rec = ad.transcribe_chunk(self._chunk(), prompt="", language="ja")
+        self.assertEqual(rec["segments"][0]["text"], "テスト")
+        self.assertEqual(captured["language"], "ja")
+        self.assertIn("日本語", captured["prompt"])
+        self.assertTrue(ad.engine_fp.startswith(
+            "cloud:qwen-audio-3.0-asr-flash@api.example.com@ja-v1-"))
+
+        for code in ("zh", "en"):
+            captured.clear()
+            ad_other = A.CloudAdapter(
+                base_url="https://api.example.com/v1", api_key="test-key",
+                model="qwen-audio-3.0-asr-flash", protocol="openai",
+                language=code, prompt="不应注入")
+            with mock.patch("features.transcribe.engine_asr_http.post_transcription",
+                            side_effect=fake_post):
+                ad_other.transcribe_chunk(self._chunk(), prompt="", language=code)
+            self.assertEqual(captured["language"], code)
+            self.assertEqual(captured["prompt"], "")
+            self.assertEqual(ad_other.engine_fp,
+                             "cloud:qwen-audio-3.0-asr-flash@api.example.com")
+
+    def test_legacy_local_japanese_only_kwargs_and_cache_key(self):
+        import hashlib  # noqa: PLC0415
+        from types import SimpleNamespace  # noqa: PLC0415
+        from features.transcribe import engine_asr_local as L  # noqa: PLC0415
+        from features.transcribe import asr_tuning as T  # noqa: PLC0415
+
+        wav_path = os.path.join(self.tmp, "legacy.wav")
+        write_wav(wav_path, voicelike(1.0))
+
+        class FakeModel:
+            def __init__(self):
+                self.calls = []
+
+            def transcribe(self, audio_path, **kw):
+                self.calls.append(kw)
+                seg = SimpleNamespace(text="こんにちは", start=0.0, end=1.0, words=[])
+                return iter([seg]), SimpleNamespace(duration=1.0)
+
+        asr_ja = L.FasterWhisperASR(
+            audio_input=wav_path, whisper_model="large-v3", device="cpu",
+            language="ja", use_cache=False, need_word_time_stamp=True,
+            vad_filter=True, vad_threshold=0.4)
+        asr_ja._resolved_model_dir = ""
+        fm = FakeModel()
+        srt = asr_ja._transcribe(fm, wav_path, lambda *_a: None)
+        self.assertIn("こんにちは", srt)
+        kw = fm.calls[0]
+        self.assertEqual(kw["language"], "ja")
+        self.assertIn("日本語", kw["initial_prompt"])
+        self.assertEqual(kw["best_of"], 5)
+        self.assertFalse(kw["condition_on_previous_text"])
+        self.assertEqual(kw["vad_parameters"]["threshold"], 0.4)
+        self.assertEqual(kw["vad_parameters"]["min_silence_duration_ms"], 350)
+        self.assertEqual(kw["hallucination_silence_threshold"], 2.0)
+        self.assertRegex(asr_ja._get_key(), r"^[0-9a-f]{8}-[0-9a-f]{32}$")
+
+        # 其它语种：原参数集合，缓存键仍是 md5(原命令) 逐字不变
+        asr_zh = L.FasterWhisperASR(
+            audio_input=wav_path, whisper_model="large-v3", device="cpu",
+            language="zh", use_cache=False, need_word_time_stamp=False,
+            vad_filter=True, vad_threshold=0.4)
+        asr_zh._resolved_model_dir = ""
+        fm2 = FakeModel()
+        asr_zh._transcribe(fm2, wav_path, lambda *_a: None)
+        kw2 = fm2.calls[0]
+        self.assertEqual(set(kw2.keys()),
+                         {"language", "beam_size", "word_timestamps",
+                          "vad_filter", "vad_parameters"})
+        self.assertEqual(kw2["language"], "zh")
+        self.assertEqual(kw2["vad_parameters"], {"threshold": 0.4})
+        expect_zh = "%s-%s" % (
+            asr_zh.crc32_hex,
+            hashlib.md5(str(asr_zh._build_command("")).encode()).hexdigest())
+        self.assertEqual(asr_zh._get_key(), expect_zh)
+
+    def test_orchestrator_japanese_prompt_only_for_ja(self):
+        if not os.path.isfile(FFMPEG):
+            self.skipTest("本机无 ffmpeg")
+        src = os.path.join(self.tmp, "prompt.wav")
+        write_wav(src, voicelike(4.0))
+        from types import SimpleNamespace  # noqa: PLC0415
+        from features.transcribe import asr_tuning as T  # noqa: PLC0415
+        cfg = SimpleNamespace(
+            transcribe_model="whisper_api",
+            transcribe_language="ja",
+            whisper_api_base="https://api.example.com/v1", whisper_api_key="k",
+            whisper_api_model="whisper-1", whisper_api_prompt="",
+            faster_whisper_model="large-v3", faster_whisper_model_dir="",
+            faster_whisper_device="cpu", faster_whisper_prompt="",
+            faster_whisper_vad_filter=True, faster_whisper_vad_threshold=0.4,
+        )
+        local = FakeAdapter("local", "A")
+        res = orchestrator.run_agent_transcribe(
+            src, os.path.join(self.tmp, "out", "ja.srt"),
+            strategy={"engine": "agent", "workId": "workJa", "language": "ja",
+                      "topology": "single", "budget": {"maxCloudRatio": 0.0}},
+            config=cfg, adapters={"local": local, "cloud": None, "modelB": None},
+            ffmpeg=FFMPEG, cache={})
+        self.assertTrue(res["ok"])
+        self.assertEqual(local.prompts[0], T.JA_DEFAULT_PROMPT)
+        self.assertEqual(local.languages[0], "ja")
+
+        # 非日语：未配置提示词时仍传空串，不注入日语或中文默认提示
+        for code in ("en", "zh"):
+            other = FakeAdapter("local", "A")
+            res_o = orchestrator.run_agent_transcribe(
+                src, os.path.join(self.tmp, "out", code + ".srt"),
+                strategy={"engine": "agent", "workId": "work" + code,
+                          "language": code, "topology": "single",
+                          "budget": {"maxCloudRatio": 0.0}},
+                config=cfg, adapters={"local": other, "cloud": None, "modelB": None},
+                ffmpeg=FFMPEG, cache={})
+            self.assertTrue(res_o["ok"])
+            self.assertEqual(other.prompts[0], "")
+
+    def test_cloud_native_japanese_payload_only(self):
+        from types import SimpleNamespace  # noqa: PLC0415
+        from core.asr import protocol as P  # noqa: PLC0415
+        from features.transcribe import asr_tuning as T  # noqa: PLC0415
+
+        wav_path = os.path.join(self.tmp, "native.wav")
+        write_wav(wav_path, voicelike(1.0))
+        wav_bytes = open(wav_path, "rb").read()
+
+        class Resp:
+            status_code = 200
+
+            @staticmethod
+            def json():
+                return {"sentence": {
+                    "text": "こんにちは。",
+                    "words": [{"text": "こんにちは", "punctuation": "。",
+                               "begin_time": 0, "end_time": 1000}]}}
+
+        def fake_obj(lang, prompt):
+            return SimpleNamespace(
+                base_url="https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+                model="qwen-audio-3.0-asr-flash", api_key="test-key",
+                language=lang, prompt=prompt, diarize=False,
+                file_binary=wav_bytes, request_timeout=30)
+
+        long_prompt = "前置き" * 150 + "末尾標識：エンドフィールド、ペリカ"
+        with mock.patch("requests.post", return_value=Resp()) as mpost:
+            out = P._asr_dashscope_native_submit(fake_obj("ja", long_prompt))
+        self.assertEqual(out["text"], "こんにちは。")
+        body = mpost.call_args.kwargs["json"]
+        self.assertEqual(body["parameters"]["language_hints"], ["ja"])
+        self.assertEqual(body["parameters"]["format"], "wav")
+        msgs = body["input"]["messages"]
+        self.assertEqual(len(msgs), 2)
+        self.assertEqual(msgs[0]["role"], "user")
+        ctx_item = msgs[0]["content"][0]
+        self.assertEqual(ctx_item["type"], "input_text")
+        self.assertEqual(len(ctx_item["text"]), T.JA_CLOUD_CONTEXT_MAX_CHARS)
+        self.assertTrue(ctx_item["text"].endswith("末尾標識：エンドフィールド、ペリカ"))
+        self.assertEqual(msgs[1]["content"][0]["type"], "input_audio")
+
+        # 非日语：请求体结构与参数保持原样（单条音频消息、不传 language_hints/上下文）
+        for lang in ("zh", "en"):
+            with mock.patch("requests.post", return_value=Resp()) as mpost2:
+                P._asr_dashscope_native_submit(fake_obj(lang, "不应注入上下文"))
+            b2 = mpost2.call_args.kwargs["json"]
+            self.assertNotIn("language_hints", b2["parameters"])
+            m2 = b2["input"]["messages"]
+            self.assertEqual(len(m2), 1)
+            self.assertEqual(m2[0]["content"][0]["type"], "input_audio")
+
+    def test_legacy_cloud_protocol_ja_default_prompt_only(self):
+        from features.transcribe.engine_asr import WhisperAPI  # noqa: PLC0415
+        from features.transcribe import asr_tuning as T  # noqa: PLC0415
+
+        wav_path = os.path.join(self.tmp, "cloud.wav")
+        write_wav(wav_path, voicelike(1.0))
+        wav_bytes = open(wav_path, "rb").read()
+
+        def submit_with(lang):
+            api = WhisperAPI(
+                audio_input=wav_bytes, whisper_model="qwen-audio-3.0-asr-flash",
+                need_word_time_stamp=True, language=lang, prompt="",
+                base_url="https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+                api_key="k", use_cache=False)
+            seen = {}
+
+            def fake_submit(proto):
+                seen["prompt"] = api.prompt
+                return {}
+
+            with mock.patch.object(WhisperAPI, "_protocol", return_value="dashscope_native"), \
+                    mock.patch.object(WhisperAPI, "_submit_via_protocol", side_effect=fake_submit):
+                api._submit()
+            return seen.get("prompt")
+
+        self.assertEqual(submit_with("ja"), T.JA_DEFAULT_PROMPT)
+        self.assertEqual(submit_with("en"), "")
+        self.assertEqual(submit_with("zh"), "")
+
+
 if __name__ == "__main__":
     unittest.main()

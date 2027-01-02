@@ -34,8 +34,22 @@ import type {
 const deps = { onLog: log, onProgress: progress }
 
 export const editHandlers = {
-  [IPC_CHANNELS.editLoad]: async (_event, file: string): Promise<EditorLoadResult> =>
-    editorLoad(file, deps),
+  [IPC_CHANNELS.editLoad]: async (
+    _event,
+    fileOrPayload: string | { file?: string; kind?: unknown },
+    kindArg?: unknown
+  ): Promise<EditorLoadResult> => {
+    const rawFile = typeof fileOrPayload === 'string' ? fileOrPayload : fileOrPayload?.file ?? ''
+    const rawKind =
+      typeof kindArg === 'string'
+        ? kindArg
+        : typeof fileOrPayload === 'object' && fileOrPayload !== null
+          ? fileOrPayload.kind
+          : undefined
+    const kind: 'subtitle' | 'danmaku' | undefined =
+      rawKind === 'subtitle' || rawKind === 'danmaku' ? rawKind : undefined
+    return editorLoad(typeof rawFile === 'string' ? rawFile : '', deps, kind)
+  },
   [IPC_CHANNELS.editSave]: async (
     _event,
     options: EditorSaveOptions
@@ -73,7 +87,7 @@ export const editHandlers = {
         presets: listPresets().presets
       }
     }
-    const result = importPack(file)
+    const result = await importPack(file)
     log(
       'edit',
       result.ok

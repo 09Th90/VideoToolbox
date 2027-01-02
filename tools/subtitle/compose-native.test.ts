@@ -18,6 +18,7 @@ import {
   buildBurnArgv,
   buildMergeArgv,
   buildSoftArgv,
+  buildSoftPackArgv,
   defaultComposeName,
   normalizeBurnProfile,
   parseComposeProgress,
@@ -286,4 +287,119 @@ test('真实 ffmpeg：带 m4a 音轨合并返回 merge，产物含视频+音频+
   )
   const types = (probe.stdout || '').trim().split(/\r?\n/).filter(Boolean).sort()
   assert.deepEqual(types, ['audio', 'subtitle', 'video'])
+})
+
+test('buildSoftPackArgv：soft/ass 用 mkv 原生 ass 轨且 -c:v copy，绝不重编码', () => {
+  const argv = buildSoftPackArgv({
+    ffmpeg: 'ff',
+    video: VIDEO,
+    subtitle: SUB,
+    subType: 'ass',
+    container: 'mkv',
+    output: 'D:\\out\\a.mkv'
+  })
+  assert.equal(argv[argv.indexOf('-c:v') + 1], 'copy')
+  assert.equal(argv[argv.indexOf('-c:s') + 1], 'ass')
+  assert.deepEqual(
+    argv.slice(argv.indexOf('-map'), argv.indexOf('-map') + 6),
+    ['-map', '0:v:0', '-map', '0:a?', '-map', '1:s:0']
+  )
+  assert.equal(argv.at(-1), 'D:\\out\\a.mkv')
+  assert.equal(argv.includes('libx264'), false, '软封装不得重编码视频')
+  assert.equal(argv.includes('-movflags'), false, 'mkv 不写 mp4 私有 movflags')
+})
+
+test('buildSoftPackArgv：srt+mkv 用 srt 轨；mp4 用 mov_text + language=chi；音频分支选流与转码', () => {
+  const mkv = buildSoftPackArgv({
+    ffmpeg: 'ff',
+    video: VIDEO,
+    subtitle: SUB,
+    subType: 'srt',
+    container: 'mkv',
+    output: 'D:\\out\\a.MKV'
+  })
+  assert.equal(mkv[mkv.indexOf('-c:s') + 1], 'srt')
+
+  const mp4 = buildSoftPackArgv({
+    ffmpeg: 'ff',
+    video: VIDEO,
+    audio: 'D:\\素材\\声.m4a',
+    subtitle: SUB,
+    subType: 'srt',
+    container: 'mp4',
+    output: 'D:\\out\\a.mp4'
+  })
+  assert.deepEqual(
+    mp4.slice(mp4.indexOf('-map'), mp4.indexOf('-map') + 6),
+    ['-map', '0:v:0', '-map', '1:a:0', '-map', '2:s:0']
+  )
+  assert.equal(mp4[mp4.indexOf('-c:a') + 1], 'copy', 'm4a 音轨可直接拷贝')
+  assert.equal(mp4[mp4.indexOf('-c:s') + 1], 'mov_text')
+  assert.equal(mp4[mp4.indexOf('-metadata:s:s:0') + 1], 'language=chi')
+  assert.equal(mp4[mp4.indexOf('-movflags') + 1], '+faststart')
+
+  const wav = buildSoftPackArgv({
+    ffmpeg: 'ff',
+    video: VIDEO,
+    audio: 'D:\\素材\\声.wav',
+    subtitle: SUB,
+    subType: 'srt',
+    container: 'mkv',
+    output: 'D:\\out\\a.mkv'
+  })
+  assert.equal(wav[wav.indexOf('-c:a') + 1], 'aac', '非 m4a 音轨转 AAC 才能封装')
+  assert.equal(wav[wav.indexOf('-b:a') + 1], '192k')
+})
+
+test('buildSoftPackArgv：ass 进 mp4 / 容器与扩展名不符 → 抛错而非静默降级', () => {
+  assert.throws(
+    () =>
+      buildSoftPackArgv({
+        ffmpeg: 'ff',
+        video: VIDEO,
+        subtitle: SUB,
+        subType: 'ass',
+        container: 'mp4',
+        output: 'D:\\out\\a.mp4'
+      }),
+    /ASS 字幕不能用 mov_text/
+  )
+  assert.throws(
+    () =>
+      buildSoftPackArgv({
+        ffmpeg: 'ff',
+        video: VIDEO,
+        subtitle: SUB,
+        subType: 'srt',
+        container: 'mp4',
+        output: 'D:\\out\\a.mkv'
+      }),
+    /\.mp4 结尾/
+  )
+  assert.throws(
+    () =>
+      buildSoftPackArgv({
+        ffmpeg: 'ff',
+        video: VIDEO,
+        subtitle: SUB,
+        subType: 'ass',
+        container: 'mkv',
+        output: 'D:\\out\\a.mp4'
+      }),
+    /\.mkv 结尾/
+  )
+})
+
+test('runComposeNative：字幕扩展名只收 .srt/.ass，弹幕 .json 直接 invalid-input', async () => {
+  const video = path.join(tmp, 'ext-v.mp4')
+  const json = path.join(tmp, 'chat.json')
+  fs.writeFileSync(video, '')
+  fs.writeFileSync(json, '{}')
+  const result = await runComposeNative(
+    { video, sub: json, mode: 'soft', out: path.join(tmp, 'ext-out.mp4') },
+    { ffmpeg: 'ffmpeg-should-not-run' }
+  )
+  assert.equal(result.ok, false)
+  assert.equal(result.code, 'invalid-input')
+  assert.match(result.error || '', /仅支持 \.srt 或 \.ass/)
 })

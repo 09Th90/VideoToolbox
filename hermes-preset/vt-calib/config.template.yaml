@@ -58,6 +58,7 @@ mcp_servers:
       - {{MCP_SERVER_JSON}}
     env:
       VT_PYTHON_ROOT: {{ENGINE_DIR_JSON}}
+      VT_CALIB_ACTIVE_JOB_FILE: {{ACTIVE_JOB_FILE_JSON}}
       # 与主仓一致：VT_DATA_ROOT 语义是「程序根」（其下才是 data/ 与根级 subtitle_learned_kb.json）
       VT_DATA_ROOT: {{ROOT_DIR_JSON}}
       # 双库根目录：kb/calib/<scope>/calib.sqlite（校准库）与 kb/wiki/<scope>/（知识库）

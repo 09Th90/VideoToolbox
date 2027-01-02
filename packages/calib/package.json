@@ -1,6 +1,6 @@
 {
   "name": "@vt/calib",
-  "version": "4.30.5",
+  "version": "4.31.5",
   "private": true,
   "description": "VT 校准域：上下文/学习/轮次/注册表/Wiki 与 MCP stdio 客户端（内部子域，subpath exports）",
   "type": "module",
@@ -52,7 +52,7 @@
     "dist"
   ],
   "dependencies": {
-    "@vt/shared": "4.30.5"
+    "@vt/shared": "4.31.5"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

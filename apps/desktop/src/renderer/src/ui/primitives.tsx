@@ -1,5 +1,6 @@
 
 import {
+  Fragment,
   createContext,
   useCallback,
   useContext,
@@ -117,6 +118,8 @@ export function Switch({
 export interface ComboOption {
   value: string
   label: string
+  /** 可选分组标题：相邻同组选项只渲染一次组头（片源模式按 游戏 · 版本 分组）。 */
+  group?: string
 }
 
 /** 下拉底部的「自定义」可填写项：值非空时优先于普通选项展示与选中。 */
@@ -135,6 +138,7 @@ export function Combo({
   className = '',
   title,
   displayText,
+  disabled = false,
   customOption
 }: {
   value: string
@@ -146,6 +150,8 @@ export function Combo({
   displayText?: string
   /** 在选项列表底部追加一个可直接填写的自定义项；非空时视为当前选中值。 */
   customOption?: ComboCustomOption
+  /** 禁用：触发器不可点开（样式控件在无激活轨时整体置灰）。 */
+  disabled?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [placement, setPlacement] = useState<'down' | 'up'>('down')
@@ -160,6 +166,9 @@ export function Combo({
   // 第一项——否则触发器显示 A 实际样式是 B，改色校字时会被误导。
   const matched = options.find((option) => option.value === value)
   const selected = matched || (value ? { value, label: value } : options[0])
+  useEffect(() => {
+    if (disabled && open) setOpen(false)
+  }, [disabled, open])
   const triggerText = displayText ?? (customActive
     ? `${customOption?.label ?? '自定义'}：${customText}`
     : selected?.label ?? '')
@@ -240,7 +249,7 @@ export function Combo({
   return (
     <div
       ref={rootRef}
-      className={`combo${open ? ' open' : ''}${placement === 'up' ? ' open-up' : ''}${customActive ? ' has-custom' : ''} ${className}`}
+      className={`combo${open ? ' open' : ''}${placement === 'up' ? ' open-up' : ''}${customActive ? ' has-custom' : ''}${disabled ? ' is-disabled' : ''} ${className}`}
       title={title}
     >
       <button
@@ -249,8 +258,12 @@ export function Combo({
         className="combo-trigger"
         aria-haspopup="listbox"
         aria-expanded={open}
+        disabled={disabled}
+        aria-disabled={disabled || undefined}
+        style={disabled ? { cursor: 'not-allowed', opacity: 0.55 } : undefined}
         onClick={(event) => {
           event.stopPropagation()
+          if (disabled) return
           setOpen((previous) => !previous)
         }}
       >
@@ -263,21 +276,30 @@ export function Combo({
         role="listbox"
         style={maxHeight != null ? { maxHeight } : undefined}
       >
-        {options.map((option) => (
-          <div
-            key={option.value}
-            className={`combo-item${!customActive && option.value === value ? ' selected' : ''}`}
-            role="option"
-            aria-selected={!customActive && option.value === value}
-            onClick={(event) => {
-              event.stopPropagation()
-              onChange(option.value)
-              setOpen(false)
-            }}
-          >
-            {option.label}
-          </div>
-        ))}
+        {options.map((option, index) => {
+          const showGroup = Boolean(option.group) && option.group !== options[index - 1]?.group
+          return (
+            <Fragment key={option.value}>
+              {showGroup ? (
+                <div className="combo-group" role="presentation">
+                  {option.group}
+                </div>
+              ) : null}
+              <div
+                className={`combo-item${!customActive && option.value === value ? ' selected' : ''}`}
+                role="option"
+                aria-selected={!customActive && option.value === value}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onChange(option.value)
+                  setOpen(false)
+                }}
+              >
+                {option.label}
+              </div>
+            </Fragment>
+          )
+        })}
         {customOption ? (
           <>
             {options.length > 0 ? <div className="combo-divider" role="separator" /> : null}
@@ -393,13 +415,15 @@ export function Spin({
   onChange,
   min,
   max,
-  step = 1
+  step = 1,
+  disabled = false
 }: {
   value: number
   onChange: (value: number) => void
   min?: number
   max?: number
   step?: number
+  disabled?: boolean
 }) {
   const [draft, setDraft] = useState(String(value))
 
@@ -408,6 +432,10 @@ export function Spin({
   }, [value])
 
   const commit = (): void => {
+    if (disabled) {
+      setDraft(String(value))
+      return
+    }
     const parsed = parseFloat(draft)
     if (Number.isNaN(parsed)) {
       setDraft(String(value))
@@ -419,6 +447,7 @@ export function Spin({
   }
 
   const nudge = (direction: 1 | -1): void => {
+    if (disabled) return
     const next = clamp(value + step * direction, min, max)
     onChange(Number.isInteger(step) ? next : Math.round(next * 100) / 100)
   }
@@ -426,6 +455,8 @@ export function Spin({
   const boxRef = useRef<HTMLDivElement>(null)
   // 滚轮回调要拿最新的 value / 边界，监听只挂一次，用 ref 透传。
   const nudgeRef = useRef(nudge)
+  const disabledRef = useRef(disabled)
+  disabledRef.current = disabled
   nudgeRef.current = nudge
 
   /**
@@ -436,6 +467,7 @@ export function Spin({
     const box = boxRef.current
     if (!box) return
     const onWheel = (event: WheelEvent): void => {
+      if (disabledRef.current) return
       if (event.deltaY === 0) return
       event.preventDefault()
       nudgeRef.current(event.deltaY < 0 ? 1 : -1)
@@ -445,9 +477,10 @@ export function Spin({
   }, [])
 
   return (
-    <div className="spin" ref={boxRef} title="滚轮可调节数值">
+    <div className={`spin${disabled ? ' is-disabled' : ''}`} ref={boxRef} title={disabled ? undefined : '滚轮可调节数值'} style={disabled ? { opacity: 0.55 } : undefined}>
       <input
         type="number"
+        disabled={disabled}
         value={draft}
         min={min}
         max={max}
@@ -459,8 +492,8 @@ export function Spin({
         }}
       />
       <span className="spin-btns">
-        <button type="button" aria-label="增加" onClick={() => nudge(1)}>▲</button>
-        <button type="button" aria-label="减少" onClick={() => nudge(-1)}>▼</button>
+        <button type="button" aria-label="增加" disabled={disabled} onClick={() => nudge(1)}>▲</button>
+        <button type="button" aria-label="减少" disabled={disabled} onClick={() => nudge(-1)}>▼</button>
       </span>
     </div>
   )

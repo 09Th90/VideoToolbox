@@ -25,7 +25,16 @@ import { StatusBar } from './components/StatusBar'
 import { ExportModal } from './components/ExportModal'
 import { ComposePanel } from './components/ComposePanel'
 import { SubtitleOverlay } from './components/SubtitleOverlay'
-import { indexAtMs, nearestCueIndex } from './model'
+import { NoticeHost } from './components/NoticeHost'
+import { EditLogDrawer } from './components/EditLogDrawer'
+import { indexAtMs } from './model'
+import { resolveCueClickSelection } from './selection-model'
+import {
+  VIDEO_CLICK_WINDOW_MS,
+  shouldHandleDomVideoPointer,
+  shouldHandleNativePlayerPointer,
+  videoClickWindowStep
+} from './video-pointer-model'
 import { getPlayerControls } from './api'
 import './styles/edit.css'
 
@@ -40,6 +49,8 @@ export function EditFeaturePage({
   const stylePresets = useStylePresets(api)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [composeOpen, setComposeOpen] = useState(false)
+  const [logsOpen, setLogsOpen] = useState(false)
+  const [logSeenCount, setLogSeenCount] = useState(0)
   const hostRef = useRef<HTMLDivElement>(null)
   const pageRef = useRef<HTMLElement>(null)
   // 关窗确认框在壳层渲染；订阅一份以便模态弹出时收起原生播放子窗（否则 mpv 画面压在确认框上）。
@@ -69,11 +80,57 @@ export function EditFeaturePage({
   // live 态：播放器 ready 且有视频路径。此时 host 底色切透明，把原生 mpv 子窗透出；
   // 非 live（idle / loading / failed / unavailable / 无视频）保留 #000 底色兜底。
   const isLive = workspace.playerStatus === 'ready' && Boolean(workspace.videoPath)
-  /** DOM 单击 → 播放/暂停的 220ms 防抖定时器（双击到达时撤销，避免翻转三次）。 */
-  const domClickTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const currentIndexRef = useRef(-1)
+  const workspaceRef = useRef(workspace)
+  workspaceRef.current = workspace
+  const videoLiveRef = useRef(isLive)
+  videoLiveRef.current = isLive
+  const videoClickRef = useRef<{ pendingAt: number | null; timer: ReturnType<typeof setTimeout> | null }>({
+    pendingAt: null,
+    timer: null
+  })
+
+  const clearVideoClickTimer = (): void => {
+    const ref = videoClickRef.current
+    if (ref.timer) {
+      clearTimeout(ref.timer)
+      ref.timer = null
+    }
+  }
+  const togglePlayFromClick = (): void => {
+    if (videoLiveRef.current) workspaceRef.current.playPause()
+  }
+  const handleVideoClickDown = (): void => {
+    const ref = videoClickRef.current
+    const step = videoClickWindowStep({ pendingAt: ref.pendingAt }, { type: 'down', now: Date.now() })
+    ref.pendingAt = step.state.pendingAt
+    if (step.effect === 'double') {
+      clearVideoClickTimer()
+      togglePlayFromClick()
+      return
+    }
+    if (step.effect === 'schedule') {
+      clearVideoClickTimer()
+      ref.timer = setTimeout(() => {
+        ref.timer = null
+        const tick = videoClickWindowStep({ pendingAt: ref.pendingAt }, { type: 'tick', now: Date.now() })
+        ref.pendingAt = tick.state.pendingAt
+        if (tick.effect === 'toggle') togglePlayFromClick()
+      }, VIDEO_CLICK_WINDOW_MS)
+    }
+  }
+  const selectCueAtPlayhead = (): void => {
+    const ws = workspaceRef.current
+    const index = currentIndexRef.current
+    if (index < 0 || index >= ws.cues.length) return
+    const next = resolveCueClickSelection(ws.selection, ws.anchor, index, ws.cues.length, false)
+    if (next.selection.length === 1) ws.selectOnly(next.selection[0])
+    else ws.setAnchor(next.anchor)
+  }
+
   useEffect(
     () => () => {
-      if (domClickTimer.current) clearTimeout(domClickTimer.current)
+      clearVideoClickTimer()
     },
     []
   )
@@ -103,56 +160,33 @@ export function EditFeaturePage({
     [workspace.cues, workspace.positionMs]
   )
   const currentCue = currentIndex >= 0 ? workspace.cues[currentIndex] ?? null : null
+  currentIndexRef.current = currentIndex
   const activeTrack = workspace.tracks.find((track) => track.id === workspace.activeTrackId) ?? null
 
   /**
-   * 视频区点击的主链路（`player:pointer`）。
-   *
-   * mpv 是 daemon 进程建的原生子窗，永远盖在 Chromium 之上，鼠标由它独占；跨进程的
-   * `HTTRANSPARENT` 系统不认，Chromium 也拿不到确定的命中结果——所以 DOM 层的
-   * `onPointerDown` / `onDoubleClick` 在 live 时**根本不会触发**，这正是「点视频没
-   * 反应」的原因。daemon 把子窗收到的鼠标换成 `player:pointer` 帧送回，这里按语义
-   * 处理：单击 = 聚焦页面 + 选中播放头那一条，双击 = 播放/暂停。
-   *
-   * 用 ref 读最新状态：订阅只建立一次，不必因每次渲染换闭包而重连。
-   *
-   * 手势口径（4.22.5 起）：单击 = 聚焦页面 + 选中播放头字幕 + 播放/暂停；
-   * 双击同样只算一次播放/暂停——单击用 220ms 防抖，双击到达时撤销单击的定时器，
-   * 否则一次双击会连发两个 down + 一个 dblclick，状态被翻转三次。
+   * 视频区点击主链路（`player:pointer`）：仅 coveredByPlayer（mpv 子窗出画）时生效；
+   * 同一时刻 DOM 覆盖层点击退出，两套事件源互斥，避免一次点击翻转两次。
+   * 单击 = 220ms 窗口后播放/暂停；双击立即触发一次并取消待执行的单击。
    */
-  const clickStateRef = useRef({ index: -1, live: false, workspace })
-  clickStateRef.current = { index: currentIndex, live: isLive, workspace }
   useEffect(() => {
     const controls = getPlayerControls()
     if (!controls?.onPlayerPointer) return
-    let timer: ReturnType<typeof setTimeout> | null = null
-    const toggle = (): void => {
-      const state = clickStateRef.current
-      if (state.live) state.workspace.playPause()
-    }
     const off = controls.onPlayerPointer((payload) => {
-      const state = clickStateRef.current
+      if (!shouldHandleNativePlayerPointer(videoLiveRef.current)) return
+      const ref = videoClickRef.current
       if (payload.kind === 'dblclick') {
-        if (timer) {
-          clearTimeout(timer)
-          timer = null
-        }
-        toggle()
+        if (ref.pendingAt === null) return
+        clearVideoClickTimer()
+        ref.pendingAt = null
+        togglePlayFromClick()
         return
       }
       if (payload.kind !== 'down') return
       document.getElementById('page-edit')?.focus()
-      if (state.index >= 0) state.workspace.selectOnly(state.index)
-      if (timer) clearTimeout(timer)
-      timer = setTimeout(() => {
-        timer = null
-        toggle()
-      }, 220)
+      selectCueAtPlayhead()
+      handleVideoClickDown()
     })
-    return () => {
-      if (timer) clearTimeout(timer)
-      off?.()
-    }
+    return () => off?.()
   }, [])
 
   /**
@@ -218,20 +252,22 @@ export function EditFeaturePage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active])
 
-  const gotoPrev = (): void => {
-    if (!workspace.cues.length) return
-    const index = workspace.selection.length
-      ? Math.max(0, workspace.selection[0] - 1)
-      : nearestCueIndex(workspace.cues, workspace.positionMs)
-    workspace.gotoCue(Math.max(0, index))
+  const onCueClick = (index: number, additive: boolean): void => {
+    if (additive) {
+      workspace.ctrlSelect(index)
+      return
+    }
+    const next = resolveCueClickSelection(workspace.selection, workspace.anchor, index, workspace.cues.length, false)
+    if (next.selection.length === 1) workspace.selectOnly(next.selection[0])
+    else workspace.setAnchor(next.anchor)
   }
-  const gotoNext = (): void => {
-    if (!workspace.cues.length) return
-    const base = workspace.selection.length
-      ? workspace.selection[workspace.selection.length - 1]
-      : nearestCueIndex(workspace.cues, workspace.positionMs)
-    workspace.gotoCue(Math.min(workspace.cues.length - 1, base + 1))
-  }
+
+  useEffect(() => {
+    if (logsOpen) setLogSeenCount(workspace.logs.edit.length)
+  }, [logsOpen, workspace.logs.edit.length])
+  const unreadErrors = workspace.logs.edit
+    .slice(logSeenCount)
+    .filter((entry) => entry.tone === 'err').length
 
   const onDrop = (event: ReactDragEvent<HTMLElement>): void => {
     event.preventDefault()
@@ -277,31 +313,21 @@ export function EditFeaturePage({
                 data-testid="edit-video-host"
                 ref={hostRef}
                 onPointerDown={() => {
+                  if (!shouldHandleDomVideoPointer(videoLiveRef.current)) return
                   document.getElementById('page-edit')?.focus()
                   // 点画面 = 选中播放头所在的这一条（字幕由 mpv 渲染，DOM 层点不到
                   // 文本节点，只能按时间点反查）。空档处保持原选中不动。
-                  if (currentIndex >= 0) workspace.selectOnly(currentIndex)
+                  selectCueAtPlayhead()
                 }}
-                onClick={(event) => {
-                  // 单击 = 播放/暂停。mpv 子窗开了 HTTRANSPARENT 时点击会穿透到这一层，
-                  // 此时 daemon 收不到鼠标、不会发 player:pointer，必须在这里处理；
-                  // detail>1 是双击的第二下，不能重复计数。
-                  if (event.detail > 1) return
+                onClick={() => {
+                  if (!shouldHandleDomVideoPointer(videoLiveRef.current)) return
                   document.getElementById('page-edit')?.focus()
-                  if (currentIndex >= 0) workspace.selectOnly(currentIndex)
-                  if (domClickTimer.current) clearTimeout(domClickTimer.current)
-                  domClickTimer.current = setTimeout(() => {
-                    domClickTimer.current = null
-                    if (isLive) workspace.playPause()
-                  }, 220)
+                  handleVideoClickDown()
                 }}
-                onDoubleClick={() => {
-                  // 不再比对 event.target：画面中心永远是 .ed-content，那样等于永不触发。
-                  if (domClickTimer.current) {
-                    clearTimeout(domClickTimer.current)
-                    domClickTimer.current = null
-                  }
-                  if (isLive) workspace.playPause()
+                onDoubleClick={(event) => {
+                  if (!shouldHandleDomVideoPointer(videoLiveRef.current)) return
+                  // 双击第二下由 onClick 的 down 状态机判定并立即触发，此处只阻止默认选字。
+                  event.preventDefault()
                 }}
               >
                 <div className="ed-content">
@@ -353,22 +379,27 @@ export function EditFeaturePage({
               key={workspace.activeTrackId ?? 'none'}
               trackName={activeTrack?.name ?? ''}
               trackKind={activeTrack?.kind ?? null}
+              disabled={!workspace.activeTrackId}
+              coveredByPlayer={isLive}
               style={workspace.style}
               cues={workspace.cues}
               selection={workspace.selection}
               positionMs={workspace.positionMs}
               stats={workspace.stats}
-              currentCue={currentCue}
+              currentIndex={currentIndex}
               presets={stylePresets.presets}
               presetFonts={stylePresets.fonts}
               presetDir={stylePresets.dir}
               presetBusy={stylePresets.busy}
               presetMessage={stylePresets.message}
               onImportPresets={() => void stylePresets.importNow()}
-              onSelectPrev={gotoPrev}
-              onSelectNext={gotoNext}
+              onWarn={(text) => workspace.pushLog('edit', text, 'warn')}
+              onSetSpeaker={workspace.setCueSpeaker}
+              onSelectPrev={workspace.gotoPrevCue}
+              onSelectNext={workspace.gotoNextCue}
               onExport={() => workspace.openExport('choice')}
               onStyleChange={workspace.updateStyle}
+              onSetText={workspace.setCueText}
             />
           </div>
 
@@ -398,7 +429,6 @@ export function EditFeaturePage({
             onRangeSelect={workspace.rangeSelect}
             onBandSelect={workspace.bandSelect}
             onBeginDrag={workspace.beginDrag}
-            onCommitDrag={workspace.commitDrag}
             onDragCommit={(commit) => void workspace.applyDragCommit(commit)}
             onSplitRequest={(ms) => void workspace.splitAt(ms)}
             onWidthChange={workspace.setViewportWidth}
@@ -413,6 +443,7 @@ export function EditFeaturePage({
               onSelectOnly={workspace.selectOnly}
               onCtrlSelect={workspace.ctrlSelect}
               onRangeSelect={workspace.rangeSelect}
+              onCueClick={onCueClick}
               onSetBoundary={(index, which, ms) => void workspace.setCueBoundary(index, which, ms)}
               onSetText={workspace.setCueText}
             />
@@ -420,7 +451,13 @@ export function EditFeaturePage({
           ) : null}
         </div>
 
-        <StatusBar workspace={workspace} />
+        <StatusBar
+          workspace={workspace}
+          logsOpen={logsOpen}
+          onToggleLogs={() => setLogsOpen((value) => !value)}
+          unreadErrors={unreadErrors}
+        />
+        <EditLogDrawer open={logsOpen} workspace={workspace} onClose={() => setLogsOpen(false)} />
       </div>
 
       <Modal
@@ -452,6 +489,7 @@ export function EditFeaturePage({
         workspace={workspace}
         onClose={() => setComposeOpen(false)}
       />
+      <NoticeHost notices={workspace.notices} onDismiss={workspace.dismissNotice} />
     </section>
   )
 }

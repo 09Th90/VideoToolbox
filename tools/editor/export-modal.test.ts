@@ -24,7 +24,9 @@ import {
   exportSaveFilters,
   resolveChosenPath,
   resolveExportSubmission,
-  suggestExportPath
+  shouldCloseExportAfterSave,
+  suggestExportPath,
+  validateExportTargetPath
 } from '../../apps/desktop/src/renderer/src/features/edit/export-model'
 import { pickSavePath } from '../../apps/desktop/src/renderer/src/features/edit/api'
 
@@ -220,4 +222,32 @@ test('pickSavePath 包装：透传取消 / 失败 / 宿主缺失', async () => {
   const missing = await pickSavePath({} as SubtitleApi, {})
   assert.equal(missing.ok, false)
   assert.match(missing.error || '', /dialog:pickSaveFile/)
+})
+test('exportDraftKey：save 与 export-srt 不串键；scopeKey 区分不同文档', () => {
+  assert.notEqual(exportDraftKey('save', 'subtitle', 'srt'), exportDraftKey('export-srt', 'subtitle', 'srt'))
+  const keyA = exportDraftKey('save', 'subtitle', 'srt', 'track-a')
+  const keyB = exportDraftKey('save', 'subtitle', 'srt', 'track-b')
+  assert.notEqual(keyA, keyB)
+  const draft = { key: keyA, path: 'D:\\out\\a.srt' }
+  assert.equal(resolveChosenPath(draft, keyA), 'D:\\out\\a.srt')
+  assert.equal(resolveChosenPath(draft, keyB), null, '切换文档不得沿用上一文档的已选路径')
+  assert.equal(exportDraftKey(false, 'subtitle', 'srt', 'track-a'), 'closed')
+})
+
+test('validateExportTargetPath：空路径 / 相对路径 / 扩展名不符均拒绝', () => {
+  assert.deepEqual(validateExportTargetPath('D:\\out\\ep01.srt', 'srt'), { ok: true })
+  assert.deepEqual(validateExportTargetPath('/home/u/ep01.ass', 'ass'), { ok: true })
+  assert.deepEqual(validateExportTargetPath('\\\\srv\\share\\ep01.srt', 'srt'), { ok: true })
+  const empty = validateExportTargetPath('   ', 'srt')
+  assert.equal(empty.ok, false)
+  const relative = validateExportTargetPath('out/ep01.srt', 'srt')
+  assert.equal(relative.ok, false)
+  const mismatch = validateExportTargetPath('D:\\out\\ep01.mp4', 'srt')
+  assert.equal(mismatch.ok, false)
+  assert.match(mismatch.ok ? '' : mismatch.message, /\.srt/)
+})
+
+test('shouldCloseExportAfterSave：仅成功关闭模态，失败留在模态内', () => {
+  assert.equal(shouldCloseExportAfterSave({ ok: true }), true)
+  assert.equal(shouldCloseExportAfterSave({ ok: false }), false)
 })

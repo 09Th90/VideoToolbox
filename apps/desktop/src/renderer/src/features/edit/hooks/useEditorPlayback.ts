@@ -22,8 +22,10 @@ export const SEEK_MERGE_MS = 33
 export const SEEK_GUARD_MS = 250
 /** step 后的瞬变忽略窗口：步进瞬间 daemon 可能回推旧 pause 状态。 */
 export const STEP_TRANSIENT_MS = 150
-/** load 受理后首帧兜底：duration/position 均未到时按兜底放行，播放头不自行前进。 */
-export const FIRST_FRAME_FALLBACK_MS = 400
+/** load 受理后等待首帧（loaded:true 且 positionMs>=0）的超时上限：超时落 failed，绝不伪造 ready。 */
+export const PLAYER_READY_TIMEOUT_MS = 15000
+/** 预览字幕挂载失败的相同文案上报节流窗口（防连续打字反复弹错）。 */
+export const SUB_PUSH_ERROR_THROTTLE_MS = 10000
 /** 预览字幕下推的合并窗口：cues/style 变更 260ms 合并一次。 */
 export const SUB_PUSH_DELAY_MS = 260
 
@@ -39,12 +41,9 @@ export function clampPlayerSpeed(rate: number): number {
   return (PLAYER_SPEEDS as readonly number[]).includes(candidate) ? candidate : 1
 }
 
-/** 首帧判定：真实 duration（>0）或非负 position 到达才算首帧；清零帧不算。 */
+/** 首帧判定：仅当明确归属当前媒体（loaded === true）且 positionMs >= 0 时算首帧；清零/过渡帧不算。 */
 export function firstFrameArrived(payload: PlayerStatePayload): boolean {
-  return (
-    (typeof payload.durationMs === 'number' && payload.durationMs > 0) ||
-    (typeof payload.positionMs === 'number' && payload.positionMs >= 0)
-  )
+  return payload.loaded === true && typeof payload.positionMs === 'number' && payload.positionMs >= 0
 }
 
 /** 防回跳：刚 seek 250ms 内且当前未播放，忽略迟到 position。 */
@@ -116,6 +115,7 @@ export function useEditorPlayback(options: UseEditorPlaybackOptions) {
   const [playerError, setPlayerError] = useState<string | null>(null)
   const [aspect, setAspect] = useState<number | null>(null)
   const [playerDurationMs, setPlayerDurationMs] = useState<number | null>(null)
+  const [danmakuDelayedInfo, setDanmakuDelayedInfo] = useState<{ count: number } | null>(null)
   const [speed, setSpeedState] = useState(1)
   // container-fps 来自播放器 state 帧；不可用（0/缺省）时帧步进退回 30fps。
   const [fps, setFps] = useState<number | null>(null)
@@ -127,6 +127,9 @@ export function useEditorPlayback(options: UseEditorPlaybackOptions) {
   const lastStepAtRef = useRef(0)
   /** 加载会话代际：换源 / 关闭时作废在途 load 异步结果。 */
   const sessionRef = useRef(0)
+  /** 当前已受理 load 的 daemon 媒体代际：非 null 时丢弃 gen 不一致的迟到帧。 */
+  const activeGenRef = useRef<number | null>(null)
+  const lastSubErrRef = useRef<{ text: string; at: number }>({ text: '', at: 0 })
   const seekTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const watchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -159,9 +162,18 @@ export function useEditorPlayback(options: UseEditorPlaybackOptions) {
    */
   const applyPlayerState = useCallback(
     (payload: PlayerStatePayload) => {
+      if (statusRef.current === 'idle' || statusRef.current === 'unavailable') return
+      if (
+        activeGenRef.current !== null &&
+        typeof payload.gen === 'number' &&
+        payload.gen !== activeGenRef.current
+      ) {
+        return
+      }
       const now = Date.now()
+      const isLoaded = payload.loaded !== false
 
-      if (payload.fps !== undefined) {
+      if (payload.fps !== undefined && isLoaded) {
         const value = payload.fps
         if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
           fpsRef.current = value
@@ -171,24 +183,24 @@ export function useEditorPlayback(options: UseEditorPlaybackOptions) {
           setFps(null)
         }
       }
-      if (payload.aspect !== undefined) {
+      if (payload.aspect !== undefined && isLoaded) {
         const value = payload.aspect
         setAspect(typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null)
       }
-      if (payload.durationMs !== undefined) {
+      if (payload.durationMs !== undefined && isLoaded) {
         const duration = payload.durationMs
         if (typeof duration === 'number' && Number.isFinite(duration) && duration >= 0) {
           setPlayerDurationMs(duration)
         }
       }
-      if (payload.pause !== undefined) {
+      if (payload.pause !== undefined && isLoaded) {
         if (!isStepTransient(now - lastStepAtRef.current)) {
           const nextPlaying = !payload.pause
           playingRef.current = nextPlaying
           setPlaying(nextPlaying)
         }
       }
-      if (payload.positionMs !== undefined) {
+      if (payload.positionMs !== undefined && isLoaded) {
         const ms = payload.positionMs
         if (typeof ms === 'number' && Number.isFinite(ms) && ms >= 0) {
           if (!isLatePosition({ sinceSeekMs: now - lastSeekAtRef.current, playing: playingRef.current })) {
@@ -218,6 +230,8 @@ export function useEditorPlayback(options: UseEditorPlaybackOptions) {
   }, [applyPlayerState])
 
   const resetPlayerSession = useCallback(() => {
+    activeGenRef.current = null
+    setDanmakuDelayedInfo(null)
     setStatus('idle')
     setError(null)
     playingRef.current = false
@@ -240,12 +254,16 @@ export function useEditorPlayback(options: UseEditorPlaybackOptions) {
    */
   useEffect(() => {
     if (!videoPath) {
+      sessionRef.current += 1
+      clearWatchdog()
       resetPlayerSession()
       return
     }
     const session = ++sessionRef.current
     const api = playerApiRef.current
     const controls = getPlayerControls()
+    activeGenRef.current = null
+    setDanmakuDelayedInfo(null)
     if (!api || !controls) {
       setStatus('unavailable')
       setError('当前宿主未暴露播放器桥（playerCommand / playerControls）；本地字幕编辑仍可用。')
@@ -266,14 +284,29 @@ export function useEditorPlayback(options: UseEditorPlaybackOptions) {
     setPositionMs(0)
     lastSeekAtRef.current = 0
     lastStepAtRef.current = 0
+    lastSubErrRef.current = { text: '', at: 0 }
 
     let cancelled = false
+    clearWatchdog()
+    watchdogRef.current = setTimeout(() => {
+      watchdogRef.current = null
+      if (cancelled || sessionRef.current !== session) return
+      if (statusRef.current === 'loading') {
+        clearWatchdog()
+        setStatus('failed')
+        const message = '视频加载超时，未收到首帧，请检查文件或解码器'
+        setError(message)
+        pushLog('edit', '[播放器] ' + message, 'err')
+      }
+    }, PLAYER_READY_TIMEOUT_MS)
+
     void (async () => {
       let result
       try {
         result = await api.playerCommand({ action: 'load', file: videoPath })
       } catch (error) {
         if (cancelled || sessionRef.current !== session) return
+        clearWatchdog()
         setStatus('failed')
         const message = '加载视频异常：' + (error instanceof Error ? error.message : String(error))
         setError(message)
@@ -282,21 +315,16 @@ export function useEditorPlayback(options: UseEditorPlaybackOptions) {
       }
       if (cancelled || sessionRef.current !== session) return
       if (!result.ok) {
+        clearWatchdog()
         const message = result.error?.message ?? '加载视频失败'
         setStatus('failed')
         setError(message)
         pushLog('edit', '[播放器] 加载失败：' + message, 'err')
         return
       }
-      // 首帧兜底：load 已受理但属性帧延迟时，400ms 后放行；播放头不会自行前进。
-      watchdogRef.current = setTimeout(() => {
-        watchdogRef.current = null
-        if (cancelled || sessionRef.current !== session) return
-        if (statusRef.current === 'loading') {
-          setStatus('ready')
-          pushLog('edit', '[播放器] 首帧属性延迟，按 400ms 兜底放行；播放头不会自行前进。', 'dim')
-        }
-      }, FIRST_FRAME_FALLBACK_MS)
+      if (typeof result.gen === 'number' && Number.isInteger(result.gen) && result.gen >= 0) {
+        activeGenRef.current = result.gen
+      }
     })()
 
     return () => {
@@ -335,9 +363,16 @@ export function useEditorPlayback(options: UseEditorPlaybackOptions) {
    * status 帧（ready）到了再挂一次。
    */
   useEffect(() => {
-    if (!videoPath) return
+    if (!videoPath || playerStatus !== 'ready') return
     const api = playerApiRef.current
     if (!api) return
+    const reportError = (raw: string): void => {
+      const text = raw || '未知错误'
+      const now = Date.now()
+      if (text === lastSubErrRef.current.text && now - lastSubErrRef.current.at < SUB_PUSH_ERROR_THROTTLE_MS) return
+      lastSubErrRef.current = { text, at: now }
+      pushLog('edit', '预览字幕挂载失败：' + text, 'warn')
+    }
     const timer = setTimeout(() => {
       const merged = previewCuesRef ? previewCuesRef.current : cuesRef.current
       const trackList = previewTracksRef ? previewTracksRef.current : []
@@ -350,23 +385,42 @@ export function useEditorPlayback(options: UseEditorPlaybackOptions) {
       const command = tracks.length
         ? { action: 'sub' as const, cues: merged, style: styleRef.current, tracks }
         : { action: 'sub' as const, cues: merged, style: styleRef.current }
-      void api.playerCommand(command).catch(() => {
-        /* 预览字幕失败不影响剪辑；不刷错误条，避免播放中抖动 */
-      })
+      void api.playerCommand(command).then(
+        (res) => {
+          if (!res.ok) {
+            reportError(res.error?.message ?? '下发失败')
+            return
+          }
+          if (res.attached === false) {
+            reportError(res.err || '字幕轨未挂载到当前视频')
+            return
+          }
+          lastSubErrRef.current = { text: '', at: 0 }
+          const delayed = typeof res.delayedCount === 'number' ? res.delayedCount : 0
+          setDanmakuDelayedInfo((prev) => {
+            const prevCount = prev?.count ?? 0
+            return prevCount === delayed ? prev : delayed > 0 ? { count: delayed } : null
+          })
+        },
+        (error: unknown) => {
+          reportError(error instanceof Error ? error.message : String(error))
+        }
+      )
     }, SUB_PUSH_DELAY_MS)
     return () => clearTimeout(timer)
   }, [
     videoPath,
+    playerStatus,
     cues,
     previewCues,
     previewTracks,
     style,
-    playerStatus,
     playerApiRef,
     cuesRef,
     previewCuesRef,
     previewTracksRef,
-    styleRef
+    styleRef,
+    pushLog
   ])
 
   return {
@@ -374,6 +428,7 @@ export function useEditorPlayback(options: UseEditorPlaybackOptions) {
     playerError,
     aspect,
     playerDurationMs,
+    danmakuDelayedInfo,
     speed,
     setSpeedState,
     fps,

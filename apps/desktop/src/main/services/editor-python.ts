@@ -29,6 +29,7 @@ import type {
   LogScope
 } from '../../shared/contracts/common'
 import type {
+  AssRenderStats,
   AssStyle,
   EditorCue,
   EditorLoadResult,
@@ -345,6 +346,10 @@ function parseTransformExtra(value: unknown): EditorTransformExtra | undefined {
     if (typeof rec.ass !== 'string' || rec.ass.length === 0) return undefined
     extra.ass = rec.ass
   }
+  if (rec.remaining !== undefined && rec.remaining !== null) {
+    if (!isNonNegativeInt(rec.remaining)) return undefined
+    extra.remaining = rec.remaining
+  }
   return Object.keys(extra).length > 0 ? extra : undefined
 }
 
@@ -354,7 +359,8 @@ function parseTransformExtra(value: unknown): EditorTransformExtra | undefined {
 
 export async function editorLoad(
   file: string,
-  deps: EditorAdapterDeps = {}
+  deps: EditorAdapterDeps = {},
+  kind?: 'subtitle' | 'danmaku'
 ): Promise<EditorLoadResult> {
   const trimmed = (file || '').trim()
   if (!trimmed) {
@@ -367,7 +373,11 @@ export async function editorLoad(
 
   deps.onLog?.(EDITOR_SCOPE, `[编辑] 打开字幕：${path.basename(trimmed)}`, 'dim')
 
-  const { envelope } = await invokeEditorService('editor.load', { file: trimmed }, deps)
+  const { envelope } = await invokeEditorService(
+    'editor.load',
+    kind !== undefined ? { file: trimmed, kind } : { file: trimmed },
+    deps
+  )
 
   if (!envelope.ok || !envelope.result) {
     reportEditorFailure(envelope, deps)
@@ -390,7 +400,21 @@ export async function editorLoad(
 
   const skipped = meta.skippedLines > 0 ? `（跳过 ${meta.skippedLines} 行）` : ''
   deps.onLog?.(EDITOR_SCOPE, `[完成] 载入 ${stats.nCues} 条${skipped}`, 'ok')
-  return { ok: true, status: 'ok', cues, meta, style, stats, error: null }
+  const loadKind = data.kind === 'subtitle' || data.kind === 'danmaku' ? data.kind : undefined
+  const warnings = Array.isArray(data.warnings)
+    ? data.warnings.filter((w): w is string => typeof w === 'string' && w.trim().length > 0)
+    : []
+  return {
+    ok: true,
+    status: 'ok',
+    cues,
+    meta,
+    style,
+    stats,
+    ...(loadKind ? { kind: loadKind } : {}),
+    ...(warnings.length > 0 ? { warnings } : {}),
+    error: null
+  }
 }
 
 /** 坏 result 的统一出口：不返回 DTO，只报 internal 失败。 */
@@ -413,6 +437,30 @@ function failureNoDto(
 /* ------------------------------------------------------------------ *
  * editor.save
  * ------------------------------------------------------------------ */
+
+function parseAssRenderStats(value: unknown): AssRenderStats | undefined {
+  if (value === null || value === undefined) return undefined
+  const rec = asRecord(value)
+  if (!rec) return undefined
+  if (
+    !isNonNegativeInt(rec.rendered) ||
+    !isNonNegativeInt(rec.total) ||
+    !isNonNegativeInt(rec.delayed) ||
+    !isNonNegativeInt(rec.lanes) ||
+    typeof rec.maxDelaySec !== 'number' ||
+    !Number.isFinite(rec.maxDelaySec) ||
+    rec.maxDelaySec < 0
+  ) {
+    return undefined
+  }
+  return {
+    rendered: rec.rendered,
+    total: rec.total,
+    delayed: rec.delayed,
+    lanes: rec.lanes,
+    maxDelaySec: rec.maxDelaySec
+  }
+}
 
 export async function editorSave(
   options: EditorSaveOptions,
@@ -466,6 +514,9 @@ export async function editorSave(
     speakerMode: options.speakerMode === 'split' ? 'split' : 'merged',
     persistStyle: options.persistStyle === true
   }
+  if (typeof options.persistStyleFor === 'string' && options.persistStyleFor.trim()) {
+    params.persistStyleFor = options.persistStyleFor.trim()
+  }
   if (options.style) params.style = options.style
   if (Array.isArray(options.tracks) && options.tracks.length > 0) {
     // export-ass 多轨：每条轨道的 cues 用自己的样式渲染（弹幕 / 字幕 / 多字幕轨独立）。
@@ -513,7 +564,20 @@ export async function editorSave(
     `[完成] 写出 ${files.length} 个文件${data.bakCreated === true ? '（已留 .bak）' : ''}`,
     'ok'
   )
-  return { ok: true, status: 'ok', files, bakCreated: data.bakCreated, error: null }
+  const encoding = data.encoding === 'utf-8' || data.encoding === 'utf-8-sig' ? data.encoding : undefined
+  const assStats = parseAssRenderStats(data.assStats)
+  if (data.assStats !== undefined && data.assStats !== null && !assStats) {
+    return failureNoDto(envelope, deps, '编辑服务返回的 assStats 不符合契约。')
+  }
+  return {
+    ok: true,
+    status: 'ok',
+    files,
+    bakCreated: data.bakCreated,
+    ...(encoding ? { encoding } : {}),
+    ...(assStats ? { assStats } : {}),
+    error: null
+  }
 }
 
 /* ------------------------------------------------------------------ *
@@ -570,6 +634,23 @@ export async function editorTransform(
   if (data.extra !== undefined && data.extra !== null && extra === undefined) {
     return failureNoDto(envelope, deps, '编辑服务返回的 extra 不符合契约（index / fixed / stats / ass）。')
   }
+  let indexMap: number[] | undefined
+  if (data.indexMap !== undefined && data.indexMap !== null) {
+    if (
+      !Array.isArray(data.indexMap) ||
+      data.indexMap.length !== options.cues.length ||
+      !data.indexMap.every(
+        (v) =>
+          typeof v === 'number' &&
+          Number.isInteger(v) &&
+          v >= -1 &&
+          (v === -1 || v < cues.length)
+      )
+    ) {
+      return failureNoDto(envelope, deps, '编辑服务返回的 indexMap 不符合契约。')
+    }
+    indexMap = data.indexMap as number[]
+  }
 
   deps.onLog?.(EDITOR_SCOPE, `[完成] ${data.label}${data.changed ? '' : '（未变更）'}`, data.changed ? 'ok' : 'dim')
   return {
@@ -579,6 +660,7 @@ export async function editorTransform(
     changed: data.changed,
     label: data.label,
     ...(extra ? { extra } : {}),
+    ...(indexMap ? { indexMap } : {}),
     error: null
   }
 }

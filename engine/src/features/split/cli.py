@@ -8,7 +8,8 @@ from features._cli import _emit, _say, common
 
 def cmd_split(args) -> int:
     params = {"file": args.file, "points": args.points, "durations": args.durations,
-              "mode": args.mode, "out": args.out, "verify": args.verify}
+              "mode": args.mode, "out": args.out, "verify": args.verify,
+              "with_companions": not args.no_companions}
     return _emit(args, dispatch("split", params, log=lambda m: _say(args, m)))
 
 
@@ -26,4 +27,6 @@ def setup_split(sub) -> None:
                    help="输出目录（默认 data\\agent_out\\<时间戳>\\<名>_split）")
     s.add_argument("--verify", default="quick", choices=["quick", "full"],
                    help="逐段校验强度：quick=片头片尾抽检（默认）；full=整段全解码")
+    s.add_argument("--no-companions", action="store_true",
+                   help="只切视频，不同步切分同目录同名的 .srt 字幕 / 弹幕 JSON")
     s.set_defaults(fn=cmd_split)

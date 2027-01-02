@@ -68,14 +68,15 @@ test('clampPlayerSpeed：只接受冻结集合 0.5/1/1.5/2，其余归一到 1',
   assert.equal(clampPlayerSpeed(Number.NaN), 1)
 })
 
-test('firstFrameArrived：duration>0 或非负 position 算首帧；清零帧不算', () => {
-  assert.equal(firstFrameArrived({ durationMs: 12000 }), true)
-  assert.equal(firstFrameArrived({ positionMs: 0 }), true)
-  assert.equal(firstFrameArrived({ positionMs: 500 }), true)
-  // daemon 换媒体先发的清零帧：duration=0 / position=-1，不得据此置 ready。
+test('firstFrameArrived：仅 loaded===true 且 positionMs>=0 算首帧；清零/过渡帧不算', () => {
+  assert.equal(firstFrameArrived({ loaded: true, positionMs: 0 }), true)
+  assert.equal(firstFrameArrived({ loaded: true, positionMs: 500 }), true)
+  // 未明确归属当前媒体（loaded 非 true）或清零帧（duration=0 / position<0）不得据此置 ready。
+  assert.equal(firstFrameArrived({ durationMs: 12000 }), false)
+  assert.equal(firstFrameArrived({ positionMs: 0 }), false)
+  assert.equal(firstFrameArrived({ loaded: true, positionMs: -1 }), false)
   assert.equal(firstFrameArrived({ durationMs: 0 }), false)
-  assert.equal(firstFrameArrived({ positionMs: -1 }), false)
-  assert.equal(firstFrameArrived({ fps: 30 }), false)
+  assert.equal(firstFrameArrived({ loaded: false, positionMs: 100 }), false)
   assert.equal(firstFrameArrived({}), false)
 })
 

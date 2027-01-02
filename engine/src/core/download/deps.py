@@ -311,11 +311,25 @@ def ensure_ytdlp():
         return YTDLP_PATH
 
 
-def ensure_ffmpeg():
-    """返回 (ffmpeg, ffprobe) 路径；优先 tools 目录，其次系统 PATH，最后自动下载。"""
+def ensure_ffmpeg(allow_download=True):
+    """返回 (ffmpeg, ffprobe) 路径；优先 tools 目录，其次环境变量与系统 PATH。
+
+    allow_download=True（默认，兼容既有调用方）：都找不到时联网下载。
+    allow_download=False：纯本地查找，找不到立即抛 RuntimeError，绝不联网下载
+    （编辑页波形提取等交互功能使用，避免用户打开面板即被触发 170MB 外网下载）。
+    """
+    env_ff = os.environ.get("VT_FFMPEG_PATH") or os.environ.get("FFMPEG_PATH")
+    env_fp = os.environ.get("FFPROBE_PATH")
     if (os.path.isfile(FFMPEG_PATH) and os.path.getsize(FFMPEG_PATH) >= _MIN_FFMPEG_SIZE
             and os.path.isfile(FFPROBE_PATH) and os.path.getsize(FFPROBE_PATH) >= _MIN_FFMPEG_SIZE):
         return FFMPEG_PATH, FFPROBE_PATH
+    if env_ff and os.path.isfile(env_ff) and os.path.getsize(env_ff) > 0:
+        # ffprobe 与 ffmpeg 同目录同名前缀时优先采用
+        cand_fp = os.path.join(os.path.dirname(env_ff), "ffprobe.exe")
+        if env_fp and os.path.isfile(env_fp):
+            return env_ff, env_fp
+        if os.path.isfile(cand_fp):
+            return env_ff, cand_fp
     with _BOOTSTRAP_LOCK:
         if (os.path.isfile(FFMPEG_PATH) and os.path.getsize(FFMPEG_PATH) >= _MIN_FFMPEG_SIZE
                 and os.path.isfile(FFPROBE_PATH) and os.path.getsize(FFPROBE_PATH) >= _MIN_FFMPEG_SIZE):
@@ -324,6 +338,11 @@ def ensure_ffmpeg():
         sys_fp = shutil.which("ffprobe")
         if sys_ff and sys_fp:
             return sys_ff, sys_fp
+        if not allow_download:
+            raise RuntimeError(
+                "未找到本机 ffmpeg/ffprobe（已查随包 tools、VT_FFMPEG_PATH、PATH；"
+                "离线模式不会自动从外网下载），请检查程序组件是否完整。"
+            )
         os.makedirs(TOOLS_DIR, exist_ok=True)
         zip_path = os.path.join(TOOLS_DIR, "ffmpeg.zip")
         try:

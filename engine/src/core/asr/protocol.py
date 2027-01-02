@@ -1685,19 +1685,38 @@ def _asr_dashscope_native_submit(asr_obj, depth=0):
                                   ASR_INLINE_AUDIO_MAX_RAW)
     fmt = _asr_audio_format(blob)
     rate = _asr_wav_sample_rate(blob) or 16000
+    # 日语特调只在 language=ja 时生效：其它语种请求体保持原样。
+    try:
+        from features.transcribe import asr_tuning  # noqa: PLC0415
+        japanese = asr_tuning.is_japanese(getattr(asr_obj, "language", ""))
+    except Exception:  # noqa: BLE001
+        asr_tuning = None
+        japanese = False
     content = [{"type": "input_audio",
                 "input_audio": {"data": "data:audio/%s;base64,%s"
                                         % (fmt, base64.b64encode(blob).decode("ascii"))}}]
+    messages = []
+    if japanese:
+        # 原生端点不认 chat_audio 风格的 text 消息；上下文要放在音频前的
+        # 独立 user/input_text 消息里（官方「上下文增强」，最多 400 字符）。
+        ctx = asr_tuning.japanese_cloud_context(getattr(asr_obj, "prompt", ""))
+        if ctx:
+            messages.append({"role": "user",
+                             "content": [{"type": "input_text", "text": ctx}]})
+    messages.append({"role": "user", "content": content})
     params = {"format": fmt}
     if fmt == "wav":
         params["sample_rate"] = str(rate)
+    if japanese:
+        # 指定日语语种，提升日语识别准确率（官方 language_hints 取值 ja）
+        params["language_hints"] = ["ja"]
     if _asr_diarize_on(asr_obj):
         # 说话人分离：**仅 qwen-audio-3.1-asr-flash 支持**（官方文档标注）。
         # 3.0 / fun-asr-flash 上带这个参数会被拒或忽略——所以脚本只在用户
         # 主动开了开关时才下传，不开就与 v1.15.7 完全一致。
         params["speaker_diarization_enabled"] = True
     body = {"model": asr_obj.model,
-            "input": {"messages": [{"role": "user", "content": content}]},
+            "input": {"messages": messages},
             "parameters": params}
     # 600s 是旧值：一个挂死请求会拖满 10 分钟并最终把整条任务判失败
     # （2026-12-12 CLI 实测）。调用方可在 asr_obj 上注入 request_timeout；
@@ -1732,7 +1751,8 @@ def _asr_dashscope_native_submit(asr_obj, depth=0):
                         base_url=getattr(asr_obj, "base_url", ""),
                         model=asr_obj.model, api_key=asr_obj.api_key,
                         language=getattr(asr_obj, "language", ""),
-                        prompt="", diarize=getattr(asr_obj, "diarize", None),
+                        prompt=(getattr(asr_obj, "prompt", "") if japanese else ""),
+                        diarize=getattr(asr_obj, "diarize", None),
                         file_binary=hb)
                     parts.append(_asr_native_text(
                         _asr_dashscope_native_submit(sub, depth + 1)))

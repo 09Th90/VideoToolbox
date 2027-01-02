@@ -19,6 +19,7 @@
 """
 import copy
 import re
+from bisect import bisect_left
 from dataclasses import dataclass, field
 
 # =============================================================
@@ -291,7 +292,9 @@ class SubtitleDoc:
         """
         blocks = []
         for idx, c in enumerate(self.cues, 1):
-            body = speaker_prefix(getattr(c, "speaker", "")) + (c.text or "")
+            spk_label = str(getattr(c, "speaker", "") or "").strip()
+            prefix = speaker_prefix(spk_label)
+            body = prefix + (c.text or "")
             blocks.append("%d\n%s --> %s\n%s" % (
                 idx, ms_to_srt(c.start), ms_to_srt(c.end), body))
         body = "\n\n".join(blocks)
@@ -402,12 +405,18 @@ def shift_cues(cues, indices, delta_ms, keep_order=True):
 
 
 def shift_all(cues, delta_ms):
-    """整轨平移，等价于全部选中。"""
-    return shift_cues(cues, list(range(len(cues))), delta_ms, keep_order=False)
+    """整轨平移，等价于全部选中；结束后维持按 (start, end) 稳定排序。"""
+    delta = shift_cues(cues, list(range(len(cues))), delta_ms, keep_order=False)
+    sort_cues(cues)
+    return delta
 
 
 def set_boundary(cues, index, which, ms):
-    """设置第 index 条的起点或终点（`which` 取 'start'/'end'）。"""
+    """设置第 index 条的起点或终点（`which` 取 'start'/'end'）。
+
+    修改后统一按 (start, end) 稳定排序，维持 cues 起点升序不变式
+    （原实现不排序，跨邻居拖动后数组乱序导致二分定位与绘制 break 错位）。
+    """
     if not (0 <= index < len(cues)):
         return False
     c = cues[index]
@@ -420,6 +429,7 @@ def set_boundary(cues, index, which, ms):
         if ms <= c.start:
             ms = c.start + MIN_DURATION_MS
         c.end = ms
+    sort_cues(cues)
     return True
 
 
@@ -436,11 +446,12 @@ def split_cue(cues, index, at_ms, min_dur=MIN_DURATION_MS):
     tail = Cue(at_ms, c.end, c.text, c.speaker)
     c.end = at_ms
     cues.insert(index + 1, tail)
+    sort_cues(cues)
     return True
 
 
 def merge_cues(cues, indices, sep=" "):
-    """合并若干条为一条（取并集范围，文本用 sep 连接）；返回新下标。"""
+    """合并若干条为一条（取并集范围，文本用 sep 连接）；返回排序后的新下标。"""
     idxs = sorted(set(i for i in indices if 0 <= i < len(cues)))
     if len(idxs) < 2:
         return idxs[0] if idxs else -1
@@ -454,8 +465,11 @@ def merge_cues(cues, indices, sep=" "):
     spk = _spks.pop() if len(_spks) == 1 else ""
     for i in reversed(idxs):
         del cues[i]
-    cues.insert(idxs[0], Cue(start, end, text, spk))
-    return idxs[0]
+    merged = Cue(start, end, text, spk)
+    cues.insert(idxs[0], merged)
+    sort_cues(cues)
+    # 不连续选中时中间夹带的未合并条目排序后可能位于合并条之前，须返回真实位置
+    return next((i for i, item in enumerate(cues) if item is merged), idxs[0])
 
 
 def delete_cues(cues, indices):
@@ -463,11 +477,12 @@ def delete_cues(cues, indices):
     idxs = sorted(set(i for i in indices if 0 <= i < len(cues)), reverse=True)
     for i in idxs:
         del cues[i]
+    sort_cues(cues)
     return len(idxs)
 
 
 def insert_cue(cues, at_ms, duration_ms=1500, text=""):
-    """在 at_ms 插入一条空白字幕；返回新下标。"""
+    """在 at_ms 插入一条空白字幕；返回排序后的新下标。"""
     at_ms = max(0, int(at_ms))
     cue = Cue(at_ms, at_ms + max(MIN_DURATION_MS, int(duration_ms)), text)
     pos = len(cues)
@@ -476,7 +491,8 @@ def insert_cue(cues, at_ms, duration_ms=1500, text=""):
             pos = i
             break
     cues.insert(pos, cue)
-    return pos
+    sort_cues(cues)
+    return next((i for i, item in enumerate(cues) if item is cue), pos)
 
 
 def sort_cues(cues):
@@ -485,14 +501,22 @@ def sort_cues(cues):
 
 
 def fix_overlaps(cues, gap_ms=1):
-    """消除相邻重叠：把前一条的终点截到后一条起点之前。返回修正条数。"""
+    """消除重叠：在保留最短时长 40ms 的前提下截短前条终点。返回真实修复条数。
+
+    不挪动后一条起点（不改变其入场时机）；当两条起点间距连 MIN_DURATION_MS
+    都不足（如 (0,5000) 与 (30,6000)），不再把后条推晚去「假装修好」，而是
+    保留原样留给用户错开（剩余重叠由服务的 stats 与 remaining 如实报告）。
+    """
+    sort_cues(cues)
     fixed = 0
+    gap = max(0, int(gap_ms))
     for a, b in zip(cues, cues[1:]):
-        if a.end > b.start:
-            new_end = max(a.start + MIN_DURATION_MS, b.start - gap_ms)
-            if new_end < a.end:
-                a.end = new_end
-                fixed += 1
+        if a.end <= b.start:
+            continue
+        candidate = b.start - gap
+        if candidate >= a.start + MIN_DURATION_MS and candidate < a.end:
+            a.end = candidate
+            fixed += 1
     return fixed
 
 
@@ -503,6 +527,7 @@ def clamp_zero_length(cues, min_dur=MIN_DURATION_MS):
         if c.end - c.start < min_dur:
             c.end = c.start + min_dur
             fixed += 1
+    sort_cues(cues)
     return fixed
 
 
@@ -516,15 +541,49 @@ def renumber(cues):
     return len(cues)
 
 
+def count_overlapping_cues(cues):
+    """参与任意时间重叠的 cue 条数（非仅相邻对）。
+
+    把每条 cue 按起点升序排列后，若 cue i 与后面的 cue 重叠（start < end_i
+    的后续区间），它与这些下标连续区间 (i, hi[i]) 内的所有 cue 都存在交集；
+    用差分数组标记每个下标是否被「更早起点且与它重叠」的条目覆盖，再并上
+    「自己是否覆盖更晚起点条目」，精确统计所有重叠参与者。O(n log n)。
+    零长/倒挂按 max(start, end) 计有效终点，避免负区间误判。
+    """
+    pairs = sorted((int(c.start), max(int(c.start), int(c.end))) for c in cues)
+    n = len(pairs)
+    if n < 2:
+        return 0
+    starts = [p[0] for p in pairs]
+    diff = [0] * (n + 1)
+    marks = [False] * n
+    for i in range(n):
+        hi = bisect_left(starts, pairs[i][1])  # 第一个 start >= end_i 的下标（严格小于才算重叠）
+        if hi > i + 1:
+            diff[i + 1] += 1
+            diff[hi] -= 1
+            marks[i] = True
+    covered = 0
+    for i in range(n):
+        covered += diff[i]
+        if covered > 0:
+            marks[i] = True
+    return sum(1 for m in marks if m)
+
+
 def stats(cues):
-    """汇总统计，供界面状态栏显示。"""
+    """汇总统计，供界面状态栏显示。
+
+    overlaps：存在任意时间重叠的 cue 条数（与前端 model.ts countOverlaps 同口径）；
+    zero：时长低于 MIN_DURATION_MS(40ms) 的 cue 条数（与前端 tooShort 同口径）。
+    """
     if not cues:
         return {"count": 0, "chars": 0, "duration": 0, "overlaps": 0, "zero": 0}
     return {
         "count": len(cues),
         "chars": sum(len(c.text) for c in cues),
         "duration": max(c.end for c in cues) - min(c.start for c in cues),
-        "overlaps": sum(1 for a, b in zip(cues, cues[1:]) if a.end > b.start),
+        "overlaps": count_overlapping_cues(cues),
         "zero": sum(1 for c in cues if c.end - c.start < MIN_DURATION_MS),
     }
 
@@ -670,10 +729,18 @@ def split_speaker_prefix(text):
     return "说话人" + m.group(1), t[m.end():]
 
 
+_SPEAKER_LABEL_RE = re.compile(r"^说话人\s*(\d+)$")
+
+
 def speaker_prefix(label):
-    """`说话人2` -> `[说话人2] `（写回 SRT / 正文用）；空标签返回空串。"""
-    lab = str(label or "").strip()
-    return "[%s] " % lab if lab else ""
+    """`说话人2` -> `[说话人2] `（写回 SRT / 正文用）；非 `说话人N` 标签返回空串。
+
+    仅 `说话人N` 形态与 `split_speaker_prefix` 严格对称；弹幕 `弹幕`/`SuperChat`
+    等布局标签或自由文本标签不写入 SRT 正文前缀，避免另存为 SRT 后污染正文
+    （重开无法剥离而留在台词里）。
+    """
+    m = _SPEAKER_LABEL_RE.match(str(label or "").strip())
+    return "[说话人%s] " % m.group(1) if m else ""
 
 
 def cue_speakers(cues):
@@ -996,13 +1063,12 @@ def _ass_danmaku_styles(st):
     return dm_st, sc_st
 
 
-def render_ass_tracks(tracks, play_res=ASS_PLAY_RES):
-    """多轨渲染：每条轨道（cues + 自己的 style）生成独立 ASS Style。
+def render_ass_tracks_ex(tracks, play_res=ASS_PLAY_RES):
+    """多轨渲染并返回 (ASS 文本, 弹幕调度统计)。详见 render_ass_tracks。
 
-    `tracks` 为 [{"cues": [Cue, ...], "style": dict | None}, ...]。
-    单轨时 Style 命名与旧版逐字一致（Default / Spk1 / Danmaku / SuperChat）；
-    多轨时按轨道加前缀（T1 / T1Spk1 / T1Danmaku / T1SuperChat、T2 ...），
-    让弹幕与字幕、字幕与字幕各自按自己的样式渲染，互不覆盖。
+    统计字段：total（非空普通弹幕输入条数）、rendered（实际写入 Dialogue 的普通
+    弹幕条数，恒等于 total，绝不静默丢弃）、delayed（入场顺延超过 3s 阈值的条数）、
+    lanes（采用的弹幕泳道数）、maxDelaySec（最大入场顺延秒数）。
     """
     lanes = []
     for item in (tracks or []):
@@ -1110,8 +1176,6 @@ def render_ass_tracks(tracks, play_res=ASS_PLAY_RES):
         speed = 240.0
         gap = 56.0
         max_delay = 3.0
-        lane_free = [0.0] * num_lanes
-        super_free = [0.0] * 2
         # 弹幕模式下禁用自动换行（WrapStyle: 2），避免滚动途中因像素宽差突然折行跳变
         for idx, hdr in enumerate(lines):
             if hdr == "WrapStyle: 0":
@@ -1151,8 +1215,10 @@ def render_ass_tracks(tracks, play_res=ASS_PLAY_RES):
         num_lanes = 1
         lane_h = 46
         scroll_top = 24
-        lane_free = [0.0]
-        super_free = [0.0] * 2
+        bottom_reserved = 120
+        speed = 240.0
+        gap = 56.0
+        max_delay = 3.0
 
     events = []
     seq = 0
@@ -1170,9 +1236,12 @@ def render_ass_tracks(tracks, play_res=ASS_PLAY_RES):
     if multi:
         events.sort(key=lambda e: (e[0], e[1]))
 
-    for _, __, li, c, body, raw_c_text in events:
-        lane = lanes[li]
-        st = lane["st"]
+    # SuperChat 两条独立泳道与滚动弹幕 lane_free 无关，预先按相同顺序计算，
+    # 保证无论 Pass 1 还是弹性扩容 Pass 2，SuperChat 的位置与旧版逐字一致。
+    super_free = [0.0] * 2
+    super_pos = {}
+    for ev_idx, ev in enumerate(events):
+        li, c = ev[2], ev[3]
         spk = str(getattr(c, "speaker", "") or "").strip()
         if dm_lanes and spk == "SuperChat":
             t0 = max(0.0, float(c.start) / 1000.0)
@@ -1180,21 +1249,78 @@ def render_ass_tracks(tracks, play_res=ASS_PLAY_RES):
             st_sec = max(t0, super_free[super_lane])
             dur = 6.0
             super_free[super_lane] = st_sec + dur + 0.4
+            super_pos[ev_idx] = (st_sec, dur, super_lane)
+
+    dm_indices = [
+        i for i, ev in enumerate(events)
+        if dm_lanes and str(getattr(ev[3], "speaker", "") or "").strip() == "弹幕"
+    ]
+
+    def _schedule_danmaku(n_lanes):
+        lane_free = [0.0] * n_lanes
+        placements = {}
+        delayed = 0
+        max_wait = 0.0
+        for i in dm_indices:
+            c = events[i][3]
+            raw_c_text = events[i][5]
+            dm_font = lanes[events[i][2]]["dm_font"]
+            t0 = max(0.0, float(c.start) / 1000.0)
+            width = max(60.0, min(1280.0, _est_width(raw_c_text, dm_font)))
+            lane_idx = min(range(n_lanes), key=lambda k: lane_free[k])
+            st_sec = max(t0, lane_free[lane_idx])
+            wait = st_sec - t0
+            if wait > max_delay:
+                delayed += 1
+                if wait > max_wait:
+                    max_wait = wait
+            dur = (float(w) + width) / speed
+            lane_free[lane_idx] = st_sec + (width + gap) / speed
+            # 弹性顺延：绝不丢弃任何弹幕，超出 3s 仅计入统计供界面提示
+            placements[i] = (st_sec, dur, lane_idx, width)
+        return placements, delayed, max_wait
+
+    used_lane_h = lane_h
+    stats_out = {"rendered": 0, "total": 0, "delayed": 0, "lanes": 0, "maxDelaySec": 0.0}
+    dm_placements = {}
+    if dm_indices:
+        p1, d1, m1 = _schedule_danmaku(num_lanes)
+        used_lanes = num_lanes
+        chosen = (p1, d1, m1)
+        if d1 > 0:
+            # Pass 1 触发 3s 上限时才做弹性紧凑扩容：收紧行高但不压到文字叠字，
+            # 在可用画布高度内尽可能扩容泳道，优先同屏；仍放不下的顺延不丢。
+            min_safe_lane_h = max(line_h + 8, line_h * min(max_lines, 2) + 6)
+            lane_h_compact = min(lane_h, max(min_safe_lane_h, int(lane_h * 0.78)))
+            usable_h = max(1, int(h) - bottom_reserved - scroll_top)
+            num_lanes_compact = max(num_lanes, usable_h // lane_h_compact)
+            p2, d2, m2 = _schedule_danmaku(num_lanes_compact)
+            if (d2, m2) <= (d1, m1):
+                chosen = (p2, d2, m2)
+                used_lanes, used_lane_h = num_lanes_compact, lane_h_compact
+        dm_placements = chosen[0]
+        stats_out = {
+            "rendered": len(dm_placements),
+            "total": len(dm_indices),
+            "delayed": int(chosen[1]),
+            "lanes": int(used_lanes),
+            "maxDelaySec": round(float(chosen[2]), 2),
+        }
+
+    for ev_idx, (_, __, li, c, body, raw_c_text) in enumerate(events):
+        lane = lanes[li]
+        st = lane["st"]
+        spk = str(getattr(c, "speaker", "") or "").strip()
+        if ev_idx in super_pos:
+            st_sec, dur, super_lane = super_pos[ev_idx]
             y = 18 + super_lane * (lane["dm_font"] * 2 + 16)
             lines.append("Dialogue: 1,%s,%s,%s,%s,0,0,0,,{\\an8\\pos(%.0f,%d)}%s" % (
                 ms_to_ass(int(st_sec * 1000)), ms_to_ass(int((st_sec + dur) * 1000)),
                 lane["sc_name"], spk, float(w) / 2.0, y, body))
             continue
-        if dm_lanes and spk == "弹幕":
-            t0 = max(0.0, float(c.start) / 1000.0)
-            width = max(60.0, min(1280.0, _est_width(raw_c_text, lane["dm_font"])))
-            lane_idx = min(range(num_lanes), key=lambda i: lane_free[i])
-            st_sec = max(t0, lane_free[lane_idx])
-            if st_sec - t0 > max_delay:
-                continue
-            dur = (float(w) + width) / speed
-            lane_free[lane_idx] = st_sec + (width + gap) / speed
-            y = scroll_top + lane_idx * lane_h
+        if ev_idx in dm_placements:
+            st_sec, dur, lane_idx, width = dm_placements[ev_idx]
+            y = scroll_top + lane_idx * used_lane_h
             lines.append("Dialogue: 0,%s,%s,%s,%s,0,0,0,,{\\an7\\blur0.4\\move(%.1f,%d,%.1f,%d)}%s" % (
                 ms_to_ass(int(round(st_sec * 1000))), ms_to_ass(int(round((st_sec + dur) * 1000))),
                 lane["dm_name"], spk, float(w), y, -width, y,
@@ -1210,7 +1336,19 @@ def render_ass_tracks(tracks, play_res=ASS_PLAY_RES):
             ms_to_ass(c.start), ms_to_ass(c.end),
             lane["spk_names"].get(spk, lane["default_name"]), spk, prefix, body))
     lines.append("")
-    return "\n".join(lines)
+    return "\n".join(lines), stats_out
+
+
+def render_ass_tracks(tracks, play_res=ASS_PLAY_RES):
+    """多轨渲染：每条轨道（cues + 自己的 style）生成独立 ASS Style。
+
+    `tracks` 为 [{"cues": [Cue, ...], "style": dict | None}, ...]。
+    单轨时 Style 命名与旧版逐字一致（Default / Spk1 / Danmaku / SuperChat）；
+    多轨时按轨道加前缀（T1 / T1Spk1 / T1Danmaku / T1SuperChat、T2 ...），
+    让弹幕与字幕、字幕与字幕各自按自己的样式渲染，互不覆盖。
+    弹幕采用弹性泳道 + 顺延排队，绝不静默丢弃（统计见 render_ass_tracks_ex）。
+    """
+    return render_ass_tracks_ex(tracks, play_res)[0]
 
 
 def render_ass(cues, style=None, play_res=ASS_PLAY_RES):

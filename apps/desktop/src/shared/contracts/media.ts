@@ -12,7 +12,7 @@ export interface PickMediaOptions {
   title?: string
   defaultPath?: string
   /** media（默认）= 视频/音频/字幕；image = 仅图片（界面背景用）；danmaku = 仅弹幕 JSON（.json/.jsonl）。 */
-  kind?: 'media' | 'image' | 'danmaku'
+  kind?: 'media' | 'image' | 'danmaku' | 'video' | 'audio' | 'subtitle'
 }
 
 /**
@@ -24,9 +24,9 @@ export interface PickMediaResult {
   canceled?: boolean
   path?: string
   name?: string
-  kind?: MediaFileKind
+  kind?: MediaFileKind | 'danmaku'
   error?: string
-  code?: 'dialog-failed'
+  code?: 'dialog-failed' | 'kind-mismatch'
 }
 
 /** 另存为对话框过滤器：name 非空，extensions 不带前导点。 */
@@ -190,6 +190,8 @@ export interface SplitRunOptions {
   mode?: 'copy' | 'auto' | 'encode'
   verify?: 'quick' | 'full'
   out?: string | null
+  /** 同步切分同目录同名的附带字幕（.srt）与弹幕（序号式 JSON / 标准化 JSONL）；缺省 true。 */
+  withCompanions?: boolean
   timeoutMs?: number
   /** 统一 JobManager 的 jobId：Python 回退据此轮询 cancel.request 控制文件取消。 */
   jobId?: string
@@ -319,6 +321,25 @@ export interface SplitFailureDto {
   error: string
 }
 
+/**
+ * 附带文件同步切分产物：某段视频对应的同名字幕 / 弹幕。
+ * 段外内容已删去、时间轴整体前移到该段起点 00:00:00、序号从 1 重排；
+ * kept + dropped = 源条目总数，clamped 为跨段边界被截到段边界的保留条目数。
+ */
+export interface SplitCompanionDto {
+  /** 对应视频段序号（SplitOutputDto.index）。 */
+  index: number
+  kind: 'subtitle' | 'danmaku'
+  /** 源附带文件绝对路径。 */
+  source: string
+  /** 该段产出的附带文件绝对路径。 */
+  path: string
+  kept: number
+  dropped: number
+  clamped: number
+  size: number
+}
+
 export interface SplitResultDto {
   source: string
   outDir: string
@@ -327,6 +348,8 @@ export interface SplitResultDto {
   outputs: SplitOutputDto[]
   warnings: string[]
   failed: SplitFailureDto[]
+  /** 附带字幕 / 弹幕产出（未开启或未发现同名字幕弹幕时为空数组）。 */
+  companions?: SplitCompanionDto[]
 }
 
 export type SplitRunResult =

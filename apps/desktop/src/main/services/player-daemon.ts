@@ -565,7 +565,7 @@ export class PlayerDaemonService {
       this.supervisor.completeReady()
       return
     }
-    this.deps.onEvent?.(statePayloadOf(frame))
+    this.deps.onEvent?.(withFrameMeta(statePayloadOf(frame), frame))
   }
 
   /* ---------------- 请求 / 响应关联（照 electron-s3.js waiters 口径） ---------------- */
@@ -600,7 +600,22 @@ export class PlayerDaemonService {
           false
         )
       }
-      return { ok: true, status: 'ok', error: null }
+      const out: PlayerCommandResult = { ok: true, status: 'ok', error: null }
+      const v = resp.value
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        const rec = v as Record<string, unknown>
+        if (typeof rec.gen === 'number' && Number.isInteger(rec.gen) && rec.gen >= 0) out.gen = rec.gen
+        if (typeof rec.attached === 'boolean') out.attached = rec.attached
+        if (typeof rec.delayedCount === 'number' && Number.isFinite(rec.delayedCount)) {
+          out.delayedCount = Math.max(0, Math.round(rec.delayedCount))
+        }
+        if (typeof rec.renderedCount === 'number' && Number.isFinite(rec.renderedCount)) {
+          out.renderedCount = Math.max(0, Math.round(rec.renderedCount))
+        }
+        if (typeof rec.nCues === 'number' && Number.isInteger(rec.nCues)) out.nCues = rec.nCues
+        if (typeof rec.err === 'string' && rec.err.trim()) out.err = rec.err
+      }
+      return out
     } catch (error) {
       return this.commandErrorResult(error)
     }
@@ -775,4 +790,11 @@ export function resetPlayerDaemonForTest(): void {
 /** player:command handler 的便捷入口。 */
 export function playerCommand(action: PlayerCommandAction): Promise<PlayerCommandResult> {
   return getPlayerDaemon().command(action)
+}
+
+function withFrameMeta(payload: PlayerStatePayload, frame: PlayerDaemonEventFrame): PlayerStatePayload {
+  const out: PlayerStatePayload = { ...payload }
+  if (frame.gen !== undefined) out.gen = frame.gen
+  if (frame.loaded !== undefined) out.loaded = frame.loaded
+  return out
 }

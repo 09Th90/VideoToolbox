@@ -76,6 +76,39 @@
 .sp-ok { color: var(--state-ok); }
 .sp-err { color: var(--state-err); }
 
+.sp-comp-cell { color: var(--text-dim); white-space: nowrap; font-size: 12px; }
+
+.sp-companions {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.sp-companions ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.sp-companions li {
+  line-height: 1.6;
+  word-break: break-all;
+}
+
+.sp-comp-part {
+  color: var(--text);
+  margin-right: 6px;
+}
+
+.sp-comp-kind {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  color: var(--text-dim);
+  background: color-mix(in srgb, var(--text-dim) 14%, transparent);
+}
+
 .sp-failed,
 .sp-warnings {
   margin-top: 4px;

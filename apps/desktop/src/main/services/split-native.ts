@@ -6,7 +6,8 @@
  * - `features/split/video_split.py`：probe_media / verify_segment / split_video
  *   （copy→mkv 兜底→encode 的尝试顺序、逐段校验、失败段删除且不进 outputs）；
  * - `features/_media_service.py:_op_split_run`：错误映射（not-found / unreadable /
- *   invalid-request / split-failed / partial）、默认输出目录、DTO 组装。
+ *   invalid-request / split-failed / partial）、默认输出目录（素材所在目录
+ *   `<stem>_split`）、DTO 组装。
  *
  * 纯函数在 split-core.ts；本文件只负责 ffprobe/ffmpeg 进程、文件落盘与回调。
  * 日志 scope 固定 `download`（ADR D11），进度 label 形如「切片 NN%」。
@@ -14,7 +15,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawn, type ChildProcess } from 'node:child_process'
-import * as electron from 'electron'
 
 import {
   SplitInputError,
@@ -30,12 +30,14 @@ import {
 } from './split-core'
 import { resolveFfmpeg, resolveFfprobe } from './ffmpeg'
 import { killProcessTree } from './python-cli'
+import { loadCompanionSources, sliceCompanionsForSegment } from './split-companions'
 import type {
   LogLevel,
   LogScope
 } from '../../shared/contracts/common'
 import type {
   MediaServiceError,
+  SplitCompanionDto,
   SplitFailureDto,
   SplitOutputDto,
   SplitResultDto,
@@ -52,40 +54,10 @@ export interface SplitNativeDeps {
   ffmpeg?: string
   /** 覆盖 ffprobe 路径（测试注入）。 */
   ffprobe?: string
-  /** 覆盖数据根（默认 VT_DATA_ROOT > data_dir.txt > 程序根）。 */
-  dataRoot?: string
 }
 
 const MEDIA_SCOPE: LogScope = 'download'
 const LOG_LEVELS = new Set(['dim', 'info', 'ok', 'warn', 'err'])
-
-function appRoot(): string {
-  try {
-    const app = electron.app as unknown as { getAppPath?: () => string } | undefined
-    const p = app?.getAppPath?.()
-    if (p) return p
-  } catch {
-    /* 非 Electron */
-  }
-  return process.cwd()
-}
-
-/** 与 Python `_data_root` 同口径：VT_DATA_ROOT > data_dir.txt > 程序根。 */
-function resolveDataRoot(deps: SplitNativeDeps): string {
-  if (deps.dataRoot) return path.resolve(deps.dataRoot)
-  const env = (process.env.VT_DATA_ROOT || '').trim().replace(/^"|"$/g, '')
-  if (env) return path.resolve(env)
-  const pointer = path.join(appRoot(), 'data_dir.txt')
-  try {
-    if (fs.existsSync(pointer)) {
-      const v = fs.readFileSync(pointer, 'utf8').replace(/^\uFEFF/, '').trim().replace(/^"|"$/g, '')
-      if (v) return path.resolve(v)
-    }
-  } catch {
-    /* 读不到指针文件就回退程序根 */
-  }
-  return appRoot()
-}
 
 function normalizeLevel(level: string | undefined): LogLevel {
   return level && LOG_LEVELS.has(level) ? (level as LogLevel) : 'info'
@@ -519,6 +491,7 @@ export async function runSplitNative(
   const mode: 'copy' | 'auto' | 'encode' =
     options.mode === 'copy' || options.mode === 'encode' ? options.mode : 'auto'
   const verifyFull = options.verify === 'full'
+  const withCompanions = options.withCompanions !== false
 
   const ffmpeg = deps.ffmpeg || resolveFfmpeg()
   const ffprobe = deps.ffprobe || resolveFfprobe()
@@ -561,7 +534,7 @@ export async function runSplitNative(
   const stem = path.basename(src, path.extname(src))
   const outDir = options.out
     ? path.resolve(options.out)
-    : path.join(resolveDataRoot(deps), 'data', 'agent_out', `${stem}_split`)
+    : path.join(path.dirname(src), `${stem}_split`)
   fs.mkdirSync(outDir, { recursive: true })
 
   log(deps, `片长 ${hms(info.duration)}，${plan.segments.length} 段，模式 ${mode}`, 'info')
@@ -590,8 +563,31 @@ export async function runSplitNative(
   const outputs: SplitOutputDto[] = []
   const failed: SplitFailureDto[] = []
   const warnings: string[] = []
+  const companions: SplitCompanionDto[] = []
   const n = plan.segments.length
   let tried: string[] = []
+
+  // 附带字幕 / 弹幕：同目录下与源视频同名的 .srt 与弹幕 JSON（默认开启）。
+  let companionSources: ReturnType<typeof loadCompanionSources>['sources'] = []
+  if (withCompanions) {
+    try {
+      const loaded = loadCompanionSources(src)
+      companionSources = loaded.sources
+      for (const note of loaded.notes) log(deps, note.text, note.level)
+      if (companionSources.length > 0) {
+        log(
+          deps,
+          `[附带] 发现 ${companionSources.length} 个同名字幕/弹幕：${companionSources.map((c) => c.name).join('、')}`,
+          'dim'
+        )
+      } else {
+        log(deps, '[附带] 未发现可同步切分的同名字幕（.srt）或弹幕（序号式 JSON / JSONL）', 'dim')
+      }
+    } catch (error) {
+      warnings.push(`附带文件扫描失败：${(error as Error).message}`)
+      log(deps, `[附带] 扫描同名字幕/弹幕失败：${(error as Error).message}`, 'warn')
+    }
+  }
 
   const cleanupPartial = (out: string): void => {
       try {
@@ -734,6 +730,28 @@ export async function runSplitNative(
       `[完成] ${tag} → ${path.basename(out)}（${hms(report.duration || segDur)}，${(size / 1048576).toFixed(1)} MB）`,
       'ok'
     )
+    if (companionSources.length > 0) {
+      const partBase = path.basename(out, path.extname(out))
+      const outcome = sliceCompanionsForSegment(companionSources, {
+        index,
+        startSec: start,
+        endSec: end,
+        partBase,
+        outDir
+      })
+      for (const note of outcome.notes) {
+        log(deps, note.text, note.level)
+        if (note.level === 'warn') warnings.push(note.text.replace(/^\[附带\]\s*/, '附带：'))
+      }
+      for (const file of outcome.files) {
+        companions.push(file)
+        log(
+          deps,
+          `[附带] ${tag} → ${path.basename(file.path)}（${file.kind === 'subtitle' ? '字幕' : '弹幕'} ${file.kept} 条）`,
+          'dim'
+        )
+      }
+    }
     progress(deps, (index / n) * 100)
   }
 
@@ -747,7 +765,8 @@ export async function runSplitNative(
     segments: outputs.length,
     outputs,
     warnings,
-    failed
+    failed,
+    companions
   }
 
   if (canceled) return canceledResult(result)

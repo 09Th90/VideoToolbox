@@ -15509,6 +15509,35 @@ ENDFIELD_KO_TERMS = {
     "樱花破": "凝花珀", "零花破": "凝花珀", "梅洛满庭芳": "梅落满庭芳",
     "中击剂": "终结技",
     "白周树勇": "白垩树佣", "白恶种": "白垩种",
+    # ═══════════════════════════════════════════════════════════════
+    # 2027-01-02 沉淀：《[엔드필드] 뉴비, 복귀, 할배 모두들 지금 바로 접속해야 합니다》
+    #   2.0「苍白的终结者」官方特别节目韩语反应/同传片（1362 cue，二校沉淀）
+    #   片源：官方中文口播段（ASR 同形两行）+ 韩语主播/声优反应段（韩语原声+谷翻）
+    #   官方依据：官网干员页（洛茜/卡缪/小刻/卡契尔/艾尔黛拉/梨诺）、2.0 更新说明与研发通讯
+    #        （白垩洲/衍质源石/塔晶集换/创生流星/击出的星象/萝卜明信片/集合吧！星空露营地）、
+    #        萌娘百科「卡缪·亚尔诺」（塞什卡/看护人/血魔）、森空岛「华法琳的工作日」、
+    #        水月雨官宣「E.F.F.E.C.T. 终末地边境通讯终端」、萌百「洛茜」（简中洛茜，繁中洛西）。
+    #   ⚠ 只收本片实测错形；「原始/水域/超然」等普通词或可作它义者一律长键，禁裸键。
+    # ═══════════════════════════════════════════════════════════════
+    # —— 干员/阵营（洛茜=官方简体用字；塞什卡=卡缪出身阵营）——
+    "罗茜": "洛茜", "塞西卡": "塞什卡", "内塔兹": "卡缪",
+    "高20": "华法琳", "卡切尔": "卡契尔", "阿尔黛拉": "艾尔黛拉", "小克": "小刻",
+    # —— 地名/组织/称谓（清波寨=唐唐所属；大当家=청파채 대당가）——
+    "清坡集团": "清波寨", "清坡": "清波",
+    "艾欧尼亚大陆": "白垩洲",
+    "《明日方舟》中梦地": "《明日方舟：终末地》",
+    "《终末地》工业": "终末地工业",
+    "这是唐家的命令": "这是大当家的命令",
+    # —— 系统/资源/活动/周边（衍质源石=装扮与通行证付费货币，勿写成「源石」；
+    #    嵌晶玉=Oroberyl；「源石配给」是协议通行证档位名，保留）——
+    "原始需求": "衍质源石需求", "研制员": "衍质源石",
+    "塔金奇幻": "塔晶集换", "创生流行": "创生流星", "超然的意象": "击出的星象",
+    "胡萝卜明信片": "萝卜明信片", "奥罗贝尔": "嵌晶玉",
+    "艰难行动": "困难作战",
+    "SK Port": "森空岛", "边界耳机": "边境通讯终端",
+    "终末地和水域": "终末地和水月雨",
+    # —— 英文缩写（PRTS 不被 ASR 拆成 PRT S / PR TS）——
+    "PRT S": "PRTS", "PR TS": "PRTS",
 }
 
 
@@ -15646,6 +15675,15 @@ ENDFIELD_KO_CONTEXT = [
     (r"루시드", "Lucid", "洛茜"),
     # —— 명상 = 명방(明日方舟) 的 ASR 误形（cue292 谷翻「冥想师」）——
     (r"명상|명방", "冥想师", "明日方舟"),
+    # ═══════════════════════════════════════════════════════════════
+    # 2027-01-02 沉淀：2.0 官方特别节目反应/同传片（1362 cue，二校）
+    #   普通词/专名错形必须由韩语行佐证，绝不进裸键。
+    # ═══════════════════════════════════════════════════════════════
+    # —— 클로저 = 可露希尔（谷翻把 클로저 当英文 Closer，机翻成「再近一点/《Closer》」）——
+    (r"클로저", "再近一点", "可露希尔"),
+    (r"클로저", "《Closer》", "可露希尔"),
+    # —— 황금가지 부족 = 金枝部族（cue290 谷翻按字面作「缺少金色的枝条」）——
+    (r"황금가지", "缺少金色的枝条", "金枝部族"),
 ]
 
 
@@ -17747,22 +17785,35 @@ ENDFIELD_ECHOES_INFO = {
     "src": r"D:\原片\[엔드필드] 음악회 티저 떴다!「2027 종말의 메아리 우주에 새긴 소리」감상\【字幕】[엔드필드] 음악회 티저 떴다!「2027 종말의 메아리 우주에 새긴 소리」감상.ko-微软翻译.srt",
     "dst": r"D:\原片\[엔드필드] 음악회 티저 떴다!「2027 종말의 메아리 우주에 새긴 소리」감상\【字幕】[엔드필드] 음악회 티저 떴다!「2027 종말의 메아리 우주에 새긴 소리」감상.ko-微软翻译_精校_v2.srt",
 }
-# 侧车文件路径本地化：支持 VT_CALIB_SIDECAR_DIR 覆盖，默认向上查找含 data/calib_sidecars 的仓库根。
-def _calib_sidecar_local_path(filename):
-    base = (os.environ.get("VT_CALIB_SIDECAR_DIR") or "").strip()
-    if not base:
-        d = os.path.dirname(os.path.abspath(__file__))
-        for _ in range(12):
-            if os.path.isdir(os.path.join(d, "data", "calib_sidecars")):
-                base = os.path.join(d, "data", "calib_sidecars")
-                break
-            parent = os.path.dirname(d)
-            if parent == d:
-                break
-            d = parent
-        if not base:
-            base = os.path.join(d, "data", "calib_sidecars")
-    return os.path.join(base, filename)
+# 侧车文件路径本地化：支持 VT_CALIB_SIDECAR_DIR 覆盖；默认向上收集所有 data/calib_sidecars
+#   候选目录，按「目标文件是否真实存在」选目录（避免 engine/data/calib_sidecars 只有 1 个
+#   占位文件时遮蔽仓库根目录的 data/calib_sidecars）。同名文件多处存在时取离源码最近的候选。
+def _calib_sidecar_local_path(filename, env_dir=None, start_dir=None):
+    env_base = (os.environ.get("VT_CALIB_SIDECAR_DIR") if env_dir is None else env_dir) or ""
+    env_base = str(env_base).strip()
+    if env_base:
+        candidate = os.path.join(env_base, filename)
+        if os.path.isfile(candidate):
+            return candidate
+    d = os.path.abspath(start_dir or os.path.dirname(os.path.abspath(__file__)))
+    first_dir = ""
+    for _ in range(12):
+        cand_dir = os.path.join(d, "data", "calib_sidecars")
+        if os.path.isdir(cand_dir):
+            if not first_dir:
+                first_dir = cand_dir
+            candidate = os.path.join(cand_dir, filename)
+            if os.path.isfile(candidate):
+                return candidate
+        parent = os.path.dirname(d)
+        if parent == d:
+            break
+        d = parent
+    if env_base:
+        return os.path.join(env_base, filename)
+    if first_dir:
+        return os.path.join(first_dir, filename)
+    return os.path.join(d, "data", "calib_sidecars", filename)
 
 ENDFIELD_ECHOES_OVERRIDES_SRC = _calib_sidecar_local_path('endfield_echoes_ko_zh.tsv')
 

@@ -14,6 +14,7 @@
  * 任何写回都只走 settings:patch 的 calib 段。
  */
 import type { SettingsSnapshot } from '../../../../../shared/contracts/settings'
+import { CALIB_MODES } from '../../../../../shared/calib-modes'
 import type { SettingsValue } from '../schema/types'
 
 /** Python 契约里的校准字段；与 AppConfig 旧六键不是同一组路径。 */
@@ -203,8 +204,10 @@ export function validateCalibValue(key: string, value: SettingsValue): string | 
   }
 
   if (key === 'calib.modeKey') {
-    if (typeof value !== 'string' || !value.trim()) return '请选择或填写片源模式'
-    if (value.trim().length > 64) return '片源模式 key 最长 64 个字符'
+    if (typeof value !== 'string' || !value.trim()) return '请选择片源模式'
+    if (!CALIB_MODES.some((mode) => mode.key === value.trim())) {
+      return '未知片源模式，请从校准页的片源模式下拉中选择'
+    }
     return null
   }
 

@@ -75,6 +75,7 @@ export function SubtitleOverlay({
   const dragRef = useRef<DragState | null>(null)
   const rafRef = useRef<number | null>(null)
   const pendingMoveRef = useRef<{ dx: number; dy: number } | null>(null)
+  const cleanupRef = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     const root = rootRef.current
@@ -89,6 +90,7 @@ export function SubtitleOverlay({
 
   useEffect(() => {
     return () => {
+      cleanupRef.current?.()
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
     }
   }, [])
@@ -163,6 +165,7 @@ export function SubtitleOverlay({
   const beginDrag = (event: React.PointerEvent, kind: 'text' | ScaleHandle): void => {
     event.preventDefault()
     event.stopPropagation()
+    cleanupRef.current?.()
     const box = textRef.current?.getBoundingClientRect()
     dragRef.current = {
       kind,
@@ -177,8 +180,25 @@ export function SubtitleOverlay({
       if (!drag) return
       scheduleMove(moveEvent.clientX - drag.startPointer.x, moveEvent.clientY - drag.startPointer.y)
     }
-    const onUp = (): void => {
+    const cleanup = (): void => {
       window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onCancel)
+      cleanupRef.current = null
+    }
+    const onCancel = (): void => {
+      cleanup()
+      dragRef.current = null
+      pendingMoveRef.current = null
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current)
+        rafRef.current = null
+      }
+      setPreviewPos(null)
+      setPreviewScale(null)
+    }
+    const onUp = (): void => {
+      cleanup()
       const drag = dragRef.current
       dragRef.current = null
       if (rafRef.current !== null) {
@@ -223,8 +243,10 @@ export function SubtitleOverlay({
       setPreviewPos(null)
       setPreviewScale(null)
     }
+    cleanupRef.current = cleanup
     window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onUp, { once: true })
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onCancel)
   }
 
   const avgScale = (scaleX + scaleY) / 2 / 100 || 1

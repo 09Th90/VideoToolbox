@@ -627,6 +627,30 @@ export const TEST_ENTRIES = Object.freeze([
     "requiresPython": true
   },
   {
+    "id": "test:editor:service-unit",
+    "suite": "e2e",
+    "domain": "editor",
+    "kind": "python",
+    "cwd": "engine",
+    "timeoutMs": 300000,
+    "pythonArgs": [
+      "-m",
+      "unittest",
+      "tests.test_editor_player_unit",
+      "tests.test_player_fixes_offline",
+      "tests.test_editor_service"
+    ],
+    "env": {
+      "PYTHONUTF8": "1"
+    },
+    "targetFiles": [
+      "engine/tests/test_editor_player_unit.py",
+      "engine/tests/test_player_fixes_offline.py",
+      "engine/tests/test_editor_service.py"
+    ],
+    "requiresPython": true
+  },
+  {
     "id": "test:editor:unit",
     "suite": "unit",
     "domain": "editor",
@@ -638,7 +662,10 @@ export const TEST_ENTRIES = Object.freeze([
       "tools/editor/player-daemon.test.ts",
       "tools/editor/overlay-model.test.ts",
       "tools/editor/export-modal.test.ts",
-      "tools/editor/close-guard.test.ts"
+      "tools/editor/close-guard.test.ts",
+      "tools/editor/font-presets.test.ts",
+      "tools/editor/edit-drop-classify.test.ts",
+      "tools/editor/edit-invariants.test.ts"
     ]
   },
   {

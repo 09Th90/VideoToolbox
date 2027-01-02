@@ -91,6 +91,42 @@ class Session:
     base_hash: str = ""
     # 音画证据：会话绑定的源媒体路径（作业开启音画证据且找到源媒体时写入）。
     media_path: Path | None = None
+    # Hermes 模式执行：侧车命中即终稿的 cue（序号 → 整条 cue 全文）与侧车状态。
+    sidecar_locked: dict[int, str] = field(default_factory=dict)
+    sidecar_allowed: set[int] = field(default_factory=set)
+    sidecar_info: dict[str, Any] = field(default_factory=dict)
+    mode_source: str = "argument"
+    mode_conflict: dict[str, str] | None = None
+
+
+def _overlay_sidecar(session: Session, committed_map: dict[int, str] | None) -> dict[int, str]:
+    """把侧车终稿叠加到已提交映射上：侧车命中 cue 永远以侧车为准。"""
+    out = dict(committed_map or {})
+    locked = getattr(session, "sidecar_locked", None) or {}
+    if locked:
+        out.update(locked)
+    return out
+
+
+def _host_job_context(source: Path) -> dict[str, Any] | None:
+    """读取 kernel_host 写入的作业上下文（宿主强制下发的 mode / 路径）。"""
+    path = str(os.environ.get("VT_CALIB_ACTIVE_JOB_FILE") or "").strip()
+    if not path or not os.path.isfile(path):
+        return None
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001 - 上下文损坏不阻断会话打开
+        return None
+    if not isinstance(data, dict):
+        return None
+    ctx_source = str(data.get("sourcePath") or "").strip()
+    if ctx_source:
+        try:
+            if os.path.abspath(ctx_source) != os.path.abspath(str(source)):
+                return None
+        except OSError:
+            return None
+    return data
 
 
 SESSIONS: dict[str, Session] = {}
@@ -300,6 +336,18 @@ def validate_changes(
         if index not in allowed:
             violations.append(_violation("cue_out_of_chunk", f"cue {index} 不属于 {chunk['chunkId']}", "hard", index))
             continue
+        locked = getattr(session, "sidecar_locked", None) or {}
+        if index in locked:
+            locked_text = locked[index]
+            if text != locked_text:
+                violations.append(_violation(
+                    "sidecar_priority",
+                    f"cue {index} 命中当前模式侧车终稿：侧车优先，已保留侧车文本（模型改动不生效）",
+                    "soft",
+                    index,
+                ))
+            normalized.append({"cueIndex": index, "text": locked_text})
+            continue
         if not text.strip():
             violations.append(_violation("empty_text", f"cue {index} 文本为空", "hard", index))
             continue
@@ -460,9 +508,25 @@ def handle_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any] | None:
         media_path = Path(media_path_raw) if media_path_raw else None
         if media_path is not None and not media_path.is_file():
             media_path = None
+        raw_mode_arg = str(arguments["mode"] or "").strip()
+        effective_mode = raw_mode_arg
+        mode_source = "argument"
+        mode_conflict = None
+        mode_exec = bool(engine_adapter is not None and hasattr(engine_adapter, "mode_exec_enabled")
+                         and engine_adapter.mode_exec_enabled())
+        if mode_exec:
+            host_ctx = _host_job_context(source)
+            host_mode = str((host_ctx or {}).get("mode") or "").strip()
+            if host_mode:
+                if raw_mode_arg and raw_mode_arg != host_mode:
+                    mode_conflict = {"requested": raw_mode_arg, "effective": host_mode}
+                effective_mode = host_mode
+                mode_source = "host"
+        if not effective_mode:
+            effective_mode = "bi"
         session = Session(
             session_id=session_id,
-            mode=str(arguments["mode"]),
+            mode=effective_mode,
             source_path=source,
             work_dir=work_dir,
             cues=cues,
@@ -477,6 +541,8 @@ def handle_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any] | None:
             prev_changes=list(arguments.get("prevChanges") or []),
             read_only=bool(arguments.get("readOnly")) or max(1, int(arguments.get("round") or 1)) >= 3,
             media_path=media_path,
+            mode_source=mode_source,
+            mode_conflict=mode_conflict,
         )
         base_path = Path(resume_from) if resume_from else source
         base_text = text
@@ -486,7 +552,8 @@ def handle_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any] | None:
             # 绝不从原始源重跑基线。不变量仍以原始源为基准。
             if not base_path.exists():
                 raise ValueError(f"resumeFrom 起点不存在：{base_path}")
-            parsed = adapter.parse(base_path)
+            parsed = (adapter.parse_for_mode(base_path, session.mode)
+                      if (mode_exec and hasattr(adapter, "parse_for_mode")) else adapter.parse(base_path))
             session.e_lines = parsed["lines"]
             session.e_cues = parsed["cues"]
             session.e_crlf = parsed["crlf"]
@@ -497,6 +564,20 @@ def handle_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any] | None:
                 if base_cues:
                     session.cues = base_cues
                     session.eol = base_eol
+            # Hermes 模式执行：默认侧车命中即终稿（预填基线 + 后续提交/定稿保底）。
+            if mode_exec and hasattr(adapter, "apply_mode_sidecar"):
+                applied = adapter.apply_mode_sidecar(parsed, session.mode)
+                session.sidecar_info = dict(applied.get("sidecar") or {})
+                session.sidecar_locked = dict(applied.get("locked") or {})
+                session.sidecar_allowed = set(applied.get("allowed") or set())
+                if session.sidecar_locked:
+                    fixed_lines = applied.get("lines")
+                    if fixed_lines is not None:
+                        session.e_lines = fixed_lines
+                    for cue in session.cues:
+                        if cue.index in session.sidecar_locked:
+                            cue.text_lines = session.sidecar_locked[cue.index].split("\n")
+                session.sidecar_info["applied"] = len(session.sidecar_locked)
             session.rules_state = adapter.build_rules(session.mode)
         elif resume_from and base_path.exists():
             base_text = base_path.read_text(encoding="utf-8-sig")
@@ -520,7 +601,7 @@ def handle_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any] | None:
         if not open_res.get("ok"):
             return tool_result(open_res, f"SESSION_MISMATCH: {'; '.join(open_res.get('mismatches') or [])}", True)
         session.ledger = ledger
-        session.committed = ledger.current_cue_map()
+        session.committed = _overlay_sidecar(session, ledger.current_cue_map())
         session.revision = ledger.head.revision
         session.idempotency = dict(ledger.head.idempotency)
         if ledger.plan_data and isinstance(ledger.plan_data.get("chunks"), list):
@@ -538,6 +619,12 @@ def handle_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any] | None:
         if engine_mode == "delegate":
             payload["rulesStats"] = session.rules_state.get("stats", {})
             payload["resumeFrom"] = resume_from or None
+            payload["modeSource"] = session.mode_source
+            payload["effectiveMode"] = session.mode
+            if session.mode_conflict:
+                payload["modeConflict"] = session.mode_conflict
+            if session.sidecar_info:
+                payload["sidecar"] = session.sidecar_info
         return tool_result(payload)
 
     if name == "calib_session_close":
@@ -548,7 +635,8 @@ def handle_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any] | None:
     if name == "calib_full_cues":
         session = require_session(arguments)
         cues_payload = [
-            {"cueIndex": cue.index, "timing": cue.timing, "lines": list(cue.text_lines)}
+            {"cueIndex": cue.index, "timing": cue.timing,
+             "lines": _overlay_sidecar(session, session.committed).get(cue.index, "\n".join(cue.text_lines)).split("\n")}
             for cue in session.cues
         ]
         return tool_result({
@@ -780,6 +868,16 @@ def handle_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any] | None:
         blocking = [item for item in violations if item.get("blocking", item.get("severity") == "hard")]
         errors = [item["message"] for item in blocking]
         advisories = [item for item in violations if item not in blocking]
+        locked = getattr(session, "sidecar_locked", None) or {}
+        requested_map = {
+            int(c.get("cueIndex")): str(c.get("text") or "")
+            for c in changes
+            if isinstance(c, dict) and str(c.get("cueIndex", "")).lstrip("-").isdigit()
+        } if isinstance(changes, list) else {}
+        sidecar_priority = sum(
+            1 for ch in normalized
+            if ch.get("cueIndex") in locked and requested_map.get(ch.get("cueIndex")) != ch.get("text")
+        )
         if errors:
             return tool_result({"ok": False, "errors": errors, "violations": violations, "advisories": advisories}, "；".join(errors), True)
         commit_mode = str(arguments.get("mode") or "merge")
@@ -801,12 +899,13 @@ def handle_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any] | None:
             if not res.get("ok"):
                 err_msg = "；".join(res.get("errors") or [str(res.get("error") or "COMMIT_REJECTED")])
                 return tool_result(res, err_msg, False)
-            session.committed = session.ledger.current_cue_map()
+            session.committed = _overlay_sidecar(session, session.ledger.current_cue_map())
             session.revision = int(res["revision"])
             payload = {
                 **res,
                 "sessionId": session.session_id,
                 "overridden": 0,
+                "sidecarPriority": sidecar_priority,
                 "advisories": advisories,
                 "suggestions": advisories,
             }
@@ -822,6 +921,7 @@ def handle_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any] | None:
             "committed": len(normalized),
             "revision": session.revision,
             "overridden": 0,
+            "sidecarPriority": sidecar_priority,
             "advisories": advisories,
             "suggestions": advisories,
         }
@@ -850,7 +950,7 @@ def handle_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any] | None:
             err_msg = "；".join(res.get("errors") or [str(res.get("error") or "ROLLBACK_FAILED")])
             return tool_result(res, err_msg, False)
         if not res.get("dryRun"):
-            session.committed = session.ledger.current_cue_map()
+            session.committed = _overlay_sidecar(session, session.ledger.current_cue_map())
             session.revision = int(res["revision"])
         return tool_result({**res, "sessionId": session.session_id})
 
@@ -870,6 +970,7 @@ def handle_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any] | None:
         req_rev = arguments.get("revision")
         target_rev = int(req_rev) if req_rev is not None else None
         committed_map = session.ledger.cue_map_at_revision(target_rev) if session.ledger is not None else dict(session.committed)
+        committed_map = _overlay_sidecar(session, committed_map)
         text = materialize_srt_text(session, committed_map)
         digest = sha256_text(text)
         out_arg = arguments.get("outPath")
@@ -893,6 +994,7 @@ def handle_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any] | None:
         req_rev = arguments.get("revision")
         target_rev = int(req_rev) if req_rev is not None else None
         committed_map = session.ledger.cue_map_at_revision(target_rev) if session.ledger is not None else session.committed
+        committed_map = _overlay_sidecar(session, committed_map)
         text = materialize_srt_text(session, committed_map)
         if session.ledger is not None:
             ledger_mod.backup_history_output(out, session.ledger.history_dir, session.revision)
@@ -928,7 +1030,8 @@ def handle_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any] | None:
                 errors.append("BOM 与源不一致")
             if (b"\r\n" in raw) != session.e_crlf:
                 errors.append("CRLF 与源不一致")
-            out_parsed = adapter.parse(out)
+            out_parsed = (adapter.parse_for_mode(out, session.mode)
+                          if hasattr(adapter, "parse_for_mode") else adapter.parse(out))
             # 逐字节铁律：中文行以外的所有行必须与起点完全一致。
             src_lines = session.e_lines
             out_lines = out_parsed["lines"]
@@ -936,8 +1039,9 @@ def handle_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any] | None:
                 errors.append(f"总行数不一致：{len(src_lines)} → {len(out_lines)}")
             else:
                 zh_positions = {idx for cue in session.e_cues for idx in cue.zh_indices}
+                allowed_lines = set(zh_positions) | set(getattr(session, "sidecar_allowed", set()) or set())
                 for idx, (a, b) in enumerate(zip(src_lines, out_lines)):
-                    if idx not in zh_positions and a != b:
+                    if idx not in allowed_lines and a != b:
                         errors.append(f"第 {idx + 1} 行非中文行被改动")
                         break
         return tool_result({"ok": not errors, "errors": errors, "outputPath": str(out), "sha256": sha256_text(out_text)})

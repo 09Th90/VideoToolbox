@@ -7,6 +7,10 @@
 - 输入方式三档：自动识别 / 时间点 / 时长；切分模式三档：无损快切 copy / 自动 auto（默认）/
   精确重编码 encode；可播校验两档：快速 quick（默认）/ 完整 full；
 - 引擎 `split_video`（copy → MKV → H.264 三级回退，逐段校验可播）经 `split:run` 通道；
+- 附带切分（默认开，可切「仅视频」）：同目录下与源视频同名的 `.srt` 字幕与弹幕 JSON（序号式
+  `{序号: {start_time, end_time, …}}` 毫秒 / 标准化 JSONL）随每段视频一起切分——删去段外内容、
+  时间轴整体前移到段首 00:00:00、序号从 1 重排，跨段条目贴边截断；编码 / 换行 / 缩进原样保留；
+  产出与视频段同名（`<视频段名><原附带后缀>`）落在同一输出目录，结果卡列出每段附带数量与清单；
 - 通过 `panel{host:"download",slot:"split",order:20}` 装配进视频处理页；`nav:{show:false}`。
 
 ## 依赖
@@ -27,8 +31,8 @@
 | 解析错误由 split-run 信封原样回传 | 混用语法 / 越界等引擎中文文案原样展示；唯一例外：「自动识别」下混用两种语法时由前端按引擎 classify 规则给出同款文案（适配层 points/durations 恰好一个非空，混用文本无法下发） |
 | 无中止 / 取消按钮 | R5 不支持外部取消 split（ADR §5.5 规则 7） |
 | 无输出文件夹自动打开 | R5 裁剪 6：outDir 展示 + 复制路径按钮 |
-| 输出留空默认目录提示 | Qt 是「视频所在文件夹\切片」；TS 契约（ADR §5.5 规则 2）是数据目录 `agent_out/<stem>_split`，按契约口径提示 |
-| 输出文件夹固定（持久化） | 经 `lib/persisted-dir` 存 localStorage（键 `vt.dir.split.outDir`）；填写 / 选择即写入，清空即取消固定，重开应用或面板重新挂载后回填并沿用，不再回落 `agent_out` |
+| 输出留空默认目录 | 默认素材所在目录下自动创建的 `<stem>_split` 文件夹（`path.dirname(源视频)/<stem>_split`） |
+| 输出文件夹固定（持久化） | 经 `lib/persisted-dir` 存 localStorage（键 `vt.dir.split.outDir`）；填写 / 选择即写入，清空即取消固定，重开应用或面板重新挂载后回填并沿用，不再回落默认目录 |
 | verify 快速 / 完整两档显式暴露 | Qt 页面未暴露 verify（服务参数）；TS 按任务口径加 Combo（quick 默认） |
 
 ## 事件约定

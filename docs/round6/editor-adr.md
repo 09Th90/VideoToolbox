@@ -188,3 +188,19 @@
 - 撤销即时（本地快照），变换权威（Python）；拖拽预览本地、提交权威——延迟与正确性兼顾。
 - 播放器架构经 spike 裁决冻结（S1 主 + S4 兜底）；**主窗口透明化是横切生产变更**，实现轮须全页回归。编辑 op 与播放器解耦，可先行实现。
 - 剩余 Open 仅 U-07（透明窗口系统级边界），属实现轮验证项，不阻塞契约。
+
+## 13. ADR-0003 v1.1 修订附录（2027-01-02）
+
+> 本节为 2027-01-02 修复轮追加的修订记录，不改写上文冻结原文；冲突处在本节范围内以本节为准。
+
+### 13.1 修订项
+
+| # | 修订 | 契约 / 实现落点 |
+| --- | --- | --- |
+| A1 | **样式按轨侧车持久化**：`mode==='save'` 且带 `persistStyleFor` 时写 `<数据根>/data/subtitle_styles/<sha256(规范绝对路径)>.json`；全局 `data/subtitle_style.json` 不再被单轨保存覆写；`export-srt` / `export-ass` 不写样式、不清 `styleDirty` / `dirty` / `meta` | `_editor_service.py` `_style_sidecar_path` / `_persist_track_style` / `persist_style_for`；`shared/contracts/editor.ts` `persistStyleFor`；`useEditorWorkspace.saveTo` 仅在 `mode==='save'` 且 `styleDirty` 时传 `persistStyleFor`（`persistStyle:false`） |
+| A2 | **变换排序与 `indexMap`**：所有 transform 在服务端完成排序/规范化后返回 `cues` 与 `indexMap`（长度 = 请求旧 cues 长度，`-1` 表示被删/被并；merge 多源指向同一新下标）；`changed:false` 仍回传恒等映射；`extra.remaining` 如实上报重叠未清数 | `contracts/editor-service.schema.json` `indexMap`；`editor-python.ts` 按 `options.cues.length` 校验并检查映射值 ∈ `{-1} ∪ [0, len(cues))`；渲染层 `selection-model.ts` `mapSelectionAfterTransform` |
+| A3 | **加载类型与失败显式化**：`editor.load` 接受 `kind: 'subtitle' | 'danmaku'`（缺省不下发），返回可选 `kind` 与 `warnings`；二进制/非字幕/解析 0 条且跳行 → `load-failed`，不再假成功 0 条；`dialog:pickMedia` 扩 `video/audio/subtitle/danmaku/image` 专属过滤器与 `kind-mismatch`；新增声明 `dialog:pickSaveFile` | `_editor_service.py` `_op_editor_load`；`main/services/dialog.ts`；`main/ipc/features/edit.ts`；`renderer/features/edit/api.ts`；`feature.json` |
+| A4 | **`editor.save` 返回值扩展**：`files / bakCreated` 之外新增可选 `encoding`（`'utf-8' | 'utf-8-sig'`）与 `assStats`；`persistStyleFor` 去空白后透传，空白不下发 | `_editor_service.py` `assStats`；`editor-python.ts` `parseAssRenderStats` / `parseAssExportStats` |
+| A5 | **弹幕弹性扩容与零静默丢弃**：弹幕泳道两趟渲染 + 按可用高度弹性扩容，放不下顺延排队；返回 `assStats = {rendered,total,delayed,lanes,maxDelaySec}`；主进程与渲染层逐级透传，状态栏显示「弹幕顺延 N」 | `subtitle_editor_core.render_ass_tracks_ex`；`_editor_service.py` `render-ass`；`useEditorPlayback` `danmakuDelayedInfo`；`StatusBar.tsx` |
+| A6 | **软封装不变量**：非 burn（soft / mkv，含外挂音轨）一律使用 `buildSoftPackArgv`：`-c:v copy`、mp4 `mov_text` + `language=chi` + `+faststart`、mkv `srt`/`ass` 原生轨、非 m4a 音轨转 AAC；`.ass` + soft/mkv 目标非 `.mkv` 时自动改 `.mkv` 并写入 `warnings`，绝不静默硬烧；字幕输入仅接受 `.srt` / `.ass`；既有 `buildSoftArgv` / `buildBurnArgv` / `buildMergeArgv` 保持 parity 不放宽 | `main/services/compose-core.ts` `buildSoftPackArgv`；`compose-native.ts` `runComposeNative`；`subtitle-python.ts` compose 路径；`shared/contracts/subtitle.ts` `warnings`；`renderer/features/edit/compose-model.ts` `canRunComposeAction` / `describeSoftPackSource` |
+| A7 | **播放器首帧与会话**：`firstFrameArrived` 仅当 `loaded === true && positionMs >= 0`；daemon 续帧带代际并由渲染层丢弃旧代/迟到帧；`PLAYER_READY_TIMEOUT_MS = 15000` 超时按失败提示；预览字幕下发检查 `{ok:false}`/reject 并限流上报；daemon 预览 ASS 按实例隔离；视频区点击由 `video-pointer-model.ts` 的 220ms 窗口统一，live 仅走 `player:pointer`、非 live 仅走 DOM | `player-contract.ts`；`_player_daemon.py`；`useEditorPlayback.ts`；`usePlayerRect.ts`；`video-pointer-model.ts`；`useEditorShortcuts.ts` |

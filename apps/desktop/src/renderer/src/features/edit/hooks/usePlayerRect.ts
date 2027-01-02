@@ -71,6 +71,7 @@ export function usePlayerRect({
   aspect
 }: UsePlayerRectOptions): void {
   const lastSentRef = useRef<PlayerRectPayload | null>(null)
+  const visibleRef = useRef(true)
   const rafRef = useRef<number | null>(null)
 
   useEffect(() => {
@@ -93,11 +94,12 @@ export function usePlayerRect({
           dpr
         }
         const previous = lastSentRef.current
-        if (obscured) {
-          // 浮层期间让子窗彻底隐藏；几何变量照写，恢复时按下面的 sameRect 立即重发。
-          if (previous) {
+        const docHidden = typeof document !== 'undefined' && document.visibilityState === 'hidden'
+        if (obscured || !visibleRef.current || docHidden) {
+          // 不可见/被遮挡期间只发一次零矩形；lastSentRef 记零对象（非 null），恢复可见下一拍必重发真实矩形。
+          if (!previous || previous.w !== 0 || previous.h !== 0) {
             controls.playerRect({ ...ZERO_RECT })
-            lastSentRef.current = null
+            lastSentRef.current = { ...ZERO_RECT }
           }
         } else if (!previous || !sameRect(previous, rect)) {
           controls.playerRect(rect)
@@ -120,9 +122,9 @@ export function usePlayerRect({
         }
         rafRef.current = requestAnimationFrame(inspect)
       } else {
-        if (lastSentRef.current) {
+        if (lastSentRef.current && (lastSentRef.current.w !== 0 || lastSentRef.current.h !== 0)) {
           controls.playerRect({ ...ZERO_RECT })
-          lastSentRef.current = null
+          lastSentRef.current = { ...ZERO_RECT }
         }
         clearStageVars(host)
         const pageEl = host.closest('.ed-page') as HTMLElement | null
@@ -134,12 +136,9 @@ export function usePlayerRect({
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
       rafRef.current = null
-      // 卸载时补发零矩形：mpv 是原生子窗，不随 DOM 一起消失，漏这一步它就会停在
-      // 最后一个位置、压在别的页面上（用户实测：切到首页仍能看到编辑页的视频画面）。
-      if (lastSentRef.current) {
-        lastSentRef.current = null
-        controls.playerRect({ ...ZERO_RECT })
-      }
+      // 卸载时补发零矩形：mpv 是原生子窗，不随 DOM 一起消失。
+      controls.playerRect({ ...ZERO_RECT })
+      lastSentRef.current = { ...ZERO_RECT }
     }
   }, [hostRef, active, live, obscured, aspect])
 
@@ -151,26 +150,40 @@ export function usePlayerRect({
    * 别的页面（首页中央浮着一块视频画面）。IntersectionObserver 直接看布局结果，
    * 与状态无关。收起时清空 `lastSentRef`，下一帧 rAF 会立刻把真实几何重发回来。
    */
+  /**
+   * DOM 可见性 + document.visibilityState 统一写 visibleRef：IO 发零矩形后，rAF 下一拍
+   * 检查 visibleRef/document.hidden 仍保持零矩形，不会把原生子窗重新拉出来。
+   */
   useEffect(() => {
     const host = hostRef.current
     const controls = getPlayerControls()
     if (!host || !controls || !live) return
-    let visible = true
+    const applyVisibility = (next: boolean): void => {
+      visibleRef.current = next
+      if (!next) {
+        const previous = lastSentRef.current
+        if (!previous || previous.w !== 0 || previous.h !== 0) {
+          controls.playerRect({ ...ZERO_RECT })
+          lastSentRef.current = { ...ZERO_RECT }
+        }
+      }
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[entries.length - 1]
         if (!entry) return
-        const next = entry.isIntersecting && entry.intersectionRatio > 0.01
-        if (next === visible) return
-        visible = next
-        if (!next && lastSentRef.current) {
-          lastSentRef.current = null
-          controls.playerRect({ ...ZERO_RECT })
-        }
+        applyVisibility(entry.isIntersecting && entry.intersectionRatio > 0.01)
       },
       { threshold: [0, 0.01, 0.5, 1] }
     )
     observer.observe(host)
-    return () => observer.disconnect()
+    const onVisibilityChange = (): void => {
+      applyVisibility(document.visibilityState !== 'hidden')
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
   }, [hostRef, live])
 }

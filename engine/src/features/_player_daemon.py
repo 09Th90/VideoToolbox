@@ -493,6 +493,7 @@ class PlayerDaemon:
 
         self.player = None
         self._media_gen = 0    # load/close 代际计数：poller 见到代际变化先推清零帧
+        self._loaded_file = None
         self._seen_gen = 0
         self._sub_added = None  # 已挂载的预览 ASS 路径（loadfile 会清轨，记账必须跟着清）
         self._logf = None
@@ -709,7 +710,7 @@ class PlayerDaemon:
         相位调度会让迟到 tick 把下一拍压缩到 ~31ms，实测确有发生）；
         duration/state/fps/aspect 变化才推。"""
         last = {"ms": None, "pause": None, "dur": None,
-                "fps": None, "aspect": None}
+                "fps": None, "aspect": None, "loaded": None}
         tick = POS_INTERVAL_MS / 1000.0
         next_tick = time.monotonic()
         z_last = 0.0
@@ -732,28 +733,38 @@ class PlayerDaemon:
             # load/close 会代际复位：新媒体的第一轮 tick 先推一组清零帧，
             # 之后再按变化推真实值（同文件重载 duration 不变也有确定帧序）。
             with self.mpv_lock:
-                gen_changed = self._media_gen != self._seen_gen
+                cur_gen = self._media_gen
+                target_file = self._loaded_file
+                gen_changed = cur_gen != self._seen_gen
                 if gen_changed:
-                    self._seen_gen = self._media_gen
+                    self._seen_gen = cur_gen
             if gen_changed:
                 last["dur"], last["fps"], last["aspect"] = 0, 0.0, 0.0
+                last["loaded"] = None
                 meta_last = 0.0
-                self._emit({"event": "duration", "ms": 0})
-                self._emit({"event": "fps", "fps": 0.0})
-                self._emit({"event": "aspect", "aspect": 0.0})
+                self._emit({"event": "duration", "ms": 0, "gen": cur_gen})
+                self._emit({"event": "fps", "fps": 0.0, "gen": cur_gen})
+                self._emit({"event": "aspect", "aspect": 0.0, "gen": cur_gen})
             try:
-                tp = self._prop("time_pos")
+                cur_path = self._prop("path")
+                matched = bool(target_file) and bool(cur_path) and (
+                    os.path.normcase(os.path.abspath(str(cur_path)))
+                    == os.path.normcase(os.path.abspath(str(target_file)))
+                )
+                tp = self._prop("time_pos") if matched else None
                 pz = self._prop("pause", False)
-            except Exception:  # noqa: BLE001
+            except Exception:
                 continue
-            ms = int(round(float(tp) * 1000)) if tp is not None else -1
+            loaded = bool(matched and tp is not None)
+            ms = int(round(float(tp) * 1000)) if loaded else -1
             pause = bool(pz)
             if pause != last["pause"]:
                 last["pause"] = pause
-                self._emit({"event": "state", "pause": pause})
-            if ms != last["ms"] or pause != last["pause"]:
+                self._emit({"event": "state", "pause": pause, "gen": cur_gen})
+            if ms != last["ms"] or loaded != last["loaded"] or pause != last["pause"] or gen_changed:
                 last["ms"] = ms
-                self._emit({"event": "pos", "ms": ms, "pause": pause})
+                last["loaded"] = loaded
+                self._emit({"event": "pos", "ms": ms, "pause": pause, "gen": cur_gen, "loaded": loaded})
             need_meta = (
                 gen_changed
                 or not last["dur"]
@@ -769,18 +780,18 @@ class PlayerDaemon:
                     aspect = self._video_aspect_locked()
                 except Exception:  # noqa: BLE001
                     continue
-                dms = int(round(float(dur) * 1000)) if dur else 0
+                dms = int(round(float(dur) * 1000)) if (dur and target_file and matched) else 0
                 if dms != last["dur"]:
                     last["dur"] = dms
-                    self._emit({"event": "duration", "ms": dms})
-                fps = round(float(cfps), 4) if cfps else 0.0
+                    self._emit({"event": "duration", "ms": dms, "gen": cur_gen})
+                fps = round(float(cfps), 4) if cfps and matched else 0.0
                 if fps != last["fps"]:
                     last["fps"] = fps
-                    self._emit({"event": "fps", "fps": fps})
-                asp = round(float(aspect), 4)
+                    self._emit({"event": "fps", "fps": fps, "gen": cur_gen})
+                asp = round(float(aspect), 4) if matched else 0.0
                 if asp != last["aspect"]:
                     last["aspect"] = asp
-                    self._emit({"event": "aspect", "aspect": asp})
+                    self._emit({"event": "aspect", "aspect": asp, "gen": cur_gen})
 
     # ---------- get 属性别名（MpvPlayer 同款语义） ----------
     def _get_value(self, name):
@@ -823,7 +834,8 @@ class PlayerDaemon:
     # ---------- 预览字幕（libass 直接画在画面上） ----------
     def _sub_preview_path(self):
         """预览 ASS 的落地路径：系统临时目录，绝不动用户文件。"""
-        return os.path.join(tempfile.gettempdir(), "vt_sub_preview", "preview.ass")
+        sub_dir = os.path.join(tempfile.gettempdir(), "vt_sub_preview_%d" % os.getpid())
+        return os.path.join(sub_dir, "preview.ass")
 
     def _op_sub(self, o):
         """把 cues + style（或多轨 tracks）渲成 ASS 挂到 mpv；空 = 摘轨。
@@ -881,31 +893,28 @@ class PlayerDaemon:
                     self._sub_added = None
             return {"cleared": True, "nCues": 0}
 
-        ass = _core.render_ass_tracks(tracks, (1920, 1080))
-
-        path = self._sub_preview_path()
         try:
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            tmp = path + ".part"
-            with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
-                fh.write(ass)
-            os.replace(tmp, path)
-        except OSError as e:
+            ass, dm_stats = _core.render_ass_tracks_ex(tracks, (1920, 1080))
+        except Exception as e:
             return {"attached": False, "nCues": n_cues, "err": str(e)}
 
+        path = self._sub_preview_path()
         with self.mpv_lock:
             try:
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                tmp = path + ".part"
+                with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
+                    fh.write(ass)
+                os.replace(tmp, path)
                 if self._sub_added:
                     self.player.command("sub-reload")
                 else:
                     self.player.command("sub-add", path, "select")
-                    # 启动参数带 sid=no（不选任何字幕轨），select 已重选，
-                    # 这里再显式打开可见性，防止构建差异把字幕藏起来。
                     self.player.command("set", "sub-visibility", True)
                     self._sub_added = path
-            except Exception as e:  # noqa: BLE001
+            except Exception as e:
                 return {"attached": False, "nCues": n_cues, "err": str(e)}
-        return {"attached": True, "nCues": n_cues, "bytes": len(ass)}
+        return {"attached": True, "nCues": n_cues, "bytes": len(ass), "delayedCount": int(dm_stats.get("delayed", 0))}
 
     # ---------- 命令分发 ----------
     def _op(self, o):
@@ -920,12 +929,12 @@ class PlayerDaemon:
             # 代际计数让 poller 在新媒体首 tick 先推 duration/fps/aspect 清零帧。
             with self.mpv_lock:
                 self.player.pause = True
-                self.player.command("loadfile", file)
                 self._media_gen += 1
-                # loadfile 会清掉全部字幕轨：不清账的话下一次 sub 会误判
-                # 「已挂载」而只发 sub-reload，画面就永远空着。
+                self._loaded_file = os.path.abspath(str(file))
+                self.player.command("loadfile", file)
                 self._sub_added = None
-            return {"file": file, "size_fallback": fallback}
+                cur_gen = self._media_gen
+            return {"file": file, "gen": cur_gen, "size_fallback": fallback}
         if op == "play":
             with self.mpv_lock:
                 self.player.pause = False
@@ -957,10 +966,12 @@ class PlayerDaemon:
             return {"rate": v}
         if op == "close":
             with self.mpv_lock:
-                self.player.command("stop")    # MpvPlayer.close_media
                 self._media_gen += 1
+                self._loaded_file = None
+                self.player.command("stop")
                 self._sub_added = None
-            return {}
+                cur_gen = self._media_gen
+            return {"gen": cur_gen}
         if op == "sub":
             return self._op_sub(o)
         if op == "rect":

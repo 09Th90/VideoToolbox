@@ -7,6 +7,7 @@
  */
 import { Btn } from '../../../ui/primitives'
 import { fmtBytes, fmtDuration } from '../../../lib/format'
+import type { SplitCompanionDto } from '../../../../../shared/contracts/media'
 import type { SplitWorkspace } from '../hooks/useSplitWorkspace'
 
 export function SplitResultCard({
@@ -21,6 +22,7 @@ export function SplitResultCard({
 
   const partial = runState === 'partial'
   const canceled = runState === 'canceled'
+  const companions = result.companions ?? []
   const badgeClass = partial ? 'is-partial' : canceled ? 'is-canceled' : 'is-ok'
   const badgeText = partial
     ? '部分成功'
@@ -70,12 +72,13 @@ export function SplitResultCard({
               <th>时长</th>
               <th>大小</th>
               <th>校验</th>
+              <th>附带</th>
             </tr>
           </thead>
           <tbody>
             {result.outputs.length === 0 ? (
               <tr>
-                <td colSpan={6} className="dim">无已产出段</td>
+                <td colSpan={7} className="dim">无已产出段</td>
               </tr>
             ) : (
               result.outputs.map((output) => (
@@ -86,12 +89,30 @@ export function SplitResultCard({
                   <td>{fmtDuration(output.seconds)}</td>
                   <td>{fmtBytes(output.size)}</td>
                   <td className="sp-ok">通过</td>
+                  <td className="sp-comp-cell">{companionSummary(companions, output.index)}</td>
                 </tr>
               ))
             )}
           </tbody>
         </table>
       </div>
+
+      {companions.length > 0 ? (
+        <div className="sp-companions">
+          <div className="field-note">附带切分（{companions.length}）</div>
+          <ul>
+            {companions.map((item) => (
+              <li key={`${item.index}-${item.path}`} title={item.path}>
+                <span className="sp-comp-part">第 {item.index} 段</span>
+                <span className="sp-comp-kind">{item.kind === 'subtitle' ? '字幕' : '弹幕'}</span>
+                {fileName(item.path)}（保留 {item.kept} 条
+                {item.dropped > 0 ? ` · 删去段外 ${item.dropped} 条` : ''}
+                {item.clamped > 0 ? ` · 贴边裁剪 ${item.clamped} 条` : ''}）
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       {result.failed.length > 0 ? (
         <div className="sp-failed">
@@ -124,6 +145,17 @@ export function SplitResultCard({
 function fileName(path: string): string {
   const cut = Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/'))
   return cut >= 0 ? path.slice(cut + 1) : path
+}
+
+function companionSummary(list: SplitCompanionDto[], index: number): string {
+  const items = list.filter((item) => item.index === index)
+  if (items.length === 0) return '—'
+  const subtitles = items.filter((item) => item.kind === 'subtitle').length
+  const danmaku = items.length - subtitles
+  const parts: string[] = []
+  if (subtitles > 0) parts.push(`字幕 ${subtitles}`)
+  if (danmaku > 0) parts.push(`弹幕 ${danmaku}`)
+  return parts.join(' · ')
 }
 
 function formatSeconds(seconds: number): string {

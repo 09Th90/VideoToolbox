@@ -157,6 +157,7 @@ export interface EditorTransformExtra {
   fixed?: number
   stats?: EditorStats
   ass?: string
+  remaining?: number
 }
 
 /** editor.load 成功载荷（style 读 subtitle_style.json，缺省 ASS_DEFAULT_STYLE）。 */
@@ -165,6 +166,8 @@ export interface EditorLoadPayload {
   meta: EditorMeta
   style: AssStyle
   stats: EditorStats
+  kind?: 'subtitle' | 'danmaku'
+  warnings?: string[]
 }
 
 /** editor.save 产出的单个文件（export-srt + speakerMode=split 时多文件）。 */
@@ -216,11 +219,29 @@ export interface EditorSaveOptions {
   /** export-ass 多轨：每条轨道各自携带 cues + 独立样式（弹幕轨 / 多条字幕轨互不串样式）。 */
   tracks?: EditorStyleTrack[]
   persistStyle?: boolean
+  /** 按轨持久化样式：仅写侧车，不改全局默认样式。 */
+  persistStyleFor?: string
 }
 
 /** edit:save 结果；.bak 首次覆盖才留（已有同名 .bak 时 bakCreated=false）。 */
+export interface AssRenderStats {
+  rendered: number
+  total: number
+  delayed: number
+  lanes: number
+  maxDelaySec: number
+}
+
 export type EditorSaveResult =
-  | { ok: true; status: 'ok'; files: EditorSaveFileEntry[]; bakCreated: boolean; error: null }
+  | {
+      ok: true
+      status: 'ok'
+      files: EditorSaveFileEntry[]
+      bakCreated: boolean
+      encoding?: 'utf-8' | 'utf-8-sig'
+      assStats?: AssRenderStats
+      error: null
+    }
   | { ok: false; status: 'failed' | 'timeout'; error: EditorServiceError }
 
 export interface EditorTransformOptions {
@@ -237,6 +258,7 @@ export type EditorTransformResult =
       changed: boolean
       label: string
       extra?: EditorTransformExtra
+      indexMap?: number[]
       error: null
     }
   | { ok: false; status: 'failed' | 'timeout'; error: EditorServiceError }
@@ -316,5 +338,15 @@ export type PlayerCommandAction =
  * timeout 可重试；daemon 未配置 / 启动失败不重试。
  */
 export type PlayerCommandResult =
-  | { ok: true; status: 'ok'; error: null }
+  | {
+      ok: true
+      status: 'ok'
+      gen?: number
+      attached?: boolean
+      delayedCount?: number
+      renderedCount?: number
+      nCues?: number
+      err?: string
+      error: null
+    }
   | { ok: false; status: 'failed' | 'timeout'; error: PlayerServiceError }

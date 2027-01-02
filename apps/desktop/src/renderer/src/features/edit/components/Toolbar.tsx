@@ -67,6 +67,11 @@ export function Toolbar({ workspace, drawerOpen, onToggleDrawer, onOpenCompose }
         onClick: () => void workspace.importDanmaku()
       },
       {
+        icon: 'plus',
+        title: '新建字幕轨（独立空字幕轨道）',
+        onClick: () => workspace.newSubtitle()
+      },
+      {
         icon: 'save',
         title: '保存（Ctrl+S）',
         onClick: () => void workspace.save(),

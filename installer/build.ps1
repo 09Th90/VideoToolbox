@@ -304,7 +304,7 @@ if ($bundleEngine) {
     # playright / mihomo 属旧 GUI 残留，TS 版不用。
     Invoke-Robocopy (Join-Path $EngineRoot "tools") (Join-Path $engineTarget "tools") `
         /XD "asr_model" "live_model" "ms-playwright" "mihomo" "__pycache__"
-    foreach ($required in @("tools\python\python.exe", "tools\ffmpeg.exe", "tools\ffprobe.exe", "tools\yt-dlp.exe")) {
+    foreach ($required in @("tools\python\python.exe", "tools\ffmpeg.exe", "tools\ffprobe.exe", "tools\yt-dlp.exe", "tools\mpv\libmpv-2.dll", "tools\mpv\mpv.py", "src\features\_editor_cli.py", "src\features\_editor_service.py", "src\features\_player_daemon.py", "src\features\_mpv_loader.py")) {
         if (-not (Test-Path (Join-Path $engineTarget $required))) {
             throw "随包引擎缺少 $required：$engineTarget"
         }

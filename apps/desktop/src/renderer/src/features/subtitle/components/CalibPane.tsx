@@ -410,7 +410,11 @@ export function CalibPane({
     }
   }
 
-  const modeOptions = modes.map((mode) => ({ value: mode.key, label: mode.label }))
+  const modeOptions = modes.map((mode) => ({
+    value: mode.key,
+    label: mode.label,
+    group: `${mode.gameLabel} · ${mode.versionLabel}`
+  }))
   const selectedMode = modes.find((mode) => mode.key === modeKey)
   const modeLabel = selectedMode?.label ?? modeKey
   const outputShown = doneInfo?.outPath ?? ''

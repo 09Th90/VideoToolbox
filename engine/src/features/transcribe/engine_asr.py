@@ -50,6 +50,7 @@ from typing import Callable, Optional
 
 from engine_asr_data import ASRData, ASRDataSeg
 from engine_cache import CacheHub, is_cache_enabled
+from features.transcribe import asr_tuning
 
 __all__ = [
     "BaseASR",
@@ -445,13 +446,19 @@ class WhisperAPI(BaseASR):
         """
         proto = self._protocol()
         if proto != "openai":
+            # 仅日语：未配置提示词时补日文句读提示，供原生/其它协议作为上下文
+            if asr_tuning.is_japanese(self.language) and not self.prompt:
+                self.prompt = asr_tuning.JA_DEFAULT_PROMPT
             return self._submit_via_protocol(proto)
 
         from features.transcribe.engine_asr_http import post_transcription
         prompt = self.prompt
-        # 中文且无提示词时给一句引导，提升简体中文准确率（引擎既有行为）
-        if self.language == "zh" and not prompt:
-            prompt = "你好，我们需要使用简体中文，以下是普通话的句子"
+        # 中文沿用简体引导；日语未配置提示词时补日文句读提示；其它语种不干预
+        if not prompt:
+            if asr_tuning.is_japanese(self.language):
+                prompt = asr_tuning.JA_DEFAULT_PROMPT
+            elif self.language == "zh":
+                prompt = "你好，我们需要使用简体中文，以下是普通话的句子"
         return post_transcription(
             base_url=self.base_url, api_key=self.api_key, model=self.model,
             audio_bytes=self.file_binary, prompt=prompt,

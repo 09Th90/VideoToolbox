@@ -52,6 +52,8 @@ export interface SplitWorkspace {
   setRunMode: (value: SplitRunMode) => void
   verify: SplitVerifyMode
   setVerify: (value: SplitVerifyMode) => void
+  withCompanions: boolean
+  setWithCompanions: (value: boolean) => void
   outDir: string
   setOutDir: (value: string) => void
   busy: boolean
@@ -80,6 +82,7 @@ export function useSplitWorkspace({
   const [specText, setSpecText] = useState('')
   const [runMode, setRunMode] = useState<SplitRunMode>('auto')
   const [verify, setVerify] = useState<SplitVerifyMode>('quick')
+  const [withCompanions, setWithCompanions] = useState(true)
   const [outDir, setOutDirValue] = useState<string>(() => loadPersistedDir(OUT_DIR_KEY))
   const setOutDir = useCallback((value: string): void => {
     setOutDirValue(value)
@@ -193,7 +196,9 @@ export function useSplitWorkspace({
     setErrorMessage(null)
     setResult(null)
     pushLog(
-      `[切片] ${fileNameOf(source)} / ${runMode} / ${verify === 'full' ? '完整校验' : '快速校验'}`,
+      `[切片] ${fileNameOf(source)} / ${runMode} / ${verify === 'full' ? '完整校验' : '快速校验'}${
+        withCompanions ? ' / 同步切分同名字幕弹幕' : ' / 仅视频'
+      }`,
       'dim'
     )
 
@@ -203,6 +208,7 @@ export function useSplitWorkspace({
       durations: options.durations,
       mode: runMode,
       verify,
+      withCompanions,
       out: outDir.trim() || null,
       timeoutMs: 0,
       jobId
@@ -297,6 +303,8 @@ export function useSplitWorkspace({
     setRunMode,
     verify,
     setVerify,
+    withCompanions,
+    setWithCompanions,
     outDir,
     setOutDir,
     busy,

@@ -182,6 +182,199 @@ def parse(path: str | Path) -> dict[str, Any]:
     return {"lines": lines, "cues": cues, "crlf": crlf, "bom": bom}
 
 
+_HANGUL_RE = re.compile(r"[\uac00-\ud7a3\u3130-\u318f]")
+_MODE_EXEC_ENV = "VT_CALIB_HERMES_MODE_EXEC"
+
+
+def mode_exec_enabled() -> bool:
+    """Hermes 是否执行宿主 mode / 版式 / 侧车（默认开，=0 回退旧行为）。"""
+    return str(os.environ.get(_MODE_EXEC_ENV, "1")).strip() not in ("0", "false", "False", "off", "OFF")
+
+
+def mode_layout(mode: str) -> str:
+    """取归一模式键对应的注册表版式；未知模式按 first_zh 兜底。"""
+    engine()
+    from calib_core.data.modes import MODE_REGISTRY  # noqa: PLC0415
+    key = mode_key_of(mode)
+    return str((MODE_REGISTRY.get(key) or {}).get("layout") or "first_zh")
+
+
+def _layout_positions(texts: list[str], layout: str) -> tuple[list[int], list[int]]:
+    """按注册表版式拆 cue 文本行的 (中文行/目标行下标, 参考行下标)。"""
+    n = len(texts)
+    if n <= 0:
+        return [], []
+    if layout == "ref_first":
+        if n >= 2:
+            return [n - 1], list(range(n - 1))
+        return [], [0]
+    if layout == "ko_zh":
+        if n == 1:
+            # 引擎口径：单文本行 cue 不进入 ko_zh 中文行编辑（侧车单行特判在 apply_mode_sidecar 处理）
+            return [], [0]
+        # 引擎 ko_zh 分支：含谚文=参考行，其余=中文行
+        zh = [i for i, t in enumerate(texts) if not _HANGUL_RE.search(t)]
+        ref = [i for i in range(n) if i not in zh]
+        return zh, ref
+    if layout == "endo_zh":
+        # 终末地单语/双语：中文行全部为目标行（单行中文也参与）。
+        zh, ref = engine()._split_text_lines(texts)
+        return list(zh), list(ref)
+    if n == 1:
+        # 其余版式沿用引擎口径：单文本行 cue 视为无独立中文行。
+        return [], [0]
+    zh, ref = engine()._split_text_lines(texts)
+    return list(zh), list(ref)
+
+
+def _rewrite_cue_positions(cue: Any, lines: list[str], layout: str) -> None:
+    texts = lines[cue.start:cue.end]
+    zh_pos, ref_pos = _layout_positions(texts, layout)
+    cue.zh_indices = [cue.start + i for i in zh_pos]
+    cue.ref_indices = [cue.start + i for i in ref_pos]
+    cue.zh_lines = [texts[i] for i in zh_pos]
+    cue.ref_lines = [texts[i] for i in ref_pos]
+    cue.ref_line = " ".join(cue.ref_lines)
+
+
+def parse_for_mode(path: str | Path, mode: str | None = None) -> dict[str, Any]:
+    """按注册表版式解析：返回 lines/cues/crlf/bom，每 cue 的 zh_indices/ref_indices 与引擎一致。"""
+    parsed = parse(path)
+    layout = mode_layout(mode or "bi")
+    if layout != "first_zh":
+        for cue in parsed["cues"]:
+            _rewrite_cue_positions(cue, parsed["lines"], layout)
+    return parsed
+
+
+def mode_sidecar(mode: str) -> dict[str, Any]:
+    """读取模式注册表的默认侧车（含路径与行数）；不校验片源签名。"""
+    engine()
+    from calib_core import engine as core_eng  # noqa: PLC0415
+    from calib_core.data.modes import MODE_REGISTRY  # noqa: PLC0415
+    key = mode_key_of(mode)
+    entry = MODE_REGISTRY.get(key) or {}
+    path = entry.get("sidecar")
+    if not path:
+        return {"modeKey": key, "path": None, "rows": {}, "skippedReason": "no-sidecar"}
+    if not os.path.isfile(path):
+        return {"modeKey": key, "path": path, "rows": {}, "skippedReason": "missing-file"}
+    rows = core_eng._load_override_tsv(path)
+    if not rows:
+        return {"modeKey": key, "path": path, "rows": {}, "skippedReason": "empty-sidecar"}
+    return {"modeKey": key, "path": path, "rows": rows, "skippedReason": None}
+
+
+def apply_mode_sidecar(parsed: dict[str, Any], mode: str) -> dict[str, Any]:
+    """把模式默认侧车按注册表版式套到解析结果上（侧车命中即终稿）。
+
+    返回：
+      locked       {cue序号(int): 应用侧车后的整条 cue 全文（多行用 \\n）}
+      allowed      被侧车改动的引擎 lines 下标集合（verify 允许变化的行）
+      sidecar      {modeKey,path,rows,applied,skippedReason}
+    """
+    out: dict[str, Any] = {"locked": {}, "allowed": set(),
+                           "sidecar": {"modeKey": mode_key_of(mode), "path": None, "rows": 0,
+                                       "applied": 0, "skippedReason": None}}
+    if not mode_exec_enabled():
+        out["sidecar"]["skippedReason"] = "mode-exec-disabled"
+        return out
+    engine()
+    from calib_core import engine as core_eng  # noqa: PLC0415
+    key = mode_key_of(mode)
+    from calib_core.data.modes import MODE_REGISTRY  # noqa: PLC0415
+    entry = MODE_REGISTRY.get(key) or {}
+    side = mode_sidecar(key)
+    out["sidecar"].update({
+        "modeKey": key,
+        "path": side.get("path"),
+        "rows": len(side.get("rows") or {}),
+        "skippedReason": side.get("skippedReason"),
+    })
+    rows = side.get("rows") or {}
+    if not rows:
+        return out
+    lines = parsed["lines"]
+    src_sig = core_eng._srt_signature(lines)
+    sig = core_eng._sidecar_signature(rows)
+    if not core_eng._sidecar_fits(sig, src_sig):
+        out["sidecar"]["skippedReason"] = "signature-mismatch"
+        out["sidecar"].update({"sourceSignature": list(src_sig), "sidecarSignature": list(sig)})
+        return out
+
+    layout = str(entry.get("layout") or "first_zh")
+    layers = set(entry.get("layers") or ())
+    fixed = list(lines)
+    touched_cues: dict[int, set[int]] = {}
+    applied_cues: set[int] = set()
+    for cue in parsed["cues"]:
+        num_raw = str(cue.num)
+        if num_raw not in rows:
+            continue
+        try:
+            num = int(num_raw)
+        except ValueError:
+            continue
+        texts = lines[cue.start:cue.end]
+        if not texts:
+            continue
+        zh_pos, ref_pos = _layout_positions(texts, layout)
+        target_rel: int | None = None
+        allow_nocjk = "override_nocjk" in layers
+        if layout == "ko_zh":
+            if len(texts) == 1:
+                if allow_nocjk and _HANGUL_RE.search(texts[0]):
+                    target_rel = 0
+            elif zh_pos:
+                # 引擎 ko_zh：单中文行直接命中；多中文行只命中末文本行（若末行为中文则=最后一个中文行）
+                target_rel = zh_pos[-1]
+        elif layout in ("first_zh", "ref_first", "bilingual", "sidecar"):
+            if zh_pos:
+                target_rel = zh_pos[0]
+            elif allow_nocjk:
+                target_rel = len(texts) - 1 if layout == "ko_zh" else (0 if texts else None)
+            elif len(texts) == 1 and "override_single" in layers:
+                target_rel = 0
+        elif layout == "ak_zh":
+            if zh_pos and ref_pos:
+                target_rel = zh_pos[0]
+            elif len(texts) == 1 and "override_single" in layers:
+                target_rel = 0
+        elif layout == "endo_zh":
+            # 引擎 endo_zh 分支没有侧车覆盖槽；不应用
+            continue
+        if target_rel is None:
+            continue
+        val = str(rows[num_raw])
+        new_ref = None
+        if "\n" in val and len(texts) == 2:
+            parts = val.split("\n")
+            if len(parts) == 2:
+                val, new_ref = parts[0], parts[1]
+        target_abs = cue.start + target_rel
+        if val != fixed[target_abs]:
+            fixed[target_abs] = val
+            out["allowed"].add(target_abs)
+            touched_cues.setdefault(num, set()).add(target_abs)
+        if new_ref is not None and ref_pos:
+            # 两行式侧车（中文\n参考行）：参考行也写入终稿；verify 允许该行变化。
+            ref_rel = ref_pos[-1] if layout not in ("ko_zh",) else (ref_pos[0] if ref_pos else None)
+            if ref_rel is not None:
+                ref_abs = cue.start + ref_rel
+                if fixed[ref_abs] != new_ref:
+                    fixed[ref_abs] = new_ref
+                    out["allowed"].add(ref_abs)
+                    touched_cues.setdefault(num, set()).add(ref_abs)
+        # 侧车命中即锁定该 cue（即使文本恰好相同也锁定）
+        cue_lines = fixed[cue.start:cue.end]
+        out["locked"][num] = "\n".join(cue_lines)
+        applied_cues.add(num)
+    out["applied"] = len(applied_cues)
+    out["sidecar"]["applied"] = len(applied_cues)
+    out["lines"] = fixed
+    return out
+
+
 def cue_tuples(cues: list[Any]) -> list[tuple[str, str, str]]:
     """引擎 Cue → (num, zh, ref) 三元组（plan/rules/meta 的输入形状）。"""
     return [(c.num, "\n".join(c.zh_lines or []), c.ref_line or "") for c in cues]

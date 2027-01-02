@@ -30,6 +30,8 @@ export const AUDIO_EXTENSIONS = [
 ]
 
 export const SUBTITLE_EXTENSIONS = ['srt', 'ass', 'ssa', 'vtt']
+/** 编辑页字幕入口真实支持范围（与引擎 parse 口径一致，不含 .vtt/.txt）。 */
+export const PICK_SUBTITLE_EXTENSIONS = ['srt', 'ass', 'ssa']
 export const TEXT_EXTENSIONS = ['txt']
 
 export const PICK_MEDIA_FILTERS: Electron.FileFilter[] = [
@@ -42,6 +44,17 @@ export const PICK_MEDIA_FILTERS: Electron.FileFilter[] = [
   { name: '字幕文件', extensions: [...SUBTITLE_EXTENSIONS] },
   { name: '文本链接', extensions: [...TEXT_EXTENSIONS] },
   { name: '所有文件', extensions: ['*'] }
+]
+
+/** 专项选择（kind=video/audio/subtitle）：不带「所有文件 *」通配，强选后按扩展名二次拒绝。 */
+export const VIDEO_ONLY_FILTERS: Electron.FileFilter[] = [
+  { name: '视频文件', extensions: [...VIDEO_EXTENSIONS] }
+]
+export const AUDIO_ONLY_FILTERS: Electron.FileFilter[] = [
+  { name: '音频文件', extensions: [...AUDIO_EXTENSIONS] }
+]
+export const SUBTITLE_ONLY_FILTERS: Electron.FileFilter[] = [
+  { name: '字幕文件（SRT/ASS/SSA）', extensions: [...PICK_SUBTITLE_EXTENSIONS] }
 ]
 
 /** 按扩展名归类；不认识的扩展名返回 null，由调用方决定如何处理。 */
@@ -122,8 +135,31 @@ export async function pickMediaFile(
   const show = deps.showOpen ?? defaultShowOpen
   const wantImage = raw.kind === 'image'
   const wantDanmaku = raw.kind === 'danmaku'
-  const defaultTitle = wantImage ? '选择图片' : wantDanmaku ? '选择弹幕 JSON' : '选择媒体文件'
-  const filters = wantImage ? IMAGE_FILTERS : wantDanmaku ? DANMAKU_FILTERS : PICK_MEDIA_FILTERS
+  const wantVideo = raw.kind === 'video'
+  const wantAudio = raw.kind === 'audio'
+  const wantSubtitle = raw.kind === 'subtitle'
+  const defaultTitle = wantImage
+    ? '选择图片'
+    : wantDanmaku
+      ? '选择弹幕 JSON'
+      : wantVideo
+        ? '打开视频'
+        : wantAudio
+          ? '选择音频'
+          : wantSubtitle
+            ? '打开字幕'
+            : '选择媒体文件'
+  const filters = wantImage
+    ? IMAGE_FILTERS
+    : wantDanmaku
+      ? DANMAKU_FILTERS
+      : wantVideo
+        ? VIDEO_ONLY_FILTERS
+        : wantAudio
+          ? AUDIO_ONLY_FILTERS
+          : wantSubtitle
+            ? SUBTITLE_ONLY_FILTERS
+            : PICK_MEDIA_FILTERS
   const defaultPath =
     optionalText(raw.defaultPath) ?? (wantDanmaku ? defaultDanmakuDir() : undefined)
 
@@ -140,9 +176,25 @@ export async function pickMediaFile(
     }
 
     const file = result.filePaths[0]
+    const ext = path.extname(file).replace(/^\./, '').toLowerCase()
     const kind = classifyMediaFile(file)
+    const isDanmakuJson = DANMAKU_EXTENSIONS.includes(ext)
+    const mismatchMsg =
+      wantVideo && kind !== 'video'
+        ? '所选文件不是受支持的视频格式（文件名：' + path.basename(file) + '）。'
+        : wantAudio && kind !== 'audio'
+          ? '所选文件不是受支持的音频格式（文件名：' + path.basename(file) + '）。'
+          : wantSubtitle && !PICK_SUBTITLE_EXTENSIONS.includes(ext)
+            ? '所选文件不是受支持的字幕格式（支持 .srt / .ass / .ssa）：' + path.basename(file)
+            : wantDanmaku && !isDanmakuJson
+              ? '所选文件不是弹幕 JSON（支持 .json / .jsonl）：' + path.basename(file)
+              : null
+    if (mismatchMsg) {
+      return { ok: false, code: 'kind-mismatch', error: mismatchMsg }
+    }
     const picked: PickMediaResult = { ok: true, path: file, name: path.basename(file) }
-    if (kind) picked.kind = kind
+    if (wantDanmaku) picked.kind = 'danmaku'
+    else if (kind) picked.kind = kind
     return picked
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)

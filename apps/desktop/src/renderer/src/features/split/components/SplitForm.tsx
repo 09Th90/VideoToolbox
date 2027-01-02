@@ -29,6 +29,11 @@ const VERIFY_MODES: Array<{ value: string; label: string }> = [
   { value: 'full', label: '完整校验（更慢，逐段全解码）' }
 ]
 
+const COMPANION_MODES: Array<{ value: string; label: string }> = [
+  { value: 'on', label: '同步切分同名字幕 / 弹幕（默认）' },
+  { value: 'off', label: '不切分（仅视频）' }
+]
+
 export function SplitForm({
   workspace,
   api,
@@ -93,17 +98,25 @@ export function SplitForm({
             title="每段产出都要通过「有视频流 + 时长对得上 + 片头片尾解码抽检」才能进入结果"
           />
         </FieldRow>
+        <FieldRow label="附带文件">
+          <Combo
+            value={workspace.withCompanions ? 'on' : 'off'}
+            options={COMPANION_MODES}
+            onChange={(value) => workspace.setWithCompanions(value === 'on')}
+            title="同目录下与源视频同名的 .srt 字幕与弹幕 JSON 随每段视频一起切分：删去段外内容，时间轴整体前移到 00:00:00 起"
+          />
+        </FieldRow>
       </div>
 
       <div className="card">
         <div className="card-title">输出</div>
-        <div className="card-caption">留空则输出到数据目录下自动创建的「源文件名_split」文件夹；填写或选择后会记住，下次自动沿用</div>
+        <div className="card-caption">留空则输出到素材所在目录下自动创建的「源文件名_split」文件夹；填写或选择后会记住，下次自动沿用</div>
         <DirField
           api={api}
           label="输出文件夹"
           value={workspace.outDir}
           onChange={workspace.setOutDir}
-          placeholder="留空则输出到数据目录 agent_out/<文件名>_split"
+          placeholder="留空则输出到素材所在目录 <文件名>_split"
           disabled={busy}
         />
       </div>

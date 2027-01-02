@@ -1,11 +1,11 @@
 {
   "tag": "editor-check",
   "cueCount": 2000,
-  "startedAt": "2026-12-04T11:47:07.813Z",
+  "startedAt": "2027-01-02T04:39:42.489Z",
   "paths": {
-    "PYTHON_ROOT": "D:\\Agent Work\\软件开发\\视频工具箱",
-    "PYTHON_EXE": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\python\\python.exe",
-    "MPV_DIR": "D:\\Agent Work\\软件开发\\视频工具箱\\tools\\mpv",
+    "PYTHON_ROOT": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\engine",
+    "PYTHON_EXE": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\engine\\tools\\python\\python.exe",
+    "MPV_DIR": "D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\engine\\tools\\mpv",
     "MEDIA": "D:\\Agent Work\\软件开发\\视频工具箱\\data\\tmp\\spike_media\\gen.mp4"
   },
   "display": {
@@ -19,9 +19,9 @@
     "1-open-media": {
       "status": "pass",
       "detail": {
-        "fps": 25,
+        "fps": 30,
         "aspect": 1.78,
-        "durationMs": 2000,
+        "durationMs": 10000,
         "cueCount": 3
       }
     },
@@ -43,6 +43,13 @@
         "afterDelete": 4
       }
     },
+    "3b-text-slash": {
+      "status": "pass",
+      "detail": {
+        "beforeText": "第1条字幕文本（覆盖样片全段）",
+        "afterText": "10/12 A/B"
+      }
+    },
     "4-undo-redo": {
       "status": "pass",
       "detail": {
@@ -56,7 +63,7 @@
       "detail": {
         "srtBytes": 163,
         "srtBlocks": 3,
-        "firstTimecode": "00:00:00,840 --> 00:00:12,100",
+        "firstTimecode": "00:00:00,867 --> 00:00:02,367",
         "assBytes": 747,
         "assHeader": true,
         "dialogueCount": 2,
@@ -66,16 +73,30 @@
     "6-compose": {
       "status": "pass",
       "detail": {
-        "produced": 17654,
-        "sourceSize": 17012,
+        "produced": 2426129,
+        "sourceSize": 2425487,
         "bridgeOk": true,
-        "bridgeOut": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-editor-gvF0bm\\composed.mp4"
+        "bridgeOut": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-editor-yLsDv5\\composed.mp4"
       }
     },
     "7-live-controls": {
-      "status": "red",
+      "status": "pass",
       "detail": {
-        "error": "Error: 倍速比 0.08 < 1.4（d1=1000, d2=80）\n    at D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\tools\\editor\\electron-editor-check.js:480:32\n    at async step (D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\tools\\editor\\electron-editor-check.js:148:20)\n    at async D:\\Agent Work\\软件开发\\视频工具箱-TypeScript\\tools\\editor\\electron-editor-check.js:401:3"
+        "pauseDrift": 0,
+        "step": {
+          "from": 867,
+          "to": 900,
+          "delta": 33,
+          "fps": 30,
+          "expectedFrame": 33.33
+        },
+        "speed": {
+          "d1": 1033,
+          "d2": 2033,
+          "ratio": 1.97,
+          "t0": 900,
+          "t0b": 1967
+        }
       }
     },
     "4-corner-crops": {
@@ -87,21 +108,21 @@
           "stageVars": true
         },
         "host": {
-          "x": 240,
-          "y": 112.59375,
-          "w": 648,
-          "h": 181.40625,
+          "x": 222,
+          "y": 60,
+          "w": 641,
+          "h": 393,
           "dpr": 2
         },
         "stage": {
-          "x": 403,
-          "y": 112.59375,
-          "w": 322,
-          "h": 181
+          "x": 222,
+          "y": 76,
+          "w": 641,
+          "h": 361
         },
         "corners": {
           "tl": {
-            "bytes": 1018,
+            "bytes": 1024,
             "colors": 2,
             "solid": false,
             "cropSize": [
@@ -113,20 +134,20 @@
               320
             ],
             "physRect": [
-              806,
-              225,
-              822,
-              241
+              444,
+              152,
+              460,
+              168
             ],
             "cssRect": [
-              403,
-              112.594,
-              411,
-              120.594
+              222,
+              76,
+              230,
+              84
             ]
           },
           "tr": {
-            "bytes": 1017,
+            "bytes": 1028,
             "colors": 2,
             "solid": false,
             "cropSize": [
@@ -138,45 +159,20 @@
               320
             ],
             "physRect": [
-              1434,
-              225,
-              1450,
-              241
+              1710,
+              152,
+              1726,
+              168
             ],
             "cssRect": [
-              717,
-              112.594,
-              725,
-              120.594
+              855,
+              76,
+              863,
+              84
             ]
           },
           "bl": {
-            "bytes": 1097,
-            "colors": 12,
-            "solid": false,
-            "cropSize": [
-              16,
-              16
-            ],
-            "upSize": [
-              320,
-              320
-            ],
-            "physRect": [
-              806,
-              571,
-              822,
-              587
-            ],
-            "cssRect": [
-              403,
-              285.594,
-              411,
-              293.594
-            ]
-          },
-          "br": {
-            "bytes": 1017,
+            "bytes": 1032,
             "colors": 2,
             "solid": false,
             "cropSize": [
@@ -188,16 +184,41 @@
               320
             ],
             "physRect": [
-              1434,
-              571,
-              1450,
-              587
+              444,
+              858,
+              460,
+              874
             ],
             "cssRect": [
-              717,
-              285.594,
-              725,
-              293.594
+              222,
+              429,
+              230,
+              437
+            ]
+          },
+          "br": {
+            "bytes": 1027,
+            "colors": 2,
+            "solid": false,
+            "cropSize": [
+              16,
+              16
+            ],
+            "upSize": [
+              320,
+              320
+            ],
+            "physRect": [
+              1710,
+              858,
+              1726,
+              874
+            ],
+            "cssRect": [
+              855,
+              429,
+              863,
+              437
             ]
           }
         }
@@ -210,88 +231,110 @@
           {
             "label": "首页",
             "id": "page-home",
-            "textLength": 1117,
+            "textLength": 333,
             "style": {
-              "bg": "rgb(23, 24, 27)",
-              "color": "rgb(232, 234, 237)",
-              "height": 689,
+              "bg": "rgba(0, 0, 0, 0)",
+              "color": "rgb(231, 233, 236)",
+              "height": 655,
               "display": "flex"
             }
           },
           {
             "label": "视频处理",
             "id": "page-download",
-            "textLength": 721,
+            "textLength": 830,
             "style": {
-              "bg": "rgb(23, 24, 27)",
-              "color": "rgb(232, 234, 237)",
-              "height": 689,
+              "bg": "rgba(0, 0, 0, 0)",
+              "color": "rgb(231, 233, 236)",
+              "height": 655,
               "display": "flex"
             }
           },
           {
             "label": "视频库",
             "id": "page-library",
-            "textLength": 102,
-            "style": {
-              "bg": "rgb(23, 24, 27)",
-              "color": "rgb(232, 234, 237)",
-              "height": 689,
-              "display": "flex"
-            }
-          },
-          {
-            "label": "字幕处理",
-            "id": "page-subtitle",
-            "textLength": 1588,
-            "style": {
-              "bg": "rgb(23, 24, 27)",
-              "color": "rgb(232, 234, 237)",
-              "height": 689,
-              "display": "flex"
-            }
-          },
-          {
-            "label": "字幕编辑",
-            "id": "page-edit",
-            "textLength": 1238,
+            "textLength": 42,
             "style": {
               "bg": "rgba(0, 0, 0, 0)",
-              "color": "rgb(232, 234, 237)",
-              "height": 689,
-              "display": "flex"
-            }
-          },
-          {
-            "label": "流水线",
-            "id": "page-pipeline",
-            "textLength": 337,
-            "style": {
-              "bg": "rgb(23, 24, 27)",
-              "color": "rgb(232, 234, 237)",
-              "height": 689,
+              "color": "rgb(231, 233, 236)",
+              "height": 655,
               "display": "flex"
             }
           },
           {
             "label": "实时字幕",
             "id": "page-live",
-            "textLength": 98,
+            "textLength": 686,
             "style": {
-              "bg": "rgb(23, 24, 27)",
-              "color": "rgb(232, 234, 237)",
-              "height": 689,
+              "bg": "rgba(0, 0, 0, 0)",
+              "color": "rgb(231, 233, 236)",
+              "height": 655,
+              "display": "flex"
+            }
+          },
+          {
+            "label": "字幕处理",
+            "id": "page-subtitle",
+            "textLength": 2035,
+            "style": {
+              "bg": "rgba(0, 0, 0, 0)",
+              "color": "rgb(231, 233, 236)",
+              "height": 655,
+              "display": "flex"
+            }
+          },
+          {
+            "label": "字幕编辑",
+            "id": "page-edit",
+            "textLength": 1815,
+            "style": {
+              "bg": "rgba(0, 0, 0, 0)",
+              "color": "rgb(231, 233, 236)",
+              "height": 655,
+              "display": "flex"
+            }
+          },
+          {
+            "label": "流水线",
+            "id": "page-pipeline",
+            "textLength": 325,
+            "style": {
+              "bg": "rgba(0, 0, 0, 0)",
+              "color": "rgb(231, 233, 236)",
+              "height": 655,
+              "display": "flex"
+            }
+          },
+          {
+            "label": "AI 托管",
+            "id": "page-harness",
+            "textLength": 318,
+            "style": {
+              "bg": "rgba(0, 0, 0, 0)",
+              "color": "rgb(231, 233, 236)",
+              "height": 655,
+              "display": "flex"
+            }
+          },
+          {
+            "label": "自动化",
+            "id": "page-automation",
+            "textLength": 445,
+            "style": {
+              "bg": "rgba(0, 0, 0, 0)",
+              "color": "rgb(231, 233, 236)",
+              "height": 655,
               "display": "flex"
             }
           },
           {
             "label": "设置",
             "id": "page-settings",
-            "textLength": 3767,
+            "textLength": 296,
             "style": {
-              "bg": "rgb(23, 24, 27)",
-              "color": "rgb(232, 234, 237)",
-              "height": 689,
+              "bg": "rgba(0, 0, 0, 0)",
+              "color": "rgb(231, 233, 236)",
+              "height": 655,
               "display": "flex"
             }
           }
@@ -304,11 +347,11 @@
     "8-perf-2000": {
       "status": "pass",
       "detail": {
-        "frames": 494,
-        "elapsedMs": 3003,
-        "avgFps": 164.53,
-        "p95Ms": 6.2,
-        "maxMs": 7.5
+        "frames": 181,
+        "elapsedMs": 3004,
+        "avgFps": 60.26,
+        "p95Ms": 16.9,
+        "maxMs": 17.3
       }
     },
     "10-residual": {
@@ -317,10 +360,7 @@
         "activeResources": [
           "PipeWrap",
           "PipeWrap",
-          "PipeWrap",
-          "PipeWrap",
-          "ProcessWrap",
-          "PipeWrap",
+          "FSEventWrap",
           "PipeWrap",
           "PipeWrap",
           "PipeWrap",
@@ -328,10 +368,16 @@
           "PipeWrap",
           "PipeWrap",
           "PipeWrap",
-          "ProcessWrap"
+          "ProcessWrap",
+          "PipeWrap",
+          "PipeWrap",
+          "PipeWrap",
+          "ProcessWrap",
+          "PipeWrap",
+          "PipeWrap"
         ],
         "timeouts": 0,
-        "total": 14
+        "total": 17
       }
     },
     "console-errors": {
@@ -359,10 +405,10 @@
             "modalClosed": true,
             "unloadFires": 1,
             "cancelRect": {
-              "x": 815,
-              "y": 412.5,
-              "width": 56,
-              "height": 32,
+              "x": 717,
+              "y": 392,
+              "width": 50,
+              "height": 30,
               "text": "取消"
             }
           },
@@ -371,10 +417,10 @@
             "pendingClose": false,
             "unloadFires": 2,
             "discardRect": {
-              "x": 879,
-              "y": 412.5,
-              "width": 82,
-              "height": 32,
+              "x": 775,
+              "y": 392,
+              "width": 74,
+              "height": 30,
               "text": "放弃改动"
             },
             "closed": true
@@ -386,20 +432,17 @@
   "observations": [],
   "screenshots": [],
   "perf": {
-    "frames": 494,
-    "elapsedMs": 3003,
-    "avgFps": 164.53,
-    "p95Ms": 6.2,
-    "maxMs": 7.5
+    "frames": 181,
+    "elapsedMs": 3004,
+    "avgFps": 60.26,
+    "p95Ms": 16.9,
+    "maxMs": 17.3
   },
   "residual": {
     "activeResources": [
       "PipeWrap",
       "PipeWrap",
-      "PipeWrap",
-      "PipeWrap",
-      "ProcessWrap",
-      "PipeWrap",
+      "FSEventWrap",
       "PipeWrap",
       "PipeWrap",
       "PipeWrap",
@@ -408,20 +451,26 @@
       "PipeWrap",
       "PipeWrap",
       "ProcessWrap",
+      "PipeWrap",
+      "PipeWrap",
+      "PipeWrap",
+      "ProcessWrap",
+      "PipeWrap",
+      "PipeWrap",
       "Timeout"
     ],
     "timeouts": 1,
-    "total": 15
+    "total": 18
   },
   "problems": [],
   "finishedAt": null,
-  "smallSrt": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-editor-gvF0bm\\small-3.srt",
-  "bigSrt": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-editor-gvF0bm\\big-2000.srt",
-  "outSrt": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-editor-gvF0bm\\export.srt",
-  "outAss": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-editor-gvF0bm\\export.ass",
+  "smallSrt": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-editor-yLsDv5\\small-3.srt",
+  "bigSrt": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-editor-yLsDv5\\big-2000.srt",
+  "outSrt": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-editor-yLsDv5\\export.srt",
+  "outAss": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-editor-yLsDv5\\export.ass",
   "cornerCrops": {
     "ok": true,
-    "image": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-editor-gvF0bm\\full-window.png",
+    "image": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-editor-yLsDv5\\full-window.png",
     "imageSize": [
       2360,
       1458
@@ -430,16 +479,16 @@
       "tl": {
         "path": "p7_corner_tl.png",
         "cssRect": [
-          403,
-          112.594,
-          411,
-          120.594
+          222,
+          76,
+          230,
+          84
         ],
         "physRect": [
-          806,
-          225,
-          822,
-          241
+          444,
+          152,
+          460,
+          168
         ],
         "cropSize": [
           16,
@@ -449,23 +498,23 @@
           320,
           320
         ],
-        "bytes": 1018,
+        "bytes": 1024,
         "colors": 2,
         "solid": false
       },
       "tr": {
         "path": "p7_corner_tr.png",
         "cssRect": [
-          717,
-          112.594,
-          725,
-          120.594
+          855,
+          76,
+          863,
+          84
         ],
         "physRect": [
-          1434,
-          225,
-          1450,
-          241
+          1710,
+          152,
+          1726,
+          168
         ],
         "cropSize": [
           16,
@@ -475,23 +524,23 @@
           320,
           320
         ],
-        "bytes": 1017,
+        "bytes": 1028,
         "colors": 2,
         "solid": false
       },
       "bl": {
         "path": "p7_corner_bl.png",
         "cssRect": [
-          403,
-          285.594,
-          411,
-          293.594
+          222,
+          429,
+          230,
+          437
         ],
         "physRect": [
-          806,
-          571,
-          822,
-          587
+          444,
+          858,
+          460,
+          874
         ],
         "cropSize": [
           16,
@@ -501,23 +550,23 @@
           320,
           320
         ],
-        "bytes": 1097,
-        "colors": 12,
+        "bytes": 1032,
+        "colors": 2,
         "solid": false
       },
       "br": {
         "path": "p7_corner_br.png",
         "cssRect": [
-          717,
-          285.594,
-          725,
-          293.594
+          855,
+          429,
+          863,
+          437
         ],
         "physRect": [
-          1434,
-          571,
-          1450,
-          587
+          1710,
+          858,
+          1726,
+          874
         ],
         "cropSize": [
           16,
@@ -527,7 +576,7 @@
           320,
           320
         ],
-        "bytes": 1017,
+        "bytes": 1027,
         "colors": 2,
         "solid": false
       }
@@ -545,10 +594,10 @@
       "modalClosed": true,
       "unloadFires": 1,
       "cancelRect": {
-        "x": 815,
-        "y": 412.5,
-        "width": 56,
-        "height": 32,
+        "x": 717,
+        "y": 392,
+        "width": 50,
+        "height": 30,
         "text": "取消"
       }
     },
@@ -560,10 +609,10 @@
       "pendingClose": true,
       "unloadFires": 2,
       "discardRect": {
-        "x": 879,
-        "y": 412.5,
-        "width": 82,
-        "height": 32,
+        "x": 775,
+        "y": 392,
+        "width": 74,
+        "height": 30,
         "text": "放弃改动"
       }
     }

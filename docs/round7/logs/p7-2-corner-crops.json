@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "image": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-editor-gvF0bm\\full-window.png",
+  "image": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\vt-editor-yLsDv5\\full-window.png",
   "imageSize": [
     2360,
     1458
@@ -9,16 +9,16 @@
     "tl": {
       "path": "p7_corner_tl.png",
       "cssRect": [
-        403.0,
-        112.594,
-        411.0,
-        120.594
+        222.0,
+        76.0,
+        230.0,
+        84.0
       ],
       "physRect": [
-        806,
-        225,
-        822,
-        241
+        444,
+        152,
+        460,
+        168
       ],
       "cropSize": [
         16,
@@ -28,23 +28,23 @@
         320,
         320
       ],
-      "bytes": 1018,
+      "bytes": 1024,
       "colors": 2,
       "solid": false
     },
     "tr": {
       "path": "p7_corner_tr.png",
       "cssRect": [
-        717.0,
-        112.594,
-        725.0,
-        120.594
+        855.0,
+        76.0,
+        863.0,
+        84.0
       ],
       "physRect": [
-        1434,
-        225,
-        1450,
-        241
+        1710,
+        152,
+        1726,
+        168
       ],
       "cropSize": [
         16,
@@ -54,23 +54,23 @@
         320,
         320
       ],
-      "bytes": 1017,
+      "bytes": 1028,
       "colors": 2,
       "solid": false
     },
     "bl": {
       "path": "p7_corner_bl.png",
       "cssRect": [
-        403.0,
-        285.594,
-        411.0,
-        293.594
+        222.0,
+        429.0,
+        230.0,
+        437.0
       ],
       "physRect": [
-        806,
-        571,
-        822,
-        587
+        444,
+        858,
+        460,
+        874
       ],
       "cropSize": [
         16,
@@ -80,23 +80,23 @@
         320,
         320
       ],
-      "bytes": 1097,
-      "colors": 12,
+      "bytes": 1032,
+      "colors": 2,
       "solid": false
     },
     "br": {
       "path": "p7_corner_br.png",
       "cssRect": [
-        717.0,
-        285.594,
-        725.0,
-        293.594
+        855.0,
+        429.0,
+        863.0,
+        437.0
       ],
       "physRect": [
-        1434,
-        571,
-        1450,
-        587
+        1710,
+        858,
+        1726,
+        874
       ],
       "cropSize": [
         16,
@@ -106,7 +106,7 @@
         320,
         320
       ],
-      "bytes": 1017,
+      "bytes": 1027,
       "colors": 2,
       "solid": false
     }

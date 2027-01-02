@@ -119,6 +119,37 @@ class KernelBridge:
             hermes_home=self.hermes_home,
         )
 
+    def _active_job_file(self) -> Path:
+        return self.hermes_home / 'active_job.json'
+
+    def _write_active_job(self, params: dict[str, Any], merged: dict[str, Any]) -> None:
+        """把宿主确定的 mode / 路径写入作业上下文，供 MCP calib_session_open 强制采用。"""
+        mode = str(params.get('mode') or '').strip()
+        if not mode:
+            return
+        data = {
+            'jobId': str(params.get('jobId') or ''),
+            'mode': mode,
+            'sourcePath': str(params.get('sourcePath') or ''),
+            'workDir': str(params.get('workDir') or ''),
+            'outPath': str(params.get('outPath') or ''),
+            'fixEn': bool((merged.get('calib') or {}).get('fixEn')),
+            'startedAt': time.time(),
+        }
+        target = self._active_job_file()
+        tmp = target.with_name(target.name + '.tmp')
+        try:
+            tmp.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+            os.replace(tmp, target)
+        except Exception as e:
+            self.log_stderr(f'write active_job.json failed: {e}')
+
+    def _clear_active_job(self) -> None:
+        try:
+            self._active_job_file().unlink(missing_ok=True)
+        except Exception:
+            pass
+
     def _seed_persistent_home(self, force_preset: bool = False) -> bool:
         return preset_seed.seed_persistent_home(
             self.hermes_home,
@@ -554,6 +585,7 @@ class KernelBridge:
             ai = merged.get('ai') or {}
             calib = merged.get('calib') or {}
             hermes = merged.get('hermes') or {}
+            self._write_active_job(params, merged)
             self.redactor.add_secret(ai.get('key'))
             main_model = str(ai.get('textModel') or '').strip()
             main_base_url = str(ai.get('baseUrl') or '').strip()
@@ -757,6 +789,7 @@ class KernelBridge:
             reply_error = self.redactor.scrub_text(f'{type(e).__name__}: {e}')
             reply_tb = tb[-1200:]
         finally:
+            self._clear_active_job()
             rec['agent'] = None
             if agent is not None:
                 try:

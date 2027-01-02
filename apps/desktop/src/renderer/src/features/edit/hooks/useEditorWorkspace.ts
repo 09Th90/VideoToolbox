@@ -3,7 +3,7 @@
  * 编辑工作区状态机（ADR-0003 D4/D5/D6）。
  *
  * 纪律：
- *   - 不出现 window.* / Node / Electron；所有宿主调用经 ../api；
+ *   - 仅用标准浏览器定时器 / beforeunload / 纯 UI 偏好（不存字幕或便携业务数据），不碰 Node / Electron；宿主调用经 ../api；
  *   - 权威 cue 变换与读写经 Python editor 服务；TS 只持交互态：
  *     cues / 选中 / 撤销快照栈（depth 100）/ 拖拽预览偏移；
  *   - 撤销/重做是本地快照 restore，不走服务（即时）；
@@ -61,7 +61,10 @@ import {
   copyCues,
   cuesEndMs,
   indexAtMs,
+  nextCueIndex,
   normalizeCues,
+  normalizeSpeakerInput,
+  prevCueIndex,
   speakerCount
 } from '../model'
 import {
@@ -70,6 +73,10 @@ import {
   type PlayerStatus
 } from './useEditorPlayback'
 import { useEditorHistory } from './useEditorHistory'
+import { canRunComposeAction } from '../compose-model'
+import { validateExportTargetPath } from '../export-model'
+import { dismissNoticeFromQueue, pushNoticeToQueue, type EditNotice, type NoticeLevel } from '../feedback-model'
+import { clampSelection, mapSelectionAfterTransform } from '../selection-model'
 
 export {
   PLAYER_SPEEDS,
@@ -93,6 +100,11 @@ const TRACK_COLORS = ['#45c877', '#38bdf8', '#f59e0b', '#a78bfa', '#fb7185', '#2
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
+
+/** saveTo 结构化结果：成功（含写出路径）或失败原因；失败不关闭导出模态。 */
+export type SaveOutcome =
+  | { ok: true; path?: string; files?: string[] }
+  | { ok: false; error: string }
 
 export interface EditorWorkspace {
   editorReady: boolean
@@ -127,6 +139,7 @@ export interface EditorWorkspace {
   playerError: string | null
   aspect: number | null
   playerDurationMs: number | null
+  danmakuDelayedInfo: { count: number } | null
   speed: number
   reportVideoRect: (rect: PlayerRectPayload) => void
   setSpeed: (rate: number) => void
@@ -141,6 +154,9 @@ export interface EditorWorkspace {
   waveProgress: { pct: number; label: string }
   videoPath: string | null
   logs: Record<EditLogScope, LogEntry[]>
+  notices: EditNotice[]
+  pushNotice: (level: NoticeLevel, text: string) => void
+  dismissNotice: (id: number) => void
   composeInputs: ComposeInputs
   setComposeInput: (patch: Partial<ComposeInputs>) => void
   composeStatus: ComposeStatus
@@ -166,7 +182,7 @@ export interface EditorWorkspace {
     file: string,
     mode: 'save' | 'export-srt' | 'export-ass',
     speakerMode?: 'merged' | 'split'
-  ) => Promise<void>
+  ) => Promise<SaveOutcome>
   enqueueTransform: (
     action: EditorAction,
     opts?: { snapshotPushed?: boolean; okLog?: string }
@@ -189,12 +205,15 @@ export interface EditorWorkspace {
   takeBoundary: (which: 'start' | 'end') => Promise<void>
   setCueBoundary: (index: number, which: 'start' | 'end', ms: number) => Promise<void>
   setCueText: (index: number, text: string) => void
+  setCueSpeaker: (index: number, raw: string) => void
   shiftSelected: (deltaMs: number) => Promise<void>
   playPause: () => void
   stepFrame: (n: number) => void
   nudgePosition: (deltaMs: number) => void
   seek: (ms: number) => void
   gotoCue: (index: number) => void
+  gotoPrevCue: () => void
+  gotoNextCue: () => void
   updateStyle: (patch: Partial<AssStyle>) => void
   runCompose: () => Promise<void>
 }
@@ -249,6 +268,7 @@ export function useEditorWorkspace({
   const tracksRef = useRef<SubtitleTrack[]>([])
   const [activeTrackId, setActiveTrackId] = useState<string | null>(null)
   const activeTrackIdRef = useRef<string | null>(null)
+  const epochRef = useRef(0)
 
   const setTracksSynced = useCallback((next: SubtitleTrack[]) => {
     tracksRef.current = next
@@ -261,15 +281,28 @@ export function useEditorWorkspace({
     if (!id) return current
     const idx = current.findIndex((t) => t.id === id)
     if (idx < 0) return current
+    const target = current[idx]
     const nextMeta = metaRef.current
+    const nextStyle = styleRef.current ?? target.style
+    const nextName = nextMeta?.path ? baseName(nextMeta.path) : target.name
+    if (
+      target.cues === cuesRef.current &&
+      target.meta === nextMeta &&
+      target.style === nextStyle &&
+      target.dirty === dirtyRef.current &&
+      target.styleDirty === styleDirtyRef.current &&
+      target.name === nextName
+    ) {
+      return current
+    }
     const updated: SubtitleTrack = {
-      ...current[idx],
+      ...target,
       cues: cuesRef.current,
       meta: nextMeta,
-      style: styleRef.current ?? { ...DEFAULT_ASS_STYLE },
+      style: nextStyle,
       dirty: dirtyRef.current,
       styleDirty: styleDirtyRef.current,
-      name: nextMeta?.path ? baseName(nextMeta.path) : current[idx].name
+      name: nextName
     }
     const nextList = current.slice()
     nextList[idx] = updated
@@ -277,40 +310,13 @@ export function useEditorWorkspace({
     return nextList
   }, [])
 
-  // 把激活轨的实时编辑态同步回 tracks，保证时间轴与 previewCues 实时一致。
+  // 唯一同步出口：激活轨的实时编辑态写回 tracks，时间轴与 previewCues 实时一致。
   useEffect(() => {
-    const id = activeTrackIdRef.current
-    if (!id) return
-    setTracks((prev) => {
-      const idx = prev.findIndex((t) => t.id === id)
-      if (idx < 0) return prev
-      const target = prev[idx]
-      const nextStyle = style ?? target.style
-      const nextName = meta?.path ? baseName(meta.path) : target.name
-      if (
-        target.cues === cues &&
-        target.meta === meta &&
-        target.style === nextStyle &&
-        target.dirty === dirty &&
-        target.styleDirty === styleDirty &&
-        target.name === nextName
-      ) {
-        return prev
-      }
-      const nextList = prev.slice()
-      nextList[idx] = {
-        ...target,
-        cues,
-        meta,
-        style: nextStyle,
-        dirty,
-        styleDirty,
-        name: nextName
-      }
-      tracksRef.current = nextList
-      return nextList
-    })
-  }, [cues, meta, style, dirty, styleDirty, activeTrackId])
+    if (!activeTrackIdRef.current) return
+    const before = tracksRef.current
+    const next = flushActiveTrack()
+    if (next !== before) setTracks(next)
+  }, [cues, meta, style, dirty, styleDirty, activeTrackId, flushActiveTrack])
 
   // 所有可见轨道合并为画面预览字幕（按 startMs 排序；单轨时零拷贝）。
   const previewCues = useMemo(() => {
@@ -355,9 +361,16 @@ export function useEditorWorkspace({
   const [videoPath, setVideoPath] = useState<string | null>(null)
   const [waveform, setWaveform] = useState<WaveformState | null>(null)
   const [waveProgress, setWaveProgress] = useState({ pct: 0, label: '' })
+  const videoPathRef = useRef<string | null>(null)
+  videoPathRef.current = videoPath
+  const waveReqRef = useRef(0)
 
   const [selection, setSelection] = useState<number[]>([])
   const [anchor, setAnchor] = useState<number | null>(null)
+  const selectionRef = useRef<number[]>([])
+  selectionRef.current = selection
+  const anchorRef = useRef<number | null>(null)
+  anchorRef.current = anchor
 
   const [positionMs, setPositionMs] = useState(0)
   const positionRef = useRef(0)
@@ -374,12 +387,23 @@ const [pxPerSec, setPxPerSec] = useState(100)
   const [viewportWidth, setViewportWidth] = useState(960)
 
   const [logs, setLogs] = useState<Record<EditLogScope, LogEntry[]>>({ edit: [], compose: [] })
+  const [notices, setNotices] = useState<EditNotice[]>([])
+  const pushNotice = useCallback((level: NoticeLevel, text: string) => {
+    if (level === 'dim') return
+    setNotices((previous) => pushNoticeToQueue(previous, { text, level, now: Date.now() }))
+  }, [])
+  const dismissNotice = useCallback((id: number) => {
+    setNotices((previous) => dismissNoticeFromQueue(previous, id))
+  }, [])
   const pushLog = useCallback(
     (scope: EditLogScope, text: string, level: 'dim' | 'info' | 'ok' | 'warn' | 'err' = 'dim') => {
       setLogs((previous) => ({
         ...previous,
         [scope]: [...previous[scope], { text, tone: level }].slice(-LOG_LIMIT)
       }))
+      if (level === 'warn' || level === 'err') {
+        setNotices((previous) => pushNoticeToQueue(previous, { text, level, now: Date.now() }))
+      }
     },
     []
   )
@@ -390,6 +414,7 @@ const [pxPerSec, setPxPerSec] = useState(100)
     playerError,
     aspect,
     playerDurationMs,
+    danmakuDelayedInfo,
     speed,
     setSpeedState,
     fps,
@@ -470,22 +495,56 @@ const [pxPerSec, setPxPerSec] = useState(100)
   }, [hasUnsavedWork])
 
 /* ---------------- 撤销 / 重做子域（useEditorHistory） ---------------- */
-  const { undoTop, redoTop, pushUndo, undo, redo } = useEditorHistory({
+  const {
+    undoTop,
+    redoTop,
+    pushUndo,
+    undo: undoRaw,
+    redo: redoRaw,
+    forgetTrack
+  } = useEditorHistory({
+    activeTrackId,
     cuesRef,
     applyCues,
     setDirty,
     pushLog
   })
 
-  /* ---------------- 权威变换（串行队列 + 信封透传） ---------------- */
+  const clampSelectionNow = useCallback(() => {
+    const clamped = clampSelection(selectionRef.current, anchorRef.current, cuesRef.current.length)
+    selectionRef.current = clamped.selection
+    anchorRef.current = clamped.anchor
+    setSelection(clamped.selection)
+    setAnchor(clamped.anchor)
+  }, [])
+
+  const undo = useCallback(() => {
+    undoRaw()
+    clampSelectionNow()
+  }, [clampSelectionNow, undoRaw])
+
+  const redo = useCallback(() => {
+    redoRaw()
+    clampSelectionNow()
+  }, [clampSelectionNow, redoRaw])
+
+  /* ---------------- 权威变换（串行队列 + 代际守卫 + 信封透传） ---------------- */
 
   const transformChainRef = useRef<Promise<unknown>>(Promise.resolve())
 
   const applyTransform = useCallback(
     async (
       action: EditorAction,
-      opts?: { snapshotPushed?: boolean; okLog?: string }
+      opts?: { snapshotPushed?: boolean; okLog?: string },
+      guard?: { trackId: string; epoch: number }
     ): Promise<EditorTransformResult | null> => {
+      const isStale = (): boolean =>
+        Boolean(guard) &&
+        (epochRef.current !== guard!.epoch || activeTrackIdRef.current !== guard!.trackId)
+      if (isStale()) {
+        pushLog('edit', '轨道已切换，已取消排队中的编辑', 'warn')
+        return null
+      }
       const current = editorRef.current
       if (!current) {
         pushLog('edit', '[等待] 宿主未提供 edit:transform；本次未执行。', 'warn')
@@ -494,6 +553,10 @@ const [pxPerSec, setPxPerSec] = useState(100)
       const previous = cuesRef.current
       try {
         const result = await editTransform(current, { cues: previous, action })
+        if (isStale()) {
+          pushLog('edit', '轨道已切换，已取消排队中的编辑', 'warn')
+          return null
+        }
         if (!result.ok) {
           pushLog('edit', '[失败] ' + (result.error?.message || '变换失败'), 'err')
           return null
@@ -502,9 +565,20 @@ const [pxPerSec, setPxPerSec] = useState(100)
           if (!opts?.snapshotPushed) pushUndo(result.label, previous)
           applyCues(normalizeCues(result.cues))
           setDirty(true)
+          const mapped = mapSelectionAfterTransform(selectionRef.current, anchorRef.current, {
+            indexMap: result.indexMap,
+            cues: result.cues
+          })
+          selectionRef.current = mapped.selection
+          anchorRef.current = mapped.anchor
+          setSelection(mapped.selection)
+          setAnchor(mapped.anchor)
         }
         if (opts?.okLog) pushLog('edit', opts.okLog, 'ok')
         else pushLog('edit', result.label, result.changed ? 'dim' : 'warn')
+        if (result.extra && typeof result.extra.remaining === 'number' && result.extra.remaining > 0) {
+          pushLog('edit', `剩余 ${result.extra.remaining} 处重叠未消除，请手动错开`, 'warn')
+        }
         return result
       } catch (error) {
         pushLog('edit', '[错误] ' + (error instanceof Error ? error.message : String(error)), 'err')
@@ -519,11 +593,23 @@ const [pxPerSec, setPxPerSec] = useState(100)
       action: EditorAction,
       opts?: { snapshotPushed?: boolean; okLog?: string }
     ): Promise<EditorTransformResult | null> => {
-      const run = transformChainRef.current.then(() => applyTransform(action, opts))
+      const taskTrackId = activeTrackIdRef.current
+      if (!taskTrackId) {
+        pushLog('edit', '请先打开字幕或新建字幕轨后再编辑', 'warn')
+        return Promise.resolve(null)
+      }
+      const epoch = epochRef.current
+      const run = transformChainRef.current.then(() => {
+        if (epochRef.current !== epoch || activeTrackIdRef.current !== taskTrackId) {
+          pushLog('edit', '轨道已切换，已取消排队中的编辑', 'warn')
+          return null
+        }
+        return applyTransform(action, opts, { trackId: taskTrackId, epoch })
+      })
       transformChainRef.current = run.catch(() => undefined)
       return run
     },
-    [applyTransform]
+    [applyTransform, pushLog]
   )
 
   /* ---------------- 拖拽先存后压（D6） ---------------- */
@@ -549,33 +635,36 @@ const [pxPerSec, setPxPerSec] = useState(100)
         dragPushedRef.current = false
         return
       }
-      const pushed = dragPushedRef.current
       dragSnapshotRef.current = null
       dragPushedRef.current = false
       if (commit.kind === 'move') {
-        await enqueueTransform(
-          { type: 'shift', indices: commit.indices, deltaMs: commit.deltaMs },
-          { snapshotPushed: pushed }
-        )
+        await enqueueTransform({ type: 'shift', indices: commit.indices, deltaMs: commit.deltaMs })
         return
       }
       // 批量改起点/终点：逐条 set-boundary（一次手势 = 一条撤销记录）。
-      // 工作区 cues 在预览期间保持权威未动状态，即按下时刻基准。
+      // 每条变换后按回包 indexMap 重映射后续下标，防止排序变化后改错 cue。
       const base = cuesRef.current
-      let snapshotConsumed = pushed
-      for (const index of commit.indices) {
-        const cue = base[index]
-        if (!cue) continue
+      let indexMap: number[] = base.map((_, i) => i)
+      let undoPushed = false
+      for (const originalIndex of commit.indices) {
+        const originalCue = base[originalIndex]
+        if (!originalCue) continue
+        const currentIndex = indexMap[originalIndex]
+        if (currentIndex === undefined || currentIndex < 0) continue
         const ms =
           commit.kind === 'start'
-            ? Math.max(0, cue.startMs + commit.deltaMs)
-            : Math.max(0, cue.endMs + commit.deltaMs)
+            ? Math.max(0, originalCue.startMs + commit.deltaMs)
+            : Math.max(0, originalCue.endMs + commit.deltaMs)
         const result = await enqueueTransform(
-          { type: 'set-boundary', index, which: commit.kind, ms },
-          { snapshotPushed: snapshotConsumed }
+          { type: 'set-boundary', index: currentIndex, which: commit.kind, ms },
+          undoPushed ? { snapshotPushed: true } : undefined
         )
-        snapshotConsumed = true
-        if (!result) break
+        if (!result || !result.ok) break
+        if (result.changed) undoPushed = true
+        if (result.indexMap) {
+          const nextMap = result.indexMap
+          indexMap = indexMap.map((idx) => (idx >= 0 && idx < nextMap.length ? nextMap[idx] : -1))
+        }
       }
     },
     [enqueueTransform]
@@ -584,40 +673,48 @@ const [pxPerSec, setPxPerSec] = useState(100)
   /* ---------------- 选中态 ---------------- */
 
   const selectOnly = useCallback((index: number) => {
+    selectionRef.current = [index]
+    anchorRef.current = index
     setSelection([index])
     setAnchor(index)
   }, [])
 
   const ctrlSelect = useCallback((index: number) => {
-    setSelection((previous) => {
-      if (previous.includes(index)) return previous.filter((item) => item !== index)
-      return [...previous, index].sort((a, b) => a - b)
-    })
+    const previous = selectionRef.current
+    const next = previous.includes(index)
+      ? previous.filter((item) => item !== index)
+      : [...previous, index].sort((a, b) => a - b)
+    selectionRef.current = next
+    anchorRef.current = index
+    setSelection(next)
     setAnchor(index)
   }, [])
 
-  const rangeSelect = useCallback(
-    (index: number) => {
-      const from = anchor ?? index
-      const low = Math.min(from, index)
-      const high = Math.max(from, index)
-      const range: number[] = []
-      for (let i = low; i <= high; i += 1) range.push(i)
-      setSelection(range)
-    },
-    [anchor]
-  )
+  const rangeSelect = useCallback((index: number) => {
+    const from = anchorRef.current ?? index
+    const low = Math.min(from, index)
+    const high = Math.max(from, index)
+    const range: number[] = []
+    for (let i = low; i <= high; i += 1) range.push(i)
+    selectionRef.current = range
+    setSelection(range)
+  }, [])
 
   const bandSelect = useCallback((indices: number[]) => {
-    setSelection([...indices].sort((a, b) => a - b))
+    const next = [...indices].sort((a, b) => a - b)
+    selectionRef.current = next
+    setSelection(next)
   }, [])
 
   const selectAll = useCallback(() => {
     const all = cuesRef.current.map((_, index) => index)
+    selectionRef.current = all
     setSelection(all)
   }, [])
 
   const clearSelection = useCallback(() => {
+    selectionRef.current = []
+    anchorRef.current = null
     setSelection([])
     setAnchor(null)
   }, [])
@@ -625,17 +722,20 @@ const [pxPerSec, setPxPerSec] = useState(100)
   /* ---------------- 播放头 / 视图 ---------------- */
 
   const durationMs = useMemo(() => {
-    const fromPlayer = playerDurationMs ?? 0
-    const fromMedia = waveform && waveform.durationSec > 0 ? waveform.durationSec * 1000 : 0
-    const fromCues = cuesEndMs(previewCues.length ? previewCues : cues) + 5000
-    // 有真实媒体时长时以 player duration 为准；无视频退回波形 / SRT 时长。
-    if (fromPlayer > 0) return Math.max(fromPlayer, positionMs)
-    return Math.max(fromMedia, fromCues, positionMs)
-  }, [playerDurationMs, waveform, previewCues, cues, positionMs])
+    const fromPlayer =
+      playerStatus === 'ready' && typeof playerDurationMs === 'number' && playerDurationMs > 0
+        ? playerDurationMs
+        : 0
+    const fromWave = waveform && waveform.durationSec > 0 ? waveform.durationSec * 1000 : 0
+    const fromMedia = Math.max(fromPlayer, fromWave)
+    const fromCues = cues.length === 0 ? 0 : cuesEndMs(cues) + 500
+    return Math.max(fromMedia, fromCues)
+  }, [playerStatus, playerDurationMs, waveform, cues])
 
   const seek = useCallback(
     (ms: number) => {
-      const clamped = Math.min(Math.max(0, ms), Math.max(durationMs, 0))
+      const bounded = durationMs > 0 ? Math.min(Math.max(0, ms), durationMs) : Math.max(0, ms)
+      const clamped = Math.round(bounded)
       seekInternal(clamped)
       const now = Date.now()
       const isScrubbing = now - lastSeekAtRef.current < 180
@@ -668,9 +768,11 @@ const [pxPerSec, setPxPerSec] = useState(100)
 
   const nudgePosition = useCallback(
     (deltaMs: number) => {
-      seekInternal(Math.max(0, positionRef.current + deltaMs))
+      const next = Math.max(0, positionRef.current + deltaMs)
+      if (videoPath && statusRef.current === 'ready') seek(next)
+      else seekInternal(next)
     },
-    [seekInternal]
+    [seek, seekInternal, videoPath]
   )
 
   const localStep = useCallback(
@@ -775,10 +877,27 @@ const [pxPerSec, setPxPerSec] = useState(100)
       const cue = cuesRef.current[index]
       if (!cue) return
       selectOnly(index)
-      seekInternal(cue.startMs)
+      if (videoPath && statusRef.current === 'ready') seek(cue.startMs)
+      else seekInternal(cue.startMs)
     },
-    [seekInternal, selectOnly]
+    [seek, seekInternal, selectOnly, videoPath]
   )
+
+  const gotoPrevCue = useCallback(() => {
+    const list = cuesRef.current
+    const current = selectionRef.current.length ? selectionRef.current[0] : null
+    const target = prevCueIndex(list, current, positionRef.current)
+    if (target >= 0) gotoCue(target)
+  }, [gotoCue])
+
+  const gotoNextCue = useCallback(() => {
+    const list = cuesRef.current
+    const current = selectionRef.current.length
+      ? selectionRef.current[selectionRef.current.length - 1]
+      : null
+    const target = nextCueIndex(list, current, positionRef.current)
+    if (target >= 0) gotoCue(target)
+  }, [gotoCue])
 
   const setView = useCallback((view: { pxPerSec?: number; offsetMs?: number }) => {
     if (view.pxPerSec !== undefined) {
@@ -794,6 +913,7 @@ const [pxPerSec, setPxPerSec] = useState(100)
   const activateTrack = useCallback(
     (track: SubtitleTrack) => {
       activeTrackIdRef.current = track.id
+      epochRef.current += 1
       setActiveTrackId(track.id)
       applyCues(track.cues)
       adoptMeta(track.meta)
@@ -802,6 +922,8 @@ const [pxPerSec, setPxPerSec] = useState(100)
       setDirty(track.dirty)
       styleDirtyRef.current = track.styleDirty
       setStyleDirty(track.styleDirty)
+      selectionRef.current = []
+      anchorRef.current = null
       setSelection([])
       setAnchor(null)
     },
@@ -835,7 +957,9 @@ const [pxPerSec, setPxPerSec] = useState(100)
       const flushed = flushActiveTrack()
       const nextList = flushed.filter((t) => t.id !== trackId)
       setTracksSynced(nextList)
+      forgetTrack(trackId)
       if (activeTrackIdRef.current === trackId) {
+        epochRef.current += 1
         if (nextList.length > 0) {
           activateTrack(nextList[nextList.length - 1])
         } else {
@@ -848,13 +972,15 @@ const [pxPerSec, setPxPerSec] = useState(100)
           setDirty(false)
           styleDirtyRef.current = false
           setStyleDirty(false)
+          selectionRef.current = []
+          anchorRef.current = null
           setSelection([])
           setAnchor(null)
         }
       }
       pushLog('edit', `已移除轨道（剩余 ${nextList.length} 轨）`, 'dim')
     },
-    [activateTrack, adoptMeta, adoptStyle, applyCues, flushActiveTrack, pushLog, setTracksSynced]
+    [activateTrack, adoptMeta, adoptStyle, applyCues, flushActiveTrack, forgetTrack, pushLog, setTracksSynced]
   )
 
   const removeTrack = useCallback(
@@ -910,13 +1036,14 @@ const [pxPerSec, setPxPerSec] = useState(100)
       }
       setBusy((previous) => ({ ...previous, load: true }))
       try {
-        const result = await editLoad(current, path)
+        const result = await editLoad(current, path, 'subtitle')
         if (!result.ok) {
           pushLog('edit', '[失败] ' + (result.error?.message || '读取字幕失败'), 'err')
           return
         }
+        const trackKind = result.kind === 'danmaku' ? 'danmaku' : 'subtitle'
         const track = addLoadedTrack(
-          'subtitle',
+          trackKind,
           path,
           normalizeCues(result.cues),
           result.meta,
@@ -929,6 +1056,7 @@ const [pxPerSec, setPxPerSec] = useState(100)
             (result.meta.skippedLines > 0 ? `；跳过 ${result.meta.skippedLines} 行无法识别的内容` : ''),
           'ok'
         )
+        for (const warning of result.warnings ?? []) pushLog('edit', warning, 'warn')
       } finally {
         setBusy((previous) => ({ ...previous, load: false }))
       }
@@ -937,13 +1065,13 @@ const [pxPerSec, setPxPerSec] = useState(100)
   )
 
   const openVideo = useCallback(async () => {
-    const result = await pickMediaFile(api, '选择视频文件')
+    const result = await pickMediaFile(api, '打开视频', 'video')
     if (result.canceled) return
     if (!result.ok || !result.path) {
       pushLog('edit', result.error || '选择视频失败', 'err')
       return
     }
-    if (result.kind && result.kind !== 'video') {
+    if (result.kind !== 'video') {
       pushLog('edit', '所选文件不是视频：' + result.path, 'warn')
       return
     }
@@ -954,10 +1082,13 @@ const [pxPerSec, setPxPerSec] = useState(100)
   const loadWaveform = useCallback(async () => {
     const current = editorRef.current
     if (!current || !videoPath) return
+    const requestPath = videoPath
+    const requestId = ++waveReqRef.current
     setBusy((previous) => ({ ...previous, wave: true }))
     setWaveProgress({ pct: 0, label: '波形提取中…' })
     try {
-      const result = await editWaveform(current, { file: videoPath })
+      const result = await editWaveform(current, { file: requestPath })
+      if (requestId !== waveReqRef.current || videoPathRef.current !== requestPath) return
       if (!result.ok) {
         pushLog('edit', '波形生成失败：' + (result.error?.message || '未知错误'), 'err')
         return
@@ -971,21 +1102,22 @@ const [pxPerSec, setPxPerSec] = useState(100)
       if (!result.hasAudio) pushLog('edit', '该媒体没有音频轨', 'warn')
       else pushLog('edit', `波形就绪（${result.sampleCount} 个采样点）`, 'ok')
     } finally {
-      setBusy((previous) => ({ ...previous, wave: false }))
+      if (requestId === waveReqRef.current) {
+        setBusy((previous) => ({ ...previous, wave: false }))
+      }
     }
   }, [pushLog, videoPath])
 
-  // 打开视频后自动取波形（失败不阻塞编辑）。
+  // 换视频立即清旧波形并作废在途请求；打开视频后自动取波形（失败不阻塞编辑）。
   useEffect(() => {
-    if (!videoPath) {
-      setWaveform(null)
-      return
-    }
+    waveReqRef.current += 1
+    setWaveform(null)
+    setBusy((previous) => (previous.wave ? { ...previous, wave: false } : previous))
+    if (!videoPath) return
     const timer = window.setTimeout(() => {
       void loadWaveform()
     }, WAVEFORM_DELAY_MS)
     return () => window.clearTimeout(timer)
-    // eslint 不在工程内；依赖 videoPath 即可。
   }, [videoPath, loadWaveform])
 
   const closeVideo = useCallback(() => {
@@ -993,16 +1125,22 @@ const [pxPerSec, setPxPerSec] = useState(100)
     if (api) {
       void api.playerCommand({ action: 'close' }).catch(() => {})
     }
+    waveReqRef.current += 1
     setVideoPath(null)
     setWaveform(null)
+    setBusy((previous) => (previous.wave ? { ...previous, wave: false } : previous))
     pushLog('edit', '已关闭视频', 'dim')
   }, [playerApiRef, pushLog])
 
   const openSubtitle = useCallback(async () => {
-    const result = await pickMediaFile(api, '选择字幕文件')
+    const result = await pickMediaFile(api, '打开字幕', 'subtitle')
     if (result.canceled) return
     if (!result.ok || !result.path) {
       pushLog('edit', result.error || '选择字幕失败', 'err')
+      return
+    }
+    if (result.kind !== 'subtitle') {
+      pushLog('edit', '所选文件不是字幕（支持 .srt / .ass / .ssa）：' + result.path, 'warn')
       return
     }
     void loadSubtitleFrom(result.path)
@@ -1021,7 +1159,7 @@ const [pxPerSec, setPxPerSec] = useState(100)
       }
       setBusy((previous) => ({ ...previous, load: true }))
       try {
-        const result = await editLoad(current, path)
+        const result = await editLoad(current, path, 'danmaku')
         if (!result.ok) {
           pushLog('edit', '[失败] ' + (result.error?.message || '导入弹幕失败'), 'err')
           return
@@ -1039,6 +1177,7 @@ const [pxPerSec, setPxPerSec] = useState(100)
             (result.meta.skippedLines > 0 ? `；跳过 ${result.meta.skippedLines} 条非聊天内容` : ''),
           'ok'
         )
+        for (const warning of result.warnings ?? []) pushLog('edit', warning, 'warn')
       } finally {
         setBusy((previous) => ({ ...previous, load: false }))
       }
@@ -1061,7 +1200,8 @@ const [pxPerSec, setPxPerSec] = useState(100)
     void loadDanmakuFrom(target)
   }, [api, loadDanmakuFrom, pushLog])
 
-  const newSubtitle = useCallback(() => {
+  /** 新建空字幕轨并同步激活（同一拍内后续 insert 可直接入队）。 */
+  const createEmptyTrackAndActivate = useCallback((): SubtitleTrack => {
     const flushed = flushActiveTrack()
     const emptyTrack: SubtitleTrack = {
       id: `trk_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -1077,8 +1217,13 @@ const [pxPerSec, setPxPerSec] = useState(100)
     }
     setTracksSynced([...flushed, emptyTrack])
     activateTrack(emptyTrack)
-    pushLog('edit', `已新建独立轨道：${emptyTrack.name}`, 'dim')
-  }, [activateTrack, flushActiveTrack, pushLog, setTracksSynced])
+    return emptyTrack
+  }, [activateTrack, flushActiveTrack, setTracksSynced])
+
+  const newSubtitle = useCallback(() => {
+    const track = createEmptyTrackAndActivate()
+    pushLog('edit', `已新建独立轨道：${track.name}`, 'dim')
+  }, [createEmptyTrackAndActivate, pushLog])
 
   /**
    * 拖入本机路径（DOM drop 解析出的路径，或 mpv 子窗 WM_DROPFILES 报上来的路径）：
@@ -1159,25 +1304,20 @@ const [pxPerSec, setPxPerSec] = useState(100)
       file: string,
       mode: 'save' | 'export-srt' | 'export-ass',
       speakerMode: 'merged' | 'split' = 'merged'
-    ): Promise<void> => {
+    ): Promise<SaveOutcome> => {
       const current = editorRef.current
       const trimmed = file.trim()
+      const fail = (message: string): SaveOutcome => {
+        pushLog('edit', message, 'warn')
+        return { ok: false, error: message }
+      }
       if (!current) {
         pushLog('edit', '[等待] 宿主未提供 edit:save；本次未写出。', 'warn')
-        return
+        return { ok: false, error: '宿主未提供 edit:save；本次未写出' }
       }
-      if (!/^[A-Za-z]:[\\/]/.test(trimmed) && !trimmed.startsWith('\\\\') && !trimmed.startsWith('/')) {
-        pushLog('edit', '目标必须使用绝对路径', 'warn')
-        return
-      }
-      if (mode !== 'export-ass' && !/\.srt$/i.test(trimmed)) {
-        pushLog('edit', 'SRT 目标必须使用 .srt 扩展名', 'warn')
-        return
-      }
-      if (mode === 'export-ass' && !/\.ass$/i.test(trimmed)) {
-        pushLog('edit', 'ASS 目标必须使用 .ass 扩展名', 'warn')
-        return
-      }
+      const format: 'srt' | 'ass' = mode === 'export-ass' ? 'ass' : 'srt'
+      const checkTarget = validateExportTargetPath(trimmed, format)
+      if (!checkTarget.ok) return fail(checkTarget.message)
       const exportTracks =
         mode === 'export-ass'
           ? previewTracksRef.current
@@ -1185,11 +1325,10 @@ const [pxPerSec, setPxPerSec] = useState(100)
               .filter((track) => track.cues.some((cue) => cue.text.trim().length > 0))
           : []
       if (mode === 'export-ass' ? !exportTracks.length && !cuesRef.current.length : !cuesRef.current.length) {
-        pushLog('edit', '当前没有可保存的字幕', 'warn')
-        return
+        return fail('当前没有可保存的字幕')
       }
       const sourceMeta = metaRef.current
-      const persist = styleDirty && Boolean(styleRef.current)
+      const persistTrackStyle = mode === 'save' && Boolean(styleRef.current)
       setBusy((previous) => ({ ...previous, save: true }))
       try {
         const result = await editSave(current, {
@@ -1203,11 +1342,12 @@ const [pxPerSec, setPxPerSec] = useState(100)
           speakerMode,
           ...(styleRef.current ? { style: styleRef.current } : {}),
           ...(exportTracks.length ? { tracks: exportTracks } : {}),
-          persistStyle: persist
+          ...(persistTrackStyle ? { persistStyle: false, persistStyleFor: trimmed } : {})
         })
         if (!result.ok) {
-          pushLog('edit', '[失败] ' + (result.error?.message || '写出字幕失败'), 'err')
-          return
+          const message = result.error?.message || '写出字幕失败'
+          pushLog('edit', '[失败] ' + message, 'err')
+          return { ok: false, error: message }
         }
         for (const entry of result.files) {
           pushLog(
@@ -1217,29 +1357,43 @@ const [pxPerSec, setPxPerSec] = useState(100)
           )
         }
         if (result.bakCreated) pushLog('edit', '首次覆盖，已留 .bak 备份', 'dim')
+        if (mode === 'export-ass' && result.assStats && result.assStats.delayed > 0) {
+          pushLog(
+            'edit',
+            `弹幕全部保留：${result.assStats.delayed} 条超出同屏容量已顺延显示（最大顺延 ${result.assStats.maxDelaySec.toFixed(2)}s）`,
+            'warn'
+          )
+        }
         if (mode === 'save') {
           adoptMeta({
-            encoding: sourceMeta?.encoding ?? 'utf-8',
+            encoding: result.encoding ?? sourceMeta?.encoding ?? 'utf-8',
             newline: sourceMeta?.newline ?? '\r\n',
             hasBom: sourceMeta?.hasBom ?? false,
             path: trimmed,
             skippedLines: sourceMeta?.skippedLines ?? 0
           })
+          dirtyRef.current = false
           setDirty(false)
+          styleDirtyRef.current = false
+          setStyleDirty(false)
         }
-        if (persist) setStyleDirty(false)
+        return {
+          ok: true,
+          path: result.files[0]?.path ?? trimmed,
+          files: result.files.map((entry) => entry.path)
+        }
       } finally {
         setBusy((previous) => ({ ...previous, save: false }))
       }
     },
-    [adoptMeta, pushLog, styleDirty]
+    [adoptMeta, pushLog]
   )
   const saveToRef = useRef(saveTo)
   saveToRef.current = saveTo
 
   const save = useCallback(async () => {
-    if (!cuesRef.current.length) {
-      pushLog('edit', '当前没有可保存的字幕', 'warn')
+    if (!activeTrackIdRef.current || !cuesRef.current.length) {
+      pushLog('edit', '请先打开字幕或点击「+」新建字幕后输入内容再保存', 'warn')
       return
     }
     const path = metaRef.current?.path
@@ -1256,9 +1410,8 @@ const [pxPerSec, setPxPerSec] = useState(100)
 
   const splitAt = useCallback(
     async (ms: number) => {
-      const selectionNow = selection
-      // 优先切「选中且播放头落在里面」的条；没有选区就切播放头所在的那条——
-      // Ctrl+K 在打轴时绝大多数情况都没有选区，要求先选中等于让快捷键失灵。
+      const selectionNow = selectionRef.current
+      // 优先切「选中且播放头落在里面」的条；没有选区就切播放头所在的那条。
       let index = selectionNow.find((i) => {
         const cue = cuesRef.current[i]
         return cue && ms > cue.startMs && ms < cue.endMs
@@ -1272,43 +1425,62 @@ const [pxPerSec, setPxPerSec] = useState(100)
         index = hit
       }
       const result = await enqueueTransform({ type: 'split', index, atMs: Math.round(ms) })
-      if (result?.ok && result.changed) selectOnly(index)
+      if (result?.ok && result.changed && cuesRef.current.length > 0) {
+        selectOnly(Math.min(index, cuesRef.current.length - 1))
+      }
     },
-    [enqueueTransform, pushLog, selectOnly, selection]
+    [enqueueTransform, pushLog, selectOnly]
   )
 
   const mergeSelected = useCallback(async () => {
-    if (selection.length < 2) {
+    const currentSelection = selectionRef.current
+    if (currentSelection.length < 2) {
       pushLog('edit', '合并需要选中至少两条', 'warn')
       return
     }
-    const first = Math.min(...selection)
-    await enqueueTransform({ type: 'merge', indices: [...selection].sort((a, b) => a - b) })
-    selectOnly(first)
-  }, [enqueueTransform, pushLog, selectOnly, selection])
+    const result = await enqueueTransform({
+      type: 'merge',
+      indices: [...currentSelection].sort((a, b) => a - b)
+    })
+    if (result?.ok && result.changed && result.extra && typeof result.extra.index === 'number') {
+      const sel = clampSelection([result.extra.index], result.extra.index, cuesRef.current.length)
+      selectionRef.current = sel.selection
+      anchorRef.current = sel.anchor
+      setSelection(sel.selection)
+      setAnchor(sel.anchor)
+    }
+  }, [enqueueTransform, pushLog])
 
   const deleteSelected = useCallback(async () => {
-    if (!selection.length) {
+    const currentSelection = selectionRef.current
+    if (!currentSelection.length) {
       pushLog('edit', '没有选中的条目', 'warn')
       return
     }
-    const count = selection.length
+    const count = currentSelection.length
     await enqueueTransform(
-      { type: 'delete', indices: [...selection].sort((a, b) => a - b) },
+      { type: 'delete', indices: [...currentSelection].sort((a, b) => a - b) },
       { okLog: `已删除 ${count} 条（Ctrl+Z 可撤销）` }
     )
-    clearSelection()
-  }, [clearSelection, enqueueTransform, pushLog, selection])
+  }, [enqueueTransform, pushLog])
 
   const insertAtPlayhead = useCallback(async () => {
+    if (!activeTrackIdRef.current) {
+      const track = createEmptyTrackAndActivate()
+      pushLog('edit', `已新建字幕轨：${track.name}`, 'dim')
+    }
     const result = await enqueueTransform({
       type: 'insert',
       atMs: Math.round(positionRef.current)
     })
     if (result?.ok && result.changed && result.extra && typeof result.extra.index === 'number') {
-      selectOnly(result.extra.index)
+      const sel = clampSelection([result.extra.index], result.extra.index, cuesRef.current.length)
+      selectionRef.current = sel.selection
+      anchorRef.current = sel.anchor
+      setSelection(sel.selection)
+      setAnchor(sel.anchor)
     }
-  }, [enqueueTransform, selectOnly])
+  }, [createEmptyTrackAndActivate, enqueueTransform, pushLog])
 
   const takeBoundary = useCallback(
     async (which: 'start' | 'end') => {
@@ -1351,6 +1523,27 @@ const [pxPerSec, setPxPerSec] = useState(100)
     [applyCues, pushLog, pushUndo]
   )
 
+  // 说话人：按 normalizeSpeakerInput 归一（1 / 说话人2 / [说话人3]），非法格式提示并保持原值。
+  const setCueSpeaker = useCallback(
+    (index: number, raw: string) => {
+      const previous = cuesRef.current
+      const cue = previous[index]
+      if (!cue) return
+      const normalized = normalizeSpeakerInput(raw)
+      if (normalized === null) {
+        pushLog('edit', '说话人格式：1–9999 的编号（如 1、说话人2 或 [说话人3]），留空清除', 'warn')
+        return
+      }
+      if ((cue.speaker ?? '') === normalized) return
+      pushUndo('改说话人', previous)
+      const next = previous.map((item, i) => (i === index ? { ...item, speaker: normalized } : item))
+      applyCues(next)
+      setDirty(true)
+      pushLog('edit', normalized ? `说话人：${normalized}` : '已清除说话人', 'dim')
+    },
+    [applyCues, pushLog, pushUndo]
+  )
+
   const shiftSelected = useCallback(
     async (deltaMs: number) => {
       if (!selection.length) {
@@ -1369,6 +1562,7 @@ const [pxPerSec, setPxPerSec] = useState(100)
   /* ---------------- 样式（POS_KEYS 语义） ---------------- */
 
   const updateStyle = useCallback((patch: Partial<AssStyle>) => {
+    if (!activeTrackIdRef.current) return
     const base = styleRef.current ?? { ...DEFAULT_ASS_STYLE }
     const next: AssStyle = { ...base, ...patch }
     const touchesPosKeys = POS_KEYS.some((key) => key in patch)
@@ -1393,23 +1587,14 @@ const [pxPerSec, setPxPerSec] = useState(100)
 
   /* ---------------- 内嵌字幕 ---------------- */
 
-  const COMPOSE_OUT_DIR_KEY = 'vt.edit.compose.outDir.v1'
-  const [composeInputs, setComposeInputs] = useState<ComposeInputs>(() => {
-    let savedOutDir = ''
-    try {
-      savedOutDir = window.localStorage.getItem(COMPOSE_OUT_DIR_KEY) ?? ''
-    } catch {
-      savedOutDir = ''
-    }
-    return {
-      video: '',
-      sub: '',
-      audio: '',
-      mode: 'soft',
-      outDir: savedOutDir,
-      outName: ''
-    }
-  })
+  const [composeInputs, setComposeInputs] = useState<ComposeInputs>(() => ({
+    video: '',
+    sub: '',
+    audio: '',
+    mode: 'soft',
+    outDir: '',
+    outName: ''
+  }))
   const [composeStatus, setComposeStatus] = useState<ComposeStatus>({
     phase: 'idle',
     pct: 0,
@@ -1426,31 +1611,29 @@ const [pxPerSec, setPxPerSec] = useState(100)
   }, [meta])
 
   const setComposeInput = useCallback((patch: Partial<ComposeInputs>) => {
-    if ('outDir' in patch) {
-      const nextDir = (patch.outDir ?? '').trim()
-      try {
-        if (nextDir) window.localStorage.setItem(COMPOSE_OUT_DIR_KEY, nextDir)
-        else window.localStorage.removeItem(COMPOSE_OUT_DIR_KEY)
-      } catch {
-        // localStorage 不可用时不阻断编辑
-      }
-    }
     setComposeInputs((previous) => ({ ...previous, ...patch }))
   }, [])
 
+  const composeBusyRef = useRef(false)
   const runComposeAction = useCallback(async () => {
+    if (composeBusyRef.current) return
     const inputs = composeInputs
     const fail = (message: string): void => {
       setComposeStatus({ phase: 'failed', pct: 0, label: '合成失败', message })
       pushLog('compose', '[失败] ' + message, 'err')
     }
+    const check = canRunComposeAction(inputs, previewTracksRef.current, metaRef.current?.path ?? null)
+    if (!check.ok) {
+      fail(check.reason)
+      return
+    }
+    composeBusyRef.current = true
     setBusy((previous) => ({ ...previous, compose: true }))
     setComposeStatus({ phase: 'running', pct: 0, label: '正在合成…' })
     try {
       let effective: ComposeInputs = inputs
       if (inputs.mode === 'burn') {
-        // 硬字幕：compose 对 .srt 只会套 compose-core 里写死的默认白字小号样式，
-        // 所以先用编辑服务（与预览同一份 render_ass）把「当前 cues + 当前样式」
+        // 硬字幕：先用编辑服务（与预览同一份 render_ass）把「当前 cues + 各轨独立样式」
         // 渲染成一份临时 ASS，再交给 compose:run 烧录（.ass → subtitles=sub.ass）。
         const currentEditor = editorRef.current
         const cuesNow = cuesRef.current
@@ -1458,7 +1641,6 @@ const [pxPerSec, setPxPerSec] = useState(100)
           fail('宿主未提供 edit:save，无法生成硬字幕 ASS')
           return
         }
-        // 所有可见轨道按各自独立样式一起烧录（弹幕轨 / 字幕轨 / 多字幕轨互不串样式）
         const burnTracks = previewTracksRef.current
           .map((track) => ({ cues: track.cues, style: track.style, kind: track.kind }))
           .filter((track) => track.cues.some((cue) => cue.text.trim().length > 0))
@@ -1485,7 +1667,6 @@ const [pxPerSec, setPxPerSec] = useState(100)
           speakerMode: 'merged',
           ...(styleRef.current ? { style: styleRef.current } : {}),
           tracks: burnTracks,
-          // 临时 ASS 只为烧录，不回写 subtitle_style.json
           persistStyle: false
         })
         if (!saved.ok) {
@@ -1496,9 +1677,12 @@ const [pxPerSec, setPxPerSec] = useState(100)
       }
       const status = await runCompose(api, effective)
       setComposeStatus(status)
+      const warnings = status.result?.warnings ?? []
+      for (const warning of warnings) pushLog('compose', warning, 'warn')
       if (status.phase === 'success') pushLog('compose', '[完成] ' + (status.result?.out || ''), 'ok')
       else pushLog('compose', '[失败] ' + (status.message || '合成失败'), 'err')
     } finally {
+      composeBusyRef.current = false
       setBusy((previous) => ({ ...previous, compose: false }))
     }
   }, [api, composeInputs, pushLog, videoPath])
@@ -1553,8 +1737,8 @@ const [pxPerSec, setPxPerSec] = useState(100)
     dirty,
     styleDirty,
     busy,
-    canUndo: undoTop !== null,
-    canRedo: redoTop !== null,
+    canUndo: activeTrackId !== null && undoTop !== null,
+    canRedo: activeTrackId !== null && redoTop !== null,
     undoLabel: undoTop?.label ?? null,
     redoLabel: redoTop?.label ?? null,
     selection,
@@ -1568,6 +1752,7 @@ const [pxPerSec, setPxPerSec] = useState(100)
     playerError,
     aspect,
     playerDurationMs,
+    danmakuDelayedInfo,
     speed,
     reportVideoRect,
     setSpeed,
@@ -1582,6 +1767,9 @@ const [pxPerSec, setPxPerSec] = useState(100)
     waveProgress,
     videoPath,
     logs,
+    notices,
+    pushNotice,
+    dismissNotice,
     composeInputs,
     setComposeInput,
     composeStatus,
@@ -1621,12 +1809,15 @@ const [pxPerSec, setPxPerSec] = useState(100)
     takeBoundary,
     setCueBoundary,
     setCueText,
+    setCueSpeaker,
     shiftSelected,
     playPause,
     stepFrame,
     nudgePosition,
     seek,
     gotoCue,
+    gotoPrevCue,
+    gotoNextCue,
     updateStyle,
     runCompose: runComposeAction
   }

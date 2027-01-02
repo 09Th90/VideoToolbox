@@ -37,6 +37,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import os
 import re
@@ -90,6 +91,26 @@ def _style_path():
     return os.path.join(_resolve_data_root(), "data", "subtitle_style.json")
 
 
+def _style_sidecar_path(file_path):
+    """按轨样式侧车路径：<数据根>/data/subtitle_styles/<sha256(规范路径)>.json。"""
+    norm = os.path.normcase(os.path.normpath(os.path.abspath(str(file_path))))
+    digest = hashlib.sha256(norm.encode("utf-8")).hexdigest()
+    return os.path.join(_resolve_data_root(), "data", "subtitle_styles",
+                        digest + ".json")
+
+
+def _write_style_json_atomic(path, payload):
+    """原子写样式 JSON（tmp + os.replace），失败抛 save-failed。"""
+    tmp = path + ".tmp"
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh, ensure_ascii=False, indent=2)
+        os.replace(tmp, path)
+    except OSError as e:
+        raise ServiceError("save-failed", "写入字幕样式失败：%s" % kit._brief(str(e)))
+
+
 def _load_style():
     """读 subtitle_style.json（缺文件 / 坏 JSON → 引擎缺省样式，21 键恒全）。"""
     import subtitle_editor_core as _core  # noqa: PLC0415 —— 引擎惰性导入
@@ -121,6 +142,33 @@ def _persist_style(style):
         os.replace(tmp, path)
     except OSError as e:
         raise ServiceError("save-failed", "写入字幕样式失败：%s" % kit._brief(str(e)))
+
+
+def _persist_track_style(style, file_path):
+    """保存某一条轨道的样式到它自己的侧车文件（不改全局默认样式）。"""
+    import subtitle_editor_core as _core  # noqa: PLC0415
+    src = style if isinstance(style, dict) and style else _load_style()
+    payload = {k: src.get(k, _core.ASS_DEFAULT_STYLE[k])
+               for k in _core.ASS_DEFAULT_STYLE}
+    _write_style_json_atomic(_style_sidecar_path(file_path), payload)
+
+
+def _load_track_style_sidecar(file_path):
+    """读取该文件专属样式侧车；不存在或损坏时返回 None（由调用方走默认样式）。"""
+    import subtitle_editor_core as _core  # noqa: PLC0415
+    try:
+        with open(_style_sidecar_path(file_path), encoding="utf-8") as fh:
+            data = json.load(fh)
+    except Exception:  # noqa: BLE001
+        return None
+    if not isinstance(data, dict):
+        return None
+    st = dict(_core.ASS_DEFAULT_STYLE)
+    for k in _core.ASS_DEFAULT_STYLE:
+        v = data.get(k)
+        if v is not None:
+            st[k] = v
+    return st
 
 
 # ============================================================
@@ -194,8 +242,12 @@ def _cue_tuples(cues):
 # ============================================================
 def _validate_load(part):
     part = kit._obj(part, "params")
-    kit._reject_unknown(part, ("file",))
-    return {"file": kit._read_path(part, "file", required=True, nullable=False)}
+    kit._reject_unknown(part, ("file", "kind"))
+    kind = part.get("kind")
+    if kind is not None and kind not in ("subtitle", "danmaku"):
+        kit._invalid("kind 只能是 subtitle/danmaku", "kind")
+    return {"file": kit._read_path(part, "file", required=True, nullable=False),
+            "kind": kind}
 
 
 def _validate_save_meta(raw):
@@ -214,7 +266,7 @@ def _validate_save_meta(raw):
 def _validate_save(part):
     part = kit._obj(part, "params")
     kit._reject_unknown(part, ("file", "cues", "meta", "mode", "speakerMode",
-                               "style", "persistStyle", "tracks"))
+                               "style", "persistStyle", "persistStyleFor", "tracks"))
     file_path = kit._read_path(part, "file", required=True, nullable=False)
     cues = _cues_from_dto(part.get("cues"))
     meta = _validate_save_meta(part.get("meta"))
@@ -248,9 +300,15 @@ def _validate_save(part):
                 kit._invalid("kind 只能是 subtitle/danmaku", fld + ".kind")
             tracks.append({"cues": tcues, "style": tstyle, "kind": kind})
     persist = kit._read_bool(part, "persistStyle", False)
+    persist_style_for = part.get("persistStyleFor")
+    if persist_style_for is not None:
+        if not isinstance(persist_style_for, str) or not persist_style_for.strip():
+            kit._invalid("必须是非空路径字符串", "persistStyleFor")
+        persist_style_for = persist_style_for.strip()
     return {"file": file_path, "cues": cues, "meta": meta, "mode": mode,
             "speaker_mode": speaker_mode, "style": style,
-            "persist_style": persist, "tracks": tracks}
+            "persist_style": persist, "persist_style_for": persist_style_for,
+            "tracks": tracks}
 
 
 def _validate_style(raw, field="style"):
@@ -533,17 +591,86 @@ def _danmaku_cues(path):
     return cues, skipped
 
 
+#: 非字幕扩展名黑名单：即便调用方绕过文件对话框指定，服务层同样拒绝。
+_FORBIDDEN_SUBTITLE_EXTS = frozenset({
+    ".mp4", ".mkv", ".avi", ".mov", ".webm", ".flv", ".wmv", ".m4v", ".ts", ".m2ts",
+    ".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".opus",
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico", ".tif", ".tiff",
+    ".zip", ".rar", ".7z", ".gz", ".tar", ".exe", ".dll", ".pdf", ".doc", ".docx",
+    ".xls", ".xlsx", ".ppt", ".pptx",
+})
+
+
+_BINARY_MAGIC_PREFIXES = (
+    b"\x89PNG", b"\xff\xd8\xff", b"GIF87a", b"GIF89a", b"PK\x03\x04",
+    b"Rar!", b"7z\xbc\xaf\x27\x1c", b"%PDF-", b"MZ", b"\x7fELF",
+    b"RIFF", b"\x1a\x45\xdf\xa3",
+)
+
+
+def _looks_like_binary_bytes(data):
+    """判定原始字节是否为已知二进制/媒体容器（UTF-16 BOM 文本除外）。"""
+    if not data:
+        return False
+    head = bytes(data[:4096])
+    for magic in _BINARY_MAGIC_PREFIXES:
+        if head.startswith(magic):
+            return True
+    if head[4:8] == b"ftyp":
+        return True
+    is_utf16 = head[:2] in (b"\xff\xfe", b"\xfe\xff") or head[:4] in (b"\xff\xfe\x00\x00", b"\x00\x00\xfe\xff")
+    if not is_utf16 and b"\x00" in head:
+        return True
+    return False
+
+
+_ASS_STYLE_DEF_RE = re.compile(r"^\s*Style:\s*(.+)$", re.MULTILINE)
+_ASS_OVERRIDE_RE = re.compile(r"\{[^}]*\\[a-zA-Z0-9]+[^}]*\}")
+
+
+def _ass_style_warnings(raw_text):
+    """检测 ASS 多组 Style 或行内覆盖标签，返回如实提示文案。"""
+    warnings = []
+    style_defs = {m.group(1).strip() for m in _ASS_STYLE_DEF_RE.finditer(raw_text)}
+    if len(style_defs) > 1:
+        warnings.append(
+            "该 ASS 含 %d 组不同 Style 样式；编辑器按当前面板样式渲染与导出，"
+            "不会改动原文件，请导出为新文件保留原件。" % len(style_defs)
+        )
+    hits = 0
+    for line in raw_text.splitlines():
+        if line.startswith("Dialogue:") and _ASS_OVERRIDE_RE.search(line):
+            hits += 1
+            if hits >= 5:
+                break
+    if hits > 0:
+        warnings.append("该 ASS 正文含行内覆盖标签（如 \\b/\\pos），编辑导出后将按面板统一渲染。")
+    return warnings
+
+
 # ============================================================
 # editor.load（ADR-0003 §5.1）
 # ============================================================
 def _op_editor_load(p, emitter, deadline):
     import subtitle_editor_core as _core  # noqa: PLC0415
     path = p["file"]
+    kind = p.get("kind")
     kit._deadline_check(deadline)
     if not os.path.exists(path):
         raise ServiceError("not-found", "字幕文件不存在：%s" % path)
+    is_dm = _is_danmaku_path(path)
+    if kind == "subtitle" and is_dm:
+        raise ServiceError("load-failed", "所选文件是弹幕 JSON，请使用「导入弹幕」入口。")
+    if kind == "danmaku" and not is_dm:
+        raise ServiceError("load-failed", "弹幕导入需要 JSON / JSONL 文件。")
+    if not is_dm and os.path.splitext(path)[1].lower() in _FORBIDDEN_SUBTITLE_EXTS:
+        raise ServiceError(
+            "load-failed",
+            "不支持作为字幕打开的文件类型（%s），请选择 SRT 或 ASS/SSA 字幕文件。"
+            % os.path.splitext(path)[1].lower(),
+        )
     doc = _core.SubtitleDoc()
-    if _is_danmaku_path(path):
+    if is_dm:
         # 弹幕 JSON（.live_chat.json / 标准化 .jsonl）→ 字幕条：只读不写，
         # 保存仍走编辑器（SRT/ASS）由用户另选目标。
         cues, skipped = _danmaku_cues(path)
@@ -563,6 +690,7 @@ def _op_editor_load(p, emitter, deadline):
         except (TypeError, ValueError):
             dm_style["size"] = 36
         return {
+            "kind": "danmaku",
             "cues": _cues_to_dto(doc.cues),
             "meta": {
                 "encoding": "utf-8",
@@ -575,31 +703,44 @@ def _op_editor_load(p, emitter, deadline):
             "stats": _stats_to_dto(_core.stats(doc.cues)),
         }
     try:
-        n_cues, skipped = doc.load_file(path)
+        with open(path, "rb") as fh:
+            raw_bytes = fh.read()
     except OSError as e:
-        raise ServiceError("load-failed", "读取字幕文件失败：%s"
-                           % kit._brief(str(e)))
-    except Exception as e:  # noqa: BLE001 —— 解析永不抛（decode_any 兜底），留底
-        raise ServiceError("load-failed", "解析字幕文件失败：%s"
-                           % kit._brief(str(e)))
+        raise ServiceError("load-failed", "读取字幕文件失败：%s" % kit._brief(str(e)))
+    if _looks_like_binary_bytes(raw_bytes):
+        raise ServiceError("load-failed", "所选文件是二进制/媒体文件，不是 SRT 或 ASS 文本字幕。")
+    try:
+        n_cues, skipped = doc.load_bytes(raw_bytes, path)
+    except Exception as e:  # noqa: BLE001
+        raise ServiceError("load-failed", "解析字幕文件失败：%s" % kit._brief(str(e)))
+    if n_cues == 0 and skipped > 0:
+        raise ServiceError(
+            "load-failed",
+            "未能解析出任何字幕条目（跳过 %d 行非时间轴内容），请确认文件为有效的 SRT 或 ASS/SSA 字幕。"
+            % int(skipped),
+        )
     if skipped:
         emitter.log("跳过 %d 行无法解析的条目" % skipped, "warn")
     emitter.log("载入 %d 条字幕" % n_cues, "ok")
-    # ASS/SSA：把文件自带的 Style 带进编辑页（彩色 / 底框 / 字号等），否则面板与
-    # 预览显示的是上次的全局样式，和文件内容对不上。SRT 无样式，继续用全局样式。
+    # 样式优先级：本文件保存过的侧车样式 > ASS 文件内嵌样式 / 全局默认样式。
+    raw_text = _core.decode_any(raw_bytes)
     style = _load_style()
-    try:
-        with open(path, "rb") as fh:
-            raw_text = _core.decode_any(fh.read())
-        if _core._looks_like_ass(raw_text):
-            parsed = _core.parse_ass_style(raw_text)
-            if parsed:
-                merged = dict(_core.ASS_DEFAULT_STYLE)
-                merged.update(parsed)
-                style = merged
-    except Exception as e:  # noqa: BLE001 —— 样式提取是增强，失败回落全局样式
-        emitter.log("读取 ASS 样式失败，沿用全局样式：%s" % kit._brief(str(e)), "dim")
-    return {
+    warnings = _ass_style_warnings(raw_text) if _core._looks_like_ass(raw_text) else []
+    sidecar_style = _load_track_style_sidecar(os.path.abspath(path))
+    if sidecar_style is not None:
+        style = sidecar_style
+    else:
+        try:
+            if _core._looks_like_ass(raw_text):
+                parsed = _core.parse_ass_style(raw_text)
+                if parsed:
+                    merged = dict(_core.ASS_DEFAULT_STYLE)
+                    merged.update(parsed)
+                    style = merged
+        except Exception as e:  # noqa: BLE001
+            emitter.log("读取 ASS 样式失败，沿用默认样式：%s" % kit._brief(str(e)), "dim")
+    result = {
+        "kind": "subtitle",
         "cues": _cues_to_dto(doc.cues),
         "meta": {
             "encoding": str(doc.src_encoding or "utf-8"),
@@ -611,6 +752,9 @@ def _op_editor_load(p, emitter, deadline):
         "style": style,
         "stats": _stats_to_dto(_core.stats(doc.cues)),
     }
+    if warnings:
+        result["warnings"] = warnings
+    return result
 
 
 # ============================================================
@@ -623,23 +767,25 @@ def _op_editor_save(p, emitter, deadline):
     files = []
     bak_created = False
 
+    ass_stats = None
     if mode == "export-ass":
-        # 恒 UTF-8+LF、无 BOM。多轨时每条轨按自己的样式渲染（render_ass_tracks），
-        # 弹幕 / 字幕 / 多条字幕轨互不串样式；缺省单轨与旧版 render_ass 完全一致。
+        # 恒 UTF-8+LF、无 BOM；render_ass_tracks_ex 弹性泳道 + 顺延不丢弃，返回统计。
         style = p["style"] or _load_style()
         lanes = p.get("tracks")
         if lanes:
-            text = _core.render_ass_tracks(
+            text, ass_stats = _core.render_ass_tracks_ex(
                 [{"cues": tr["cues"], "style": tr["style"] or style,
                   "kind": tr["kind"]} for tr in lanes], (1920, 1080))
             n_out = sum(1 for tr in lanes for c in tr["cues"]
                         if str(getattr(c, "text", "") or "").strip())
             track_note = "，%d 轨" % len(lanes)
         else:
-            text = _core.render_ass(p["cues"], style, (1920, 1080))
+            text, ass_stats = _core.render_ass_tracks_ex(
+                [{"cues": p["cues"], "style": style}], (1920, 1080))
             n_out = sum(1 for c in p["cues"]
                         if str(getattr(c, "text", "") or "").strip())
             track_note = ""
+        data = text.encode("utf-8")
         data = text.encode("utf-8")
         bak_created = _write_with_bak(p["file"], data, emitter)
         files.append({"path": p["file"], "bytes": len(data), "nCues": n_out})
@@ -682,7 +828,17 @@ def _op_editor_save(p, emitter, deadline):
     if p["persist_style"]:
         _persist_style(p["style"] or _load_style())
         emitter.log("字幕样式已保存", "dim")
-    return {"files": files, "bakCreated": bak_created}
+    if mode == "save" and p.get("persist_style_for"):
+        _persist_track_style(p["style"], p["persist_style_for"])
+        emitter.log("字幕样式已保存到该轨配置（不影响全局默认）", "dim")
+    if mode == "export-ass":
+        out_encoding = "utf-8"
+    else:
+        out_encoding = "utf-8-sig" if p["meta"]["has_bom"] else "utf-8"
+    result = {"files": files, "bakCreated": bak_created, "encoding": out_encoding}
+    if ass_stats is not None:
+        result["assStats"] = ass_stats
+    return result
 
 
 # ============================================================
@@ -694,6 +850,8 @@ def _op_editor_transform(p, emitter, deadline):
     # 入参 deepcopy 回滚：shift_cues / fix_overlaps 等原语是部分改（原地），
     # 变换在深拷贝副本上进行——报错即整体丢弃，绝不泄漏半成品（无 partial）。
     cues = copy.deepcopy(p["cues"])
+    before_objs = list(cues)
+    merged_indices = None
     before = _cue_tuples(cues)
     action = p["action"]
     t = action["type"]
@@ -755,6 +913,7 @@ def _op_editor_transform(p, emitter, deadline):
             label = "没有可合并的条目"
         else:
             new_idx = _core.merge_cues(cues, action["indices"], action["sep"])
+            merged_indices = set(idxs)
             changed = True
             label = "合并"
             extra = {"index": int(new_idx)}
@@ -769,13 +928,22 @@ def _op_editor_transform(p, emitter, deadline):
         label = "插入"
         extra = {"index": int(pos)}
     elif t == "fix-overlaps":
+        before_ov = _core.stats(cues)["overlaps"]
         fixed = _core.fix_overlaps(cues, action["gap_ms"])
-        changed = fixed > 0
-        if changed:
-            label = "修复重叠"
-            extra = {"fixed": int(fixed)}
-        else:
+        after_ov = _core.stats(cues)["overlaps"]
+        changed = after_ov < before_ov
+        if before_ov == 0:
             label = "没有需要修复的重叠"
+            extra = None
+        elif after_ov == 0 and changed:
+            label = "修复重叠"
+            extra = {"fixed": int(fixed), "remaining": 0}
+        elif changed:
+            label = "修复部分重叠（剩 %d 处）" % after_ov
+            extra = {"fixed": int(fixed), "remaining": int(after_ov)}
+        else:
+            label = "无法自动消除重叠（剩 %d 处，请手动错开）" % after_ov
+            extra = {"fixed": int(fixed), "remaining": int(after_ov)}
     elif t == "clamp-zero":
         fixed = _core.clamp_zero_length(cues)
         changed = fixed > 0
@@ -802,8 +970,17 @@ def _op_editor_transform(p, emitter, deadline):
     else:  # 校验层已拦，兜底
         raise ServiceError("invalid-request", "请求参数不合法：action 类型未知。")
 
+    pos_of_id = {}
+    for i, item in enumerate(cues):
+        pos_of_id[id(item)] = i
+    index_map = []
+    for old_idx, obj in enumerate(before_objs):
+        if merged_indices is not None and old_idx in merged_indices and isinstance(extra, dict) and "index" in extra:
+            index_map.append(int(extra["index"]))
+        else:
+            index_map.append(int(pos_of_id.get(id(obj), -1)))
     result = {"cues": _cues_to_dto(cues), "changed": bool(changed),
-              "label": label}
+              "label": label, "indexMap": index_map}
     if extra is not None:
         result["extra"] = extra
     return result
@@ -838,7 +1015,7 @@ def _op_editor_waveform(p, emitter, deadline):
     if not os.path.isfile(path):
         raise ServiceError("not-found", "媒体文件不存在：%s" % path)
     try:
-        ffmpeg_path, _ffprobe_path = ensure_ffmpeg()
+        ffmpeg_path, _ffprobe_path = ensure_ffmpeg(allow_download=False)
     except Exception as e:  # noqa: BLE001
         raise ServiceError("waveform-failed", "ffmpeg 不可用：%s"
                            % kit._brief(str(e)))

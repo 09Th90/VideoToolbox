@@ -1,6 +1,6 @@
 {
   "name": "video-toolbox",
-  "version": "4.30.5",
+  "version": "4.31.5",
   "private": true,
   "description": "视频工具箱：TypeScript + Node.js + Electron + React + Vite 架构的字幕工作台",
   "workspaces": [
@@ -28,6 +28,8 @@
     "clean:temp": "node tools/maintenance/clean-temp.mjs",
     "report:repo-size": "node tools/maintenance/repo-size-report.mjs",
     "calib:monolith:check": "node tools/maintenance/check-calib-monolith.mjs",
+    "modes:sync": "python tools/calib/export-calib-modes.py",
+    "modes:check": "python tools/calib/export-calib-modes.py --check",
     "verify:install": "node tools/p8/verify-install.mjs"
   },
   "keywords": [

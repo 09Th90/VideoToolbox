@@ -3,8 +3,8 @@
  * 编辑积木的唯一宿主服务边界。
  *
  * 只有本文件可以触碰宿主桥（props.api / window.playerControls / window.winControls）；
- * components / hooks 一律不得出现 window.*、Node / Electron 或兄弟积木 import。
- * 所有调用都返回服务原意：shared 结果判别联合原样透传（ok/status/error 内联，无 partial），
+ * components / hooks 不直接调用 window.* 宿主桥，也不 import Node / Electron 或兄弟积木；
+ * 文件仅以标准浏览器 API 做纯桥接；所有调用返回服务原意（ok/status/error 内联，无 partial），
  * 桥缺失或宿主未实现时返回可读失败，绝不伪造成功。
  *
  * 通道归属（ADR-0003 §7）：editLoad/editSave/editTransform/editWaveform 经
@@ -70,9 +70,13 @@ export function composeSupported(api: SubtitleApi): boolean {
 /* 编辑四通道薄包装（异常 → 同形失败联合，信封语义不伪造）                */
 /* ------------------------------------------------------------------ */
 
-export async function editLoad(editor: EditorApi, file: string): Promise<EditorLoadResult> {
+export async function editLoad(
+  editor: EditorApi,
+  file: string,
+  kind?: 'subtitle' | 'danmaku'
+): Promise<EditorLoadResult> {
   try {
-    return await editor.editLoad(file)
+    return kind === undefined ? await editor.editLoad(file) : await editor.editLoad(file, kind)
   } catch (error) {
     return failure('读取字幕失败：' + errorText(error))
   }
@@ -182,26 +186,33 @@ export interface PickOutcome {
   canceled: boolean
   path?: string
   name?: string
-  kind?: 'video' | 'audio' | 'subtitle'
+  kind?: 'video' | 'audio' | 'subtitle' | 'danmaku'
+  code?: string
   error?: string
 }
 
 export async function pickMediaFile(
   api: SubtitleApi,
   title: string,
-  kind?: 'media' | 'image' | 'danmaku'
+  kind?: 'media' | 'image' | 'danmaku' | 'video' | 'audio' | 'subtitle'
 ): Promise<PickOutcome> {
   try {
     const result = await api.pickMedia(kind ? { title, kind } : { title })
     if (result.canceled) return { ok: true, canceled: true }
     if (!result.ok || !result.path) {
-      return { ok: false, canceled: false, error: result.error || '文件选择失败' }
+      return {
+        ok: false,
+        canceled: false,
+        ...(result.code ? { code: result.code } : {}),
+        error: result.error || '文件选择失败'
+      }
     }
     return { ok: true, canceled: false, path: result.path, name: result.name, kind: result.kind }
   } catch (error) {
     return { ok: false, canceled: false, error: '文件选择失败：' + errorText(error) }
   }
 }
+
 
 export interface PickSaveOutcome {
   ok: boolean
@@ -242,7 +253,7 @@ export async function pickSavePath(
  * defaultComposeName 同口径；没有视频时返回空串，UI 留占位提示）。
  */
 export function autoComposeName(video: string, mode: ComposeInputs['mode']): string {
-  const stem = baseName(video).replace(/\.[^.]+$/, '')
+  const stem = baseName(video).replace(/\.[^.]+$/, '').replace(/[. ]+$/g, '')
   if (!stem) return ''
   return `${stem}.composed${mode === 'mkv' ? '.mkv' : '.mp4'}`
 }
@@ -250,7 +261,7 @@ export function autoComposeName(video: string, mode: ComposeInputs['mode']): str
 /**
  * 「输出文件夹 + 文件名」→ compose:run 的 out 绝对路径。
  * 文件夹留空返回空串（服务默认 data/agent_out/<时间戳>/）。
- * 文件名缺省时按视频名自动生成，扩展名强制跟随 mode（soft / burn = .mp4，mkv = .mkv）。
+ * 文件名缺省时按视频名自动生成，扩展名跟随 mode；清理 Windows 非法尾点/尾空格。
  */
 export function composeOutPath(inputs: ComposeInputs): string {
   const dir = inputs.outDir.trim()
@@ -262,6 +273,7 @@ export function composeOutPath(inputs: ComposeInputs): string {
     .replace(/\.(mp4|mkv)$/i, '')
     .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')
     .trim()
+    .replace(/[. ]+$/g, '')
   if (!stem) return ''
   const sep = dir.includes('\\') ? '\\' : '/'
   return /[\\/]$/.test(dir) ? `${dir}${stem}${ext}` : `${dir}${sep}${stem}${ext}`
@@ -296,8 +308,8 @@ export function buildComposeRequest(inputs: ComposeInputs): ComposeRunOptions {
   if (audio) request.audio = audio
   const out = composeOutPath(inputs)
   if (out) request.out = out
-  if (inputs.removeSubAfter === true) request.removeSubAfter = true
-  if (inputs.mode === 'burn' || audio) {
+  if (inputs.mode === 'burn' && inputs.removeSubAfter === true) request.removeSubAfter = true
+  if (inputs.mode === 'burn') {
     const presetKey = inputs.qualityPreset ?? 'balanced'
     if (presetKey !== 'custom') {
       const p = COMPOSE_QUALITY_PRESETS[presetKey]

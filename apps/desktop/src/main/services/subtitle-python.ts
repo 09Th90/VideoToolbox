@@ -1388,8 +1388,10 @@ async function composeSubtitlesInner(
     ok: true,
     out: native.output,
     mode: native.mode,
-    container: native.container
+    container: native.container,
+    ...(native.warnings && native.warnings.length > 0 ? { warnings: native.warnings } : {})
   }
+  for (const w of native.warnings ?? []) deps.onLog?.(scope, `[提示] ${w}`, 'warn')
   deps.onLog?.(scope, `[完成] 已生成：${result.out}`, 'ok')
   return result
 }

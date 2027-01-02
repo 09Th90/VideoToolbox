@@ -223,37 +223,74 @@ export function nearestCueIndex(cues: EditorCue[], ms: number): number {
   return best
 }
 
-/** 相邻重叠条数（按起始时间排序后扫描；display 口径）。 */
-export function countOverlaps(cues: EditorCue[]): number {
-  const sorted = cues.map((cue, index) => ({ cue, index })).sort(
-    (a, b) => a.cue.startMs - b.cue.startMs || a.index - b.index
-  )
-  let overlaps = 0
-  for (let i = 1; i < sorted.length; i += 1) {
-    if (sorted[i].cue.startMs < sorted[i - 1].cue.endMs) overlaps += 1
+function bisectLeft(arr: readonly number[], target: number): number {
+  let low = 0
+  let high = arr.length
+  while (low < high) {
+    const mid = (low + high) >>> 1
+    if (arr[mid] < target) low = mid + 1
+    else high = mid
   }
-  return overlaps
+  return low
 }
 
-export function countTooShort(cues: EditorCue[]): number {
+/** 参与任意时间重叠的 cue 条数（差分数组 O(n log n)，与引擎 count_overlapping_cues 逐点一致）。 */
+export function countOverlaps(cues: readonly EditorCue[]): number {
+  const pairs = cues
+    .map((cue) => [cue.startMs, Math.max(cue.startMs, cue.endMs)] as const)
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  const n = pairs.length
+  if (n < 2) return 0
+  const starts = pairs.map((p) => p[0])
+  const diff = new Array<number>(n + 1).fill(0)
+  const marks = new Array<boolean>(n).fill(false)
+  for (let i = 0; i < n; i += 1) {
+    const hi = bisectLeft(starts, pairs[i][1])
+    if (hi > i + 1) {
+      diff[i + 1] += 1
+      diff[hi] -= 1
+      marks[i] = true
+    }
+  }
+  let covered = 0
   let count = 0
-  for (const cue of cues) {
-    if (cueDuration(cue) < TOO_SHORT_MS && cue.text.trim()) count += 1
+  for (let i = 0; i < n; i += 1) {
+    covered += diff[i]
+    if (covered > 0) marks[i] = true
+    if (marks[i]) count += 1
   }
   return count
 }
 
-export function computeDisplayStats(cues: EditorCue[]): EditorStats {
+/** 过短条数：与引擎 stats.zero 同一口径（end - start < MIN_DURATION_MS(40ms)，不限文本）。 */
+export function countTooShort(cues: readonly EditorCue[]): number {
+  let count = 0
+  for (const cue of cues) {
+    if (cue.endMs - cue.startMs < MIN_DURATION_MS) count += 1
+  }
+  return count
+}
+
+/** 可读性偏短（< 1000ms）参考条数，仅用于状态栏悬停补充提示。 */
+export function countReadabilityShort(cues: readonly EditorCue[]): number {
+  let count = 0
+  for (const cue of cues) {
+    if (cue.endMs - cue.startMs < TOO_SHORT_MS) count += 1
+  }
+  return count
+}
+
+export function computeDisplayStats(cues: readonly EditorCue[]): EditorStats {
   return {
     nCues: cues.length,
-    totalChars: cuesTotalChars(cues),
+    totalChars: cues.reduce((sum, cue) => sum + cue.text.length, 0),
     overlaps: countOverlaps(cues),
     tooShort: countTooShort(cues)
   }
 }
 
-/** 文档时间终点（无视频时的时间轴范围 = 最后一条结束 + 5s 余量）。 */
-export function cuesEndMs(cues: EditorCue[]): number {
+/** 文档时间终点（无视频时的时间轴范围参考）。 */
+export function cuesEndMs(cues: readonly EditorCue[]): number {
   let end = 0
   for (const cue of cues) {
     if (cue.endMs > end) end = cue.endMs
@@ -262,11 +299,109 @@ export function cuesEndMs(cues: EditorCue[]): number {
   return end
 }
 
-/** 区分说话人数（≥2 时导出 SRT 询问分轨）。 */
-export function speakerCount(cues: EditorCue[]): number {
-  const set = new Set<string>()
-  for (const cue of cues) set.add(cue.speaker || '')
-  return set.size
+/** 是否计入说话人数量的标签（排除空标签、弹幕布局标签）。 */
+export function isMeaningfulSpeaker(speaker: string | undefined): boolean {
+  const s = (speaker ?? '').trim()
+  return s !== '' && s !== '弹幕' && s !== 'SuperChat'
+}
+
+/** 首次出现顺序的去重说话人标签列表（排除 '' / 弹幕 / SuperChat）。 */
+export function speakerLabels(cues: readonly EditorCue[]): string[] {
+  const out: string[] = []
+  const seen = new Set<string>()
+  for (const cue of cues) {
+    if (!isMeaningfulSpeaker(cue.speaker)) continue
+    const label = (cue.speaker as string).trim()
+    if (!seen.has(label)) {
+      seen.add(label)
+      out.push(label)
+    }
+  }
+  return out
+}
+
+/** 区分说话人数（≥2 时导出 SRT 询问分轨；不计弹幕与空归属）。 */
+export function speakerCount(cues: readonly EditorCue[]): number {
+  return speakerLabels(cues).length
+}
+
+/** 无归属且非弹幕的正文条目数。 */
+export function unassignedCount(cues: readonly EditorCue[]): number {
+  let count = 0
+  for (const cue of cues) {
+    if (!(cue.speaker ?? '').trim()) count += 1
+  }
+  return count
+}
+
+/**
+ * 说话人输入归一：空串原样清空；`1` / `说话人 2` / `[说话人3]` / `【3】` 归一成 `说话人N`（N>=1）；
+ * 其它自由文本返回 null，由调用方提示格式要求并保持原值（与 split_speaker_prefix 严格对称）。
+ */
+export function normalizeSpeakerInput(raw: string): string | null {
+  const unwrapped = raw.trim().replace(/^[\[【]\s*/, '').replace(/\s*[\]】]$/, '').trim()
+  if (!unwrapped) return ''
+  const pureNum = /^(\d+)$/.exec(unwrapped)
+  if (pureNum) {
+    const n = Number.parseInt(pureNum[1], 10)
+    return Number.isInteger(n) && n >= 1 && n <= 9999 ? `说话人${n}` : null
+  }
+  const m = /^说话人\s*(\d+)$/.exec(unwrapped)
+  if (m) {
+    const n = Number.parseInt(m[1], 10)
+    return Number.isInteger(n) && n >= 1 && n <= 9999 ? `说话人${n}` : null
+  }
+  return null
+}
+
+/** 文本草稿展示：换行显示为 ⏎，避免与正文普通斜杠 `/`（如 10/12、A/B、URL）冲突。 */
+export function formatCueTextDraft(text: string): string {
+  return text.replace(/\r?\n/g, '⏎')
+}
+
+/** 文本草稿解析：⏎ 还原为换行；普通 `/` 绝不替换；仅去首尾空白并规范 CRLF。 */
+export function normalizeTextDraft(draft: string): string {
+  return draft.replace(/\r\n?/g, '\n').replace(/⏎/g, '\n').trim()
+}
+
+export const parseCueTextDraft = normalizeTextDraft
+
+/** 上一条下标：有选区取前一条；无选区按播放头定位前一条；空表返回 -1。 */
+export function prevCueIndex(
+  cues: readonly EditorCue[],
+  currentIndex: number | null,
+  positionMs = 0
+): number {
+  if (cues.length === 0) return -1
+  if (currentIndex !== null && Number.isInteger(currentIndex) && currentIndex > 0 && currentIndex < cues.length) {
+    return currentIndex - 1
+  }
+  if (currentIndex === 0) return 0
+  for (let i = 0; i < cues.length; i += 1) {
+    if (cues[i].startMs >= positionMs) return i > 0 ? i - 1 : 0
+  }
+  return cues.length - 1
+}
+
+/** 下一条下标：有选区取下一条；无选区取第一条 startMs > positionMs；空表返回 -1。 */
+export function nextCueIndex(
+  cues: readonly EditorCue[],
+  currentIndex: number | null,
+  positionMs = 0
+): number {
+  if (cues.length === 0) return -1
+  if (
+    currentIndex !== null &&
+    Number.isInteger(currentIndex) &&
+    currentIndex >= 0 &&
+    currentIndex < cues.length
+  ) {
+    return Math.min(cues.length - 1, currentIndex + 1)
+  }
+  for (let i = 0; i < cues.length; i += 1) {
+    if (cues[i].startMs > positionMs) return i
+  }
+  return cues.length - 1
 }
 
 /** cue.text 的首行（时间轴块 / 预览用）。 */
@@ -275,17 +410,35 @@ export function firstLine(text: string): string {
   return index < 0 ? text : text.slice(0, index)
 }
 
+// 前缀最大结束缓存：startMs 单调时 prefixMaxEnd 非降，即使存在长字幕跨多条的
+// 重叠也不会因 endMs 非单调而二分跳过仍可见的 cue（WeakMap 随数组引用释放）。
+const prefixMaxEndCache = new WeakMap<object, number[]>()
+
+function prefixMaxEnds(sorted: readonly EditorCue[]): number[] {
+  const cached = prefixMaxEndCache.get(sorted)
+  if (cached) return cached
+  const out = new Array<number>(sorted.length)
+  let maxEnd = Number.NEGATIVE_INFINITY
+  for (let i = 0; i < sorted.length; i += 1) {
+    if (sorted[i].endMs > maxEnd) maxEnd = sorted[i].endMs
+    out[i] = maxEnd
+  }
+  prefixMaxEndCache.set(sorted, out)
+  return out
+}
+
 /**
- * 时间轴可见区起始下标（二分）：返回第一个 endMs > fromMs 的 cue 下标。
- * cues 需按 startMs 升序（引擎排序不变式）；本地预览偏移后可能轻微乱序，
- * 由调用方先排序。2000 cue 虚拟化的热路径（性能基准覆盖）。
+ * 时间轴可见区起始下标（前缀最大结束二分）：返回第一个 prefixMaxEnd[i] > fromMs 的下标。
+ * 所有 i < 返回值 的 cue 必然 endMs <= fromMs，绝不漏绘跨区重叠长字幕；空数组返回 0。
  */
-export function firstVisibleIndex(sorted: EditorCue[], fromMs: number): number {
+export function firstVisibleIndex(sorted: readonly EditorCue[], fromMs: number): number {
+  if (sorted.length === 0) return 0
+  const prefix = prefixMaxEnds(sorted)
   let low = 0
   let high = sorted.length
   while (low < high) {
     const mid = (low + high) >>> 1
-    if (sorted[mid].endMs <= fromMs) low = mid + 1
+    if (prefix[mid] <= fromMs) low = mid + 1
     else high = mid
   }
   return low

@@ -60,6 +60,10 @@ export interface PlayerStatePayload {
   positionMs?: number
   durationMs?: number
   pause?: boolean
+  /** 播放器会话代际：load/close 递增，旧会话帧由前端按 gen 过滤。 */
+  gen?: number
+  /** 首帧就绪标志：仅在目标文件已解码出位置帧时为 true。 */
+  loaded?: boolean | null
   fps?: number
   aspect?: number | null
 }
@@ -152,6 +156,8 @@ export interface PlayerDaemonEventFrame {
   positionMs?: number
   durationMs?: number
   pause?: boolean
+  gen?: number
+  loaded?: boolean | null
   fps?: number
   aspect?: number | null
   /**
@@ -217,7 +223,7 @@ function respValue(record: Record<string, unknown>): unknown {
  * 解析 daemon 的单行输出（已是 UTF-8 文本；非 JSON 或不属于三类帧的行返回 null，
  * 调用方可降级为诊断日志）。
  */
-export function parsePlayerDaemonFrame(line: string): PlayerDaemonFrame | null {
+function parsePlayerDaemonFrameInner(line: string): PlayerDaemonFrame | null {
   const text = line.trim()
   if (!text) return null
   let parsed: unknown
@@ -356,3 +362,25 @@ export const PLAYER_CONTRACT = {
   send: PLAYER_SEND_CHANNELS,
   event: PLAYER_EVENT_CHANNELS
 } as const
+export function parsePlayerDaemonFrame(line: string): PlayerDaemonFrame | null {
+  const base = parsePlayerDaemonFrameInner(line)
+  if (!base || base.kind !== 'event') return base
+  let rec: Record<string, unknown> | null = null
+  try {
+    const parsed: unknown = JSON.parse(line.trim())
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      rec = parsed as Record<string, unknown>
+    }
+  } catch {
+    return base
+  }
+  if (!rec) return base
+  const out: PlayerDaemonEventFrame = { ...base }
+  if (typeof rec.gen === 'number' && Number.isInteger(rec.gen) && rec.gen >= 0) {
+    out.gen = rec.gen
+  }
+  if (typeof rec.loaded === 'boolean' || rec.loaded === null) {
+    out.loaded = rec.loaded
+  }
+  return out
+}

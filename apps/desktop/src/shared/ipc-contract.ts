@@ -179,7 +179,7 @@ export interface IpcContract {
   'merge:preview': { args: [options: MergeRunOptions]; result: MergePreviewResult }
   'split:run': { args: [options: SplitRunOptions]; result: SplitRunResult }
 
-  'edit:load': { args: [file: string]; result: EditorLoadResult }
+  'edit:load': { args: [file: string, kind?: 'subtitle' | 'danmaku']; result: EditorLoadResult }
   'edit:save': { args: [options: EditorSaveOptions]; result: EditorSaveResult }
   'edit:transform': { args: [options: EditorTransformOptions]; result: EditorTransformResult }
   'edit:waveform': { args: [options: EditorWaveformOptions]; result: EditorWaveformResult }

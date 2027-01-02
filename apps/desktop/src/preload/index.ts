@@ -287,7 +287,7 @@ const apiImpl: SubtitleApi &
   mergePreview: (options) => invoke(PRELOAD_INVOKE_CHANNELS.mergePreview, options),
   splitRun: (options) => invoke(PRELOAD_INVOKE_CHANNELS.splitRun, options),
 
-  editLoad: (file) => invoke(PRELOAD_INVOKE_CHANNELS.editLoad, file),
+  editLoad: (file, kind) => invoke(PRELOAD_INVOKE_CHANNELS.editLoad, file, kind),
   editSave: (options) => invoke(PRELOAD_INVOKE_CHANNELS.editSave, options),
   editTransform: (options) => invoke(PRELOAD_INVOKE_CHANNELS.editTransform, options),
   editWaveform: (options) => invoke(PRELOAD_INVOKE_CHANNELS.editWaveform, options),

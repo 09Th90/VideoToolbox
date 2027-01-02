@@ -23,6 +23,7 @@ import threading
 import time
 from urllib.parse import urlparse
 
+from features.transcribe import asr_tuning
 from features.transcribe.agent import audio as audio_mod
 from features.transcribe.agent.contracts import SCHEMA_VERSION, StrategyError, validate_chunk_result
 
@@ -227,11 +228,21 @@ class LocalAdapter:
     engine = "local"
 
     def __init__(self, *, model_path="", model_dir="", device="cuda",
-                 ffmpeg=None, chunk_loader=None):
+                 ffmpeg=None, chunk_loader=None, language=None, prompt="",
+                 vad_filter=True, vad_threshold=None):
         self.model_path = str(model_path or "")
         self.model_dir = str(model_dir or "")
         self.device = str(device or "cuda")
         self.ffmpeg = ffmpeg
+        self.language = language
+        self.prompt = str(prompt or "")
+        self.vad_filter = bool(vad_filter)
+        try:
+            self.vad_threshold = (float(vad_threshold)
+                                  if vad_threshold is not None
+                                  else asr_tuning.DEFAULT_VAD_THRESHOLD)
+        except (TypeError, ValueError):
+            self.vad_threshold = asr_tuning.DEFAULT_VAD_THRESHOLD
         self.model_name = os.path.basename(self.model_path.replace("\\", "/").rstrip("/")) \
             or "faster-whisper"
         self._model = None
@@ -241,7 +252,11 @@ class LocalAdapter:
 
     @property
     def engine_fp(self):
-        return "local:%s" % (self.model_name or "default")
+        base = "local:%s" % (self.model_name or "default")
+        if asr_tuning.is_japanese(self.language):
+            # 仅日语特调追加指纹，其它语种缓存键保持原样
+            return "%s@%s" % (base, asr_tuning.japanese_cache_salt(self.prompt))
+        return base
 
     def _resolve(self):
         from features.transcribe import asr_local_paths  # noqa: PLC0415
@@ -267,14 +282,26 @@ class LocalAdapter:
         )
         t0 = time.monotonic()
         model_obj = self._ensure_model()
-        kwargs = {
-            "language": (str(language).strip() or None) if language else None,
-            "beam_size": 5,
-            "word_timestamps": True,
-            "vad_filter": False,
-        }
-        if prompt:
-            kwargs["initial_prompt"] = str(prompt)
+        lang_arg = language if language is not None else self.language
+        explicit_prompt = str(prompt or "").strip() or str(self.prompt or "").strip()
+        ja_mode = asr_tuning.is_japanese(lang_arg)
+        if ja_mode:
+            # 日语特调路径：仅 language=ja 时启用，不影响其它语种
+            kwargs = asr_tuning.japanese_decode_kwargs(
+                prompt=explicit_prompt,
+                vad_filter=self.vad_filter,
+                vad_threshold=self.vad_threshold,
+                word_timestamps=True,
+            )
+        else:
+            kwargs = {
+                "language": (str(language).strip() or None) if language else None,
+                "beam_size": 5,
+                "word_timestamps": True,
+                "vad_filter": False,
+            }
+            if prompt:
+                kwargs["initial_prompt"] = str(prompt)
 
         def _call(m):
             try:
@@ -282,6 +309,9 @@ class LocalAdapter:
             except ValueError as exc:
                 if kwargs.get("language") and "language" in str(exc).lower():
                     kwargs["language"] = None
+                    if ja_mode and not explicit_prompt:
+                        # 默认日语提示随语言一起撤回，避免给英文专用模型塞日文提示
+                        kwargs.pop("initial_prompt", None)
                     return list(m.transcribe(chunk["pcm"], **kwargs)[0]), kwargs
                 raise
 
@@ -335,17 +365,23 @@ class CloudAdapter:
     engine = "cloud"
 
     def __init__(self, *, base_url="", api_key="", model="whisper-1", protocol=None,
-                 timeout=180):
+                 timeout=180, language=None, prompt=""):
         self.base_url = str(base_url or "").strip().rstrip("/")
         self.api_key = str(api_key or "").strip()
         self.model_name = str(model or "whisper-1")
         self.protocol = protocol or None
         self.timeout = int(timeout or 180)
+        self.language = language
+        self.prompt = str(prompt or "")
 
     @property
     def engine_fp(self):
         host = urlparse(self.base_url).netloc or "local"
-        return "cloud:%s@%s" % (self.model_name, host)
+        base = "cloud:%s@%s" % (self.model_name, host)
+        if asr_tuning.is_japanese(self.language):
+            # 仅日语特调追加指纹，其它语种缓存键保持原样
+            return "%s@%s" % (base, asr_tuning.japanese_cache_salt(self.prompt))
+        return base
 
     def _proto(self):
         from features.transcribe.engine_asr import _service_protocol  # noqa: PLC0415
@@ -360,20 +396,27 @@ class CloudAdapter:
         t0 = time.monotonic()
         if not self.base_url or not self.api_key:
             raise RuntimeError("ASR 云端配置不完整（缺少 base_url 或 api_key）")
-        lang = str(language or "").strip()
+        lang_arg = language if language is not None else self.language
+        if asr_tuning.is_japanese(lang_arg):
+            lang = "ja"
+            prompt_text = (str(prompt or "").strip() or str(self.prompt or "").strip()
+                           or asr_tuning.JA_DEFAULT_PROMPT)
+        else:
+            lang = str(language or "").strip()
+            prompt_text = prompt or ""
         model_name = str(model or self.model_name)
         proto = self._proto()
         wav = audio_mod.pcm_to_wav_bytes(chunk["pcm"])
         if proto == "openai":
             resp = post_transcription(
                 base_url=_normalize_base_url(self.base_url), api_key=self.api_key,
-                model=model_name, audio_bytes=wav, prompt=prompt or "",
+                model=model_name, audio_bytes=wav, prompt=prompt_text,
                 language=lang, need_word_time_stamp=True, timeout=self.timeout,
                 filename="audio.wav", mime="audio/wav")
         else:
             api = WhisperAPI(
                 audio_input=wav, whisper_model=model_name,
-                need_word_time_stamp=True, language=lang, prompt=prompt or "",
+                need_word_time_stamp=True, language=lang, prompt=prompt_text,
                 base_url=self.base_url, api_key=self.api_key, use_cache=False)
             api.request_timeout = self.timeout
             resp = api._run()
@@ -396,6 +439,7 @@ def make_adapter_from_config(config, *, model_override=None, prompt="",
         return None, "no-asr-config"
     model = getattr(config, "transcribe_model", None)
     model_value = getattr(model, "value", model)
+    lang = getattr(config, "transcribe_language", "") or ""
     if model_value == "faster_whisper":
         if model_override and str(model_override) not in ("", "local", "same"):
             # 显式指定其它本地模型名/目录时优先
@@ -406,11 +450,21 @@ def make_adapter_from_config(config, *, model_override=None, prompt="",
             md = getattr(config, "faster_whisper_model_dir", "") or ""
         dev = getattr(getattr(config, "faster_whisper_device", None), "value",
                       getattr(config, "faster_whisper_device", "cuda")) or "cuda"
-        return LocalAdapter(model_path=mp, model_dir=md, device=dev, ffmpeg=(extra or {}).get("ffmpeg")), None
+        base_prompt = str(prompt or "").strip() or str(
+            getattr(config, "faster_whisper_prompt", "") or "").strip()
+        return LocalAdapter(
+            model_path=mp, model_dir=md, device=dev, ffmpeg=(extra or {}).get("ffmpeg"),
+            language=lang, prompt=base_prompt,
+            vad_filter=bool(getattr(config, "faster_whisper_vad_filter", True)),
+            vad_threshold=getattr(config, "faster_whisper_vad_threshold",
+                                  asr_tuning.DEFAULT_VAD_THRESHOLD)), None
     base_url = getattr(config, "whisper_api_base", "") or ""
     api_key = getattr(config, "whisper_api_key", "") or ""
     if not base_url or not api_key:
         return None, "cloud-config-missing"
     mdl = model_override or getattr(config, "whisper_api_model", "") or "whisper-1"
+    base_prompt = str(prompt or "").strip() or str(
+        getattr(config, "whisper_api_prompt", "") or "").strip()
     return CloudAdapter(base_url=base_url, api_key=api_key, model=mdl,
-                        protocol=getattr(config, "asr_protocol", None)), None
+                        protocol=getattr(config, "asr_protocol", None),
+                        language=lang, prompt=base_prompt), None

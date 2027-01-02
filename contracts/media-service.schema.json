@@ -467,7 +467,12 @@
         },
         "out": {
           "type": ["string", "null"],
-          "description": "输出目录绝对路径；null=<数据根>/data/agent_out/<stem>_split。"
+          "description": "输出目录绝对路径；null=<源视频所在目录>/<stem>_split。"
+        },
+        "withCompanions": {
+          "type": "boolean",
+          "default": true,
+          "description": "同步切分同目录下与源视频同名的附带文件：.srt 字幕与弹幕 JSON / JSONL（删段外内容、时间轴前移到段首 00:00:00、序号重排）。false=只切视频。"
         },
         "timeoutMs": {
           "$ref": "#/$defs/TimeoutMs",
@@ -554,6 +559,22 @@
         "start": { "type": "number", "minimum": 0 },
         "end": { "type": "number", "minimum": 0 },
         "error": { "type": "string", "minLength": 1 }
+      }
+    },
+    "SplitCompanion": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "附带字幕 / 弹幕的某段产物：段外条目已删去、时间轴前移到该段起点 00:00:00、序号从 1 重排；kept + dropped = 源条目总数，clamped = 跨段边界被截到段边界的保留条目数。",
+      "required": ["index", "kind", "source", "path", "kept", "dropped", "clamped", "size"],
+      "properties": {
+        "index": { "type": "integer", "minimum": 1, "description": "对应视频段序号（outputs[].index）。" },
+        "kind": { "enum": ["subtitle", "danmaku"] },
+        "source": { "$ref": "#/$defs/Path", "description": "源附带文件绝对路径。" },
+        "path": { "$ref": "#/$defs/Path", "description": "该段产出的附带文件绝对路径。" },
+        "kept": { "type": "integer", "minimum": 1 },
+        "dropped": { "type": "integer", "minimum": 0 },
+        "clamped": { "type": "integer", "minimum": 0 },
+        "size": { "type": "integer", "minimum": 1 }
       }
     },
     "ProbeSuccess": {
@@ -929,7 +950,8 @@
             "segments": { "type": "integer", "minimum": 1, "description": "实际产出并通过校验的段数（=outputs.length）。" },
             "outputs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/SplitOutput" } },
             "warnings": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-            "failed": { "maxItems": 0, "items": { "$ref": "#/$defs/SplitFailure" } }
+            "failed": { "maxItems": 0, "items": { "$ref": "#/$defs/SplitFailure" } },
+            "companions": { "type": "array", "items": { "$ref": "#/$defs/SplitCompanion" }, "description": "附带字幕 / 弹幕产出；未发现或 withCompanions=false 时为空数组。" }
           }
         }
       },
@@ -943,13 +965,13 @@
           "error": null,
           "result": {
             "source": "D:\\素材\\ep01.mp4",
-            "outDir": "D:\\Data\\data\\agent_out\\ep01_split",
+            "outDir": "D:\\素材\\ep01_split",
             "plannedSegments": 2,
             "segments": 2,
             "outputs": [
               {
                 "index": 1,
-                "path": "D:\\Data\\data\\agent_out\\ep01_split\\ep01_part01_00-00-00-00-12-30.mp4",
+                "path": "D:\\素材\\ep01_split\\ep01_part01_00-00-00-00-12-30.mp4",
                 "mode": "copy",
                 "seconds": 750.04,
                 "size": 52428800,
@@ -957,7 +979,7 @@
               },
               {
                 "index": 2,
-                "path": "D:\\Data\\data\\agent_out\\ep01_split\\ep01_part02_00-12-30-00-25-00.mp4",
+                "path": "D:\\素材\\ep01_split\\ep01_part02_00-12-30-00-25-00.mp4",
                 "mode": "copy",
                 "seconds": 749.98,
                 "size": 51380224,
@@ -992,7 +1014,8 @@
             "segments": { "type": "integer", "minimum": 1 },
             "outputs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/SplitOutput" } },
             "warnings": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-            "failed": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/SplitFailure" } }
+            "failed": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/SplitFailure" } },
+            "companions": { "type": "array", "items": { "$ref": "#/$defs/SplitCompanion" }, "description": "已产出段的附带字幕 / 弹幕产出（失败段不产出）。" }
           }
         }
       },
@@ -1012,13 +1035,13 @@
           },
           "result": {
             "source": "D:\\素材\\ep01.mp4",
-            "outDir": "D:\\Data\\data\\agent_out\\ep01_split",
+            "outDir": "D:\\素材\\ep01_split",
             "plannedSegments": 2,
             "segments": 1,
             "outputs": [
               {
                 "index": 1,
-                "path": "D:\\Data\\data\\agent_out\\ep01_split\\ep01_part01_00-00-00-00-12-30.mp4",
+                "path": "D:\\素材\\ep01_split\\ep01_part01_00-00-00-00-12-30.mp4",
                 "mode": "copy",
                 "seconds": 750.04,
                 "size": 52428800,
@@ -1050,7 +1073,8 @@
         "segments": { "type": "integer", "minimum": 0 },
         "outputs": { "type": "array", "items": { "$ref": "#/$defs/SplitOutput" } },
         "warnings": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-        "failed": { "type": "array", "items": { "$ref": "#/$defs/SplitFailure" } }
+        "failed": { "type": "array", "items": { "$ref": "#/$defs/SplitFailure" } },
+        "companions": { "type": "array", "items": { "$ref": "#/$defs/SplitCompanion" }, "description": "已完成段的附带字幕 / 弹幕产出。" }
       }
     },
     "PartialError": {

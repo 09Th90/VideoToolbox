@@ -21,12 +21,12 @@ v2.8.1 BugFix（本轮）
 4. **完全离线**：``HF_HUB_OFFLINE=1`` + ``local_files_only=True``。
 
 **缓存键是持久化契约**：``BaseASR.run`` 用 ``f"{类名}:{子键}"``、expire 2 天；
-本类子键仍是 ``f"{crc32_hex}-{md5(str(self._build_command('')))}"``。
-``_build_command`` 的**参数集合与顺序一字未改**——它是缓存键的一部分，勿随意
-调整。``faster_whisper_program`` 现在固定为 :data:`EMBEDDED_PROGRAM_TAG`
-（``faster-whisper-xxl``）：这只是**缓存键历史占位名**，不代表真的会执行外部
-程序。迁移说明见交付文档：旧链路构造即抛异常，历史上不存在本地 ASR 缓存；
-即便极端情况下存在，也只是重新转录一次，不会命中错位字幕。
+本类子键仍是 ``f"{crc32_hex}-{md5(...)}"``。``_build_command`` 的**参数集合与顺序
+一字未改**——它是缓存键的一部分，勿随意调整。仅日语特调启用时把日语配置指纹
+并入 md5 输入（格式仍 ``8hex-32hex``），其它语种缓存键逐字不变。``faster_whisper_program`` 现在固定为
+:data:`EMBEDDED_PROGRAM_TAG`（``faster-whisper-xxl``）：这只是**缓存键历史占位名**，
+不代表真的会执行外部程序。迁移说明见交付文档：旧链路构造即抛异常，历史上不
+存在本地 ASR 缓存；即便极端情况下存在，也只是重新转录一次，不会命中错位字幕。
 
 **幻觉文本过滤是行为契约**：语音模型在长静音/纯音乐段会吐出固定套话
 （「请不吝点赞 订阅 转发」这类），不滤掉就会出现在成片字幕里。
@@ -56,6 +56,7 @@ import threading
 from typing import Callable, List, Optional, Tuple
 
 import features.transcribe.asr_local_paths as asr_local_paths
+from features.transcribe import asr_tuning
 from features.transcribe.engine_asr import BaseASR, ASRStatus
 from engine_asr_data import ASRData, ASRDataSeg
 
@@ -430,8 +431,15 @@ class FasterWhisperASR(BaseASR):
 
     # ---------- 缓存键 ----------
     def _get_key(self):
-        """``crc32-hex + md5(完整命令)``——换任何参数都算另一份结果。"""
-        cmd_hash = hashlib.md5(str(self._build_command("")).encode()).hexdigest()
+        """``crc32-hex + md5(完整命令)``——换任何参数都算另一份结果。
+
+        仅日语特调启用时把日语配置指纹并入 md5 输入（格式仍 ``8hex-32hex``），
+        其它语种保持原缓存键逐字不变。
+        """
+        cmd = str(self._build_command(""))
+        if asr_tuning.is_japanese(self.language):
+            cmd = "%s|%s" % (cmd, asr_tuning.japanese_cache_salt(self.prompt))
+        cmd_hash = hashlib.md5(cmd.encode()).hexdigest()
         return "%s-%s" % (self.crc32_hex, cmd_hash)
 
     # ---------- 执行 ----------
@@ -525,16 +533,33 @@ class FasterWhisperASR(BaseASR):
         """调用 ``WhisperModel.transcribe`` 并把结果转成 SRT 文本。"""
         language = _normalize_language(self.language,
                                        self._resolved_model_dir)
-        kwargs = {
-            "language": language,
-            "beam_size": 5,
-            "word_timestamps": bool(self.need_word_time_stamp),
-            "vad_filter": bool(self.vad_filter),
-        }
-        if self.prompt:
-            kwargs["initial_prompt"] = str(self.prompt)
-        if self.vad_filter:
-            kwargs["vad_parameters"] = self._vad_parameters()
+        if asr_tuning.is_japanese(language):
+            # 仅日语启用增强解码参数；其它语种沿用原参数集合
+            kwargs = asr_tuning.japanese_decode_kwargs(
+                prompt=self.prompt,
+                vad_filter=bool(self.vad_filter),
+                vad_threshold=self.vad_threshold,
+                word_timestamps=bool(self.need_word_time_stamp),
+            )
+            if self.vad_filter:
+                vp = dict(self._vad_parameters())
+                vp.update({
+                    "min_speech_duration_ms": asr_tuning.JA_VAD_MIN_SPEECH_MS,
+                    "min_silence_duration_ms": asr_tuning.JA_VAD_MIN_SILENCE_MS,
+                    "speech_pad_ms": asr_tuning.JA_VAD_SPEECH_PAD_MS,
+                })
+                kwargs["vad_parameters"] = vp
+        else:
+            kwargs = {
+                "language": language,
+                "beam_size": 5,
+                "word_timestamps": bool(self.need_word_time_stamp),
+                "vad_filter": bool(self.vad_filter),
+            }
+            if self.prompt:
+                kwargs["initial_prompt"] = str(self.prompt)
+            if self.vad_filter:
+                kwargs["vad_parameters"] = self._vad_parameters()
         if self.one_word and not self.need_word_time_stamp:
             _log("one_word=1 但当前任务不需要词级时间戳，按句级输出"
                  "（逐词字幕需词级时间戳）")

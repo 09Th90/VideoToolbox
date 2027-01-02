@@ -32,6 +32,8 @@ import re
 import subprocess
 import threading
 
+from features.split import companion_split as csp
+
 __version__ = "1.0.0"
 
 #: 最短一段（秒）。小于这个值的切点直接判非法——一秒不到的碎片没有意义，
@@ -426,7 +428,8 @@ def _unique(path):
 
 
 def split_video(src, segments, out_dir, mode="auto", ffmpeg=None, ffprobe=None,
-                on_event=None, cancel=None, verify_full=False, prefix=None):
+                on_event=None, cancel=None, verify_full=False, prefix=None,
+                with_companions=True):
     """逐段切片并逐段校验。
 
     参数：
@@ -434,8 +437,9 @@ def split_video(src, segments, out_dir, mode="auto", ffmpeg=None, ffprobe=None,
       segments —— plan_split()["segments"]（或等价的 [(start, end)] 列表）
       out_dir  —— 输出目录（不存在会自动建）
       mode     —— `copy` 无损快切 / `encode` 精确重编码 / `auto` 先 copy 失败再重编码
+      with_companions —— 同目录同名的 .srt 字幕 / 弹幕 JSON 随每段同步切分（默认开）
 
-    返回 dict：{"ok", "error", "outputs":[…], "warnings":[…], "duration"}
+    返回 dict：{"ok", "error", "outputs":[…], "warnings":[…], "duration", "companions"}
     每段输出带 `verified` / `mode` / `size` / `report`；任一段最终失败 → ok=False。
     """
     ffmpeg = ffmpeg or "ffmpeg"
@@ -475,6 +479,27 @@ def split_video(src, segments, out_dir, mode="auto", ffmpeg=None, ffprobe=None,
                   % ("无损快切" if mode == "copy" else
                      ("精确重编码" if mode == "encode" else "自动"),
                      n), "dim"))
+
+    # 附带字幕 / 弹幕：同目录下与源视频同名的 .srt 与弹幕 JSON（默认开启）。
+    companion_sources = []
+    companions = []
+    if with_companions:
+        try:
+            loaded = csp.load_companion_sources(src)
+            companion_sources = loaded["sources"]
+            for level, text in loaded["notes"]:
+                _emit("log", (text, level))
+            if companion_sources:
+                _emit("log", ("[附带] 发现 %d 个同名字幕/弹幕：%s"
+                              % (len(companion_sources),
+                                 "、".join(s["name"] for s in companion_sources)),
+                              "dim"))
+            else:
+                _emit("log", ("[附带] 未发现可同步切分的同名字幕（.srt）或弹幕"
+                              "（序号式 JSON / JSONL）", "dim"))
+        except Exception as e:  # noqa: BLE001
+            warnings.append("附带文件扫描失败：%s" % e)
+            _emit("log", ("[附带] 扫描同名字幕/弹幕失败：%s" % e, "warn"))
 
     for i, (start, end) in enumerate(segs, 1):
         seg_dur = max(0.05, end - start)
@@ -575,13 +600,28 @@ def split_video(src, segments, out_dir, mode="auto", ffmpeg=None, ffprobe=None,
                       % (tag, os.path.basename(path),
                          hms(rep.get("duration", seg_dur)),
                          "%0.1f MB" % (rep.get("size", 0) / 1048576)), "ok"))
+        if companion_sources:
+            part_base = os.path.splitext(os.path.basename(path))[0]
+            files, notes = csp.slice_companions_for_segment(
+                companion_sources, i, start, end, part_base, out_dir)
+            for level, text in notes:
+                _emit("log", (text, level))
+                if level == "warn":
+                    warnings.append("附带：" + text.split("]", 1)[-1].strip())
+            for item in files:
+                companions.append(item)
+                _emit("log", ("[附带] %s → %s（%s %d 条）"
+                              % (tag, os.path.basename(item["path"]),
+                                 "字幕" if item["kind"] == "subtitle" else "弹幕",
+                                 item["kept"]), "dim"))
         _emit("progress", (i / n) * 100.0)
 
     canceled = bool(cancel is not None and cancel.is_set()) or locals().get("canceled", False)
     result = {"ok": not failed and not canceled, "canceled": canceled,
               "duration": total,
               "outputs": outputs, "warnings": warnings,
-              "failed": failed, "source": src, "out_dir": out_dir}
+              "failed": failed, "source": src, "out_dir": out_dir,
+              "companions": companions}
     if canceled:
         result["error"] = ("用户已取消切片，已完成 %d/%d 段；已完成的段保留。"
                            % (len(outputs), n))

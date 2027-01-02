@@ -686,3 +686,165 @@ test('deps 注入：requestId 注入后回显一致；canceled 兜底为 interna
     assert.match(result.error.message, /已取消/)
   }
 })
+
+test('editorLoad：kind 透传 subtitle/danmaku（缺省不下发）；回传 kind 与 warnings 过滤空白项', async () => {
+  const base = {
+    cues: LOAD_BODY.cues,
+    meta: LOAD_BODY.meta,
+    style: LOAD_BODY.style,
+    stats: LOAD_BODY.stats
+  }
+  const body = { ...base, kind: 'danmaku', warnings: ['弹幕 2 条时间倒挂已截断', '', '   ', 42, '说话人标签缺失'] }
+  const { runner, calls } = fakeRunner((call) => envelopeOut(call, body))
+  const result = await editorLoad('D:\\素材\\chat.json', { runner }, 'danmaku')
+  assert.equal(result.ok, true)
+  if (!result.ok) return
+  assert.equal(result.kind, 'danmaku')
+  assert.deepEqual(result.warnings, ['弹幕 2 条时间倒挂已截断', '说话人标签缺失'])
+  assert.deepEqual(calls[0].request.params, { file: 'D:\\素材\\chat.json', kind: 'danmaku' })
+
+  const { runner: r2, calls: c2 } = fakeRunner((call) => envelopeOut(call, { ...base, warnings: [] }))
+  const res2 = await editorLoad('D:\\素材\\ep01.srt', { runner: r2 }, 'subtitle')
+  assert.equal(res2.ok, true)
+  if (res2.ok) {
+    assert.equal('kind' in res2, false, '服务端不回 kind 时结果不得虚构')
+    assert.equal('warnings' in res2, false, '空 warnings 不挂字段')
+  }
+  assert.deepEqual(c2[0].request.params, { file: 'D:\\素材\\ep01.srt', kind: 'subtitle' })
+
+  const { runner: r3, calls: c3 } = fakeRunner((call) => envelopeOut(call, base))
+  await editorLoad('D:\\素材\\ep01.srt', { runner: r3 })
+  assert.deepEqual(c3[0].request.params, { file: 'D:\\素材\\ep01.srt' }, '未指定 kind 不下发 kind 字段')
+})
+
+test('editorTransform：indexMap 长度按请求旧 cues 校验（split 3→4 / delete 3→2 合法），长度或越界不符 → internal', async () => {
+  const input = [cue(1000, 4000, '第一句'), cue(5000, 8000, '第二句'), cue(9000, 11000, '第三句')]
+  const splitOut = [
+    cue(1000, 2500, '第一句'),
+    cue(2500, 4000, ''),
+    cue(5000, 8000, '第二句'),
+    cue(9000, 11000, '第三句')
+  ]
+  const okRun = fakeRunner((call) =>
+    envelopeOut(call, { cues: splitOut, changed: true, label: '切分', indexMap: [0, 2, 3] })
+  )
+  const res = await editorTransform(
+    { cues: input, action: { type: 'split', index: 0, atMs: 2500 } },
+    { runner: okRun.runner }
+  )
+  assert.equal(res.ok, true, res.ok ? '' : res.error.message)
+  if (res.ok) {
+    assert.deepEqual(res.cues, splitOut)
+    assert.deepEqual(res.indexMap, [0, 2, 3])
+  }
+
+  // 回归：过去用响应 cues.length（4）校验旧长度（3）的 indexMap，会把合法变换一律拒成 internal。
+  const wrongLen = fakeRunner((call) =>
+    envelopeOut(call, { cues: splitOut, changed: true, label: '切分', indexMap: [0, 1, 2, 3] })
+  )
+  const r2 = await editorTransform(
+    { cues: input, action: { type: 'split', index: 0, atMs: 2500 } },
+    { runner: wrongLen.runner }
+  )
+  assert.equal(r2.ok, false)
+  if (!r2.ok) assert.match(r2.error.message, /indexMap/)
+
+  // 映射值必须 -1 或落在新 cues 下标范围内。
+  const oob = fakeRunner((call) =>
+    envelopeOut(call, { cues: splitOut, changed: true, label: '切分', indexMap: [0, 2, 4] })
+  )
+  const r3 = await editorTransform(
+    { cues: input, action: { type: 'split', index: 0, atMs: 2500 } },
+    { runner: oob.runner }
+  )
+  assert.equal(r3.ok, false)
+  if (!r3.ok) assert.match(r3.error.message, /indexMap/)
+
+  // delete：3→2，被删项 -1，存活项映射到新下标。
+  const delOut = [cue(1000, 4000, '第一句'), cue(9000, 11000, '第三句')]
+  const delRun = fakeRunner((call) =>
+    envelopeOut(call, { cues: delOut, changed: true, label: '删除', indexMap: [0, -1, 1] })
+  )
+  const r4 = await editorTransform(
+    { cues: input, action: { type: 'delete', indices: [1] } },
+    { runner: delRun.runner }
+  )
+  assert.equal(r4.ok, true)
+  if (r4.ok) assert.deepEqual(r4.indexMap, [0, -1, 1])
+
+  // extra.remaining 透传（重叠未清干净提示用）。
+  const remRun = fakeRunner((call) =>
+    envelopeOut(call, { cues: delOut, changed: true, label: '平移', indexMap: [0, 1], extra: { remaining: 2 } })
+  )
+  const r5 = await editorTransform(
+    { cues: [cue(1000, 4000, 'a'), cue(3000, 6000, 'b')], action: { type: 'shift-all', deltaMs: 0 } },
+    { runner: remRun.runner }
+  )
+  assert.equal(r5.ok, true)
+  if (r5.ok) assert.equal(r5.extra?.remaining, 2)
+})
+
+test('editorSave：persistStyleFor 透传（去空白/空白不下发）；encoding 与 assStats 透传；坏 assStats → internal', async () => {
+  const files = [{ path: 'D:\\素材\\ep01.ass', bytes: 900, nCues: 2 }]
+  const assStats = { rendered: 8, total: 8, delayed: 2, lanes: 3, maxDelaySec: 1.25 }
+  const { runner, calls } = fakeRunner((call) =>
+    envelopeOut(call, { files, bakCreated: false, encoding: 'utf-8-sig', assStats })
+  )
+  const okRes = await editorSave(
+    {
+      file: 'D:\\素材\\ep01.ass',
+      cues: [cue(1000, 4000, '第一句')],
+      meta: { newline: '\n', hasBom: true },
+      mode: 'export-ass',
+      persistStyle: true,
+      persistStyleFor: '  D:\\素材\\ep01.srt  '
+    },
+    { runner }
+  )
+  assert.equal(okRes.ok, true)
+  if (okRes.ok) {
+    assert.equal(okRes.encoding, 'utf-8-sig')
+    assert.deepEqual(okRes.assStats, assStats)
+    assert.equal(okRes.error, null)
+  }
+  const params = calls[0].request.params as Record<string, unknown>
+  assert.equal(params.persistStyleFor, 'D:\\素材\\ep01.srt', 'persistStyleFor 去首尾空白后下发')
+  assert.equal(params.persistStyle, true)
+
+  const { runner: r2, calls: c2 } = fakeRunner((call) => envelopeOut(call, { files, bakCreated: false }))
+  const res2 = await editorSave(
+    {
+      file: 'D:\\素材\\ep01.srt',
+      cues: [cue(1000, 4000, 'a')],
+      meta: { newline: '\r\n', hasBom: false },
+      mode: 'save',
+      persistStyleFor: '   '
+    },
+    { runner: r2 }
+  )
+  assert.equal(res2.ok, true)
+  const p2 = c2[0].request.params as Record<string, unknown>
+  assert.equal('persistStyleFor' in p2, false, '空白 persistStyleFor 不得下发')
+  if (res2.ok) {
+    assert.equal('encoding' in res2, false)
+    assert.equal('assStats' in res2, false)
+  }
+
+  const badStats = fakeRunner((call) =>
+    envelopeOut(call, { files, bakCreated: false, assStats: { rendered: 1, total: 1, delayed: 0, lanes: 1, maxDelaySec: -1 } })
+  )
+  const res3 = await editorSave(
+    { file: 'D:\\素材\\ep01.ass', cues: [cue(1000, 4000, 'a')], meta: { newline: '\n', hasBom: false }, mode: 'export-ass' },
+    { runner: badStats.runner }
+  )
+  assert.equal(res3.ok, false)
+  if (!res3.ok) assert.match(res3.error.message, /assStats/)
+
+  const unknownEnc = fakeRunner((call) => envelopeOut(call, { files, bakCreated: false, encoding: 'gbk' }))
+  const res4 = await editorSave(
+    { file: 'D:\\素材\\ep01.srt', cues: [cue(1000, 4000, 'a')], meta: { newline: '\n', hasBom: false }, mode: 'save' },
+    { runner: unknownEnc.runner }
+  )
+  assert.equal(res4.ok, true)
+  if (res4.ok) assert.equal('encoding' in res4, false, '未知 encoding 不虚构透传')
+})

@@ -18,7 +18,7 @@ import * as electron from 'electron'
 import {
   buildBurnArgv,
   buildMergeArgv,
-  buildSoftArgv,
+  buildSoftPackArgv,
   defaultComposeName,
   isSamePath,
   normalizeBurnProfile,
@@ -62,6 +62,7 @@ export interface NativeComposeSuccess {
   /** merge 表示带独立音轨 */
   mode: 'soft' | 'burn' | 'mkv' | 'merge'
   container: 'mp4' | 'mkv'
+  warnings?: string[]
 }
 
 export interface NativeComposeFailure {
@@ -237,8 +238,24 @@ export async function runComposeNative(
     explicitOut ||
     path.join(agentOutDir(deps), defaultComposeName(video, mode))
 
+  const warnings: string[] = []
+  const subExt = path.extname(sub).toLowerCase()
+  if (subExt !== '.srt' && subExt !== '.ass') {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      error: `合成字幕仅支持 .srt 或 .ass（当前：${subExt || '无扩展名'}）。`
+    }
+  }
+
   if (mode === 'mkv' && !finalOut.toLowerCase().endsWith('.mkv')) {
     return { ok: false, code: 'invalid-output', error: 'mode=mkv 时输出必须是 .mkv。' }
+  }
+  if (mode !== 'burn' && subExt === '.ass' && !finalOut.toLowerCase().endsWith('.mkv')) {
+    finalOut = finalOut.slice(0, finalOut.length - path.extname(finalOut).length) + '.mkv'
+    warnings.push(
+      'ASS 字幕软封装需使用 MKV 容器，已自动将输出改为 .mkv（视频保持 -c:v copy 原编码，不做硬烧）。'
+    )
   }
   for (const [label, file] of [
     ['原视频', video],
@@ -279,22 +296,27 @@ export async function runComposeNative(
 
   let burnDir: string | null = null
   try {
-    const ext = path.extname(sub).toLowerCase()
+    const ext = subExt
     const subType: MergeSubType = ext === '.srt' ? 'srt' : 'ass'
     let argv: string[] | null = null
     let cwd: string | undefined
     let merge = false
-    let effectiveOut = tempOut
+    const effectiveOut = tempOut
 
-    if (audio) {
+    if (mode !== 'burn') {
+      merge = Boolean(audio)
+      argv = buildSoftPackArgv({
+        ffmpeg,
+        video,
+        audio: audio || null,
+        subtitle: sub,
+        subType,
+        container: tempOut.toLowerCase().endsWith('.mkv') ? 'mkv' : 'mp4',
+        output: tempOut
+      })
+    } else if (audio) {
       merge = true
       const audioType: MergeAudioType = audio.toLowerCase().endsWith('.m4a') ? 'm4a' : 'weba'
-      const assMode: MergeAssMode =
-        mode === 'burn' ? 'burn' : effectiveOut.toLowerCase().endsWith('.mkv') ? 'mkv' : 'burn'
-      if (assMode === 'mkv' && subType === 'ass') {
-        // 与 Python 一致：ASS 封装 MKV 会把输出扩展名改成 .mkv
-        effectiveOut = tempOut.slice(0, tempOut.length - path.extname(tempOut).length) + '.mkv'
-      }
       argv = buildMergeArgv({
         ffmpeg,
         video,
@@ -302,8 +324,8 @@ export async function runComposeNative(
         subtitle: sub,
         subType,
         audioType,
-        assMode,
-        output: effectiveOut,
+        assMode: 'burn',
+        output: tempOut,
         burnProfile,
         fontsDir: presetFontsDir()
       })
@@ -311,17 +333,15 @@ export async function runComposeNative(
         return {
           ok: false,
           code: 'invalid-output',
-          error: `不支持的合成组合：${subType} 字幕 / ${audioType} 音轨 / ${assMode}`
+          error: `不支持的硬烧合成组合：${subType} 字幕 / ${audioType} 音轨`
         }
       }
-    } else if (mode === 'burn') {
+    } else {
       burnDir = fs.mkdtempSync(path.join(appTempDir(), 'vt_burn_'))
       const safeName = 'sub' + (ext || '.srt')
       fs.copyFileSync(sub, path.join(burnDir, safeName))
       argv = buildBurnArgv(ffmpeg, video, safeName, tempOut, burnProfile, presetFontsDir())
       cwd = burnDir
-    } else {
-      argv = buildSoftArgv(ffmpeg, video, sub, tempOut)
     }
 
     const totalMs = (await probeDuration(video)) * 1000
@@ -374,7 +394,8 @@ export async function runComposeNative(
       ok: true,
       output: finalOut,
       mode: merge ? 'merge' : mode,
-      container: finalOut.toLowerCase().endsWith('.mkv') ? 'mkv' : 'mp4'
+      container: finalOut.toLowerCase().endsWith('.mkv') ? 'mkv' : 'mp4',
+      ...(warnings.length > 0 ? { warnings } : {})
     }
   } catch (error) {
     const partial = cleanupPartial(tempOut)

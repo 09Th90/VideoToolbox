@@ -109,16 +109,16 @@ test('设置基线：清单与分组一致，旧 28 字段全部保留（可增�
     'feature.json 清单与分组字段不一致'
   )
 
-  // 这 28 个键是 v1.15.6 就存在的字段，任何一轮都不能丢。
-  const FROZEN_28 = [
+  // 这 27 个键是 v1.15.6 就存在的字段（calib.thinking 已在设置清理中作为死设置删除，由 calib-dead-settings.test 守护），任何一轮都不能丢。
+  const FROZEN_27 = [
     'dirs.download', 'dirs.dataRoot',
     'ai.enabled', 'ai.key', 'ai.baseUrl', 'ai.textModel', 'ai.visionModel',
     'asr.mode', 'asr.baseUrl', 'asr.key', 'asr.model', 'asr.prompt', 'asr.protocol', 'asr.localModel', 'asr.localModelDir',
-    'calib.chunkCues', 'calib.maxChars', 'calib.style', 'calib.thinking', 'calib.webEnabled', 'calib.reasoningEffort',
+    'calib.chunkCues', 'calib.maxChars', 'calib.style', 'calib.webEnabled', 'calib.reasoningEffort',
     'translate.service', 'translate.enabled', 'translate.target', 'translate.threads',
     'ui.themeMode', 'ui.accent', 'ui.scale'
   ]
-  for (const key of FROZEN_28) {
+  for (const key of FROZEN_27) {
     assert.ok(manifest.settings.includes(key), `冻结字段缺失：${key}`)
   }
 
@@ -152,18 +152,33 @@ test('字幕业务 handler 不再引用旧 TS 引擎或术语表', () => {
   }
 })
 
-test('calib:modes 目录与引擎 MODE_REGISTRY 对齐：35 项、键唯一、旧别名不再暴露', () => {
-  assert.equal(CALIB_MODES.length, 35)
+test('calib:modes 目录与引擎 MODE_REGISTRY 对齐：64 项、键唯一、按游戏版本分组、旧别名不再暴露', () => {
+  assert.equal(CALIB_MODES.length, 64)
   assert.equal(CALIB_MODES[0].key, 'bi')
   assert.equal(new Set(CALIB_MODES.map((mode) => mode.key)).size, CALIB_MODES.length)
   // 2026-11 引擎子键化之后，旧顶层键一律不再出现在 UI 目录里
   for (const legacy of ['ja', 'jpe', 'ko', 'akko', 'pgren', 'pgrja', 'endobi', 'endoko']) {
     assert.ok(!CALIB_MODES.some((mode) => mode.key === legacy), `旧键 ${legacy} 不应出现在目录`)
   }
+  // 2027-01 补齐引擎独有模式（含 wuwa-40sp / wuwa-40anna）；fix-en 仍走独立开关不入目录
+  for (const key of ['wuwa-40sp', 'wuwa-40anna', 'ak-lowlight', 'endo-qa', 'pgr-7th', 'bnb-ja2']) {
+    assert.ok(CALIB_MODES.some((mode) => mode.key === key), `缺失模式 ${key}`)
+  }
+  assert.ok(!CALIB_MODES.some((mode) => mode.key === 'fix-en'), 'fix-en 不应出现在下拉目录')
+  const groups = new Set<string>()
   for (const mode of CALIB_MODES) {
     assert.match(mode.key, /^[a-z0-9-]+$/)
     assert.ok(mode.name.trim().length > 0)
     assert.ok(mode.label.trim().length > 0)
     assert.ok(mode.flag === '' || mode.flag.startsWith('--'), `${mode.key} 的 flag 形态异常`)
+    assert.ok(mode.game.trim().length > 0, `${mode.key} 缺 game`)
+    assert.ok(mode.gameLabel.trim().length > 0, `${mode.key} 缺 gameLabel`)
+    assert.ok(mode.gameVersion.trim().length > 0, `${mode.key} 缺 gameVersion`)
+    assert.ok(mode.versionLabel.trim().length > 0, `${mode.key} 缺 versionLabel`)
+    groups.add(`${mode.gameLabel} · ${mode.versionLabel}`)
   }
+  assert.ok(groups.has('鸣潮 · 4.0'))
+  assert.ok(groups.has('鸣潮 · 3.8'))
+  assert.ok(groups.has('终末地 · 2.0'))
+  assert.ok(groups.has('通用 · 跨作品'))
 })

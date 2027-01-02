@@ -6,8 +6,13 @@
  * 控件全部来自 ui/primitives（Combo / Spin / Slider / Btn）；九宫格 = ASS 小键盘
  * 对齐 1-9；样式改动只标记 styleDirty，随保存 persistStyle 落盘。无对应 AssStyle
  * 字段的槽位（轨道预设名 / 跟随对齐）保留本地展示态，不伪造后端通道。
+ *
+ * 顶部文本框可直接修改字幕：优先编辑唯一选中的一条，否则编辑播放头所在的
+ * 当前条；聚焦时钉住目标条与草稿，失焦 / Enter 提交（走 onSetText，单次撤销），
+ * Esc 放弃，Shift+Enter 换行；播放头切到别的条不会打断正在进行的编辑。
  */
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { Btn, Combo, Slider, Spin } from '../../../ui/primitives'
 import type { AssStyle, EditorCue, StylePreset, StylePresetFont } from '../types'
 import { DEFAULT_ASS_STYLE, scalePresetStyle } from '../model'
@@ -17,12 +22,18 @@ interface PropsPanelProps {
   /** 当前编辑轨道（样式面板只作用于这条轨道，切换轨道时面板随 key 重置）。 */
   trackName?: string
   trackKind?: 'subtitle' | 'danmaku' | null
+  /** 无激活轨时禁用全部样式控件。 */
+  disabled?: boolean
+  /** 视频正由原生播放器出画（DOM 覆盖层不可拖动）。 */
+  coveredByPlayer?: boolean
   style: AssStyle | null
   cues: EditorCue[]
   selection: number[]
   positionMs: number
   stats: { nCues: number; totalChars: number }
-  currentCue: EditorCue | null
+  /** 播放头所在 cue 下标（与时间轴 / 表格 / overlay 同源）；-1 表示空档。 */
+  currentIndex: number
+  /** 提交字幕文本修改（单条，压一条「改文本」撤销快照）。 */
   /** 样式预设库（edit:presets-list）；空数组时下拉只有「不使用预设」。 */
   presets: StylePreset[]
   /** 数据包附带字体（family 已从字体 name 表解析）。 */
@@ -32,10 +43,14 @@ interface PropsPanelProps {
   presetBusy: boolean
   presetMessage: string | null
   onImportPresets: () => void
+  /** 警告提示入口（如选了不存在的预设），由调用方接到编辑日志 + toast。 */
+  onWarn?: (text: string) => void
+  onSetSpeaker: (index: number, raw: string) => void
   onSelectPrev: () => void
   onSelectNext: () => void
   onExport: () => void
   onStyleChange: (patch: Partial<AssStyle>) => void
+  onSetText: (index: number, text: string) => void
 }
 
 const ALIGNMENT_ORDER = [7, 8, 9, 4, 5, 6, 1, 2, 3]
@@ -120,7 +135,12 @@ const WEIGHTS = [
   { value: 'Italic', label: 'Italic' }
 ]
 
-const STYLE_PRESETS_FALLBACK = [{ value: '', label: '不使用预设' }]
+const STYLE_RESET_OPTION = '__reset__'
+const STYLE_PRESETS_FALLBACK = [{ value: STYLE_RESET_OPTION, label: '重置为默认样式' }]
+
+function clampCoord(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, Math.round(value)))
+}
 
 /** `<input type="color">` 只接受 6 位 hex：3 位展开、8 位取前 6 位，非法才回落黑。 */
 function normalizeHex(value: string): string {
@@ -136,30 +156,106 @@ function normalizeHex(value: string): string {
 export function PropsPanel({
   trackName = '',
   trackKind = null,
+  disabled = false,
+  coveredByPlayer = false,
   style,
   cues,
   selection,
   positionMs,
   stats,
-  currentCue,
+  currentIndex,
   presets,
   presetFonts,
   presetDir,
   presetBusy,
   presetMessage,
   onImportPresets,
+  onWarn,
+  onSetSpeaker,
   onSelectPrev,
   onSelectNext,
   onExport,
-  onStyleChange
+  onStyleChange,
+  onSetText
 }: PropsPanelProps) {
   const current = style ?? DEFAULT_ASS_STYLE
-  const selIndex = selection.length === 1 ? selection[0] : -1
-  const previewText = currentCue ? currentCue.text.replace(/\n/g, ' ') : '（当前时间点没有字幕）'
+  // 编辑对象：唯一选中条优先（在时间轴 / 表格点一条即可改），否则取播放头当前条。
+  const selectedIndex = selection.length === 1 ? selection[0] : -1
+  const targetIndex =
+    selectedIndex >= 0 && cues[selectedIndex]
+      ? selectedIndex
+      : currentIndex >= 0 && cues[currentIndex]
+        ? currentIndex
+        : -1
+  const targetCue = targetIndex >= 0 ? cues[targetIndex] ?? null : null
+
+  // 编辑态：聚焦时把目标条下标与草稿钉在 editingRef 里，渲染只认 draft。
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const editingRef = useRef<{ index: number; text: string } | null>(null)
+  const [draft, setDraft] = useState<string | null>(null)
+  const displayText = draft !== null ? draft : targetCue ? targetCue.text : ''
+
+  // 随内容自动撑高（上限 160px 后内部滚动），单行时保持原 23px 最小高度。
+  useLayoutEffect(() => {
+    const element = textareaRef.current
+    if (!element) return
+    element.style.height = 'auto'
+    element.style.height = `${Math.min(160, Math.max(23, element.scrollHeight + 2))}px`
+  }, [displayText])
+
+  const beginEdit = (): void => {
+    if (editingRef.current || !targetCue) return
+    editingRef.current = { index: targetIndex, text: targetCue.text }
+    setDraft(targetCue.text)
+  }
+
+  const changeText = (value: string): void => {
+    const editing = editingRef.current
+    if (!editing) {
+      if (!targetCue) return
+      editingRef.current = { index: targetIndex, text: value }
+      setDraft(value)
+      return
+    }
+    editing.text = value
+    setDraft(value)
+  }
+
+  const finishEdit = (commit: boolean): void => {
+    const editing = editingRef.current
+    editingRef.current = null
+    setDraft(null)
+    if (!editing || !commit) return
+    const cue = cues[editing.index]
+    if (cue && cue.text !== editing.text) onSetText(editing.index, editing.text)
+  }
+
+  const onPreviewKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>): void => {
+    // 输入法组合期（选字 / 回车确认候选）全部交给 IME，不提交也不取消。
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      event.stopPropagation()
+      finishEdit(false)
+      textareaRef.current?.blur()
+      return
+    }
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault()
+      event.stopPropagation()
+      textareaRef.current?.blur()
+    }
+  }
 
   const [preset, setPreset] = useState('')
-  const [followAlign, setFollowAlign] = useState(true)
   const [weight, setWeight] = useState('Regular')
+
+  /** 手动改样式：清掉预设展示为「自定义」，无激活轨时忽略。 */
+  const changeStyle = (patch: Partial<AssStyle>): void => {
+    if (disabled) return
+    setPreset('')
+    onStyleChange(patch)
+  }
   const [colorTarget, setColorTarget] = useState<'color' | 'outline_color' | 'back_color'>('color')
   const [p3Open, setP3Open] = useState(true)
   // 选色按钮只是触发隐藏的 <input type="color">，避免两个假的死按钮。
@@ -192,21 +288,41 @@ export function PropsPanel({
   ]
 
   const applyPreset = (id: string): void => {
-    setPreset(id)
+    if (disabled) return
+    if (id === STYLE_RESET_OPTION) {
+      setPreset('')
+      onStyleChange({ ...DEFAULT_ASS_STYLE })
+      return
+    }
     const hit = presets.find((item) => item.id === id)
-    if (hit) onStyleChange(scalePresetStyle(hit.style, hit.basisSize, current.size))
+    if (!hit) {
+      setPreset('')
+      onWarn?.('未找到该样式预设，已切回自定义')
+      return
+    }
+    setPreset(id)
+    onStyleChange(scalePresetStyle(hit.style, hit.basisSize, current.size))
+  }
+
+  /** 自由位置初始值：按当前对齐与边距换算到 1920×1080 坐标系。 */
+  const enableManualPos = (): void => {
+    const col = ((current.alignment - 1) % 3) + 1
+    const band = Math.ceil(current.alignment / 3)
+    const x = col === 1 ? current.margin_l : col === 2 ? 960 : 1920 - current.margin_r
+    const y = band === 1 ? 1080 - current.margin_v : band === 2 ? 540 : current.margin_v
+    changeStyle({ pos_x: clampCoord(x, 0, 1920), pos_y: clampCoord(y, 0, 1080) })
   }
 
   const toggleFlag = (key: 'bold' | 'italic' | 'underline' | 'strikeout'): void => {
-    onStyleChange({ [key]: !current[key] } as Partial<AssStyle>)
+    changeStyle({ [key]: !current[key] } as Partial<AssStyle>)
   }
 
   const weightValue = current.italic ? 'Italic' : current.bold ? 'Bold' : weight
   const applyWeight = (value: string): void => {
     setWeight(value)
-    if (value === 'Bold') onStyleChange({ bold: true, italic: false })
-    else if (value === 'Italic') onStyleChange({ italic: true, bold: false })
-    else onStyleChange({ bold: false, italic: false })
+    if (value === 'Bold') changeStyle({ bold: true, italic: false })
+    else if (value === 'Italic') changeStyle({ italic: true, bold: false })
+    else changeStyle({ bold: false, italic: false })
   }
 
   return (
@@ -214,12 +330,29 @@ export function PropsPanel({
       <div className="ed-props-scroll">
         <div className="ed-props-top">
           <span className="p-title">属性</span>
-          <Btn small icon="caretLeft" title="上一条（↑）" onClick={onSelectPrev} />
-          <Btn small icon="caretRight" title="下一条（↓）" onClick={onSelectNext} />
-          <Btn small onClick={onExport}>导出</Btn>
+          <Btn small icon="caretLeft" title="上一条（↑）" disabled={disabled || cues.length === 0} onClick={onSelectPrev} />
+          <Btn small icon="caretRight" title="下一条（↓）" disabled={disabled || cues.length === 0} onClick={onSelectNext} />
+          <Btn small title="导出字幕 / 内嵌视频" disabled={disabled} onClick={onExport}>导出</Btn>
         </div>
 
-        <div className="props-preview">{previewText}</div>
+        <textarea
+          ref={textareaRef}
+          className="props-preview"
+          value={displayText}
+          rows={1}
+          readOnly={!targetCue || disabled}
+          spellCheck={false}
+          placeholder="（当前时间点没有字幕）"
+          title={
+            targetCue
+              ? `修改字幕文本（#${targetIndex + 1}；Enter 保存，Shift+Enter 换行，Esc 取消）`
+              : undefined
+          }
+          onFocus={beginEdit}
+          onChange={(event) => changeText(event.target.value)}
+          onBlur={() => finishEdit(true)}
+          onKeyDown={onPreviewKeyDown}
+        />
 
         {/* 轨道样式 */}
         <div className="props-section">
@@ -228,7 +361,7 @@ export function PropsPanel({
             <Btn
               small
               title={presetBusy ? '正在导入…' : '导入样式数据包（zip）'}
-              disabled={presetBusy}
+              disabled={presetBusy || disabled}
               onClick={onImportPresets}
             >
               {presetBusy ? '…' : '+'}
@@ -240,7 +373,13 @@ export function PropsPanel({
                 当前轨道：{trackKind === 'danmaku' ? '弹幕' : '字幕'} · {trackName}（独立样式）
               </div>
             ) : null}
-            <Combo value={preset} options={presetOptions} onChange={applyPreset} />
+            <Combo
+              value={preset}
+              options={presetOptions}
+              onChange={applyPreset}
+              disabled={disabled}
+              displayText={preset ? undefined : '自定义'}
+            />
             {presetMessage ? (
               <div className="ps-hint">{presetMessage}</div>
             ) : presets.length ? null : (
@@ -257,19 +396,37 @@ export function PropsPanel({
             <span className="ps-title">文本</span>
           </div>
           <div className="ps-body">
-            <Combo value={current.font} options={fontOptions} onChange={(value) => onStyleChange({ font: value })} />
-            <Combo value={weightValue} options={WEIGHTS} onChange={applyWeight} />
+            {selectedIndex >= 0 && targetCue ? (
+              <div className="size-row">
+                <span className="dim nowrap ed-mini">说话人</span>
+                <input
+                  key={`spk-${targetIndex}-${targetCue.speaker ?? ''}`}
+                  className="input grow"
+                  defaultValue={targetCue.speaker ?? ''}
+                  placeholder="如 1 / 说话人2（留空清除）"
+                  disabled={disabled}
+                  title="说话人（Enter 提交）"
+                  onKeyDown={(event) => {
+                    event.stopPropagation()
+                    if (event.key === 'Enter') (event.target as HTMLInputElement).blur()
+                  }}
+                  onBlur={(event) => onSetSpeaker(targetIndex, event.target.value)}
+                />
+              </div>
+            ) : null}
+            <Combo value={current.font} options={fontOptions} disabled={disabled} onChange={(value) => changeStyle({ font: value })} />
+            <Combo value={weightValue} options={WEIGHTS} disabled={disabled} onChange={applyWeight} />
             <div className="fmt-row">
-              <button type="button" className={`fmt-btn${current.bold ? ' on' : ''}`} title="粗体" onClick={() => toggleFlag('bold')}>B</button>
-              <button type="button" className={`fmt-btn${current.italic ? ' on' : ''}`} title="斜体" onClick={() => toggleFlag('italic')}>I</button>
-              <button type="button" className={`fmt-btn${current.underline ? ' on' : ''}`} title="下划线" onClick={() => toggleFlag('underline')}>U</button>
-              <button type="button" className={`fmt-btn${current.strikeout ? ' on' : ''}`} title="删除线" onClick={() => toggleFlag('strikeout')}>S</button>
+              <button type="button" className={`fmt-btn${current.bold ? ' on' : ''}`} title="粗体" disabled={disabled} onClick={() => toggleFlag('bold')}>B</button>
+              <button type="button" className={`fmt-btn${current.italic ? ' on' : ''}`} title="斜体" disabled={disabled} onClick={() => toggleFlag('italic')}>I</button>
+              <button type="button" className={`fmt-btn${current.underline ? ' on' : ''}`} title="下划线" disabled={disabled} onClick={() => toggleFlag('underline')}>U</button>
+              <button type="button" className={`fmt-btn${current.strikeout ? ' on' : ''}`} title="删除线" disabled={disabled} onClick={() => toggleFlag('strikeout')}>S</button>
             </div>
             <div className="size-row">
               <span className="dim nowrap ed-mini">字体大小</span>
-              <Spin value={current.size} min={8} max={200} onChange={(size) => onStyleChange({ size })} />
+              <Spin value={current.size} min={8} max={200} disabled={disabled} onChange={(size) => changeStyle({ size })} />
             </div>
-            <Slider value={current.size} min={8} max={120} onChange={(size) => onStyleChange({ size })} />
+            <Slider value={current.size} min={8} max={200} disabled={disabled} onChange={(size) => changeStyle({ size })} />
           </div>
         </div>
 
@@ -287,30 +444,79 @@ export function PropsPanel({
                     type="button"
                     className={`align-cell${current.alignment === alignment ? ' on' : ''}`}
                     title={`对齐 ${alignment}（改对齐会清除自由位置）`}
-                    onClick={() => onStyleChange({ alignment })}
+                    disabled={disabled}
+                    onClick={() => changeStyle({ alignment })}
                   >
                     <i />
                   </button>
                 ))}
               </div>
-              <label className="ed-toggle follow-toggle">
-                <input type="checkbox" checked={followAlign} onChange={(e) => setFollowAlign(e.target.checked)} />
-                跟随对齐
-              </label>
-              <Btn small onClick={() => onStyleChange({ pos_x: null, pos_y: null })}>回到对齐</Btn>
+              <Btn small disabled={disabled} onClick={() => changeStyle({ pos_x: null, pos_y: null })}>
+                回到对齐
+              </Btn>
             </div>
             <div className="props-num-grid">
               <span>垂直距</span>
-              <Spin value={current.margin_v} min={0} max={400} onChange={(margin_v) => onStyleChange({ margin_v })} />
+              <Spin value={current.margin_v} min={0} max={400} disabled={disabled} onChange={(margin_v) => changeStyle({ margin_v })} />
               <span>水平距</span>
-              <Spin value={current.margin_l} min={0} max={400} onChange={(margin_l) => onStyleChange({ margin_l })} />
+              <Spin value={current.margin_l} min={0} max={400} disabled={disabled} onChange={(margin_l) => changeStyle({ margin_l })} />
               <span>横向</span>
-              <Spin value={current.scale_x} min={20} max={400} onChange={(scale_x) => onStyleChange({ scale_x })} />
+              <Spin value={current.scale_x} min={20} max={400} disabled={disabled} onChange={(scale_x) => changeStyle({ scale_x })} />
               <span>纵向</span>
-              <Spin value={current.scale_y} min={20} max={400} onChange={(scale_y) => onStyleChange({ scale_y })} />
+              <Spin value={current.scale_y} min={20} max={400} disabled={disabled} onChange={(scale_y) => changeStyle({ scale_y })} />
               <span>描边</span>
-              <Spin value={current.outline} min={0} max={24} step={0.5} onChange={(outline) => onStyleChange({ outline })} />
+              <Spin value={current.outline} min={0} max={24} step={0.5} disabled={disabled} onChange={(outline) => changeStyle({ outline })} />
             </div>
+            {current.pos_x !== null && current.pos_y !== null ? (
+              <div className="props-num-grid props-pos-grid">
+                <span>X</span>
+                <div className="hrow">
+                  <Btn
+                    small
+                    disabled={disabled}
+                    title="左移 5px（Shift 20px）"
+                    onClick={(event) => changeStyle({ pos_x: clampCoord(current.pos_x! - (event.shiftKey ? 20 : 5), 0, 1920) })}
+                  >
+                    ◀
+                  </Btn>
+                  <Spin value={Math.round(current.pos_x)} min={0} max={1920} disabled={disabled} onChange={(pos_x) => changeStyle({ pos_x })} />
+                  <Btn
+                    small
+                    disabled={disabled}
+                    title="右移 5px（Shift 20px）"
+                    onClick={(event) => changeStyle({ pos_x: clampCoord(current.pos_x! + (event.shiftKey ? 20 : 5), 0, 1920) })}
+                  >
+                    ▶
+                  </Btn>
+                </div>
+                <span>Y</span>
+                <div className="hrow">
+                  <Btn
+                    small
+                    disabled={disabled}
+                    title="上移 5px（Shift 20px）"
+                    onClick={(event) => changeStyle({ pos_y: clampCoord(current.pos_y! - (event.shiftKey ? 20 : 5), 0, 1080) })}
+                  >
+                    ▲
+                  </Btn>
+                  <Spin value={Math.round(current.pos_y)} min={0} max={1080} disabled={disabled} onChange={(pos_y) => changeStyle({ pos_y })} />
+                  <Btn
+                    small
+                    disabled={disabled}
+                    title="下移 5px（Shift 20px）"
+                    onClick={(event) => changeStyle({ pos_y: clampCoord(current.pos_y! + (event.shiftKey ? 20 : 5), 0, 1080) })}
+                  >
+                    ▼
+                  </Btn>
+                </div>
+              </div>
+            ) : (
+              <div className="hrow">
+                <Btn small disabled={disabled} title="按当前对齐与边距写入初始坐标" onClick={enableManualPos}>
+                  开启坐标微调
+                </Btn>
+              </div>
+            )}
           </div>
         </div>
 
@@ -326,23 +532,39 @@ export function PropsPanel({
               <button
                 type="button"
                 className={`fmt-btn${current.border_style === 3 ? '' : ' on'}`}
-                onClick={() => onStyleChange({ border_style: 1 })}
+                disabled={disabled}
+                onClick={() => changeStyle({ border_style: 1 })}
               >
                 描边
               </button>
               <button
                 type="button"
                 className={`fmt-btn${current.border_style === 3 ? ' on' : ''}`}
-                onClick={() => onStyleChange({ border_style: 3 })}
+                disabled={disabled}
+                onClick={() => changeStyle({ border_style: 3 })}
               >
                 底框
               </button>
             </div>
-            <div className="color-row">
-              <span className="color-swatch" style={{ background: current.color }} title="填充">
-                <input type="color" value={normalizeHex(current.color)} onChange={(e) => onStyleChange({ color: e.target.value })} />
+            <div
+              className="color-row"
+              title="主色为纯白且含 ≥2 位说话人时按人自动配色；改主色后统一用该颜色"
+            >
+              <span
+                className="color-swatch"
+                style={{ background: current.color }}
+                title="主色为纯白且含 ≥2 位说话人时按人自动配色；改主色后统一用该颜色"
+              >
+                <input
+                  type="color"
+                  disabled={disabled}
+                  value={normalizeHex(current.color)}
+                  onChange={(e) => changeStyle({ color: e.target.value })}
+                />
               </span>
-              <Btn small onClick={() => colorInputRef.current?.click()}>填充</Btn>
+              <Btn small disabled={disabled} onClick={() => colorInputRef.current?.click()}>
+                主色
+              </Btn>
               <span className="color-hex">{normalizeHex(current.color)}</span>
               <input
                 ref={colorInputRef}
@@ -350,8 +572,9 @@ export function PropsPanel({
                 aria-hidden="true"
                 tabIndex={-1}
                 style={{ display: 'none' }}
+                disabled={disabled}
                 value={normalizeHex(current.color)}
-                onChange={(e) => onStyleChange({ color: e.target.value })}
+                onChange={(e) => changeStyle({ color: e.target.value })}
               />
             </div>
             <div className="color-row">
@@ -360,53 +583,60 @@ export function PropsPanel({
                 style={{ background: current.outline_color }}
                 title={current.border_style === 3 ? '底框色（OutlineColour）' : '描边色（OutlineColour）'}
               >
-                <input type="color" value={normalizeHex(current.outline_color)} onChange={(e) => onStyleChange({ outline_color: e.target.value })} />
+                <input
+                  type="color"
+                  disabled={disabled}
+                  value={normalizeHex(current.outline_color)}
+                  onChange={(e) => changeStyle({ outline_color: e.target.value })}
+                />
               </span>
-              <Btn small onClick={() => outlineInputRef.current?.click()}>
-                {current.border_style === 3 ? '底框色' : '描边'}
+              <Btn small disabled={disabled} onClick={() => outlineInputRef.current?.click()}>
+                {current.border_style === 3 ? '底框色' : '描边色'}
               </Btn>
               <span className="color-hex">{normalizeHex(current.outline_color)}</span>
-            </div>
-            <div className="color-row">
-              <label className="ed-toggle" title="不透明底框（BorderStyle=3）：底色用上面的底框色，描边数值作框内边距">
-                <input
-                  type="checkbox"
-                  checked={current.border_style === 3}
-                  onChange={(e) => onStyleChange({ border_style: e.target.checked ? 3 : 1 })}
-                />
-                底框
-              </label>
-              <Btn small onClick={() => outlineInputRef.current?.click()}>选色</Btn>
               <input
                 ref={outlineInputRef}
                 type="color"
                 aria-hidden="true"
                 tabIndex={-1}
                 style={{ display: 'none' }}
+                disabled={disabled}
                 value={normalizeHex(current.outline_color)}
-                onChange={(e) => onStyleChange({ outline_color: e.target.value })}
+                onChange={(e) => changeStyle({ outline_color: e.target.value })}
               />
             </div>
             <div className="color-row">
               <label className="ed-toggle">
                 <input
                   type="checkbox"
+                  disabled={disabled}
                   checked={current.shadow > 0}
-                  onChange={(e) => onStyleChange({ shadow: e.target.checked ? 2 : 0 })}
+                  onChange={(e) => changeStyle({ shadow: e.target.checked ? 2 : 0 })}
                 />
                 阴影
               </label>
-              <Btn small onClick={() => backInputRef.current?.click()}>选色</Btn>
+              <span className="color-swatch" style={{ background: current.back_color }} title="阴影色（BackColour）">
+                <input
+                  type="color"
+                  disabled={disabled}
+                  value={normalizeHex(current.back_color)}
+                  onChange={(e) => changeStyle({ back_color: e.target.value })}
+                />
+              </span>
+              <Btn small disabled={disabled} onClick={() => backInputRef.current?.click()}>
+                阴影色
+              </Btn>
               <input
                 ref={backInputRef}
                 type="color"
                 aria-hidden="true"
                 tabIndex={-1}
                 style={{ display: 'none' }}
+                disabled={disabled}
                 value={normalizeHex(current.back_color)}
-                onChange={(e) => onStyleChange({ back_color: e.target.value })}
+                onChange={(e) => changeStyle({ back_color: e.target.value })}
               />
-              <Spin value={current.shadow} min={0} max={10} step={0.5} onChange={(shadow) => onStyleChange({ shadow })} />
+              <Spin value={current.shadow} min={0} max={10} step={0.5} disabled={disabled} onChange={(shadow) => changeStyle({ shadow })} />
             </div>
             <div className="color-palette-block">
               <div className="color-palette-targets">
@@ -414,6 +644,7 @@ export function PropsPanel({
                 <button
                   type="button"
                   className={`fmt-btn${colorTarget === 'color' ? ' on' : ''}`}
+                  disabled={disabled}
                   onClick={() => setColorTarget('color')}
                 >
                   填充
@@ -421,6 +652,7 @@ export function PropsPanel({
                 <button
                   type="button"
                   className={`fmt-btn${colorTarget === 'outline_color' ? ' on' : ''}`}
+                  disabled={disabled}
                   onClick={() => setColorTarget('outline_color')}
                 >
                   {current.border_style === 3 ? '底框' : '描边'}
@@ -428,6 +660,7 @@ export function PropsPanel({
                 <button
                   type="button"
                   className={`fmt-btn${colorTarget === 'back_color' ? ' on' : ''}`}
+                  disabled={disabled}
                   onClick={() => setColorTarget('back_color')}
                 >
                   阴影
@@ -444,7 +677,8 @@ export function PropsPanel({
                       style={{ background: swatch.value }}
                       title={`${swatch.label}（${swatch.value}）`}
                       aria-label={`${swatch.label} ${swatch.value}`}
-                      onClick={() => onStyleChange({ [colorTarget]: swatch.value })}
+                      disabled={disabled}
+                      onClick={() => changeStyle({ [colorTarget]: swatch.value })}
                     />
                   )
                 })}
@@ -452,6 +686,7 @@ export function PropsPanel({
               <button
                 type="button"
                 className={`fmt-btn${p3Open ? ' on' : ''}`}
+                disabled={disabled}
                 style={{ width: '100%', height: 22, marginTop: 2, fontWeight: 500, fontSize: 11 }}
                 onClick={() => setP3Open((prev) => !prev)}
               >
@@ -461,7 +696,7 @@ export function PropsPanel({
                 <P3ColorPicker
                   value={normalizeHex(current[colorTarget])}
                   targetLabel={colorTarget === 'color' ? '填充' : colorTarget === 'outline_color' ? (current.border_style === 3 ? '底框' : '描边') : '阴影'}
-                  onChange={(hex) => onStyleChange({ [colorTarget]: hex })}
+                  onChange={(hex) => changeStyle({ [colorTarget]: hex })}
                 />
               ) : null}
             </div>
@@ -469,7 +704,9 @@ export function PropsPanel({
         </div>
 
         <p className="field-note">
-          画面上：点一下选中、拖动改位置、拖四角缩放。
+          {coveredByPlayer
+            ? '原生画面预览中，请用上方位置 / 边距 / 缩放数值调整。'
+            : '画面上：点一下选中、拖动改位置、拖四角缩放。'}
         </p>
       </div>
     </aside>

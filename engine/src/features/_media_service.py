@@ -509,7 +509,7 @@ def _validate_merge(part):
 def _validate_split(part):
     part = _obj(part, "params")
     _reject_unknown(part, ("file", "points", "durations", "mode", "verify",
-                           "out", "timeoutMs", "jobId"))
+                           "out", "withCompanions", "timeoutMs", "jobId"))
     file_path = _read_path(part, "file", required=True, nullable=False)
     points = _read_str(part, "points", None, nullable=True)
     durations = _read_str(part, "durations", None, nullable=True)
@@ -527,6 +527,7 @@ def _validate_split(part):
     return {
         "file": file_path, "points": points, "durations": durations,
         "mode": mode, "verify": verify, "out": _read_path(part, "out"),
+        "with_companions": _read_bool(part, "withCompanions", True),
         "timeout_ms": _read_timeout(part, 0), "job_id": job_id or None,
     }
 
@@ -1531,8 +1532,8 @@ def _op_split_run(p, emitter, deadline):
             raise ServiceError("canceled", "切片已取消。", status="canceled")
 
         stem = os.path.splitext(os.path.basename(src))[0]
-        out_dir = p["out"] or os.path.join(_resolve_data_root(), "data",
-                                           "agent_out", stem + "_split")
+        out_dir = p["out"] or os.path.join(os.path.dirname(src),
+                                           stem + "_split")
 
         def _evt(kind_, payload=None):
             if kind_ == "log" and payload is not None:
@@ -1559,7 +1560,8 @@ def _op_split_run(p, emitter, deadline):
             result = vsp.split_video(src, plan["segments"], out_dir, mode=p["mode"],
                                      ffmpeg=ffmpeg_path, ffprobe=ffprobe_path,
                                      on_event=_evt, cancel=cancel,
-                                     verify_full=(p["verify"] == "full"))
+                                     verify_full=(p["verify"] == "full"),
+                                     with_companions=p.get("with_companions", True))
         except Exception as e:  # noqa: BLE001
             raise ServiceError("engine-error", "切片失败：%s" % _brief(str(e)))
 
@@ -1581,13 +1583,25 @@ def _op_split_run(p, emitter, deadline):
                 "end": round(float(f.get("end") or 0), 3),
                 "error": str(f.get("error") or "切片失败"),
             })
+        companions = []
+        for c in result.get("companions") or []:
+            companions.append({
+                "index": int(c.get("index") or 0),
+                "kind": c.get("kind") if c.get("kind") in ("subtitle", "danmaku") else "subtitle",
+                "source": str(c.get("source") or ""),
+                "path": str(c.get("path") or ""),
+                "kept": int(c.get("kept") or 0),
+                "dropped": int(c.get("dropped") or 0),
+                "clamped": int(c.get("clamped") or 0),
+                "size": int(c.get("size") or 0),
+            })
         warnings = [str(w) for w in result.get("warnings") or []]
         planned = len(plan["segments"])
 
         result_dto = {
             "source": src, "outDir": out_dir, "plannedSegments": planned,
             "segments": len(outputs), "outputs": outputs, "warnings": warnings,
-            "failed": failed,
+            "failed": failed, "companions": companions,
         }
         if result.get("canceled") or cancel.is_set():
             terminal_state = "cancelled"
