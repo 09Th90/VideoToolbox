@@ -71,6 +71,11 @@ import {
   handlePipelineCalibCall,
   setPipelineCalibLogSink
 } from './services/calib-job-ipc'
+import {
+  handlePipelineAiCall,
+  resolveSettingsAiRuntime,
+  type SettingsAiRuntime
+} from './services/settings-ai-chat'
 
 // 必须在任何 console.* 之前装上：控制台 / 管道断开后写日志会抛 EPIPE 并弹主进程崩溃窗。
 installSafeConsole()
@@ -758,6 +763,21 @@ ipcMain.on(PIPELINE_EVENT_CHANNELS.log, (event, payload: unknown) => {
   for (const item of pipelineLogHistory.snapshot()) sender.send(PIPELINE_EVENT_CHANNELS.log, item)
 })
 
+let pipelineAiRuntimeCache: SettingsAiRuntime | null = null
+
+/** 流水线发布/状态调用所用的 Python 路径（当前设置源由 settings-ai-chat 内部读取）。 */
+function currentPipelineAiRuntime(): SettingsAiRuntime {
+  if (!pipelineAiRuntimeCache) {
+    pipelineAiRuntimeCache = resolveSettingsAiRuntime({
+      isPackaged: app.isPackaged,
+      appPath: app.getAppPath(),
+      resourcesPath: process.resourcesPath,
+      cwd: process.cwd()
+    })
+  }
+  return pipelineAiRuntimeCache
+}
+
 /**
  * 流水线 daemon 单例：只配置依赖（状态广播 / 日志 / supervisor 诊断），
  * 首屏后懒启动 start()；失败降级为 failed 状态，command 返回失败信封，不阻塞窗口。
@@ -779,7 +799,13 @@ function ensurePipelineDaemon() {
     configurePipelineDaemon({
       onState: broadcastPipelineState,
       onLog: handlePipelineLogEvent,
-      onCalibCall: (method, params) => handlePipelineCalibCall(method, params),
+      onCalibCall: async (method, params) => {
+        if (method === 'ai.chat' || method === 'ai.status') {
+          const outcome = await handlePipelineAiCall(method, params, currentPipelineAiRuntime())
+          if (outcome) return outcome
+        }
+        return handlePipelineCalibCall(method, params)
+      },
       onCalibCancelAll: () => {
         cancelPipelineCalibJobs()
       },

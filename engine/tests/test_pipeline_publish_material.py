@@ -112,6 +112,89 @@ class PublishStageTest(unittest.TestCase):
         # 失败不写复用标记：下次重试仍会重新生成
         self.assertFalse(os.path.isfile(os.path.join(self.work, "demo_素材", "投稿信息.txt")))
 
+    def test_publish_stage_passes_bridge_chat_and_uses_current_settings_channel(self):
+        class FakeBridge:
+            def __init__(self):
+                self.calls = []
+
+            def call(self, method, params, timeout=None, cancel_event=None):
+                self.calls.append((method, params, timeout))
+                if method == "ai.chat":
+                    return {"ok": True, "result": {"content": '{"title":"桥接标题"}'}}
+                return {"ok": False, "error": {"code": "unexpected", "message": method}}
+
+        bridge = FakeBridge()
+        job = self._job()
+        ctx = self._ctx()
+        ctx.pipeline = SimpleNamespace(calib_bridge=bridge)
+        ctx.cancel = None
+        out_dir = os.path.join(self.work, "demo_素材")
+        seen = {}
+
+        def fake_generate(srt, video=None, out=None, log=None, chat=None):
+            seen["chat"] = chat
+            content = chat("生成发布素材", system="系统提示", max_tokens=1234)
+            seen["content"] = content
+            os.makedirs(out, exist_ok=True)
+            with open(os.path.join(out, "投稿信息.txt"), "w", encoding="utf-8") as fh:
+                fh.write("中文标题：桥接标题\n")
+            return {
+                "ok": True,
+                "folder": os.path.realpath(out),
+                "title": "桥接标题",
+                "tags": ["鸣潮"],
+                "chapters": [{"start": 0, "title": "开场"}],
+            }
+
+        with mock.patch.object(pipeline._publish_material, "generate_material",
+                               side_effect=fake_generate) as gen:
+            folder = pipeline._stage_publish_run(job, ctx)
+        self.assertIsNotNone(seen["chat"])
+        self.assertEqual(seen["content"], '{"title":"桥接标题"}')
+        self.assertEqual(os.path.realpath(folder), os.path.realpath(out_dir))
+        ai_calls = [c for c in bridge.calls if c[0] == "ai.chat"]
+        self.assertEqual(len(ai_calls), 1)
+        _method, params, timeout = ai_calls[0]
+        self.assertEqual(params["prompt"], "生成发布素材")
+        self.assertEqual(params["system"], "系统提示")
+        self.assertEqual(params["maxTokens"], 1234)
+        self.assertEqual(timeout, 330.0)
+        self.assertEqual(gen.call_args.kwargs["chat"].__name__, "_chat")
+
+    def test_publish_bridge_chat_surfaces_401_and_does_not_fallback_to_legacy_ai(self):
+        class ErrorBridge:
+            def call(self, method, params, timeout=None, cancel_event=None):
+                return {
+                    "ok": False,
+                    "error": {
+                        "code": "ai-call-failed",
+                        "message": "HTTP 401: 令牌已过期或验证不正确",
+                    },
+                }
+
+        job = self._job()
+        ctx = self._ctx()
+        ctx.pipeline = SimpleNamespace(calib_bridge=ErrorBridge())
+        ctx.cancel = None
+
+        def fake_generate(srt, video=None, out=None, log=None, chat=None):
+            try:
+                chat("生成发布素材")
+            except Exception as exc:  # noqa: BLE001
+                return {"ok": False, "error": f"AI 调用失败：{exc}"}
+            return {"ok": True, "folder": out, "title": "x", "tags": [], "chapters": []}
+
+        with mock.patch.object(pipeline._publish_material, "generate_material",
+                               side_effect=fake_generate), \
+                mock.patch("core.calibrate.ai.calib_ai_chat",
+                           side_effect=AssertionError("不得回退旧配置")), \
+                mock.patch.object(pipeline._publish_material, "calib_ai_chat",
+                                  create=True, side_effect=AssertionError("不得回退旧配置")):
+            with self.assertRaises(RuntimeError) as cm:
+                pipeline._stage_publish_run(job, ctx)
+        self.assertIn("发布素材生成失败：AI 调用失败：HTTP 401", str(cm.exception))
+        self.assertFalse(os.path.isfile(os.path.join(self.work, "demo_素材", "投稿信息.txt")))
+
     def test_publish_stage_skips_when_ai_disabled(self):
         job = self._job()
         ctx = self._ctx()
@@ -119,6 +202,28 @@ class PublishStageTest(unittest.TestCase):
         with self.assertRaises(pipeline.SkipStage) as cm:
             pipeline._stage_publish_run(job, ctx)
         self.assertEqual(cm.exception.no_content, False)
+
+    def test_context_ai_enabled_queries_bridge_status(self):
+        class StatusBridge:
+            def __init__(self, enabled):
+                self.enabled = enabled
+                self.methods = []
+
+            def call(self, method, params, timeout=None, cancel_event=None):
+                self.methods.append(method)
+                if method == "ai.status":
+                    return {"ok": True, "result": {"enabled": self.enabled}}
+                return {"ok": False, "error": {"code": "unexpected", "message": method}}
+
+        ctx = pipeline.Ctx.__new__(pipeline.Ctx)
+        ctx.cancel = None
+        ctx.pipeline = SimpleNamespace(ai_calib=True, calib_bridge=StatusBridge(False))
+        self.assertFalse(pipeline.Ctx.ai_enabled(ctx))
+        self.assertEqual(ctx.pipeline.calib_bridge.methods, ["ai.status"])
+        ctx.pipeline.calib_bridge = StatusBridge(True)
+        self.assertTrue(pipeline.Ctx.ai_enabled(ctx))
+        ctx.pipeline.ai_calib = False
+        self.assertFalse(pipeline.Ctx.ai_enabled(ctx))
 
     def test_write_publish_code_tags_rounding(self):
         out = os.path.join(self.dir, "manual")

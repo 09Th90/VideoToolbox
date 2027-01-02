@@ -1062,8 +1062,40 @@ def _write_back_material(job, ctx, source_dir=""):
         return ""
 
 
+def _publish_ai_chat(ctx):
+    """发布素材走主进程当前设置源（ai.chat）；无桥（独立 CLI）返回 None 走旧路径。"""
+    bridge = getattr(getattr(ctx, "pipeline", None), "calib_bridge", None)
+    if bridge is None:
+        return None
+
+    def _chat(prompt, system=None, max_tokens=None):
+        resp = _calib_bridge_call(
+            bridge,
+            "ai.chat",
+            {
+                "prompt": str(prompt or ""),
+                "system": str(system or ""),
+                "maxTokens": int(max_tokens or 8192),
+            },
+            timeout=330.0,
+            cancel_event=getattr(ctx, "cancel", None),
+        )
+        if not resp.get("ok"):
+            err = resp.get("error") or {}
+            if str(err.get("code") or "") == "cancelled":
+                raise RuntimeError("用户已取消")
+            raise RuntimeError(str(err.get("message") or "AI 调用失败"))
+        result = resp.get("result") or {}
+        content = result.get("content")
+        if not isinstance(content, str) or not content.strip():
+            raise RuntimeError("AI 返回空内容")
+        return content
+
+    return _chat
+
+
 def _stage_publish_run(job, ctx):
-    """素材：引擎发布素材生成（全局 AI 直连）→ 投稿信息/发布素材.md/code/tags。"""
+    """素材：引擎发布素材生成（有主进程桥走当前设置源，否则旧全局 AI）→ 投稿信息/发布素材.md/code/tags。"""
     if not ctx.ai_enabled():
         raise SkipStage("AI 未启用，跳过发布素材", no_content=False)
     src = job.stage_out(STAGE_CALIB2) or job.stage_out(STAGE_CALIB1)
@@ -1078,8 +1110,11 @@ def _stage_publish_run(job, ctx):
         return out
     ctx.log("[素材·发布素材] 生成 10 段时间轴 + 10 tag + 中文标题")
     try:
-        result = _publish_material.generate_material(
-            srt=src, video=job.final_video() or None, out=out, log=ctx.log)
+        chat = _publish_ai_chat(ctx)
+        kwargs = {"srt": src, "video": job.final_video() or None, "out": out, "log": ctx.log}
+        if chat is not None:
+            kwargs["chat"] = chat
+        result = _publish_material.generate_material(**kwargs)
     except Exception as exc:  # noqa: BLE001
         raise RuntimeError("发布素材生成异常：%s" % exc) from exc
     if not isinstance(result, dict) or not result.get("ok"):
@@ -2411,6 +2446,13 @@ class Ctx:
     def ai_enabled(self):
         if not self.pipeline.ai_calib:
             return False
+        bridge = getattr(self.pipeline, "calib_bridge", None)
+        if bridge is not None:
+            resp = _calib_bridge_call(bridge, "ai.status", {}, timeout=5.0,
+                                      cancel_event=getattr(self, "cancel", None))
+            if resp.get("ok"):
+                result = resp.get("result") or {}
+                return bool(result.get("enabled", True))
         try:
             return bool(engine.ai_mod().is_enabled())
         except Exception:  # noqa: BLE001

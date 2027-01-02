@@ -140,7 +140,7 @@ export interface PipelineDaemonDeps {
   onLog: (payload: PipelineLogEvent) => void
   /** 主进程日志出口（supervisor 自身诊断，非 daemon 业务日志）。 */
   log?: (scope: string, text: string, level?: 'info' | 'warn' | 'error') => void
-  /** daemon 反向校准调用（calib.round.start/status/cancel）→ 主进程内置 Hermes 校准桥。 */
+  /** daemon 反向调用（calib.round.* / ai.chat / ai.status）→ 主进程内置 Hermes 校准桥 / 当前设置源 AI。 */
   onCalibCall?: PipelineCalibCallHandler
   /** daemon transport 重建/处置时回收上一会话遗留的流水线校准作业。 */
   onCalibCancelAll?: () => void
