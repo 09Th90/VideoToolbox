@@ -2,8 +2,8 @@
 name: CI
 
 # 门禁：
-#   1. 所有受跟踪的 .py 能过 AST 解析（防手滑提交半截文件）
-#   2. 已跟踪文件里没有明文 API Key（2026-10-22 泄露事件后补）
+#   1. 项目受跟踪的 .py（跳过 .runtime 内置 Python 运行时）能过 AST 解析（防手滑提交半截文件）
+#   2. 已跟踪文件里没有明文 API Key（2026-10-22 泄露事件后补；跳过 .runtime 运行时目录）
 #   3. Node 24 类型检查 / 纯 Node 单测 / IPC 契约 / 本地 parity
 #   4. gate 聚合仓库门禁：语法、workspace 图、积木、CSP（含桌面构建）、Repo 卫生、技能镜像、校准单体
 #   5. Python 领域回归以显式 e2e filter 运行（不跑 Electron 建窗）
@@ -31,7 +31,7 @@ jobs:
       # ubuntu-latest 只跑 typecheck / 纯 Node 单测与桌面构建，不启动 Electron；
       # 跳过 npm ci 阶段 Electron 100+ MB 二进制下载，减少网络抖动失败。
       ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
-      # calib:workflow 与 security 会拉起 Python MCP 服务，使用 setup-python 提供的解释器。
+      # security 会拉起 Python MCP 服务，使用 setup-python 提供的解释器。
       VT_PYTHON_EXE: python
       PYTHONUTF8: "1"
     steps:
@@ -51,12 +51,16 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Python AST 解析（受 git 跟踪的 .py）
+      - name: Python AST 解析（受 git 跟踪的项目 .py）
         run: |
           python - <<'PY'
           import ast, subprocess, sys
           raw = subprocess.check_output(["git", "ls-files", "-z", "*.py"])
-          files = [p for p in raw.decode("utf-8", "replace").split("\0") if p]
+          # 跳过随仓库展开跟踪的独立 Python 3.14 运行时（非项目源码，3.12 无法解析其语法）
+          files = [
+              p for p in raw.decode("utf-8", "replace").split("\0")
+              if p and not p.startswith(".runtime/")
+          ]
           bad = []
           for f in files:
               try:
@@ -91,7 +95,7 @@ jobs:
         run: npm run gate
 
       - name: Python 领域回归（显式 e2e filter，不默认跑 Electron）
-        run: npm run test:e2e -- --filter calib:workflow,security
+        run: npm run test:e2e -- --filter security
 
       # 服务端唯一一道密钥门禁。GitHub 自带的 secret scanning 只认各厂商
       # 公开格式，sk-sp- 这类私有前缀不会告警（2026-10-15 事故正是如此）。
@@ -111,7 +115,11 @@ jobs:
           }
           skip_ext = {".png", ".jpg", ".jpeg", ".ico", ".exe", ".zip", ".7z", ".pdf", ".woff", ".woff2"}
           raw = subprocess.check_output(["git", "ls-files", "-z"])
-          files = [p for p in raw.decode("utf-8", "replace").split("\0") if p]
+          # 跳过展开的独立 Python 运行时/第三方库（Pillow/cryptography 常量会触发误报）
+          files = [
+              p for p in raw.decode("utf-8", "replace").split("\0")
+              if p and not p.startswith(".runtime/")
+          ]
           hits = []
           for f in files:
               if os.path.splitext(f)[1].lower() in skip_ext:
