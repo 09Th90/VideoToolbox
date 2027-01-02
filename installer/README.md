@@ -4,7 +4,7 @@
 
 ## 现行：轻量化在线安装器（v4.28.0 起）
 
-在线安装器只负责“拉源码 → 校验校准内核运行时 → 引导 Node.js → 安装依赖并构建 → 写入启动脚本/快捷方式/卸载项”。它**不内置** Electron 发行包、ASAR、引擎侧 `engine/tools` 的 Python/ffmpeg/ffprobe/yt-dlp/mpv、本地模型；内置 Hermes 校准内核的源码与独立运行时（`.runtime`）随源码仓库直接展开入库，是程序本体的一部分。Windows 安装包为单文件 `视频工具箱TS_Setup_v4.31.6.exe`（__INSTALLER_BYTES__ 字节，约 __INSTALLER_KIB__，SHA-256 `__INSTALLER_SHA256__`）。
+在线安装器只负责“拉源码 → 校验校准内核运行时 → 引导 Node.js → 安装依赖并构建 → 写入启动脚本/快捷方式/卸载项”。它**不内置** Electron 发行包、ASAR、引擎侧 `engine/tools` 的 Python/ffmpeg/ffprobe/yt-dlp/mpv、本地模型；内置 Hermes 校准内核的源码与独立运行时（`.runtime`）随源码仓库直接展开入库，是程序本体的一部分。Windows 安装包为单文件 `视频工具箱TS_Setup_v4.31.6.exe`（340,480 字节，约 332.5 KiB，SHA-256 `e358c966212ef6611f1bf9e4f7d0a54ab445c2f9d82ecc07dcb3d7faa7d9d255`）。
 
 > **内置 Hermes 内核（程序本体）**：内核源码 `vendor/hermes-agent` 与内核运行时 `.runtime`（独立 Python 3.14 + `hermes-venv`）都以**展开目录直接跟踪在 git 仓库中**，没有任何压缩包、清单文件或第三方下载；安装器拉取源码后它们就随源码复制到 `<安装目录>`，**不联网下载任何第三方运行时附件，也不依赖任何外部目录或环境变量**。安装时只做程序根内结构校验，并把 `.runtime\hermes-venv\pyvenv.cfg` 的 `home` 重定位为 `<安装目录>\.runtime\python\cpython-3.14.7-windows-x86_64-none`；缺失或校验失败时应用本体照常安装，校准页明确提示「校准内核运行时校验失败，校准页暂不可用」。
 
@@ -41,7 +41,7 @@ pwsh -NoProfile -File .\installer\build-online.ps1
 | `SHA256SUMS.txt` | 安装器与部署脚本的 SHA-256 清单（运行时 `.runtime` 直接随仓库源码跟踪，不在发布目录重复产出） |
 | `build-report.json` | 构建元数据：版本、tag、`sourceCommit`、安装器大小/哈希、`includesLocalModels=false`、`includesHermesVendor=true`、`includesHermesRuntime=true`、`hermesRuntimeBundledInRepo=true`、`hermesRuntimeLayout`/`hermesRuntimePython`/`hermesRuntimeBytes`/`hermesRuntimeFileCount` 等 |
 
-`v4.31.6` 安装器 SHA-256：`__INSTALLER_SHA256__`；`install.sh`（__INSTALL_SH_BYTES__ 字节）SHA-256：`__INSTALL_SH_SHA256__`。
+`v4.31.6` 安装器 SHA-256：`e358c966212ef6611f1bf9e4f7d0a54ab445c2f9d82ecc07dcb3d7faa7d9d255`；`install.sh`（7,620 字节）SHA-256：`4ae0f4665912dd1033818e5a1d74b182c8193db509d2e620fa3ee9ad3262c672`。
 
 ### 部署内容与默认目录
 
