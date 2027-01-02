@@ -46,7 +46,7 @@ pwsh -NoProfile -File .\installer\build-online.ps1
 ### 部署内容与默认目录
 
 - **源码与 ref**：Windows 默认从 `https://github.com/09Th90/VideoToolbox` 拉取 `v<版本>`；优先 `git clone --depth 1 --branch <ref>`，没有 Git 时回退下载 `https://github.com/09Th90/VideoToolbox/archive/refs/tags/<ref>.zip`（或对应 ref 的归档）。`/REF`（向导里的“版本/分支”）可覆盖目标 ref。
-- **构建**：在安装目录执行 `npm install` 与 `npm run build`；Node.js 由安装器/脚本引导到 `<安装目录>\.tools\node-portable\`，不要求系统预装 Node.js。`/SKIPBUILD` 可跳过构建（仅在源码与依赖已齐备时使用）。
+- **构建**：在安装目录执行 `npm install` 与 `npm run build`；`npm install` 后若 `node_modules\electron\path.txt` 缺失（Electron 45 改为惰性下载二进制），安装器与启动脚本都会自动执行 `node node_modules\electron\install.js` 准备 Electron 运行时，Windows 为 `node_modules\electron\install.js`；启动脚本保留同样的缺失兜底。Node.js 由安装器/脚本引导到 `<安装目录>\.tools\node-portable\`，不要求系统预装 Node.js。`/SKIPBUILD` 可跳过构建（仅在源码与依赖已齐备时使用）。
 - **不随包分发**：`engine/tools/`（Python 解释器、ffmpeg、ffprobe、yt-dlp、mpv）、`asr_model`、`live_model`、`ms-playwright`、`mihomo` 及本地模型均不入库/不部署；Windows 复制源码时额外跳过 `asr_model`、`live_model`、`ms-playwright`、`mihomo`、`__pycache__` 和已有 `userData`；POSIX 脚本同步时跳过 `userData`、`asr_model`、`live_model`。在线安装完成后，需按设置页“运行环境”自检结果另行准备运行时，程序不会静默伪造依赖已就绪。
 - **内置 Hermes 校准内核（程序本体，不依赖外部目录/环境变量/第三方下载）**：
   - 内核源码：`<安装目录>\vendor\hermes-agent` 随源码拉取自动就位（约 8371 个文件，逐字节快照，附 `vendor\hermes-agent.manifest.json`）；冻结快照升级用 `node tools\hermes\sync-hermes-source.mjs <hermes-agent 源仓目录>`，校验用 `node tools\hermes\verify-hermes-source.mjs`。

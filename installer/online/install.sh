@@ -127,6 +127,10 @@ if [[ "$SKIP_BUILD" != "1" ]]; then
   cd "$INSTALL_DIR"
   echo "正在安装 npm 依赖（不含本地模型）..."
   npm install --no-audit --no-fund
+  if [[ ! -f "node_modules/electron/path.txt" && -f "node_modules/electron/install.js" ]]; then
+    echo "正在准备 Electron 运行时..."
+    node "node_modules/electron/install.js"
+  fi
   echo "正在构建桌面客户端..."
   npm run build
 else
@@ -147,6 +151,10 @@ if [[ ! -d "node_modules/electron-vite" ]]; then
 fi
 if [[ ! -f "apps/desktop/out/main/index.js" ]]; then
   npm run build
+fi
+if [[ ! -f "node_modules/electron/path.txt" && -f "node_modules/electron/install.js" ]]; then
+  echo "正在准备 Electron 运行时..."
+  node "node_modules/electron/install.js"
 fi
 exec npm run start
 EOF

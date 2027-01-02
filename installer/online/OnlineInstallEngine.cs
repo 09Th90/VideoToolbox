@@ -256,6 +256,20 @@ namespace VideoToolbox.Setup
                         else
                         {
                             if (progress.Cancelled) return Cancelled(result);
+                            string electronInstallJs = Path.Combine(installDir, "node_modules", "electron", "install.js");
+                            string electronPathTxt = Path.Combine(installDir, "node_modules", "electron", "path.txt");
+                            if (File.Exists(electronInstallJs) && !File.Exists(electronPathTxt))
+                            {
+                                progress.Log("正在准备 Electron 运行时…");
+                                progress.Percent(70, "正在下载 Electron 运行时…");
+                                int electronCode = RunProcessLogged(nodeExe, "\"" + electronInstallJs + "\"", installDir, Path.GetDirectoryName(nodeExe), progress);
+                                if (electronCode != 0)
+                                {
+                                    warning = "Electron 运行时准备返回退出码 " + electronCode + "。源码与依赖已就绪，可稍后双击桌面快捷方式重试。";
+                                    progress.Log("[警告] " + warning);
+                                }
+                            }
+                            if (progress.Cancelled) return Cancelled(result);
                             progress.Percent(76, "正在构建桌面客户端…");
                             int buildCode = RunProcessLogged(npmCmd, "run build", installDir, Path.GetDirectoryName(nodeExe), progress);
                             if (buildCode != 0)
@@ -784,6 +798,13 @@ namespace VideoToolbox.Setup
             sb.AppendLine("  echo [首次运行] 正在构建程序...");
             sb.AppendLine("  call npm run build");
             sb.AppendLine("  if errorlevel 1 ( echo [错误] 程序构建失败。 & pause & exit /b 1 )");
+            sb.AppendLine(")");
+            sb.AppendLine("if not exist \"node_modules\\electron\\path.txt\" (");
+            sb.AppendLine("  if exist \"node_modules\\electron\\install.js\" (");
+            sb.AppendLine("    echo [启动] 正在准备 Electron 运行时...");
+            sb.AppendLine("    call node \"node_modules\\electron\\install.js\"");
+            sb.AppendLine("    if errorlevel 1 ( echo [错误] Electron 运行时准备失败。 & pause & exit /b 1 )");
+            sb.AppendLine("  )");
             sb.AppendLine(")");
             sb.AppendLine("call npm run start");
             File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
